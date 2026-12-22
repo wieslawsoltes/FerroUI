@@ -142,6 +142,33 @@ pub trait Animator: Sized + 'static {
         untyped.downcast_ref::<Self::Value>().cloned()
     }
 
+    /// The value of a key frame; `None` when it has none that the animator can animate, in which case
+    /// the neutral value takes its place.
+    #[doc(hidden)]
+    #[inline]
+    fn key_value(&self, frame: &AnimatorKeyFrame) -> Option<Self::Value> {
+        frame.with_value(|value| value.and_then(|value| self.typed_value(value)))
+    }
+
+    /// Checks that the animator can animate its target property.
+    #[doc(hidden)]
+    #[inline]
+    fn check_property(&self) -> Result<(), AnimationError> {
+        self.base().try_styled_property::<Self::Value>().map(|_| ())
+    }
+
+    /// Writes the last value of a run to the target property, for good.
+    #[doc(hidden)]
+    fn keep_value(&self, control: &Animatable, value: Self::Value) {
+        control.set_value(self.base().styled_property::<Self::Value>(), value);
+    }
+
+    /// A value as one of any type.
+    #[doc(hidden)]
+    fn boxed(value: Self::Value) -> BoxedValue {
+        Rc::new(value)
+    }
+
     /// Validates a key frame that is being added. Panics to reject it.
     fn validate(&self, _item: &Ref<AnimatorKeyFrame>) {}
 
@@ -162,7 +189,7 @@ pub trait Animator: Sized + 'static {
     /// Applies the animation to `control`: it runs while `match_` is true.
     ///
     /// Checks first what the instance of a run would refuse: the type of the
-    /// target property ([`AnimatorBase::try_styled_property`]) and the timing
+    /// target property ([`check_property`](Self::check_property)) and the timing
     /// of `animation`; an animator that overrides this checks its own target.
     fn apply(
         this: &Rc<Self>,
@@ -173,7 +200,7 @@ pub trait Animator: Sized + 'static {
         on_complete: Option<Rc<dyn Fn()>>,
         should_pause_on_invisible: bool,
     ) -> Result<Option<Rc<dyn IDisposable>>, AnimationError> {
-        this.base().try_styled_property::<Self::Value>()?;
+        this.check_property()?;
         crate::animation::animation_instance::validate_timing(animation)?;
         let visual_target = control.downcast_ref::<Visual>().map(Visual::to_ref);
         Ok(Some(apply_with_visual(
@@ -362,13 +389,6 @@ impl<T: Clone> IObserver<T> for ScopedAnimationValue<T> {
     }
 }
 
-/// The value of a key frame; `None` when it has none that `animator` can animate, in which case
-/// the neutral value takes its place.
-#[inline]
-pub(crate) fn value_of_frame<A: Animator>(animator: &A, frame: &AnimatorKeyFrame) -> Option<A::Value> {
-    frame.with_value(|value| value.and_then(|value| animator.typed_value(value)))
-}
-
 /// Computes the value of the animation at `animation_time`, the eased
 /// position within an iteration. `neutral_value` stands in for the parts of
 /// the iteration that no key frame covers.
@@ -384,7 +404,7 @@ pub(crate) fn interpolation_handler<A: Animator>(
         };
         let value_of = |frame: Option<usize>| {
             frame
-                .and_then(|frame| value_of_frame(animator, &key_frames[frame]))
+                .and_then(|frame| animator.key_value(&key_frames[frame]))
                 .unwrap_or_else(|| neutral_value.clone())
         };
         (value_of(segment.from), value_of(segment.to), segment.progress)
@@ -467,7 +487,7 @@ impl<A: Animator> IAnimator for A {
     fn sample_for_preview(&self, control: &Animatable, positions: &[f64]) -> Option<Vec<BoxedValue>> {
         let property = self.property()?;
         let target = self.preview_target(control)?;
-        if property.as_styled::<A::Value>().is_none()
+        if self.check_property().is_err()
             || (!property.is_attached() && !property.owner_type().is_assignable_from(target.get_type())
                 && !FerroPropertyRegistry::instance().is_registered_for(&target, property))
         {
@@ -478,7 +498,7 @@ impl<A: Animator> IAnimator for A {
         }
         let base = self.neutral_value(&target);
         Some(positions.iter().map(|&position| {
-            Rc::new(interpolation_handler(self, position, &base)) as BoxedValue
+            A::boxed(interpolation_handler(self, position, &base))
         }).collect())
     }
 

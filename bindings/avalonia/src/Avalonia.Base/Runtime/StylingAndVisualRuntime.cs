@@ -68,8 +68,17 @@ namespace Avalonia
 
     public partial class Visual
     {
-        /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
-        public Rect Bounds { get => RectOf(in FerroLayout.Bounds(Address)); protected set { } }
+        public Rect Bounds
+        {
+            get => RectOf(in FerroLayout.Bounds(Address));
+            protected set
+            {
+                var (before, after) = (FerroLayout.Bounds(Address), Unsafe.BitCast<Rect, FerroRect>(value));
+                if (Bounds == value) return;
+                FerroAbi.Check(FerroAbi.ferro_visual_set_bounds(FerroHandle, value));
+                ElementBoundsChanged(in before, in after);
+            }
+        }
         internal static ref readonly Rect RectOf(in FerroRect rect) => ref Unsafe.As<FerroRect, Rect>(ref Unsafe.AsRef(in rect));
     }
 }

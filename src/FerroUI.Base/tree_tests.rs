@@ -8,7 +8,7 @@ use crate::input::{FocusManager, IInputRoot, InputElement, InputElementImpl};
 use crate::interactivity::InteractiveImpl;
 use crate::rendering::{IHitTester, IPresentationSource, IRenderer, ManagedHitTester};
 use crate::*;
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell};
 use std::rc::{Rc, Weak};
 
 /// An input element that is a logical root and reports a fixed content size.
@@ -100,7 +100,7 @@ pub(crate) struct TestSource {
     this: Weak<TestSource>,
     root: Ref<TestRoot>,
     renderer: Rc<TestRenderer>,
-    layout_manager: RefCell<Option<Rc<LayoutManager>>>,
+    layout_manager: OnceCell<Rc<LayoutManager>>,
     scaling: f64,
 }
 
@@ -110,16 +110,16 @@ impl TestSource {
             this: this.clone(),
             root,
             renderer: Rc::new(TestRenderer::default()),
-            layout_manager: RefCell::new(None),
+            layout_manager: OnceCell::new(),
             scaling,
         });
         let as_layout_root: Rc<dyn ILayoutRoot> = source.clone();
-        *source.layout_manager.borrow_mut() = Some(LayoutManager::new(Rc::downgrade(&as_layout_root)));
+        source.layout_manager.get_or_init(|| LayoutManager::new(Rc::downgrade(&as_layout_root)));
         source
     }
 
     pub(crate) fn manager(&self) -> Rc<LayoutManager> {
-        self.layout_manager.borrow().clone().unwrap()
+        self.layout_manager.get().unwrap().clone()
     }
 }
 
@@ -135,6 +135,10 @@ impl IPresentationSource for TestSource {
     }
     fn layout_root(&self) -> Rc<dyn ILayoutRoot> {
         self.this.upgrade().unwrap()
+    }
+    #[cfg(feature = "language-binding")]
+    fn layout_and_renderer(&self) -> Option<(&LayoutManager, &dyn IRenderer)> {
+        Some((&**self.layout_manager.get()?, &*self.renderer))
     }
     fn hit_tester(&self) -> Rc<dyn IHitTester> {
         Rc::new(ManagedHitTester::new())

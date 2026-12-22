@@ -9,14 +9,16 @@ use crate::Matrix;
 use crate::RelativePoint;
 use crate::Vector;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -24,7 +26,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -178,15 +179,10 @@ impl CompositionLinearGradientBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("StartPoint") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::START_POINT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionLinearGradientBrushProps::id_of_start_point_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "StartPoint", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionLinearGradientBrushProps::id_of_start_point_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_linear_gradient_brush.get().contains(CompositionLinearGradientBrushChangedFields::START_POINT_ANIMATED) {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() & !CompositionLinearGradientBrushChangedFields::START_POINT);
@@ -223,15 +219,10 @@ impl CompositionLinearGradientBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("EndPoint") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::END_POINT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionLinearGradientBrushProps::id_of_end_point_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "EndPoint", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionLinearGradientBrushProps::id_of_end_point_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_linear_gradient_brush.get().contains(CompositionLinearGradientBrushChangedFields::END_POINT_ANIMATED) {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() & !CompositionLinearGradientBrushChangedFields::END_POINT);
@@ -268,15 +259,10 @@ impl CompositionLinearGradientBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("AnchorPoint") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::ANCHOR_POINT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionLinearGradientBrushProps::id_of_anchor_point_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "AnchorPoint", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionLinearGradientBrushProps::id_of_anchor_point_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_linear_gradient_brush.get().contains(CompositionLinearGradientBrushChangedFields::ANCHOR_POINT_ANIMATED) {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() & !CompositionLinearGradientBrushChangedFields::ANCHOR_POINT);
@@ -313,15 +299,10 @@ impl CompositionLinearGradientBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("CenterPoint") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::CENTER_POINT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionLinearGradientBrushProps::id_of_center_point_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "CenterPoint", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionLinearGradientBrushProps::id_of_center_point_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_linear_gradient_brush.get().contains(CompositionLinearGradientBrushChangedFields::CENTER_POINT_ANIMATED) {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() & !CompositionLinearGradientBrushChangedFields::CENTER_POINT);
@@ -358,15 +339,10 @@ impl CompositionLinearGradientBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionLinearGradientBrushProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionLinearGradientBrushProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_linear_gradient_brush.get().contains(CompositionLinearGradientBrushChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() & !CompositionLinearGradientBrushChangedFields::OFFSET);
@@ -403,15 +379,10 @@ impl CompositionLinearGradientBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("RotationAngle") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::ROTATION_ANGLE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionLinearGradientBrushProps::id_of_rotation_angle_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "RotationAngle", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionLinearGradientBrushProps::id_of_rotation_angle_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_linear_gradient_brush.get().contains(CompositionLinearGradientBrushChangedFields::ROTATION_ANGLE_ANIMATED) {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() & !CompositionLinearGradientBrushChangedFields::ROTATION_ANGLE);
@@ -448,15 +419,10 @@ impl CompositionLinearGradientBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Scale") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::SCALE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionLinearGradientBrushProps::id_of_scale_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Scale", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionLinearGradientBrushProps::id_of_scale_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_linear_gradient_brush.get().contains(CompositionLinearGradientBrushChangedFields::SCALE_ANIMATED) {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() & !CompositionLinearGradientBrushChangedFields::SCALE);
@@ -493,15 +459,10 @@ impl CompositionLinearGradientBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("TransformMatrix") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::TRANSFORM_MATRIX_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionLinearGradientBrushProps::id_of_transform_matrix_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "TransformMatrix", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionLinearGradientBrushProps::id_of_transform_matrix_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_linear_gradient_brush.get().contains(CompositionLinearGradientBrushChangedFields::TRANSFORM_MATRIX_ANIMATED) {
                     self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() & !CompositionLinearGradientBrushChangedFields::TRANSFORM_MATRIX);
@@ -524,59 +485,19 @@ impl CompositionLinearGradientBrushProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "StartPoint" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionLinearGradientBrushProps::id_of_start_point_property().base(), server);
-            self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::START_POINT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "EndPoint" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionLinearGradientBrushProps::id_of_end_point_property().base(), server);
-            self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::END_POINT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "AnchorPoint" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionLinearGradientBrushProps::id_of_anchor_point_property().base(), server);
-            self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::ANCHOR_POINT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "CenterPoint" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionLinearGradientBrushProps::id_of_center_point_property().base(), server);
-            self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::CENTER_POINT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionLinearGradientBrushProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "RotationAngle" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionLinearGradientBrushProps::id_of_rotation_angle_property().base(), server);
-            self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::ROTATION_ANGLE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Scale" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionLinearGradientBrushProps::id_of_scale_property().base(), server);
-            self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::SCALE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "TransformMatrix" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionLinearGradientBrushProps::id_of_transform_matrix_property().base(), server);
-            self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::TRANSFORM_MATRIX_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 8] = [
+            (ServerCompositionLinearGradientBrushProps::id_of_start_point_property().base(), CompositionLinearGradientBrushChangedFields::START_POINT_ANIMATED.bits() as u64),
+            (ServerCompositionLinearGradientBrushProps::id_of_end_point_property().base(), CompositionLinearGradientBrushChangedFields::END_POINT_ANIMATED.bits() as u64),
+            (ServerCompositionLinearGradientBrushProps::id_of_anchor_point_property().base(), CompositionLinearGradientBrushChangedFields::ANCHOR_POINT_ANIMATED.bits() as u64),
+            (ServerCompositionLinearGradientBrushProps::id_of_center_point_property().base(), CompositionLinearGradientBrushChangedFields::CENTER_POINT_ANIMATED.bits() as u64),
+            (ServerCompositionLinearGradientBrushProps::id_of_offset_property().base(), CompositionLinearGradientBrushChangedFields::OFFSET_ANIMATED.bits() as u64),
+            (ServerCompositionLinearGradientBrushProps::id_of_rotation_angle_property().base(), CompositionLinearGradientBrushChangedFields::ROTATION_ANGLE_ANIMATED.bits() as u64),
+            (ServerCompositionLinearGradientBrushProps::id_of_scale_property().base(), CompositionLinearGradientBrushChangedFields::SCALE_ANIMATED.bits() as u64),
+            (ServerCompositionLinearGradientBrushProps::id_of_transform_matrix_property().base(), CompositionLinearGradientBrushChangedFields::TRANSFORM_MATRIX_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_linear_gradient_brush.set(self.changed_fields_of_composition_linear_gradient_brush.get() | CompositionLinearGradientBrushChangedFields::from_bits_retain(flag as u16));
             host.register_for_serialization();
             return true;
         }
@@ -593,49 +514,49 @@ impl CompositionLinearGradientBrushProps {
             writer.write(self.start_point.get());
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::START_POINT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionLinearGradientBrushProps::id_of_start_point_property().base()));
+            host.pending_animations().write(ServerCompositionLinearGradientBrushProps::id_of_start_point_property().base(), writer);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::END_POINT) {
             writer.write(self.end_point.get());
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::END_POINT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionLinearGradientBrushProps::id_of_end_point_property().base()));
+            host.pending_animations().write(ServerCompositionLinearGradientBrushProps::id_of_end_point_property().base(), writer);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::ANCHOR_POINT) {
             writer.write(self.anchor_point.get());
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::ANCHOR_POINT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionLinearGradientBrushProps::id_of_anchor_point_property().base()));
+            host.pending_animations().write(ServerCompositionLinearGradientBrushProps::id_of_anchor_point_property().base(), writer);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::CENTER_POINT) {
             writer.write(self.center_point.get());
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::CENTER_POINT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionLinearGradientBrushProps::id_of_center_point_property().base()));
+            host.pending_animations().write(ServerCompositionLinearGradientBrushProps::id_of_center_point_property().base(), writer);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::OFFSET) {
             writer.write(self.offset.get());
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionLinearGradientBrushProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerCompositionLinearGradientBrushProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::ROTATION_ANGLE) {
             writer.write(self.rotation_angle.get());
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::ROTATION_ANGLE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionLinearGradientBrushProps::id_of_rotation_angle_property().base()));
+            host.pending_animations().write(ServerCompositionLinearGradientBrushProps::id_of_rotation_angle_property().base(), writer);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::SCALE) {
             writer.write(self.scale.get());
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::SCALE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionLinearGradientBrushProps::id_of_scale_property().base()));
+            host.pending_animations().write(ServerCompositionLinearGradientBrushProps::id_of_scale_property().base(), writer);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::TRANSFORM_MATRIX) {
             writer.write(self.transform_matrix.get());
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::TRANSFORM_MATRIX_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionLinearGradientBrushProps::id_of_transform_matrix_property().base()));
+            host.pending_animations().write(ServerCompositionLinearGradientBrushProps::id_of_transform_matrix_property().base(), writer);
         }
         self.changed_fields_of_composition_linear_gradient_brush.set(CompositionLinearGradientBrushChangedFields::empty());
     }
@@ -696,18 +617,8 @@ impl ServerCompositionLinearGradientBrushProps {
     }
 
     /// The composition property of `StartPoint`.
-    pub fn id_of_start_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativePoint>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLinearGradientBrushProps, RelativePoint>(
-                "StartPoint",
-                "ServerCompositionLinearGradientBrush",
-                |obj| props_of::<ServerCompositionLinearGradientBrushProps>(obj).start_point.get(),
-                |obj, v| props_of::<ServerCompositionLinearGradientBrushProps>(obj).start_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLinearGradientBrushProps>(obj).start_point.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLinearGradientBrushProps>(obj).start_point.set(v.cast_or_default::<RelativePoint>())),
-            )
-        })
+    pub const fn id_of_start_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
+        server_property!(ServerCompositionLinearGradientBrushProps.start_point: Cell<RelativePoint>, "StartPoint" of "ServerCompositionLinearGradientBrush", readable, animated)
     }
 
     /// `StartPoint` (animated).
@@ -721,18 +632,8 @@ impl ServerCompositionLinearGradientBrushProps {
     }
 
     /// The composition property of `EndPoint`.
-    pub fn id_of_end_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativePoint>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLinearGradientBrushProps, RelativePoint>(
-                "EndPoint",
-                "ServerCompositionLinearGradientBrush",
-                |obj| props_of::<ServerCompositionLinearGradientBrushProps>(obj).end_point.get(),
-                |obj, v| props_of::<ServerCompositionLinearGradientBrushProps>(obj).end_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLinearGradientBrushProps>(obj).end_point.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLinearGradientBrushProps>(obj).end_point.set(v.cast_or_default::<RelativePoint>())),
-            )
-        })
+    pub const fn id_of_end_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
+        server_property!(ServerCompositionLinearGradientBrushProps.end_point: Cell<RelativePoint>, "EndPoint" of "ServerCompositionLinearGradientBrush", readable, animated)
     }
 
     /// `EndPoint` (animated).
@@ -746,18 +647,8 @@ impl ServerCompositionLinearGradientBrushProps {
     }
 
     /// The composition property of `AnchorPoint`.
-    pub fn id_of_anchor_point_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLinearGradientBrushProps, Vector>(
-                "AnchorPoint",
-                "ServerCompositionLinearGradientBrush",
-                |obj| props_of::<ServerCompositionLinearGradientBrushProps>(obj).anchor_point.get(),
-                |obj, v| props_of::<ServerCompositionLinearGradientBrushProps>(obj).anchor_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLinearGradientBrushProps>(obj).anchor_point.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLinearGradientBrushProps>(obj).anchor_point.set(v.cast_or_default::<Vector>())),
-            )
-        })
+    pub const fn id_of_anchor_point_property() -> &'static CompositionPropertyOf<Vector> {
+        server_property!(ServerCompositionLinearGradientBrushProps.anchor_point: Cell<Vector>, "AnchorPoint" of "ServerCompositionLinearGradientBrush", readable, animated)
     }
 
     /// `AnchorPoint` (animated).
@@ -771,18 +662,8 @@ impl ServerCompositionLinearGradientBrushProps {
     }
 
     /// The composition property of `CenterPoint`.
-    pub fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLinearGradientBrushProps, Vector>(
-                "CenterPoint",
-                "ServerCompositionLinearGradientBrush",
-                |obj| props_of::<ServerCompositionLinearGradientBrushProps>(obj).center_point.get(),
-                |obj, v| props_of::<ServerCompositionLinearGradientBrushProps>(obj).center_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLinearGradientBrushProps>(obj).center_point.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLinearGradientBrushProps>(obj).center_point.set(v.cast_or_default::<Vector>())),
-            )
-        })
+    pub const fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector> {
+        server_property!(ServerCompositionLinearGradientBrushProps.center_point: Cell<Vector>, "CenterPoint" of "ServerCompositionLinearGradientBrush", readable, animated)
     }
 
     /// `CenterPoint` (animated).
@@ -796,18 +677,8 @@ impl ServerCompositionLinearGradientBrushProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLinearGradientBrushProps, Vector>(
-                "Offset",
-                "ServerCompositionLinearGradientBrush",
-                |obj| props_of::<ServerCompositionLinearGradientBrushProps>(obj).offset.get(),
-                |obj, v| props_of::<ServerCompositionLinearGradientBrushProps>(obj).offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLinearGradientBrushProps>(obj).offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLinearGradientBrushProps>(obj).offset.set(v.cast_or_default::<Vector>())),
-            )
-        })
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
+        server_property!(ServerCompositionLinearGradientBrushProps.offset: Cell<Vector>, "Offset" of "ServerCompositionLinearGradientBrush", readable, animated)
     }
 
     /// `Offset` (animated).
@@ -821,18 +692,8 @@ impl ServerCompositionLinearGradientBrushProps {
     }
 
     /// The composition property of `RotationAngle`.
-    pub fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLinearGradientBrushProps, f32>(
-                "RotationAngle",
-                "ServerCompositionLinearGradientBrush",
-                |obj| props_of::<ServerCompositionLinearGradientBrushProps>(obj).rotation_angle.get(),
-                |obj, v| props_of::<ServerCompositionLinearGradientBrushProps>(obj).rotation_angle.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLinearGradientBrushProps>(obj).rotation_angle.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLinearGradientBrushProps>(obj).rotation_angle.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerCompositionLinearGradientBrushProps.rotation_angle: Cell<f32>, "RotationAngle" of "ServerCompositionLinearGradientBrush", readable, animated)
     }
 
     /// `RotationAngle` (animated).
@@ -846,18 +707,8 @@ impl ServerCompositionLinearGradientBrushProps {
     }
 
     /// The composition property of `Scale`.
-    pub fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLinearGradientBrushProps, Vector>(
-                "Scale",
-                "ServerCompositionLinearGradientBrush",
-                |obj| props_of::<ServerCompositionLinearGradientBrushProps>(obj).scale.get(),
-                |obj, v| props_of::<ServerCompositionLinearGradientBrushProps>(obj).scale.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLinearGradientBrushProps>(obj).scale.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLinearGradientBrushProps>(obj).scale.set(v.cast_or_default::<Vector>())),
-            )
-        })
+    pub const fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector> {
+        server_property!(ServerCompositionLinearGradientBrushProps.scale: Cell<Vector>, "Scale" of "ServerCompositionLinearGradientBrush", readable, animated)
     }
 
     /// `Scale` (animated).
@@ -871,18 +722,8 @@ impl ServerCompositionLinearGradientBrushProps {
     }
 
     /// The composition property of `TransformMatrix`.
-    pub fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Matrix>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLinearGradientBrushProps, Matrix>(
-                "TransformMatrix",
-                "ServerCompositionLinearGradientBrush",
-                |obj| props_of::<ServerCompositionLinearGradientBrushProps>(obj).transform_matrix.get(),
-                |obj, v| props_of::<ServerCompositionLinearGradientBrushProps>(obj).transform_matrix.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLinearGradientBrushProps>(obj).transform_matrix.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLinearGradientBrushProps>(obj).transform_matrix.set(v.cast_or_default::<Matrix>())),
-            )
-        })
+    pub const fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
+        server_property!(ServerCompositionLinearGradientBrushProps.transform_matrix: Cell<Matrix>, "TransformMatrix" of "ServerCompositionLinearGradientBrush", readable, animated)
     }
 
     /// `TransformMatrix` (animated).
@@ -911,120 +752,64 @@ impl ServerCompositionLinearGradientBrushProps {
             self.set_start_point(host, value);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::START_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `StartPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_start_point_property().base(),
-                ExpressionVariant::create(self.start_point.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_start_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.start_point.get()), committed_at);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::END_POINT) {
             let value = reader.read::<RelativePoint>();
             self.set_end_point(host, value);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::END_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `EndPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_end_point_property().base(),
-                ExpressionVariant::create(self.end_point.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_end_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.end_point.get()), committed_at);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::ANCHOR_POINT) {
             let value = reader.read::<Vector>();
             self.set_anchor_point(host, value);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::ANCHOR_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `AnchorPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_anchor_point_property().base(),
-                ExpressionVariant::create(self.anchor_point.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_anchor_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.anchor_point.get()), committed_at);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::CENTER_POINT) {
             let value = reader.read::<Vector>();
             self.set_center_point(host, value);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::CENTER_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `CenterPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_center_point_property().base(),
-                ExpressionVariant::create(self.center_point.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_center_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.center_point.get()), committed_at);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::OFFSET) {
             let value = reader.read::<Vector>();
             self.set_offset(host, value);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Offset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_offset_property().base(),
-                ExpressionVariant::create(self.offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.offset.get()), committed_at);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::ROTATION_ANGLE) {
             let value = reader.read::<f32>();
             self.set_rotation_angle(host, value);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::ROTATION_ANGLE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RotationAngle` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_rotation_angle_property().base(),
-                ExpressionVariant::create(self.rotation_angle.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_rotation_angle_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rotation_angle.get()), committed_at);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::SCALE) {
             let value = reader.read::<Vector>();
             self.set_scale(host, value);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Scale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_scale_property().base(),
-                ExpressionVariant::create(self.scale.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.scale.get()), committed_at);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::TRANSFORM_MATRIX) {
             let value = reader.read::<Matrix>();
             self.set_transform_matrix(host, value);
         }
         if changed.contains(CompositionLinearGradientBrushChangedFields::TRANSFORM_MATRIX_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TransformMatrix` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_transform_matrix_property().base(),
-                ExpressionVariant::create(self.transform_matrix.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_transform_matrix_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.transform_matrix.get()), committed_at);
         }
         ServerCompositionLinearGradientBrushHooks::on_fields_deserialized(host, changed);
     }
@@ -1032,30 +817,16 @@ impl ServerCompositionLinearGradientBrushProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "StartPoint" {
-            return Some(Self::id_of_start_point_property().base());
-        }
-        if name == "EndPoint" {
-            return Some(Self::id_of_end_point_property().base());
-        }
-        if name == "AnchorPoint" {
-            return Some(Self::id_of_anchor_point_property().base());
-        }
-        if name == "CenterPoint" {
-            return Some(Self::id_of_center_point_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "RotationAngle" {
-            return Some(Self::id_of_rotation_angle_property().base());
-        }
-        if name == "Scale" {
-            return Some(Self::id_of_scale_property().base());
-        }
-        if name == "TransformMatrix" {
-            return Some(Self::id_of_transform_matrix_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 8] = [
+            ServerCompositionLinearGradientBrushProps::id_of_start_point_property().base(),
+            ServerCompositionLinearGradientBrushProps::id_of_end_point_property().base(),
+            ServerCompositionLinearGradientBrushProps::id_of_anchor_point_property().base(),
+            ServerCompositionLinearGradientBrushProps::id_of_center_point_property().base(),
+            ServerCompositionLinearGradientBrushProps::id_of_offset_property().base(),
+            ServerCompositionLinearGradientBrushProps::id_of_rotation_angle_property().base(),
+            ServerCompositionLinearGradientBrushProps::id_of_scale_property().base(),
+            ServerCompositionLinearGradientBrushProps::id_of_transform_matrix_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

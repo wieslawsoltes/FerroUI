@@ -78,7 +78,12 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.IncludePart02.capi_platform_header_x11_contract" "CApi/Platform" "src/FerroUI.CApi.Platform/include/ferroui_x11.h" "L1-L40" "ferroui_x11.h platform/backend area header contract.",
   LawEntry.mk "FerroLean.Src.FerroUICApiApp.Root.capi_app_platform_areas_pay_for_use" "CApi/App" "src/FerroUI.CApi.App/lib.rs" "L104-L175" "FerroUI.CApi.App gates all 64 platform/backend areas behind opt-in features with +0 B when none are selected.",
   LawEntry.mk "FerroLean.Src.FerroUISystem.AsyncExecutor.runnable_once_state_machine_never_double_polls" "System/Task" "src/FerroUI.System/task/runnable.rs" "L1-L40" "Runnable single-poll transition never re-polls after Complete.",
-  LawEntry.mk "FerroLean.Src.FerroUISystem.AsyncExecutor.executors_foreground_background_dispatch_safe" "System/Task" "src/FerroUI.System/task/executors.rs" "L1-L40" "ForegroundExecutor and BackgroundExecutor task cancellation closes fail-closed."
+  LawEntry.mk "FerroLean.Src.FerroUISystem.AsyncExecutor.executors_foreground_background_dispatch_safe" "System/Task" "src/FerroUI.System/task/executors.rs" "L1-L40" "ForegroundExecutor and BackgroundExecutor task cancellation closes fail-closed.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadMemory.a_block_has_one_owner" "System/Memory" "src/FerroUI.System/memory.rs" "L69-L190" "Whatever was asked for and freed before, on whichever thread, a block that is given is nobody else's and has the size of its list.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadMemory.a_block_has_room" "System/Memory" "src/FerroUI.System/memory.rs" "L69-L79" "A block of a list has room for every size that is asked of the list.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadMemory.a_freed_block_comes_back" "System/Memory" "src/FerroUI.System/memory.rs" "L96-L126" "What the thread of the owner frees is what it gets next for the same size, and not what another thread gets.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.SharedSort.every_item_is_in_its_place" "System/Collections" "src/FerroUI.System/collections/shared_sort.rs" "L55-L82" "Where the walk over the cycles ends, each place has the item the sorted order gives it, whatever order that is, and none is lost.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.SharedSort.a_cycle_of_four_ends" "System/Collections" "src/FerroUI.System/collections/shared_sort.rs" "L68-L81" "A cycle of four places is walked in four turns, and a place that stays in one."
 ]
 
 end FerroLean.Registry.DataReactiveDiPart05

@@ -63,6 +63,8 @@ pub const HOOK_DEFAULTS: u32 = 1 << 26;
 pub const HOOK_CLOSING: u32 = 1 << 27;
 /// No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.
 pub const HOOK_UPDATING: u32 = 1 << 28;
+/// The class overrides `MeasureCore` or `ArrangeCore`.
+pub const HOOK_CORE: u32 = 1 << 29;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -134,7 +136,7 @@ pub struct ManagedCallbacks {
     /// Calls such a member that takes more than its number, which lies in the place of the four numbers: one
     /// that changes a value both sides have in the same form (`changes`), an event with some (`values`), or
     /// one with a number of what it takes (`parameters`).
-    pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64),
+    pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64) -> FerroStatus,
     /// A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels
     /// it.
     pub popup_event: unsafe extern "C" fn(*mut c_void, what: i32) -> bool,
@@ -170,15 +172,11 @@ pub struct ManagedCallbacks {
     /// What a box that completes the text asks or tells (`managed_search`), with the text it searches for,
     /// that of an item (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does.
     pub search: unsafe extern "C" fn(*mut c_void, what: i32, search: *const u8, search_length: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
-    /// FerroUI changed the pages of a pager (1) or the screens (6).
+    /// FerroUI changed the pages of a pager, of which there are `what` now, or the screens (6).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
     /// Something happened to a page (`FerroPageEvent` in `managed_pages`): 1 for a page that stays where it
     /// is asked, 2 for one that answers later.
     pub page_event: unsafe extern "C" fn(*mut c_void, what: *const c_void) -> i32,
-    /// The turn of a job of .NET has come (`managed_jobs`): the first of its priority.
-    pub turn: unsafe extern "C" fn(*mut c_void, priority: i32) -> FerroStatus,
-    /// The time .NET gave its dispatcher is over (`managed_jobs`).
-    pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
     /// FerroUI let go of objects of .NET with handles it took back (`managed_released`).
     pub let_go: unsafe extern "C" fn(*mut c_void),
     /// Asks the member a class overrides that answers yes or no, by its number in `members` (`asks`).
@@ -252,7 +250,9 @@ impl ManagedCallbacks {
             FERRO_OK
         }
         unsafe extern "C" fn member(_: *mut c_void, _: i32) {}
-        unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: *mut f64) {}
+        unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: *mut f64) -> FerroStatus {
+            FERRO_OK
+        }
         unsafe extern "C" fn popup_event(_: *mut c_void, _: i32) -> bool {
             false
         }
@@ -277,12 +277,6 @@ impl ManagedCallbacks {
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
         unsafe extern "C" fn page_event(_: *mut c_void, _: *const c_void) -> i32 {
             0
-        }
-        unsafe extern "C" fn turn(_: *mut c_void, _: i32) -> FerroStatus {
-            FERRO_OK
-        }
-        unsafe extern "C" fn timer(_: *mut c_void) -> FerroStatus {
-            FERRO_OK
         }
         unsafe extern "C" fn let_go(_: *mut c_void) {}
         unsafe extern "C" fn member_is(_: *mut c_void, _: i32) -> bool {
@@ -334,8 +328,6 @@ impl ManagedCallbacks {
             search,
             made,
             page_event,
-            turn,
-            timer,
             let_go,
             member_is,
             given_back,

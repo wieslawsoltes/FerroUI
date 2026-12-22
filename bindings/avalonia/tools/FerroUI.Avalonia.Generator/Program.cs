@@ -281,7 +281,6 @@ internal static partial class Program
 
             WriteOrCheck(Path.Combine(genDir, "AssemblyInfo.g.cs"), attrCode, checkOnly, ref staleCount);
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);
-            if (links.Documents(asmName) is { } documents) WriteOrCheck(Path.Combine(genDir, "OwnDocuments.g.cs"), documents, checkOnly, ref staleCount);
             if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);
             if (emitter.EmitStarts(asm) is { } starts) WriteOrCheck(Path.Combine(genDir, "Starts.g.cs"), starts, checkOnly, ref staleCount);
 
@@ -292,7 +291,6 @@ internal static partial class Program
             totalMembers += emitter.EmittedMembers;
             guesses.AddRange(emitter.Guessed);
             if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
-            foreach (var name in emitter.Absent()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
             if (emitter.PlainMembers > 0) Console.WriteLine($"{asmName}: {emitter.PlainMembers} members are plain");
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");
         }

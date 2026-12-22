@@ -8,12 +8,16 @@
     <FerroUIGenerateXamlCodeBehind>false</FerroUIGenerateXamlCodeBehind>
   </PropertyGroup>
 
-  <!-- Automatically register .axaml and .xaml files for both avares:// runtime loading and Roslyn source generation -->
+  <!-- The documents and the assets of a project have the addresses of the official packages (`avares://<assembly>/<folder>/<file>`): each is a resource named by its
+       path in the project, or by its `Link`. A document is loaded at run time, and the source generator writes the code behind it. -->
   <ItemGroup Condition="'$(FerroUIAvaloniaEnabled)' == 'true' and '$(FerroUICompilesXamlUpstream)' != 'true'">
     <_FerroDiscoveredXaml Include="**\*.axaml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);bin\**;obj\**;@(AvaloniaXaml)" />
     <_FerroDiscoveredXaml Include="@(AvaloniaXaml)" />
-    <EmbeddedResource Include="@(_FerroDiscoveredXaml)" Condition="'@(_FerroDiscoveredXaml)' != ''">
-      <LogicalName>$(AssemblyName).$([System.String]::Copy('%(RecursiveDir)%(Filename)%(Extension)').Replace('\', '.').Replace('/', '.'))</LogicalName>
+    <_FerroAsset Include="@(_FerroDiscoveredXaml)" />
+    <_FerroAsset Include="@(AvaloniaResource)" Exclude="@(_FerroDiscoveredXaml)" />
+    <EmbeddedResource Include="@(_FerroAsset)" Type="Non-Resx" WithCulture="false">
+      <LogicalName Condition="'%(Link)' == ''">/$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/', '%(FullPath)').Replace('\', '/'))</LogicalName>
+      <LogicalName Condition="'%(Link)' != ''">/$([System.String]::Copy('%(Link)').Replace('\', '/'))</LogicalName>
     </EmbeddedResource>
     <AdditionalFiles Include="@(_FerroDiscoveredXaml)" Condition="'$(FerroUIGenerateXamlCodeBehind)' == 'true' and '@(_FerroDiscoveredXaml)' != ''" />
   </ItemGroup>

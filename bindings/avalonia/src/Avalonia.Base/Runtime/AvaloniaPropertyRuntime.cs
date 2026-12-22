@@ -248,6 +248,7 @@ namespace Avalonia
 
         private protected override uint KindOf(void* room)
         {
+            ValueKind<TValue>.Enter();
             if (!HasObjects) ToSlot(GetDefaultValue(OwnerType), room);
             return ValueKind<TValue>.Of;
         }

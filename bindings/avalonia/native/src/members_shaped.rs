@@ -2,12 +2,13 @@
 
 use crate::members_bitmaps::out_of_range;
 use ferroui_base::media::text_formatting::{DrawableTextRun, ShapedBuffer, ShapedTextRun, TextRun, TextShaper, TextShaperOptions};
-use ferroui_base::media::{FontFeatureCollection, GlyphTypeface};
+use ferroui_base::media::{FontFeatureCollection, GlyphTypeface, IPlatformTypeface};
 use ferroui_base::utilities::{Locale, ReadOnlyMemory};
 use ferroui_capi::shim::{self, Outcome};
-use ferroui_capi::{FerroHandle, FerroStatus};
-use ferroui_capi_base::{opaque, FerroBaseGlyphInfo, FerroBaseSize};
+use ferroui_capi::{FerroHandle, FerroStatus, FERRO_NOT_SUPPORTED};
+use ferroui_capi_base::{memory, opaque, FerroBaseGlyphInfo, FerroBaseOpenTypeTag, FerroBaseSize, FerroSlice};
 use std::ffi::c_char;
+use std::io::Read;
 use std::rc::Rc;
 
 /// Shapes a text with a typeface at a size. The texts of the features have commas between them. The caller owns the glyphs. UI thread only.
@@ -169,6 +170,58 @@ unsafe fn of_run<T>(this: FerroHandle, out: *mut T, measure: impl FnOnce(&Shaped
         let out = unsafe { shim::out(out) }?;
         opaque::with::<ShapedTextRun, _>(this, |run| {
             out.set(measure(run));
+            Ok(())
+        })
+    })
+}
+
+// ---- the typefaces of a platform ----------------------------------------------------------------------------------------
+
+/// The bytes of a table of a font, which are the caller's (`ferro_slice_release`): `present` is false for one it does not have. UI thread only.
+///
+/// # Safety
+/// `table` and `present` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_i_platform_typeface_try_get_table(
+    this: FerroHandle,
+    tag: FerroBaseOpenTypeTag,
+    table: *mut FerroSlice,
+    present: *mut bool,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for both.
+        let (table, present) = unsafe { (shim::out(table)?, shim::out(present)?) };
+        let tag = tag.into_rust()?;
+        let found = opaque::with_dyn::<dyn IPlatformTypeface, _>(this, |typeface| Ok(typeface.try_get_table(tag)))?;
+        present.set(found.is_some());
+        found.map_or(Ok(()), |bytes| memory::view(bytes.span().to_vec(), table))
+    })
+}
+
+/// The bytes of the file of a font, as [`ferro_avalonia_i_platform_typeface_try_get_table`]. UI thread only.
+///
+/// # Safety
+/// `stream` and `present` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_i_platform_typeface_try_get_stream(this: FerroHandle, stream: *mut FerroSlice, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for both.
+        let (stream, present) = unsafe { (shim::out(stream)?, shim::out(present)?) };
+        let found = opaque::with_dyn::<dyn IPlatformTypeface, _>(this, |typeface| Ok(typeface.try_get_stream()))?;
+        present.set(found.is_some());
+        let Some(mut found) = found else { return Ok(()) };
+        let mut bytes = Vec::new();
+        found.read_to_end(&mut bytes).map_err(|error| shim::failed_as(FERRO_NOT_SUPPORTED, &error))?;
+        memory::view(bytes, stream)
+    })
+}
+
+/// Releases the data of a font. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_i_platform_typeface_dispose(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        opaque::with_dyn::<dyn IPlatformTypeface, _>(this, |typeface| {
+            typeface.dispose();
             Ok(())
         })
     })

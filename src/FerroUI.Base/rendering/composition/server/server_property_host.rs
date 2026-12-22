@@ -2,7 +2,7 @@
 //! hand-written classes that embed them.
 
 use super::{CompositionProperty, IServerObject, IServerRenderResource, ServerCompositor};
-use crate::rendering::composition::animations::IAnimationInstance;
+use crate::rendering::composition::animations::{AnimationInstanceFactory, IAnimationInstance};
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::transport::{BatchResource, BatchStreamReader};
 use std::rc::Rc;
@@ -46,7 +46,7 @@ pub trait IServerAnimatedPropertyHost: IServerPropertyHost {
     /// `SetAnimatedValue(prop, ref field, committedAt, animation)`: starts
     /// `animation` on the property. `current_value` is the value of the
     /// field as a variant; the animation writes the field through
-    /// [`CompositionProperty::set_variant`].
+    /// `CompositionProperty::write`.
     fn set_animated_value(
         &self,
         property: &'static CompositionProperty,
@@ -62,6 +62,24 @@ pub trait IServerAnimatedPropertyHost: IServerPropertyHost {
 
     /// An animation wrote a new value into the field of `property`.
     fn notify_animated_value_changed(&self, property: &'static CompositionProperty);
+}
+
+/// Starts the animation a batch has for a property. It starts from the current
+/// value, which the same batch may have set.
+///
+/// A batch carries the factory of the instance; the instance is created here, on
+/// the thread that runs it.
+pub(crate) fn animate_from_batch(
+    host: &dyn IServerAnimatedPropertyHost,
+    reader: &mut BatchStreamReader<'_>,
+    property: &'static CompositionProperty,
+    current_value: ExpressionVariant,
+    committed_at: Duration,
+) {
+    let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
+        panic!("a batch starts an animation of `{}` without an animation instance", property.name());
+    };
+    host.set_animated_value(property, current_value, committed_at, animation);
 }
 
 /// A reference-typed property value of a server object that may be a

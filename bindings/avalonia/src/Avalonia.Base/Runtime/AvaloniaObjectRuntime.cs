@@ -7,8 +7,6 @@ namespace Avalonia
     /// this class reads them in the memory of FerroUI, writes them there or with one call, and tells the changes FerroUI reports.</summary>
     public unsafe partial class AvaloniaObject : IFerroHolder, Data.Core.IBindingExpressionSink
     {
-        static AvaloniaObject() => FerroClasses.IsOwn = OwnAssemblies.Contains;
-
         // ---- The object of FerroUI ---------------------------------------------------------------------------------------
 
         private ulong _ferroHandle;
@@ -181,7 +179,7 @@ namespace Avalonia
         internal static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
 
         /// <summary>The same for a property, which no delegate names: one whose name is not kept counts as written by the application.</summary>
-        private protected bool IsOfApplication(string property)
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The answer is the same for a name that is gone.")] private protected bool IsOfApplication(string property)
             => !OwnAssemblies.Contains(GetType()) && !(GetType().GetProperty(property, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.DeclaringType is { } type && OwnAssemblies.Contains(type));
 
         /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
@@ -202,6 +200,10 @@ namespace Avalonia
         // ---- Values ------------------------------------------------------------------------------------------------------
 
         ref FerroHeld IFerroHolder.Held => ref _held;
+
+        Type? IFerroHolder.ClassEntry => ClassEntry;
+        /// <summary>What a class overrides that others have a property of (<c>made_by_net</c> in <c>bind.json</c>): the type alone does not say that objects are made.</summary>
+        internal virtual Type? ClassEntry => null;
 
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, WeakHandle);
@@ -466,6 +468,7 @@ namespace Avalonia
             char letter => letter == 0 ? "" : letter.ToString(),
             Animation.IPageTransition transition => Animation.OwnTransitions.WordsOf(transition),
             TextTrimming => value.ToString(),
+            IEnumerable<FontFeature> features => string.Join(",", features),
             // The same in every culture, as FerroUI reads it with its own.
             DateTime or DateTimeOffset => ((IFormattable)value).ToString("o", CultureInfo.InvariantCulture),
             decimal or TimeSpan => ((IFormattable)value).ToString(null, CultureInfo.InvariantCulture),
@@ -700,14 +703,32 @@ namespace Avalonia
 
 namespace Avalonia.PropertyStore
 {
+    using Avalonia.Diagnostics;
+
     /// <summary>The values of an object, by the names the original has for them in its store. Those are FerroUI's, whatever gives one; a local value of a
     /// binding goes where both sides have it, and any other binding is a source of FerroUI.</summary>
     internal readonly unsafe struct ValueStore(AvaloniaObject owner)
     {
         public AvaloniaObject Owner => owner;
 
-        /// <summary>The frames of values that are applied: FerroUI does not give them to .NET yet.</summary>
-        internal Diagnostics.ValueStoreDiagnostic GetStoreDiagnostic() => throw new NotSupportedException("The frames of values are FerroUI's.");
+        /// <summary>The frames of values as they are now, in one block of FerroUI: each has its values after it, or is of a style of .NET, which has setters.</summary>
+        internal ValueStoreDiagnostic GetStoreDiagnostic()
+        {
+            FerroChanges.TakeIfPending();
+            var all = FerroImports.StoreFrames<FrameForm>((nint)owner.There);
+            var (frames, values) = (new List<IValueFrameDiagnostic>(), new List<ValueEntryDiagnostic>());
+            fixed (FrameForm* first = all)
+                for (var form = first; form < first + all.Length; form++)
+                {
+                    var value = NativeResources.Read(&form->Value);
+                    if (form->What >= 0) frames.Add(new AppliedFrame(value, (IValueFrameDiagnostic.FrameType)form->What, form->IsActive, (BindingPriority)form->Priority, form->Number == 0 ? values = [] : Setters((StyleBase)value!)));
+                    else if ((form->Number != 0 ? AvaloniaProperty.OfNumber(form->Number) : AvaloniaPropertyRegistry.Instance.FindRegistered(FerroClasses.ClassOf((nint)form->Class) ?? owner.GetType(), Encoding.UTF8.GetString(form->Name, form->Length))) is { } property)
+                        values.Add(new(property, TypeUtilities.TryConvert(property.PropertyType, value, CultureInfo.InvariantCulture, out var made) ? made : value));
+                }
+            return new(frames);
+
+            static IEnumerable<ValueEntryDiagnostic> Setters(StyleBase style) => style.Setters.OfType<Setter>().Where(static setter => setter.Property != null).Select(static setter => new ValueEntryDiagnostic(setter.Property!, setter.Value));
+        }
 
         // ---- Bindings ----------------------------------------------------------------------------------------------------
 
@@ -758,7 +779,7 @@ namespace Avalonia.PropertyStore
         public bool IsAnimating(AvaloniaProperty property) => (StateOf(property) & 256) != 0;
         public bool IsSet(AvaloniaProperty property) => !property.IsDirect && FerroSlots.MayHave(owner.NativeAddress, property.Slot.Id) && (StateOf(property) & 512) != 0;
 
-        public Diagnostics.AvaloniaPropertyValue GetDiagnostic(AvaloniaProperty property)
+        public AvaloniaPropertyValue GetDiagnostic(AvaloniaProperty property)
         {
             int state = StateOf(property);
             return new(property, GetValue(property), (state & 255) == 255 ? BindingPriority.Unset : (BindingPriority)((state & 255) - 1), null, (state & 1024) != 0);

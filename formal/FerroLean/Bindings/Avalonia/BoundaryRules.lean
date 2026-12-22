@@ -38,7 +38,7 @@ def sharesMemory (b : Boundary) : Bool :=
 def callsAcross (b : Boundary) : Bool := b.ways.any (fun w => w == .call || w == .leafCall || w == .callBack)
 
 /-- The boundaries whose shared memory is atomic words only. -/
-def atomicAreas : List Area := [.signals]
+def atomicAreas : List Area := [.signals, .dispatcher]
 
 def keeps (b : Boundary) : Rule → Bool
   | .oneStore => b.owners.length == 1

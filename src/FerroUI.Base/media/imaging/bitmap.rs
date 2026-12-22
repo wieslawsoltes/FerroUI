@@ -266,11 +266,11 @@ impl Bitmap {
         let pixel_size = self.pixel_size();
 
         if (source_rect.width <= 0 || source_rect.height <= 0) && (source_rect.x != 0 || source_rect.y != 0) {
-            crate::refuse!(Argument, return PixelRect::default(), "source_rect is out of range: {source_rect}");
+            crate::refuse!(Range, return PixelRect::default(), "source_rect is out of range: {source_rect}");
         }
 
         if source_rect.x < 0 || source_rect.y < 0 {
-            crate::refuse!(Argument, return PixelRect::default(), "source_rect is out of range: {source_rect}");
+            crate::refuse!(Range, return PixelRect::default(), "source_rect is out of range: {source_rect}");
         }
 
         if source_rect.width <= 0 {
@@ -281,7 +281,7 @@ impl Bitmap {
         }
 
         if source_rect.right() > pixel_size.width || source_rect.bottom() > pixel_size.height {
-            crate::refuse!(Argument, return PixelRect::default(), "source_rect is out of range: {source_rect}");
+            crate::refuse!(Range, return PixelRect::default(), "source_rect is out of range: {source_rect}");
         }
 
         source_rect
@@ -309,14 +309,14 @@ impl Bitmap {
             .expect("arithmetic overflow")
             / 8;
         if stride < min_stride {
-            crate::refuse!(Argument, return, "stride is out of range: {stride}");
+            crate::refuse!(Range, return, "stride is out of range: {stride}");
         }
 
         // 64-bit to avoid overflowing the guard for very large
         // strides/heights.
         let min_buffer_size = stride as i64 * source_rect.height as i64;
         if min_buffer_size > buffer.len() as i64 {
-            crate::refuse!(Argument, return, "buffer size is out of range: {}", buffer.len());
+            crate::refuse!(Range, return, "buffer size is out of range: {}", buffer.len());
         }
 
         let offset_x =

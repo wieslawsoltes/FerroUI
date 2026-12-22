@@ -120,10 +120,14 @@ namespace Avalonia.Media.TextFormatting
     internal sealed class TextFormatterImpl : TextFormatter
     {
         public override TextLine? FormatLine(ITextSource textSource, int firstTextSourceIndex, double paragraphWidth, TextParagraphProperties paragraphProperties, TextLineBreak? previousLineBreak = null)
+            => FormatLine(textSource, firstTextSourceIndex, paragraphWidth, paragraphProperties, previousLineBreak, null);
+
+        public override TextLine? FormatLine(ITextSource textSource, int firstTextSourceIndex, double paragraphWidth, TextParagraphProperties paragraphProperties, TextLineBreak? previousLineBreak, TextRunCache? textRunCache)
         {
             var description = new TextDescription();
             description.Read(textSource, firstTextSourceIndex, paragraphProperties.DefaultTextRunProperties, onlyLine: true);
-            var line = description.Send(new() { First = firstTextSourceIndex, MaxWidth = paragraphWidth, MaxHeight = double.PositiveInfinity }, paragraphProperties);
+            var line = description.Send(new() { First = firstTextSourceIndex, MaxWidth = paragraphWidth, MaxHeight = double.PositiveInfinity }, paragraphProperties, 0, textRunCache?.FerroHandle ?? 0);
+            GC.KeepAlive(textRunCache);
             return line == 0 ? null : new NativeTextLine(line, description.Objects, textSource, paragraphProperties);
         }
     }
@@ -203,7 +207,8 @@ namespace Avalonia.Media.TextFormatting
 
         public override void Justify(JustificationProperties justificationProperties)
         {
-            FerroNative.Check(FerroImports.TextJustify(FerroHandle, justificationProperties.Width));
+            justificationProperties.Justify(this);
+            FerroNative.Check(FerroImports.TextJustify(FerroHandle));
             _isMeasured = false;
         }
 

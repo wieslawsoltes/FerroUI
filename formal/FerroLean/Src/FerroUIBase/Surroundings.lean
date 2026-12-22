@@ -77,15 +77,15 @@ theorem a_walk_is_the_same (t : Tree) (k : Kept t) (o : Nat) (q : Option Nat) (h
   | @top x h =>
     intro ⟨s, n⟩
     refine .top ?_
-    simp only [changed, if_neg n.2.1]
+    simp only [changed, ite_eq_right n.2.1]
     exact h
   | @up x p r h _ ih =>
     intro ⟨s, n⟩
     obtain ⟨⟨_, u, b⟩, ne, nr⟩ := above_is_kept t k o x p s n h
-    have e : (changed t o q host).host p = t.host p := by simp only [changed, if_neg ne]
+    have e : (changed t o q host).host p = t.host p := by simp only [changed, ite_eq_right ne]
     rw [← e]
     refine .up ?_ (ih ⟨u, b, ne, nr⟩)
-    simp only [changed, if_neg n.2.1]
+    simp only [changed, ite_eq_right n.2.1]
     exact h
 
 theorem step_is_kept (t u : Tree) (k : Kept t) (s : Step t u) : Kept u := by
@@ -108,7 +108,7 @@ theorem step_is_kept (t u : Tree) (k : Kept t) (s : Step t u) : Kept u := by
   | change o q host =>
     refine ⟨fun x r h => a_walk_is_the_same t k o q host x r (k.right x r h.1) ⟨r, h⟩, fun x r p h hp => ?_⟩
     have hp : t.parent x = some p := by
-      simp only [changed, if_neg h.2.1] at hp
+      simp only [changed, ite_eq_right h.2.1] at hp
       exact hp
     obtain ⟨⟨a, s, b⟩, ne, nr⟩ := above_is_kept t k o x p r h hp
     exact ⟨⟨a, ne, nr⟩, s, b, ne, nr⟩

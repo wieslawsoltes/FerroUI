@@ -172,7 +172,7 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
                     words.last_turns.store(last + 1, Ordering::Release);
                     joined += 1;
                 } else {
-                    queue.enqueue_turn(priority, || OperationCore::new_turns(&dispatcher, |_| {}));
+                    queue.enqueue_turn(priority, || OperationCore::new_turns(&dispatcher));
                     own += 1;
                 }
                 jobs.push((priority, None));
@@ -211,7 +211,7 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
                             queue.remove_item(&item);
                         }
                         (priority, None) => {
-                            assert!(item.turn().is_some());
+                            assert!(item.is_turns());
                             assert_eq!(item.priority(), priority);
                             queue.take_turn(&item);
                             // The binding goes on where the next turn is the next job.

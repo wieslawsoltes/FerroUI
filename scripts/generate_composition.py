@@ -234,6 +234,12 @@ def server_name(c):
     return ("Server" + c) if c is not None else "ServerObject"
 
 
+def changed_fields_bits_type(cl):
+    """The number that has a bit for each property, and one for the animation of each animated one."""
+    count = sum(2 if prop.animated else 1 for prop in cl.properties)
+    return "u8" if count <= 8 else "u16" if count <= 16 else "u32" if count <= 32 else "u64"
+
+
 def changed_fields_type_name(cl):
     return cl.name + "ChangedFields"
 
@@ -632,8 +638,7 @@ class Generator:
             values.append(prop.name)
             if prop.animated:
                 values.append(prop.name + "Animated")
-        count = len(values)
-        base_type = "u8" if count <= 8 else "u16" if count <= 16 else "u32" if count <= 32 else "u64"
+        base_type = changed_fields_bits_type(cl)
         unit.use("bitflags::bitflags", COMPOSITION + "::transport::BatchValue", COMPOSITION + "::transport::BatchValueReader")
         unit.emit("bitflags! {")
         unit.emit("    /// The fields of `%s` that changed since its last serialization." % cl.name)
@@ -1049,13 +1054,23 @@ class Generator:
             unit.emit("        animation: &dyn ICompositionAnimation,")
             unit.emit("        final_value: Option<ExpressionVariant>,")
             unit.emit("    ) -> bool {")
-            for prop in animated:
-                unit.emit('        if property_name == "%s" {' % prop.name)
-                unit.emit("            let server = animation.create_instance(host.server(), final_value);")
-                unit.emit("            host.pending_animations().set(%s, server);" % self.client_property_ref(unit, cl, prop))
+            if animated:
+                # A description for each property and one function for all of them: no code for each.
+                bits = changed_fields_bits_type(cl)
+                unit.use(COMPOSITION + "::i_composition_object_host::start_property_animation")
+                unit.use(COMPOSITION + "::server::CompositionProperty")
+                unit.emit("        /// The animated properties of this class, each with the flag of its animation.")
+                unit.emit("        static ANIMATED: [(&CompositionProperty, u64); %d] = [" % len(animated))
+                for prop in animated:
+                    unit.emit(
+                        "            (%s, %s::%s_ANIMATED.bits()%s),"
+                        % (self.client_property_ref(unit, cl, prop), changed_type, screaming(prop.name), "" if bits == "u64" else " as u64")
+                    )
+                unit.emit("        ];")
+                unit.emit("        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {")
                 unit.emit(
-                    "            self.%s.set(self.%s.get() | %s::%s_ANIMATED);"
-                    % (changed_field, changed_field, changed_type, screaming(prop.name))
+                    "            self.%s.set(self.%s.get() | %s::from_bits_retain(flag%s));"
+                    % (changed_field, changed_field, changed_type, "" if bits == "u64" else " as " + bits)
                 )
                 unit.emit("            host.register_for_serialization();")
                 unit.emit("            return true;")
@@ -1116,7 +1131,7 @@ class Generator:
             # the animation starts from it (see `generate_client_property`).
             unit.emit("        if changed.contains(%s::%s_ANIMATED) {" % (changed_type, flag))
             unit.emit(
-                "            writer.write_value(host.pending_animations().get_and_remove(%s));"
+                "            host.pending_animations().write(%s, writer);"
                 % self.client_property_ref(unit, cl, prop)
             )
             unit.emit("        }")
@@ -1187,19 +1202,15 @@ class Generator:
             )
             unit.emit("            // Check for implicit animations")
             unit.emit('            if let Some(animation) = host.implicit_animation("%s") {' % prop.name)
+            unit.use(COMPOSITION + "::i_composition_object_host::start_implicit_animation")
             unit.emit("                // Animation affects only current property")
-            unit.emit("                if let Some(a) = animation.as_composition_animation() {")
+            unit.emit("                if animation.as_composition_animation().is_some() {")
             unit.emit(
                 "                    self.%s.set(self.%s.get() | %s::%s_ANIMATED);"
                 % (changed_field, changed_field, changed_type, flag)
             )
-            unit.emit("                    host.pending_animations().set(")
-            unit.emit("                        %s," % prop_ref)
-            unit.emit("                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),")
-            unit.emit("                    );")
             unit.emit("                }")
-            unit.emit("                // Animation is triggered by the current field, but does not necessary affects it")
-            unit.emit('                host.start_animation_group(&animation, "%s", ExpressionVariant::create(value));' % prop.name)
+            unit.emit("                start_implicit_animation(host, &animation, %s, ExpressionVariant::create(value));" % prop_ref)
             # An implicit animation of the property runs from the value the
             # server has to the assigned one, so the assigned value is not
             # sent ahead of it. A value assigned before an animation is
@@ -1544,14 +1555,19 @@ class Generator:
             unit.emit("    /// The composition property with the given name, among the properties")
             unit.emit("    /// of this class and of its generated bases that have a variant form.")
             unit.emit("    pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {")
-            for prop in self.variant_props(cl):
-                unit.emit('        if name == "%s" {' % prop.name)
-                unit.emit("            return Some(Self::id_of_%s_property().base());" % snake(prop.name))
-                unit.emit("        }")
-            if base_kind == "generated" and self.has_get_composition_property(base):
-                unit.emit("        %sProps::get_composition_property(name)" % server_name(base.name))
+            variants = self.variant_props(cl)
+            of_base = base_kind == "generated" and self.has_get_composition_property(base)
+            if variants:
+                unit.emit("        static PROPERTIES: [&CompositionProperty; %d] = [" % len(variants))
+                for prop in variants:
+                    unit.emit("            %s," % self.client_property_ref(unit, cl, prop))
+                unit.emit("        ];")
+            named = "CompositionProperty::named(&PROPERTIES, name)"
+            inherited = "%sProps::get_composition_property(name)" % server_name(base.name) if of_base else "None"
+            if variants and of_base:
+                unit.emit("        %s.or_else(|| %s)" % (named, inherited))
             else:
-                unit.emit("        None")
+                unit.emit("        " + (named if variants else inherited))
             unit.emit("    }")
 
         # SerializeAllChanges
@@ -1617,23 +1633,11 @@ class Generator:
         unit.emit("            self.set_%s(host, value);" % field)
         unit.emit("        }")
         if prop.animated:
-            unit.use(
-                COMPOSITION + "::animations::AnimationInstanceFactory",
-                COMPOSITION + "::expressions::ExpressionVariant",
-            )
+            unit.use(COMPOSITION + "::server::animate_from_batch", COMPOSITION + "::expressions::ExpressionVariant")
             # After the value of the same batch, which the animation starts from.
             unit.emit("        if changed.contains(%s::%s_ANIMATED) {" % (changed_type, flag))
-            # What a batch carries is the factory of the instance; the instance
-            # is created here, on the thread that runs it.
-            unit.emit("            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {")
-            unit.emit('                panic!("a batch starts an animation of `%s` without an animation instance");' % prop.name)
-            unit.emit("            };")
-            unit.emit("            host.set_animated_value(")
-            unit.emit("                Self::id_of_%s_property().base()," % field)
-            unit.emit("                ExpressionVariant::create(%s)," % self.field_get(info, field))
-            unit.emit("                committed_at,")
-            unit.emit("                animation,")
-            unit.emit("            );")
+            unit.emit("            let property = Self::id_of_%s_property().base();" % field)
+            unit.emit("            animate_from_batch(host, reader, property, ExpressionVariant::create(%s), committed_at);" % self.field_get(info, field))
             unit.emit("        }")
 
     def generate_server_property(self, unit, cl, prop, animated_host):
@@ -1645,42 +1649,18 @@ class Generator:
         is_variant = prop.type in VARIANT_PROPERTY_TYPES
         if prop.animated and not animated_host:
             raise SystemExit("%s.%s is animated but %s does not derive from ServerObject" % (cl.name, prop.name, name))
-        unit.use(
-            "std::sync::OnceLock",
-            COMPOSITION + "::server::CompositionProperty",
-            COMPOSITION + "::server::CompositionPropertyOf",
-            COMPOSITION + "::server::props_of",
-        )
+        unit.use(COMPOSITION + "::server::CompositionPropertyOf", COMPOSITION + "::server::server_property")
 
         # static CompositionProperty registration
         unit.emit()
         unit.emit("    /// The composition property of `%s`." % prop.name)
-        unit.emit("    pub fn id_of_%s_property() -> &'static CompositionPropertyOf<%s> {" % (field, info.server_type))
-        unit.emit("        static PROPERTY: OnceLock<CompositionPropertyOf<%s>> = OnceLock::new();" % info.server_type)
-        unit.emit("        PROPERTY.get_or_init(|| {")
-        unit.emit("            CompositionProperty::register::<%s, %s>(" % (struct, info.server_type))
-        unit.emit('                "%s",' % prop.name)
-        unit.emit('                "%s",' % name)
-        owner = "props_of::<%s>(obj)" % struct
-        getter = self.field_get(info, field, owner)
-        setter = self.field_set(info, field, "v", owner)[:-1]
-        unit.emit("                |obj| %s," % getter)
-        unit.emit("                |obj, v| %s," % setter)
-        if is_variant:
-            unit.use(COMPOSITION + "::expressions::ExpressionVariant")
-            unit.emit("                Some(|obj| ExpressionVariant::create(%s))," % getter)
+        unit.emit("    pub const fn id_of_%s_property() -> &'static CompositionPropertyOf<%s> {" % (field, info.server_type))
+        if field in self.rare:
+            place = "rare_%s()/store_rare_%s(): %s" % (field, field, info.server_type)
         else:
-            unit.emit("                None,")
-        if prop.animated:
-            unit.use(COMPOSITION + "::expressions::ExpressionVariant")
-            unit.emit(
-                "                Some(|obj, v: ExpressionVariant| %s),"
-                % self.field_set(info, field, "v.cast_or_default::<%s>()" % info.server_type, owner)[:-1]
-            )
-        else:
-            unit.emit("                None,")
-        unit.emit("            )")
-        unit.emit("        })")
+            place = "%s: %s" % (field, self.field_decl(info, info.server_type))
+        forms = (", readable" if is_variant else "") + (", animated" if prop.animated else "")
+        unit.emit('        server_property!(%s.%s, "%s" of "%s"%s)' % (struct, place, prop.name, name, forms))
         unit.emit("    }")
 
         unit.emit()

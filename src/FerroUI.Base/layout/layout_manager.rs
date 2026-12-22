@@ -37,7 +37,18 @@ impl Drop for EffectiveViewportChangedListener {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
+enum MeasureResult {
+    /// The element and all above it were valid before.
+    Valid,
+    Measured,
+    /// It is not visible, or one above it is not.
+    NotVisible,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum ArrangeResult {
+    /// The element and all above it were valid before.
+    Valid,
     Arranged,
     NotVisible,
     AncestorMeasureInvalid,
@@ -73,6 +84,25 @@ pub struct LayoutManager {
     layout_pass_timed: RefCell<Option<Rc<dyn Fn(LayoutPassTiming)>>>,
     /// Whether the manager is registered to have its queues released once a burst is over (#836).
     resting: Cell<bool>,
+    /// The ways to the root that were gone last, for a measure and for an arrangement.
+    #[cfg(feature = "language-binding")]
+    measured_below: WayUp,
+    #[cfg(feature = "language-binding")]
+    arranged_below: WayUp,
+    /// Counts what may make a way to the root another one, or invalid: each element that asks for a layout, is shown or hidden, or leaves the tree
+    /// ([`LayoutManager::ways_changed`]). One that comes into the tree is on no way that was gone.
+    #[cfg(feature = "language-binding")]
+    changes: Cell<u64>,
+}
+
+/// A way from an element to the root that was gone, on which nothing was to be done: all of it is visible and valid.
+#[cfg(feature = "language-binding")]
+#[derive(Default)]
+struct WayUp {
+    /// The address of the element it begins at, which is only compared: before another one is there, this one has left the tree.
+    from: Cell<usize>,
+    /// The count of the changes then.
+    changes: Cell<u64>,
 }
 
 impl LayoutManager {
@@ -100,7 +130,69 @@ impl LayoutManager {
             layout_updated: HandlerList::new(),
             layout_pass_timed: RefCell::new(None),
             resting: Cell::new(false),
+            #[cfg(feature = "language-binding")]
+            measured_below: WayUp::default(),
+            #[cfg(feature = "language-binding")]
+            arranged_below: WayUp::default(),
+            #[cfg(feature = "language-binding")]
+            changes: Cell::new(0),
         })
+    }
+
+    /// The way from an element to the root may be another one now.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn ways_changed(&self) {
+        self.changes.set(self.changes.get() + 1);
+    }
+
+    /// Whether the way from an element to the root was gone, and is what it was then.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    fn is_gone(&self, way: &WayUp, from: &Visual) -> bool {
+        let gone = way.from.get() == std::ptr::from_ref(from).addr() && way.changes.get() == self.changes.get();
+        #[cfg(test)]
+        let gone = SHARED_WAYS.with(|ways| {
+            let shared = ways.get();
+            ways.set(shared.map(|count| count + u32::from(gone)));
+            gone && shared.is_some()
+        });
+        gone
+    }
+
+    /// The way from an element to the root was gone, and nothing was to be done on it. One in another window, which an element of the queue came into,
+    /// is not kept: the manager there counts what changes on it.
+    #[cfg(feature = "language-binding")]
+    fn keep_way(&self, way: &WayUp, from: &Visual) {
+        let source = from.presentation_source();
+        let own = source.as_ref().and_then(|source| source.layout_and_renderer()).is_some_and(|(manager, _)| std::ptr::eq(manager, self));
+        way.from.set(if own { std::ptr::from_ref(from).addr() } else { 0 });
+        way.changes.set(self.changes.get());
+    }
+
+    /// An element of the tree of this manager is to be measured.
+    pub(crate) fn queue_measure(&self, control: &Layoutable) {
+        if self.disposed.get() {
+            return;
+        }
+        #[cfg(feature = "language-binding")]
+        self.ways_changed();
+        if self.running.get() {
+            crate::perf_count!(LayoutMeasureInvalidatedInPass);
+        }
+        self.to_measure.borrow_mut().enqueue(control.to_ref());
+        self.queue_layout_pass();
+    }
+
+    /// An element of the tree of this manager is to be arranged.
+    pub(crate) fn queue_arrange(&self, control: &Layoutable) {
+        if self.disposed.get() {
+            return;
+        }
+        #[cfg(feature = "language-binding")]
+        self.ways_changed();
+        self.to_arrange.borrow_mut().enqueue(control.to_ref());
+        self.queue_layout_pass();
     }
 
     /// After a pass over a large tree: the queues are released once the burst is over (#836,
@@ -268,7 +360,7 @@ impl LayoutManager {
             let control = self.to_measure.borrow_mut().dequeue();
 
             if !control.is_measure_valid() {
-                Self::measure(&control);
+                self.measure_queued(&control);
             }
             self.to_arrange.borrow_mut().enqueue(control);
         }
@@ -278,7 +370,7 @@ impl LayoutManager {
         while self.to_arrange.borrow().count() > 0 {
             let control = self.to_arrange.borrow_mut().dequeue();
 
-            if !control.is_arrange_valid() && Self::arrange(&control) == ArrangeResult::AncestorMeasureInvalid {
+            if !control.is_arrange_valid() && self.arrange_queued(&control) == ArrangeResult::AncestorMeasureInvalid {
                 self.to_arrange_after_measure.borrow_mut().push(control);
             }
         }
@@ -292,9 +384,10 @@ impl LayoutManager {
         }
     }
 
-    fn measure(control: &Layoutable) -> bool {
+    /// Measures an element and those above it that are invalid, those first.
+    fn measure(control: &Layoutable) -> MeasureResult {
         if !control.is_visible() || !control.is_attached_to_visual_tree() {
-            return false;
+            return MeasureResult::NotVisible;
         }
 
         // Controls closest to the visual root need to be arranged first. We
@@ -302,10 +395,12 @@ impl LayoutManager {
         // the tree upwards, measuring the controls closest to the root first.
         // This has been shown by benchmarks to be the fastest and most
         // memory-efficient algorithm.
+        let mut result = MeasureResult::Valid;
         if let Some(parent) = control.visual_parent() {
             if let Some(parent) = parent.downcast_ref::<Layoutable>() {
-                if !Self::measure(parent) {
-                    return false;
+                result = Self::measure(parent);
+                if result == MeasureResult::NotVisible {
+                    return result;
                 }
             }
         }
@@ -319,9 +414,12 @@ impl LayoutManager {
             } else if let Some(previous) = control.previous_measure() {
                 control.measure(previous);
             }
+            if cfg!(feature = "language-binding") {
+                result = MeasureResult::Measured;
+            }
         }
 
-        true
+        result
     }
 
     fn arrange(control: &Layoutable) -> ArrangeResult {
@@ -329,11 +427,12 @@ impl LayoutManager {
             return ArrangeResult::NotVisible;
         }
 
+        let mut result = ArrangeResult::Valid;
         if let Some(parent) = control.visual_parent() {
             if let Some(parent) = parent.downcast_ref::<Layoutable>() {
-                let parent_result = Self::arrange(parent);
-                if parent_result != ArrangeResult::Arranged {
-                    return parent_result;
+                result = Self::arrange(parent);
+                if matches!(result, ArrangeResult::NotVisible | ArrangeResult::AncestorMeasureInvalid) {
+                    return result;
                 }
             }
         }
@@ -348,9 +447,66 @@ impl LayoutManager {
             } else if let Some(previous) = control.previous_arrange() {
                 control.arrange(previous);
             }
+            if cfg!(feature = "language-binding") {
+                result = ArrangeResult::Arranged;
+            }
         }
 
+        result
+    }
+
+    /// [`measure`](Self::measure) for an element of the queue. Not upstream, where each one goes to the root: those beside each other have the same
+    /// elements above them, and once a way was gone on which nothing was to be done there is nothing to be done on it for the next one either, as
+    /// long as nothing changed ([`WayUp`]).
+    #[cfg(feature = "language-binding")]
+    fn measure_queued(&self, control: &Layoutable) {
+        let Some(parent) = control.visual_parent().filter(|_| control.is_visible() && control.is_attached_to_visual_tree()) else {
+            Self::measure(control);
+            return;
+        };
+        if !self.is_gone(&self.measured_below, &parent) {
+            match parent.downcast_ref::<Layoutable>().map_or(MeasureResult::Valid, Self::measure) {
+                MeasureResult::NotVisible => return,
+                MeasureResult::Measured => {}
+                MeasureResult::Valid => self.keep_way(&self.measured_below, &parent),
+            }
+        }
+        debug_assert!(!Self::is_root_visual(control), "nothing is above the root");
+        if let Some(previous) = control.previous_measure().filter(|_| !control.is_measure_valid()) {
+            control.measure(previous);
+        }
+    }
+
+    /// [`arrange`](Self::arrange) for an element of the queue, as [`measure_queued`](Self::measure_queued).
+    #[cfg(feature = "language-binding")]
+    fn arrange_queued(&self, control: &Layoutable) -> ArrangeResult {
+        let Some(parent) = control.visual_parent().filter(|_| control.is_visible() && control.is_attached_to_visual_tree()) else {
+            return Self::arrange(control);
+        };
+        if !self.is_gone(&self.arranged_below, &parent) {
+            match parent.downcast_ref::<Layoutable>().map_or(ArrangeResult::Valid, Self::arrange) {
+                result @ (ArrangeResult::NotVisible | ArrangeResult::AncestorMeasureInvalid) => return result,
+                ArrangeResult::Arranged => {}
+                ArrangeResult::Valid => self.keep_way(&self.arranged_below, &parent),
+            }
+        }
+        if !control.is_measure_valid() {
+            return ArrangeResult::AncestorMeasureInvalid;
+        }
+        if let Some(previous) = control.previous_arrange().filter(|_| !control.is_arrange_valid()) {
+            control.arrange(previous);
+        }
         ArrangeResult::Arranged
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    fn measure_queued(&self, control: &Layoutable) {
+        Self::measure(control);
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    fn arrange_queued(&self, control: &Layoutable) -> ArrangeResult {
+        Self::arrange(control)
     }
 
     fn queue_layout_pass(&self) {
@@ -472,7 +628,7 @@ impl ILayoutManager for LayoutManager {
     }
 
     fn invalidate_measure(&self, control: &Layoutable) {
-        Dispatcher::ui_thread().verify_access();
+        Dispatcher::verify_ui_access();
 
         if self.disposed.get() {
             return;
@@ -488,16 +644,11 @@ impl ILayoutManager for LayoutManager {
             crate::refuse!(Argument, return, "Attempt to call InvalidateMeasure on wrong LayoutManager.");
         }
 
-        if self.running.get() {
-            crate::perf_count!(LayoutMeasureInvalidatedInPass);
-        }
-
-        self.to_measure.borrow_mut().enqueue(control.to_ref());
-        self.queue_layout_pass();
+        self.queue_measure(control);
     }
 
     fn invalidate_arrange(&self, control: &Layoutable) {
-        Dispatcher::ui_thread().verify_access();
+        Dispatcher::verify_ui_access();
 
         if self.disposed.get() {
             return;
@@ -513,8 +664,7 @@ impl ILayoutManager for LayoutManager {
             crate::refuse!(Argument, return, "Attempt to call InvalidateArrange on wrong LayoutManager.");
         }
 
-        self.to_arrange.borrow_mut().enqueue(control.to_ref());
-        self.queue_layout_pass();
+        self.queue_arrange(control);
     }
 
     fn execute_layout_pass(&self) {
@@ -548,6 +698,8 @@ impl ILayoutManager for LayoutManager {
             self.to_arrange.borrow_mut().begin_loop(MAX_PASSES);
 
             self.running.set(true);
+            #[cfg(feature = "language-binding")]
+            self.ways_changed();
             {
                 let _guard = RunningGuard::new(&self.running);
                 self.total_pass_count.set(self.total_pass_count.get() + 1);
@@ -693,6 +845,12 @@ impl ILayoutManager for LayoutManager {
     fn has_effective_viewport_listeners(&self) -> bool {
         self.has_viewport_listeners.get()
     }
+}
+
+#[cfg(all(test, feature = "language-binding"))]
+crate::ferro_thread_local! {
+    /// How many elements of a queue took the way of the one before; `None` has each of them go to the root itself, for the tests that compare.
+    pub(super) static SHARED_WAYS: Cell<Option<u32>> = const { Cell::new(Some(0)) };
 }
 
 impl Drop for LayoutManager {

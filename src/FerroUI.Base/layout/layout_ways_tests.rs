@@ -1,0 +1,210 @@
+//! Elements beside each other share the way to the root (`WayUp`): a layout does the same, in the same order, as when each of them goes it.
+
+use super::layout_manager::SHARED_WAYS;
+use super::{ILayoutManager, Layoutable, LayoutableImpl, LayoutableImplExt};
+use crate::threading::Dispatcher;
+use crate::tree_tests::{TestRoot, TestSource};
+use crate::{
+    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Rect, Ref, Size, StyledElementImpl, Visual, VisualImpl,
+};
+use std::cell::RefCell;
+
+const NODES: usize = 24;
+const ROUNDS: usize = 12;
+
+/// An element that notes when it is measured and arranged, and may change the tree then.
+#[repr(C)]
+struct Node {
+    base: Layoutable,
+    number: usize,
+}
+
+ferro_class!(Node: Layoutable);
+ferro_impl_classes!(Node: FerroObjectImpl, StyledElementImpl, VisualImpl);
+
+impl LayoutableImpl for Node {
+    fn measure_override(this: &Self, available_size: Size) -> Size {
+        happens('m', this.number, available_size);
+        let size = Self::parent_measure_override(this, available_size);
+        let wanted = with(|world| world.wanted[this.number]);
+        Size::new(size.width.max(wanted), size.height.max(wanted / 2.0))
+    }
+
+    fn arrange_override(this: &Self, final_size: Size) -> Size {
+        happens('a', this.number, final_size);
+        Self::parent_arrange_override(this, final_size)
+    }
+}
+
+struct World {
+    nodes: Vec<Ref<Node>>,
+    wanted: Vec<f64>,
+    random: u64,
+    /// How many changes the layout that runs still makes itself.
+    within: u64,
+    calls: Vec<(char, usize, Size)>,
+}
+
+#[derive(Clone, Copy)]
+struct Change {
+    kind: u64,
+    node: usize,
+    under: usize,
+    wanted: f64,
+}
+
+crate::ferro_thread_local! {
+    static WORLD: RefCell<Option<World>> = const { RefCell::new(None) };
+}
+
+fn with<R>(f: impl FnOnce(&mut World) -> R) -> R {
+    WORLD.with(|world| f(world.borrow_mut().as_mut().expect("a world")))
+}
+
+impl World {
+    fn below(&mut self, limit: usize) -> usize {
+        self.random ^= self.random << 13;
+        self.random ^= self.random >> 7;
+        self.random ^= self.random << 17;
+        (self.random >> 8) as usize % limit
+    }
+
+    fn change(&mut self) -> Change {
+        Change {
+            kind: self.below(9) as u64,
+            node: 1 + self.below(NODES - 1),
+            under: self.below(NODES),
+            wanted: self.below(8) as f64 * 10.0,
+        }
+    }
+}
+
+fn happens(what: char, number: usize, size: Size) {
+    let change = with(|world| {
+        world.calls.push((what, number, size));
+        if world.within == 0 || world.below(5) != 0 {
+            return None;
+        }
+        world.within -= 1;
+        Some(world.change())
+    });
+    if let Some(change) = change {
+        make(change);
+    }
+}
+
+fn leave(element: &Ref<Node>) {
+    if let Some(parent) = element.visual_parent() {
+        parent.visual_children().remove(&element.clone().upcast());
+    }
+}
+
+/// Whether an element is another one, or above it.
+fn holds(element: &Ref<Node>, other: &Ref<Node>) -> bool {
+    let element: Ref<Visual> = element.clone().upcast();
+    let mut at: Option<Ref<Visual>> = Some(other.clone().upcast());
+    while let Some(visual) = at {
+        if visual == element {
+            return true;
+        }
+        at = visual.visual_parent();
+    }
+    false
+}
+
+fn make(change: Change) {
+    let (element, under) = with(|world| (world.nodes[change.node].clone(), world.nodes[change.under].clone()));
+    match change.kind {
+        0 | 1 => element.invalidate_measure(),
+        2 | 3 => element.invalidate_arrange(),
+        4 => element.set_is_visible(!element.is_visible()),
+        5 => leave(&element),
+        6 if !holds(&element, &under) => {
+            leave(&element);
+            under.visual_children().add(element.clone().upcast());
+        }
+        _ => {
+            with(|world| world.wanted[change.node] = change.wanted);
+            element.invalidate_measure();
+        }
+    }
+}
+
+/// What a layout did, and what the elements were in the end.
+#[derive(Debug, PartialEq)]
+struct Done {
+    calls: Vec<(char, usize, Size)>,
+    elements: Vec<(bool, bool, Size, Rect)>,
+}
+
+/// Lays a tree out again and again while it changes, and tells how many elements shared the way of the one before.
+fn lay_out(seed: u64, shared: bool) -> (Done, u32) {
+    let _scope = Dispatcher::unit_test_scope();
+    SHARED_WAYS.with(|ways| ways.set(shared.then_some(0)));
+    let nodes: Vec<Ref<Node>> = (0..NODES).map(|number| instantiate(Node { base: Layoutable::construct(), number })).collect();
+    let world = World { nodes: nodes.clone(), wanted: vec![0.0; NODES], random: seed, within: 0, calls: Vec::new() };
+    WORLD.with(|slot| *slot.borrow_mut() = Some(world));
+    for number in 1..NODES {
+        // Few that have others below them, so that many are beside each other.
+        let above = with(|world| world.below(number.div_ceil(4)));
+        nodes[above].visual_children().add(nodes[number].clone().upcast());
+    }
+    let root = TestRoot::new();
+    root.visual_children().add(nodes[0].clone().upcast());
+    let source = TestSource::new(root.clone(), 1.0);
+    root.set_presentation_source_for_root_visual(Some(source.clone()));
+    let manager = source.manager();
+    manager.execute_initial_layout_pass();
+    for round in 0..ROUNDS {
+        for _ in 0..with(|world| 1 + world.below(10)) {
+            make(with(World::change));
+        }
+        // Every other layout changes nothing itself.
+        with(|world| world.within = if round % 2 == 0 { 0 } else { 3 });
+        manager.execute_layout_pass();
+        with(|world| world.within = 0);
+    }
+    root.set_presentation_source_for_root_visual(None);
+    let elements = nodes
+        .iter()
+        .map(|node| (node.is_measure_valid(), node.is_arrange_valid(), node.desired_size(), node.bounds()))
+        .collect();
+    let calls = WORLD.with(|slot| slot.borrow_mut().take()).expect("a world").calls;
+    let ways = SHARED_WAYS.with(|ways| ways.replace(Some(0)));
+    (Done { calls, elements }, ways.unwrap_or(0))
+}
+
+#[test]
+fn a_layout_does_the_same_as_when_each_element_goes_to_the_root() {
+    let mut ways = 0;
+    for seed in 1..=300u64 {
+        let random = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let (shared, count) = lay_out(random, true);
+        let (each, _) = lay_out(random, false);
+        assert_eq!(shared, each, "history {seed}");
+        ways += count;
+    }
+    assert!(ways > 100, "the elements of these histories share {ways} ways");
+}
+
+#[test]
+fn the_way_of_elements_beside_each_other_is_gone_once() {
+    let _scope = Dispatcher::unit_test_scope();
+    let (root, middle) = (TestRoot::new(), Layoutable::new());
+    root.visual_children().add(middle.clone().upcast());
+    let leaves: Vec<Ref<Layoutable>> = (0..40).map(|_| Layoutable::new()).collect();
+    for leaf in &leaves {
+        middle.visual_children().add(leaf.clone().upcast());
+    }
+    let source = TestSource::new(root.clone(), 1.0);
+    root.set_presentation_source_for_root_visual(Some(source.clone()));
+    let manager = source.manager();
+    manager.execute_initial_layout_pass();
+    for leaf in &leaves {
+        leaf.invalidate_measure();
+    }
+    SHARED_WAYS.with(|ways| ways.set(Some(0)));
+    manager.execute_layout_pass();
+    assert!(leaves.iter().all(|leaf| leaf.is_measure_valid() && leaf.is_arrange_valid()));
+    assert_eq!(SHARED_WAYS.with(|ways| ways.get()), Some(39 + 39), "one to measure and one to arrange go to the root");
+}

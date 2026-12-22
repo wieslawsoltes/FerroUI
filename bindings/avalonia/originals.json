@@ -357,15 +357,47 @@
         "Visual": "Render(DrawingContext) IsAttachedToVisualTree"
       }
     },
-    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {
+    "Avalonia.Base/Threading/Dispatcher.cs": {
+      "without": [
+        "Dispatcher._controlledImpl",
+        "Dispatcher._pendingInputImpl",
+        "Dispatcher._backgroundProcessingImpl"
+      ]
+    },
+    "Avalonia.Base/Threading/Dispatcher.Invoke.cs": {
       "replace": {
-        "            if (job.Priority < priority.Value)\n                return;\n": "            if (job.Priority < priority.Value)\n                return;\n            if (job is FerroTurns turns && !cancellationToken.CanBeCanceled)\n                turns.Least = priority.Value.Value;\n"
+        "succeeded = RequestProcessing();…_queue.RemoveItem(operation);\n                }": "succeeded = true;"
       }
     },
-    "Avalonia.Base/Threading/DispatcherOperation.cs": {},
-    "Avalonia.Base/Threading/DispatcherPriorityQueue.cs": {
+    "Avalonia.Base/Threading/Dispatcher.MainLoop.cs": {
       "replace": {
-        "private readonly SortedList<int, PriorityChain> _priorityChains;": "private protected readonly SortedList<int, PriorityChain> _priorityChains;"
+        "        _impl.Timer -= OnOSTimer;\n        _impl.Signaled -= Signaled;\n": ""
+      }
+    },
+    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {
+      "only": {
+        "Dispatcher": "RunJobs ResetBeforeUnitTests Abort SetPriority HasJobsWithPriority"
+      },
+      "omit": [
+        "_queue.RemoveItem"
+      ]
+    },
+    "Avalonia.Base/Threading/DispatcherOperation.cs": {
+      "without": [
+        "DispatcherOperation.SequentialPrev",
+        "DispatcherOperation.SequentialNext",
+        "DispatcherOperation.PriorityPrev",
+        "DispatcherOperation.PriorityNext",
+        "DispatcherOperation.Chain"
+      ]
+    },
+    "Avalonia.Base/Threading/DispatcherTimer.cs": {
+      "without": [
+        "DispatcherTimer.Promote"
+      ],
+      "replace": {
+        "_dispatcher.RescheduleTimers();": "Arm();",
+        "_dispatcher.RemoveTimer(this);": "Arm();"
       }
     },
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {
@@ -407,7 +439,7 @@
         "private List<SetterBase>? _setters;": "private AvaloniaList<SetterBase>? _setters;",
         "_setters ??= new();": "_setters ??= Watched<SetterBase>();",
         "private List<IAnimation>? _animations;": "private AvaloniaList<IAnimation>? _animations;",
-        "_animations ??= new List<IAnimation>();": "_animations ??= Watched<IAnimation>();"
+        "_animations ??= new List<IAnimation>();": "_animations ??= WatchedAnimations();"
       }
     },
     "Avalonia.Base/Input/DragEventArgs.cs": {
@@ -450,6 +482,20 @@
       ],
       "replace": {
         " : ICollection<IDisposable>, IDisposable": " : IDisposable"
+      }
+    },
+    "Avalonia.Base/Reactive/LightweightObservableBase.cs": {
+      "replace": {
+        "private List<IObserver<T>>? _observers = new List<IObserver<T>>();": "private List<object>? _observers = new();",
+        "IObserver<T>[]? observers = null;": "object[]? observers = null;",
+        "switch (count)…default:": "switch (count)\n                    {\n                        case 3:\n                            observer2 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[2]);\n                            goto case 2;\n                        case 2:\n                            observer1 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[1]);\n                            goto case 1;\n                        case 1:\n                            observer0 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[0]);\n                            break;\n                        case 0:\n                            return;\n                        default:",
+        "ArrayPool<IObserver<T>>.Shared.Rent(count)": "ArrayPool<object>.Shared.Rent(count)",
+        "observers[i].OnNext(value);": "System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(observers[i]).OnNext(value);",
+        "ArrayPool<IObserver<T>>.Shared.Return(observers)": "ArrayPool<object>.Shared.Return(observers)",
+        "{\n                IObserver<T>[] observers;": "{\n                object[] observers;",
+        "{\n\n                IObserver<T>[] observers;": "{\n\n                object[] observers;",
+        "foreach (var observer in observers)\n                {\n                    observer.OnCompleted();": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnCompleted();",
+        "foreach (var observer in observers)\n                {\n                    observer.OnError(error);": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnError(error);"
       }
     },
     "Avalonia.Base/Reactive/Observable.cs": {
@@ -678,7 +724,12 @@
     "Avalonia.Base/PropertyStore/IValueEntry.cs": {},
     "Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs": {},
     "Avalonia.Base/Platform/Internal/AssetDescriptor.cs": {},
-    "Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs": {},
+    "Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs": {
+      "replace": {
+        "        Name = assembly.GetName().Name;": "        AvaloniaResources = Resources.Where(static one => one.Key.StartsWith('/')).ToDictionary();\n        Name = assembly.GetName().Name;",
+        "            AvaloniaResources = index.ToDictionary(GetPathRooted, r => (IAssetDescriptor)\n                new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size));": "            foreach (var r in index) AvaloniaResources[GetPathRooted(r)] = new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size);"
+      }
+    },
     "Avalonia.Base/Utilities/IWeakEventSubscriber.cs": {},
     "Avalonia.Base/Media/TextLeadingPrefixTrimming.cs": {},
     "Avalonia.Base/Media/TextPathSegmentTrimming.cs": {},
@@ -1039,15 +1090,6 @@
         "GetItemAt(_selectedIndex)": "GetItemAt(SelectedIndex)"
       }
     },
-    "Avalonia.Controls/Selection/SelectionModelSelectionChangedEventArgs.cs": {
-      "only": {
-        "SelectionModelSelectionChangedEventArgs": "new(IReadOnlyList<int>?,IReadOnlyList<int>?,IReadOnlyList<T?>?,IReadOnlyList<T?>?) _deselectedItems _selectedItems GetUntypedDeselectedItems GetUntypedSelectedItems"
-      },
-      "replace": {
-        "new SelectedItems<T>.Untyped(DeselectedItems)": "DeselectedItems.Cast<object?>().ToArray()",
-        "new SelectedItems<T>.Untyped(SelectedItems)": "SelectedItems.Cast<object?>().ToArray()"
-      }
-    },
     "Avalonia.Controls/VirtualizingPanel.cs": {
       "only": {
         "VirtualizingPanel": "EnsureItemsControl ThrowNotAttached"
@@ -1077,7 +1119,11 @@
         "AvaloniaXamlLoader": "IRuntimeXamlLoader Load(object) Load(IServiceProvider?,object) Load(IServiceProvider?,Uri,Uri?)"
       },
       "replace": {
+        "public static void Load(object obj)\n        {": "public static void Load(object obj)\n        {\n            if (OwnMarkup.LoadsMarkup && OwnMarkup.Load(null, obj))\n                return;",
+        "public static void Load(IServiceProvider? sp, object obj)\n        {": "public static void Load(IServiceProvider? sp, object obj)\n        {\n            if (OwnMarkup.LoadsMarkup && OwnMarkup.Load(sp, obj))\n                return;",
         "public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)": "public static unsafe object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)",
+        "if (runtimeLoader != null)": "if (runtimeLoader != null || OwnMarkup.LoadsMarkup && assetLocator.Exists(uri, baseUri))",
+        "return runtimeLoader.Load(document, configuration);": "return runtimeLoader != null ? runtimeLoader.Load(document, configuration) : OwnMarkup.LoadsMarkup ? AvaloniaRuntimeXamlLoader.Load(document, configuration) : null!;",
         "            var compiledLoader = assetLocator": "            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
       }
     },
@@ -1232,7 +1278,7 @@
     },
     "Markup/Avalonia.Markup.Xaml.Loader/AvaloniaRuntimeXamlLoader.cs": {
       "replace": {
-        "using Avalonia.Markup.Xaml.XamlIl.CompilerExtensions;": "using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;\nusing XamlX = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;"
+        "using Avalonia.Markup.Xaml.XamlIl.CompilerExtensions;": "using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.OwnMarkup;\nusing XamlX = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;"
       }
     }
   },
@@ -1247,7 +1293,7 @@
     },
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {
       "replace": {
-        "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(this);"
+        "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(null, this);"
       }
     }
   },
@@ -1273,6 +1319,11 @@
       "only": {
         "Helper": "Epoch",
         "ExpressionHelper": "GetName GetMemberExpression ExpressionNameVisitor"
+      }
+    },
+    "Avalonia.Remote.Protocol/BsonTcpTransport.cs": {
+      "only": {
+        "BsonTcpTransport": "CreateTransport"
       }
     }
   },
@@ -1338,6 +1389,19 @@
     "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatformOptions.cs": {
       "only": {
         "LinuxFramebufferPlatformOptions": "Fps"
+      }
+    },
+    "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatform.cs": {
+      "without": [
+        "LinuxFramebufferIconLoaderStub",
+        "LinuxFramebufferPlatform"
+      ],
+      "replace": {
+        "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "var output = outputBackend switch { FbdevOutput one => one._ferro, DrmOutput one => one._ferro, _ => throw new NotSupportedException(\"FerroUI draws on the output itself: it has none of .NET.\") };\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", output);\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, inputBackend);",
+        "private void EnsureTopLevel()": "private unsafe void EnsureTopLevel()",
+        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            // What an input of the application says goes to its devices; FerroUI reads one of the package itself.\n            var input = inputBackend as FerroUI.Avalonia.Interop.IFerroOwned ?? new Input.NullInput.NullInputBackend();\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;\n            if (ReferenceEquals(input, inputBackend)) return;\n            inputBackend.Initialize(this, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n            inputBackend.SetInputRoot(_topLevel.PresentationSource);",
+        "ISingleTopLevelApplicationLifetime\n": "ISingleTopLevelApplicationLifetime, IScreenInfoProvider\n",
+        "        public int ExitCode { get; private set; }": "        Size IScreenInfoProvider.ScaledSize => _fb.PixelSize.ToSize(_fb.Scaling);\n\n        public int ExitCode { get; private set; }"
       }
     }
   },

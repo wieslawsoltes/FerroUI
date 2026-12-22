@@ -12,7 +12,6 @@ namespace Avalonia.UnitTests
     // What the tests of upstream start an application with. FerroUI has these services itself, so these have nothing to do.
     public sealed class HeadlessFontManagerStub : TestFontManager;
     public sealed class HeadlessPlatformRenderInterface;
-    public sealed class InputManager;
     public sealed class KeyboardNavigationHandler
     {
         public void SetOwner(object owner) { }

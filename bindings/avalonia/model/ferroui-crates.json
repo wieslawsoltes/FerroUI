@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12582,
-  "total_public_functions": 73055,
+  "total_public_types": 12588,
+  "total_public_functions": 72943,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -845,10 +845,10 @@
         "type-tables",
         "ui-profiling"
       ],
-      "rs_files": 1787,
-      "source_lines": 494950,
-      "public_type_count": 2502,
-      "public_fn_count": 5370,
+      "rs_files": 1794,
+      "source_lines": 493781,
+      "public_type_count": 2505,
+      "public_fn_count": 5250,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1253,9 +1253,9 @@
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30188,
+      "source_lines": 30272,
       "public_type_count": 56,
-      "public_fn_count": 959,
+      "public_fn_count": 960,
       "sample_types": [
         "Callback",
         "Fault",
@@ -1503,7 +1503,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 171700,
+      "source_lines": 171701,
       "public_type_count": 207,
       "public_fn_count": 11801,
       "sample_types": [
@@ -2126,9 +2126,9 @@
         "text-menu"
       ],
       "rs_files": 1246,
-      "source_lines": 445258,
+      "source_lines": 445321,
       "public_type_count": 1148,
-      "public_fn_count": 4958,
+      "public_fn_count": 4961,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -5830,9 +5830,9 @@
         "vulkan"
       ],
       "rs_files": 47,
-      "source_lines": 12070,
-      "public_type_count": 85,
-      "public_fn_count": 122,
+      "source_lines": 12140,
+      "public_type_count": 86,
+      "public_fn_count": 125,
       "sample_types": [
         "AutomaticRawEventGrouperDispatchQueue",
         "Context",
@@ -5895,11 +5895,11 @@
         "create_from_environment",
         "create_gl_render_target_of_primary_context",
         "crtc_id",
+        "current_size",
         "dawn_graphics",
         "dispatch",
         "dispatch_next",
-        "dispose",
-        "driver_name"
+        "dispose"
       ]
     },
     {
@@ -6105,7 +6105,7 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 28924,
+      "source_lines": 29117,
       "public_type_count": 157,
       "public_fn_count": 424,
       "sample_types": [
@@ -6197,7 +6197,7 @@
         "testing"
       ],
       "rs_files": 159,
-      "source_lines": 68116,
+      "source_lines": 68155,
       "public_type_count": 322,
       "public_fn_count": 348,
       "sample_types": [
@@ -9422,9 +9422,9 @@
         "vulkan-interop"
       ],
       "rs_files": 114,
-      "source_lines": 46506,
+      "source_lines": 46583,
       "public_type_count": 93,
-      "public_fn_count": 198,
+      "public_fn_count": 197,
       "sample_types": [
         "AsyncReadPixelsResult",
         "AutoReleasePool",
@@ -9770,10 +9770,10 @@
         "locale",
         "url"
       ],
-      "rs_files": 42,
-      "source_lines": 8403,
-      "public_type_count": 66,
-      "public_fn_count": 154,
+      "rs_files": 43,
+      "source_lines": 8628,
+      "public_type_count": 68,
+      "public_fn_count": 156,
       "sample_types": [
         "AbortHandle",
         "AccessError",
@@ -9790,6 +9790,7 @@
         "EnumValue",
         "Event",
         "FirstPoll",
+        "FirstThread",
         "FixedF2",
         "Flatten",
         "ForegroundExecutor",
@@ -9813,8 +9814,7 @@
         "NotifyCollectionChangedEventArgs",
         "NumberParseFlags",
         "ObservableCollection",
-        "ObservableError",
-        "OnFinishedId"
+        "ObservableError"
       ],
       "sample_functions": [
         "abort",
@@ -9962,7 +9962,7 @@
         "language-binding"
       ],
       "rs_files": 12,
-      "source_lines": 45144,
+      "source_lines": 43850,
       "public_type_count": 5,
       "public_fn_count": 95,
       "sample_types": [
@@ -10008,7 +10008,7 @@
       "nuget_package": "FerroUI.Avalonia.Themes.Extras",
       "features": [],
       "rs_files": 16,
-      "source_lines": 97521,
+      "source_lines": 94714,
       "public_type_count": 8,
       "public_fn_count": 69,
       "sample_types": [
@@ -10142,7 +10142,7 @@
       "nuget_package": "FerroUI.Avalonia.Themes.Simple",
       "features": [],
       "rs_files": 8,
-      "source_lines": 33324,
+      "source_lines": 31997,
       "public_type_count": 2,
       "public_fn_count": 14,
       "sample_types": [
@@ -10180,7 +10180,7 @@
         "media-controls"
       ],
       "rs_files": 17,
-      "source_lines": 104980,
+      "source_lines": 102149,
       "public_type_count": 8,
       "public_fn_count": 56,
       "sample_types": [
@@ -11723,5 +11723,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "f5afaff6813f6a24"
+  "catalog_fingerprint": "ad03da3012de0e3d"
 }

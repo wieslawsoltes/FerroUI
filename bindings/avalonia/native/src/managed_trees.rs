@@ -14,7 +14,7 @@ use ferroui_base::{FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ob
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel, VirtualizingPanel};
+use ferroui_controls::{CalendarDatePicker, ColumnDefinition, Control, Grid, ItemsControl, Panel, RowDefinition, TableView, TableViewColumn, TextBlock, TopLevel, VirtualizingPanel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -34,17 +34,19 @@ const ITEMS_PRESENTER: i32 = 7;
 const ITEMS_PANEL: i32 = 8;
 // Whose items a panel shows that makes only the containers that are seen.
 const ITEMS_CONTROL: i32 = 9;
+// The calendar of a picker of dates, whose dates are its own.
+const CALENDAR: i32 = 10;
 
 // The lists of what is below it (`FerroBelow` in .NET, to the last below).
 const LOGICAL_CHILDREN: i32 = 0;
 pub(crate) const VISUAL_CHILDREN: i32 = 1;
-const PANEL_CHILDREN: i32 = 2;
+pub(crate) const PANEL_CHILDREN: i32 = 2;
 const COLUMNS: i32 = 3;
 const ROWS: i32 = 4;
 const INLINES: i32 = 5;
 // Lists of a control that are not all of its children (`managed_lists.rs`).
 pub(crate) const PRIMARY_COMMANDS: i32 = 6;
-const SECONDARY_COMMANDS: i32 = 7;
+pub(crate) const SECONDARY_COMMANDS: i32 = 7;
 pub(crate) const SHOWN_COMMANDS: i32 = 8;
 pub(crate) const OVERFLOW_COMMANDS: i32 = 9;
 pub(crate) const OPENED_POPUPS: i32 = 10;
@@ -143,6 +145,7 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
         ITEMS_PRESENTER => object.downcast_ref::<ItemsControl>()?.presenter().map(Ref::upcast),
         ITEMS_PANEL => object.downcast_ref::<ItemsControl>()?.items_panel_root().map(Ref::upcast),
         ITEMS_CONTROL => object.downcast_ref::<VirtualizingPanel>()?.items_control().map(Ref::upcast),
+        CALENDAR => object.downcast_ref::<CalendarDatePicker>()?.template_calendar().map(Ref::upcast),
         _ => None,
     }
 }
@@ -311,6 +314,117 @@ fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
     }
 }
 
+/// A list of children that one class of elements has, which only a program with that class knows ([`crate::class_parts`]).
+pub(crate) trait ChildList {
+    /// Writes the children from the place `from` on, `room` of them at most, and answers how many there are.
+    ///
+    /// # Safety
+    /// `children` has room for `room`.
+    unsafe fn give(&self, from: usize, children: *mut TreeChild, room: usize) -> i32;
+
+    /// Changes the list as [`ferro_avalonia_tree_change`] says. All of `gone` and `came` are objects.
+    fn change(&self, object: &FerroObject, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus>;
+
+    fn move_children(&self, from: usize, count: usize, to: usize);
+}
+
+impl<T: ObjectType + Upcast<FerroObject>> ChildList for FerroList<Ref<T>> {
+    unsafe fn give(&self, from: usize, children: *mut TreeChild, room: usize) -> i32 {
+        // SAFETY: the caller's.
+        unsafe { give_children(Some(self.snapshot()), from, children, room) }
+    }
+
+    fn change(&self, object: &FerroObject, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
+        change_of(object, self, at, gone, came)
+    }
+
+    fn move_children(&self, from: usize, count: usize, to: usize) {
+        self.move_range(from, count, to);
+    }
+}
+
+/// The lists of a grid, by their numbers.
+pub(crate) fn lists_of_grid(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    let Some(grid) = object.downcast_ref::<Grid>() else { return };
+    if which == COLUMNS {
+        let columns: &FerroList<Ref<ColumnDefinition>> = &grid.column_definitions();
+        with(columns);
+    } else if which == ROWS {
+        let rows: &FerroList<Ref<RowDefinition>> = &grid.row_definitions();
+        with(rows);
+    }
+}
+
+/// The columns of a table.
+pub(crate) fn lists_of_table(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    if let Some(table) = object.downcast_ref::<TableView>().filter(|_| which == TABLE_COLUMNS) {
+        let columns: &FerroList<Ref<TableViewColumn>> = &table.columns();
+        with(columns);
+    }
+}
+
+/// Writes the children of a list for .NET.
+///
+/// # Safety
+/// `children` has room for `room`.
+pub(crate) unsafe fn give_children<T: ObjectType + Upcast<FerroObject>>(all: Option<Rc<Vec<Ref<T>>>>, from: usize, children: *mut TreeChild, room: usize) -> i32 {
+    let Some(all) = all else { return 0 };
+    for (at, child) in all.iter().skip(from).take(room).enumerate() {
+        let child: &FerroObject = (**child).upcast();
+        // SAFETY: the caller's.
+        unsafe { children.add(at).write(TreeChild { data: data_or_unknown(child), place: std::ptr::from_ref(child).cast() }) };
+    }
+    all.len() as i32
+}
+
+/// Those that come, of the class of the list.
+fn coming<T: ObjectType>(object: &FerroObject, came: &[*const FerroObject]) -> Result<Vec<Ref<T>>, FerroStatus> {
+    came.iter()
+        .map(|child| {
+            // SAFETY: the caller's.
+            let child = unsafe { &**child };
+            let has_children = child.downcast_ref::<Visual>().is_some_and(|visual| visual.visual_children_count() > 0);
+            // One without children is above nobody.
+            if std::ptr::eq(object, child) || has_children && is_in(object, child) {
+                return Err(FERRO_INVALID_VALUE);
+            }
+            child.to_ref().cast::<T>().ok_or(FERRO_TYPE_MISMATCH)
+        })
+        .collect()
+}
+
+fn change<T: ObjectType + Upcast<FerroObject>>(list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], mut coming: Vec<Ref<T>>, refuse: impl Fn(&Ref<T>)) {
+    let place = |child: &Ref<T>| std::ptr::from_ref::<FerroObject>((**child).upcast());
+    let at = usize::try_from(at).unwrap_or(usize::MAX);
+    if !gone.is_empty() {
+        let known = list.snapshot();
+        let is_there = known.get(at..at.saturating_add(gone.len())).is_some_and(|there| there.iter().map(place).eq(gone.iter().copied()));
+        drop(known);
+        if is_there {
+            list.remove_range(at, gone.len());
+        } else {
+            for child in gone {
+                let found = list.snapshot().iter().position(|there| std::ptr::eq(place(there), *child));
+                found.into_iter().for_each(|at| list.remove_at(at));
+            }
+        }
+    }
+    for child in &coming {
+        leave_host((**child).upcast());
+        ferroui_base::unless_refused!(refuse(child), return);
+    }
+    if coming.len() == 1 {
+        list.insert(at.min(list.count()), coming.remove(0));
+    } else if !coming.is_empty() {
+        list.insert_range(at.min(list.count()), coming);
+    }
+}
+
+fn change_of<T: ObjectType + Upcast<FerroObject>>(object: &FerroObject, list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
+    let coming = coming(object, came)?;
+    Ok(status_of(|| change(list, at, gone, coming, |_| {})))
+}
+
 /// Writes `room` children of an element from `from` on, of the list `which` (0 logical, 1 visual, 2 those of a panel, 3 the columns and 4
 /// the rows of a grid, 5 the inlines of a text block or of a span, 8 the commands a command bar shows and 9 those in its overflow, 10 the
 /// popups that are open in a window, 11 the pages of a navigation page and 12 those over all, 13 the columns of a table view), and returns how many
@@ -324,24 +438,20 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let (from, room) = (from as usize, room as usize);
-    fn give<T: ObjectType + Upcast<FerroObject>>(all: Option<Rc<Vec<Ref<T>>>>, from: usize, children: *mut TreeChild, room: usize) -> i32 {
-        let Some(all) = all else { return 0 };
-        for (at, child) in all.iter().skip(from).take(room).enumerate() {
-            let child: &FerroObject = (**child).upcast();
-            // SAFETY: the caller's.
-            unsafe { children.add(at).write(TreeChild { data: data_or_unknown(child), place: std::ptr::from_ref(child).cast() }) };
+    // SAFETY: the caller's.
+    unsafe {
+        match which {
+            LOGICAL_CHILDREN => give_children(object.downcast_ref::<StyledElement>().and_then(StyledElement::logical_children_snapshot), from, children, room),
+            VISUAL_CHILDREN => give_children(object.downcast_ref::<Visual>().and_then(Visual::visual_children_snapshot), from, children, room),
+            PANEL_CHILDREN => give_children(object.downcast_ref::<Panel>().map(|panel| panel.children().snapshot()), from, children, room),
+            COLUMNS | ROWS | TABLE_COLUMNS | SHOWN_COMMANDS | OVERFLOW_COMMANDS => {
+                let mut count = 0;
+                crate::class_parts::with_list(object, which, &mut |list| count = list.give(from, children, room));
+                count
+            }
+            INLINES => give_children(inlines_of(object).map(|inlines| inlines.snapshot()), from, children, room),
+            _ => give_children(crate::managed_lists::elements_of(object, which), from, children, room),
         }
-        all.len() as i32
-    }
-    match which {
-        LOGICAL_CHILDREN => give(object.downcast_ref::<StyledElement>().and_then(StyledElement::logical_children_snapshot), from, children, room),
-        VISUAL_CHILDREN => give(object.downcast_ref::<Visual>().and_then(Visual::visual_children_snapshot), from, children, room),
-        PANEL_CHILDREN => give(object.downcast_ref::<Panel>().map(|panel| panel.children().snapshot()), from, children, room),
-        COLUMNS => give(object.downcast_ref::<Grid>().map(|grid| grid.column_definitions().snapshot()), from, children, room),
-        ROWS => give(object.downcast_ref::<Grid>().map(|grid| grid.row_definitions().snapshot()), from, children, room),
-        INLINES => give(inlines_of(object).map(|inlines| inlines.snapshot()), from, children, room),
-        TABLE_COLUMNS => give(object.downcast_ref::<TableView>().map(|table| table.columns().snapshot()), from, children, room),
-        _ => give(crate::managed_lists::elements_of(object, which), from, children, room),
     }
 }
 
@@ -407,51 +517,6 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         // SAFETY: the caller's.
         if count == 0 { &[] } else { unsafe { std::slice::from_raw_parts(first.cast(), count as usize) } }
     }
-    /// Those that come, of the class of the list.
-    fn coming<T: ObjectType>(object: &FerroObject, came: &[*const FerroObject]) -> Result<Vec<Ref<T>>, FerroStatus> {
-        came.iter()
-            .map(|child| {
-                // SAFETY: the caller's.
-                let child = unsafe { &**child };
-                let has_children = child.downcast_ref::<Visual>().is_some_and(|visual| visual.visual_children_count() > 0);
-                // One without children is above nobody.
-                if std::ptr::eq(object, child) || has_children && is_in(object, child) {
-                    return Err(FERRO_INVALID_VALUE);
-                }
-                child.to_ref().cast::<T>().ok_or(FERRO_TYPE_MISMATCH)
-            })
-            .collect()
-    }
-    fn change<T: ObjectType + Upcast<FerroObject>>(list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], mut coming: Vec<Ref<T>>, refuse: impl Fn(&Ref<T>)) {
-        let place = |child: &Ref<T>| std::ptr::from_ref::<FerroObject>((**child).upcast());
-        let at = usize::try_from(at).unwrap_or(usize::MAX);
-        if !gone.is_empty() {
-            let known = list.snapshot();
-            let is_there = known.get(at..at.saturating_add(gone.len())).is_some_and(|there| there.iter().map(place).eq(gone.iter().copied()));
-            drop(known);
-            if is_there {
-                list.remove_range(at, gone.len());
-            } else {
-                for child in gone {
-                    let found = list.snapshot().iter().position(|there| std::ptr::eq(place(there), *child));
-                    found.into_iter().for_each(|at| list.remove_at(at));
-                }
-            }
-        }
-        for child in &coming {
-            leave_host((**child).upcast());
-            ferroui_base::unless_refused!(refuse(child), return);
-        }
-        if coming.len() == 1 {
-            list.insert(at.min(list.count()), coming.remove(0));
-        } else if !coming.is_empty() {
-            list.insert_range(at.min(list.count()), coming);
-        }
-    }
-    fn change_of<T: ObjectType + Upcast<FerroObject>>(object: &FerroObject, list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
-        let coming = coming(object, came)?;
-        Ok(status_of(|| change(list, at, gone, coming, |_| {})))
-    }
     // SAFETY: the caller's.
     let object = unsafe { (*object).to_ref() };
     let (gone, came) = (all(gone, gone_count), all(came, came_count));
@@ -471,12 +536,12 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
                 change(visual.visual_children(), at, gone, coming, |_| {})
             }))
         }),
-        COLUMNS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.column_definitions(), at, gone, came)),
-        ROWS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.row_definitions(), at, gone, came)),
+        COLUMNS | ROWS | TABLE_COLUMNS | PRIMARY_COMMANDS | SECONDARY_COMMANDS => {
+            let mut changed = Err(FERRO_TYPE_MISMATCH);
+            crate::class_parts::with_list(&object, which, &mut |list| changed = list.change(&object, at, gone, came));
+            changed
+        }
         INLINES => inlines_of(&object).ok_or(FERRO_TYPE_MISMATCH).and_then(|inlines| change_of(&object, &inlines, at, gone, came)),
-        TABLE_COLUMNS => object.downcast_ref::<TableView>().ok_or(FERRO_TYPE_MISMATCH).and_then(|table| change_of(&object, &table.columns(), at, gone, came)),
-        // SAFETY: the caller's.
-        PRIMARY_COMMANDS | SECONDARY_COMMANDS => unsafe { crate::managed_lists::give_commands(&object, which, came) },
         _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| {
             let coming = coming::<Control>(&object, came)?;
             // Before the list changes: a panel takes each child into three lists, and would have a refused one in the first of them.
@@ -515,10 +580,8 @@ pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, wh
     status_of(|| match which {
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().into_iter().for_each(|element| element.logical_children().move_range(from, count, to)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().into_iter().for_each(|visual| visual.visual_children().move_range(from, count, to)),
-        COLUMNS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.column_definitions().move_range(from, count, to)),
-        ROWS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.row_definitions().move_range(from, count, to)),
+        COLUMNS | ROWS | TABLE_COLUMNS => crate::class_parts::with_list(&object, which, &mut |list| list.move_children(from, count, to)),
         INLINES => inlines_of(&object).into_iter().for_each(|inlines| inlines.move_range(from, count, to)),
-        TABLE_COLUMNS => object.downcast_ref::<TableView>().into_iter().for_each(|table| table.columns().move_range(from, count, to)),
         _ => object.downcast_ref::<Panel>().into_iter().for_each(|panel| panel.children().move_range(from, count, to)),
     })
 }

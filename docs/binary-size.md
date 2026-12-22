@@ -2317,6 +2317,67 @@ what is the same in a row or for a third component is computed once, whole rows 
 The crate is at `opt-level = "z"` in `dist` and `dist-pgo`. In the library of FerroUI.Avalonia it had 1,336,271 bytes before (section 3.8);
 the bytes after are not measured yet.
 
+### 4.40 One body for all value types, again
+
+What a property does was written once and compiled for each type of value. Section 4.4 moved the parts that do not look at a value into shared
+code; this section is about the parts that do. The library of FerroUI.Avalonia shows the cost best, since all controls are in it:
+`scripts/archive_copies.py` counts the copies of each generic function that its functions keep. Before (`dist-unwind`, macOS on arm64):
+
+| Function | Copies | kB |
+|---|---:|---:|
+| `drop_in_place` | 13,132 | 2,074 |
+| `FnOnce::call_once` (closures given as function pointers) | 15,960 | 1,484 |
+| `__property_first_use` | 2,376 | 414 |
+| `ValueStore::set_local_stored_value_compact` | 148 | 357 |
+| `AnyValue::any_value_eq` | 3,786 | 354 |
+| sorts of the standard library (`quicksort`, `drift::sort`) | 89 | 355 |
+| the 24 functions of `StyledCodec` | 366 | 1,250 |
+| `interpolation_handler`, `Animator::apply`, `neutral_value` | 54 | 295 |
+
+What changed, in the order of the bytes:
+
+- **A styled property is compiled once for each storage type.** `StyledCodec` is implemented for the type a value is kept in
+  (`StyledValue::Storage`), not for the type of the property. Enumerations share `EnumValue`, references `StoredRef` and `StoredWeakRef`, and
+  the types few properties have `StoredShared`; a type with a form of its own keeps it, so a read is what it was.
+- **Untyped values are compared by one body.** `any_value_eq` had the type check and the downcast in each copy; a copy is the comparison only.
+- **Sorts of few items share one body** (`shared_sort.rs`). The sort of the standard library is about 4 kB for each type of item and each order.
+  The shared one sorts the numbers of the items and moves the items once. Sorts that run in a frame or over many items keep the other one.
+- **A run of an animation is compiled once.** `AnimationRun` has the time, the iterations, the delay and the state; the part for a type is
+  the interpolation and the write.
+- **One animator runs the steps of .NET** for all types. The value goes through as it was given, so nothing depends on its type.
+- **The graph of a custom effect is loaded by one body**, with a table of the parameters of the effect.
+- **The properties of server objects are descriptions.** Each of 245 properties had four closures, a cell made on first use and a panic text:
+  294 kB. It is a static with plain data: the block that has the field, the place in it, and one function for each type of field
+  (`server_property!`). This is in every application, also in hello world. A batch starts the animation of any property through one function.
+- **Animating a property of the composition is one function for all classes.** The 33 generated classes had the search for a name, the
+  start of an animation, its way into the batch and the implicit animation written out for each property. A class has a table of its
+  animated properties with the flag of each (`start_property_animation`), and one of those that can be read by name; a setter calls one
+  function where the property has an implicit animation. Writing changes, starting an animation and finding a property by its name had
+  121 kB before, the plain values included, which are written as they were.
+- **A class is registered by one function.** The initialisation of 365 classes had 180 kB; in the classes of `ferroui-base` the entry in
+  the table of handle types was written out each time, about 280 bytes.
+
+**Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
+1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,
+`error.rs`, `handles.rs`): the object of a handle with the check of its class in one look into the table, a handle for an object the
+caller keeps (no reference is counted for a moment), a text into a buffer, and each failure with a fixed text, which allocates nothing.
+A failure is one pointer, so an object or a failure is returned in two registers. Bytes of a function and instructions of a call, measured
+with the real files over small stand-ins for the framework (Rust 1.90, arm64, whole-program optimisation):
+
+| Function | Bytes, unwinding | Bytes, abort | Instructions of a call, abort |
+|---|---:|---:|---:|
+| reads a number | 248 -> 188 | 200 -> 136 | 115 -> 92 |
+| writes a number | 216 -> 164 | 168 -> 120 | 119 -> 96 |
+| gives an object, first class of its kind | 900 -> 448 | 756 -> 364 | |
+| gives an object | 536 -> 448 | 392 -> 364 | 224 -> 178 |
+| takes an object | 852 -> 388 | 732 -> 280 | |
+| reads a text | 408 -> 296 | 332 -> 216 | 189 -> 176 |
+| asks for the length of a text | the same | the same | 450 -> 338 |
+| parses a text | 588 -> 460 | 504 -> 416 | |
+
+A copy of these that comes back is counted by the same script, `--limits` with a file of names and the most copies there may be. The bytes after
+are not measured yet; the figures above are from the archive and need no build.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)

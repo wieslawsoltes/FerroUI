@@ -293,7 +293,7 @@ fn arrange_slot(this: &Layoutable, final_size: Size) -> Size {
     (original_table(this).arrange_override)(this, final_size)
 }
 
-fn arrange_core_slot(this: &Layoutable, rect: Rect) {
+pub(crate) fn arrange_core_slot(this: &Layoutable, rect: Rect) {
     let visual: &Visual = this.upcast();
     let before = visual.bounds();
     (original_table(this).arrange_core)(this, rect);

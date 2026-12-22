@@ -1,5 +1,33 @@
 {
   "right": {
-    "Avalonia.RelativePoint.TopLeft": "The default of the structure is the point 0, 0 in relative units."
+    "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement.Anchor": "FerroUI refuses opposite edges when it takes the placement from the function of the application, with the text of the official setter.",
+    "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement.Gravity": "FerroUI refuses opposite edges when it takes the placement from the function of the application, with the text of the official setter.",
+    "Avalonia.Controls.Primitives.PopupPositioning.PopupPositionRequest.*": "It has no constructor an application can call: it is what a popup asks the positioner of its platform for, and FerroUI places its popups itself.",
+    "Avalonia.Controls.ResourceProvider.OnAddOwner(owner)": "FerroUI tells the owner of its new resources itself, after the call that adds it.",
+    "Avalonia.Controls.ResourceProvider.OnRemoveOwner(owner)": "FerroUI tells the owner that the resources are gone itself, after the call that takes it away.",
+    "Avalonia.LinuxFramebuffer.FbdevOutput.new()": "It is the finalizer: the handle the object owns has one, which closes the output.",
+    "Avalonia.Media.*Brush.OnUnreferencedFromCompositor(c)": "The compositor of FerroUI has no brush of .NET to release: a picture names the brushes it is drawn with, and they go with it.",
+    "Avalonia.Media.DrawingContext.DrawGeometryCore(brush, pen, geometry)": "The class has no constructor an application can call. The one that draws has all its members.",
+    "Avalonia.Media.DrawingContext.DrawText(text, origin)": "The class has no constructor an application can call. The one that draws has all its members.",
+    "Avalonia.Media.Fonts.FontCollectionBase.new()": "The collection of FerroUI is made by the first member that needs it.",
+    "Avalonia.Media.UnicodeRange.Default": "The default of the structure is the range of all characters.",
+    "Avalonia.Platform.PlatformColorValues.new()": "The first accent begins with that of FerroUI where the property is.",
+    "Avalonia.RelativePoint.TopLeft": "The default of the structure is the point 0, 0 in relative units.",
+    "base *.ChildrenChanged(sender, e)": "The panel of FerroUI hears of its children itself, whether an override of an application calls its base or not.",
+    "base *.Container*Override(container, *)": "The class of FerroUI selects the container and sets it up before .NET hears of it, whether an override of an application calls its base or not.",
+    "base *.OnApplyTemplate(e)": "The class of FerroUI has found the parts of the template before .NET hears that it is applied, whether an override of an application calls its base or not.",
+    "base *.OnAttachedTo*Tree(e)": "The class of FerroUI does what the official override does before .NET hears that the element is in the tree.",
+    "base *.OnDataContext*Update()": "The class of FerroUI holds its values back while its data context changes, whether an override of an application calls its base or not.",
+    "base *.OnDetachedFrom*Tree(e)": "The class of FerroUI does what the official override does before .NET hears that the element has left the tree.",
+    "base *.OnItemsChanged(items, e)": "The panel of FerroUI has the new items before .NET hears of them.",
+    "base *.OnItemsControlChanged(oldValue)": "The panel of FerroUI knows its control before .NET hears of it.",
+    "base *.OnMeasureInvalidated()": "The class of FerroUI has dropped its layout before .NET hears that the measure is invalid.",
+    "base *.OnPropertyChanged(*)": "The class of FerroUI does by the change what the official override does, whether an override of an application calls its base or not.",
+    "base Avalonia.Controls.ResourceDictionary.On*Owner(owner)": "FerroUI tells what the dictionary has the new owner itself, with the call that adds it or takes it away.",
+    "Avalonia.LinuxFramebuffer.FbdevOutput.new()": "It is the finalizer: the handle the object owns has one, which closes the output.",
+    "Avalonia.Wayland.AvaloniaWaylandProtocolErrorException.ErrorCode": "Only FerroUI hears of a protocol error, and what it says of one is the text of an exception of .NET: an object an application makes has no code, as the official one.",
+    "Avalonia.Wayland.AvaloniaWaylandProtocolErrorException.ErrorMessage": "Only FerroUI hears of a protocol error, and what it says of one is the text of an exception of .NET: an object an application makes has no message of a compositor, as the official one.",
+    "Avalonia.OpenGL.Egl.EglPlatformImageSurfaceRenderTargetBase.Dispose()": "Whatever draws with the object throws, as FerroUI makes the surfaces of a platform itself: there is nothing it could hold.",
+    "Avalonia.OpenGL.Egl.EglPlatformSurfaceRenderTargetBase.Dispose()": "Whatever draws with the object throws, as FerroUI makes the surfaces of a platform itself: there is nothing it could hold."
   }
 }

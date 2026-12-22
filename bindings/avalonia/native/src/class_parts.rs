@@ -7,18 +7,33 @@
 
 use crate::managed_automation::{ShownText, SHOWN_TEXT};
 use crate::managed_gestures::ManagedRecognizer;
+use crate::managed_media::transitions_of;
+use crate::managed_object::ManagedObject;
 use crate::managed_panels::ManagedPanel;
 use crate::managed_range::ManagedRange;
+use crate::managed_trees::ChildList;
 use crate::offered::Offered;
+use ferroui_base::animation::IPageTransition;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::interactivity::RoutedEvent;
-use ferroui_base::{FerroObject, ObjectType, Ref, TypeIdentity, TypeInfo};
-use ferroui_controls::primitives::{FlyoutBase, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
+use ferroui_base::{BoxedValue, FerroObject, ObjectType, Ref, TypeIdentity, TypeInfo};
+use ferroui_controls::primitives::{FlyoutBase, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, CommandBar, ContextMenu, DrawerPage, Expander, Flyout, ItemsControl, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabItem, TextBox,
+    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, NavigationPage, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBox,
     ToolTip, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingPanel,
 };
+use std::any::TypeId;
+use std::rc::Rc;
+
+/// Finds a list of the children of an object by its number.
+type ListsOf = fn(&FerroObject, i32, &mut dyn FnMut(&dyn ChildList));
+
+/// Reads a transition between pages from its text.
+type PageTransitionOf = fn(&str) -> Option<Rc<dyn IPageTransition>>;
+
+/// Makes a value of FerroUI of an object of .NET.
+type ValueOf = fn(ManagedObject) -> BoxedValue;
 
 /// The part of one class.
 pub(crate) struct ClassPart {
@@ -32,19 +47,30 @@ pub(crate) struct ClassPart {
     /// # Safety
     /// The table is one of the class.
     patch: Option<unsafe fn(*mut u8, u32)>,
+    /// Calls a function with the list of children that has this number, where only this class has it (`FerroTreeList` in .NET).
+    lists: Option<ListsOf>,
+    /// The container of the selected item, for a control that shows the content of it.
+    selected: Option<fn(&FerroObject) -> Option<Ref<Control>>>,
+    /// What reads a transition between pages from its text, for a class with a property for one.
+    page_transition: Option<PageTransitionOf>,
     /// What an object of .NET is made as whose class derives from this one, which can not be made. Its constructor is known then.
     stand_in: Option<fn() -> &'static TypeInfo>,
     /// What the peer of a text box says of a text that is hidden.
     shown_text: Option<&'static ShownText>,
+    /// The type of the values of a property that .NET has as objects, and such a value of one.
+    object_value: Option<(fn() -> TypeId, ValueOf)>,
 }
 
 impl ClassPart {
     const fn of(class: &'static TypeIdentity) -> Self {
-        Self { class, events: &[], connect: None, patch: None, stand_in: None, shown_text: None }
+        Self { class, events: &[], connect: None, patch: None, lists: None, selected: None, page_transition: None, stand_in: None, shown_text: None, object_value: None }
     }
 }
 
 static PARTS: Offered<ClassPart, COUNT> = Offered::new();
+
+/// Where a popup goes, which the classes that have one take as a function of .NET.
+const PLACEMENT: Option<(fn() -> TypeId, ValueOf)> = Some((crate::managed_popups::placement_type, crate::managed_popups::placement_by));
 
 /// The event `name` of the class `owner`, by its name in .NET.
 pub(crate) fn event(owner: &str, name: &str) -> Option<RoutedEvent> {
@@ -73,6 +99,23 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject, hooks: u32) {
     }
 }
 
+/// Calls a function with the list of children of an object that only its class has, by its number. Not at all for an object without it.
+pub(crate) fn with_list(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.lists).for_each(|lists| lists(object, which, with));
+}
+
+/// The container of the selected item of a control that shows the content of it: its data context is the one of what is shown.
+pub(crate) fn selected(host: &FerroObject) -> Option<Ref<Control>> {
+    let of = PARTS.iter().filter(|part| host.get_type().derives_from(part.class)).find_map(|part| part.selected)?;
+    of(host)
+}
+
+/// The transition between pages a text says, for a property of an object: none for one of a class without such a property.
+pub(crate) fn page_transition(object: &FerroObject, text: &str) -> Option<Rc<dyn IPageTransition>> {
+    let of = PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).find_map(|part| part.page_transition)?;
+    of(text)
+}
+
 /// What an object is made as whose class derives from one that can not be made; none for a class that has nothing for that.
 pub(crate) fn stand_in(class: &TypeInfo) -> Option<&'static TypeInfo> {
     let identity = class.identity()?;
@@ -83,6 +126,11 @@ pub(crate) fn stand_in(class: &TypeInfo) -> Option<&'static TypeInfo> {
 /// What the peers of text boxes say of a text that is hidden; none in a program without text boxes.
 pub(crate) fn shown_text() -> Option<&'static ShownText> {
     PARTS.iter().find_map(|part| part.shown_text)
+}
+
+/// What makes a value of an object of .NET, for a property of a class here with values of a type; none for any other type.
+pub(crate) fn object_value(of: TypeId) -> Option<ValueOf> {
+    PARTS.iter().filter_map(|part| part.object_value).find(|(taken, _)| taken() == of).map(|(_, make)| make)
 }
 
 /// The functions that offer the part of one class each, and [`all`], which calls them.
@@ -110,6 +158,11 @@ class_parts! {
         events: &[("TextChanged", || AutoCompleteBox::text_changed_event().as_routed_event())],
         connect: Some(|object| if let Some(control) = object.downcast_ref::<AutoCompleteBox>() { crate::managed_search::connect(object, control); }),
     }
+    ferro_avalonia_class_calendar_date_picker: CalendarDatePicker {
+        connect: Some(|object| if let Some(picker) = object.downcast_ref::<CalendarDatePicker>() { crate::managed_search::connect_picker(object, picker); }),
+    }
+    ferro_avalonia_class_carousel: Carousel { page_transition: Some(transitions_of) }
+    ferro_avalonia_class_carousel_page: CarouselPage { page_transition: Some(transitions_of) }
     ferro_avalonia_class_command_bar: CommandBar {
         events: &[
             ("Closed", || CommandBar::closed_event().as_routed_event()),
@@ -118,9 +171,11 @@ class_parts! {
             ("Opening", || CommandBar::opening_event().as_routed_event()),
         ],
         connect: Some(|object| if let Some(bar) = object.downcast_ref::<CommandBar>() { crate::managed_lists::connect(object, bar); }),
+        lists: Some(crate::managed_lists::lists_of_bar),
     }
     ferro_avalonia_class_context_menu: ContextMenu {
         connect: Some(|object| if let Some(menu) = object.downcast_ref::<ContextMenu>() { crate::managed_popups::connect_menu(object, menu); }),
+        object_value: PLACEMENT,
     }
     ferro_avalonia_class_drawer_page: DrawerPage {
         events: &[
@@ -134,6 +189,7 @@ class_parts! {
             ("Collapsing", || Expander::collapsing_event().as_routed_event()),
             ("Expanding", || Expander::expanding_event().as_routed_event()),
         ],
+        page_transition: Some(transitions_of),
     }
     ferro_avalonia_class_flyout_base: FlyoutBase {
         connect: Some(|object| if let Some(flyout) = object.downcast_ref::<FlyoutBase>() { crate::managed_popups::connect_flyout(object, flyout); }),
@@ -142,7 +198,9 @@ class_parts! {
         patch: Some(crate::managed_gestures::patch),
         stand_in: Some(TypeInfo::register_constructor::<ManagedRecognizer>),
     }
+    ferro_avalonia_class_grid: Grid { lists: Some(crate::managed_trees::lists_of_grid) }
     ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items) }
+    ferro_avalonia_class_navigation_page: NavigationPage { page_transition: Some(transitions_of) }
     ferro_avalonia_class_notification_card: NotificationCard {
         events: &[("NotificationClosed", || NotificationCard::notification_closed_event().as_routed_event())],
     }
@@ -150,10 +208,12 @@ class_parts! {
     ferro_avalonia_class_pips_pager_template_settings: PipsPagerTemplateSettings {
         connect: Some(|object| if let Some(settings) = object.downcast_ref::<PipsPagerTemplateSettings>() { crate::managed_made::connect(object, settings); }),
     }
+    ferro_avalonia_class_popup: Popup { object_value: PLACEMENT }
     ferro_avalonia_class_popup_flyout_base: PopupFlyoutBase {
         connect: Some(|object| if let Some(flyout) = object.downcast_ref::<PopupFlyoutBase>() { crate::managed_popups::connect_popup(object, flyout); }),
         patch: Some(crate::managed::patch_flyout),
         stand_in: Some(TypeInfo::register_constructor::<Flyout>),
+        object_value: PLACEMENT,
     }
     ferro_avalonia_class_range_base: RangeBase { stand_in: Some(TypeInfo::register_constructor::<ManagedRange>) }
     ferro_avalonia_class_scroll_viewer: ScrollViewer {
@@ -174,9 +234,15 @@ class_parts! {
         ],
     }
     // The styles of .NET show which tab is selected.
+    ferro_avalonia_class_tab_control: TabControl {
+        selected: Some(|object| object.downcast_ref::<TabControl>().and_then(|tabs| tabs.container_from_index(tabs.selected_index()))),
+        page_transition: Some(transitions_of),
+    }
     ferro_avalonia_class_tab_item: TabItem {
         connect: Some(|object| if let Some(tab) = object.downcast_ref::<TabItem>() { tab.leave_indicator_to_theme(); }),
     }
+    ferro_avalonia_class_tabbed_page: TabbedPage { page_transition: Some(transitions_of) }
+    ferro_avalonia_class_table_view: TableView { lists: Some(crate::managed_trees::lists_of_table) }
     ferro_avalonia_class_text_box: TextBox {
         events: &[
             ("TextChanged", || TextBox::text_changed_event().as_routed_event()),
@@ -191,9 +257,13 @@ class_parts! {
             ("DragCompleted", || Thumb::drag_completed_event().as_routed_event()),
         ],
     }
-    ferro_avalonia_class_tool_tip: ToolTip { events: &[("ToolTipOpening", || ToolTip::tool_tip_opening_event().as_routed_event())] }
+    ferro_avalonia_class_tool_tip: ToolTip {
+        events: &[("ToolTipOpening", || ToolTip::tool_tip_opening_event().as_routed_event())],
+        object_value: PLACEMENT,
+    }
     ferro_avalonia_class_transitioning_content_control: TransitioningContentControl {
         events: &[("TransitionCompleted", || TransitioningContentControl::transition_completed_event().as_routed_event())],
+        page_transition: Some(transitions_of),
     }
     ferro_avalonia_class_tree_view: TreeView { patch: Some(crate::managed_selection::patch_tree) }
     ferro_avalonia_class_tree_view_item: TreeViewItem {

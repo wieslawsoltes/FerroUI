@@ -7,7 +7,7 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 15820956420563535832UL;
+        internal const ulong Fingerprint = 13180100284116009966UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
@@ -23,9 +23,9 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
         internal static int ferro_dispatcher_run_jobs(ulong @this, ulong priority) => IsLinked ? Linked.ferro_dispatcher_run_jobs(@this, priority) : ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[404])(@this, priority);
         internal static int ferro_dispatcher_supports_run_loops(ulong @this, byte* @out) => IsLinked ? Linked.ferro_dispatcher_supports_run_loops(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[405])(@this, @out);
         internal static int ferro_dispatcher_ui_thread(ulong* @out) => IsLinked ? Linked.ferro_dispatcher_ui_thread(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[406])(@out);
-        internal static int ferro_opaque_release(ulong handle) => IsLinked ? Linked.ferro_opaque_release(handle) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[769])(handle);
-        internal static int ferro_slice_release(long token) => IsLinked ? Linked.ferro_slice_release(token) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[970])(token);
-        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => IsLinked ? Linked.ferro_uri_ref_to_string(@this, buffer, capacity, length) : ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[1160])(@this, buffer, capacity, length);
+        internal static int ferro_opaque_release(ulong handle) => IsLinked ? Linked.ferro_opaque_release(handle) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[771])(handle);
+        internal static int ferro_slice_release(long token) => IsLinked ? Linked.ferro_slice_release(token) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[972])(token);
+        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => IsLinked ? Linked.ferro_uri_ref_to_string(@this, buffer, capacity, length) : ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[1162])(@this, buffer, capacity, length);
 
         private static class Linked
         {

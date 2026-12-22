@@ -75,9 +75,8 @@ theorem the_word_says_what_it_holds (w : Word) (h : ∀ a, (w = .rare a ∨ w = 
     simp [encode, decode, odd]
   | template a =>
     have ⟨even, _⟩ := h a (Or.inr (Or.inr rfl))
-    have first : ¬ (a + 2) % 2 = 1 := by omega
+    have first : ¬ a % 2 = 1 := by omega
     have second : (a + 2) % 4 = 2 := by omega
-    simp only [encode, decode, if_neg first, if_pos second]
-    simp
+    simp [encode, decode, first, second]
 
 end FerroLean.Src.FerroUIBase.StyleWords

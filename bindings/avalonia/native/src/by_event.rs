@@ -1,6 +1,6 @@
 //! Selecting by an event: whether an event is one that selects, whether it selects a range or adds to what is selected, and the selecting itself
 //! are decided by FerroUI. .NET asks with the arguments of an event of the route or with those an application made; a class of an application that
-//! overrides one of the members is asked by the slots here.
+//! overrides one of the members is asked by the slots here. The members of other controls that take an event go the same way, by their numbers.
 
 use crate::managed::{address_of, callbacks, original, original_table, peer_data, status_of};
 use crate::managed_events::InputEvent;
@@ -21,12 +21,29 @@ const BY_EVENT_TRIGGERS: i32 = 1;
 const BY_EVENT_RANGE: i32 = 2;
 /// Whether an event adds to what is selected.
 const BY_EVENT_TOGGLE: i32 = 3;
+/// Runs one of `members` that takes the event (`routed` in `bridge.json`): this, and the number of the member.
+const BY_EVENT_MEMBER: i32 = 16;
 
 /// Asks the class of .NET an object is of. `None`: there is no object of it.
 fn asked(this: &FerroObject, what: i32, of: &Visual, args: &dyn IRoutedEventArgs) -> Option<bool> {
     let (data, calls) = (peer_data(this)?, callbacks()?);
     // SAFETY: .NET gave the function and the data; the element and the event live through the call.
     ask(args, |event| unsafe { (calls.by_event)(data, what, address_of(of.upcast()) as *const c_void, event) })
+}
+
+/// Has the member of the .NET class that overrides one of `members` take an event. False: there is no object of it.
+pub(crate) fn told(this: &Visual, member: i32, args: &dyn IRoutedEventArgs) -> bool {
+    asked(this.upcast(), BY_EVENT_MEMBER + member, this, args).is_some()
+}
+
+/// Tells .NET an event of an object that has the arguments of a routed one, by its number in `members`.
+pub(crate) fn signal<E: IRoutedEventArgs>(object: &Ref<FerroObject>, member: i32) -> impl Fn(&E) + 'static {
+    let weak = object.downgrade();
+    move |args| {
+        if let Some(object) = weak.upgrade().and_then(|object| object.cast::<Visual>()) {
+            told(&object, member, args);
+        }
+    }
 }
 
 /// The slots of a class that has the members, and what the class of FerroUI does itself.
@@ -71,7 +88,7 @@ macro_rules! members_of {
 members_of!(selecting, SelectingItemsControl);
 members_of!(tree, TreeView);
 
-/// What FerroUI decides by an event (`BY_EVENT_…`): `base.` of the members a control has for it, those of the class that has the rules where
+/// What FerroUI decides, or does, by an event (`BY_EVENT_…`): `base.` of the members a control has for it, those of the class that has the rules where
 /// `control` is 0, and for a container its owner's, with what an application overrides. Whether the event is handled is written back. `root` is an
 /// element of the tree the position of an event an application made is one of the root of. UI thread only.
 ///
@@ -82,6 +99,9 @@ pub unsafe extern "C" fn ferro_avalonia_by_event(control: FerroHandle, of: Ferro
     let Some(of) = object_of(of).and_then(|object| object.cast::<Visual>()) else { return false };
     let decide = |args: &dyn IRoutedEventArgs| {
         let control = object_of(control);
+        if what >= BY_EVENT_MEMBER {
+            return control.is_some_and(|control| crate::managed_events::call_member_by(&control, what - BY_EVENT_MEMBER, args));
+        }
         if let Some(control) = control.as_ref().and_then(|control| control.downcast_ref::<SelectingItemsControl>()) {
             return selecting::base(control, what == BY_EVENT_SELECTS, &of, args);
         }

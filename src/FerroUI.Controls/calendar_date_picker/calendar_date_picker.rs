@@ -770,6 +770,13 @@ impl CalendarDatePicker {
         self.calendar.borrow().clone()
     }
 
+    /// The calendar of the template, for a binding: the blackout dates of the picker are those of it.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn template_calendar(&self) -> Option<Ref<Calendar>> {
+        self.calendar()
+    }
+
     fn text_box(&self) -> Option<Ref<TextBox>> {
         self.text_box.borrow().clone()
     }

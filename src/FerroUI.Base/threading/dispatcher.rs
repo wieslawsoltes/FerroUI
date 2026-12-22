@@ -65,7 +65,7 @@ pub(crate) struct DispatcherLocal {
 }
 
 impl DispatcherLocal {
-    fn new(dispatcher_id: u64) -> Self {
+    pub(crate) fn new(dispatcher_id: u64) -> Self {
         Self {
             dispatcher_id,
             impl_: RefCell::new(Rc::new(DetachedDispatcherImpl::new())),
@@ -101,6 +101,9 @@ pub(crate) struct DispatcherState {
 
     // Queue
     pub(crate) queue: DispatcherPriorityQueue,
+    /// Whose turns are in the queue.
+    #[cfg(feature = "language-binding")]
+    pub(crate) turn_host: Option<Arc<dyn super::TurnHost>>,
     pub(crate) signaled: bool,
     pub(crate) explicit_background_processing_requested: bool,
     pub(crate) maximum_input_starvation_time: i64,
@@ -194,6 +197,11 @@ impl Dispatcher {
     /// Panics when the thread already has a dispatcher or when `impl_`
     /// belongs to a different thread.
     pub(crate) fn new(impl_: Option<Rc<dyn IDispatcherImpl>>) -> Arc<Dispatcher> {
+        Self::new_for_thread(impl_, true)
+    }
+
+    /// Creates the dispatcher of the current thread, which becomes that of the UI thread by being the first one, unless `can_be_ui_thread` is not set.
+    pub(crate) fn new_for_thread(impl_: Option<Rc<dyn IDispatcherImpl>>, can_be_ui_thread: bool) -> Arc<Dispatcher> {
         #[cfg(debug_assertions)]
         {
             use crate::LocatorExtensions;
@@ -211,11 +219,26 @@ impl Dispatcher {
             }
         }
 
+        let dispatcher = Self::unregistered();
+
+        // The first created dispatcher becomes "UI thread one"
+        Self::register_current_thread_dispatcher(&dispatcher, Rc::new(DispatcherLocal::new(dispatcher.id)), can_be_ui_thread);
+
+        dispatcher.replace_implementation(impl_);
+        // The dispatcher is the schedule of its thread until it shuts down: the wakes from other
+        // threads of the tasks in the queue of the thread, and the callbacks that other threads
+        // send to it, are jobs at the default priority.
+        dispatcher.install_thread_schedule();
+        dispatcher
+    }
+
+    /// A dispatcher of the current thread that nobody finds yet and that has no platform.
+    pub(crate) fn unregistered() -> Arc<Dispatcher> {
         let id = NEXT_DISPATCHER_ID.fetch_add(1, Ordering::Relaxed);
         let queue = DispatcherPriorityQueue::new();
         #[cfg(feature = "language-binding")]
         let words = queue.words();
-        let dispatcher = Arc::new_cyclic(|weak_self| Dispatcher {
+        Arc::new_cyclic(|weak_self| Dispatcher {
             id,
             thread: current_thread_id(),
             weak_self: weak_self.clone(),
@@ -225,6 +248,8 @@ impl Dispatcher {
                 supports_run_loops: false,
                 initialized: false,
                 queue,
+                #[cfg(feature = "language-binding")]
+                turn_host: None,
                 signaled: false,
                 explicit_background_processing_requested: false,
                 maximum_input_starvation_time: Self::MAXIMUM_INPUT_STARVATION_TIME_IN_FALLBACK_MODE,
@@ -243,17 +268,7 @@ impl Dispatcher {
             words,
             exit_all_frames_requested: AtomicBool::new(false),
             has_shutdown_started: AtomicBool::new(false),
-        });
-
-        // The first created dispatcher becomes "UI thread one"
-        Self::register_current_thread_dispatcher(&dispatcher, Rc::new(DispatcherLocal::new(id)));
-
-        dispatcher.replace_implementation(impl_);
-        // The dispatcher is the schedule of its thread until it shuts down: the wakes from other
-        // threads of the tasks in the queue of the thread, and the callbacks that other threads
-        // send to it, are jobs at the default priority.
-        dispatcher.install_thread_schedule();
-        dispatcher
+        })
     }
 
     /// Whether the platform implementation can run nested event loops. When
@@ -323,7 +338,10 @@ impl Dispatcher {
         if !self.check_access() {
             return None;
         }
-        Self::current_thread_local().filter(|local| local.dispatcher_id == self.id)
+        let local = Self::current_thread_local().filter(|local| local.dispatcher_id == self.id);
+        #[cfg(feature = "language-binding")]
+        let local = local.or_else(|| Self::local_beside(self.id));
+        local
     }
 
     /// Releases the thread-local storage of a local operation that will not

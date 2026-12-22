@@ -1,0 +1,126 @@
+//! What a host needs whose jobs are written in another language. It keeps the jobs, and each has a turn in the queue of a dispatcher: that of its
+//! thread, among the jobs of FerroUI, or one beside it, whose platform is the host's too.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::{Arc, Weak};
+
+use super::dispatcher::DispatcherLocal;
+use super::{Dispatcher, DispatcherPriority, IDispatcherImpl};
+
+/// Who has turns in the queue of a dispatcher ([`Dispatcher::post_turn`]).
+pub trait TurnHost: Send + Sync {
+    /// The turn of a job has come: of the first one with this priority. Called on the thread of the dispatcher.
+    fn turn(&self, priority: DispatcherPriority);
+}
+
+crate::ferro_thread_local! {
+    /// The dispatchers beside that of this thread, with what they have on it.
+    static BESIDE: RefCell<Vec<(Weak<Dispatcher>, Rc<DispatcherLocal>)>> = const { RefCell::new(Vec::new()) };
+}
+
+impl Dispatcher {
+    /// The dispatcher of the calling thread, which is created when the thread has none. It does not become that of the UI thread by being the first
+    /// one in the process: the host says which thread that is, with the first use of [`ui_thread`](Self::ui_thread) on it.
+    pub fn of_this_thread() -> Arc<Dispatcher> {
+        Self::try_current_dispatcher().unwrap_or_else(|| Self::new_for_thread(None, false))
+    }
+
+    /// Creates a dispatcher of this thread beside the one the thread has: neither [`current_dispatcher`](Self::current_dispatcher) nor
+    /// [`ui_thread`](Self::ui_thread) finds it. It needs [`close_beside`](Self::close_beside).
+    pub fn beside(impl_: Rc<dyn IDispatcherImpl>) -> Arc<Dispatcher> {
+        let dispatcher = Self::unregistered();
+        let ended: Vec<_> = BESIDE.with_borrow_mut(|all| {
+            let ended = all.extract_if(.., |(of, _)| of.strong_count() == 0).collect();
+            all.push((Arc::downgrade(&dispatcher), Rc::new(DispatcherLocal::new(dispatcher.id))));
+            ended
+        });
+        // What they had is dropped when nothing is borrowed.
+        drop(ended);
+        dispatcher.replace_implementation(Some(impl_));
+        dispatcher
+    }
+
+    /// Ends a dispatcher made by [`beside`](Self::beside): its turns and timers are dropped, and it hears nothing of its platform any more. Any thread.
+    pub fn close_beside(&self) {
+        self.abandon();
+    }
+
+    pub(crate) fn local_beside(id: u64) -> Option<Rc<DispatcherLocal>> {
+        BESIDE.try_with(|all| all.borrow().iter().find(|(_, local)| local.dispatcher_id == id).map(|(_, local)| local.clone())).ok().flatten()
+    }
+
+    /// Says whose turns are in the queue. The turns of the one before are nobody's, or those of the new one, who knows whether it has a job for each.
+    pub fn set_turn_host(&self, host: Option<Arc<dyn TurnHost>>) {
+        let before = std::mem::replace(&mut self.lock().turn_host, host);
+        drop(before);
+    }
+
+    /// Takes the turns from a host, unless another one has them by now. Any thread.
+    pub fn take_turn_host(&self, host: &Arc<dyn TurnHost>) {
+        let before = {
+            let mut state = self.lock();
+            let is_host = state.turn_host.as_ref().is_some_and(|one| std::ptr::addr_eq(Arc::as_ptr(one), Arc::as_ptr(host)));
+            if is_host { state.turn_host.take() } else { None }
+        };
+        drop(before);
+    }
+
+    /// Asks the platform to call for the jobs that wait. Any thread.
+    pub fn wake(&self) {
+        self.request_processing();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::i_dispatcher_impl::DetachedDispatcherImpl;
+    use super::*;
+    use std::sync::Mutex;
+
+    #[derive(Default)]
+    struct Turns(Mutex<Vec<DispatcherPriority>>);
+
+    impl Turns {
+        fn taken(&self) -> Vec<DispatcherPriority> {
+            std::mem::take(&mut self.0.lock().unwrap())
+        }
+    }
+
+    impl TurnHost for Turns {
+        fn turn(&self, priority: DispatcherPriority) {
+            self.0.lock().unwrap().push(priority);
+        }
+    }
+
+    #[test]
+    fn a_dispatcher_beside_that_of_the_thread_has_its_own_turns() {
+        let _scope = Dispatcher::unit_test_scope();
+        let current = Dispatcher::of_this_thread();
+        let beside = Dispatcher::beside(Rc::new(DetachedDispatcherImpl::new()));
+        assert!(Arc::ptr_eq(&current, &Dispatcher::current_dispatcher()));
+        let (of_current, of_beside) = (Arc::new(Turns::default()), Arc::new(Turns::default()));
+        current.set_turn_host(Some(of_current.clone()));
+        beside.set_turn_host(Some(of_beside.clone()));
+        current.post_turn(DispatcherPriority::NORMAL);
+        for priority in [DispatcherPriority::BACKGROUND, DispatcherPriority::SEND, DispatcherPriority::NORMAL] {
+            beside.post_turn(priority);
+        }
+        let turns = of_beside.clone();
+        beside.run_jobs_while(None, move || turns.0.lock().unwrap().len() < 2);
+        assert_eq!(of_beside.taken(), [DispatcherPriority::SEND, DispatcherPriority::NORMAL]);
+        beside.run_jobs(None);
+        assert_eq!(of_beside.taken(), [DispatcherPriority::BACKGROUND]);
+        assert!(of_current.taken().is_empty());
+        current.run_jobs(None);
+        assert_eq!(of_current.taken(), [DispatcherPriority::NORMAL]);
+        beside.post_turn(DispatcherPriority::NORMAL);
+        beside.close_beside();
+        beside.post_turn(DispatcherPriority::NORMAL);
+        beside.run_jobs(None);
+        assert!(of_beside.taken().is_empty());
+        let ended = Arc::downgrade(&beside);
+        drop(beside);
+        assert!(ended.upgrade().is_none());
+    }
+}

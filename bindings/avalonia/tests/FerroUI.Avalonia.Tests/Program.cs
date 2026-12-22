@@ -128,6 +128,26 @@ internal static partial class Program
         Run("87. What an Operation of an Application Draws", TestOperations);
         Run("88. Members With Values That an Application Overrides", TestMembersWithValues);
         Run("89. Handles of Native Controls That an Application Makes", TestHandlesOfNativeControls);
+        Run("90. Members That Take an Event", TestMembersWithEvents);
+        Run("91. Members That Take Texts, Elements and Changes", TestMembersWithElements);
+        Run("92. Sources of Commands Ask Them Again", TestCommandSources);
+        Run("93. Dates of Calendars and Their Pickers", TestDatesOfCalendars);
+        Run("94. A Function of the Application Places a Popup", TestPlacementByApplication);
+        Run("95. Cursors by Their Names, Numbers and Pictures", TestCursors);
+        Run("96. Values Whose Object Is FerroUI's", TestValuesFerroOwns);
+        Run("97. What Classes Say as Long as Nothing Is Set, and Classes That Are Bound", TestAnswersOfClasses);
+        Run("98. A Cache of Shaped Runs, and Glyphs That Are Released", TestCacheOfRuns);
+        Run("99. What Gives an Element Its Values", TestFramesOfValues);
+        Run("100. Members That Did Nothing Before", TestMembersThatAnswer);
+        Run("101. The Outline of a Glyph Is a Geometry", TestOutlines);
+        Run("102. The Typefaces of the Platform", TestPlatformTypefaces);
+        Run("103. Access Keys Come to an Override", TestAccessKeys);
+        Run("104. Documents Without a Compiled Form", TestDocuments);
+        Run("105. A Class Measures and Places Itself", TestLayoutCores);
+        Run("106. A Class Steers the Focus", TestTabStops);
+        Run("107. Visuals of the Composition Are FerroUI's", TestVisualsOfComposition);
+        Run("108. Lists and Animations of the Composition", TestListsOfComposition);
+        Run("109. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -584,10 +604,10 @@ internal static partial class Program
                 FontFallbacks = [new FontFallback { FontFamily = "Inter", UnicodeRange = new UnicodeRange(0x370, 0x3FF) }],
                 FontFamilyMappings = new Dictionary<string, FontFamily> { ["Known"] = "Inter", ["Other"] = FontFamily.Default },
             })
-            .With(new Avalonia.Rendering.Composition.CompositionOptions { MaxDirtyRects = 8 })
+            .With(new global::Avalonia.Rendering.Composition.CompositionOptions { MaxDirtyRects = 8 })
             .With(static () => new DispatcherOptions { InputStarvationTimeout = TimeSpan.FromMilliseconds(500) })
             .With(new SkiaOptions { UseStencilBuffers = false })
-            .With(new Avalonia.Vulkan.VulkanOptions { VulkanInstanceCreationOptions = { ApplicationName = "Test", EnabledLayers = { "one", "two" } } })
+            .With(new global::Avalonia.Vulkan.VulkanOptions { VulkanInstanceCreationOptions = { ApplicationName = "Test", EnabledLayers = { "one", "two" } } })
             .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Wgl], WinUICompositionBackdropCornerRadius = 8 })
             .SetupWithoutStarting();
 
@@ -1227,7 +1247,11 @@ internal static partial class Program
         var n1 = new TreeViewItem { Header = "Root" };
         tv.Items.Add(n1);
         tv.SelectedItem = n1;
+        Assert(ReferenceEquals(tv.SelectedItem, n1) && !n1.IsSelected, "TreeView SelectedItem marks no row before there is one");
+        var treeWindow = new Window { Width = 200, Height = 200, Content = tv };
+        treeWindow.Show();
         Assert(ReferenceEquals(tv.SelectedItem, n1) && n1.IsSelected, "TreeView SelectedItem sets TreeViewItem.IsSelected");
+        treeWindow.Close();
 
         var hostCtrl = new Border();
         hostCtrl.DataTemplates.Add(new FuncDataTemplate<int>((x, _) => new TextBlock { Text = $"#{x}" }));

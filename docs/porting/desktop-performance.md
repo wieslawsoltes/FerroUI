@@ -9079,3 +9079,31 @@ scenes), `a_clip_shader_keeps_the_pixels_that_are_one_further_in`, `a_held_clip_
 section 9.113.
 
 Not measured yet.
+
+### 9.118 Elements beside each other go to the root once
+
+This is in the library of a language binding only (`language-binding`): a program in Rust has the
+code of upstream.
+
+An element that becomes invalid asks the layout manager for a layout and the renderer to draw it, and
+the manager goes from each element of its queues to the root, since an element above it that is
+invalid comes first. When a class of an application turns a value of 1,000 elements on, that is 1,000
+times the same way, with the same answer: all of it is visible and valid.
+
+- **Asking.** A presentation source that is its own layout root lends its layout manager and its
+  renderer (`IPresentationSource::layout_and_renderer`), so an element looks its source up once and
+  counts no reference to either. That the element is in the tree of the manager is known then, and
+  not asked. Any other source is asked as before.
+- **The queue.** An element is looked up once when it is queued, not twice.
+- **The way to the root.** The manager remembers from which element it went to the root last without
+  finding anything to do there (`WayUp`), one for the measure and one for the arrangement. The next
+  element with the same parent does not go there again. What could make the answer another one is
+  counted: each element that asks for a layout, each one that is shown or hidden, each one that
+  leaves the tree, and each pass that begins. A way is good as long as the count is the same.
+
+The order in which elements are measured and arranged, and what each is given, are the same. The law
+is `formal/FerroLean/Src/FerroUIBase/LayoutWays.lean`: for any tree and any queue the shared way does
+what it does when each element goes to the root. `layout_ways_tests.rs` lays 300 trees out while they
+change, also from within the layout, and compares every call with those of a manager that does not share.
+
+Not measured yet.

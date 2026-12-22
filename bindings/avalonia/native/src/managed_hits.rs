@@ -4,10 +4,13 @@ use crate::managed::status_of;
 use crate::managed_input::data_of;
 use ferroui_base::language_binding::input_filter;
 use ferroui_base::media::{Geometry, GeometryHitTestResult, IntersectionResult};
-use ferroui_base::{Point, Upcast, Visual};
-use ferroui_capi::{object_of, FerroHandle};
+use ferroui_base::rendering::IHitTester;
+use ferroui_base::{Point, Ref, Upcast, Visual};
+use ferroui_capi::{object_of, shim, FerroHandle, FerroStatus};
+use ferroui_controls::TopLevel;
 use std::cell::RefCell;
 use std::ffi::c_void;
+use std::rc::Rc;
 
 /// An element a hit test found.
 #[repr(C)]
@@ -93,4 +96,73 @@ pub unsafe extern "C" fn ferro_avalonia_hit_test(
         *last = found;
         last.as_ptr()
     })
+}
+
+/// The topmost element at a place of the element `within`, whose object is there where .NET has one: its handle, 0 for none.
+pub type FirstAtFn = unsafe extern "C" fn(tester: *mut c_void, x: f64, y: f64, within: *mut c_void) -> FerroHandle;
+
+/// Finds elements for a window in .NET, one at a place.
+struct GivenTester {
+    first: FirstAtFn,
+    tester: *mut c_void,
+}
+
+impl IHitTester for GivenTester {
+    fn hit_test(&self, p: Point, root: &Visual, filter: Option<&dyn Fn(&Visual) -> bool>) -> Vec<Ref<Visual>> {
+        self.hit_test_first(p, root, filter).into_iter().collect()
+    }
+
+    fn hit_test_geometry(&self, _: &Geometry, _: &Visual, _: Option<&dyn Fn(&Visual) -> bool>) -> Vec<GeometryHitTestResult> {
+        Vec::new()
+    }
+
+    fn hit_test_first(&self, p: Point, root: &Visual, _: Option<&dyn Fn(&Visual) -> bool>) -> Option<Ref<Visual>> {
+        // SAFETY: the function can be called with the tester as long as the window has it.
+        let found = unsafe { (self.first)(self.tester, p.x, p.y, data_of(root.upcast())) };
+        object_of(found).and_then(|object| object.cast::<Visual>())
+    }
+
+    fn hit_test_first_geometry(&self, _: &Geometry, _: &Visual, _: Option<&dyn Fn(&Visual) -> bool>) -> Option<GeometryHitTestResult> {
+        None
+    }
+}
+
+/// Has `first` say with `tester` what is at a place of a window, in place of what the window shows: for tests of the input of a platform. Without `first`
+/// it is what the window shows again. UI thread only.
+///
+/// # Safety
+/// `first` can be called with `tester` until the window is gone or has another tester.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_top_level_hit_tester(window: FerroHandle, first: Option<FirstAtFn>, tester: *mut c_void) -> FerroStatus {
+    shim::run(|| {
+        shim::object::<TopLevel>(window)?.set_hit_tester_override(first.map(|first| Rc::new(GivenTester { first, tester }) as Rc<dyn IHitTester>));
+        Ok(())
+    })
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use ferroui_capi::{handle_of, FERRO_OK};
+    use ferroui_controls::{Button, Window};
+
+    unsafe extern "C" fn first_at(tester: *mut c_void, x: f64, _: f64, _: *mut c_void) -> FerroHandle {
+        // SAFETY: the test gives the place of a handle.
+        if x < 10.0 { unsafe { *tester.cast::<FerroHandle>() } } else { 0 }
+    }
+
+    /// What is at a place of a window is what a tester of .NET says as long as the window has it. Needs the UI thread and a platform of windows.
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    pub(crate) fn a_window_has_the_tester_it_was_given() {
+        let (window, button) = (Window::new(), Button::new());
+        let (of, mut found) = (handle_of(window.clone().upcast()).unwrap(), handle_of(button.clone().upcast()).unwrap());
+        let at = |x| window.get_visual_at_filtered(Point::new(x, 0.0), &|_| true);
+        // SAFETY: the handle is there as long as the window has the tester.
+        assert_eq!(unsafe { ferro_avalonia_top_level_hit_tester(of, Some(first_at), (&raw mut found).cast()) }, FERRO_OK);
+        assert_eq!((at(5.0), at(15.0)), (Some(button.upcast()), None));
+        // SAFETY: without a function there is nothing to call.
+        assert_eq!(unsafe { ferro_avalonia_top_level_hit_tester(of, None, std::ptr::null_mut()) }, FERRO_OK);
+        assert!(window.hit_tester_override().is_none());
+        window.close();
+    }
 }

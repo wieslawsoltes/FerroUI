@@ -72,7 +72,7 @@ impl WriteableBitmap {
 
         let min_stride = (format.bits_per_pixel() as i32 * size.width + 7) / 8;
         if min_stride > stride {
-            crate::refuse!(Argument, return result, "stride is out of range: {stride}");
+            crate::refuse!(Range, return result, "stride is out of range: {stride}");
         }
 
         let locked = result.lock();

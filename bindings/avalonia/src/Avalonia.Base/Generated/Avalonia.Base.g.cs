@@ -10827,6 +10827,7 @@ namespace Avalonia.Threading
     public readonly unsafe partial struct DispatcherPriority : global::System.IEquatable<global::Avalonia.Threading.DispatcherPriority>, global::System.IComparable<global::Avalonia.Threading.DispatcherPriority>
     {
         internal readonly int _value;
+        internal static readonly global::Avalonia.Threading.DispatcherPriority AfterRender = new global::Avalonia.Threading.DispatcherPriority(3);
         public static readonly global::Avalonia.Threading.DispatcherPriority ApplicationIdle = new global::Avalonia.Threading.DispatcherPriority(-4);
         [global::Avalonia.Metadata.PrivateApiAttribute()]
         public static readonly global::Avalonia.Threading.DispatcherPriority AsyncRenderTargetResize = new global::Avalonia.Threading.DispatcherPriority(6);

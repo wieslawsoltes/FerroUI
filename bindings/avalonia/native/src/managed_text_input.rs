@@ -3,6 +3,7 @@
 //! that client. A client of FerroUI goes to .NET by its handle.
 
 use crate::managed::status_of;
+use crate::managed_media::slice;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::are_equal;
 use ferroui_base::input::text_input::{ContextMenuAction, TextInputMethodClient, TextInputMethodClientEvents, TextInputMethodClientRequestedEventArgs, TextSelection};
@@ -70,7 +71,7 @@ pub unsafe extern "C" fn ferro_avalonia_text_client_calls(calls: *const TextClie
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_text_client_text(text: *const c_char, length: i64) {
     // SAFETY: the caller's.
-    let bytes = if text.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(text.cast::<u8>(), length as usize) } };
+    let bytes = unsafe { slice(text.cast::<u8>(), length) };
     TEXT.with(|kept| *kept.borrow_mut() = String::from_utf8_lossy(bytes).into_owned());
 }
 

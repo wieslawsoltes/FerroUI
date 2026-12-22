@@ -42,8 +42,8 @@ pub struct StyleCalls {
 }
 
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
-/// .NET keeps the property, 4 for an animation, and 5 for what the property follows without .NET, which
-/// [`crate::managed_binding::ferro_avalonia_follow`] made; the form of the object is there. `property` is null for 3 and 4. For an object
+/// .NET keeps the property, and 5 for what the property follows without .NET, which
+/// [`crate::managed_binding::ferro_avalonia_follow`] made; the form of the object is there. `property` is null for 3. For an object
 /// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too.
 #[repr(C)]
 pub struct SetterForm {
@@ -118,11 +118,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
             let object = || ManagedObject::new(unsafe { place.cast::<Form>().read() });
             // SAFETY: the caller's.
             let Some(property) = (unsafe { given.property.as_ref::<'static>() }) else {
-                if given.what == 4 {
-                    style.add_animation(Rc::new(StyleAnimation(object())) as Rc<dyn IAnimation>);
-                } else {
-                    style.add_setter(Rc::new(Applied(object())));
-                }
+                style.add_setter(Rc::new(Applied(object())));
                 continue;
             };
             if given.what == 5 {
@@ -156,6 +152,18 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
         }
     });
     if is_known { status } else { FERRO_INVALID_ARGUMENT }
+}
+
+/// Gives a style one of its animations, after its setters and in their order. It is a function of its own for the programs the library is linked into:
+/// one whose styles have no animations has nothing that runs them. UI thread only.
+///
+/// # Safety
+/// `style` is the address of a style, and `animation` that of the form of an object.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_style_animation(style: *const StyleBase, animation: *const Form) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (style, animation) = unsafe { (&*style, StyleAnimation(ManagedObject::new(animation.read()))) };
+    call(|| style.add_animation(Rc::new(animation) as Rc<dyn IAnimation>))
 }
 
 /// The value a handle stands for in FerroUI, as one of a type; 0 for null.

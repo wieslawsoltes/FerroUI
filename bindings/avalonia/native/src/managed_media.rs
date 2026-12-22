@@ -171,7 +171,8 @@ pub(crate) fn easing_of(name: &str) -> Option<Easing> {
     })
 }
 
-/// The transition between pages of a text: one on each line, several run together, none is no transition.
+/// The transition between pages of a text: one on each line, several run together, none is no transition. A property gets it by the part of its class
+/// ([`crate::class_parts::page_transition`]).
 pub(crate) fn transitions_of(text: &str) -> Option<Rc<dyn IPageTransition>> {
     let mut transitions: Vec<_> = text.lines().filter_map(transition_of).collect();
     if transitions.len() < 2 {
@@ -418,8 +419,11 @@ pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>
     // SAFETY: as the caller says.
     let paint = unsafe { paint.as_ref() }?;
     if opaque::is_opaque(paint.object) {
-        // One that does not change (`ferro_avalonia_shared_paint`).
-        Some(Rc::new(opaque::clone_value::<SharedBrush>(paint.object).ok()?))
+        // One that does not change (`ferro_avalonia_shared_paint`), or one of the composition.
+        match opaque::clone_value::<SharedBrush>(paint.object) {
+            Ok(brush) => Some(Rc::new(brush)),
+            Err(_) => crate::members_composition::brush_of(paint.object),
+        }
     } else if paint.object != 0 {
         object_of(paint.object)?.cast::<ferroui_base::media::Brush>().map(Into::into).or_else(|| value_of(paint.object))
     } else {

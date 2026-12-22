@@ -2569,6 +2569,7 @@
     "Avalonia.Layout.LayoutHelper.LayoutEpsilon": "1.53E-06d",
     "Avalonia.LinuxFramebuffer.DrmOutputOptions.EnableInitialBufferSwapping": "true",
     "Avalonia.LinuxFramebuffer.DrmOutputOptions.Scaling": "1d",
+    "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevTouchScreenDeviceDescription.CalibrationMatrix": "global::Avalonia.Matrix.Identity",
     "Avalonia.LinuxFramebuffer.Output.FbDevOutputOptions.Scaling": "1d",
     "Avalonia.LogicalTree.ChildIndexChangedEventArgs.ChildIndexesReset": "new global::Avalonia.LogicalTree.ChildIndexChangedEventArgs(global::Avalonia.LogicalTree.ChildIndexChangedAction.ChildIndexesReset)",
     "Avalonia.LogicalTree.ChildIndexChangedEventArgs.TotalCountChanged": "new global::Avalonia.LogicalTree.ChildIndexChangedEventArgs(global::Avalonia.LogicalTree.ChildIndexChangedAction.TotalCountChanged)",

@@ -74,8 +74,8 @@ impl Dispatcher {
 
     pub(crate) fn execute_job(&self, job: &Arc<OperationCore>) {
         #[cfg(feature = "language-binding")]
-        if let Some(turn) = job.turn() {
-            return self.execute_turn(job, turn);
+        if job.is_turns() {
+            return self.execute_turn(job);
         }
         self.end_row();
         let dead_local_operations = {
@@ -98,27 +98,27 @@ impl Dispatcher {
         self.promote_timers();
     }
 
-    /// Runs one turn of an item. The binding keeps what fails in it, and calls back for nothing else, so there is no panic to filter.
+    /// Runs one turn of an item. The host keeps what fails in it, and calls back for nothing else, so there is no panic to filter.
     #[cfg(feature = "language-binding")]
-    fn execute_turn(&self, item: &Arc<OperationCore>, turn: fn(DispatcherPriority)) {
+    fn execute_turn(&self, item: &Arc<OperationCore>) {
         // The item may have its next use, with another priority, as soon as its last turn is taken.
         let priority = item.priority();
-        let dead_local_operations = {
+        let (dead_local_operations, host) = {
             let mut st = self.lock();
             if !item.is_queued() {
                 return;
             }
             st.queue.take_turn(item);
-            std::mem::take(&mut st.dead_local_operations)
+            (std::mem::take(&mut st.dead_local_operations), st.turn_host.clone())
         };
         let goes_on = priority > DispatcherPriority::INPUT && !self.has_shutdown_started();
         self.words.goes_on.store(u32::from(goes_on), Ordering::Relaxed);
         for operation_id in dead_local_operations {
             self.discard_local_operation(operation_id);
         }
-        {
+        if let Some(host) = host {
             let _restore = self.enter_job(priority);
-            turn(priority);
+            host.turn(priority);
         }
         // Where this was within another turn, that one is followed by a look at the queue.
         self.end_row();
@@ -132,14 +132,14 @@ impl Dispatcher {
         self.words.goes_on.store(0, Ordering::Relaxed);
     }
 
-    /// Queues a turn of a language binding, for which `turn` is called on the thread of the dispatcher: a job the binding keeps. Any thread. The binding
-    /// adds a turn without this where the last item of the queue has some of the same priority ([`QueueWords::last_turns`]).
+    /// Queues a turn of the host ([`set_turn_host`](Self::set_turn_host)): a job the host keeps. Any thread. The host adds a turn without this where the
+    /// last item of the queue has some of the same priority ([`QueueWords::last_turns`]).
     #[cfg(feature = "language-binding")]
     #[doc(hidden)]
-    pub fn post_turn(&self, priority: DispatcherPriority, turn: fn(DispatcherPriority)) {
+    pub fn post_turn(&self, priority: DispatcherPriority) {
         let mut st = self.lock();
         if !st.has_shutdown_finished {
-            st.queue.enqueue_turn(priority, || OperationCore::new_turns(&self.to_arc(), turn));
+            st.queue.enqueue_turn(priority, || OperationCore::new_turns(&self.to_arc()));
             self.request_processing_locked(&mut st);
         }
     }

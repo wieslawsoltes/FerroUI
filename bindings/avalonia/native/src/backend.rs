@@ -39,6 +39,9 @@ pub const FERRO_WINDOWING_BROWSER: i32 = 8;
 pub const FERRO_WINDOWING_LINUX_FRAMEBUFFER: i32 = 9;
 pub const FERRO_WINDOWING_HEADLESS_VNC: i32 = 10;
 pub const FERRO_WINDOWING_WINUI: i32 = 11;
+/// From this bit on `windowing` of [`ferro_avalonia_init_backend`] has the number, and one, of the window system that is used where the first one
+/// cannot be started; 0 for none.
+const WINDOWING_OR_SHIFT: i32 = 16;
 
 // Rendering backend identifiers
 pub const FERRO_RENDERER_AUTO: i32 = 0;
@@ -376,7 +379,11 @@ fn renderer(number: i32) -> Option<&'static Renderer> {
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
 /// without entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread only.
 ///
-/// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), or 0.
+/// `windowing` is one of `FERRO_WINDOWING_*`, plus 65536 times the number, and one, of the one that is used where that cannot be started, as with
+/// Wayland where there is no compositor. What cannot be started otherwise is the status, with the reason as its text.
+///
+/// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), the output
+/// an application is shown on without a window system (`members_framebuffer.rs`), or 0.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_init_backend(
     windowing: i32,
@@ -401,10 +408,29 @@ pub extern "C" fn ferro_avalonia_init_backend(
     let is_not_drawn = asked == FERRO_RENDERER_HEADLESS_STUB;
     let wanted = Wanted { is_not_drawn, headless_options };
 
-    let number = if windowing == FERRO_WINDOWING_AUTO { resolve_windowing_auto() } else { windowing };
+    let resolved = |number: i32| if number == FERRO_WINDOWING_AUTO { resolve_windowing_auto() } else { number };
+    let number = resolved(windowing & ((1 << WINDOWING_OR_SHIFT) - 1));
     let Some(system) = WINDOWING.find(|one| one.number == number).or_else(|| WINDOWING.find(|one| one.number == FERRO_WINDOWING_HEADLESS)) else {
         return not_supported("this program has no platform for this system");
     };
+    // The one in its place is chosen first: it is what the builder has when the other one is chosen.
+    let or = Some((windowing >> WINDOWING_OR_SHIFT) - 1).filter(|number| *number >= 0).map(resolved).filter(|number| *number != system.number);
+    if let Some(or) = or.and_then(|number| WINDOWING.find(|one| one.number == number)) {
+        builder = match (or.used_by)(builder, &wanted) {
+            Ok(builder) => builder,
+            Err(status) => return status,
+        };
+        if let Some(start) = builder.windowing_subsystem_initializer() {
+            let name = builder.windowing_subsystem_name().unwrap_or_default();
+            builder = builder.use_windowing_subsystem(
+                move || {
+                    ACTIVE_WINDOWING.store(or.number, Ordering::Relaxed);
+                    start();
+                },
+                &name,
+            );
+        }
+    }
     builder = match (system.used_by)(builder, &wanted) {
         Ok(builder) => builder,
         Err(status) => return status,
@@ -427,11 +453,15 @@ pub extern "C" fn ferro_avalonia_init_backend(
 
     ACTIVE_WINDOWING.store(active_win, Ordering::Relaxed);
     ACTIVE_RENDERER.store(active_ren, Ordering::Relaxed);
-    builder.setup_without_starting();
-
-    if let Some(app) = Application::current() {
-        give_theme(&app, theme);
-        crate::managed_resources::adopt();
+    let started = call(|| {
+        ferroui_base::unless_refused!(builder.setup_without_starting(), return);
+        if let Some(app) = Application::current() {
+            give_theme(&app, theme);
+            crate::managed_resources::adopt();
+        }
+    });
+    if started != FERRO_OK {
+        return started;
     }
 
     INITIALIZED.with(|c| c.set(true));

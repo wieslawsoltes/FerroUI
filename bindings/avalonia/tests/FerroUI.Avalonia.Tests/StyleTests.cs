@@ -1,7 +1,11 @@
 using System;
 using System.Linq;
+using System.Threading;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Diagnostics;
 using Avalonia.Headless;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -82,6 +86,8 @@ internal static partial class Program
 
         var selector = new Style(x => x.OfType<Border>().Class("a").Class(":pointerover").Child().Is<Control>().Name("b")).Selector;
         Assert(selector!.ToString() == "Border.a:pointerover > :is(Control)#b", $"The text of a selector: {selector}");
+        var own = new Style(x => x.OfType<Counted>().Class("a")).Selector;
+        Assert(own!.ToString() == "Counted.a", $"A class of an application has its name alone in it: {own}");
         window.Close();
 
         static (Style?, object) Colored()
@@ -143,6 +149,44 @@ internal static partial class Program
     }
 
     private sealed class Plain : Control;
+
+    /// <summary>What gives an element its values, as the original tells it: what is set on it, a theme and the styles with their setters, on or off, what a template
+    /// gives, and an animation, the weakest first.</summary>
+    private static void TestFramesOfValues()
+    {
+        Assert(new Border().GetValueStoreDiagnostic().AppliedFrames.Count == 0, "An element nobody gave a value has no frames");
+        var theme = new ControlTheme(typeof(Border)) { Setters = { new Setter(Layoutable.MinWidthProperty, 5.0) } };
+        var (plain, waiting) = (Wide(20), Wide(30, "on"));
+        plain.Setters.Add(new Setter(Layoutable.HorizontalAlignmentProperty, HorizontalAlignment.Left));
+        var element = new Border { Width = 100, VerticalAlignment = VerticalAlignment.Top, Tag = theme, Theme = theme };
+        var window = new Window { Width = 200, Height = 200, Styles = { plain, waiting }, Content = element };
+        window.Show();
+        element.SetValue(Layoutable.MaxHeightProperty, 150.0, BindingPriority.Template);
+        element.SetValue(Border.BackgroundProperty, Brushes.Red, BindingPriority.Template);
+        string Frames() => string.Join("; ", element.GetValueStoreDiagnostic().AppliedFrames.Select(static frame =>
+            $"{frame.Type} {frame.Priority} {frame.IsActive}: {string.Join(", ", frame.Values.Select(static entry => $"{entry.Property.Name} {(entry.Value is ControlTheme ? "theme" : entry.Value)}").Order(StringComparer.Ordinal))}"));
+        const string Set = "Local LocalValue True: Tag theme, Theme theme, VerticalAlignment Top, Width 100", Styled = "Theme Style True: MinWidth 5; Style Style True: HorizontalAlignment Left, Width 20",
+            Given = "Template Template True: Background Red, MaxHeight 150";
+        Assert(Frames() == $"{Set}; {Styled}; {Given}; Style StyleTrigger False: Width 30", $"The frames of an element: {Frames()}");
+        object?[] sources = [null, theme, plain, element, waiting];
+        Assert(element.GetValueStoreDiagnostic().AppliedFrames.Select(static frame => frame.Source).SequenceEqual(sources), "Where each frame is from");
+
+        // A style that is turned on, a value that is taken away, and one of an animation.
+        element.Classes.Add("on");
+        element.ClearValue(Layoutable.WidthProperty);
+        using var later = new CancellationTokenSource();
+        var animation = new Animation { Duration = TimeSpan.FromMinutes(1), Children = { new KeyFrame { Cue = new Cue(0), Setters = { new Setter(Visual.OpacityProperty, 0.5) } }, new KeyFrame { Cue = new Cue(1), Setters = { new Setter(Visual.OpacityProperty, 0.5) } } } };
+        _ = animation.RunAsync(element, later.Token);
+        for (int i = 0; i < 200 && !element.IsAnimating(Visual.OpacityProperty); i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+        Assert(Frames() == $"{Set[..^11]}; {Styled}; {Given}; Style StyleTrigger True: Width 30; Template Animation True: Opacity 0.5", $"The frames with an animation: {Frames()}");
+        Assert(element.GetValueStoreDiagnostic().AppliedFrames[^1].Source == element, "An animation gives a value of the element");
+        later.Cancel();
+        window.Close();
+    }
 
     private static void TestResources()
     {

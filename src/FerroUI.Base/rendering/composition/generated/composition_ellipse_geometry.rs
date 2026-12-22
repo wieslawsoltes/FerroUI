@@ -6,13 +6,15 @@
 
 use bitflags::bitflags;
 use crate::Vector;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -20,7 +22,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionGeometryHooks;
 use super::CompositionGeometryProps;
@@ -132,15 +133,10 @@ impl CompositionEllipseGeometryProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Center") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_ellipse_geometry.set(self.changed_fields_of_composition_ellipse_geometry.get() | CompositionEllipseGeometryChangedFields::CENTER_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionEllipseGeometryProps::id_of_center_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Center", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionEllipseGeometryProps::id_of_center_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_ellipse_geometry.get().contains(CompositionEllipseGeometryChangedFields::CENTER_ANIMATED) {
                     self.changed_fields_of_composition_ellipse_geometry.set(self.changed_fields_of_composition_ellipse_geometry.get() & !CompositionEllipseGeometryChangedFields::CENTER);
@@ -177,15 +173,10 @@ impl CompositionEllipseGeometryProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Radius") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_ellipse_geometry.set(self.changed_fields_of_composition_ellipse_geometry.get() | CompositionEllipseGeometryChangedFields::RADIUS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionEllipseGeometryProps::id_of_radius_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Radius", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionEllipseGeometryProps::id_of_radius_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_ellipse_geometry.get().contains(CompositionEllipseGeometryChangedFields::RADIUS_ANIMATED) {
                     self.changed_fields_of_composition_ellipse_geometry.set(self.changed_fields_of_composition_ellipse_geometry.get() & !CompositionEllipseGeometryChangedFields::RADIUS);
@@ -208,17 +199,13 @@ impl CompositionEllipseGeometryProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Center" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionEllipseGeometryProps::id_of_center_property().base(), server);
-            self.changed_fields_of_composition_ellipse_geometry.set(self.changed_fields_of_composition_ellipse_geometry.get() | CompositionEllipseGeometryChangedFields::CENTER_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Radius" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionEllipseGeometryProps::id_of_radius_property().base(), server);
-            self.changed_fields_of_composition_ellipse_geometry.set(self.changed_fields_of_composition_ellipse_geometry.get() | CompositionEllipseGeometryChangedFields::RADIUS_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 2] = [
+            (ServerCompositionEllipseGeometryProps::id_of_center_property().base(), CompositionEllipseGeometryChangedFields::CENTER_ANIMATED.bits() as u64),
+            (ServerCompositionEllipseGeometryProps::id_of_radius_property().base(), CompositionEllipseGeometryChangedFields::RADIUS_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_ellipse_geometry.set(self.changed_fields_of_composition_ellipse_geometry.get() | CompositionEllipseGeometryChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -235,13 +222,13 @@ impl CompositionEllipseGeometryProps {
             writer.write(self.center.get());
         }
         if changed.contains(CompositionEllipseGeometryChangedFields::CENTER_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionEllipseGeometryProps::id_of_center_property().base()));
+            host.pending_animations().write(ServerCompositionEllipseGeometryProps::id_of_center_property().base(), writer);
         }
         if changed.contains(CompositionEllipseGeometryChangedFields::RADIUS) {
             writer.write(self.radius.get());
         }
         if changed.contains(CompositionEllipseGeometryChangedFields::RADIUS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionEllipseGeometryProps::id_of_radius_property().base()));
+            host.pending_animations().write(ServerCompositionEllipseGeometryProps::id_of_radius_property().base(), writer);
         }
         self.changed_fields_of_composition_ellipse_geometry.set(CompositionEllipseGeometryChangedFields::empty());
     }
@@ -293,18 +280,8 @@ impl ServerCompositionEllipseGeometryProps {
     }
 
     /// The composition property of `Center`.
-    pub fn id_of_center_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionEllipseGeometryProps, Vector>(
-                "Center",
-                "ServerCompositionEllipseGeometry",
-                |obj| props_of::<ServerCompositionEllipseGeometryProps>(obj).center.get(),
-                |obj, v| props_of::<ServerCompositionEllipseGeometryProps>(obj).center.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionEllipseGeometryProps>(obj).center.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionEllipseGeometryProps>(obj).center.set(v.cast_or_default::<Vector>())),
-            )
-        })
+    pub const fn id_of_center_property() -> &'static CompositionPropertyOf<Vector> {
+        server_property!(ServerCompositionEllipseGeometryProps.center: Cell<Vector>, "Center" of "ServerCompositionEllipseGeometry", readable, animated)
     }
 
     /// `Center` (animated).
@@ -318,18 +295,8 @@ impl ServerCompositionEllipseGeometryProps {
     }
 
     /// The composition property of `Radius`.
-    pub fn id_of_radius_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionEllipseGeometryProps, Vector>(
-                "Radius",
-                "ServerCompositionEllipseGeometry",
-                |obj| props_of::<ServerCompositionEllipseGeometryProps>(obj).radius.get(),
-                |obj, v| props_of::<ServerCompositionEllipseGeometryProps>(obj).radius.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionEllipseGeometryProps>(obj).radius.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionEllipseGeometryProps>(obj).radius.set(v.cast_or_default::<Vector>())),
-            )
-        })
+    pub const fn id_of_radius_property() -> &'static CompositionPropertyOf<Vector> {
+        server_property!(ServerCompositionEllipseGeometryProps.radius: Cell<Vector>, "Radius" of "ServerCompositionEllipseGeometry", readable, animated)
     }
 
     /// `Radius` (animated).
@@ -358,30 +325,16 @@ impl ServerCompositionEllipseGeometryProps {
             self.set_center(host, value);
         }
         if changed.contains(CompositionEllipseGeometryChangedFields::CENTER_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Center` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_center_property().base(),
-                ExpressionVariant::create(self.center.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_center_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.center.get()), committed_at);
         }
         if changed.contains(CompositionEllipseGeometryChangedFields::RADIUS) {
             let value = reader.read::<Vector>();
             self.set_radius(host, value);
         }
         if changed.contains(CompositionEllipseGeometryChangedFields::RADIUS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Radius` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_radius_property().base(),
-                ExpressionVariant::create(self.radius.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_radius_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.radius.get()), committed_at);
         }
         ServerCompositionEllipseGeometryHooks::on_fields_deserialized(host, changed);
     }
@@ -389,12 +342,10 @@ impl ServerCompositionEllipseGeometryProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Center" {
-            return Some(Self::id_of_center_property().base());
-        }
-        if name == "Radius" {
-            return Some(Self::id_of_radius_property().base());
-        }
-        ServerCompositionGeometryProps::get_composition_property(name)
+        static PROPERTIES: [&CompositionProperty; 2] = [
+            ServerCompositionEllipseGeometryProps::id_of_center_property().base(),
+            ServerCompositionEllipseGeometryProps::id_of_radius_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name).or_else(|| ServerCompositionGeometryProps::get_composition_property(name))
     }
 }

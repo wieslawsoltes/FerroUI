@@ -13,6 +13,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Converters;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Notifications;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
 using Avalonia.Data;
@@ -32,6 +33,7 @@ using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using FerroUI.Avalonia.Interop;
 using Avalonia.VisualTree;
 
 namespace FerroUI.Avalonia.Tests;
@@ -1332,8 +1334,12 @@ internal static partial class Program
         using (new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true))) { }
         using (new TouchDevice()) { }
         using (new PenDevice(releasePointerOnPenUp: true)) { }
+        using (var own = new OwnMouse()) Assert(((IFerroOwned)own).FerroHandle != 0, "A device of a class of an application is one of FerroUI");
         window.Close();
     }
+
+    /// <summary>A device of an application, which gives its base class nothing.</summary>
+    private sealed class OwnMouse : MouseDevice;
 
     /// <summary>A client of an application, as a text control of its own has one.</summary>
     private sealed class OwnTextClient(Visual view) : TextInputMethodClient

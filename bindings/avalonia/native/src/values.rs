@@ -4,7 +4,7 @@
 use crate::backend::cached_solid_brush;
 use crate::managed_binding::{ManagedBinding, ManagedConverter};
 use crate::managed_commands::ManagedCommand;
-use crate::managed_media::{guarded, slice, transitions_of};
+use crate::managed_media::{guarded, slice};
 use crate::managed_object::{Form, ManagedObject};
 use crate::members_bitmaps::bitmap_of;
 use crate::slots::Counterpart;
@@ -14,7 +14,8 @@ use ferroui_base::data::BindingPriority;
 use ferroui_base::input::{Cursor, ICommand};
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{
-    text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, IBrush, ITransform, MediaCollection, Points, TextTrimming,
+    text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, FontVariationSettings, GlyphRun, IBrush, ITransform,
+    MediaCollection, Points, TextTrimming,
 };
 use ferroui_base::utilities::SpanStringTokenizer;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
@@ -25,7 +26,7 @@ use ferroui_capi::{
 use ferroui_capi_base::{memory, opaque, FerroBasePoint, FerroSlice};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{AssignedBinding, Control, Panel, TickList, WindowIcon};
-use std::any::TypeId;
+use std::any::{Any, TypeId};
 use std::ffi::c_char;
 use std::rc::Rc;
 
@@ -108,7 +109,10 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ICommand>>>() {
                     object.set_value(property, Some(Rc::new(ManagedCommand(known)) as Rc<dyn ICommand>));
-                } else if let Some(value) = crate::beside::of_object(property.property_type(), known) {
+                } else if let Some(value) = match crate::class_parts::object_value(property.property_type()) {
+                    Some(make) => Some(make(known)),
+                    None => crate::beside::of_object(property.property_type(), known),
+                } {
                     object.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
                 }
                 return;
@@ -190,7 +194,7 @@ pub unsafe extern "C" fn ferro_avalonia_set_text(object: FerroHandle, property: 
         if of == TypeId::of::<Rc<dyn TextTrimming>>() {
             boxed(text_trimming_named(&read()).ok()?)
         } else if of == TypeId::of::<Option<Rc<dyn IPageTransition>>>() {
-            boxed(transitions_of(&read()))
+            boxed(crate::class_parts::page_transition(&*object_of(object)?, &read()))
         } else {
             None
         }
@@ -209,8 +213,14 @@ pub(crate) fn opaque_value(of: TypeId, value: FerroHandle) -> Option<BoxedValue>
         boxed(opaque::clone_value::<FontFamily>(value).ok())
     } else if of == TypeId::of::<Option<Rc<dyn ITransform>>>() {
         boxed(Some(opaque::get_rc_value::<TransformOperations>(value).ok()? as Rc<dyn ITransform>))
+    } else if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
+        boxed(Some(crate::members_composition::brush_of(value)?))
     } else if of == TypeId::of::<Option<Rc<Cursor>>>() {
         boxed(Some(opaque::get_rc::<Cursor>(value).ok()?))
+    } else if of == TypeId::of::<Option<FontVariationSettings>>() {
+        boxed(Some(opaque::clone_value::<FontVariationSettings>(value).ok()?))
+    } else if of == TypeId::of::<Option<Rc<GlyphRun>>>() {
+        boxed(Some(opaque::get_rc::<GlyphRun>(value).ok()?))
     } else if of == TypeId::of::<Option<Rc<WindowIcon>>>() {
         boxed(Some(WindowIcon::from_bitmap(&bitmap_of(value)?)))
     } else if of == TypeId::of::<Option<Transitions>>() {
@@ -220,8 +230,21 @@ pub(crate) fn opaque_value(of: TypeId, value: FerroHandle) -> Option<BoxedValue>
     }
 }
 
-/// [`ferro_set_handle`] that takes the opaque handle of a value too: shadows, the families of a font, the operations of a
-/// transform, a cursor, an icon, the transitions of an object or a palette. UI thread only.
+/// The other way: the number of the class of .NET whose objects own such a value, and a handle of its own for that object. `None`: .NET has it in another form.
+pub(crate) fn owned_value(value: &dyn Any) -> Option<(i32, FerroHandle)> {
+    if let Some(cursor) = value.downcast_ref::<Option<Rc<Cursor>>>() {
+        Some((1, opaque::insert_rc::<Cursor>(cursor.clone()?)))
+    } else if let Some(shadows) = value.downcast_ref::<BoxShadows>() {
+        Some((2, opaque::insert_cloned_value(shadows)))
+    } else if let Some(variations) = value.downcast_ref::<Option<FontVariationSettings>>() {
+        Some((3, opaque::insert_cloned_value(variations.as_ref()?)))
+    } else {
+        Some((4, opaque::insert_rc::<GlyphRun>(value.downcast_ref::<Option<Rc<GlyphRun>>>()?.clone()?)))
+    }
+}
+
+/// [`ferro_set_handle`] that takes the opaque handle of a value too: shadows, the families or the variations of a font, the operations of a
+/// transform, a cursor, an icon, glyphs, the transitions of an object or a palette. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, value: FerroHandle) -> FerroStatus {
     if !opaque::is_opaque(value) {

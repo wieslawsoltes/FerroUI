@@ -4,6 +4,7 @@ use crate::custom_draw::{pop_drawing, with_context, with_context_push};
 use crate::managed_media::{geometry_of, render_options, rounded, text_options, value_of, FerroPaint, FerroStroke, Paints};
 use crate::managed_text::draw_text;
 use ferroui_base::media::{BoxShadows, FormattedText, GlyphRun, IEffect, IImage};
+use ferroui_base::platform::IGeometryImpl;
 use ferroui_base::{Matrix, Point, Rect};
 use crate::members_bitmaps::bitmap_of;
 use ferroui_capi::images::bitmap_of_handle;
@@ -81,6 +82,11 @@ pub(crate) fn draw(paints: &mut Paints, what: u16, record: &FerroDrawRecord, num
             Some(stroke.map_or(FERRO_OK, |stroke| with_context(token, |context| context.draw_line(stroke, from, to))))
         }
         call::DRAW_GEOMETRY => {
+            if opaque::is_opaque(record.object) {
+                // One of the renderer, which no property system has: the outline of a glyph.
+                let geometry = opaque::get_arc_dyn::<dyn IGeometryImpl>(record.object).ok()?;
+                return Some(with_context(token, |context| context.draw_geometry_impl(fill, stroke, &geometry)));
+            }
             let geometry = geometry_of(record.object)?;
             Some(with_context(token, |context| context.draw_geometry(fill, stroke, &geometry)))
         }

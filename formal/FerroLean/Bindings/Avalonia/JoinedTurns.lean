@@ -110,13 +110,15 @@ theorem one_less_is_the_next_turn (p n : Nat) (before : Queue) (first : ∀ item
     | turns o m => simp only [Item.isOther] at here; simp [take, here, there]
     | job o id => simp only [Item.isOther] at here; simp [take, here, there]
 
+theorem moved_single (id now : Nat) (item : Item) : single (item.moved id now) = (single item).map (·.moved id now) := by
+  cases item with
+  | job o i => by_cases same : i = id <;> simp [single, Item.moved, same]
+  | turns o n => simp [single, Item.moved]
+
 theorem moved_apart (id now : Nat) (q : Queue) : apart (q.map (·.moved id now)) = (apart q).map (·.moved id now) := by
   induction q with
   | nil => rfl
-  | cons item rest ih =>
-    cases item with
-    | job o i => by_cases same : i = id <;> simp [apart_cons, single, Item.moved, same, ih]
-    | turns o n => simp [apart_cons, single, Item.moved, ih]
+  | cons item rest ih => rw [List.map_cons, apart_cons, apart_cons, List.map_append, ih, moved_single]
 
 /-- What happens to the queue. The priority something runs at is the highest one that waits, or the lowest one asked for. -/
 inductive Act where

@@ -123,6 +123,33 @@ as there is no GPU to draw with.
 
 For Android ship one ABI for each package (`android-arm64` for devices); both in one package double its native part.
 
+### 1.6 Documents (`.axaml`)
+
+The documents and the `AvaloniaResource` items of a project are in its assembly under the addresses of the official packages,
+`avares://<assembly>/<folder>/<file>`. There are two ways to use a document:
+
+| | When | What the program has |
+|---|---|---|
+| Compiled | A package brings the build tasks of the official ones (`AvaloniaBuildTasksLocation`) and `EnableAvaloniaXamlCompilation` is `true` | code of each document, no loader |
+| Loaded | otherwise | the text of each document, and the loader of FerroUI |
+
+No registration is needed for the second: `AvaloniaXamlLoader.Load(this)`, `AvaloniaXamlLoader.Load(uri)` and the includes look for
+the loader at the first document without a compiled form. The document of a class is read once, and sets up each object of it.
+
+The loader is 2.9 MB of the native library in a program that has the library linked in. A program with `PublishTrimmed` or
+`PublishAot` leaves it out when none of its own documents needs it. `FerroUILoadsMarkup` decides otherwise:
+
+```xml
+<!-- A library or a folder has documents this project does not know of. -->
+<FerroUILoadsMarkup>true</FerroUILoadsMarkup>
+```
+
+- With `false`, a document without a compiled form ends in the `XamlLoadException` the official packages throw for it.
+- The loader finds the classes a document names by their names. `PublishTrimmed` drops a class that only a document names: name its
+  assembly in a `TrimmerRootAssembly` item.
+- `PublishAot` leaves no metadata, so nothing can be loaded there: the build warns of documents without a compiled form, and loading
+  one throws an `XamlLoadException` that says so.
+
 ## 2. Building the native library
 
 A machine needs what [development-environment.md](development-environment.md) lists for macOS, Linux, Windows and WSL. What the

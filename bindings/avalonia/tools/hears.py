@@ -82,6 +82,9 @@ def main():
             start, depth, owner = [c for c in classes if c[0] < handler.start() and c[1] < indent][-1]
             found = reactions(text, handler.end(), handler.group(2), set())
             names = set(re.findall(r"\b(\w+)Property\b", found)) & told
+            # One that only a member an application may override is for: FerroUI does its part itself, and who overrides it hears it (`OverridesMemberFor`).
+            stop = next((c[0] for c in classes if c[0] > start and c[1] <= depth), len(text))
+            names -= set(re.findall(r"\|\| property == (\w+)Property && ", text[start:stop]))
             if "typeof(ICommand)" in found:
                 names |= commands
             if not names:

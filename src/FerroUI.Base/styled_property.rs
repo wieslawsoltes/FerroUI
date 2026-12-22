@@ -23,7 +23,7 @@ use std::rc::Rc;
 ///
 /// It is a typed view of its [`StoredProperty`], which knows the values as the property store
 /// keeps them ([`StyledValue::Storage`]): what a property does is compiled once for each storage
-/// type, not once for each value type (docs/binary-size.md, section 4.39).
+/// type, not once for each value type (docs/binary-size.md, section 4.40).
 #[repr(transparent)]
 pub struct StyledProperty<T: StyledValue> {
     stored: StoredProperty<T::Storage>,

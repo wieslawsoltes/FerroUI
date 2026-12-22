@@ -9,7 +9,6 @@
 use bitflags::bitflags;
 use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
@@ -17,8 +16,8 @@ use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -28,7 +27,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -253,18 +251,8 @@ impl ServerCompositionLightProps {
     }
 
     /// The composition property of `Targets`.
-    pub fn id_of_targets_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLightProps, Option<Rc<dyn IServerObject>>>(
-                "Targets",
-                "ServerCompositionLight",
-                |obj| props_of::<ServerCompositionLightProps>(obj).targets.get(),
-                |obj, v| props_of::<ServerCompositionLightProps>(obj).targets.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_targets_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerCompositionLightProps.targets: OptionCell<Rc<dyn IServerObject>>, "Targets" of "ServerCompositionLight")
     }
 
     /// `Targets`.
@@ -294,18 +282,8 @@ impl ServerCompositionLightProps {
     }
 
     /// The composition property of `ExclusionsFromTargets`.
-    pub fn id_of_exclusions_from_targets_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLightProps, Option<Rc<dyn IServerObject>>>(
-                "ExclusionsFromTargets",
-                "ServerCompositionLight",
-                |obj| props_of::<ServerCompositionLightProps>(obj).exclusions_from_targets.get(),
-                |obj, v| props_of::<ServerCompositionLightProps>(obj).exclusions_from_targets.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_exclusions_from_targets_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerCompositionLightProps.exclusions_from_targets: OptionCell<Rc<dyn IServerObject>>, "ExclusionsFromTargets" of "ServerCompositionLight")
     }
 
     /// `ExclusionsFromTargets`.
@@ -335,18 +313,8 @@ impl ServerCompositionLightProps {
     }
 
     /// The composition property of `IsEnabled`.
-    pub fn id_of_is_enabled_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLightProps, bool>(
-                "IsEnabled",
-                "ServerCompositionLight",
-                |obj| props_of::<ServerCompositionLightProps>(obj).is_enabled.get(),
-                |obj, v| props_of::<ServerCompositionLightProps>(obj).is_enabled.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLightProps>(obj).is_enabled.get())),
-                None,
-            )
-        })
+    pub const fn id_of_is_enabled_property() -> &'static CompositionPropertyOf<bool> {
+        server_property!(ServerCompositionLightProps.is_enabled: Cell<bool>, "IsEnabled" of "ServerCompositionLight", readable)
     }
 
     /// `IsEnabled`.
@@ -404,9 +372,9 @@ impl ServerCompositionLightProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "IsEnabled" {
-            return Some(Self::id_of_is_enabled_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 1] = [
+            ServerCompositionLightProps::id_of_is_enabled_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

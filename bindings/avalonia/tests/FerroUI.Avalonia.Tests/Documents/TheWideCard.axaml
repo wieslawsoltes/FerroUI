@@ -1,0 +1,4 @@
+<t:Card xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:t="clr-namespace:FerroUI.Avalonia.Tests"
+        x:Class="FerroUI.Avalonia.Tests.WideCard"
+        Width="400" />

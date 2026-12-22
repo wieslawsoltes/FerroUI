@@ -34,7 +34,7 @@ internal sealed partial class ShimEmitter
         // Which elements count, as the library numbers them.
         var counts = !isInput ? filter is null ? "1" : "0" : enabled is null ? "3" : $"{Esc(enabled.Name!)} ? 3 : 2";
         var refused = string.Concat(new[] { of, isPoint ? null : place, filter }.OfType<ParameterInfo>().Select(p => $"global::System.ArgumentNullException.ThrowIfNull({Esc(p.Name!)}); "));
-        var found = $"global::Avalonia.Rendering.FerroPresentationSource.Test({Esc(of.Name!)}{(isInput ? " as global::Avalonia.Visual" : "")}, {(isPoint ? $"{Esc(place.Name!)}, null" : $"default, {Esc(place.Name!)}")}, {(isAll ? "false" : "true")}, {(filter is null ? "null" : Esc(filter.Name!))}, {counts})";
+        var found = $"global::Avalonia.Controls.PresentationSource.Test({Esc(of.Name!)}{(isInput ? " as global::Avalonia.Visual" : "")}, {(isPoint ? $"{Esc(place.Name!)}, null" : $"default, {Esc(place.Name!)}")}, {(isAll ? "false" : "true")}, {(filter is null ? "null" : Esc(filter.Name!))}, {counts})";
         bool isResult = item.Name == "GeometryHitTestResult", isVisual = item.FullName == "Avalonia.Visual";
         return $"{{ {refused}return {found}{(isAll ? isResult ? "" : $".ConvertAll(static hit => {(isVisual ? "" : $"({FormatType(item)})")}hit.VisualHit)" : $" is [var hit, ..] ? hit{(isResult ? "" : isVisual ? ".VisualHit" : $".VisualHit as {FormatType(item)}")} : null")}; }}";
     }

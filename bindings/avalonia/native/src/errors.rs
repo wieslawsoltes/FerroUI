@@ -2,16 +2,18 @@
 //! status alone: the text of an older failure is none of theirs.
 
 use ferroui_capi::{
-    ferro_clear_error, ferro_last_error, ferro_last_error_code, FerroStatus, FERRO_BAD_HANDLE, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
+    ferro_clear_error, ferro_last_error, ferro_last_error_code, last_error_is_range, FerroStatus, FERRO_BAD_HANDLE, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_INVALID_UTF8, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NOT_INITIALIZED, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_READ_ONLY, FERRO_TYPE_MISMATCH,
     FERRO_WRONG_THREAD,
 };
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, CStr, CString};
 
 ferroui_base::ferro_thread_local! {
     /// The text given last, which lives until the next.
     static GIVEN: RefCell<CString> = RefCell::new(CString::default());
+    /// Whether that says of an argument that it lies outside of what is taken.
+    static IS_RANGE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// What a status says by itself.
@@ -38,7 +40,9 @@ fn text_of(status: FerroStatus) -> &'static CStr {
 /// says where it recorded nothing. It is valid until the next call on the thread. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_error_text(status: FerroStatus) -> *const c_char {
-    if ferro_last_error_code() != status {
+    let is_recorded = ferro_last_error_code() == status;
+    IS_RANGE.set(is_recorded && last_error_is_range());
+    if !is_recorded {
         return text_of(status).as_ptr();
     }
     // SAFETY: the text of the library ends with a NUL, and lives until it is cleared below.
@@ -48,6 +52,12 @@ pub extern "C" fn ferro_avalonia_error_text(status: FerroStatus) -> *const c_cha
         *given.borrow_mut() = recorded;
         given.borrow().as_ptr()
     })
+}
+
+/// Whether the text given last says of an argument that it lies outside of what is taken. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_error_is_range() -> bool {
+    IS_RANGE.get()
 }
 
 #[cfg(test)]

@@ -1,19 +1,23 @@
 //! Members of FerroUI's input the C ABI has no function for yet, by the rules of [`crate::members`]: those a pointer has from its interface, the element
-//! that gets the focus, which need not be there, the devices, whose raw events are in [`crate::managed_raw`], and what the recognizers of FerroUI do by the
-//! events of a pointer.
+//! that gets the focus, which need not be there, the devices, whose raw events are in [`crate::managed_raw`], what the recognizers of FerroUI do by the
+//! events of a pointer, and the cursors, which a platform has to be there for.
 
 use crate::managed::original;
 use crate::managed_gestures::GestureTable;
 use crate::managed_input::{name_pointer, with_active, WeakObject};
+use crate::members_bitmaps::bitmap_of;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::{
-    FocusManager, IPointer, InputElement, KeyModifiers, KeyboardDevice, MouseDevice, Pointer, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
+    Cursor, DragDropDevice, FocusManager, IPointer, InputElement, KeyModifiers, KeyboardDevice, MouseDevice, ParseCursorError, Pointer,
+    PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, StandardCursorType,
 };
 use ferroui_base::interactivity::IRoutedEventArgs;
-use ferroui_base::{FerroObject, Upcast};
-use ferroui_capi::{shim, FerroHandle, FerroStatus};
-use ferroui_capi_base::{enums, opaque};
-use std::ffi::c_void;
+use ferroui_base::platform::ICursorFactory;
+use ferroui_base::{FerroLocator, FerroObject, LocatorExtensions, Upcast};
+use ferroui_capi::shim::{self, Outcome};
+use ferroui_capi::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE};
+use ferroui_capi_base::{enums, opaque, FerroBasePixelPoint};
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 
 /// Tells the object of a pointer, by its weak handle, the element that has the pointer for the platform now, null for none.
@@ -49,12 +53,12 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_new(id: i32, type_: i32, is_prim
     })
 }
 
-/// Captures a pointer to an element; 0: releases it. UI thread only.
+/// Captures a pointer to an element for `source` (`CaptureSource`); 0: releases it. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: FerroHandle, source: i32) -> FerroStatus {
     shim::run(|| {
         let control = shim::optional_object::<InputElement>(control)?;
-        opaque::get_rc::<Pointer>(this)?.capture(control.as_ref());
+        opaque::get_rc::<Pointer>(this)?.capture_with_source(control.as_ref(), enums::capture_source_from(source)?);
         Ok(())
     })
 }
@@ -148,6 +152,19 @@ pub unsafe extern "C" fn ferro_avalonia_mouse_device_new(pointer: FerroHandle, o
     })
 }
 
+/// The device of the drags of a platform: each object of .NET has that of the thread, where the last target is.
+///
+/// # Safety
+/// `out` can be written; the caller releases the handle.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_drag_drop_device_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        unsafe { shim::out(out)? }.set(opaque::insert_rc::<DragDropDevice>(DragDropDevice::instance()));
+        Ok(())
+    })
+}
+
 /// Moves the focus of a keyboard to an element, 0 for none. The handlers of the change can stop it or lead it elsewhere where
 /// `is_focus_change_cancellable` says so. UI thread only.
 #[no_mangle]
@@ -205,4 +222,59 @@ pub extern "C" fn ferro_avalonia_gesture_recognizer_pointer_capture_lost(object:
         (original::<GestureRecognizer>(&recognizer).pointer_capture_lost)(&recognizer, &pointer);
         Ok(())
     })
+}
+
+// ---- cursors ----------------------------------------------------------------------------------------------------------
+
+/// Gives the cursor `make` makes, which it can when a platform has the cursors: before there is one nothing panics.
+///
+/// # Safety
+/// `out` can be written.
+unsafe fn cursor_made(out: *mut FerroHandle, make: impl FnOnce() -> Outcome<Rc<Cursor>>) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out)? };
+        if FerroLocator::current().get_service::<dyn ICursorFactory>().is_none() {
+            return Err(shim::fault(FERRO_INVALID_STATE, "Unable to locate 'Avalonia.Platform.ICursorFactory'."));
+        }
+        out.set(opaque::insert_rc::<Cursor>(make()?));
+        Ok(())
+    })
+}
+
+/// Makes a cursor every platform has. UI thread only.
+///
+/// # Safety
+/// `out` can be written; the caller releases the handle.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_cursor_new(cursor_type: i32, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { cursor_made(out, || Ok(Cursor::new(enums::standard_cursor_type_from(cursor_type)?))) }
+}
+
+/// Makes a cursor of a bitmap of .NET, whose pixel `hot_spot` is where the pointer is. UI thread only.
+///
+/// # Safety
+/// `out` can be written; the caller releases the handle.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_cursor_new_bitmap(cursor: FerroHandle, hot_spot: FerroBasePixelPoint, out: *mut FerroHandle) -> FerroStatus {
+    let picture = || bitmap_of(cursor).ok_or_else(|| shim::fault(FERRO_BAD_HANDLE, "the bitmap of the cursor was released"));
+    // SAFETY: the caller's.
+    unsafe { cursor_made(out, || Ok(Cursor::from_bitmap(&picture()?, hot_spot.into_rust()?))) }
+}
+
+/// Makes the cursor a text names, or gives the number of. UI thread only.
+///
+/// # Safety
+/// `s` has `s_length` bytes, and `out` can be written; the caller releases the handle.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_cursor_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    let named = || {
+        // SAFETY: the caller's.
+        let s = unsafe { shim::text(s, s_length)? };
+        let known = StandardCursorType::parse(s).or_else(|| enums::standard_cursor_type_from(s.trim().parse().ok()?).ok());
+        known.map(Cursor::new).ok_or_else(|| shim::failed_as(FERRO_INVALID_ARGUMENT, &ParseCursorError(s.to_owned())))
+    };
+    // SAFETY: the caller's.
+    unsafe { cursor_made(out, named) }
 }

@@ -11,6 +11,28 @@ internal sealed partial class AbiBinder
     /// <summary>Whether each instance of a type owns a handle.</summary>
     public bool IsOwned(Type t) => table.Owned.Contains(t.FullName ?? "") && FormOf(t).Form == Form.Owned;
 
+    /// <summary>Whether FerroUI gives back the object .NET has for one of a class (<c>known</c>).</summary>
+    public bool IsKnown(Type t)
+    {
+        for (var of = IsOwned(t) ? t : null; of != null; of = of.BaseType) if (table.Known.Contains(of.FullName ?? "")) return true;
+        return false;
+    }
+
+    /// <summary>What a new object of a class owns: the handle, and one that is known is the one of it from then on.</summary>
+    private string Owning(Type t, string handle) => IsKnown(t) ? $"global::FerroUI.Avalonia.Interop.FerroKnown.Own({handle}, this)" : $"new({handle})";
+
+    /// <summary>The object .NET set last for a property, while its getter is written.</summary>
+    private string? _given;
+
+    /// <summary>Whether a property of a known object has a value of .NET FerroUI finds the object of, as a brush: the object keeps it.</summary>
+    private bool IsGiven(Type owner, PropertyInfo p) => p.GetSetMethod() != null && table.Handles.ContainsKey(p.PropertyType.FullName ?? "") && IsKnown(owner);
+
+    /// <summary>Where an object keeps what a property gives: those of the classes above it come first, as they do not know the others.</summary>
+    private int PlaceOf(Type owner, PropertyInfo p)
+        => owner.GetProperties().Where(o => o.GetIndexParameters().Length == 0 && IsKept(o.PropertyType)).OrderBy(static o => Depth(o.DeclaringType!)).ThenBy(static o => o.Name, StringComparer.Ordinal).Select(static o => o.Name).ToList().IndexOf(p.Name);
+
+    private static int Depth(Type t) => t.BaseType is { } above ? 1 + Depth(above) : 0;
+
     /// <summary>Whether FerroUI never changes a value of a type: what it gives once can be kept.</summary>
     private bool IsImmutable(AbiType type) => type.Kind == "struct" && (model.Members.GetValueOrDefault(type.Path) ?? []).All(static i => i.Receiver != "&mut self" && !i.Name.StartsWith("set_", StringComparison.Ordinal));
 
@@ -25,10 +47,27 @@ internal sealed partial class AbiBinder
             yield break;
         }
         if (IsStatic(owner)) yield break;
+        if (Following(owner) is { } of)
+        {
+            foreach (var member in FollowingMembers(owner, name, of)) yield return member;
+            yield break;
+        }
         // The class above it has the handle.
-        if (owner.BaseType is { } above && IsOwned(above)) { yield return $"internal {name}(ulong ferro) : base(ferro) {{ }}"; yield break; }
+        if (owner.BaseType is { } above && IsOwned(above))
+        {
+            yield return $"internal {name}(ulong ferro) : base(ferro) {{ }}";
+            if (IsKeyed(owner)) yield return $"private string[] ReadKeys() {Bind(owner, ["keys"], false, [], typeof(IReadOnlyList<string>), []) ?? throw new InvalidOperationException($"{owner.FullName} has no keys: {Why}")}";
+            yield break;
+        }
         yield return $"internal {(owner.IsValueType ? "readonly " : "")}global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";
-        yield return $"internal {name}(ulong ferro) {{ _ferro = new(ferro); }}";
+        yield return $"internal {name}(ulong ferro) {{ _ferro = {Owning(owner, "ferro")}; }}";
+        if (table.Known.FirstOrDefault() == owner.FullName)
+        {
+            // The class has the number the library has for its name.
+            var classes = model.Known.Select(known => (known.Number, Class: owner.Assembly.GetTypes().FirstOrDefault(t => t.Name == known.Name && !t.IsAbstract && IsKnown(t)))).Where(static one => one.Class != null);
+            yield return "/// <summary>The object of a handle, which this takes: the one .NET has, or a new one.</summary>";
+            yield return $"internal static object? Of(ulong handle) => global::FerroUI.Avalonia.Interop.FerroKnown.Of(handle, static (number, handle) => number switch {{ {string.Concat(classes.Select(one => $"{one.Number} => new {format(one.Class!)}(handle), "))}_ => null }});";
+        }
         yield return "ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;";
         if (ItemsOf(owner) is { } item)
         {
@@ -49,6 +88,39 @@ internal sealed partial class AbiBinder
     /// (<c>members</c>).</summary>
     private Type? ItemsOf(Type owner)
         => IsOwned(owner) && table.Members.ContainsKey(KeyOf(owner, "GetEnumerator", [])) ? owner.GetInterfaces().FirstOrDefault(static i => i.Name == "IReadOnlyList`1" && i.GenericTypeArguments[0].IsValueType)?.GenericTypeArguments[0] : null;
+
+    /// <summary>Whether a class is a dictionary by texts of which FerroUI has the function that gives its keys.</summary>
+    private bool IsKeyed(Type owner) => IsOwned(owner) && owner.GetInterfaces().Any(static i => i.Name == "IDictionary`2" && i.GenericTypeArguments[0].FullName == "System.String")
+        && model.Members.GetValueOrDefault(FormOf(owner).Type!.Path)?.Exists(i => i.Name == "keys" && IsOwn(i)) == true;
+
+    /// <summary>What such a dictionary answers by its keys and the value of each.</summary>
+    public string? Keyed(Type owner, MethodInfo asked)
+    {
+        if (!IsKeyed(owner)) return null;
+        const string Pairs = "global::System.Linq.Enumerable.Select(ReadKeys(), key => global::System.Collections.Generic.KeyValuePair.Create(key, this[key]))";
+        var ps = asked.GetParameters();
+        var one = ps.Length > 0 ? Escape(ps[0].Name!) : "";
+        var holds = ps is [{ ParameterType.Name: "KeyValuePair`2" }] ? $"TryGetValue({one}.Key, out var known) && ReferenceEquals(known, {one}.Value)" : null;
+        return asked.Name switch
+        {
+            "get_Item" => $"=> TryGetValue(FerroBound.NotNull({one}), out var known) ? known : throw new global::System.Collections.Generic.KeyNotFoundException($\"The given key '{{{one}}}' was not present in the dictionary.\");",
+            "get_Keys" => "=> ReadKeys();",
+            "get_Values" => "=> global::System.Array.ConvertAll(ReadKeys(), key => this[key]);",
+            "get_IsReadOnly" => "=> false;",
+            "GetEnumerator" => $"=> {Pairs}.GetEnumerator();",
+            "CopyTo" => $"=> global::System.Linq.Enumerable.ToArray({Pairs}).CopyTo({one}, {Escape(ps[1].Name!)});",
+            "Add" when holds != null => $"=> Add({one}.Key, {one}.Value);",
+            "Contains" when holds != null => $"=> {holds};",
+            "Remove" when holds != null => $"=> {holds} && Remove({one}.Key);",
+            _ => null,
+        };
+    }
+
+    /// <summary>What a list of known objects writes into an array: all that its enumerator gives, which it asks once.</summary>
+    private string? Copied(Type owner, MethodInfo m)
+        => m.Name == "CopyTo" && IsKnown(owner) && m.GetParameters() is [{ ParameterType: { IsArray: true } into, Name: { } array }, { ParameterType.FullName: "System.Int32", Name: { } at }]
+            && Bind(owner, ["get_enumerator"], false, [], into, []) is { } body && body.LastIndexOf("return ", StringComparison.Ordinal) is > 0 and var last
+                ? $"{body[..last]}{body[(last + "return ".Length)..^"; }".Length]}.CopyTo({Escape(array)}, {Escape(at)}); }}" : null;
 
     /// <summary>What compares the values of an owned type.</summary>
     private string? OwnedComparison(Type owner, MethodInfo m)
@@ -102,8 +174,9 @@ internal sealed partial class AbiBinder
             read = $"=> t_{AbiModel.Snake(p.Name)} ??= Make{p.Name}();";
             return members;
         }
-        if (!IsOwned(owner) || !IsImmutable(FormOf(owner).Type!) || !IsKept(p.PropertyType)) return [];
-        int place = owner.GetProperties().Where(o => o.GetIndexParameters().Length == 0 && IsKept(o.PropertyType)).OrderBy(static o => o.Name, StringComparer.Ordinal).ToList().IndexOf(p);
+        // An object that is known and nobody sets stays the same one.
+        if (!IsOwned(owner) || !IsImmutable(FormOf(owner).Type!) && !(p.GetSetMethod() == null && IsKnown(owner) && IsKnown(p.PropertyType)) || !IsKept(p.PropertyType)) return [];
+        int place = PlaceOf(owner, p);
         var ferro = owner.IsValueType ? "Ferro" : "_ferro";
         List<string> reader = [$"private {type} Read{p.Name}() {read}"];
         read = $"=> {ferro}.Kept({place}) is {type} known ? known : {ferro}.Keep({place}, Read{p.Name}());";
@@ -116,8 +189,12 @@ internal sealed partial class AbiBinder
     /// <summary>An object FerroUI gives: the one of .NET for its handle.</summary>
     private string? Made(Type t, string handle)
     {
+        if (_given != null) return $"global::Avalonia.Media.NativeMedia.Taken<{format(t)}>({_given}, {handle})!";
+        if (IsKnown(t)) return $"(({format(t)}?)global::{table.Known[0]}.Of({handle}))!";
         if (table.Made.TryGetValue(t.FullName ?? "", out var made)) return string.Format(System.Globalization.CultureInfo.InvariantCulture, made, handle);
-        return IsOwned(t) ? $"({handle} == 0 ? default({format(t)}) : new {format(t)}({handle}))" : null;
+        // An interface FerroUI has the objects of: the class that asks them.
+        var by = IsOwned(t) ? format(t) : t.IsInterface && table.Backed.TryGetValue(t.FullName ?? "", out var name) ? $"global::{t.Namespace}.{name}" : null;
+        return by == null ? null : $"({handle} == 0 ? default({format(t)}) : new {by}({handle}))";
     }
 
     /// <summary>An element FerroUI gives back: the object it has, or one of its class.</summary>
@@ -205,7 +282,7 @@ internal sealed partial class AbiBinder
         {
             "System.ReadOnlySpan`1" or "System.Span`1" or "System.ReadOnlyMemory`1" => (t.GenericTypeArguments[0], true),
             "System.Collections.Generic.IReadOnlyList`1" or "System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IList`1" or "System.Collections.Generic.IReadOnlyCollection`1"
-                or "System.Collections.Generic.List`1" or "System.Collections.Generic.IEnumerator`1" or "System.Collections.Immutable.ImmutableArray`1"
+                or "System.Collections.Generic.List`1" or "System.Collections.Generic.List`1+Enumerator" or "System.Collections.Generic.IEnumerator`1" or "System.Collections.Immutable.ImmutableArray`1"
                 or "System.Collections.Generic.IAsyncEnumerable`1" => (t.GenericTypeArguments[0], false),
             _ => null,
         };
@@ -285,6 +362,7 @@ internal sealed partial class AbiBinder
         {
             "System.Collections.Immutable.ImmutableArray`1" => $"global::System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray({array})",
             "System.Collections.Generic.List`1" => $"new({array})",
+            "System.Collections.Generic.List`1+Enumerator" => $"new global::System.Collections.Generic.List<{format(list.Item)}>({array}).GetEnumerator()",
             "System.Collections.Generic.IAsyncEnumerable`1" => $"global::System.Linq.AsyncEnumerable.ToAsyncEnumerable({array})",
             "System.Collections.Generic.IEnumerator`1" => $"((global::System.Collections.Generic.IEnumerable<{format(list.Item)}>){array}).GetEnumerator()",
             _ => null,

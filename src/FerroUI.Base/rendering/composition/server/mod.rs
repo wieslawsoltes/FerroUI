@@ -65,6 +65,7 @@ mod server_property_host;
 mod server_render_resource;
 
 pub use composition_property::{props_of, CompositionProperty, CompositionPropertyOf};
+pub(crate) use composition_property::{server_property, PropertyCell};
 pub use diagnostic_text_renderer::{
     DiagnosticGlyphRun, DiagnosticTextRenderer, GlyphTypefaceDiagnosticGlyphRunSource, IDiagnosticGlyphRunSource,
     ShapedText,
@@ -179,6 +180,7 @@ pub use server_object::{
 pub use server_object_animations::ServerObjectAnimations;
 pub use server_size_dependant_visual::ServerSizeDependantVisual;
 pub use server_visual_render_context::ServerVisualRenderContext;
+pub(crate) use server_property_host::animate_from_batch;
 pub use server_property_host::{
     read_resource, read_server_object, resolve_resource, AsServerRenderResource, IServerAnimatedPropertyHost,
     IServerPropertyHost, ServerPropertyValue, ServerResourceRef, ServerValueChange,

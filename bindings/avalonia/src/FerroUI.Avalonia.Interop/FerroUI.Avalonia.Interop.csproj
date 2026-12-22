@@ -7,7 +7,6 @@
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)../../keys/AvaloniaPublicKey.snk</AssemblyOriginatorKeyFile>
     <AssemblyVersion>$(AvaloniaShimVersion).0</AssemblyVersion>
     <FileVersion>$(AvaloniaShimVersion).0</FileVersion>
-    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <!-- What most sources of the project use. -->
   <ItemGroup>

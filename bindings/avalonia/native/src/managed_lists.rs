@@ -2,10 +2,10 @@
 //! the ones FerroUI fills (`managed_trees.rs` has their numbers).
 
 use crate::managed::{managed_of, status_of};
-use crate::managed_trees::{MODAL_PAGES, OPENED_POPUPS, OVERFLOW_COMMANDS, PAGES, PRIMARY_COMMANDS, SHOWN_COMMANDS};
+use crate::managed_trees::{give_children, ChildList, TreeChild, MODAL_PAGES, OPENED_POPUPS, OVERFLOW_COMMANDS, PAGES, PRIMARY_COMMANDS, SHOWN_COMMANDS};
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
-use ferroui_capi::{FerroStatus, FERRO_TYPE_MISMATCH};
+use ferroui_capi::FerroStatus;
 use ferroui_controls::{CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, NavigationPage, TopLevel};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -56,12 +56,7 @@ pub(crate) fn elements_of(object: &FerroObject, which: i32) -> Option<Rc<Vec<Ref
     fn all<T: ObjectType + Upcast<FerroObject>>(found: impl IntoIterator<Item = Ref<T>>) -> Rc<Vec<Ref<FerroObject>>> {
         Rc::new(found.into_iter().map(Ref::upcast).collect())
     }
-    let shown = |bar: &CommandBar| if which == SHOWN_COMMANDS { bar.visible_primary_commands() } else { bar.overflow_items() };
     match which {
-        SHOWN_COMMANDS | OVERFLOW_COMMANDS => {
-            let commands = shown(object.downcast_ref::<CommandBar>()?).snapshot();
-            Some(all(commands.iter().filter_map(|command| Some(command.as_object()?.to_ref()))))
-        }
         OPENED_POPUPS => object.downcast_ref::<TopLevel>().map(|top| all(top.opened_popups())),
         PAGES => object.downcast_ref::<NavigationPage>().map(|page| all(page.navigation_stack().iter().cloned())),
         MODAL_PAGES => object.downcast_ref::<NavigationPage>().map(|page| all(page.modal_stack().iter().cloned())),
@@ -69,18 +64,41 @@ pub(crate) fn elements_of(object: &FerroObject, which: i32) -> Option<Rc<Vec<Ref
     }
 }
 
-/// Gives a command bar its commands, or the secondary ones, as .NET has them: one change, and none where it has the same.
-///
-/// # Safety
-/// `given` are the addresses of objects.
-pub(crate) unsafe fn give_commands(object: &FerroObject, which: i32, given: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
-    let bar = object.downcast_ref::<CommandBar>().ok_or(FERRO_TYPE_MISMATCH)?;
-    // SAFETY: the caller's.
-    let commands: Vec<_> = given.iter().map(|command| command_of(unsafe { &**command }.to_ref())).collect();
-    Ok(status_of(|| {
-        let list = if which == PRIMARY_COMMANDS { bar.primary_commands() } else { bar.secondary_commands() };
-        list.replace_all(commands);
-    }))
+/// A list of the commands of a command bar, by its number.
+struct Commands<'a>(&'a CommandBar, i32);
+
+impl ChildList for Commands<'_> {
+    unsafe fn give(&self, from: usize, children: *mut TreeChild, room: usize) -> i32 {
+        let Self(bar, which) = self;
+        let commands = match *which {
+            SHOWN_COMMANDS => bar.visible_primary_commands(),
+            OVERFLOW_COMMANDS => bar.overflow_items(),
+            _ => return 0,
+        };
+        let shown = commands.snapshot().iter().filter_map(|command| Some(command.as_object()?.to_ref())).collect();
+        // SAFETY: the caller's.
+        unsafe { give_children::<FerroObject>(Some(Rc::new(shown)), from, children, room) }
+    }
+
+    /// Gives the bar its commands, or the secondary ones, as .NET has them: one change, and none where it has the same.
+    fn change(&self, _: &FerroObject, _: i32, _: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
+        let Self(bar, which) = self;
+        // SAFETY: the caller's: all of them are objects.
+        let commands: Vec<_> = came.iter().map(|command| command_of(unsafe { &**command }.to_ref())).collect();
+        Ok(status_of(|| {
+            let list = if *which == PRIMARY_COMMANDS { bar.primary_commands() } else { bar.secondary_commands() };
+            list.replace_all(commands);
+        }))
+    }
+
+    fn move_children(&self, _: usize, _: usize, _: usize) {}
+}
+
+/// The lists of a command bar.
+pub(crate) fn lists_of_bar(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    if let Some(bar) = object.downcast_ref::<CommandBar>().filter(|_| (PRIMARY_COMMANDS..=OVERFLOW_COMMANDS).contains(&which)) {
+        with(&Commands(bar, which));
+    }
 }
 
 /// Tells .NET each change of the commands a command bar shows (`children_changed`). One that moves is told by its new place and the one it

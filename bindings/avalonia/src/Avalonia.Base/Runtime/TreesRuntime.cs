@@ -391,7 +391,7 @@ namespace Avalonia
         public bool IsEffectivelyVisible => FerroTrees.IsEffectivelyVisible(Address);
 
         /// <summary>Whether FerroUI draws the element from the right, as its parent does not or the other way round.</summary>
-        public bool HasMirrorTransform { get => FerroTrees.HasMirrorTransform(Address) && !BypassFlowDirectionPolicies; protected set { } }
+        public bool HasMirrorTransform { get => FerroTrees.HasMirrorTransform(Address); protected set { } }
 
         /// <summary>The direction of the element or of its parent is another one, which FerroUI draws it with.</summary>
         protected internal virtual unsafe void InvalidateMirrorTransform()

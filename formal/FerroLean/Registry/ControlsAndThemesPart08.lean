@@ -318,7 +318,12 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIControls.LanguageBinding.none_joins_and_leaves" "controlsAndThemes" "src/FerroUI.Controls/language_binding.rs" "L22-L50" "No index joins a selection and leaves it with the same change.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.LanguageBinding.the_same_selection_tells_nothing" "controlsAndThemes" "src/FerroUI.Controls/language_binding.rs" "L22-L50" "A change that changes nothing tells nothing.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.LanguageBinding.the_next_one_finds_the_same" "controlsAndThemes" "src/FerroUI.Controls/language_binding/content.rs" "L57-L64" "The template asked after one that refused finds the same search.",
-  LawEntry.mk "FerroLean.Src.FerroUIControls.LanguageBinding.nobody_else_finds_it" "controlsAndThemes" "src/FerroUI.Controls/language_binding/content.rs" "L76-L89" "What is built for a presenter never finds the search of that presenter or of one around it."
+  LawEntry.mk "FerroLean.Src.FerroUIControls.LanguageBinding.nobody_else_finds_it" "controlsAndThemes" "src/FerroUI.Controls/language_binding/content.rs" "L76-L89" "What is built for a presenter never finds the search of that presenter or of one around it.",
+  LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.the_components_differ" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L41-L50" "The two components a spectrum shows and the third one are different, so each of a color is written once.",
+  LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.the_inverted_one_is_shown" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L86-L91" "The component that runs downwards is one of the two a spectrum shows, never the one a bitmap has a value of.",
+  LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.the_hue_runs_upwards" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L86-L91" "The hue is never inverted.",
+  LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.the_bitmaps_of_a_spectrum" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L52-L56" "A spectrum has six bitmaps where the third component is the hue, and otherwise two.",
+  LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.inverted_in_its_range" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L98-L103" "An inverted component stays in its range, and to invert it twice is to leave it as it was."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart08

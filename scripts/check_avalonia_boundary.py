@@ -3,9 +3,11 @@
 
     check_avalonia_boundary.py LIBRARY [--only TEXT] [--all]
     check_avalonia_boundary.py --sandbox
+    check_avalonia_boundary.py --check
 
 What it calls is in `bindings/avalonia/native/boundary.json`, by group, and beside it what it leaves out and why. Nothing else is called: a function
-of the binding that is in neither part is named at the end and makes the check fail, so a new one has to be put into one of them.
+of the binding that is in neither part is named at the end and makes the check fail, so a new one has to be put into one of them. `--check` only
+compares the list with the sources, without a library and on any system: it names what is missing, what is gone, and what is there twice.
 
 Each function gets null, handles of nothing, of a released object and of objects of other classes, objects of its own class, numbers at the ends of
 their ranges and numbers that are none, texts that are none of its values, and a call from another thread; then each property of each class gets
@@ -111,7 +113,18 @@ def plan(only):
         'properties': {name: number for name, number in numbers('Properties').items() if not re.search(values['properties'], name)},
         'refused': [(name, int(bit)) for name, bit in re.findall(r'const FERRO_CAP_(\w+): u64 = 1 << (\d+);', flags) if not HAS.fullmatch(name)],
         'is_part': bool(only),
-    }, sorted(name for name in found if name.startswith('ferro_avalonia_') and name not in left and name not in called), sorted(name for name in called if name not in found)
+    }, sorted(name for name in found if name.startswith('ferro_avalonia_') and name not in left and name not in called), sorted(name for name in [*called, *left] if name not in found)
+
+
+def report(unlisted, gone):
+    """Names what the list and the sources do not have in common: how many there are."""
+    listed = json.loads(LIST.read_text(encoding='utf-8'))
+    names = [*(name for group in listed['called'].values() for name in group['functions']), *(name for names in listed['left'].values() for name in names)]
+    twice = sorted(name for name, times in collections.Counter(names).items() if times > 1)
+    for name in unlisted: print(f'{name} is not in {LIST.name}: it is not called; it belongs to those that are or to those that are left out, with the reason')
+    for name in gone: print(f'{name} is in {LIST.name} and in no source')
+    for name in twice: print(f'{name} is in {LIST.name} twice')
+    return len(unlisted) + len(gone) + len(twice)
 
 
 class Library:
@@ -358,9 +371,15 @@ def main():
     parser.add_argument('--only', default='', help='the functions with this in their names, without the properties')
     parser.add_argument('--all', action='store_true', help='each call that panics, not only the first at a place')
     parser.add_argument('--sandbox', action='store_true', help='tries the sandbox, without a library')
+    parser.add_argument('--check', action='store_true', help='compares the list with the sources, without a library')
     for name in ('--start', '--folder', '--try'): parser.add_argument(name, help=argparse.SUPPRESS)
     given = parser.parse_args()
     if given.folder: return try_one(getattr(given, 'try'), pathlib.Path(given.folder)) if getattr(given, 'try') else child(given.library, pathlib.Path(given.folder), int(given.start))
+    if given.check:
+        calls, *differences = plan('')
+        wrong = report(*differences)
+        print(f'{len(calls["functions"])} functions are called with what is wrong, and {LIST.name} differs from the sources in {wrong}')
+        return 1 if wrong else 0
     if sys.platform != 'darwin' or not os.path.exists('/usr/bin/sandbox-exec'): raise SystemExit('the check runs in a sandbox of macOS, and there is none')
     if not given.sandbox and not given.library: parser.error('a library')
     folder = pathlib.Path(tempfile.mkdtemp(prefix='boundary-')).resolve()
@@ -412,9 +431,7 @@ def check(given, library, folder):
         for at in (where if given.all else where[:1]): print(f'    {at}' + ('' if given.all or len(where) == 1 else f' and {len(where) - 1} more calls'))
     for at, how in ends: print(f'ended by {at}: {how}')
     print(f'{len(panics)} panics, {len(ends)} times the process ended, {len(unknown)} functions with values this program cannot make{": " + " ".join(unknown[:12]) if unknown else ""}')
-    for name in unlisted: print(f'{name} is not in {LIST.name}: it is not called; it belongs to those that are or to those that are left out, with the reason')
-    for name in gone: print(f'{name} is in {LIST.name} and in no source')
-    return 1 if panics or ends or unlisted or gone else 0
+    return 1 if report(unlisted, gone) or panics or ends else 0
 
 
 if __name__ == '__main__':

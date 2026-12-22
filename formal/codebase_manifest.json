@@ -255,7 +255,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1853,
+      "fileCount": 1870,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -273,7 +273,7 @@
     {
       "path": "src/FerroUI.CApi",
       "domain": "dataReactiveDi",
-      "fileCount": 100,
+      "fileCount": 103,
       "primaryLaw": "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"
     },
     {
@@ -315,7 +315,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1245,
+      "fileCount": 1246,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -327,7 +327,7 @@
     {
       "path": "src/FerroUI.Controls.ColorPicker",
       "domain": "controlsAndThemes",
-      "fileCount": 71,
+      "fileCount": 72,
       "primaryLaw": "FerroLean.Src.FerroUIControlsColorPicker.RootPart01.controls_colorpicker_rec709_unity_and_monotone"
     },
     {
@@ -933,7 +933,7 @@
     {
       "path": "src/FerroUI.System",
       "domain": "dataReactiveDi",
-      "fileCount": 54,
+      "fileCount": 58,
       "primaryLaw": "FerroLean.Src.FerroUISystem.RootPart01.system_slot_order_map_conservation"
     },
     {

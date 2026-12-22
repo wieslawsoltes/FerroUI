@@ -10,7 +10,7 @@
 //! UI thread (the handle table, the resolved IDs) lives in statics behind [`UiCell`], which checks
 //! the thread on every access: one comparison in place of a thread-local lookup and a borrow.
 
-use crate::error::{guard, status, Error, Result};
+use crate::error::{guard, status, Error, Failure, Result};
 use crate::{FerroPostDataFn, FerroPostFn, FerroStatus, FERRO_NOT_INITIALIZED, FERRO_NULL_POINTER, FERRO_WRONG_THREAD};
 pub(crate) use ferroui_base::memory::thread_token;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -56,11 +56,11 @@ pub(crate) fn check() -> Result<()> {
 }
 
 #[cold]
+#[inline(never)]
 fn check_slow() -> Error {
-    match UI_THREAD.get() {
-        None => Error::new(FERRO_NOT_INITIALIZED, "no thread is the UI thread yet: call ferro_init or ferro_app_run"),
-        Some(_) => Error::new(FERRO_WRONG_THREAD, "UI objects belong to the UI thread: post the work with ferro_post"),
-    }
+    const NONE: &Failure = &Failure::known(FERRO_NOT_INITIALIZED, "no thread is the UI thread yet: call ferro_init or ferro_app_run");
+    const OTHER: &Failure = &Failure::known(FERRO_WRONG_THREAD, "UI objects belong to the UI thread: post the work with ferro_post");
+    Error::known(if UI_THREAD.get().is_none() { NONE } else { OTHER })
 }
 
 /// State of the UI thread in a static: every access checks that the calling thread is the UI

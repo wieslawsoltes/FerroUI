@@ -83,7 +83,7 @@ namespace Avalonia.Interactivity
 
 namespace Avalonia.Input
 {
-    public partial class InputElement
+    public unsafe partial class InputElement
     {
         public List<KeyBinding> KeyBindings
         {
@@ -171,14 +171,16 @@ namespace Avalonia.Input
         internal virtual bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => false;
 
         /// <summary>What FerroUI does by an event, of a route or made by an application, with an element: as the class of <paramref name="control"/>.</summary>
-        internal static unsafe bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what)
+        internal static bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what, RoutedEvent? plain = null)
         {
-            var routedEvent = e.RoutedEvent ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
+            var routedEvent = e.RoutedEvent is { Number: >= 0 } known ? known : plain ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
             var input = new FerroInputEvent { Kind = routedEvent.Number, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
             Visual? root = null;
             if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref root)) return false;
+            routedEvent.Arguments.Give?.Invoke(e, ref input);
             bool answer = FerroCalls.ByEvent(control?.FerroHandle ?? 0, of.FerroHandle, &input, root?.FerroHandle ?? 0, (int)what);
             e.Handled = (input.Handled & 1) != 0;
+            routedEvent.Arguments.Take?.Invoke(e, in input);
             return answer;
         }
 
@@ -188,17 +190,18 @@ namespace Avalonia.Input
             if (e.Sequence != 0) e.Handled = FerroElementBridge.CallInputMember(FerroHandle, (int)kind, e.Sequence, e.Handled);
         }
 
-        /// <summary>Has a device of FerroUI process a raw event, or only find the pointer it has for one.</summary>
-        internal static unsafe Pointer? Process(IFerroOwned device, Raw.RawInputEventArgs e, bool asks = false)
+        /// <summary>Has a device of FerroUI process a raw event, of the platform of a window by its way, or only find the pointer it has for one. A device of the application does it itself.</summary>
+        internal static Pointer? Process(IInputDevice given, Raw.RawInputEventArgs e, bool asks = false, Visual? window = null)
         {
             var input = new FerroInputEvent();
+            if (given is not IFerroOwned device) { given.ProcessRawEvent(e); return null; }
             if (!Interactivity.InputArguments.Raw(e, ref input)) return null;
             FerroElementBridge.Enter();
-            int status = FerroImports.DeviceProcess(device.FerroHandle, &input, (ulong)HandleOf(e.Root.RootElement), (ulong)HandleOf(e.Root.FocusRoot), asks);
+            int status = FerroImports.DeviceProcess(device.FerroHandle, &input, (ulong)HandleOf(e.Root.RootElement), (ulong)HandleOf(e.Root.FocusRoot), (ulong)HandleOf(window), asks);
             FerroElementBridge.Leave();
             GC.KeepAlive(device);
             FerroNative.Check(status);
-            e.Handled = input.Handled != 0;
+            Interactivity.InputArguments.Changed(e, in input);
             return asks && input.Pointer >= 0 ? Pointer.Of(in input) : null;
         }
 
@@ -206,7 +209,7 @@ namespace Avalonia.Input
 
         internal static Visual? ElementOf(nint data) => FerroElementBridge.ElementOfData(data) as Visual;
         internal static nint HandleOf(object? element) => (nint)((element as Visual)?.FerroHandle ?? 0);
-        internal static unsafe string? TextOf(nint at, long length) => at == 0 ? null : Encoding.UTF8.GetString((byte*)at, (int)length);
+        internal static string? TextOf(nint at, long length) => at == 0 ? null : Encoding.UTF8.GetString((byte*)at, (int)length);
     }
 
     /// <summary>The pointers are those of FerroUI: an object of this class has one.</summary>

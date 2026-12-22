@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1200] = [
+static TABLE: [Bound; 1203] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -1129,6 +1129,7 @@ static TABLE: [Bound; 1200] = [
     Bound(ferroui_capi_controls::ferro_items_control_container_from_index as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_get_realized_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_index_from_container as *const ()),
+    Bound(ferroui_capi_controls::ferro_items_control_item_count as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_items_control_from_item_container as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_refresh_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_scroll_into_view as *const ()),
@@ -1170,6 +1171,7 @@ static TABLE: [Bound; 1200] = [
     Bound(ferroui_capi_base::ferro_layout_helper_invalidate_self_and_children_measure as *const ()),
     Bound(ferroui_capi_base::ferro_layout_helper_measure_child as *const ()),
     Bound(ferroui_capi_base::ferro_layout_helper_measure_child_with_border as *const ()),
+    Bound(ferroui_capi_controls::ferro_light_dismiss_overlay_layer_get_light_dismiss_overlay_layer as *const ()),
     Bound(ferroui_capi_controls::ferro_list_box_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_list_box_scroll as *const ()),
     Bound(ferroui_capi_controls::ferro_list_box_select_all as *const ()),
@@ -1648,6 +1650,7 @@ static TABLE: [Bound; 1200] = [
     Bound(ferroui_capi_controls::ferro_window_base_ignore_visibility_changes as *const ()),
     Bound(ferroui_capi_controls::ferro_window_base_owner as *const ()),
     Bound(ferroui_capi_controls::ferro_window_base_set_owner as *const ()),
+    Bound(ferroui_capi_controls::ferro_window_close_core as *const ()),
     Bound(ferroui_capi_controls::ferro_window_drawn_decorations_content as *const ()),
     Bound(ferroui_capi_controls::ferro_window_drawn_decorations_content_fullscreen_popover as *const ()),
     Bound(ferroui_capi_controls::ferro_window_drawn_decorations_content_overlay as *const ()),
@@ -1973,7 +1976,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 15820956420563535832;
+pub const FINGERPRINT: u64 = 13180100284116009966;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

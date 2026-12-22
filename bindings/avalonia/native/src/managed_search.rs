@@ -7,11 +7,11 @@ use ferroui_base::input::KeyEventArgs;
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::threading::{CancellationToken, Canceled};
-use ferroui_base::utilities::{CancelEventArgs, HandlerList};
+use ferroui_base::utilities::{CancelEventArgs, FormatError, HandlerList};
 use ferroui_base::{BoxedValue, FerroObject, Ref, WeakRef};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use ferroui_controls::utils::ISelectionAdapter;
-use ferroui_controls::{AutoCompleteAsyncPopulator, AutoCompleteBox, AutoCompleteFilterMode, AutoCompleteFilterPredicate, AutoCompleteSelector, ItemsSource, SelectionChangedEventArgs};
+use ferroui_controls::{AutoCompleteAsyncPopulator, AutoCompleteBox, AutoCompleteFilterMode, AutoCompleteFilterPredicate, AutoCompleteSelector, CalendarDatePicker, ItemsSource, SelectionChangedEventArgs};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -42,6 +42,9 @@ const SELECTED: i32 = 13;
 const SELECT: i32 = 14;
 /// A key and its modifiers, for the list: whether it took it.
 const KEY: i32 = 15;
+/// The text of a picker of dates is no date, or one that cannot be selected: what is wrong, and the text.
+const NO_DATE: i32 = 16;
+const OUTSIDE_DATE: i32 = 17;
 
 ferroui_base::ferro_thread_local! {
     /// Ends the wait for the `AsyncPopulator` of a box, by the address of that.
@@ -120,6 +123,18 @@ pub(crate) fn connect(object: &Ref<FerroObject>, control: &AutoCompleteBox) {
         .detach();
     control.drop_down_opening(cancelling(OPENING)).detach();
     control.drop_down_closing(cancelling(CLOSING)).detach();
+}
+
+/// Tells .NET of a text that gives a picker no date, from when it has an object of .NET. What a handler wants thrown .NET throws where the text came from.
+pub(crate) fn connect_picker(object: &Ref<FerroObject>, picker: &CalendarDatePicker) {
+    let weak = object.downgrade();
+    picker
+        .date_validation_error(move |args| {
+            let Some(picker) = weak.upgrade() else { return };
+            let what = if args.exception().is::<FormatError>() { NO_DATE } else { OUTSIDE_DATE };
+            ask(&picker, what, Some(&args.exception().to_string()), Some(args.text()), &[], &mut []);
+        })
+        .detach();
 }
 
 /// Whether a text matches what is searched for, as a mode of a box says it (`AutoCompleteFilterMode`, whose numbers begin with 0 for none).

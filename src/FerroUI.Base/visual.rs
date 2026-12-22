@@ -368,6 +368,14 @@ fn bump_deferred_geometry_version() {
     DEFERRED_GEOMETRY_VERSION.with(|version| version.set(version.get().wrapping_add(1)));
 }
 
+/// Elements were shown or hidden, or left the tree: the layout goes to the root from the next element it comes to.
+#[cfg(feature = "language-binding")]
+fn ways_changed(source: &dyn IPresentationSource) {
+    if let Some((manager, _)) = source.layout_and_renderer() {
+        manager.ways_changed();
+    }
+}
+
 #[inline]
 fn bump_geometry_version() {
     GEOMETRY_VERSION.with(|version| version.set(version.get().wrapping_add(1)));
@@ -445,6 +453,10 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
         }
 
         if change.is_for(HANDLER, Self::is_visible_property().as_property()) {
+            #[cfg(feature = "language-binding")]
+            if let Some(source) = this.presentation_source() {
+                ways_changed(&*source);
+            }
             let parent_state = this.visual_parent().is_none_or(|p| p.is_effectively_visible());
             this.update_is_effectively_visible(parent_state);
             if this.own_composition_visual().is_some() {
@@ -2967,6 +2979,7 @@ impl Visual {
     /// again, and its area is drawn again only when it draws something else than it drew. A
     /// FerroUI addition (docs/porting/desktop-performance.md, section 9.53): upstream
     /// invalidates the visual, whose area is then drawn again whatever it draws.
+    #[cfg(test)]
     pub(crate) fn invalidate_visual_for_layout(&self) {
         if let Some(source) = self.presentation_source() {
             source.renderer().add_dirty_for_layout(self);
@@ -3152,7 +3165,10 @@ impl Visual {
                 "Visual is already attached to a presentation source. Only one presentation source can be \
                  attached to a visual tree."
             );
-            self.on_detached_from_visual_tree_core(&VisualTreeAttachmentEventArgs::new(None, current));
+            let e = VisualTreeAttachmentEventArgs::new(None, current);
+            self.on_detached_from_visual_tree_core(&e);
+            #[cfg(feature = "language-binding")]
+            ways_changed(&**e.presentation_source());
         }
 
         self.presentation_source.set(presentation_source.clone());
@@ -3209,6 +3225,8 @@ impl Visual {
         if let (Some(source), Some(old)) = (self.presentation_source(), &old) {
             let e = VisualTreeAttachmentEventArgs::new(Some(old.clone()), source);
             self.on_detached_from_visual_tree_core(&e);
+            #[cfg(feature = "language-binding")]
+            ways_changed(&**e.presentation_source());
             // A parent without a composition visual does not show its children itself: the
             // visual above it that does is told that one left (section 9.41).
             if old.is_attached_to_visual_tree() && !old.has_composition_visual() {

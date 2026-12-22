@@ -8,17 +8,19 @@ use bitflags::bitflags;
 use crate::Vector3D;
 use crate::media::Color;
 use crate::rendering::composition::ICompositionObject;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -28,7 +30,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionLightHooks;
 use super::CompositionLightProps;
@@ -243,15 +244,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("ConstantAttenuation") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::CONSTANT_ATTENUATION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_constant_attenuation_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "ConstantAttenuation", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_constant_attenuation_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::CONSTANT_ATTENUATION_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::CONSTANT_ATTENUATION);
@@ -288,15 +284,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("LinearAttenuation") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::LINEAR_ATTENUATION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_linear_attenuation_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "LinearAttenuation", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_linear_attenuation_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::LINEAR_ATTENUATION_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::LINEAR_ATTENUATION);
@@ -333,15 +324,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("QuadraticAttenuation") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_quadratic_attenuation_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "QuadraticAttenuation", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_quadratic_attenuation_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::QUADRATIC_ATTENUATION);
@@ -403,15 +389,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Direction") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::DIRECTION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_direction_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Direction", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_direction_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::DIRECTION_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::DIRECTION);
@@ -448,15 +429,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("InnerConeAngle") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::INNER_CONE_ANGLE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_inner_cone_angle_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "InnerConeAngle", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_inner_cone_angle_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::INNER_CONE_ANGLE_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::INNER_CONE_ANGLE);
@@ -493,15 +469,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("InnerConeColor") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::INNER_CONE_COLOR_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_inner_cone_color_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "InnerConeColor", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_inner_cone_color_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::INNER_CONE_COLOR_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::INNER_CONE_COLOR);
@@ -538,15 +509,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("InnerConeIntensity") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::INNER_CONE_INTENSITY_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_inner_cone_intensity_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "InnerConeIntensity", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_inner_cone_intensity_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::INNER_CONE_INTENSITY_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::INNER_CONE_INTENSITY);
@@ -583,15 +549,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("OuterConeAngle") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::OUTER_CONE_ANGLE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_outer_cone_angle_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "OuterConeAngle", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_outer_cone_angle_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::OUTER_CONE_ANGLE_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::OUTER_CONE_ANGLE);
@@ -628,15 +589,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("OuterConeColor") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::OUTER_CONE_COLOR_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_outer_cone_color_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "OuterConeColor", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_outer_cone_color_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::OUTER_CONE_COLOR_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::OUTER_CONE_COLOR);
@@ -673,15 +629,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("OuterConeIntensity") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::OUTER_CONE_INTENSITY_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_outer_cone_intensity_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "OuterConeIntensity", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_outer_cone_intensity_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::OUTER_CONE_INTENSITY_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::OUTER_CONE_INTENSITY);
@@ -718,15 +669,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::OFFSET);
@@ -763,15 +709,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("MinAttenuationCutoff") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_min_attenuation_cutoff_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "MinAttenuationCutoff", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_min_attenuation_cutoff_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::MIN_ATTENUATION_CUTOFF);
@@ -808,15 +749,10 @@ impl SpotLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("MaxAttenuationCutoff") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED);
-                    host.pending_animations().set(
-                        ServerSpotLightProps::id_of_max_attenuation_cutoff_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "MaxAttenuationCutoff", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerSpotLightProps::id_of_max_attenuation_cutoff_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_spot_light.get().contains(SpotLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED) {
                     self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() & !SpotLightChangedFields::MAX_ATTENUATION_CUTOFF);
@@ -839,94 +775,24 @@ impl SpotLightProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "ConstantAttenuation" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_constant_attenuation_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::CONSTANT_ATTENUATION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "LinearAttenuation" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_linear_attenuation_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::LINEAR_ATTENUATION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "QuadraticAttenuation" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_quadratic_attenuation_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Direction" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_direction_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::DIRECTION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "InnerConeAngle" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_inner_cone_angle_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::INNER_CONE_ANGLE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "InnerConeColor" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_inner_cone_color_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::INNER_CONE_COLOR_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "InnerConeIntensity" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_inner_cone_intensity_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::INNER_CONE_INTENSITY_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "OuterConeAngle" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_outer_cone_angle_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::OUTER_CONE_ANGLE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "OuterConeColor" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_outer_cone_color_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::OUTER_CONE_COLOR_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "OuterConeIntensity" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_outer_cone_intensity_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::OUTER_CONE_INTENSITY_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "MinAttenuationCutoff" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_min_attenuation_cutoff_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "MaxAttenuationCutoff" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerSpotLightProps::id_of_max_attenuation_cutoff_property().base(), server);
-            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 13] = [
+            (ServerSpotLightProps::id_of_constant_attenuation_property().base(), SpotLightChangedFields::CONSTANT_ATTENUATION_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_linear_attenuation_property().base(), SpotLightChangedFields::LINEAR_ATTENUATION_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_quadratic_attenuation_property().base(), SpotLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_direction_property().base(), SpotLightChangedFields::DIRECTION_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_inner_cone_angle_property().base(), SpotLightChangedFields::INNER_CONE_ANGLE_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_inner_cone_color_property().base(), SpotLightChangedFields::INNER_CONE_COLOR_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_inner_cone_intensity_property().base(), SpotLightChangedFields::INNER_CONE_INTENSITY_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_outer_cone_angle_property().base(), SpotLightChangedFields::OUTER_CONE_ANGLE_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_outer_cone_color_property().base(), SpotLightChangedFields::OUTER_CONE_COLOR_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_outer_cone_intensity_property().base(), SpotLightChangedFields::OUTER_CONE_INTENSITY_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_offset_property().base(), SpotLightChangedFields::OFFSET_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_min_attenuation_cutoff_property().base(), SpotLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED.bits() as u64),
+            (ServerSpotLightProps::id_of_max_attenuation_cutoff_property().base(), SpotLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_spot_light.set(self.changed_fields_of_spot_light.get() | SpotLightChangedFields::from_bits_retain(flag as u32));
             host.register_for_serialization();
             return true;
         }
@@ -943,19 +809,19 @@ impl SpotLightProps {
             writer.write(self.constant_attenuation.get());
         }
         if changed.contains(SpotLightChangedFields::CONSTANT_ATTENUATION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_constant_attenuation_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_constant_attenuation_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::LINEAR_ATTENUATION) {
             writer.write(self.linear_attenuation.get());
         }
         if changed.contains(SpotLightChangedFields::LINEAR_ATTENUATION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_linear_attenuation_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_linear_attenuation_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::QUADRATIC_ATTENUATION) {
             writer.write(self.quadratic_attenuation.get());
         }
         if changed.contains(SpotLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_quadratic_attenuation_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_quadratic_attenuation_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::COORDINATE_SPACE) {
             writer.write_server_object(self.coordinate_space.get().map(|o| o.server()));
@@ -964,61 +830,61 @@ impl SpotLightProps {
             writer.write(self.direction.get());
         }
         if changed.contains(SpotLightChangedFields::DIRECTION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_direction_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_direction_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_ANGLE) {
             writer.write(self.inner_cone_angle.get());
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_ANGLE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_inner_cone_angle_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_inner_cone_angle_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_COLOR) {
             writer.write(self.inner_cone_color.get());
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_COLOR_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_inner_cone_color_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_inner_cone_color_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_INTENSITY) {
             writer.write(self.inner_cone_intensity.get());
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_INTENSITY_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_inner_cone_intensity_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_inner_cone_intensity_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_ANGLE) {
             writer.write(self.outer_cone_angle.get());
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_ANGLE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_outer_cone_angle_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_outer_cone_angle_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_COLOR) {
             writer.write(self.outer_cone_color.get());
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_COLOR_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_outer_cone_color_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_outer_cone_color_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_INTENSITY) {
             writer.write(self.outer_cone_intensity.get());
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_INTENSITY_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_outer_cone_intensity_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_outer_cone_intensity_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::OFFSET) {
             writer.write(self.offset.get());
         }
         if changed.contains(SpotLightChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::MIN_ATTENUATION_CUTOFF) {
             writer.write(self.min_attenuation_cutoff.get());
         }
         if changed.contains(SpotLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_min_attenuation_cutoff_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_min_attenuation_cutoff_property().base(), writer);
         }
         if changed.contains(SpotLightChangedFields::MAX_ATTENUATION_CUTOFF) {
             writer.write(self.max_attenuation_cutoff.get());
         }
         if changed.contains(SpotLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerSpotLightProps::id_of_max_attenuation_cutoff_property().base()));
+            host.pending_animations().write(ServerSpotLightProps::id_of_max_attenuation_cutoff_property().base(), writer);
         }
         self.changed_fields_of_spot_light.set(SpotLightChangedFields::empty());
     }
@@ -1097,18 +963,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `ConstantAttenuation`.
-    pub fn id_of_constant_attenuation_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, f32>(
-                "ConstantAttenuation",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).constant_attenuation.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).constant_attenuation.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).constant_attenuation.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).constant_attenuation.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_constant_attenuation_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerSpotLightProps.constant_attenuation: Cell<f32>, "ConstantAttenuation" of "ServerSpotLight", readable, animated)
     }
 
     /// `ConstantAttenuation` (animated).
@@ -1122,18 +978,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `LinearAttenuation`.
-    pub fn id_of_linear_attenuation_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, f32>(
-                "LinearAttenuation",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).linear_attenuation.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).linear_attenuation.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).linear_attenuation.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).linear_attenuation.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_linear_attenuation_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerSpotLightProps.linear_attenuation: Cell<f32>, "LinearAttenuation" of "ServerSpotLight", readable, animated)
     }
 
     /// `LinearAttenuation` (animated).
@@ -1147,18 +993,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `QuadraticAttenuation`.
-    pub fn id_of_quadratic_attenuation_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, f32>(
-                "QuadraticAttenuation",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).quadratic_attenuation.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).quadratic_attenuation.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).quadratic_attenuation.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).quadratic_attenuation.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_quadratic_attenuation_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerSpotLightProps.quadratic_attenuation: Cell<f32>, "QuadraticAttenuation" of "ServerSpotLight", readable, animated)
     }
 
     /// `QuadraticAttenuation` (animated).
@@ -1172,18 +1008,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `CoordinateSpace`.
-    pub fn id_of_coordinate_space_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, Option<Rc<dyn IServerObject>>>(
-                "CoordinateSpace",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).coordinate_space.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).coordinate_space.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_coordinate_space_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerSpotLightProps.coordinate_space: OptionCell<Rc<dyn IServerObject>>, "CoordinateSpace" of "ServerSpotLight")
     }
 
     /// `CoordinateSpace`.
@@ -1213,18 +1039,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `Direction`.
-    pub fn id_of_direction_property() -> &'static CompositionPropertyOf<Vector3D> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector3D>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, Vector3D>(
-                "Direction",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).direction.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).direction.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).direction.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).direction.set(v.cast_or_default::<Vector3D>())),
-            )
-        })
+    pub const fn id_of_direction_property() -> &'static CompositionPropertyOf<Vector3D> {
+        server_property!(ServerSpotLightProps.direction: Cell<Vector3D>, "Direction" of "ServerSpotLight", readable, animated)
     }
 
     /// `Direction` (animated).
@@ -1238,18 +1054,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `InnerConeAngle`.
-    pub fn id_of_inner_cone_angle_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, f32>(
-                "InnerConeAngle",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).inner_cone_angle.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).inner_cone_angle.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).inner_cone_angle.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).inner_cone_angle.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_inner_cone_angle_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerSpotLightProps.inner_cone_angle: Cell<f32>, "InnerConeAngle" of "ServerSpotLight", readable, animated)
     }
 
     /// `InnerConeAngle` (animated).
@@ -1263,18 +1069,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `InnerConeColor`.
-    pub fn id_of_inner_cone_color_property() -> &'static CompositionPropertyOf<Color> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Color>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, Color>(
-                "InnerConeColor",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).inner_cone_color.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).inner_cone_color.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).inner_cone_color.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).inner_cone_color.set(v.cast_or_default::<Color>())),
-            )
-        })
+    pub const fn id_of_inner_cone_color_property() -> &'static CompositionPropertyOf<Color> {
+        server_property!(ServerSpotLightProps.inner_cone_color: Cell<Color>, "InnerConeColor" of "ServerSpotLight", readable, animated)
     }
 
     /// `InnerConeColor` (animated).
@@ -1288,18 +1084,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `InnerConeIntensity`.
-    pub fn id_of_inner_cone_intensity_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, f32>(
-                "InnerConeIntensity",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).inner_cone_intensity.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).inner_cone_intensity.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).inner_cone_intensity.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).inner_cone_intensity.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_inner_cone_intensity_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerSpotLightProps.inner_cone_intensity: Cell<f32>, "InnerConeIntensity" of "ServerSpotLight", readable, animated)
     }
 
     /// `InnerConeIntensity` (animated).
@@ -1313,18 +1099,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `OuterConeAngle`.
-    pub fn id_of_outer_cone_angle_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, f32>(
-                "OuterConeAngle",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).outer_cone_angle.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).outer_cone_angle.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).outer_cone_angle.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).outer_cone_angle.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_outer_cone_angle_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerSpotLightProps.outer_cone_angle: Cell<f32>, "OuterConeAngle" of "ServerSpotLight", readable, animated)
     }
 
     /// `OuterConeAngle` (animated).
@@ -1338,18 +1114,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `OuterConeColor`.
-    pub fn id_of_outer_cone_color_property() -> &'static CompositionPropertyOf<Color> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Color>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, Color>(
-                "OuterConeColor",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).outer_cone_color.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).outer_cone_color.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).outer_cone_color.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).outer_cone_color.set(v.cast_or_default::<Color>())),
-            )
-        })
+    pub const fn id_of_outer_cone_color_property() -> &'static CompositionPropertyOf<Color> {
+        server_property!(ServerSpotLightProps.outer_cone_color: Cell<Color>, "OuterConeColor" of "ServerSpotLight", readable, animated)
     }
 
     /// `OuterConeColor` (animated).
@@ -1363,18 +1129,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `OuterConeIntensity`.
-    pub fn id_of_outer_cone_intensity_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, f32>(
-                "OuterConeIntensity",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).outer_cone_intensity.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).outer_cone_intensity.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).outer_cone_intensity.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).outer_cone_intensity.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_outer_cone_intensity_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerSpotLightProps.outer_cone_intensity: Cell<f32>, "OuterConeIntensity" of "ServerSpotLight", readable, animated)
     }
 
     /// `OuterConeIntensity` (animated).
@@ -1388,18 +1144,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector3D> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector3D>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, Vector3D>(
-                "Offset",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).offset.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).offset.set(v.cast_or_default::<Vector3D>())),
-            )
-        })
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector3D> {
+        server_property!(ServerSpotLightProps.offset: Cell<Vector3D>, "Offset" of "ServerSpotLight", readable, animated)
     }
 
     /// `Offset` (animated).
@@ -1413,18 +1159,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `MinAttenuationCutoff`.
-    pub fn id_of_min_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, f32>(
-                "MinAttenuationCutoff",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).min_attenuation_cutoff.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).min_attenuation_cutoff.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).min_attenuation_cutoff.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).min_attenuation_cutoff.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_min_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerSpotLightProps.min_attenuation_cutoff: Cell<f32>, "MinAttenuationCutoff" of "ServerSpotLight", readable, animated)
     }
 
     /// `MinAttenuationCutoff` (animated).
@@ -1438,18 +1174,8 @@ impl ServerSpotLightProps {
     }
 
     /// The composition property of `MaxAttenuationCutoff`.
-    pub fn id_of_max_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerSpotLightProps, f32>(
-                "MaxAttenuationCutoff",
-                "ServerSpotLight",
-                |obj| props_of::<ServerSpotLightProps>(obj).max_attenuation_cutoff.get(),
-                |obj, v| props_of::<ServerSpotLightProps>(obj).max_attenuation_cutoff.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerSpotLightProps>(obj).max_attenuation_cutoff.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerSpotLightProps>(obj).max_attenuation_cutoff.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_max_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerSpotLightProps.max_attenuation_cutoff: Cell<f32>, "MaxAttenuationCutoff" of "ServerSpotLight", readable, animated)
     }
 
     /// `MaxAttenuationCutoff` (animated).
@@ -1479,45 +1205,24 @@ impl ServerSpotLightProps {
             self.set_constant_attenuation(host, value);
         }
         if changed.contains(SpotLightChangedFields::CONSTANT_ATTENUATION_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `ConstantAttenuation` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_constant_attenuation_property().base(),
-                ExpressionVariant::create(self.constant_attenuation.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_constant_attenuation_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.constant_attenuation.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::LINEAR_ATTENUATION) {
             let value = reader.read::<f32>();
             self.set_linear_attenuation(host, value);
         }
         if changed.contains(SpotLightChangedFields::LINEAR_ATTENUATION_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `LinearAttenuation` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_linear_attenuation_property().base(),
-                ExpressionVariant::create(self.linear_attenuation.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_linear_attenuation_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.linear_attenuation.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::QUADRATIC_ATTENUATION) {
             let value = reader.read::<f32>();
             self.set_quadratic_attenuation(host, value);
         }
         if changed.contains(SpotLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `QuadraticAttenuation` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_quadratic_attenuation_property().base(),
-                ExpressionVariant::create(self.quadratic_attenuation.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_quadratic_attenuation_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.quadratic_attenuation.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::COORDINATE_SPACE) {
             let value = read_server_object(reader, compositor.as_ref());
@@ -1528,150 +1233,80 @@ impl ServerSpotLightProps {
             self.set_direction(host, value);
         }
         if changed.contains(SpotLightChangedFields::DIRECTION_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Direction` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_direction_property().base(),
-                ExpressionVariant::create(self.direction.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_direction_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.direction.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_ANGLE) {
             let value = reader.read::<f32>();
             self.set_inner_cone_angle(host, value);
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_ANGLE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `InnerConeAngle` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_inner_cone_angle_property().base(),
-                ExpressionVariant::create(self.inner_cone_angle.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_inner_cone_angle_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.inner_cone_angle.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_COLOR) {
             let value = reader.read::<Color>();
             self.set_inner_cone_color(host, value);
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_COLOR_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `InnerConeColor` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_inner_cone_color_property().base(),
-                ExpressionVariant::create(self.inner_cone_color.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_inner_cone_color_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.inner_cone_color.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_INTENSITY) {
             let value = reader.read::<f32>();
             self.set_inner_cone_intensity(host, value);
         }
         if changed.contains(SpotLightChangedFields::INNER_CONE_INTENSITY_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `InnerConeIntensity` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_inner_cone_intensity_property().base(),
-                ExpressionVariant::create(self.inner_cone_intensity.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_inner_cone_intensity_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.inner_cone_intensity.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_ANGLE) {
             let value = reader.read::<f32>();
             self.set_outer_cone_angle(host, value);
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_ANGLE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `OuterConeAngle` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_outer_cone_angle_property().base(),
-                ExpressionVariant::create(self.outer_cone_angle.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_outer_cone_angle_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.outer_cone_angle.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_COLOR) {
             let value = reader.read::<Color>();
             self.set_outer_cone_color(host, value);
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_COLOR_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `OuterConeColor` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_outer_cone_color_property().base(),
-                ExpressionVariant::create(self.outer_cone_color.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_outer_cone_color_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.outer_cone_color.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_INTENSITY) {
             let value = reader.read::<f32>();
             self.set_outer_cone_intensity(host, value);
         }
         if changed.contains(SpotLightChangedFields::OUTER_CONE_INTENSITY_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `OuterConeIntensity` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_outer_cone_intensity_property().base(),
-                ExpressionVariant::create(self.outer_cone_intensity.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_outer_cone_intensity_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.outer_cone_intensity.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::OFFSET) {
             let value = reader.read::<Vector3D>();
             self.set_offset(host, value);
         }
         if changed.contains(SpotLightChangedFields::OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Offset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_offset_property().base(),
-                ExpressionVariant::create(self.offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.offset.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::MIN_ATTENUATION_CUTOFF) {
             let value = reader.read::<f32>();
             self.set_min_attenuation_cutoff(host, value);
         }
         if changed.contains(SpotLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `MinAttenuationCutoff` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_min_attenuation_cutoff_property().base(),
-                ExpressionVariant::create(self.min_attenuation_cutoff.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_min_attenuation_cutoff_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.min_attenuation_cutoff.get()), committed_at);
         }
         if changed.contains(SpotLightChangedFields::MAX_ATTENUATION_CUTOFF) {
             let value = reader.read::<f32>();
             self.set_max_attenuation_cutoff(host, value);
         }
         if changed.contains(SpotLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `MaxAttenuationCutoff` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_max_attenuation_cutoff_property().base(),
-                ExpressionVariant::create(self.max_attenuation_cutoff.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_max_attenuation_cutoff_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.max_attenuation_cutoff.get()), committed_at);
         }
         ServerSpotLightHooks::on_fields_deserialized(host, changed);
     }
@@ -1679,45 +1314,21 @@ impl ServerSpotLightProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "ConstantAttenuation" {
-            return Some(Self::id_of_constant_attenuation_property().base());
-        }
-        if name == "LinearAttenuation" {
-            return Some(Self::id_of_linear_attenuation_property().base());
-        }
-        if name == "QuadraticAttenuation" {
-            return Some(Self::id_of_quadratic_attenuation_property().base());
-        }
-        if name == "Direction" {
-            return Some(Self::id_of_direction_property().base());
-        }
-        if name == "InnerConeAngle" {
-            return Some(Self::id_of_inner_cone_angle_property().base());
-        }
-        if name == "InnerConeColor" {
-            return Some(Self::id_of_inner_cone_color_property().base());
-        }
-        if name == "InnerConeIntensity" {
-            return Some(Self::id_of_inner_cone_intensity_property().base());
-        }
-        if name == "OuterConeAngle" {
-            return Some(Self::id_of_outer_cone_angle_property().base());
-        }
-        if name == "OuterConeColor" {
-            return Some(Self::id_of_outer_cone_color_property().base());
-        }
-        if name == "OuterConeIntensity" {
-            return Some(Self::id_of_outer_cone_intensity_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "MinAttenuationCutoff" {
-            return Some(Self::id_of_min_attenuation_cutoff_property().base());
-        }
-        if name == "MaxAttenuationCutoff" {
-            return Some(Self::id_of_max_attenuation_cutoff_property().base());
-        }
-        ServerCompositionLightProps::get_composition_property(name)
+        static PROPERTIES: [&CompositionProperty; 13] = [
+            ServerSpotLightProps::id_of_constant_attenuation_property().base(),
+            ServerSpotLightProps::id_of_linear_attenuation_property().base(),
+            ServerSpotLightProps::id_of_quadratic_attenuation_property().base(),
+            ServerSpotLightProps::id_of_direction_property().base(),
+            ServerSpotLightProps::id_of_inner_cone_angle_property().base(),
+            ServerSpotLightProps::id_of_inner_cone_color_property().base(),
+            ServerSpotLightProps::id_of_inner_cone_intensity_property().base(),
+            ServerSpotLightProps::id_of_outer_cone_angle_property().base(),
+            ServerSpotLightProps::id_of_outer_cone_color_property().base(),
+            ServerSpotLightProps::id_of_outer_cone_intensity_property().base(),
+            ServerSpotLightProps::id_of_offset_property().base(),
+            ServerSpotLightProps::id_of_min_attenuation_cutoff_property().base(),
+            ServerSpotLightProps::id_of_max_attenuation_cutoff_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name).or_else(|| ServerCompositionLightProps::get_composition_property(name))
     }
 }

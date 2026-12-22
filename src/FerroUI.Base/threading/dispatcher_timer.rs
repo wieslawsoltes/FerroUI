@@ -277,7 +277,7 @@ impl DispatcherTimer {
 
         self.due_time_in_ms.set(self.dispatcher.now() + self.interval.get().as_millis() as i64);
 
-        if self.interval.get().as_millis() == 0 && self.dispatcher.check_access() {
+        if self.interval.get().is_zero() && self.dispatcher.check_access() {
             // shortcut - just promote the item now
             self.promote();
         } else {

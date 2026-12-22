@@ -11,13 +11,14 @@ use crate::changes::Answers;
 use crate::managed::{leaf, managed_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::store::{answered, call, number_of, second_half, waits, Hearing, Source, Takes};
-use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
+use ferroui_base::animation::animators::{Animator, AnimatorBase};
+use ferroui_base::animation::{Animatable, AnimationError, AnimatorKeyFrame, IAnimator, ICustomAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::input::{ICommand, XYFocusNavigationModes};
 use ferroui_base::media::{Color, FontWeight, HslColor, HsvColor, IBrush};
 use ferroui_base::property_store::StoreLayout;
-use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
+use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject, ObservableExt};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
 use ferroui_base::EnumMembers;
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
@@ -26,10 +27,9 @@ use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::{c_char, c_void};
-use std::marker::PhantomData;
 use std::rc::{Rc, Weak};
 use std::mem::{offset_of, size_of};
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicPtr, AtomicU64, Ordering};
 
 /// An enumeration: its number, in 64 bits.
 pub(crate) const ENUMERATION: u32 = 1;
@@ -357,6 +357,287 @@ pub(crate) struct Quiet {
     pub(crate) members: u16,
 }
 
+/// Calls the function of a kind: `$as` for its type where every application has that type, else the one in the table [`typed`] has.
+macro_rules! by_kind {
+    ($kind:expr, $as:ident, $of:ident, ($($argument:expr),*), $none:expr) => {
+        match $kind {
+            2 => $as::<f64>($($argument),*),
+            3 => $as::<bool>($($argument),*),
+            4 => $as::<i32>($($argument),*),
+            5 => $as::<Thickness>($($argument),*),
+            6 => $as::<CornerRadius>($($argument),*),
+            12 => $as::<i64>($($argument),*),
+            13 => $as::<ManagedObject>($($argument),*),
+            16 => $as::<Option<Ref<Control>>>($($argument),*),
+            17 => $as::<FontWeight>($($argument),*),
+            18 => $as::<GridLength>($($argument),*),
+            29 => $as::<SelectionMode>($($argument),*),
+            30 => $as::<XYFocusNavigationModes>($($argument),*),
+            other => match typed(other) {
+                Some(typed) => (typed.$of)($($argument),*),
+                None => $none,
+            },
+        }
+    };
+}
+
+/// What is done with the values of one type, for a property that has them.
+struct Typed {
+    write: unsafe fn(&FerroObject, &'static FerroProperty, *const c_void, bool) -> FerroStatus,
+    over: unsafe fn(&FerroObject, &'static FerroProperty, *mut c_void) -> Option<bool>,
+    read: unsafe fn(&FerroObject, &'static FerroProperty, *mut c_void) -> bool,
+    quiet: fn(&FerroObject, &'static FerroProperty) -> Option<Quiet>,
+    open: fn(&FerroObject, &'static FerroProperty, BindingPriority) -> Option<Source>,
+    register: unsafe fn(&str, Option<&'static TypeInfo>, *const c_void, u32) -> &'static FerroProperty,
+    give_default: unsafe fn(&'static FerroProperty, &'static TypeInfo, *const c_void) -> bool,
+    coerce: fn(&'static FerroProperty, &'static TypeInfo, i32) -> bool,
+}
+
+impl Typed {
+    const fn of<T: Shared + StyledValue>() -> Self {
+        Self {
+            write: write_as::<T>,
+            over: over_as::<T>,
+            read: read_as::<T>,
+            quiet: quiet_as::<T>,
+            open: open_as::<T>,
+            register: register_as::<T>,
+            give_default: give_default_as::<T>,
+            coerce: coerce_as::<T>,
+        }
+    }
+}
+
+/// The types of values an application may do without, by their kinds: those .NET has a property for (`kinds_by_use!`).
+static BY_USE: [AtomicPtr<Typed>; KINDS] = [const { AtomicPtr::new(std::ptr::null_mut()) }; KINDS];
+
+/// One more than the last kind.
+const KINDS: usize = 31;
+
+fn typed(kind: u32) -> Option<&'static Typed> {
+    // SAFETY: a place is null or has a table that lives as long as the program.
+    unsafe { BY_USE.get(kind as usize)?.load(Ordering::Acquire).as_ref() }
+}
+
+/// [`write`] for a property with values of type `T`.
+///
+/// # Safety
+/// `value` is the address of a form of `T`.
+#[inline(always)]
+unsafe fn write_as<T: Shared + StyledValue>(object: &FerroObject, property: &'static FerroProperty, value: *const c_void, current: bool) -> FerroStatus {
+    let Some(property) = property.as_styled::<T>() else { return FERRO_INVALID_ARGUMENT };
+    // SAFETY: the caller's.
+    let value = unsafe { taken::<T>(value) };
+    call(|| if current { object.set_current_value(property, value) } else { object.set_value(property, value) })
+}
+
+/// [`over`] for a property with values of type `T`.
+///
+/// # Safety
+/// `value` is the address of a form of `T`, and writable.
+#[inline(always)]
+unsafe fn over_as<T: Shared + StyledValue>(object: &FerroObject, property: &'static FerroProperty, value: *mut c_void) -> Option<bool> {
+    if !T::IS_FORM {
+        return None;
+    }
+    // SAFETY: the caller's.
+    let (before, is_other) = ferroui_base::language_binding::put_over(object, property.as_styled::<T>()?, unsafe { taken::<T>(value) })?;
+    // SAFETY: the caller's.
+    unsafe { value.cast::<T::Form>().write(before.form()) };
+    Some(is_other)
+}
+
+/// [`read`] for a property with values of type `T`.
+///
+/// # Safety
+/// `out` has room for a form of `T`.
+#[inline(always)]
+unsafe fn read_as<T: Shared + StyledValue>(object: &FerroObject, property: &'static FerroProperty, out: *mut c_void) -> bool {
+    let Some(property) = property.as_styled::<T>() else { return false };
+    let form = object.with_value(property, T::form);
+    // SAFETY: the caller's.
+    unsafe { out.cast::<T::Form>().write(form) };
+    true
+}
+
+/// [`quiet`] for a property with values of type `T`.
+#[inline(always)]
+fn quiet_as<T: Shared + StyledValue>(object: &FerroObject, property: &'static FerroProperty) -> Option<Quiet> {
+    use ferroui_base::language_binding::{effects_on, is_validated, slot_meta};
+    if !T::IS_FORM && !T::IS_PLACE {
+        return None;
+    }
+    let property = property.as_styled::<T>()?;
+    let effects = effects_on(object, property, crate::managed::is_managed)?;
+    let meta = if T::IS_FORM { slot_meta(property) } else { None };
+    Some(Quiet { effects, meta, is_validated: is_validated(property), members: 0 })
+}
+
+/// [`open`] for a property with values of type `T`.
+fn open_as<T: Shared + StyledValue>(object: &FerroObject, property: &'static FerroProperty, priority: BindingPriority) -> Option<Source> {
+    let values = Values::<T>::new(object, property);
+    let lease = object.bind_value(property.as_styled::<T>()?, values.clone(), priority);
+    Some(Source { next: values, lease, is_kept: false })
+}
+
+/// [`register`] for a property with values of type `T`.
+///
+/// # Safety
+/// `default` is the address of a form of `T`.
+unsafe fn register_as<T: Shared + StyledValue>(name: &str, owner: Option<&'static TypeInfo>, default: *const c_void, flags: u32) -> &'static FerroProperty {
+    // SAFETY: the caller's.
+    let default = unsafe { taken::<T>(default) };
+    let mut options = StyledPropertyOptions::new(default).inherits(flags & INHERITS != 0);
+    let known: Rc<OnceCell<&'static FerroProperty>> = Rc::new(OnceCell::new());
+    if flags & DATA_CONTEXT != 0 {
+        let known = known.clone();
+        options = options.notifying(move |object, started| {
+            if let Some(&property) = known.get() {
+                ferroui_base::language_binding::notify_data_context(object, property, started);
+            }
+        });
+    }
+    let property = FerroProperty::register_with::<ManagedProperties, T>(name, options);
+    registered(property.as_property(), &known, owner, flags)
+}
+
+/// What follows for a property of every type.
+fn registered(property: &'static FerroProperty, known: &OnceCell<&'static FerroProperty>, owner: Option<&'static TypeInfo>, flags: u32) -> &'static FerroProperty {
+    let _ = known.set(property);
+    if flags & DATA_CONTEXT != 0 {
+        DATA_CONTEXT_OF_NET.with(|known| known.set(Some(property)));
+    }
+    if let Some(owner) = owner {
+        FerroPropertyRegistry::instance().register(owner, property);
+    }
+    // .NET is told before this matters (`store::changed_slot`).
+    property.mark_foreign();
+    property
+}
+
+/// [`give_default`] for a property with values of type `T`.
+///
+/// # Safety
+/// `default` is the address of a form of `T`.
+unsafe fn give_default_as<T: Shared + StyledValue>(property: &'static FerroProperty, class: &'static TypeInfo, default: *const c_void) -> bool {
+    let Some(property) = property.as_styled::<T>() else { return false };
+    // SAFETY: the caller's.
+    property.override_default_value_for(class, unsafe { taken::<T>(default) });
+    true
+}
+
+/// [`coerce`] for a property with values of type `T`.
+fn coerce_as<T: Shared + StyledValue>(property: &'static FerroProperty, class: &'static TypeInfo, number: i32) -> bool {
+    let Some(property) = property.as_styled::<T>() else { return false };
+    property.override_metadata_for(class, StyledPropertyMetadata::<T>::new(None).with_coerce(move |object, value| {
+        let Some((data, calls)) = managed_of(object) else { return value };
+        let mut room: Room = [0; 8];
+        let at = room.as_mut_ptr();
+        let before = value.form();
+        // SAFETY: the room takes the form of a value of every kind, before and after the call; .NET gave the function and the data.
+        unsafe {
+            at.cast::<T::Form>().write(before);
+            // A value .NET leaves as it is stays the one it is.
+            if (calls.coerce)(data, number, at.cast()) { taken::<T>(at.cast()) } else { value }
+        }
+    }));
+    true
+}
+
+/// Writes the value at `value`, of the type of `kind`, as the local or as the current one.
+///
+/// # Safety
+/// `value` is the address of a value of the type of `kind`.
+unsafe fn write(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *const c_void, current: bool) -> FerroStatus {
+    if kind == ENUMERATION {
+        // SAFETY: the caller's; an enumeration is a number in 64 bits.
+        let number = unsafe { value.cast::<i64>().read() };
+        let Some(member) = property.members().and_then(|members| members.member(number)) else { return FERRO_INVALID_ARGUMENT };
+        return call(|| {
+            if current {
+                object.set_current_value_untyped(property, member);
+            } else {
+                object.set_value_untyped(property, member, BindingPriority::LocalValue);
+            }
+        });
+    }
+    // SAFETY: the caller's.
+    unsafe { by_kind!(kind, write_as, write, (object, property, value, current), FERRO_INVALID_ARGUMENT) }
+}
+
+/// Gives an object the value at `value` as its local one over that of a style or the default, which is there then: whether it is another one, and
+/// none where [`write`] has to do it (`ferroui_base::language_binding::put_over`).
+///
+/// # Safety
+/// `value` is the address of a value of the type of `kind`, and writable.
+unsafe fn over(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *mut c_void) -> Option<bool> {
+    if kind == ENUMERATION {
+        let number = value.cast::<i64>();
+        // SAFETY: the caller's; an enumeration is a number in 64 bits.
+        let (before, is_other) = ferroui_base::language_binding::put_member_over(object, property, unsafe { number.read() })?;
+        // SAFETY: as above.
+        unsafe { number.write(before) };
+        return Some(is_other);
+    }
+    // SAFETY: the caller's.
+    unsafe { by_kind!(kind, over_as, over, (object, property, value), None) }
+}
+
+/// Writes the value an object has for a property to `out`, whatever gives it: whether it is of the type of `kind`.
+///
+/// # Safety
+/// `out` has room for a value of the type of `kind`.
+unsafe fn read(object: &FerroObject, property: &'static FerroProperty, kind: u32, out: *mut c_void) -> bool {
+    // A member of an enumeration is in a box of another type: `as_any` is the member itself.
+    // SAFETY: the caller's.
+    unsafe { by_kind!(kind, read_as, read, (object, property, out), give(property, kind, (*object.get_value_untyped(property)).as_any(), out)) }
+}
+
+/// What a change of the property has an effect on, where that is all that happens on an object of the class of `object`.
+pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind: u32) -> Option<Quiet> {
+    if kind == ENUMERATION {
+        let slot = ferroui_base::language_binding::member_slot(object, property, crate::managed::is_managed)?;
+        return Some(Quiet { effects: slot.effects, meta: Some(slot.meta), is_validated: false, members: slot.count });
+    }
+    by_kind!(kind, quiet_as, quiet, (object, property), None)
+}
+
+/// Opens a source of values of a property at a priority.
+///
+/// # Safety
+/// The source is given addresses of values of the type of `kind`.
+pub(crate) unsafe fn open(object: &FerroObject, property: &'static FerroProperty, kind: u32, priority: BindingPriority) -> Option<Source> {
+    if kind == ENUMERATION {
+        let members = property.members()?;
+        let values = Rc::new(EnumerationValues { object: object.to_weak(), property, members, priority, held: RefCell::new(None) });
+        return Some(Source { next: values.clone(), lease: values, is_kept: true });
+    }
+    by_kind!(kind, open_as, open, (object, property, priority), None)
+}
+
+/// Registers a property with values of the type of `kind`; with `coerces` .NET is asked for what each value is coerced to.
+///
+/// # Safety
+/// `default` is the address of a value of the type of `kind`.
+unsafe fn register(name: &str, owner: Option<&'static TypeInfo>, kind: u32, default: *const c_void, flags: u32) -> Option<&'static FerroProperty> {
+    // SAFETY: the caller's.
+    Some(unsafe { by_kind!(kind, register_as, register, (name, owner, default, flags), return None) })
+}
+
+/// Gives a class another default for a property: whether the property has values of the type of `kind`.
+///
+/// # Safety
+/// `default` is the address of a value of the type of `kind`.
+unsafe fn give_default(property: &'static FerroProperty, class: &'static TypeInfo, kind: u32, default: *const c_void) -> bool {
+    // SAFETY: the caller's.
+    unsafe { by_kind!(kind, give_default_as, give_default, (property, class, default), false) }
+}
+
+/// Has .NET coerce the values of a property for the objects of a class: whether the property has values of the type of `kind`.
+fn coerce(property: &'static FerroProperty, class: &'static TypeInfo, kind: u32, number: i32) -> bool {
+    by_kind!(kind, coerce_as, coerce, (property, class, number), false)
+}
+
 macro_rules! kinds {
     ($($number:literal => $type:ty),* $(,)?) => {
         /// The kind of the values of a property, or 0 for one .NET does not read in memory.
@@ -364,204 +645,6 @@ macro_rules! kinds {
             let type_ = property.property_type();
             $(if type_ == TypeId::of::<$type>() { return $number; })*
             if property.members().is_some() { ENUMERATION } else { 0 }
-        }
-
-        /// Writes the value at `value`, of the type of `kind`, as the local or as the current one.
-        ///
-        /// # Safety
-        /// `value` is the address of a value of the type of `kind`.
-        unsafe fn write(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *const c_void, current: bool) -> FerroStatus {
-            match kind {
-                $($number => {
-                    let Some(property) = property.as_styled::<$type>() else { return FERRO_INVALID_ARGUMENT };
-                    // SAFETY: the caller's.
-                    let value = unsafe { taken::<$type>(value) };
-                    call(|| if current { object.set_current_value(property, value) } else { object.set_value(property, value) })
-                })*
-                ENUMERATION => {
-                    // SAFETY: the caller's; an enumeration is a number in 64 bits.
-                    let number = unsafe { value.cast::<i64>().read() };
-                    let Some(member) = property.members().and_then(|members| members.member(number)) else { return FERRO_INVALID_ARGUMENT };
-                    call(|| {
-                        if current {
-                            object.set_current_value_untyped(property, member);
-                        } else {
-                            object.set_value_untyped(property, member, BindingPriority::LocalValue);
-                        }
-                    })
-                }
-                _ => FERRO_INVALID_ARGUMENT,
-            }
-        }
-
-        /// Gives an object the value at `value` as its local one over that of a style or the default, which is there then: whether it is
-        /// another one, and none where [`write`] has to do it (`ferroui_base::language_binding::put_over`).
-        ///
-        /// # Safety
-        /// `value` is the address of a value of the type of `kind`, and writable.
-        unsafe fn over(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *mut c_void) -> Option<bool> {
-            use ferroui_base::language_binding::{put_member_over, put_over};
-            match kind {
-                $($number => {
-                    if !<$type as Shared>::IS_FORM {
-                        return None;
-                    }
-                    // SAFETY: the caller's.
-                    let (before, is_other) = put_over(object, property.as_styled::<$type>()?, unsafe { taken::<$type>(value) })?;
-                    // SAFETY: the caller's.
-                    unsafe { value.cast::<<$type as Shared>::Form>().write(before.form()) };
-                    Some(is_other)
-                })*
-                ENUMERATION => {
-                    let number = value.cast::<i64>();
-                    // SAFETY: the caller's; an enumeration is a number in 64 bits.
-                    let (before, is_other) = put_member_over(object, property, unsafe { number.read() })?;
-                    // SAFETY: as above.
-                    unsafe { number.write(before) };
-                    Some(is_other)
-                }
-                _ => None,
-            }
-        }
-
-        /// Writes the value an object has for a property to `out`, whatever gives it: whether it is of the type of `kind`.
-        ///
-        /// # Safety
-        /// `out` has room for a value of the type of `kind`.
-        unsafe fn read(object: &FerroObject, property: &'static FerroProperty, kind: u32, out: *mut c_void) -> bool {
-            match kind {
-                $($number => match property.as_styled::<$type>() {
-                    Some(property) => {
-                        let form = object.with_value(property, Shared::form);
-                        // SAFETY: the caller's.
-                        unsafe { out.cast::<<$type as Shared>::Form>().write(form) };
-                        true
-                    }
-                    None => false,
-                },)*
-                // SAFETY: the caller's.
-                _ => unsafe { give(property, kind, &*object.get_value_untyped(property), out) },
-            }
-        }
-
-        /// What a change of the property has an effect on, where that is all that happens on an object of the class of
-        /// `object`.
-        pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind: u32) -> Option<Quiet> {
-            use ferroui_base::language_binding::{effects_on, is_validated, member_slot, slot_meta};
-            match kind {
-                $($number => {
-                    if !<$type as Shared>::IS_FORM && !<$type as Shared>::IS_PLACE {
-                        return None;
-                    }
-                    let property = property.as_styled::<$type>()?;
-                    let effects = effects_on(object, property, crate::managed::is_managed)?;
-                    let meta = if <$type as Shared>::IS_FORM { slot_meta(property) } else { None };
-                    Some(Quiet { effects, meta, is_validated: is_validated(property), members: 0 })
-                })*
-                ENUMERATION => {
-                    let slot = member_slot(object, property, crate::managed::is_managed)?;
-                    Some(Quiet { effects: slot.effects, meta: Some(slot.meta), is_validated: false, members: slot.count })
-                }
-                _ => None,
-            }
-        }
-
-        /// Opens a source of values of a property at a priority.
-        ///
-        /// # Safety
-        /// The source is given addresses of values of the type of `kind`.
-        pub(crate) unsafe fn open(object: &FerroObject, property: &'static FerroProperty, kind: u32, priority: BindingPriority) -> Option<Source> {
-            match kind {
-                $($number => {
-                    let values = Values::<$type>::new(object, property);
-                    let lease = object.bind_value(property.as_styled::<$type>()?, values.clone(), priority);
-                    Some(Source { next: values, lease, is_kept: false })
-                })*
-                ENUMERATION => {
-                    let members = property.members()?;
-                    let values = Rc::new(EnumerationValues { object: object.to_weak(), property, members, priority, held: RefCell::new(None) });
-                    Some(Source { next: values.clone(), lease: values, is_kept: true })
-                }
-                _ => None,
-            }
-        }
-
-        /// Registers a property with values of the type of `kind`; with `coerces` .NET is asked for what each value is
-        /// coerced to.
-        ///
-        /// # Safety
-        /// `default` is the address of a value of the type of `kind`.
-        unsafe fn register(name: &str, owner: Option<&'static TypeInfo>, kind: u32, default: *const c_void, flags: u32) -> Option<&'static FerroProperty> {
-            Some(match kind {
-                $($number => {
-                    // SAFETY: the caller's.
-                    let default = unsafe { taken::<$type>(default) };
-                    let mut options = StyledPropertyOptions::new(default).inherits(flags & INHERITS != 0);
-                    let known: Rc<OnceCell<&'static FerroProperty>> = Rc::new(OnceCell::new());
-                    if flags & DATA_CONTEXT != 0 {
-                        let known = known.clone();
-                        options = options.notifying(move |object, started| {
-                            if let Some(&property) = known.get() {
-                                ferroui_base::language_binding::notify_data_context(object, property, started);
-                            }
-                        });
-                    }
-                    let property = FerroProperty::register_with::<ManagedProperties, $type>(name, options);
-                    let _ = known.set(property.as_property());
-                    if flags & DATA_CONTEXT != 0 {
-                        DATA_CONTEXT_OF_NET.with(|known| known.set(Some(property.as_property())));
-                    }
-                    if let Some(owner) = owner {
-                        FerroPropertyRegistry::instance().register(owner, property);
-                    }
-                    // .NET is told before this matters (`store::changed_slot`).
-                    property.as_property().mark_foreign();
-                    property.as_property()
-                })*
-                _ => return None,
-            })
-        }
-
-        /// Gives a class another default for a property: whether the property has values of the type of `kind`.
-        ///
-        /// # Safety
-        /// `default` is the address of a value of the type of `kind`.
-        unsafe fn give_default(property: &'static FerroProperty, class: &'static TypeInfo, kind: u32, default: *const c_void) -> bool {
-            match kind {
-                $($number => match property.as_styled::<$type>() {
-                    // SAFETY: the caller's.
-                    Some(property) => { property.override_default_value_for(class, unsafe { taken::<$type>(default) }); true }
-                    None => false,
-                },)*
-                _ => false,
-            }
-        }
-
-        /// Has .NET coerce the values of a property for the objects of a class: whether the property has values of the type of
-        /// `kind`.
-        fn coerce(property: &'static FerroProperty, class: &'static TypeInfo, kind: u32, number: i32) -> bool {
-            match kind {
-                $($number => match property.as_styled::<$type>() {
-                    Some(styled) => {
-                        styled.override_metadata_for(class, StyledPropertyMetadata::<$type>::new(None).with_coerce(move |object, value| {
-                            let Some((data, calls)) = managed_of(object) else { return value };
-                            let mut room: Room = [0; 8];
-                            let at = room.as_mut_ptr();
-                            let before = <$type as Shared>::form(&value);
-                            // SAFETY: the room takes the form of a value of every kind, before and after the call; .NET gave the function
-                            // and the data.
-                            unsafe {
-                                at.cast::<<$type as Shared>::Form>().write(before);
-                                // A value .NET leaves as it is stays the one it is.
-                                if (calls.coerce)(data, number, at.cast()) { taken::<$type>(at.cast()) } else { value }
-                            }
-                        }));
-                        true
-                    }
-                    None => false,
-                },)*
-                _ => false,
-            }
         }
 
         /// Reads a value of the type of `kind`.
@@ -574,15 +657,6 @@ macro_rules! kinds {
                 $($number => Some(Rc::new(unsafe { taken::<$type>(value) })),)*
                 // SAFETY: the caller's; an enumeration is a number in 64 bits.
                 ENUMERATION => ferroui_base::language_binding::boxed_member(property, unsafe { value.cast::<i64>().read() }),
-                _ => None,
-            }
-        }
-
-        /// The animator of .NET `own` for the values of a property: FerroUI asks it for each step.
-        pub(crate) fn animator(property: &FerroProperty, kind: u32, own: ManagedObject) -> Option<Rc<dyn ICustomAnimator>> {
-            let number = number_of(property);
-            match kind {
-                $($number => Some(Rc::new(Stepped::<$type> { own, number, values: PhantomData }) as Rc<dyn ICustomAnimator>),)*
                 _ => None,
             }
         }
@@ -625,24 +699,101 @@ macro_rules! kinds {
     };
 }
 
-/// An animator of .NET for a property with values of a type.
-struct Stepped<T> {
+/// What an animator of .NET is for a property: FerroUI asks it for each step, or has the same value at every one.
+struct Steps {
     own: ManagedObject,
-    number: i32,
-    values: PhantomData<fn() -> T>,
+    kind: u32,
+    held: Option<BoxedValue>,
 }
 
-impl<T: Shared + Clone + Default + StyledValue> InterpolatingAnimator for Stepped<T> {
-    type Value = T;
+impl ICustomAnimator for Steps {
+    fn create_wrapper(self: Rc<Self>) -> Rc<dyn IAnimator> {
+        Rc::new(Stepped { base: AnimatorBase::new(), steps: self })
+    }
 
-    fn interpolate(&self, progress: f64, old_value: &T, new_value: &T) -> T {
-        let (old, new) = (old_value.form(), new_value.form());
-        let mut room: Room = [0; 8];
-        let out: *mut c_void = room.as_mut_ptr().cast();
-        // SAFETY: the forms live through the call, and the room takes one of every type.
-        let is_made = unsafe { crate::managed_animations::step(&self.own, self.number, progress, std::ptr::addr_of!(old).cast(), std::ptr::addr_of!(new).cast(), out) };
-        // SAFETY: .NET wrote a value of the property.
-        if is_made { unsafe { taken::<T>(out) } } else { old_value.clone() }
+    fn wrapper_type(&self) -> TypeId {
+        TypeId::of::<Stepped>()
+    }
+}
+
+/// The animator of .NET `own` for the values of a property, which are of the type of `kind`; none for a property without values both sides
+/// know.
+pub(crate) fn animator(property: &FerroProperty, kind: u32, own: ManagedObject) -> Option<Rc<dyn ICustomAnimator>> {
+    let is_known = kind != 0 && kind == kind_of(property) && !property.is_direct();
+    is_known.then(|| Rc::new(Steps { own, kind, held: None }) as Rc<dyn ICustomAnimator>)
+}
+
+/// An animator that has the object `own` at every step, for a property with objects of .NET.
+pub(crate) fn holder(own: ManagedObject) -> Rc<dyn ICustomAnimator> {
+    Rc::new(Steps { held: Some(Rc::new(own.clone())), own, kind: OBJECT })
+}
+
+/// Runs the steps of .NET between key frames. Its values are untyped, so there is one for all types: those that have a type are what .NET is
+/// given and what the property gets (docs/binary-size.md, section 4.40).
+struct Stepped {
+    base: AnimatorBase,
+    steps: Rc<Steps>,
+}
+
+impl Stepped {
+    /// The property, which has values of the type of `kind`: [`animator`] made it for one, and [`Animator::check_property`] looks.
+    fn property(&self) -> &'static FerroProperty {
+        self.base.property().expect("an animator has a property before it runs")
+    }
+
+    /// A value if it is one of the property.
+    fn known(&self, value: BoxedValue) -> Option<BoxedValue> {
+        (value.value_type_id() == self.property().property_type()).then_some(value)
+    }
+}
+
+impl Animator for Stepped {
+    type Value = Option<BoxedValue>;
+
+    fn base(&self) -> &AnimatorBase {
+        &self.base
+    }
+
+    fn interpolate(&self, progress: f64, old_value: &Option<BoxedValue>, new_value: &Option<BoxedValue>) -> Option<BoxedValue> {
+        let (None, Some(old), Some(new)) = (&self.steps.held, old_value, new_value) else {
+            return self.steps.held.as_ref().or(old_value.as_ref()).cloned();
+        };
+        Some(step(self.property(), self.steps.kind, &self.steps.own, progress, old, new))
+    }
+
+    fn neutral_value(&self, control: &Animatable) -> Option<BoxedValue> {
+        let property = self.property();
+        self.known(control.get_base_value_untyped(property)).or_else(|| Some(control.get_value_untyped(property)))
+    }
+
+    fn key_value(&self, frame: &AnimatorKeyFrame) -> Option<Option<BoxedValue>> {
+        self.known(frame.value()?).map(Some)
+    }
+
+    fn check_property(&self) -> Result<(), AnimationError> {
+        match self.base.property() {
+            Some(property) if property.property_type() == TypeId::of::<ManagedObject>() || self.steps.held.is_none() => Ok(()),
+            _ => Err(AnimationError("The property has no values an animator of .NET takes.".to_owned())),
+        }
+    }
+
+    fn bind_animation(&self, control: &Animatable, instance: Rc<dyn IObservable<Option<BoxedValue>>>) -> Rc<dyn IDisposable> {
+        let values = instance.select(|value| value.unwrap_or_else(FerroProperty::unset_value));
+        control.bind_property_untyped(self.property(), values, BindingPriority::Animation)
+    }
+
+    fn keep_value(&self, control: &Animatable, value: Option<BoxedValue>) {
+        let property = self.property();
+        let none: Room = [0; 8];
+        // SAFETY: zeros are a value of every kind, the default one of .NET: what a run has before its first step.
+        let value = value.or_else(|| unsafe { take(property, self.steps.kind, none.as_ptr().cast()) });
+        if let Some(value) = value {
+            control.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
+        }
+    }
+
+    fn boxed(value: Option<BoxedValue>) -> BoxedValue {
+        value.unwrap_or_else(FerroProperty::unset_value)
     }
 }
 
@@ -681,9 +832,55 @@ kinds! {
     30 => XYFocusNavigationModes,
 }
 
-/// The value of a property at a progress between two others, as .NET finds it (`own`): the old one where that failed.
-pub(crate) fn stepped(property: &'static FerroProperty, own: &ManagedObject, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> BoxedValue {
+/// The functions .NET calls before it registers its first property with values of a type ([`BY_USE`]): a program the library is linked into has
+/// what is done with the values of the types it uses. The shared library has them all when .NET asks for its table of functions ([`all_kinds`]).
+macro_rules! kinds_by_use {
+    ($($number:literal => $type:ty: $function:ident;)*) => {
+        $(#[doc = concat!("Offers what is done with the values of `", stringify!($type), "`. Never fails. Any thread.")]
+        #[no_mangle]
+        pub extern "C" fn $function() {
+            static TYPED: Typed = Typed::of::<$type>();
+            BY_USE[$number].store(std::ptr::from_ref(&TYPED).cast_mut(), Ordering::Release);
+        })*
+
+        /// Offers what is done with the values of every type.
+        pub(crate) fn all_kinds() {
+            $($function();)*
+        }
+
+        // Each kind is in `by_kind!`, which has twelve, or here; 1 is an enumeration.
+        const _: () = assert!([$($number),*].len() + 12 == KINDS - 2);
+    };
+}
+
+kinds_by_use! {
+    7 => Rect: ferro_avalonia_kind_rect;
+    8 => Point: ferro_avalonia_kind_point;
+    9 => Size: ferro_avalonia_kind_size;
+    10 => Vector: ferro_avalonia_kind_vector;
+    11 => Color: ferro_avalonia_kind_color;
+    14 => Decimal: ferro_avalonia_kind_decimal;
+    15 => Option<Decimal>: ferro_avalonia_kind_maybe_decimal;
+    19 => RelativePoint: ferro_avalonia_kind_relative_point;
+    20 => Option<bool>: ferro_avalonia_kind_maybe_bool;
+    21 => HsvColor: ferro_avalonia_kind_hsv_color;
+    22 => HslColor: ferro_avalonia_kind_hsl_color;
+    23 => f32: ferro_avalonia_kind_f32;
+    24 => u8: ferro_avalonia_kind_u8;
+    25 => i16: ferro_avalonia_kind_i16;
+    26 => u16: ferro_avalonia_kind_u16;
+    27 => u32: ferro_avalonia_kind_u32;
+    28 => u64: ferro_avalonia_kind_u64;
+}
+
+/// The steps of .NET (`own`) from one value of a property to another one, by the progress.
+pub(crate) fn steps(property: &'static FerroProperty, own: ManagedObject, old_value: BoxedValue, new_value: BoxedValue) -> impl Fn(f64) -> BoxedValue + 'static {
     let kind = kind_of(property);
+    move |progress| step(property, kind, &own, progress, &old_value, &new_value)
+}
+
+/// The value of a property at a progress between two others, as .NET finds it (`own`): the old one where that failed.
+fn step(property: &'static FerroProperty, kind: u32, own: &ManagedObject, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> BoxedValue {
     let (mut old, mut new, mut room): (Room, Room, Room) = ([0; 8], [0; 8], [0; 8]);
     let out: *mut c_void = room.as_mut_ptr().cast();
     // SAFETY: the rooms take a value of every kind, and .NET writes one of the property.
@@ -1094,7 +1291,7 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
     {
         9
     } else {
-        crate::beside::kind_of_property(of)
+        crate::class_parts::object_value(of).map_or_else(|| crate::beside::kind_of_property(of), |_| 8)
     }
 }
 

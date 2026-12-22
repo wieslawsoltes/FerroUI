@@ -7,16 +7,14 @@
 use bitflags::bitflags;
 use crate::RelativePoint;
 use crate::media::ITransform;
-use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerResourceRef;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
 use crate::rendering::composition::server::read_resource;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchResource;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
@@ -26,7 +24,6 @@ use crate::utilities::OptionCell;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -107,18 +104,8 @@ impl ServerCompositionSimpleBrushProps {
     }
 
     /// The composition property of `Opacity`.
-    pub fn id_of_opacity_property() -> &'static CompositionPropertyOf<f64> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f64>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleBrushProps, f64>(
-                "Opacity",
-                "ServerCompositionSimpleBrush",
-                |obj| props_of::<ServerCompositionSimpleBrushProps>(obj).opacity.get(),
-                |obj, v| props_of::<ServerCompositionSimpleBrushProps>(obj).opacity.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleBrushProps>(obj).opacity.get())),
-                None,
-            )
-        })
+    pub const fn id_of_opacity_property() -> &'static CompositionPropertyOf<f64> {
+        server_property!(ServerCompositionSimpleBrushProps.opacity: Cell<f64>, "Opacity" of "ServerCompositionSimpleBrush", readable)
     }
 
     /// `Opacity`.
@@ -148,18 +135,8 @@ impl ServerCompositionSimpleBrushProps {
     }
 
     /// The composition property of `TransformOrigin`.
-    pub fn id_of_transform_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativePoint>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleBrushProps, RelativePoint>(
-                "TransformOrigin",
-                "ServerCompositionSimpleBrush",
-                |obj| props_of::<ServerCompositionSimpleBrushProps>(obj).transform_origin.get(),
-                |obj, v| props_of::<ServerCompositionSimpleBrushProps>(obj).transform_origin.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_transform_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
+        server_property!(ServerCompositionSimpleBrushProps.transform_origin: Cell<RelativePoint>, "TransformOrigin" of "ServerCompositionSimpleBrush")
     }
 
     /// `TransformOrigin`.
@@ -189,18 +166,8 @@ impl ServerCompositionSimpleBrushProps {
     }
 
     /// The composition property of `Transform`.
-    pub fn id_of_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleBrushProps, Option<ServerResourceRef<dyn ITransform>>>(
-                "Transform",
-                "ServerCompositionSimpleBrush",
-                |obj| props_of::<ServerCompositionSimpleBrushProps>(obj).transform.get(),
-                |obj, v| props_of::<ServerCompositionSimpleBrushProps>(obj).transform.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
+        server_property!(ServerCompositionSimpleBrushProps.transform: OptionCell<ServerResourceRef<dyn ITransform>>, "Transform" of "ServerCompositionSimpleBrush")
     }
 
     /// `Transform`.
@@ -230,18 +197,8 @@ impl ServerCompositionSimpleBrushProps {
     }
 
     /// The composition property of `RelativeTransform`.
-    pub fn id_of_relative_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleBrushProps, Option<ServerResourceRef<dyn ITransform>>>(
-                "RelativeTransform",
-                "ServerCompositionSimpleBrush",
-                |obj| props_of::<ServerCompositionSimpleBrushProps>(obj).relative_transform.get(),
-                |obj, v| props_of::<ServerCompositionSimpleBrushProps>(obj).relative_transform.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_relative_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
+        server_property!(ServerCompositionSimpleBrushProps.relative_transform: OptionCell<ServerResourceRef<dyn ITransform>>, "RelativeTransform" of "ServerCompositionSimpleBrush")
     }
 
     /// `RelativeTransform`.

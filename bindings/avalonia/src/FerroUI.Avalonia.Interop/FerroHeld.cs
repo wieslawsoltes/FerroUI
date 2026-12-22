@@ -4,6 +4,9 @@ namespace FerroUI.Avalonia.Interop;
 public interface IFerroHolder
 {
     ref FerroHeld Held { get; }
+
+    /// <summary>The entry of the class of the object (<see cref="FerroClass"/>), for one a program has in use only where it makes objects of it.</summary>
+    Type? ClassEntry => null;
 }
 
 /// <summary>What FerroUI has of an object of .NET (<c>Form</c> in <c>managed_object.rs</c>): the weak handle of the one that keeps it with the

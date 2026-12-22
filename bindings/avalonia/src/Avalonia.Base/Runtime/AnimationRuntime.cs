@@ -187,16 +187,20 @@ namespace Avalonia.Animation
         static OwnTransitions() => FerroImports.Transitions(&StartCalled, &CancelCalled, &UpdateCalled);
 
         /// <summary>The weak handle of an object of an application.</summary>
-        public static nint NumberOf(object own)
-        {
-            NativeAnimations.Start();
-            return GCHandle.ToIntPtr(s_handles.GetValue(own, static own => new Handle(own)).Weak);
-        }
+        public static nint NumberOf(object own) => GCHandle.ToIntPtr(s_handles.GetValue(own, static own => new Handle(own)).Weak);
 
         /// <summary>What FerroUI knows an easing or a transition by: the words of one it has, or the handle of one an application writes.</summary>
         [return: NotNullIfNotNull(nameof(own))]
         public static string? WordsOf(object? own)
             => own is null ? null : OwnAssemblies.Contains(own.GetType()) ? ((IFerroWords)own).Words : $"{(own is IProgressPageTransition ? "progress" : "own")}:{NumberOf(own)}";
+
+        /// <summary>The same for an easing: only one an application writes, and only that, needs what runs animations.</summary>
+        [return: NotNullIfNotNull(nameof(own))]
+        public static string? WordsOf(Easings.Easing? own)
+        {
+            if (own is not null) NativeAnimations.Start();
+            return WordsOf((object?)own);
+        }
 
         private static int Start(IPageTransition own, Visual? from, Visual? to, bool forward, long question)
         {

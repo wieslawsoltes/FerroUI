@@ -99,7 +99,7 @@ impl IndexRange {
             current_index = current_index.wrapping_add(current_count);
         }
 
-        ferroui_base::refuse!(Argument, -1, "The index was out of range.")
+        ferroui_base::refuse!(Range, -1, "The index was out of range.")
     }
 
     /// Adds a range to the ranges. Returns the number of indexes added,

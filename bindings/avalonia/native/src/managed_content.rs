@@ -5,6 +5,7 @@
 use crate::managed::{managed_of, original_table, status_of, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
+use crate::managed_popups::PlacementForm;
 use crate::managed_resources::{application_of, write, write_transform, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
@@ -22,7 +23,7 @@ use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{DataTemplates, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
-use ferroui_controls::{Application, Control, IGlobalDataTemplates, ItemsControl, TabControl};
+use ferroui_controls::{Application, Control, IGlobalDataTemplates, ItemsControl};
 use std::any::TypeId;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -69,6 +70,8 @@ pub struct ContentCalls {
     /// Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes it has. When the second argument says so, only
     /// that of a text: -1 for any other object.
     pub text: unsafe extern "C" fn(*const Form, bool, *mut u8, i32) -> i32,
+    /// Has a function of an application say where a popup goes.
+    pub place: unsafe extern "C" fn(*const Form, *mut PlacementForm),
 }
 
 /// The two contents of an event, with their forms.
@@ -173,6 +176,14 @@ fn keeper_of(presenter: &FerroObject) -> *mut c_void {
     let owner = unsafe { ferro_avalonia_owner_of(presenter) };
     // 1 stands for an element without an object of .NET.
     if owner == 1 { std::ptr::null_mut() } else { owner as *mut c_void }
+}
+
+/// Has a function of .NET say where a popup goes: it stays where it is without one.
+pub(crate) fn place(function: &ManagedObject, form: &mut PlacementForm) {
+    if let Some(calls) = CALLS.with(Cell::get) {
+        // SAFETY: .NET gave the function, and both live through the call.
+        unsafe { (calls.place)(&function.form(), form) };
+    }
 }
 
 /// Asks a template of .NET. `None`: it does not match.
@@ -316,8 +327,7 @@ fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: D
         DataOf::Nothing => None,
         DataOf::Given => presenter
             .host()
-            .and_then(|host| host.cast::<TabControl>())
-            .and_then(|tabs| tabs.container_from_index(tabs.selected_index()))
+            .and_then(|host| crate::class_parts::selected(&host))
             .map(|tab| tab.get_value(property)),
         DataOf::Content(None) => (is_of_net(object) || made.is_some()).then(ManagedObject::default),
         DataOf::Content(Some(content)) => content
@@ -572,7 +582,7 @@ pub(crate) fn templates_of(owner: &FerroObject) -> Option<DataTemplates> {
 }
 
 /// Reads the value FerroUI gave an element it made itself, as [`read_own`]: whether there is one. The kind of the form is 7 for a data template
-/// of .NET, with its weak handle, and 11 for `length` colors. UI thread only.
+/// of .NET, with its weak handle, 11 for `length` colors, and 12 for a value the object .NET makes for it owns by the handle. UI thread only.
 ///
 /// # Safety
 /// `form` is writable.
@@ -600,34 +610,41 @@ fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
 
 /// [`read_own`] for a property that is known; `None` for a value that only has a text ([`read_text`]).
 pub(crate) fn read_value(object: &FerroObject, property: &'static FerroProperty, form: &mut ValueForm) -> Option<bool> {
+    let (is_written, value) = write_of(property, object.get_value_untyped(property), form)?;
+    let before = LAST.with(|last| last.replace(value));
+    drop(before);
+    Some(is_written)
+}
+
+/// Writes a value of a property as [`read_own`] gives it: whether there is one, and what has to be there as long as the form is read.
+pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form: &mut ValueForm) -> Option<(bool, Option<BoxedValue>)> {
     /// The kinds of the numbers of 64 and of 32 bits (`slots.rs`).
     const LONG: i32 = 12;
     const INT: i32 = 4;
-    let (value, kind) = (object.get_value_untyped(property), kind_of(property));
+    let kind = kind_of(property);
     if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
         if let Some(data) = template.as_ref().and_then(data_of_template) {
             (form.what, form.value) = (7, data as u64);
         }
-        return Some(form.what != 0);
+        return Some((form.what != 0, None));
     }
     // SAFETY: four numbers have room for a value of every kind.
     if (kind == ENUMERATION || kind >= FLAGS) && unsafe { give(property, kind, (*value).as_any(), std::ptr::addr_of_mut!(form.value).cast()) } {
         (form.what, form.kind) = (1, if kind == ENUMERATION { LONG } else { INT });
-        return Some(true);
+        return Some((true, None));
     }
     if crate::beside::kind_of_property(property.property_type()) != 0 {
-        return Some(crate::beside::write((*value).as_any(), form) && form.what != 0);
+        return Some((crate::beside::write((*value).as_any(), form) && form.what != 0, None));
     }
     if let Some(transform) = (*value).as_any().downcast_ref::<Option<Rc<dyn ITransform>>>() {
-        return Some(write_transform(transform.as_deref(), form));
+        return Some((write_transform(transform.as_deref(), form), None));
+    }
+    if let Some((class, handle)) = crate::values::owned_value((*value).as_any()) {
+        (form.what, form.kind, form.value) = (12, class, handle);
+        return Some((true, None));
     }
     let value = ValueTypes::normalize(value);
-    if write(&value, form) {
-        let before = LAST.with(|last| last.replace(value));
-        drop(before);
-        return Some(true);
-    }
-    None
+    write(&value, form).then_some((true, value))
 }
 
 /// Writes the text a value has that has no other form: whether there is one.
@@ -706,6 +723,8 @@ pub(crate) mod tests {
         4
     }
 
+    unsafe extern "C" fn place(_: *const Form, _: *mut PlacementForm) {}
+
     fn asked() -> Vec<(usize, i32, bool)> {
         ASKED.with(RefCell::take)
     }
@@ -715,7 +734,7 @@ pub(crate) mod tests {
         crate::managed_trees::tests::start();
         let before = CALLS.with(Cell::get);
         // SAFETY: the functions live as long as the process.
-        unsafe { ferro_avalonia_content_calls(&ContentCalls { show, text }) };
+        unsafe { ferro_avalonia_content_calls(&ContentCalls { show, text, place }) };
         let numbers = [8usize, 16].map(|data| ferro_avalonia_template(data as *mut c_void));
         let (root, presenter) = (make(class("Border", HOOK_ROOT)), ContentPresenter::new());
         // Only one in a tree keeps its child when it gets other content.

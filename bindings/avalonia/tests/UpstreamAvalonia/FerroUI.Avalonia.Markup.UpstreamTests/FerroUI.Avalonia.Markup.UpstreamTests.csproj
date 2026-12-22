@@ -28,6 +28,7 @@
   <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests')">
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/**/*.cs" Link="Upstream/MarkupXaml/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Properties/AssemblyInfo.cs" />
+    <EmbeddedResource Include="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/*.xaml" LogicalName="/Xaml/%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes -->
   <ItemGroup>

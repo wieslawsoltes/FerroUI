@@ -55,7 +55,7 @@ pub(crate) fn load_custom_effect_graph<T: CustomEffect>() -> Loaded {
 }
 
 /// What loading the graph of an effect needs of its type: the code that loads is compiled once
-/// (docs/binary-size.md, section 4.39).
+/// (docs/binary-size.md, section 4.40).
 struct EffectType {
     id: TypeId,
     name: &'static str,

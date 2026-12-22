@@ -6,13 +6,15 @@
 
 use bitflags::bitflags;
 use crate::media::Color;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -20,7 +22,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionLightHooks;
 use super::CompositionLightProps;
@@ -134,15 +135,10 @@ impl AmbientLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Color") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_ambient_light.set(self.changed_fields_of_ambient_light.get() | AmbientLightChangedFields::COLOR_ANIMATED);
-                    host.pending_animations().set(
-                        ServerAmbientLightProps::id_of_color_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Color", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerAmbientLightProps::id_of_color_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_ambient_light.get().contains(AmbientLightChangedFields::COLOR_ANIMATED) {
                     self.changed_fields_of_ambient_light.set(self.changed_fields_of_ambient_light.get() & !AmbientLightChangedFields::COLOR);
@@ -179,15 +175,10 @@ impl AmbientLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Intensity") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_ambient_light.set(self.changed_fields_of_ambient_light.get() | AmbientLightChangedFields::INTENSITY_ANIMATED);
-                    host.pending_animations().set(
-                        ServerAmbientLightProps::id_of_intensity_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Intensity", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerAmbientLightProps::id_of_intensity_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_ambient_light.get().contains(AmbientLightChangedFields::INTENSITY_ANIMATED) {
                     self.changed_fields_of_ambient_light.set(self.changed_fields_of_ambient_light.get() & !AmbientLightChangedFields::INTENSITY);
@@ -210,17 +201,13 @@ impl AmbientLightProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Color" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerAmbientLightProps::id_of_color_property().base(), server);
-            self.changed_fields_of_ambient_light.set(self.changed_fields_of_ambient_light.get() | AmbientLightChangedFields::COLOR_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Intensity" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerAmbientLightProps::id_of_intensity_property().base(), server);
-            self.changed_fields_of_ambient_light.set(self.changed_fields_of_ambient_light.get() | AmbientLightChangedFields::INTENSITY_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 2] = [
+            (ServerAmbientLightProps::id_of_color_property().base(), AmbientLightChangedFields::COLOR_ANIMATED.bits() as u64),
+            (ServerAmbientLightProps::id_of_intensity_property().base(), AmbientLightChangedFields::INTENSITY_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_ambient_light.set(self.changed_fields_of_ambient_light.get() | AmbientLightChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -237,13 +224,13 @@ impl AmbientLightProps {
             writer.write(self.color.get());
         }
         if changed.contains(AmbientLightChangedFields::COLOR_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerAmbientLightProps::id_of_color_property().base()));
+            host.pending_animations().write(ServerAmbientLightProps::id_of_color_property().base(), writer);
         }
         if changed.contains(AmbientLightChangedFields::INTENSITY) {
             writer.write(self.intensity.get());
         }
         if changed.contains(AmbientLightChangedFields::INTENSITY_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerAmbientLightProps::id_of_intensity_property().base()));
+            host.pending_animations().write(ServerAmbientLightProps::id_of_intensity_property().base(), writer);
         }
         self.changed_fields_of_ambient_light.set(AmbientLightChangedFields::empty());
     }
@@ -295,18 +282,8 @@ impl ServerAmbientLightProps {
     }
 
     /// The composition property of `Color`.
-    pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Color>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerAmbientLightProps, Color>(
-                "Color",
-                "ServerAmbientLight",
-                |obj| props_of::<ServerAmbientLightProps>(obj).color.get(),
-                |obj, v| props_of::<ServerAmbientLightProps>(obj).color.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerAmbientLightProps>(obj).color.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerAmbientLightProps>(obj).color.set(v.cast_or_default::<Color>())),
-            )
-        })
+    pub const fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
+        server_property!(ServerAmbientLightProps.color: Cell<Color>, "Color" of "ServerAmbientLight", readable, animated)
     }
 
     /// `Color` (animated).
@@ -320,18 +297,8 @@ impl ServerAmbientLightProps {
     }
 
     /// The composition property of `Intensity`.
-    pub fn id_of_intensity_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerAmbientLightProps, f32>(
-                "Intensity",
-                "ServerAmbientLight",
-                |obj| props_of::<ServerAmbientLightProps>(obj).intensity.get(),
-                |obj, v| props_of::<ServerAmbientLightProps>(obj).intensity.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerAmbientLightProps>(obj).intensity.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerAmbientLightProps>(obj).intensity.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_intensity_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerAmbientLightProps.intensity: Cell<f32>, "Intensity" of "ServerAmbientLight", readable, animated)
     }
 
     /// `Intensity` (animated).
@@ -360,30 +327,16 @@ impl ServerAmbientLightProps {
             self.set_color(host, value);
         }
         if changed.contains(AmbientLightChangedFields::COLOR_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Color` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_color_property().base(),
-                ExpressionVariant::create(self.color.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_color_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.color.get()), committed_at);
         }
         if changed.contains(AmbientLightChangedFields::INTENSITY) {
             let value = reader.read::<f32>();
             self.set_intensity(host, value);
         }
         if changed.contains(AmbientLightChangedFields::INTENSITY_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Intensity` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_intensity_property().base(),
-                ExpressionVariant::create(self.intensity.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_intensity_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.intensity.get()), committed_at);
         }
         ServerAmbientLightHooks::on_fields_deserialized(host, changed);
     }
@@ -391,12 +344,10 @@ impl ServerAmbientLightProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Color" {
-            return Some(Self::id_of_color_property().base());
-        }
-        if name == "Intensity" {
-            return Some(Self::id_of_intensity_property().base());
-        }
-        ServerCompositionLightProps::get_composition_property(name)
+        static PROPERTIES: [&CompositionProperty; 2] = [
+            ServerAmbientLightProps::id_of_color_property().base(),
+            ServerAmbientLightProps::id_of_intensity_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name).or_else(|| ServerCompositionLightProps::get_composition_property(name))
     }
 }

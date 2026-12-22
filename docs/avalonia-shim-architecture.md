@@ -81,7 +81,7 @@ Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 n
 | An object that is the only copy of a value is replaced where it lies, with a new serial number, so that who has the old form finds nothing | Brushes, fonts, data | In use |
 | An enumeration numbered from 0 is its number: the property says how many members it has, and a number that is none goes the way with a call | Alignments, orientations, visibilities | In use |
 | Each object has a value of its own for a property of .NET and for that of FerroUI beside it, or for neither. What is inherited is then given once, where it is set; a write that leaves the value the same but changes who gives it is followed (`store.rs`, `settled`); and what is taken away leaves the value of a theme of FerroUI | Every property both sides have | In use (`Givers.lean`) |
-| A small value whose form both sides have is one value: numbers, states, enumerations, structs of numbers, and since then weights of fonts, lengths of rows and columns, points with a unit and states that can be none. A type becomes one with a line in `slots.rs` (`kinds!`) and one in `StyledProperty<T>.IsSlotKind`; the sizes and places of its fields are checked when the library is built | Every property with such a value. A value nobody takes over is an error, not a value to leave out | In use |
+| A small value whose form both sides have is one value: numbers, states, enumerations, structs of numbers, and since then weights of fonts, lengths of rows and columns, points with a unit and states that can be none. A type becomes one with a line in `kinds!` and one in `kinds_by_use!` (`slots.rs`), so that a program that is linked has it where it uses the type; the sizes and places of its fields are checked when the library is built | Every property with such a value. A value nobody takes over is an error, not a value to leave out | In use |
 | The trees are FerroUI's alone: .NET reads who is above or below an element where FerroUI has it (section 3.7), has a list of children only where somebody asked for one, and hears what happens in a tree only where a class overrides the member for it or somebody listens (section 3.6) | Parents, roots, children, attachment | In use |
 | Changes as sets: a bitmap of rows for each group of columns, with an epoch, taken in bulk before layout, styles and drawing | Invalidation, events nobody handles at once | Being designed and measured |
 | Spans over the memory of FerroUI (`ReadOnlySpan<T>` of a slice), with vector instructions over whole columns | Children, sizes, pixels, numbers of lists | Pixels, ranges and paths; the rest next |
@@ -484,9 +484,15 @@ Eleven mechanisms save a call, a list or a walk where most changes need none. Ea
 looks at the element first: a measure that is not valid does not become it again, and what is in no window is not drawn. So the values of an
 element that is being made, and the second value one gets before the next layout, are notes no more, and no call follows for them.
 
-**Which jobs wait.** The dispatcher of .NET asks before each job whether one of FerroUI has a higher priority. The queue of FerroUI has one bit for each
-priority with a job, in a word that .NET reads: no call, no lock. A job that another thread adds at that moment is seen or not, as with the lock, and
-wakes the thread in any case. Handles that wait to be taken back come before all jobs, as they may make some; a second word says whether there are any.
+**One dispatcher.** The queue of priorities, the wake-up of the thread, the loops, the clock and the timers of `Avalonia.Threading.Dispatcher` are those of
+FerroUI's dispatcher (`src/FerroUI.Base/threading`). .NET has the delegates of the application with their operations, tasks, awaits and the synchronization
+context. The UI thread has one dispatcher for both sides. A dispatcher of another thread, or one whose `IDispatcherImpl` is an object of the application,
+has one of FerroUI beside it (`Dispatcher::beside`), whose platform is that object: FerroUI asks it for a signal or a timer, and it calls back
+(`managed_jobs.rs`). A `DispatcherTimer` waits as one of FerroUI, at the same priority.
+
+**Which jobs wait.** The queue of FerroUI has one bit for each priority with a job, in a word that .NET reads: no call, no lock. A job that another thread
+adds at that moment is seen or not, as with the lock, and wakes the thread in any case. Handles that wait to be taken back come before all jobs, as they
+may make some.
 
 **Turns of the jobs of .NET.** .NET keeps the jobs of its dispatcher, and the queue of FerroUI has a turn for each, so that both kinds run in one order.
 Turns of one priority with nothing else queued between are one item with their number. As long as that is the last item of the queue, its number is in a
@@ -495,8 +501,8 @@ word both sides have: a job of the same priority is one more, which .NET writes.
 again. FerroUI calls .NET for the first turn of an item. .NET runs the next ones at once, and takes them from the number, while the item is the first one
 of its priority, no job of a higher one waits, and nothing else has happened in the dispatcher of FerroUI: no job, no change of a timer, no shutdown. The
 last turn, and each at a priority that yields to input, is a call of FerroUI. After a millisecond FerroUI looks at its timers in any case.
-`Dispatcher.RunJobs` is one call for all priorities down to the one it is asked for. It ends at the first job of .NET that fails; the others wait for the next
-call.
+`Dispatcher.RunJobs` is one call for all priorities down to the one it is asked for, and so are a loop and what the platform calls for. Each ends at the
+first job of .NET that fails, and throws what it threw; the others keep their places for the next call.
 
 **Values that wait beside their object.** `Border.Background` and `TextBlock.Text` have two properties: the one of .NET, whose value is an object, and the one of FerroUI beside it, which draws. .NET writes the new object into its place, and beside it the color, or where the text is in a buffer both sides have (`Changes::texts`). FerroUI gives its property the value when it takes the notes, before anything looks at the layout or the drawing. The last of several values is enough, so this is only for properties whose handlers make something invalid or listen to the value itself (`may_wait`). Where anybody in FerroUI listens to the property of the object, or the object is watched, the value crosses at once as before. .NET tells its own handlers at once in both cases, so nothing public changes. A text has the time of the buffer it is in: it is read by its object or by nobody (`WaitingTexts.lean`).
 
@@ -585,10 +591,11 @@ So a tree is never left half laid out or half styled by an exception, which is w
 
 That a refusal is heard once, by the innermost call it happened in, and that a pending exception is thrown by the call it belongs to, are laws (`Refusals.lean`). `scripts/check_avalonia_boundary.py` calls the functions of the binding and those of the values, the tree and the text of the C ABI with null, handles of nothing, of released objects and of other classes, extreme numbers and lengths, and from another thread, and fails where one panics or ends the process.
 
-Calls with made-up arguments must not reach the system: no dialog, no request for a permission, no pasteboard, no file, no process, no address, no notification, no window on the screen. So the check calls only what `bindings/avalonia/native/boundary.json` names, which has beside it what is left out and why; a new exported function of the binding is put into one of the two. It takes only a library without the backend of a system, starts it with the platform without a screen, and runs the calls in a process in a sandbox that denies the network, other processes, the services of the system and every file outside of a folder of its own:
+Calls with made-up arguments must not reach the system: no dialog, no request for a permission, no pasteboard, no file, no process, no address, no notification, no window on the screen. So the check calls only what `bindings/avalonia/native/boundary.json` names, which has beside it what is left out and why; a new exported function of the binding is put into one of the two, and `--check` names one that is in neither and one that is gone. It takes only a library without the backend of a system, starts it with the platform without a screen, and runs the calls in a process in a sandbox that denies the network, other processes, the services of the system and every file outside of a folder of its own:
 
 ```sh
 cargo build --offline --locked -p ferroui-avalonia-native --no-default-features --features slim-headless --profile fast-release
+python3 scripts/check_avalonia_boundary.py --check        # the list against the sources, without a library
 python3 scripts/check_avalonia_boundary.py --sandbox      # the sandbox alone, without a library
 python3 scripts/check_avalonia_boundary.py target/fast-release/libferroui_avalonia.dylib
 ```
@@ -687,6 +694,7 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 | Struct | A struct with the layout of C | `Point`, `Color`, `Codepoint`, `PixelFormat` |
 | Inline | A class with such a struct in it | `KeyGesture` |
 | Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
+| Known | An owned object that stays the same one as long as .NET refers to it: FerroUI has a weak handle of it beside its own object, and gives that object back wherever it is a result. One that is gone is made again, of the class FerroUI has the number of (`known` of `bind.json`, `FerroKnown`, `members_composition.rs`) | the visuals, brushes and animations of the composition |
 | Backed | An abstract class, and a class of the shim behind it that owns the object of FerroUI and has the members the abstract class leaves open | `TextLine` |
 | Measured | An object whose measures cross at once, as a struct it keeps | the lines of a text |
 | Recorded | An abstract class or an interface whose calls are data: the class of the shim behind it writes each call as its number and the numbers of its parameters, into the ring or into a list that crosses once | `DrawingContext`, `IGeometryContext` |
@@ -758,7 +766,7 @@ A class whose work FerroUI does itself and that no application makes is in `abse
 
 Such a control must not draw, handle text, virtualize, or measure many elements itself: each member it overrides is a call for each element in each pass. A control with such work stays in FerroUI, also when its tests would pass with the linked source. Its gaps are closed in FerroUI, in the C ABI or in the generator.
 
-A class of linked source counts as one of an application: the generator names it to the runtime (`OwnAssemblies.Linked`), so that FerroUI calls the members it overrides. Its themes are the documents of the release, as `LinkedResource` items with the name `Theme.<Control>.xaml`.
+A class of linked source counts as one of an application: the generator names it to the runtime (`OwnAssemblies.Linked`), so that FerroUI calls the members it overrides. Its theme is the one the themes of FerroUI have for a control of its name, which are compiled into the library: a package has no document of a theme, because the loader of documents would then be in every application with that theme.
 
 ### 4.8 Controls of a Crate Beside the Others
 
@@ -888,7 +896,7 @@ State is in FerroUI. .NET reads it from shared memory or with a leaf call, chang
 | A call from FerroUI for what an application overrides or listens to | A hook, below | `generate_avalonia_bridge.py --check`; the compiler of either side; own tests, for a class that does not ask for its hook |
 | State of FerroUI that .NET reads | A leaf read, below | `generate_avalonia_bridge.py --check`; the C# compiler, for a function that is not declared |
 | A property a class of the packages reacts to | An entry in `changed` of `bridge.json`, or, where that says too little: compare `change.Property` in its `OnOwnPropertyChanged`, then `python3 -I bindings/avalonia/tools/hears.py --write` | `hears.py` without `--write`, in CI. Without the entry the class is not told of a change that is written in shared memory |
-| A value of a type both sides have | A line in `kinds!` (`slots.rs`) and one in `StyledProperty<T>.IsSlotKind` | The build of the library compares sizes and places of the fields |
+| A value of a type both sides have | A line in `kinds!` and one in `kinds_by_use!` (`slots.rs`), and the name of the type in `KIND_TYPES` of the script that writes `ValueKind<T>` | The build of the library compares sizes and places of the fields |
 | A new way across, or a change of one | The model in `formal/FerroLean/Bindings/Avalonia`, the source contract in `formal/contracts.json`, and [the map](avalonia-boundary-map.md), in the same commit as the code | `python3 formal/tools/verify.py`; `run.sh <library> budgets` in `benchmarks/FerroUI.Avalonia.Budgets`, for more calls or bytes than before |
 
 **A hook.**

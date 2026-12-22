@@ -24,6 +24,8 @@ mod i_dispatcher;
 mod i_dispatcher_impl;
 mod hosted_dispatcher_impl;
 mod job_priority;
+#[cfg(feature = "language-binding")]
+mod turn_host;
 
 pub use ferroui_system::task::Canceled;
 // The handle of a task of the dispatcher (`Dispatcher::spawn_local`, `spawn`, `start_local`,
@@ -55,6 +57,8 @@ pub use i_dispatcher_impl::{
     DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing,
     IDispatcherImplWithPendingInput, IDispatcherSignal, IHostPumpedDispatcherImpl, IPlatformThreadingSignal,
 };
+#[cfg(feature = "language-binding")]
+pub use turn_host::TurnHost;
 pub use hosted_dispatcher_impl::{HostWakeFn, HostedDispatcherImpl};
 
 #[cfg(test)]

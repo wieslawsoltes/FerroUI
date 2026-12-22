@@ -28,7 +28,8 @@ namespace Avalonia.Skia
             var canvas = FerroImports.ImmediateLease(context.Records.Drawing, &opacity);
             if (canvas == null) throw new InvalidOperationException("The underlying graphics API is currently leased");
             if (_lent is null) _lent = SKCanvas.CreateBorrowed((nint)canvas); else _lent.RebindBorrowed((nint)canvas);
-            (_canvas, CurrentOpacity) = (canvas, opacity);
+            _canvas = canvas;
+            CurrentOpacity = opacity;
             return this;
         }
 

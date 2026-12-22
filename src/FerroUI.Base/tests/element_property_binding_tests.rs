@@ -234,3 +234,21 @@ fn a_binding_to_a_named_element_holds_neither_of_the_two() {
     assert!(weak.upgrade().is_none());
     source.set_value(Named::number_property(), 5.0);
 }
+
+#[test]
+fn an_expression_that_has_ended_has_no_handler_at_the_source() {
+    let (scope, source, target) = (Rc::new(NameScope::new()), Named::new(), Bound::new());
+    scope.register("part", source.clone().upcast());
+    let number = CompiledBinding::new(path(&scope, Named::number_property().as_property()));
+    let made = target.bind_binding(Bound::size_property().as_property(), &*number);
+    assert!(is_light(&made));
+    // The handler has a weak reference of the expression, and so has the expression itself.
+    let running = Rc::weak_count(&made);
+    made.update_target();
+    assert_eq!(running, Rc::weak_count(&made));
+    made.dispose();
+    let ended = Rc::weak_count(&made);
+    assert!(ended < running);
+    made.update_target();
+    assert_eq!(ended, Rc::weak_count(&made));
+}

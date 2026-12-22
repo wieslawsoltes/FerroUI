@@ -10,6 +10,6 @@ namespace Avalonia.Themes.Simple
     {
         static SimpleTheme() => _ = FerroThemes.Simple;
 
-        public SimpleTheme(IServiceProvider? sp = null) => Resources.MergedDictionaries.Add(OwnDocuments.Themes());
+        public SimpleTheme(IServiceProvider? sp = null) { }
     }
 }

@@ -312,6 +312,11 @@ impl IPresentationSource for PresentationSource {
         self.rc()
     }
 
+    #[cfg(feature = "language-binding")]
+    fn layout_and_renderer(&self) -> Option<(&LayoutManager, &dyn IRenderer)> {
+        Some((&*self.layout_manager, &**self.renderer.get()?))
+    }
+
     fn layout_root_scaling(&self) -> f64 {
         PresentationSource::layout_scaling(self)
     }

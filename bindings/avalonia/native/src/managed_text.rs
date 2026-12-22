@@ -7,8 +7,8 @@ use crate::managed_fonts::FerroTypeface;
 use crate::managed_media::{brush_of, give, guarded, slice, FerroPaint};
 use ferroui_base::media::text_formatting::{
     DrawableTextRun, FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource,
-    InterWordJustification, ShapedBuffer, ShapedTextRun, TextCharacters, TextCollapsingProperties, TextEndOfLine, TextEndOfParagraph,
-    TextFormatter, TextLayout, TextLeadingPrefixCharacterEllipsis, TextLine, TextParagraphProperties, TextRun, TextRunProperties,
+    JustificationProperties, ShapedBuffer, ShapedTextRun, TextCharacters, TextCollapsingProperties, TextEndOfLine, TextEndOfParagraph,
+    TextFormatter, TextLayout, TextLeadingPrefixCharacterEllipsis, TextLine, TextParagraphProperties, TextRun, TextRunCache, TextRunProperties,
     TextTrailingCharacterEllipsis, TextTrailingWordEllipsis,
 };
 use ferroui_base::media::{
@@ -71,6 +71,8 @@ pub struct FerroTextParagraph {
     pub always_collapsible: i32,
     pub line_height: f64,
     pub indent: f64,
+    pub paragraph_indent: f64,
+    pub default_incremental_tab: f64,
     pub letter_spacing: f64,
     pub line_spacing: f64,
 }
@@ -404,7 +406,9 @@ fn describe(text: &FerroText, lists: Lists) -> Option<Described> {
         look.line_height,
         look.indent,
         look.letter_spacing,
-    );
+    )
+    .with_paragraph_indent(look.paragraph_indent)
+    .with_fixed_tab_width(look.default_incremental_tab);
     paragraph.set_line_spacing(look.line_spacing);
     // The symbol is the last run. One that is no characters shortens nothing.
     let symbol = if text.trimming == 0 { None } else { described.pop() };
@@ -421,7 +425,7 @@ fn describe(text: &FerroText, lists: Lists) -> Option<Described> {
 }
 
 /// Makes something of a text, by the number `what`:
-/// - 0: a line, and 1: a layout of lines.
+/// - 0: a line, whose shaped runs the cache `of` has from before or gets, and 1: a layout of lines.
 /// - 2: the line `of` cut to the width of the text with its trimming, and 3: the runs that would have, `0` where the line fits.
 /// - 4: the line `of` with the runs of the text in the place of its own, which a class of .NET cut it to.
 /// - 5: the runs of the first characters of the line `of`, as many as the length of the prefix, and those of the text after them.
@@ -472,9 +476,11 @@ fn make(text: &FerroText, described: Described, what: i32, of: FerroHandle) -> O
         (!Rc::ptr_eq(&line, &cut)).then(|| opaque::insert_rc_dyn::<dyn TextLine>(cut))
     };
     match what {
-        0 => <dyn TextFormatter>::current()
-            .format_line(&*described.source, text.first, text.max_width, &described.paragraph, None)
-            .map(opaque::insert_rc_dyn::<dyn TextLine>),
+        0 => opaque::optional_with::<TextRunCache, _>(of, |cache| {
+            let line = <dyn TextFormatter>::current().format_line_with_cache(&*described.source, text.first, text.max_width, &described.paragraph, None, cache);
+            Ok(line.map(opaque::insert_rc_dyn::<dyn TextLine>))
+        })
+        .ok()?,
         1 => Some(opaque::insert(TextLayout::from_text_source(
             described.source,
             described.paragraph,
@@ -629,14 +635,25 @@ pub extern "C" fn ferro_avalonia_text_line_end(text: FerroHandle) -> i32 {
     })
 }
 
-/// Widens the spaces of a line to a width. UI thread only.
+/// What a class of .NET did to the glyphs of a line, before the line is measured again.
+struct Justified;
+
+impl JustificationProperties for Justified {
+    fn width(&self) -> f64 {
+        f64::NAN
+    }
+
+    fn justify(&self, _: &dyn TextLine) {}
+}
+
+/// Measures a line again whose glyphs a class of .NET has spread (`JustificationProperties`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_text_justify(text: FerroHandle, width: f64) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_text_justify(text: FerroHandle) -> FerroStatus {
     let Some(line) = line_of(text) else {
         return FERRO_BAD_HANDLE;
     };
     guarded(FERRO_INVALID_VALUE, || {
-        line.justify(&InterWordJustification::new(width));
+        line.justify(&Justified);
         FERRO_OK
     })
 }

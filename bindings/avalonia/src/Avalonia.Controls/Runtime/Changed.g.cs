@@ -51,7 +51,7 @@ namespace Avalonia.Controls
             if (change.Property == SelectedDateProperty)
             {
                 var (before, now) = change.ValuesOf(SelectedDateProperty);
-                SelectedDateChanged?.Invoke(this, new DatePickerSelectedValueChangedEventArgs(before, now));
+                OnSelectedDateChanged(this, new DatePickerSelectedValueChangedEventArgs(before, now));
             }
         }
     }
@@ -61,53 +61,17 @@ namespace Avalonia.Controls
 {
     public partial class NumericUpDown
     {
+        internal override bool OverridesMemberFor(AvaloniaProperty property) => base.OverridesMemberFor(property)
+            || property == NumberFormatProperty && IsOfApplication((System.Action<System.Globalization.NumberFormatInfo?, System.Globalization.NumberFormatInfo?>)OnNumberFormatChanged)
+            || property == TextConverterProperty && IsOfApplication((System.Action<Avalonia.Data.Converters.IValueConverter?, Avalonia.Data.Converters.IValueConverter?>)OnTextConverterChanged);
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == NumberFormatProperty)
-            {
-                var (before, now) = change.ValuesOf(NumberFormatProperty);
-                OnNumberFormatChanged(before, now);
-            }
-            if (change.Property == FormatStringProperty)
-            {
-                var (before, now) = change.ValuesOf(FormatStringProperty);
-                OnFormatStringChanged(before, now);
-            }
-            if (change.Property == IncrementProperty)
-            {
-                var (before, now) = change.ValuesOf(IncrementProperty);
-                OnIncrementChanged(before, now);
-            }
-            if (change.Property == IsReadOnlyProperty)
-            {
-                var (before, now) = change.ValuesOf(IsReadOnlyProperty);
-                OnIsReadOnlyChanged(before, now);
-            }
-            if (change.Property == MaximumProperty)
-            {
-                var (before, now) = change.ValuesOf(MaximumProperty);
-                OnMaximumChanged(before, now);
-            }
-            if (change.Property == MinimumProperty)
-            {
-                var (before, now) = change.ValuesOf(MinimumProperty);
-                OnMinimumChanged(before, now);
-            }
-            if (change.Property == TextProperty)
-            {
-                var (before, now) = change.ValuesOf(TextProperty);
-                OnTextChanged(before, now);
-            }
-            if (change.Property == TextConverterProperty)
-            {
-                var (before, now) = change.ValuesOf(TextConverterProperty);
-                OnTextConverterChanged(before, now);
-            }
+            if (change.Property == NumberFormatProperty) { var (before, now) = change.ValuesOf(NumberFormatProperty); OnNumberFormatChanged(before, now); }
+            if (change.Property == TextConverterProperty) { var (before, now) = change.ValuesOf(TextConverterProperty); OnTextConverterChanged(before, now); }
             if (change.Property == ValueProperty)
             {
                 var (before, now) = change.ValuesOf(ValueProperty);
-                OnValueChanged(before, now);
                 RaiseValueChangedEvent(before, now);
             }
         }
@@ -321,13 +285,12 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class TemplatedControl
     {
+        internal override bool OverridesMemberFor(AvaloniaProperty property) => base.OverridesMemberFor(property)
+            || property == TemplateProperty && IsOfApplication((System.Action<AvaloniaPropertyChangedEventArgs>)OnTemplateChanged);
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == TemplateProperty)
-            {
-                OnTemplateChanged(change);
-            }
+            if (change.Property == TemplateProperty) OnTemplateChanged(change);
         }
     }
 }

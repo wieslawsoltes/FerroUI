@@ -114,6 +114,12 @@ struct LayoutableEvents {
     layout_updated_subscription: OptionCell<(Rc<dyn ILayoutManager>, u64)>,
 }
 
+/// What an element asks the layout manager for.
+#[derive(Clone, Copy)]
+enum Asked {
+    Measure,
+    Arrange,
+}
 
 ferro_class! {
     Layoutable: Visual, virtuals LayoutableImpl: VisualImpl {
@@ -236,8 +242,8 @@ impl VisualImpl for Layoutable {
         Self::parent_on_attached_to_visual_tree_core(this, e);
         this.set_attaching_to_visual_tree(false);
 
-        if let Some(root) = this.get_layout_root() {
-            let manager = root.layout_manager();
+        if this.has_layout_updated_handlers() || this.has_effective_viewport_handlers() {
+            let Some(manager) = this.get_layout_manager() else { return };
             if this.has_layout_updated_handlers() {
                 this.subscribe_layout_updated(manager.clone());
             }
@@ -248,10 +254,12 @@ impl VisualImpl for Layoutable {
     }
 
     fn on_detached_from_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
-        if let Some(root) = this.get_layout_root() {
+        if this.rare.get().is_some() && this.is_attached_to_visual_tree() {
             this.unsubscribe_layout_updated();
             if this.has_effective_viewport_handlers() {
-                root.layout_manager().unregister_effective_viewport_listener(this);
+                if let Some(manager) = this.get_layout_manager() {
+                    manager.unregister_effective_viewport_listener(this);
+                }
             }
         }
         Self::parent_on_detached_from_visual_tree_core(this, e);
@@ -1233,20 +1241,46 @@ impl Layoutable {
     pub fn invalidate_measure(&self) {
         if self.has_flag(FLAG_MEASURE_VALID) {
             self.set_flag(FLAG_MEASURE_VALID | FLAG_ARRANGE_VALID, false);
-
-            if self.is_attached_to_visual_tree() {
-                if let Some(manager) = self.get_layout_manager() {
-                    if !cfg!(feature = "language-binding") || !self.has_flag(FLAG_STYLING) {
-                        manager.invalidate_measure(self);
-                    } else if self.previous_arrange.is_some() {
-                        // Its parent may not arrange it, where it was arranged before.
-                        manager.invalidate_arrange(self);
-                    }
-                }
-                self.invalidate_visual_for_layout();
-            }
+            self.ask_for_layout(if !cfg!(feature = "language-binding") || !self.has_flag(FLAG_STYLING) {
+                Some(Asked::Measure)
+            } else {
+                // Its parent may not arrange it, where it was arranged before.
+                self.previous_arrange.is_some().then_some(Asked::Arrange)
+            });
             self.on_measure_invalidated();
         }
+    }
+
+    /// Has the layout manager of the tree the element is in measure or arrange it, and the renderer draw it again.
+    fn ask_for_layout(&self, asked: Option<Asked>) {
+        let Some(source) = self.presentation_source() else { return };
+        #[cfg(feature = "language-binding")]
+        if let Some((manager, renderer)) = source.layout_and_renderer() {
+            // The element is in the tree of this manager.
+            crate::threading::Dispatcher::verify_ui_access();
+            match asked {
+                Some(Asked::Measure) => manager.queue_measure(self),
+                Some(Asked::Arrange) => manager.queue_arrange(self),
+                None => manager.ways_changed(),
+            }
+            renderer.add_dirty_for_layout(self);
+            return;
+        }
+        match asked {
+            Some(Asked::Measure) => source.layout_root().layout_manager().invalidate_measure(self),
+            Some(Asked::Arrange) => source.layout_root().layout_manager().invalidate_arrange(self),
+            None => {}
+        }
+        source.renderer().add_dirty_for_layout(self);
+    }
+
+    /// Lets go of what a measure or an arrangement says of others: that a measure holds at other sizes, and that the inside of an element that only
+    /// moves is where it was. A class of an application that measures or arranges itself (`MeasureCore`, `ArrangeCore`) gives its base sizes and
+    /// rectangles of its own, for which those say nothing.
+    #[cfg(feature = "language-binding")]
+    pub fn forget_what_holds(&self) {
+        self.measure_hold.set(None);
+        self.set_flag(FLAG_ARRANGE_MOVED_ONLY, false);
     }
 
     /// Applies the styles of an element whose measure has begun. What they change makes that measure invalid, but it has not looked at the element
@@ -1265,10 +1299,7 @@ impl Layoutable {
     pub fn invalidate_arrange(&self) {
         if self.has_flag(FLAG_ARRANGE_VALID) {
             self.set_flag(FLAG_ARRANGE_VALID, false);
-            if let Some(manager) = self.get_layout_manager() {
-                manager.invalidate_arrange(self);
-            }
-            self.invalidate_visual_for_layout();
+            self.ask_for_layout(Some(Asked::Arrange));
         }
     }
 

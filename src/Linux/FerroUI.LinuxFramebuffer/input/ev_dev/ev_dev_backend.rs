@@ -32,7 +32,7 @@ const DEVICE_VARIABLE_PREFIX: &str = "FERROUI_EVDEV_DEVICE_";
 
 struct DeviceEntry {
     /// Keeps the device open for the thread that reads it.
-    _device: EvDevDevice,
+    device: EvDevDevice,
     handler: Box<dyn EvDevDeviceHandler>,
     /// Whether the kernel dropped events and the next report is awaited.
     dropped: bool,
@@ -192,22 +192,39 @@ impl EvDevBackend {
     /// `FERROUI_EVDEV_DEVICE_{name}` per device, with the format
     /// `(path):type=(touchscreen|multitouch|keyboard|mouse):[calibration=..]`.
     pub fn create_from_environment() -> Result<Self, String> {
-        let mut variables: Vec<(String, String)> =
-            std::env::vars().filter(|(key, _)| key.starts_with(DEVICE_VARIABLE_PREFIX)).collect();
-        variables.sort();
+        EvDevDeviceDescription::from_environment(DEVICE_VARIABLE_PREFIX).map(Self::new)
+    }
 
-        let mut device_descriptions = Vec::new();
-        for (_, value) in variables {
-            device_descriptions.push(EvDevDeviceDescription::parse_from_env(&value)?);
+    /// Opens the devices, which [`initialize`](IInputBackend::initialize)
+    /// does when nobody did before. An addition: a device that is not there,
+    /// or is not of the kind its description names, is an error here.
+    #[doc(hidden)]
+    pub fn open(&self) -> Result<(), String> {
+        if !self.state.handlers.borrow().is_empty() {
+            return Ok(());
         }
 
-        if device_descriptions.is_empty() {
-            return Err(format!(
-                "No device device description found, specify devices by adding {DEVICE_VARIABLE_PREFIX}{{name}} environment variables"
-            ));
+        let mut handlers = Vec::with_capacity(self.device_descriptions.len());
+        for description in &self.device_descriptions {
+            let path = description.path().unwrap_or_default();
+            let device = EvDevDevice::open(path).map_err(|error| error.to_string())?;
+            let failed = |error: String| format!("{error}: {path}");
+            let (handler, pointer_device): (Box<dyn EvDevDeviceHandler>, Rc<dyn IInputDevice>) = match description {
+                EvDevDeviceDescription::TouchScreen(touch) => (
+                    Box::new(EvDevSingleTouchScreen::new(device.info(), touch).map_err(failed)?),
+                    TouchDevice::new(),
+                ),
+                EvDevDeviceDescription::MultiTouchScreen(touch) => (
+                    Box::new(EvDevMultiTouchScreen::new(device.info(), touch).map_err(failed)?),
+                    TouchDevice::new(),
+                ),
+                EvDevDeviceDescription::Keyboard(_) => (Box::new(EvDevKeyboard::new()), MouseDevice::new()),
+                EvDevDeviceDescription::Mouse(_) => (Box::new(EvDevMouse::new(device.info())), MouseDevice::new()),
+            };
+            handlers.push(DeviceEntry { device, handler, dropped: false, pointer_device });
         }
-
-        Ok(Self::new(device_descriptions))
+        *self.state.handlers.borrow_mut() = handlers;
+        Ok(())
     }
 }
 
@@ -216,37 +233,16 @@ impl IInputBackend for EvDevBackend {
     /// Panics when a device cannot be opened or is not of the kind its
     /// description names.
     fn initialize(&self, info: Rc<dyn IScreenInfoProvider>, on_input: Rc<dyn Fn(RawEvent)>) {
+        self.open().unwrap_or_else(|error| panic!("{error}"));
         *self.state.on_input.borrow_mut() = Some(on_input);
         *self.state.screen.borrow_mut() = Some(info);
         // SAFETY: a plain system call.
         let epoll = unsafe { libc::epoll_create1(0) };
         let mut fds = Vec::new();
 
-        for (c, description) in self.device_descriptions.iter().enumerate() {
-            let dev =
-                EvDevDevice::open(description.path().unwrap_or_default()).unwrap_or_else(|error| panic!("{error}"));
-            let failed = |error: String| -> ! { panic!("{error}: {}", description.path().unwrap_or_default()) };
-            let (handler, pointer_device): (Box<dyn EvDevDeviceHandler>, Rc<dyn IInputDevice>) = match description {
-                EvDevDeviceDescription::TouchScreen(touch) => (
-                    Box::new(EvDevSingleTouchScreen::new(dev.info(), touch).unwrap_or_else(|error| failed(error))),
-                    TouchDevice::new(),
-                ),
-                EvDevDeviceDescription::MultiTouchScreen(touch) => (
-                    Box::new(EvDevMultiTouchScreen::new(dev.info(), touch).unwrap_or_else(|error| failed(error))),
-                    TouchDevice::new(),
-                ),
-                EvDevDeviceDescription::Keyboard(_) => (Box::new(EvDevKeyboard::new()), MouseDevice::new()),
-                EvDevDeviceDescription::Mouse(_) => (Box::new(EvDevMouse::new(dev.info())), MouseDevice::new()),
-            };
-
-            let fd = dev.fd();
+        for (c, entry) in self.state.handlers.borrow().iter().enumerate() {
+            let fd = entry.device.fd();
             fds.push(fd);
-            self.state.handlers.borrow_mut().push(DeviceEntry {
-                _device: dev,
-                handler,
-                dropped: false,
-                pointer_device,
-            });
 
             let mut ev = libc::epoll_event { events: libc::EPOLLIN as u32, u64: c as u64 };
             // SAFETY: `ev` is valid for the call; the descriptors are open.

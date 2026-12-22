@@ -85,13 +85,13 @@ theorem used_is_a_walk (w : World) (k : ∀ r, w.record = some r → Fits w r) (
   | some r =>
     have f := k r h
     by_cases c : holds w r
-    · simp only [if_pos c]
+    · simp only [ite_eq_left c]
       rcases c with c | ⟨chain, same⟩
       · rw [← (f.now c).1]
         exact a_walk_of_the_same _ _ property r.chain (f.now c).2
       · rw [← chain]
         exact a_walk_of_the_same _ _ property r.chain (fun x hx => f.same x (same x hx))
-    · simp only [if_neg c]
+    · simp only [ite_eq_right c]
       rfl
 
 theorem step_is_kept (w : World) (k : ∀ r, w.record = some r → Fits w r) (s : Step) : ∀ r, (step w s).record = some r → Fits (step w s) r := by
@@ -106,8 +106,8 @@ theorem step_is_kept (w : World) (k : ∀ r, w.record = some r → Fits w r) (s 
     · have := f.older x
       simp only [step] at e ⊢
       by_cases c : x = holder
-      · rw [if_pos c] at e; omega
-      · rw [if_neg c] at e ⊢; exact f.same x e
+      · rw [ite_eq_left c] at e; omega
+      · rw [ite_eq_right c] at e ⊢; exact f.same x e
     · have := f.old
       simp only [step] at e
       omega
@@ -129,12 +129,12 @@ theorem step_is_kept (w : World) (k : ∀ r, w.record = some r → Fits w r) (s 
     | some r =>
       have f := k r h
       by_cases c : holds w r
-      · simp only [if_pos c]
+      · simp only [ite_eq_left c]
         refine ⟨Nat.le_refl _, f.older, f.same, fun _ => ?_⟩
         rcases c with c | ⟨chain, same⟩
         · exact f.now c
         · exact ⟨chain, fun x hx => f.same x (same x hx)⟩
-      · simp only [if_neg c]
+      · simp only [ite_eq_right c]
         exact what_is_made_fits w
 
 /-- After every history, an object that comes or goes is told the values a walk up finds then. -/
@@ -157,9 +157,9 @@ theorem who_is_asked_is_enough (may own hears : Nat → Bool) (law : ∀ p, hear
     by_cases h : hears p = true
     · have a : (may p || own p) = true := by
         rcases law p h with m | m <;> simp [m]
-      simp [List.filter_cons, a, h, ih]
+      simp [a, h, ih]
     · by_cases a : (may p || own p) = true
-      · simp [List.filter_cons, a, h, ih]
-      · simp [List.filter_cons, a, h, ih]
+      · simp [a, h, ih]
+      · simp [a, h, ih]
 
 end FerroLean.Src.FerroUIBase.InheritedRecord

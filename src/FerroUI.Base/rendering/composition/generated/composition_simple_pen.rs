@@ -9,16 +9,14 @@ use crate::media::IBrush;
 use crate::media::PenLineCap;
 use crate::media::PenLineJoin;
 use crate::media::immutable::ImmutableDashStyle;
-use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerResourceRef;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
 use crate::rendering::composition::server::read_resource;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchResource;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
@@ -29,7 +27,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::sync::Arc;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -122,18 +119,8 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `Brush`.
-    pub fn id_of_brush_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn IBrush>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<ServerResourceRef<dyn IBrush>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimplePenProps, Option<ServerResourceRef<dyn IBrush>>>(
-                "Brush",
-                "ServerCompositionSimplePen",
-                |obj| props_of::<ServerCompositionSimplePenProps>(obj).brush.get(),
-                |obj, v| props_of::<ServerCompositionSimplePenProps>(obj).brush.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_brush_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn IBrush>>> {
+        server_property!(ServerCompositionSimplePenProps.brush: OptionCell<ServerResourceRef<dyn IBrush>>, "Brush" of "ServerCompositionSimplePen")
     }
 
     /// `Brush`.
@@ -163,18 +150,8 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `DashStyle`.
-    pub fn id_of_dash_style_property() -> &'static CompositionPropertyOf<Option<Arc<ImmutableDashStyle>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Arc<ImmutableDashStyle>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimplePenProps, Option<Arc<ImmutableDashStyle>>>(
-                "DashStyle",
-                "ServerCompositionSimplePen",
-                |obj| props_of::<ServerCompositionSimplePenProps>(obj).dash_style.get(),
-                |obj, v| props_of::<ServerCompositionSimplePenProps>(obj).dash_style.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_dash_style_property() -> &'static CompositionPropertyOf<Option<Arc<ImmutableDashStyle>>> {
+        server_property!(ServerCompositionSimplePenProps.dash_style: OptionCell<Arc<ImmutableDashStyle>>, "DashStyle" of "ServerCompositionSimplePen")
     }
 
     /// `DashStyle`.
@@ -204,18 +181,8 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `LineCap`.
-    pub fn id_of_line_cap_property() -> &'static CompositionPropertyOf<PenLineCap> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<PenLineCap>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimplePenProps, PenLineCap>(
-                "LineCap",
-                "ServerCompositionSimplePen",
-                |obj| props_of::<ServerCompositionSimplePenProps>(obj).line_cap.get(),
-                |obj, v| props_of::<ServerCompositionSimplePenProps>(obj).line_cap.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_line_cap_property() -> &'static CompositionPropertyOf<PenLineCap> {
+        server_property!(ServerCompositionSimplePenProps.line_cap: Cell<PenLineCap>, "LineCap" of "ServerCompositionSimplePen")
     }
 
     /// `LineCap`.
@@ -245,18 +212,8 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `LineJoin`.
-    pub fn id_of_line_join_property() -> &'static CompositionPropertyOf<PenLineJoin> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<PenLineJoin>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimplePenProps, PenLineJoin>(
-                "LineJoin",
-                "ServerCompositionSimplePen",
-                |obj| props_of::<ServerCompositionSimplePenProps>(obj).line_join.get(),
-                |obj, v| props_of::<ServerCompositionSimplePenProps>(obj).line_join.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_line_join_property() -> &'static CompositionPropertyOf<PenLineJoin> {
+        server_property!(ServerCompositionSimplePenProps.line_join: Cell<PenLineJoin>, "LineJoin" of "ServerCompositionSimplePen")
     }
 
     /// `LineJoin`.
@@ -286,18 +243,8 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `MiterLimit`.
-    pub fn id_of_miter_limit_property() -> &'static CompositionPropertyOf<f64> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f64>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimplePenProps, f64>(
-                "MiterLimit",
-                "ServerCompositionSimplePen",
-                |obj| props_of::<ServerCompositionSimplePenProps>(obj).miter_limit.get(),
-                |obj, v| props_of::<ServerCompositionSimplePenProps>(obj).miter_limit.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimplePenProps>(obj).miter_limit.get())),
-                None,
-            )
-        })
+    pub const fn id_of_miter_limit_property() -> &'static CompositionPropertyOf<f64> {
+        server_property!(ServerCompositionSimplePenProps.miter_limit: Cell<f64>, "MiterLimit" of "ServerCompositionSimplePen", readable)
     }
 
     /// `MiterLimit`.
@@ -327,18 +274,8 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `Thickness`.
-    pub fn id_of_thickness_property() -> &'static CompositionPropertyOf<f64> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f64>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimplePenProps, f64>(
-                "Thickness",
-                "ServerCompositionSimplePen",
-                |obj| props_of::<ServerCompositionSimplePenProps>(obj).thickness.get(),
-                |obj, v| props_of::<ServerCompositionSimplePenProps>(obj).thickness.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimplePenProps>(obj).thickness.get())),
-                None,
-            )
-        })
+    pub const fn id_of_thickness_property() -> &'static CompositionPropertyOf<f64> {
+        server_property!(ServerCompositionSimplePenProps.thickness: Cell<f64>, "Thickness" of "ServerCompositionSimplePen", readable)
     }
 
     /// `Thickness`.

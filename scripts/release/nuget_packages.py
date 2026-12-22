@@ -50,6 +50,7 @@ REQUIRED_PACKAGING_FILES = [
     "bindings/avalonia/packages/buildTransitive/FerroUI.Avalonia.props",
     "bindings/avalonia/packages/buildTransitive/FerroUI.Avalonia.targets",
     "bindings/avalonia/packages/buildTransitive/FerroUI.Avalonia.Deploy.targets",
+    "bindings/avalonia/packages/buildTransitive/FerroUI.Avalonia.Markup.xml",
     "bindings/skia/packages/PackHost.csproj",
     "bindings/skia/packages/buildTransitive/FerroUI.SkiaSharp.props",
     "bindings/skia/packages/buildTransitive/FerroUI.SkiaSharp.targets",

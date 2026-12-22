@@ -519,7 +519,7 @@ impl DateTimePickerPanel {
     /// the minimum and maximum values.
     pub fn set_selected_value(&self, value: i32) {
         if value > self.maximum_value() || value < self.minimum_value() {
-            ferroui_base::refuse!(Argument, return, "Specified argument was out of the range of valid values. (Parameter 'value')");
+            ferroui_base::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'value')");
         }
 
         let sel = self.coerce_selected(value);
@@ -561,7 +561,7 @@ impl DateTimePickerPanel {
     /// the range of the values.
     pub fn set_increment(&self, value: i32) {
         if value <= 0 || value > self.range.get() {
-            ferroui_base::refuse!(Argument, return, "Specified argument was out of the range of valid values. (Parameter 'value')");
+            ferroui_base::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'value')");
         }
         self.increment.set(value);
         self.update_helper_info();
@@ -801,7 +801,7 @@ impl DateTimePickerPanel {
             // A negative number of items leaves no item: the range of the
             // removal starts before the first one upstream, which fails.
             let Ok(total_items_in_viewport) = usize::try_from(total_items_in_viewport) else {
-                ferroui_base::refuse!(Argument, return, "Index was out of range. Must be non-negative.");
+                ferroui_base::refuse!(Range, return, "Index was out of range. Must be non-negative.");
             };
             let num_to_remove = children.count() - total_items_in_viewport;
             children.remove_range(children.count() - num_to_remove, num_to_remove);

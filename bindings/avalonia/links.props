@@ -76,12 +76,13 @@
     <Linked Include="Avalonia.Base/Platform/Interop/Utf8Buffer.cs" />
     <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
     <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
+    <Linked Include="Avalonia.Base/Platform/PlatformColorValues.cs" />
     <Linked Include="Avalonia.Base/Platform/PlatformHandle.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardAssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
+    <Linked Include="Avalonia.Base/Platform/Storage/OpenFilePickerResult.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/Reactive/Disposable.cs" />
-    <Linked Include="Avalonia.Base/Reactive/LightweightObservableBase.cs" />
     <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
@@ -92,14 +93,9 @@
     <Linked Include="Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs" />
     <Linked Include="Avalonia.Base/Threading/CulturePreservingExecutionContext.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.Exceptions.cs" />
-    <Linked Include="Avalonia.Base/Threading/Dispatcher.Invoke.cs" />
-    <Linked Include="Avalonia.Base/Threading/Dispatcher.MainLoop.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.ThreadStorage.cs" />
-    <Linked Include="Avalonia.Base/Threading/Dispatcher.Timers.cs" />
-    <Linked Include="Avalonia.Base/Threading/Dispatcher.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherFrame.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherPriorityAwaitable.cs" />
-    <Linked Include="Avalonia.Base/Threading/DispatcherTimer.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionEventArgs.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionFilterEventArgs.cs" />
     <Linked Include="Avalonia.Base/Threading/IDispatcherImpl.cs" />
@@ -125,6 +121,7 @@
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
     <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
+    <Linked Include="Avalonia.Controls/Platform/PlatformManager.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/SystemFontAppBuilderExtension.cs" />
@@ -156,7 +153,7 @@
     <Linked Include="Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooser.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooserOverwritePrompt.cs" />
-    <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="Avalonia.Dialogs.AboutAvaloniaDialog.xaml" />
+    <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="/AboutAvaloniaDialog.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Fonts.Inter'">
     <Linked Include="Avalonia.Fonts.Inter/AppBuilderExtension.cs" />
@@ -206,27 +203,9 @@
     <Linked Include="Skia/Avalonia.Skia/SkiaSharpExtensions.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Fluent'">
-    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/ContentPage.xaml" LogicalName="Theme.ContentPage.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableView.xaml" LogicalName="Theme.TableView.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableViewCell.xaml" LogicalName="Theme.TableViewCell.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableViewColumnHeader.xaml" LogicalName="Theme.TableViewColumnHeader.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableViewRow.xaml" LogicalName="Theme.TableViewRow.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TransitioningContentControl.xaml" LogicalName="Theme.TransitioningContentControl.xaml" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Simple'">
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/CommandBar.xaml" LogicalName="Theme.CommandBar.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/Button.xaml" LogicalName="Theme.+Button.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/ScrollViewer.xaml" LogicalName="Theme.+ScrollViewer.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/ContentPage.xaml" LogicalName="Theme.ContentPage.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/PipsPager.xaml" LogicalName="Theme.PipsPager.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TreeView.xaml" LogicalName="Theme.TreeView.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TreeViewItem.xaml" LogicalName="Theme.TreeViewItem.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableView.xaml" LogicalName="Theme.TableView.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableViewCell.xaml" LogicalName="Theme.TableViewCell.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableViewColumnHeader.xaml" LogicalName="Theme.TableViewColumnHeader.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableViewRow.xaml" LogicalName="Theme.TableViewRow.xaml" />
-    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TransitioningContentControl.xaml" LogicalName="Theme.TransitioningContentControl.xaml" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Vulkan'">

@@ -13,7 +13,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     {
         static MarkupHost()
         {
-            var calls = new MarkupCalls { Resolve = &ResolveCalled, Place = &PlaceCalled, Invoke = &InvokeCalled, Release = &ReleaseCalled };
+            var calls = new MarkupCalls { Resolve = &ResolveCalled, Place = &PlaceCalled, Invoke = &InvokeCalled, Release = &FreeCalled };
             FerroImports.MarkupHost(&calls);
             Started();
         }
@@ -21,27 +21,27 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int ResolveCalled(int p0, int p1)
+        private static nint ResolveCalled(nint p0, int p1)
         {
             try { return Resolve(p0, p1); }
             catch (Exception) { return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int PlaceCalled(int p0, int* p1)
+        private static nint PlaceCalled(nint p0, int* p1)
         {
             try { return Place(p0, p1); }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int InvokeCalled(int p0, ManagedItem* p1, int p2, ManagedItem* p3)
+        private static int InvokeCalled(nint p0, ValueForm* p1, int p2, ValueForm* p3)
         {
             try { return Invoke(p0, p1, p2, p3); }
             catch (Exception e) { Write(e, p3); return -1; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void ReleaseCalled(void* p0)
+        private static void FreeCalled(void* p0)
         {
-            try { Release((nint)p0); }
+            try { GCHandle.FromIntPtr((nint)p0).Free(); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }

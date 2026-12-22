@@ -8,10 +8,13 @@ use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_char;
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::ptr::NonNull;
 
 ferroui_base::ferro_thread_local! {
     /// The code of the last failure on this thread ([`ferro_last_error_code`]).
     static LAST_CODE: Cell<FerroStatus> = const { Cell::new(FERRO_OK) };
+    /// Whether the framework said of it that an argument lies outside of what is taken ([`last_error_is_range`]).
+    static LAST_IS_RANGE: Cell<bool> = const { Cell::new(false) };
     /// The message of the last failure on this thread ([`ferro_last_error`]) with its NUL, in a
     /// buffer kept from one failure to the next: clearing it allocates nothing.
     static LAST_MESSAGE: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
@@ -25,23 +28,53 @@ ferroui_base::ferro_thread_local! {
     static LAST_LOCATION: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-/// A failure of a call: its status code and a message for [`ferro_last_error`].
+/// What a failure says: its status code and a message for [`ferro_last_error`].
 #[derive(Debug)]
-pub(crate) struct Error {
+pub(crate) struct Failure {
     pub(crate) code: FerroStatus,
     pub(crate) message: Cow<'static, str>,
 }
+
+impl Failure {
+    /// A failure that is known where the library is built.
+    pub(crate) const fn known(code: FerroStatus, message: &'static str) -> Self {
+        Self { code, message: Cow::Borrowed(message) }
+    }
+}
+
+/// A failure of a call, as one pointer: an exported function returns its status, and an object, a handle or a number beside an `Error` fits in
+/// two registers (docs/binary-size.md, section 4.40). It points to a static, or to a box of its own; the lowest bit tells which.
+pub(crate) struct Error(NonNull<Failure>);
+
+// SAFETY: a `Failure` is `Send` and `Sync`, and a box has one owner.
+unsafe impl Send for Error {}
+// SAFETY: as above.
+unsafe impl Sync for Error {}
+
+/// The bit of an [`Error`] with a box of its own. A `Failure` starts at an even address.
+const OWNED: usize = 1;
 
 impl Error {
     /// A failure with its code and message. With the feature `error-locations` it also remembers
     /// where in the library it was made, for [`ferro_last_error_location`](crate::ferro_last_error_location);
     /// without it nothing is added to any call site.
     #[cold]
+    #[inline(never)]
     #[cfg_attr(feature = "error-locations", track_caller)]
     pub(crate) fn new(code: FerroStatus, message: impl Into<Cow<'static, str>>) -> Self {
         #[cfg(feature = "error-locations")]
         let _ = PENDING_LOCATION.try_with(|pending| pending.set(Some(std::panic::Location::caller())));
-        Self { code, message: message.into() }
+        let failure = NonNull::from(Box::leak(Box::new(Failure { code, message: message.into() })));
+        Self(failure.map_addr(|address| address | OWNED))
+    }
+
+    /// A [known](Failure::known) failure, for which nothing is allocated. With `error-locations` as [`new`](Self::new).
+    #[inline]
+    #[cfg_attr(feature = "error-locations", track_caller)]
+    pub(crate) fn known(failure: &'static Failure) -> Self {
+        #[cfg(feature = "error-locations")]
+        let _ = PENDING_LOCATION.try_with(|pending| pending.set(Some(std::panic::Location::caller())));
+        Self(NonNull::from(failure))
     }
 
     /// Records the failure as the last one of the thread and returns its code.
@@ -49,6 +82,40 @@ impl Error {
     pub(crate) fn record(self) -> FerroStatus {
         record(self.code, &self.message);
         self.code
+    }
+}
+
+impl std::ops::Deref for Error {
+    type Target = Failure;
+
+    #[inline]
+    fn deref(&self) -> &Failure {
+        // SAFETY: a static, or the box, which is there as long as `self`; without the bit it is the address of either.
+        unsafe { &*self.0.as_ptr().map_addr(|address| address & !OWNED) }
+    }
+}
+
+impl std::fmt::Debug for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        (**self).fmt(f)
+    }
+}
+
+impl Drop for Error {
+    #[inline]
+    fn drop(&mut self) {
+        /// # Safety
+        /// `failure` is that of a box nobody else has.
+        #[cold]
+        #[inline(never)]
+        unsafe fn free(failure: *mut Failure) {
+            // SAFETY: the caller's.
+            drop(unsafe { Box::from_raw(failure) });
+        }
+        if self.0.addr().get() & OWNED != 0 {
+            // SAFETY: `new` made the box for this error alone.
+            unsafe { free(self.0.as_ptr().map_addr(|address| address & !OWNED)) };
+        }
     }
 }
 
@@ -60,6 +127,7 @@ fn record(code: FerroStatus, message: &str) {
     // A message cannot hold a NUL in C: one inside the text ends it there.
     let text = message.split('\0').next().unwrap_or_default();
     let _ = LAST_CODE.try_with(|last| last.set(code));
+    let _ = LAST_IS_RANGE.try_with(|last| last.set(false));
     let _ = LAST_MESSAGE.try_with(|last| {
         let mut last = last.borrow_mut();
         last.clear();
@@ -127,10 +195,11 @@ fn record_refusal(before: u64) -> Option<FerroStatus> {
     let refusal = refusal::take(before)?;
     let code = match refusal.kind {
         RefusalKind::State => FERRO_INVALID_STATE,
-        RefusalKind::Argument => FERRO_INVALID_ARGUMENT,
+        RefusalKind::Argument | RefusalKind::Range => FERRO_INVALID_ARGUMENT,
         RefusalKind::NotSupported => FERRO_NOT_SUPPORTED,
     };
     record(code, &refusal.text);
+    let _ = LAST_IS_RANGE.try_with(|last| last.set(refusal.kind == RefusalKind::Range));
     Some(code)
 }
 
@@ -228,6 +297,13 @@ pub extern "C" fn ferro_last_error() -> *const c_char {
 #[no_mangle]
 pub extern "C" fn ferro_last_error_code() -> FerroStatus {
     LAST_CODE.try_with(Cell::get).unwrap_or(FERRO_OK)
+}
+
+/// Whether the last failure of the calling thread is an argument that lies outside of what is taken, which a language can have an error of its own
+/// for.
+#[doc(hidden)]
+pub fn last_error_is_range() -> bool {
+    LAST_IS_RANGE.try_with(Cell::get).unwrap_or(false)
 }
 
 /// Forgets the last failure of the calling thread: [`ferro_last_error_code`] is [`FERRO_OK`] and

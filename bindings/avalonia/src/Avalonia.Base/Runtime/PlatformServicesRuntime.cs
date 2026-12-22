@@ -79,16 +79,9 @@ namespace Avalonia.Platform.Storage
         {
             var handle = GCHandle.FromIntPtr((nint)token);
             var ended = (Action<FerroAnswer, Exception?>)handle.Target!;
-            var given = new ReadOnlySpan<byte>(bytes, (int)length);
+            var given = new ReadOnlySpan<byte>(bytes, (int)length).ToArray();
             handle.Free();
-            ended(new(value, given.ToArray()), (FerroStatus)status switch
-            {
-                0 => null,
-                FerroStatus.InvalidArgument => new ArgumentException(Encoding.UTF8.GetString(given)),
-                FerroStatus.AccessDenied => new UnauthorizedAccessException(Encoding.UTF8.GetString(given)),
-                FerroStatus.Error => new IOException(Encoding.UTF8.GetString(given)),
-                _ => new InvalidOperationException(Encoding.UTF8.GetString(given)),
-            });
+            ended(new(value, given), status == 0 ? null : FerroNative.Failure(status, Encoding.UTF8.GetString(given)));
         }
     }
 
@@ -159,7 +152,6 @@ namespace Avalonia.Input
             => string.Join('\u0002', Async(data).Items.Select(static item => string.Join('\n', item.Formats.Select(NameOf))).Prepend($"{GCHandle.ToIntPtr(GCHandle.Alloc(data))}"));
 
         private long Number => answer.Value;
-        private static void Release(nint data) => GCHandle.FromIntPtr(data).Free();
 
         private static void Read(object data, int item, int format, long question) => FerroGiven.Read(Async(data).Items[item], format, question);
 

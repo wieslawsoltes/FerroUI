@@ -4,11 +4,15 @@ import FerroLean.Bindings.Avalonia.BareHandles
 import FerroLean.Bindings.Avalonia.CellsInPlace
 import FerroLean.Bindings.Avalonia.ChangeTakes
 import FerroLean.Bindings.Avalonia.CommandRing
+import FerroLean.Bindings.Avalonia.DialogEnds
 import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
 import FerroLean.Bindings.Avalonia.Followed
 import FerroLean.Bindings.Avalonia.Islands
+import FerroLean.Bindings.Avalonia.JoinedTurns
+import FerroLean.Bindings.Avalonia.TurnsWait
+import FerroLean.Bindings.Avalonia.ListsFollowed
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.OneTreeLaws
 import FerroLean.Bindings.Avalonia.PathTexts
@@ -16,16 +20,22 @@ import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.Refusals
 import FerroLean.Bindings.Avalonia.Givers
+import FerroLean.Bindings.Avalonia.SecondHalves
 import FerroLean.Bindings.Avalonia.SeenValues
+import FerroLean.Bindings.Avalonia.SharedAnswers
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Src.FerroUIBase.StyleSharing
 import FerroLean.Bindings.Avalonia.TakenObjects
+import FerroLean.Bindings.Avalonia.ToldWhenHeard
 import FerroLean.Bindings.Avalonia.TreesInPlace
+import FerroLean.Bindings.Avalonia.ValuesByPlace
 import FerroLean.Bindings.Avalonia.ValuesGivenBack
+import FerroLean.Bindings.Avalonia.WaitingTexts
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Src.FerroUIBase.LanguageBinding
+import FerroLean.Src.FerroUIBase.RefusedCalls
 import FerroLean.Src.FerroUIBase.StyleEdges
 import FerroLean.Src.FerroUIBase.StyleHandlerEquality
 import FerroLean.Src.FerroUIBase.StyleSets
@@ -68,7 +78,7 @@ def placesOf : Area → Places
   | .values => {
       code := [⟨"src/FerroUI.Base/property_store/value_store.rs", "StoreLayout"⟩, native "slots" "ferro_avalonia_slot_write",
         native "slots" "ferro_avalonia_slot_over",
-        native "store" "tell", native "store" "deliver", native "store" "settled", interop "FerroSlots" "SlotOf", interop "FerroSlots" "Inherited", interop "FerroSlots" "Add",
+        native "store" "tell", native "store" "deliver", native "store" "second_half", native "store" "settled", interop "FerroSlots" "SlotOf", interop "FerroSlots" "Inherited", interop "FerroSlots" "Add",
         ⟨"src/FerroUI.Base/language_binding.rs", "effects_on"⟩, ⟨"src/FerroUI.Base/language_binding.rs", "CellPlace"⟩, native "cells" "ferro_avalonia_cells", base "AvaloniaObject" "ValueChanged"]
       tests := ["TestPropertySystem", "TestQuietWrites", "TestAuthenticDefaultsAndInheritance", "TestInheritedValues", "TestWhoGivesAValue", "TestRefusedValues"]
       laws := [``SlotReading.every_read_agrees, ``SlotReading.exact_flag_is_right_and_calls_less, ``SlotReading.slots_may_be_compared_first,
@@ -79,24 +89,28 @@ def placesOf : Area → Places
         ``FerroLean.Src.FerroUIBase.LanguageBinding.an_answer_has_the_effect_of_every_handler, ``FerroLean.Src.FerroUIBase.LanguageBinding.a_listener_has_its_bit,
         ``FerroLean.Src.FerroUIBase.CompactSlotWrites.every_store_is_sound,
         ``AnswerRecords.waiting_is_no_difference, ``AnswerRecords.an_answer_is_a_callback, ``AnswerRecords.a_value_after_the_event_is_seen,
+        ``SecondHalves.each_change_is_heard_once_and_in_order, ``SecondHalves.waiting_is_heard_by_nobody, ``SecondHalves.both_have_the_corrected_value,
+        ``SecondHalves.without_the_order_the_older_value_is_heard_last, ``SecondHalves.an_unmarked_change_undoes_the_correction,
         ``CellsInPlace.what_was_put_is_read, ``CellsInPlace.others_stay, ``CellsInPlace.a_remembered_box_is_old, ``CellsInPlace.a_member_of_two_cells_has_no_place]
       costs := [``OperationLaws.read_costs_no_call, ``OperationLaws.unheard_change_never_crosses, ``AnswerRecords.a_write_makes_no_callback]
       contracts := ["told_back", "write_is_a_call", "read_in_place", "filter_then_compare", "number_below_unused", "last_slot_fills_the_gap", "promotion_calls_nobody",
         "new_slot_is_asked_for", "borrowed_value_is_not_written",
         "seen_by_the_same_holder", "default_is_of_the_class", "inherited_is_not_given", "same_value_from_another_giver", "waits_after_the_last_listener", "told_before_the_next",
-        "both_before_the_event", "nobody_else_follows", "member_only_reads_its_cell", "box_is_read_each_time"] }
+        "both_before_the_event", "marked_as_given", "told_before_a_correction", "nobody_else_follows", "member_only_reads_its_cell", "box_is_read_each_time"] }
   | .objectValues => {
       code := [native "managed_object" "ManagedObject", native "managed_object" "Freed", interop "FerroHeld" "FerroHeld",
         interop "FerroHeld" "FerroFreed", interop "FerroWeak" "FerroWeak", base "AvaloniaProperty" "NeedsSync", base "AvaloniaObject" "Give",
         native "values" "ferro_avalonia_set_number", native "values" "ferro_avalonia_set_text", native "values" "ferro_avalonia_set_handle",
-        native "store" "give_back"]
+        native "store" "give_back", native "managed_animations" "ferro_avalonia_transitions_set"]
       tests := ["TestPropertySystem"]
       laws := [``ObjectPlaceResults.a_copy_finds_its_object, ``ObjectPlaceResults.a_form_never_finds_another_object,
         ``ObjectPlaceResults.a_freed_place_is_not_given_out, ``ObjectPlaceResults.nothing_is_kept_without_a_copy,
         ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined,
-        ``ValuesGivenBack.both_have_one_value, ``ValuesGivenBack.a_value_of_net_does_not_come_back, ``ValuesGivenBack.a_mark_that_stays_hides_a_handler]
+        ``ValuesGivenBack.both_have_one_value, ``ValuesGivenBack.a_value_of_net_does_not_come_back, ``ValuesGivenBack.a_mark_that_stays_hides_a_handler,
+        ``WaitingTexts.a_text_is_read_only_by_its_object, ``WaitingTexts.the_next_take_gives_the_text, ``WaitingTexts.without_the_time_it_is_the_text_of_another,
+        ``ListsFollowed.the_list_is_the_one_given, ``ListsFollowed.one_that_stays_is_the_same, ``ListsFollowed.filled_again_loses_what_runs]
       contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value",
-        "given_back_unless_it_came_from_there", "marked_while_the_second_is_written", "text_has_its_time"] }
+        "given_back_unless_it_came_from_there", "marked_while_the_second_is_written", "text_has_its_time", "list_follows_in_one_pass"] }
   | .directProperties => {
       code := [⟨"bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs", "SetAndRaise"⟩,
         ⟨"bindings/avalonia/tools/FerroUI.Avalonia.Generator/ElementBinder.cs", "Direct"⟩]
@@ -109,23 +123,27 @@ def placesOf : Area → Places
   | .bindings => {
       code := [native "managed_binding" "BindingCalls", native "managed_binding" "BoundValues",
         native "managed_binding" "ferro_avalonia_follow", native "managed_paths" "ferro_avalonia_path",
-        native "managed_elements" "ferro_avalonia_element_follow", base "Binding" "NativeBindings",
+        native "managed_elements" "ferro_avalonia_element_follow", native "managed_convert" "ferro_avalonia_convert", base "Binding" "NativeBindings",
         base "AvaloniaObject" "ValueSource"]
       tests := ["TestDataBinding", "TestInlinesAndMultiBindingInpc"]
       laws := [``SourceTable.an_old_number_finds_no_other_source, ``Followed.told_once_for_each_change, ``Followed.nobody_is_told_after_its_end,
         ``Followed.event_tells_one_that_ended, ``Followed.first_followed_is_told_first, ``PathTexts.texts_come_as_they_were_given,
-        ``PathTexts.nodes_are_read_back]
-      contracts := ["asked_for_with_a_number", "over_is_asked", "shown_is_followed_first", "separator_is_refused"] }
+        ``PathTexts.nodes_are_read_back, ``ValuesByPlace.a_value_that_comes_back_is_the_same_object,
+        ``ValuesByPlace.the_parameter_comes_back_as_well, ``ValuesByPlace.a_new_value_is_none_of_them, ``ValuesByPlace.equal_values_would_be_one_object]
+      contracts := ["asked_for_with_a_number", "over_is_asked", "shown_is_followed_first", "separator_is_refused", "a_value_that_was_given_is_told_by_its_place",
+        "the_parameter_comes_after_the_values"] }
   | .styles => {
       code := [native "managed_styles" "StyleCalls", native "managed_styles" "connect", native "managed_styles" "ferro_avalonia_style_setters",
-        base "StylingEngine" "NativeStyles", base "StylingEngine" "Give",
+        native "managed_resources" "ferro_avalonia_resource_answers",
+        base "StylingEngine" "NativeStyles", base "StylingEngine" "Give", base "Resources" "NativeResources",
         ⟨"src/FerroUI.Base/styling/style_base.rs", "try_attach_instance"⟩, ⟨"src/FerroUI.Base/property_store/value_store.rs", "insert_frame"⟩]
       tests := ["TestStyles", "TestStylesThatChange", "TestResourcesAndThemes"]
       laws := [``FerroLean.Src.FerroUIBase.StyleFrames.winner_is_the_strongest, ``FerroLean.Src.FerroUIBase.StyleFrames.last_of_equals_wins, ``FerroLean.Src.FerroUIBase.StyleFrames.turning_changes_only_its_properties,
         ``FerroLean.Src.FerroUIBase.StyleFrames.frame_may_be_split, ``FerroLean.Src.FerroUIBase.StyleSharing.shared_bit_reaches_other_elements, ``FerroLean.Src.FerroUIBase.StyleSharing.one_rank_for_all_elements_is_wrong,
         ``FerroLean.Src.FerroUIBase.StyleSharing.current_value_outlives_its_frame, ``FerroLean.Src.FerroUIBase.StyleSets.a_set_is_what_the_element_gets,
         ``FerroLean.Src.FerroUIBase.StyleEdges.a_look_tells_its_step, ``FerroLean.Src.FerroUIBase.StyleSharingDeviation.shared_frames_are_the_same_without_a_condition,
-        ``FerroLean.Src.FerroUIBase.StyleHandlerEquality.equal_to_upstream_where_no_repair_acts]
+        ``FerroLean.Src.FerroUIBase.StyleHandlerEquality.equal_to_upstream_where_no_repair_acts,
+        ``SharedAnswers.what_is_read_is_what_is_answered, ``SharedAnswers.without_the_version_another_key_answers]
       costs := [``OperationLaws.plain_styles_cost_net_nothing, ``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
       contracts := ["given_last", "asked_again_after_a_failure", "equal_frames_in_order", "current_value_yields", "shared_without_an_activator"] }
   | .classes => {
@@ -156,21 +174,25 @@ def placesOf : Area → Places
         controls "Controls" "ElementPrepareContainer"]
       tests := ["TestVirtualizingItemsControl"], contracts := ["containers_are_asked_for"] }
   | .selection => {
-      code := [native "managed_selection" "tell", controls "SelectionModel" "SelectionPeer"]
-      tests := ["TestNotifications"], contracts := ["told_as_indexes"] }
+      code := [native "managed_selection" "tell", native "records" "updates", controls "SelectionModel" "SelectionPeer"]
+      tests := ["TestNotifications"]
+      laws := [``ToldWhenHeard.an_end_told_once_is_enough, ``ToldWhenHeard.an_update_nobody_asks_about_is_not_told, ``ToldWhenHeard.a_value_waits_for_the_outermost_end]
+      contracts := ["told_as_indexes", "told_at_the_outermost_end", "told_where_something_waits"] }
   | .input => {
       code := [native "managed_input" "ferro_avalonia_hears", native "managed_events" "InputEvent",
         ⟨"bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs", "FerroInputEvent"⟩]
       tests := ["TestInputReachesElements", "TestEventsOfControls"], contracts := ["only_for_handlers"] }
   | .nativeEvents => {
-      code := [interop "FerroFrameAndDispatcher" "FerroDispatcher"]
-      tests := ["TestSingleDispatcher"], contracts := ["static_table"] }
+      code := [interop "FerroFrameAndDispatcher" "FerroDispatcher", native "managed_events" "connect_signal"]
+      tests := ["TestSingleDispatcher"], laws := [``ToldWhenHeard.told_from_the_first_handler], costs := [``ToldWhenHeard.nobody_is_called]
+      contracts := ["static_table", "once_for_the_first_handler", "connected_where_a_class_overrides"] }
   | .layoutOverrides => {
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
         interop "FerroClasses" "SetHooks", base "Objects" "OverriddenMembers"]
       tests := ["TestForeignControl", "TestExceptionsBelowCalls"]
-      laws := [``Refusals.a_call_leaves_the_older_ones, ``Refusals.a_call_hears_its_first, ``Refusals.the_newest_is_kept, ``Refusals.a_call_throws_its_own,
-        ``Refusals.a_mark_is_heard_by_the_wrong_call, ``Refusals.one_place_is_thrown_too_late]
+      laws := [``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_leaves_the_older_ones, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_hears_its_first,
+        ``FerroLean.Src.FerroUIBase.RefusedCalls.the_newest_is_kept, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_mark_is_heard_by_the_wrong_call,
+        ``Refusals.a_call_throws_its_own, ``Refusals.one_place_is_thrown_too_late]
       costs := [``OperationLaws.layout_crosses_for_overrides_only]
       contracts := ["call_back", "told_for_the_next_object", "refused_in_its_own_call", "thrown_by_its_own_call"] }
   | .layoutResults => {
@@ -190,14 +212,20 @@ def placesOf : Area → Places
       code := [native "managed_text" "ferro_avalonia_text_create", base "Text" "TextLayout"]
       tests := ["TestInlinesAndMultiBindingInpc"], contracts := ["pinned_for_the_call"] }
   | .dispatcher => {
-      code := [interop "FerroJobs" "FerroJobs", base "Threading" "DispatcherPriorityQueue"]
-      tests := ["TestThreading", "TestOneQueue"], contracts := ["job_stays_in_net"] }
+      code := [interop "FerroJobs" "FerroJobs", interop "FerroJobs" "Place", interop "FerroJobs" "GoesOn", ⟨"src/FerroUI.Base/threading/dispatcher_priority_queue.rs", "close_turns"⟩,
+        base "Threading" "FerroJobQueue"]
+      tests := ["TestThreading", "TestOneQueue"]
+      laws := [``JoinedTurns.the_same_jobs_run, ``JoinedTurns.one_less_is_the_next_turn, ``JoinedTurns.joined_across_a_job_it_is_too_early,
+        ``TurnsWait.no_job_is_forgotten, ``TurnsWait.without_another_turn_one_is_forgotten]
+      costs := [``JoinedTurns.one_call_for_a_row]
+      contracts := ["job_stays_in_net", "joined_at_the_same_priority", "one_more_is_written", "closed_by_what_comes_after", "next_one_at_once", "first_of_its_priority",
+        "a_turn_is_given_again", "turns_wait_and_come_back"] }
   | .release => {
       code := [native "managed_released" "ferro_avalonia_release_later", native "managed_released" "take_back", interop "FerroElements" "Look"]
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]
       costs := [``OperationLaws.collector_work_for_elements], contracts := ["in_one_pass"] }
   | .peers => {
-      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
+      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make", native "beside" "ferro_avalonia_type_beside",
         base "AvaloniaObject" "CreateNativeFerroHandle", native "managed_automation" "PeerCalls", native "managed_automation" "ferro_avalonia_peer_base",
         native "managed_automation" "tell_changes", controls "AutomationPeers" "FerroHandle"]
       tests := ["TestBuiltPartsLive", "TestPeersAndWalks"]
@@ -210,9 +238,10 @@ def placesOf : Area → Places
         ``PeerTables.a_number_is_one_member, ``PeerTables.a_table_written_twice_answers_for_another, ``PeerTables.an_override_reaches_the_platform,
         ``PeerTables.what_is_not_overridden_is_of_ferroui, ``PeerTables.a_peer_without_an_object_is_of_ferroui, ``PeerTables.the_table_of_the_object_never_ends,
         ``PeerTables.a_change_is_heard_once, ``PeerTables.without_the_mark_twice_with_one_that_stays_never, ``PeerTables.an_object_is_told_once,
-        ``PeerTables.a_second_subscription_tells_twice]
+        ``PeerTables.a_second_subscription_tells_twice, ``ValuesByPlace.an_object_has_its_own_class]
       costs := [``OperationLaws.kept_memory_of_elements, ``OperationLaws.collector_work_for_elements]
-      contracts := ["found_by_number", "goes_with_the_last_handle", "release_asks_for_its_record", "weak_handle", "finalizer", "look", "a_base_is_of_the_class", "a_change_of_net_is_marked", "one_place_for_who_is_told"] }
+      contracts := ["found_by_number", "goes_with_the_last_handle", "release_asks_for_its_record", "weak_handle", "finalizer", "look", "a_base_is_of_the_class", "a_change_of_net_is_marked", "one_place_for_who_is_told",
+        "a_number_for_one_class"] }
   | .startUp => {
       code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound"]
       tests := ["TestNativeCapabilities"], contracts := ["fingerprint"] }
@@ -231,8 +260,10 @@ def placesOf : Area → Places
       code := [native "managed_culture" "ferro_avalonia_set_culture", interop "FerroCulture" "FerroCulture"]
       tests := ["TestConverters"], contracts := ["sent_as_a_whole"] }
   | .popups => {
-      code := [native "managed_popups" "connect", native "managed_popups" "ferro_avalonia_layer", controls "ScrollBarAndFlyout" "FlyoutBase"]
-      tests := ["TestPopupsOpen", "TestLayers"], contracts := ["told_when_it_opens"] }
+      code := [native "managed_popups" "connect_popup", native "managed_popups" "ferro_avalonia_layer", controls "ScrollBarAndFlyout" "FlyoutBase"]
+      tests := ["TestPopupsOpen", "TestLayers"]
+      laws := [``DialogEnds.the_end_calls_everybody_once, ``DialogEnds.who_asks_late_is_called_at_once, ``DialogEnds.one_place_loses_who_waits]
+      contracts := ["told_when_it_opens", "who_waits_comes_after_who_is_there"] }
   | .changes => {
       code := [interop "FerroChanges" "FerroChanges", native "changes" "take", native "changes" "leave", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]
       tests := ["TestQuietWrites"]

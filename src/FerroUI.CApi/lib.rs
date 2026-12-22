@@ -306,7 +306,7 @@ pub use transitions::*;
 pub use automation::*;
 #[cfg(feature = "buffers")]
 pub use buffers::*;
-pub use error::{call, ferro_clear_error, ferro_last_error, ferro_last_error_code, guard};
+pub use error::{call, ferro_clear_error, ferro_last_error, ferro_last_error_code, guard, last_error_is_range};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus, handling};
 #[cfg(feature = "input")]
 pub use events::ferro_subscribe_routes;

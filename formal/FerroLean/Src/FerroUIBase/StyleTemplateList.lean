@@ -71,9 +71,9 @@ structure Change where
 /-- The value the list gives a property. -/
 def given (items : List Item) (p : Nat) : Option Int := (items.find? (fun i => i.id == p)).bind (·.value)
 
-/-- A value is read from a local one, then from what the template gives (`given`), then from what is weaker. -/
-def read (cover : Nat → Option Int) (below : Nat → Int) (given : Nat → Option Int) (p : Nat) : Int :=
-  (cover p).getD ((given p).getD (below p))
+/-- A value is read from a local one, then from what the template gives (`items`), then from what is weaker. -/
+def read (cover : Nat → Option Int) (below : Nat → Int) (items : Nat → Option Int) (p : Nat) : Int :=
+  (cover p).getD ((items p).getD (below p))
 
 /-- An item takes the value `v` of the property `src` of the templated parent, if it follows that. -/
 def takes (src : Nat) (v : Int) (i : Item) : Item :=
@@ -106,7 +106,7 @@ theorem publishing_tells_what_the_items_tell (cover : Nat → Option Int) (src :
     have others : ∀ j ∈ rest, j.id ≠ i.id := by
       intro j hj e
       have := (List.nodup_cons.mp one).1
-      exact this (e ▸ List.mem_map_of_mem (f := (·.id)) hj)
+      exact this (List.mem_map.mpr ⟨j, hj, e⟩)
     have one' := (List.nodup_cons.mp one).2
     by_cases h : i.source = some src ∧ i.value.isSome
     · obtain ⟨old, hold⟩ := Option.isSome_iff_exists.mp h.2
@@ -115,7 +115,7 @@ theorem publishing_tells_what_the_items_tell (cover : Nat → Option Int) (src :
         simp [publishes, tells, h.1, here, hold]
       rw [List.foldl_cons, step, ih _ _ one' (fun j hj => by simp [others j hj, same j (by simp [hj])])]
       simp [List.flatMap_cons, List.append_assoc]
-    · have step : publishes cover src v (values, told) i = (values, told) := by simp only [publishes, if_neg h]
+    · have step : publishes cover src v (values, told) i = (values, told) := by simp only [publishes, ite_eq_right h]
       have silent : tells cover src v i = [] := by
         unfold tells
         split
@@ -140,7 +140,7 @@ theorem publishing_gives_what_the_items_have (cover : Nat → Option Int) (src :
     have others : ∀ j ∈ rest, j.id ≠ i.id := by
       intro j hj e
       have := (List.nodup_cons.mp one).1
-      exact this (e ▸ List.mem_map_of_mem (f := (·.id)) hj)
+      exact this (List.mem_map.mpr ⟨j, hj, e⟩)
     have one' := (List.nodup_cons.mp one).2
     have none_else : p = i.id → rest.find? (fun j => j.id == p) = none := by
       intro e
@@ -149,24 +149,24 @@ theorem publishing_gives_what_the_items_have (cover : Nat → Option Int) (src :
       simp [e, others j hj]
     by_cases h : i.source = some src ∧ i.value.isSome
     · have step : (publishes cover src v (values, told) i).1 = fun p => if p = i.id then some v else values p := by
-        simp only [publishes, if_pos h]
+        simp only [publishes, ite_eq_left h]
       rw [List.foldl_cons, show publishes cover src v (values, told) i
         = ((publishes cover src v (values, told) i).1, (publishes cover src v (values, told) i).2) from rfl, step,
         ih _ _ one' (fun j hj => by simp [others j hj, same j (by simp [hj])])]
       by_cases e : p = i.id
-      · have it : takes src v i = { i with value := some v } := by simp only [takes, if_pos h]
+      · have it : takes src v i = { i with value := some v } := by simp only [takes, ite_eq_left h]
         rw [none_else e]
         simp [e, it]
       · have ne : (i.id == p) = false := by simpa using fun x : i.id = p => e x.symm
-        simp [List.find?_cons, ne, e]
-    · have step : publishes cover src v (values, told) i = (values, told) := by simp only [publishes, if_neg h]
+        simp [ne, e]
+    · have step : publishes cover src v (values, told) i = (values, told) := by simp only [publishes, ite_eq_right h]
       rw [List.foldl_cons, step, ih _ _ one' (fun j hj => same j (by simp [hj]))]
       by_cases e : p = i.id
-      · have it : takes src v i = i := by simp only [takes, if_neg h]
+      · have it : takes src v i = i := by simp only [takes, ite_eq_right h]
         rw [none_else e]
         simp [e, it, here]
       · have ne : (i.id == p) = false := by simpa using fun x : i.id = p => e x.symm
-        simp [List.find?_cons, ne]
+        simp [ne]
 
 theorem an_item_keeps_its_property (src : Nat) (v : Int) (i : Item) : (takes src v i).id = i.id := by
   unfold takes; split <;> rfl
@@ -203,8 +203,8 @@ theorem written_out_before_or_after (cover : Nat → Option Int) (below : Nat �
       | cons j rest ih =>
         rcases List.mem_cons.mp hi with e | hi
         · simp [e]
-        · have ne : j.id ≠ i.id := fun e => (List.nodup_cons.mp one).1 (e ▸ List.mem_map_of_mem (f := (·.id)) hi)
-          simp [List.find?_cons, ne, ih (List.nodup_cons.mp one).2 hi]
+        · have ne : j.id ≠ i.id := fun e => (List.nodup_cons.mp one).1 (List.mem_map.mpr ⟨i, hi, e.symm⟩)
+          simp [ne, ih (List.nodup_cons.mp one).2 hi]
     simp [this]
   refine ⟨?_, by simpa using publishing_tells_what_the_items_tell cover src v items (given items) [] one same⟩
   have := publishing_gives_what_the_items_have cover src v items p (given items) [] one same
