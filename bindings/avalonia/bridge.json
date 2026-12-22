@@ -1718,6 +1718,9 @@
         "IsVisible": "OnIsVisibleChanged",
         "Owner": "OnOwnerChanged"
       },
+      "Avalonia.Controls.Primitives.RangeBase": {
+        "Value": "RaiseEvent RangeBaseValueChangedEventArgs:ValueChangedEvent first"
+      },
       "Avalonia.Controls.Primitives.ToggleButton": {
         "IsChecked": "OnIsCheckedChanged RoutedEventArgs:IsCheckedChangedEvent"
       },

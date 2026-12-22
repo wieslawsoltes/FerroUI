@@ -836,22 +836,9 @@
         "                    _prepareItemContainerOnAttach = parent;": "                {\n                    _prepareItemContainerOnAttach = parent;\n                    HearTrees();\n                }"
       }
     },
-    "Avalonia.Controls/Primitives/PopupPositioning/IPopupPositioner.cs": {
-      "only": {
-        "PopupPositioningEdgeHelper": "ValidateEdge ValidateGravity Flip FlipX FlipY"
-      }
-    },
     "Avalonia.Controls/Primitives/PopupRoot.cs": {
       "only": {
         "PopupRoot": "SetChild(Control?)"
-      }
-    },
-    "Avalonia.Controls/Primitives/RangeBase.cs": {
-      "only": {
-        "RangeBase": "OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"
-      },
-      "branches": {
-        "RangeBase.OnPropertyChanged": "ValueProperty"
       }
     },
     "Avalonia.Controls/Primitives/SelectingItemsControl.cs": {
