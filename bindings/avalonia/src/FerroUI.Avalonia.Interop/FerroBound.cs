@@ -23,7 +23,7 @@ public static unsafe class FerroBound
 
     private static void Throw(int status, Func<string, Exception> make)
     {
-        if (FerroNative.Failure(status) is { } failure) throw make(failure.Message);
+        if (status != 0 && FerroNative.Failure(status) is { } failure) throw make(failure.Message);
     }
 
     /// <summary>The culture a text is written in, for one call, or 0 for the one of FerroUI.</summary>
