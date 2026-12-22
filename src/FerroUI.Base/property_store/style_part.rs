@@ -387,6 +387,15 @@ impl ValueStore {
         going.map(|going| unsafe { &*going })
     }
 
+    /// See [`is_to_come`](crate::language_binding::is_to_come).
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_to_come(&self, property: &FerroProperty) -> bool {
+        let Some(going) = self.going().filter(|_| self.flag(FLAG_STYLE_GOING)) else { return false };
+        let edge = going.edge();
+        let untold = edge.changes.get(going.told.get()..).unwrap_or_default();
+        going.met.borrow().is_some() || untold.iter().any(|change| change.is_other && change.property.id() == property.id())
+    }
+
     /// The value of a property as the store keeps values, from the template or the state.
     #[inline]
     pub(super) fn style_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
@@ -2179,6 +2188,12 @@ fn from_rules(from: &Option<StateRef>, rule: &Rc<engine::Rule>) -> bool {
     from.as_ref().is_some_and(|from| from.set().rules.iter().any(|known| Rc::ptr_eq(known, rule)))
 }
 
+/// How many changes of state are told now, each in a handler of the one before.
+#[cfg(feature = "language-binding")]
+pub(crate) fn states_going() -> usize {
+    GOING.with(|all| all.borrow().len())
+}
+
 /// Ends the change of state when its changes are told, also when a handler panics.
 struct GoingEnds<'a> {
     store: &'a ValueStore,
@@ -2196,5 +2211,7 @@ impl Drop for GoingEnds<'_> {
         });
         self.store.set_flag(FLAG_STYLE_GOING, self.was_going);
         self.store.rebuild_bloom_mask();
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::state_told();
     }
 }
