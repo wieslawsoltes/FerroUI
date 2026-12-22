@@ -738,6 +738,16 @@ sealed unsafe partial class FerroEvent
 sealed unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnNamed(void* userData, byte* name, long length)
+    {
+        try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(new ReadOnlySpan<byte>(name, (int)length)); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+}
+
+sealed unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnRun(void* userData)
     {
         try { (GCHandle.FromIntPtr((nint)userData).Target as Action)?.Invoke(); }

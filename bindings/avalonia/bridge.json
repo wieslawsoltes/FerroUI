@@ -2274,6 +2274,12 @@
         "FerroCustomDrawDisposeFn": "Drop(long)"
       }
     ],
+    "Avalonia.Input.Pointer": [
+      "members_input.rs",
+      {
+        "CapturedFn": "Pointer.PlatformCapture(IInputElement?)"
+      }
+    ],
     "Avalonia.Input.FerroData": [
       "managed_services.rs",
       {
@@ -2391,6 +2397,9 @@
       "ferro_avalonia_points",
       "ferro_avalonia_set_numbers",
       "ferro_avalonia_icon_of"
+    ],
+    "bindings/avalonia/native/src/members_input.rs": [
+      "ferro_avalonia_pointer_new"
     ],
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
@@ -3615,10 +3624,6 @@
       "SetCommand",
       "command",
       "ignore"
-    ],
-    [
-      "CapturePointer",
-      "pointer_capture"
     ],
     [
       "ShowFlyout",

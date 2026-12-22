@@ -75,6 +75,28 @@ pub struct InputEvent {
     pub text: *const u8,
     /// The bytes of the text.
     pub text_length: i64,
+    /// The text the key types, as UTF-8; null where there is none. The texts live as long as the arguments.
+    pub key_text: *const u8,
+    /// The bytes of that text.
+    pub key_text_length: i64,
+    /// The text the key has without the modifiers the layout takes for others; null where there is none.
+    pub alternate_text: *const u8,
+    /// The bytes of that text.
+    pub alternate_text_length: i64,
+    /// The modifiers the layout used for the text, −1 where the platform does not say it.
+    pub consumed: i32,
+    /// What the platform says of the key: 1 its name, 2 the scan code, 4 its own number of the key, 8 the modifiers; 0: nothing.
+    pub reported: i32,
+    /// The scan code.
+    pub scan_code: u32,
+    /// The number the platform has for the key.
+    pub virtual_key: u32,
+    /// The modifiers as the platform has them.
+    pub platform_modifiers: u64,
+    /// The name of the platform, as UTF-8.
+    pub platform: *const u8,
+    /// The bytes of the name.
+    pub platform_length: i64,
     /// The .NET object that had the focus; its handle where .NET raises the event.
     pub old_focus: *mut c_void,
     /// The .NET object that gets the focus, or is to be seen; its handle where .NET says it.
@@ -121,6 +143,13 @@ pub const TRANSITION_COMPLETED: i32 = 28;
 pub const LOADED: i32 = 29;
 pub const UNLOADED: i32 = 30;
 pub const SIZE_CHANGED: i32 = 31;
+
+// The classes of the raw events of .NET.
+pub const RAW_KEY_EVENT_ARGS: i32 = 1;
+pub const RAW_TEXT_INPUT_EVENT_ARGS: i32 = 2;
+pub const RAW_MOUSE_WHEEL_EVENT_ARGS: i32 = 3;
+pub const RAW_POINTER_GESTURE_EVENT_ARGS: i32 = 4;
+pub const RAW_POINTER_EVENT_ARGS: i32 = 5;
 
 /// An event of the input by its number.
 pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {
