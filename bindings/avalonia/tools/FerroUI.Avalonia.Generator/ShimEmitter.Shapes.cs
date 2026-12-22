@@ -7,6 +7,8 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>Types that are all shape: what .NET asks of them says what their members do.</summary>
 internal sealed partial class ShimEmitter
 {
+    private string? Shape(Type owner, MethodInfo asked) => Unchanging(owner, asked) ?? Binder?.Keyed(owner, asked);
+
     /// <summary>What a list that nobody changes by its interfaces of .NET answers there (`unchanging` of the table, with the words of its error): from its own indexer, its count and
     /// its enumerator.</summary>
     private string? Unchanging(Type owner, MethodInfo asked)
