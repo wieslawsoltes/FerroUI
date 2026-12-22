@@ -6,6 +6,6 @@ namespace Avalonia
     public static partial class AppBuilderDesktopExtensions
     {
         public static global::Avalonia.AppBuilder UsePlatformDetect(this global::Avalonia.AppBuilder builder)
-            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.Auto, "FerroUI.PlatformDetect");
+            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.Auto, "FerroUI.PlatformDetect");
     }
 }
