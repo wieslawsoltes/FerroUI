@@ -6,7 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using Avalonia.Data;
 
 namespace Avalonia.Controls.Utils;
-internal sealed class BindingEvaluator<T> : StyledElement, IDisposable
+internal sealed partial class BindingEvaluator<T> : StyledElement, IDisposable
 {
     private BindingExpressionBase? _expression;
     private BindingBase? _lastBinding;

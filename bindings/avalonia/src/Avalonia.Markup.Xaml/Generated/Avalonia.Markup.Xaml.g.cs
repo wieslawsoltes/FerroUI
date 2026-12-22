@@ -365,6 +365,16 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         public string ClrAssemblyName { get; set; } = "";
         public string ClrNamespace { get; set; } = "";
     }
+    internal sealed unsafe partial class FunctionPointerPropertyInfo : global::Avalonia.Data.Core.IPropertyInfo
+    {
+        public string Name { get; }
+        public global::System.Type PropertyType { get; }
+    }
+    internal sealed unsafe partial class FunctionPointerPropertyInfo<TSource, TValue> : global::Avalonia.Data.Core.IPropertyInfo<TSource, TValue>, global::Avalonia.Data.Core.IPropertyInfo where TSource : class
+    {
+        public string Name { get; }
+        public global::System.Type PropertyType { get => typeof(TValue); }
+    }
     public partial interface IAvaloniaXamlIlControlTemplateProvider
     {
     }
