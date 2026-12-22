@@ -138,16 +138,16 @@ internal static partial class Program
         Run("97. What Classes Say as Long as Nothing Is Set, and Classes That Are Bound", TestAnswersOfClasses);
         Run("98. A Cache of Shaped Runs, and Glyphs That Are Released", TestCacheOfRuns);
         Run("99. What Gives an Element Its Values", TestFramesOfValues);
-        Run("110. Members That Did Nothing Before", TestMembersThatAnswer);
-        Run("100. The Outline of a Glyph Is a Geometry", TestOutlines);
-        Run("101. The Typefaces of the Platform", TestPlatformTypefaces);
-        Run("102. Access Keys Come to an Override", TestAccessKeys);
-        Run("103. Documents Without a Compiled Form", TestDocuments);
-        Run("104. A Class Measures and Places Itself", TestLayoutCores);
-        Run("105. A Class Steers the Focus", TestTabStops);
-        Run("106. Visuals of the Composition Are FerroUI's", TestVisualsOfComposition);
-        Run("107. Lists and Animations of the Composition", TestListsOfComposition);
-        Run("108. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
+        Run("100. Members That Did Nothing Before", TestMembersThatAnswer);
+        Run("101. The Outline of a Glyph Is a Geometry", TestOutlines);
+        Run("102. The Typefaces of the Platform", TestPlatformTypefaces);
+        Run("103. Access Keys Come to an Override", TestAccessKeys);
+        Run("104. Documents Without a Compiled Form", TestDocuments);
+        Run("105. A Class Measures and Places Itself", TestLayoutCores);
+        Run("106. A Class Steers the Focus", TestTabStops);
+        Run("107. Visuals of the Composition Are FerroUI's", TestVisualsOfComposition);
+        Run("108. Lists and Animations of the Composition", TestListsOfComposition);
+        Run("109. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
