@@ -382,7 +382,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (exact.Count + near.Count == 0)
             return No(items.Any(i => names.Contains(i.Name)) ? items.Any(i => names.Contains(i.Name) && i.Function != null) ? "static or not" : "no C function" : "no such member");
         string why = "";
-        if (form == Form.Value)
+        if (form == Form.Value || isStatic)
             foreach (var item in exact.Concat(near))
                 if (InPlace(owner, item, parameters, returns, isConstructor, self) is { } written) return written;
         foreach (var item in exact.Concat(near))

@@ -320,6 +320,10 @@ impl Reader<'_> {
                             }
                             let (k, d) = source.owner?;
                             let own = writer.reader.workspace.def(k, d).path().to_string();
+                            // An object is a handle for a language, and what it answers may be another's.
+                            if !writer.reader.values.contains(&own) {
+                                return None;
+                            }
                             ("self".to_string(), Shape::Struct(own), receiver.mutability.is_some())
                         }
                         FnArg::Typed(typed) => {
