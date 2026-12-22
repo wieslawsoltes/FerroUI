@@ -14,7 +14,7 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     ferroui_capi::FERRO_NOT_SUPPORTED
 }
 
-static TABLE: [Bound; 819] = [
+static TABLE: [Bound; 836] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_adorner_layer_get_adorner_layer as *const ()),
@@ -22,6 +22,74 @@ static TABLE: [Bound; 819] = [
     Bound(crate::members_controls::ferro_avalonia_design_set_is_design_mode as *const ()),
     Bound(crate::members::ferro_avalonia_drawing_get_bounds as *const ()),
     Bound(crate::members::ferro_avalonia_drawing_group_open as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_fps as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_frame_buffer_format as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_new as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_overlay_popups as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_set_fps as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_set_frame_buffer_format as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_set_overlay_popups as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_set_should_render_on_ui_thread as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_set_supports_window_positioning as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_set_use_headless_drawing as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_set_use_logical_desktop_coordinates as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_set_use_shared_mouse_device as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_should_render_on_ui_thread as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_supports_window_positioning as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_use_headless_drawing as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_use_logical_desktop_coordinates as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
     Bound(crate::members::ferro_avalonia_font_collection_base_add_font_family as *const ()),
     Bound(crate::members::ferro_avalonia_font_collection_base_try_add_glyph_typeface as *const ()),
     Bound(crate::members::ferro_avalonia_geometry_clone as *const ()),
@@ -950,7 +1018,7 @@ static TABLE: [Bound; 819] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 12033970329639744504 {
+    if fingerprint == 963116130530037353 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

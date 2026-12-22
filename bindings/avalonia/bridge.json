@@ -538,7 +538,6 @@
     {"name": "FerroRenderingBackend", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_RENDERER_", "backend": "SetRenderer", "doc": "What draws (`FERRO_RENDERER_*`)."},
     {"name": "FerroThemeKind", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_THEME_", "doc": "A theme of FerroUI (`FERRO_THEME_*`)."},
     {"name": "FerroCapabilities", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_CAP_", "flags": true, "doc": "What the library was built with (`FERRO_CAP_*`)."},
-    {"name": "FerroHeadless", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_HEADLESS_", "flags": true, "doc": "How the platform without a screen places its windows (`flags` of `ferro_avalonia_init_backend`)."},
     {"name": "FerroRingOp", "of": ["bindings/avalonia/native/src/ring.rs"], "prefix": "FERRO_RING_OP_", "type": "u16", "doc": "What a record of the shared ring is (`FERRO_RING_OP_*`)."},
     {"name": "FerroSignalKind", "of": ["src/FerroUI.CApi/signals.rs"], "prefix": "FERRO_SIGNAL_", "doc": "The kind of a shared signal (`FERRO_SIGNAL_*`)."},
     {"name": "FerroValueKind", "of": ["src/FerroUI.CApi/value_types.rs"], "prefix": "FERRO_VALUE_", "doc": "The kind of a value (`FERRO_VALUE_*`)."},

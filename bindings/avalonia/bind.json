@@ -65,6 +65,7 @@
     "Avalonia.Media.FormattedText.Trimming()": "=> _ferro.Kept(7) as global::Avalonia.Media.TextTrimming ?? global::Avalonia.Media.TextTrimming.WordEllipsis;"
   },
   "owned": [
+    "Avalonia.Headless.AvaloniaHeadlessPlatformOptions",
     "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpServer",
     "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpRequest",
     "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocket",

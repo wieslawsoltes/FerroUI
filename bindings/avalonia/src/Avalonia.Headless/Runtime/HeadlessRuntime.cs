@@ -20,10 +20,7 @@ namespace Avalonia.Headless
         public static AppBuilder UseHeadless(this AppBuilder builder, AvaloniaHeadlessPlatformOptions opts)
         {
             opts ??= new();
-            FerroBackendHost.HeadlessFlags = (opts.SupportsWindowPositioning ? 0 : FerroHeadless.Fixed)
-                | (opts.UseLogicalDesktopCoordinates ? FerroHeadless.Logical : 0)
-                | (opts.OverlayPopups ? 0 : FerroHeadless.Popups)
-                | opts.UseSharedMouseDevice switch { null => 0, true => FerroHeadless.OneMouse, _ => FerroHeadless.OwnMouse };
+            FerroBackendHost.HeadlessOptions = opts._ferro;
             if (opts.UseHeadlessDrawing) FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.HeadlessStub;
             else if (FerroBackendHost.ConfiguredRenderer == FerroRenderingBackend.Auto) FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.VelloCpu;
             return builder.UseFerroWindowing(FerroWindowingBackend.Headless, "Headless");

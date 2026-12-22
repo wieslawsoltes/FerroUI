@@ -70,6 +70,8 @@ pub mod managed_scroll;
 pub mod members_controls;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
+#[cfg(feature = "headless")]
+pub mod members_headless;
 mod records;
 mod net_metadata;
 pub mod ring;

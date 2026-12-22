@@ -90,24 +90,6 @@ public enum FerroCapabilities : ulong
     Browser = 1UL << 28,
 }
 
-/// <summary>How the platform without a screen places its windows (<c>flags</c> of <c>ferro_avalonia_init_backend</c>).</summary>
-[Flags]
-public enum FerroHeadless : ulong
-{
-    None = 0,
-    /// <summary><c>flags</c> of <c>ferro_avalonia_init_backend</c>: windows of the headless platform stay
-    /// where they are.</summary>
-    Fixed = 1,
-    /// <summary>Places of the headless platform are in units, not in pixels.</summary>
-    Logical = 2,
-    /// <summary>Popups of the headless platform have windows of their own.</summary>
-    Popups = 4,
-    /// <summary>The windows of the headless platform have one mouse, or with the next bit each its own; with
-    /// neither it is as the platform decides.</summary>
-    OneMouse = 8,
-    OwnMouse = 16,
-}
-
 /// <summary>What a record of the shared ring is (<c>FERRO_RING_OP_*</c>).</summary>
 public enum FerroRingOp
 {

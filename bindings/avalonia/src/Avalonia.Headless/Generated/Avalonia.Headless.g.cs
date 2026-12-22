@@ -15,17 +15,21 @@ namespace Avalonia.Headless
     public static unsafe partial class AvaloniaHeadlessPlatformExtensions
     {
     }
-    public partial class AvaloniaHeadlessPlatformOptions
+    public unsafe partial class AvaloniaHeadlessPlatformOptions : global::FerroUI.Avalonia.Interop.IFerroOwned
     {
-        public AvaloniaHeadlessPlatformOptions() { }
-        public int Fps { get; set; } = 60;
-        public global::Avalonia.Platform.PixelFormat FrameBufferFormat { get; set; } = global::Avalonia.Platform.PixelFormat.Rgba8888;
-        public bool OverlayPopups { get; set; } = true;
-        public bool ShouldRenderOnUIThread { get; set; } = true;
-        public bool SupportsWindowPositioning { get; set; } = true;
-        public bool UseHeadlessDrawing { get; set; } = true;
-        public bool UseLogicalDesktopCoordinates { get; set; }
-        public global::System.Nullable<bool> UseSharedMouseDevice { get; set; }
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal AvaloniaHeadlessPlatformOptions(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public AvaloniaHeadlessPlatformOptions() { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_new(&__result)); _ferro = new(__result); }
+        public int Fps { get { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_fps(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_set_fps(FerroHandle, value)); global::System.GC.KeepAlive(_ferro); } }
+        public global::Avalonia.Platform.PixelFormat FrameBufferFormat { get { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_frame_buffer_format(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_set_frame_buffer_format(FerroHandle, value)); global::System.GC.KeepAlive(_ferro); } }
+        public bool OverlayPopups { get { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_overlay_popups(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_set_overlay_popups(FerroHandle, (byte)(value ? 1 : 0))); global::System.GC.KeepAlive(_ferro); } }
+        public bool ShouldRenderOnUIThread { get { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_should_render_on_ui_thread(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_set_should_render_on_ui_thread(FerroHandle, (byte)(value ? 1 : 0))); global::System.GC.KeepAlive(_ferro); } }
+        public bool SupportsWindowPositioning { get { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_supports_window_positioning(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_set_supports_window_positioning(FerroHandle, (byte)(value ? 1 : 0))); global::System.GC.KeepAlive(_ferro); } }
+        public bool UseHeadlessDrawing { get { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_use_headless_drawing(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_set_use_headless_drawing(FerroHandle, (byte)(value ? 1 : 0))); global::System.GC.KeepAlive(_ferro); } }
+        public bool UseLogicalDesktopCoordinates { get { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_use_logical_desktop_coordinates(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_set_use_logical_desktop_coordinates(FerroHandle, (byte)(value ? 1 : 0))); global::System.GC.KeepAlive(_ferro); } }
+        public global::System.Nullable<bool> UseSharedMouseDevice { get { byte __result; byte __present; FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device(FerroHandle, &__result, &__present)); global::System.GC.KeepAlive(_ferro); return __present != 0 ? __result != 0 : null; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_options_set_use_shared_mouse_device(FerroHandle, (byte)(value.HasValue ? 1 : 0), (byte)(value.GetValueOrDefault() ? 1 : 0))); global::System.GC.KeepAlive(_ferro); } }
     }
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1, AllowMultiple = false)]
     public sealed partial class AvaloniaTestApplicationAttribute : global::System.Attribute

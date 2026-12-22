@@ -97,7 +97,7 @@ ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "foreign"] }
 xamlx = { workspace = true }
 url = { workspace = true }
-ferroui-headless = { workspace = true, optional = true }
+ferroui-headless = { workspace = true, features = ["language-binding"], optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-skia-capi = { path = "../../skia/native", optional = true }
