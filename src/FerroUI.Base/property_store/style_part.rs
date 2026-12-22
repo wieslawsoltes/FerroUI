@@ -957,8 +957,8 @@ impl ValueStore {
         debug_assert!(std::ptr::eq(&*engine::state(&from.set_rc(), owner, None, SmallVec::new()), to.as_ptr()), "the state its classes lead to");
         let Some(edge) = edge else { return true };
         let quiet = if edge.changes.is_empty() { None } else {
-            let Some(quiet) = self.quiet_changes(owner, &edge) else { return false };
-            let Some(effects) = quiet.all else { return false };
+            let Some((quiet, own)) = self.quiet_changes(owner, &edge) else { return false };
+            let Some(effects) = quiet.all_but(own) else { return false };
             Some((quiet, effects))
         };
         // SAFETY: a state of the set of `from`, which the element holds.
