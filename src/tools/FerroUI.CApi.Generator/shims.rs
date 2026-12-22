@@ -1863,6 +1863,11 @@ struct Access {
     read: Vec<String>,
 }
 
+/// The areas whose values are also given as the interface they implement: the palettes of colors a
+/// view takes, and the converters a binding does. Nothing in them takes such a value apart, which a
+/// shared one does not allow.
+const SHARED_AREAS: [&str; 1] = ["color-picker"];
+
 /// Which C ABI form of a function is being planned.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PlanForm {
@@ -2115,6 +2120,21 @@ impl<'a> Generator<'a> {
             return Err(format!("{path} belongs to `{owner}`, not reachable from `{from}`"));
         }
         Ok(*is_clone)
+    }
+
+    /// The interface the values of a struct are given as too, where the functions of an area take
+    /// values by it ([`SHARED_AREAS`]): the only one the struct implements.
+    fn shared_interface(&self, path: &str, area: &str) -> Option<&str> {
+        if !SHARED_AREAS.contains(&area) {
+            return None;
+        }
+        let &(krate, def) = self.defs.get(path)?;
+        let mut known = self.workspace.crates[krate]
+            .implements
+            .get(&def)?
+            .iter()
+            .filter(|name| self.interface_reachable(name, area).is_ok());
+        known.next().filter(|_| known.next().is_none()).map(String::as_str)
     }
 
     fn interface_reachable(&self, path: &str, from: &str) -> Plan<()> {
@@ -3768,10 +3788,16 @@ impl<'a> Generator<'a> {
                     let _ = self.opaque_clone(path, area)?;
                     let opaque = self.opaque_path(area);
                     let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                    let value = match self.shared_interface(path, area) {
+                        Some(interface) => {
+                            format!("{opaque}::insert_shared_as::<::{path}, dyn ::{interface}>(result, |value| value)")
+                        }
+                        None => format!("{opaque}::insert::<::{path}>(result)"),
+                    };
                     Ok(OutPlan {
                         params: vec![param],
                         checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
-                        writes: vec![format!("{name}.set({opaque}::insert::<::{path}>(result));")],
+                        writes: vec![format!("{name}.set({value});")],
                     })
                 }
             }

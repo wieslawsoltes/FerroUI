@@ -10,7 +10,7 @@ namespace Avalonia.Input
         // The events are there, and FerroUI finds them, once there is an element.
         static InputElement() { }
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((System.Action<FocusChangingEventArgs>)OnGettingFocus) || IsOfApplication((System.Action<FocusChangingEventArgs>)OnLosingFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnGotFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnLostFocus) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyDown) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyUp) || IsOfApplication((System.Action<TextInputEventArgs>)OnTextInput) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerEntered) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerExited) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerMoved) || IsOfApplication((System.Action<PointerPressedEventArgs>)OnPointerPressed) || IsOfApplication((System.Action<PointerReleasedEventArgs>)OnPointerReleased) || IsOfApplication((System.Action<PointerCaptureLostEventArgs>)OnPointerCaptureLost) || IsOfApplication((System.Action<PointerWheelEventArgs>)OnPointerWheelChanged) || IsOfApplication((System.Action<TappedEventArgs>)OnTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnRightTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnDoubleTapped) || IsOfApplication((System.Action<HoldingRoutedEventArgs>)OnHolding) ? FerroHooks.Input : 0);
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((System.Action<FocusChangingEventArgs>)OnGettingFocus) || IsOfApplication((System.Action<FocusChangingEventArgs>)OnLosingFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnGotFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnLostFocus) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyDown) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyUp) || IsOfApplication((System.Action<TextInputEventArgs>)OnTextInput) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerEntered) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerExited) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerMoved) || IsOfApplication((System.Action<PointerPressedEventArgs>)OnPointerPressed) || IsOfApplication((System.Action<PointerReleasedEventArgs>)OnPointerReleased) || IsOfApplication((System.Action<PointerCaptureLostEventArgs>)OnPointerCaptureLost) || IsOfApplication((System.Action<PointerWheelEventArgs>)OnPointerWheelChanged) || IsOfApplication((System.Action<TappedEventArgs>)OnTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnRightTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnDoubleTapped) || IsOfApplication((System.Action<HoldingRoutedEventArgs>)OnHolding) ? FerroHooks.Input : 0) | (IsOfApplication(nameof(IsEnabledCore)) ? FerroHooks.Enabled : 0);
 
         internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
         {
@@ -55,6 +55,10 @@ namespace Avalonia.Input
         protected virtual void OnRightTapped(TappedEventArgs e) => CallElementMember(FerroInput.RightTapped, e);
         protected virtual void OnDoubleTapped(TappedEventArgs e) => CallElementMember(FerroInput.DoubleTapped, e);
         protected virtual void OnHolding(HoldingRoutedEventArgs e) => CallElementMember(FerroInput.Holding, e);
+
+        protected virtual bool IsEnabledCore => FerroElementBridge.AskMember(FerroHandle, 86);
+
+        internal override bool ElementMemberIs(int member) => member switch { 86 => IsEnabledCore, _ => base.ElementMemberIs(member) };
     }
 }
 
@@ -66,7 +70,9 @@ namespace Avalonia
             | (IsOfApplication((System.Action)OnDataContextBeginUpdate) || IsOfApplication((System.Action)OnDataContextEndUpdate) ? FerroHooks.DataContext : 0)
             | (IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnAttachedToLogicalTree) || IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnDetachedFromLogicalTree) || IsOfApplication((System.Action)OnInitialized) ? FerroHooks.Trees : 0)
             | (HearsInApplication ? FerroHooks.Places : 0)
-            | (IsRootItself ? FerroHooks.Root : 0);
+            | (IsRootItself ? FerroHooks.Root : 0)
+            | (IsOfApplication((System.Action<object, NotifyCollectionChangedEventArgs>)LogicalChildrenCollectionChanged) ? FerroHooks.Children : 0)
+            | (!OwnAssemblies.Contains(GetType()) ? FerroHooks.Defaults : 0);
 
         public event System.EventHandler? Initialized
         {
@@ -123,6 +129,25 @@ namespace Avalonia
                 _extra.DataContextChanged -= value;
             }
         }
+
+        protected virtual void OnInitialized() => _extra?.Initialized?.Invoke(this, System.EventArgs.Empty);
+
+        protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
+
+        internal override void ElementTree(int what, nint one, nint other, nint source)
+        {
+            switch (what)
+            {
+                case 0 when At(one) is ILogicalRoot root: var e0 = new LogicalTreeAttachmentEventArgs(root, At(source) as ILogical ?? this, At(other) as ILogical); OnAttachedToLogicalTree(e0); _extra?.AttachedToLogicalTree?.Invoke(this, e0); break;
+                case 1 when At(one) is ILogicalRoot root: var e1 = new LogicalTreeAttachmentEventArgs(root, At(source) as ILogical ?? this, At(other) as ILogical); OnDetachedFromLogicalTree(e1); _extra?.DetachedFromLogicalTree?.Invoke(this, e1); break;
+                case 4: OnInitialized(); break;
+                case 5: RaisePropertyChanged(ParentProperty, (At(one) as StyledElement)!, (At(other) as StyledElement)!); break;
+                case 7: RaisePropertyChanged(TemplatedParentProperty, (At(one) as AvaloniaObject)!, (At(other) as AvaloniaObject)!); break;
+                case 9: OnDataContextBeginUpdate(); break;
+                case 10: OnDataContextEndUpdate(); break;
+                default: base.ElementTree(what, one, other, source); break;
+            }
+        }
     }
 }
 
@@ -134,7 +159,12 @@ namespace Avalonia
             | (IsOfApplication((System.Action<DrawingContext>)Render) ? FerroHooks.Render : 0)
             | (HearsInApplication ? FerroHooks.Bounds : 0)
             | (IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTreeCore) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTreeCore) ? FerroHooks.Trees : 0)
-            | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0);
+            | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0)
+            | (IsOfApplication(nameof(BypassFlowDirectionPolicies)) ? FerroHooks.Mirror : 0);
+
+        protected virtual bool BypassFlowDirectionPolicies => FerroElementBridge.AskMember(FerroHandle, 87);
+
+        internal override bool ElementMemberIs(int member) => member switch { 87 => BypassFlowDirectionPolicies, _ => base.ElementMemberIs(member) };
 
         public event System.EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree
         {
@@ -162,6 +192,40 @@ namespace Avalonia
                 if (_extra is null) return;
                 _extra.DetachedFromVisualTree -= value;
             }
+        }
+
+        protected virtual void OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs e)
+        {
+            OnAttachedToVisualTree(e);
+            _extra?.AttachedToVisualTree?.Invoke(this, e);
+        }
+
+        protected virtual void OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs e)
+        {
+            OnDetachedFromVisualTree(e);
+            _extra?.DetachedFromVisualTree?.Invoke(this, e);
+        }
+
+        internal override void ElementTree(int what, nint one, nint other, nint source)
+        {
+            switch (what)
+            {
+                case 2: OnAttachedToVisualTreeCore(new(At(other) as Visual, SourceOf(At(one) as Visual ?? this))); break;
+                case 3: OnDetachedFromVisualTreeCore(new(At(other) as Visual, SourceOf(At(one) as Visual ?? this))); break;
+                case 6: InvalidateMirrorTransform(); OnVisualParentChanged((At(one) as Visual)!, (At(other) as Visual)!); break;
+                default: base.ElementTree(what, one, other, source); break;
+            }
+        }
+
+        internal override void ElementRender(long context)
+        {
+            using var made = new FerroDrawingContext(context);
+            Render(made);
+        }
+
+        internal override void ElementBoundsChanged(in FerroRect before, in FerroRect after)
+        {
+            RaisePropertyChanged(BoundsProperty, Unsafe.BitCast<FerroRect, Rect>(before), Unsafe.BitCast<FerroRect, Rect>(after));
         }
     }
 }
@@ -204,6 +268,8 @@ namespace Avalonia.Layout
                 if (_extra.LayoutUpdated is null) FerroElementBridge.LayoutEvents(FerroHandle, 2, false);
             }
         }
+
+        internal override void ElementLayoutUpdated() => _extra?.LayoutUpdated?.Invoke(this, System.EventArgs.Empty);
     }
 }
 
@@ -221,43 +287,22 @@ namespace Avalonia
     /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>
     internal static class ReportedProperties
     {
-        public static string[] Of(string type) => type switch
+        /// <summary>The classes, each with its properties: a text, which a program need not compile.</summary>
+        private const string Known =
+            "|ScrollViewer=Offset|ScrollContentPresenter=Offset|Page=IsInNavigationPage,CurrentPage|NotificationCard=IsClosed|CalendarDayButton=Content" +
+            "|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd" +
+            "|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text|ListBoxItem=IsSelected|TabItem=IsSelected" +
+            "|TreeViewItem=IsSelected,IsExpanded|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text|Expander=IsExpanded|SplitView=IsPaneOpen,DisplayMode" +
+            "|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen|DatePicker=SelectedDate" +
+            "|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen|CommandBarButton=IsCompact,IsInOverflow,LabelPosition" +
+            "|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +
+            "|";
+
+        public static string[] Of(string type)
         {
-            "ScrollViewer" => ["Offset"],
-            "ScrollContentPresenter" => ["Offset"],
-            "Page" => ["IsInNavigationPage", "CurrentPage"],
-            "NotificationCard" => ["IsClosed"],
-            "CalendarDayButton" => ["Content"],
-            "CalendarButton" => ["Content"],
-            "ToggleButton" => ["IsChecked"],
-            "ToggleSplitButton" => ["IsChecked"],
-            "RangeBase" => ["Value", "Minimum", "Maximum", "SmallChange", "LargeChange"],
-            "TextBox" => ["Text", "CaretIndex", "SelectionStart", "SelectionEnd"],
-            "SelectableTextBlock" => ["SelectionStart", "SelectionEnd"],
-            "AutoCompleteBox" => ["Text", "IsDropDownOpen", "FilterMode"],
-            "NumericUpDown" => ["Value", "Text"],
-            "ListBoxItem" => ["IsSelected"],
-            "TabItem" => ["IsSelected"],
-            "TreeViewItem" => ["IsSelected", "IsExpanded"],
-            "MenuItem" => ["IsSelected", "IsChecked", "IsSubMenuOpen"],
-            "ComboBox" => ["IsDropDownOpen", "Text"],
-            "Expander" => ["IsExpanded"],
-            "SplitView" => ["IsPaneOpen", "DisplayMode"],
-            "Popup" => ["IsOpen"],
-            "ToolTip" => ["IsOpen"],
-            "Calendar" => ["SelectedDate", "DisplayDate", "DisplayMode"],
-            "CalendarDatePicker" => ["SelectedDate", "Text", "IsDropDownOpen"],
-            "DatePicker" => ["SelectedDate"],
-            "TimePicker" => ["SelectedTime"],
-            "PipsPager" => ["SelectedPageIndex", "NumberOfPages"],
-            "DrawerPage" => ["IsOpen", "DisplayMode"],
-            "CommandBar" => ["IsOpen"],
-            "CommandBarButton" => ["IsCompact", "IsInOverflow", "LabelPosition"],
-            "CommandBarToggleButton" => ["IsCompact", "IsInOverflow", "LabelPosition"],
-            "CommandBarSeparator" => ["IsCompact", "IsInOverflow"],
-            "ScrollBar" => ["Visibility", "ViewportSize", "AllowAutoHide", "IsVisible"],
-            _ => [],
-        };
+            int at = Known.IndexOf($"|{type}=", StringComparison.Ordinal) + type.Length + 2;
+            return at < type.Length + 2 ? [] : Known[at..Known.IndexOf('|', at)].Split(',');
+        }
 
         /// <summary>The value a property had before a change, and the one it has now.</summary>
         internal static (T Before, T Now) ValuesOf<T>(this AvaloniaPropertyChangedEventArgs change, AvaloniaProperty<T> _) => change.GetOldAndNewValue<T>();

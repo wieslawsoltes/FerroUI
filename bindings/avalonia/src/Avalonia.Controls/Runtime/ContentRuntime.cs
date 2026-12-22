@@ -50,8 +50,8 @@ namespace Avalonia.Controls.Templates
             return NativeResources.Read(&form) as string;
         }
 
-        /// <summary>Converts with a converter of FerroUI (managed_convert.rs). A value it has no form for crosses as its place, and may come back as such.</summary>
-        internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings)
+        /// <summary>Converts with a converter of FerroUI (managed_convert.rs), or back. A value that comes back is the same object.</summary>
+        internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings, bool isBack = false)
         {
             // No converter takes more than four values. The parameter of one in markup is the text of a number.
             object?[] given = [.. (values ?? []).Take(5), parameter];
@@ -60,11 +60,12 @@ namespace Avalonia.Controls.Templates
             {
                 if (given[i] is not { } value) continue;
                 (forms[i].Kind, forms[i].Value) = value is Primitives.ScrollBarVisibility shown ? (1, (ulong)shown) : (PlainValues.Write(value, &forms[i].Value), forms[i].Value);
-                forms[i].What = forms[i].Kind != 0 ? 1 : 2;
+                if (forms[i].Kind != 0) forms[i].What = 1;
+                else (forms[i].What, forms[i].Object) = (2, Styling.NativeStyles.Keep(value));
             }
             var result = forms + given.Length;
-            FerroNative.Check(FerroImports.Convert(converter, settings, forms, given.Length - 1, parameter as string, result));
-            return result->What switch { 8 => AvaloniaProperty.UnsetValue, 9 => given[(int)result->Value], _ => NativeResources.Read(result) };
+            FerroNative.Check(FerroImports.Convert(converter, isBack, settings, forms, given.Length - 1, parameter as string, result));
+            return result->What switch { 8 => AvaloniaProperty.UnsetValue, 9 => given[(int)result->Value], 10 => BindingOperations.DoNothing, _ => NativeResources.Read(result) };
         }
     }
 }

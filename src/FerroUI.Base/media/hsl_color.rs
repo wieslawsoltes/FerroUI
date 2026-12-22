@@ -15,7 +15,9 @@ use crate::utilities::{CultureInfo, FormatError};
 
 /// Defines a color using the hue/saturation/lightness (HSL) model.
 /// This uses a cylindrical-coordinate representation of a color.
+// The layout is that of C, as the one of `HsvColor`.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[repr(C)]
 pub struct HslColor {
     /// The Alpha (transparency) component in the range from 0..1 (percentage).
     /// 0 is fully transparent, 1 is fully opaque.

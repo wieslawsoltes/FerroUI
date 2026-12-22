@@ -148,6 +148,11 @@ pub fn set_hooks(hooks: &'static Hooks) {
     HOOKS.with(|slot| slot.set(Some(hooks)));
 }
 
+/// Whether an object is of a class of the binding.
+pub fn is_own(object: &FerroObject) -> bool {
+    HOOKS.with(Cell::get).is_some_and(|hooks| (hooks.is_own)(object.get_type()))
+}
+
 /// Does what a change of the value of a property has an effect on, where that is all there is to it: neither a class of the object
 /// nor a handler of the property does anything else, and nobody listens to the object. Whether that was so. If not, the change
 /// has to be raised.

@@ -15,6 +15,7 @@ pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
 use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_range::ManagedRange;
+use crate::managed_trees::{tell, DATA_CONTEXT_BEGINS, DATA_CONTEXT_ENDS};
 use crate::records::{give_first_record, give_record, hold, numbered, record_of, take_from, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
@@ -29,6 +30,7 @@ use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter};
@@ -89,6 +91,7 @@ const MAGIC: usize = 0x4645_5252_4f4d_4754;
 struct Subscriptions {
     viewport: Option<Subscription>,
     layout_updated: Option<Subscription>,
+    peer: Option<Subscription>,
 }
 
 /// A hasher for the addresses of objects and tables: they are distinct and aligned already.
@@ -283,23 +286,19 @@ fn measure_invalidated_slot(this: &Layoutable) {
 
 fn data_context_begin_slot(this: &StyledElement) {
     (original_table(this).on_data_context_begin_update)(this);
-    tell_data_context(this, true);
+    tell_data_context(this, DATA_CONTEXT_BEGINS);
 }
 
 fn data_context_end_slot(this: &StyledElement) {
     (original_table(this).on_data_context_end_update)(this);
-    tell_data_context(this, false);
+    tell_data_context(this, DATA_CONTEXT_ENDS);
 }
 
-fn tell_data_context(this: &StyledElement, is_begin: bool) {
+fn tell_data_context(this: &StyledElement, what: i32) {
     // The data context of FerroUI gets the same value, in an update of its own.
     let property = crate::slots::DATA_CONTEXT_OF_NET.with(Cell::get);
-    if !property.is_some_and(|property| ferroui_base::language_binding::is_updating_data_context(this, property)) {
-        return;
-    }
-    if let Some((peer, calls)) = managed(this.upcast()) {
-        // SAFETY: as in `measure_slot`.
-        unsafe { (calls.data_context)(peer.data, is_begin) };
+    if property.is_some_and(|property| ferroui_base::language_binding::is_updating_data_context(this, property)) {
+        tell(this.upcast(), what, [std::ptr::null(); 3]);
     }
 }
 
@@ -575,6 +574,7 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if hooks & HOOK_MEMBERS != 0 {
             crate::managed_events::patch_members(table, object);
         }
+        crate::managed_events::patch_asked(table, object, hooks);
         if object.is::<PopupFlyoutBase>() && hooks & HOOK_TEMPLATE != 0 {
             (*(table as *mut <PopupFlyoutBase as ObjectType>::VTable)).create_presenter = create_presenter_slot;
         }
@@ -680,7 +680,7 @@ pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
     if id == 0 {
         return FerroObject::TYPE;
     }
-    ferroui_capi::type_of(id).or_else(|| crate::table_sizes::added_type(id)).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
+    ferroui_capi::type_of(id).or_else(|| crate::beside::added_type(id)).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
 }
 
 /// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can.
@@ -976,6 +976,10 @@ fn connect(object: &Ref<FerroObject>) {
         crate::managed_scroll::connect(viewer);
     } else if let Some(settings) = object.downcast_ref::<ferroui_controls::PipsPagerTemplateSettings>() {
         crate::managed_made::connect(object, settings);
+    } else if let Some(peer) = object.cast::<AutomationPeer>() {
+        let told = crate::managed_automation::tell_changes(&peer);
+        hold(object);
+        SUBSCRIPTIONS.with(|all| all.borrow_mut().entry(address_of(object)).or_default().peer = Some(told));
     }
     crate::managed_popups::connect(object);
     if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {

@@ -6,31 +6,24 @@ namespace Avalonia.Controls
     {
         /// <summary>Where a resource is looked for: in a dictionary itself, in what is in a provider, in a host, or in an element and what is around it.</summary>
         internal const int Itself = 0, Provider = 1, Host = 2, Around = 3;
-        /// <summary>What an argument that is not valid is answered with: a key that is there already.</summary>
-        private const int KeyIsThere = -2;
-
         internal const int Places = 1024;
-        [ThreadStatic] private static Known? t_known;
+        /// <summary>The texts and types that are keys of the FerroUI of a thread, at their numbers, and where it writes what elements answered.</summary>
+        [ThreadStatic] private static object?[]? t_keys;
+        [ThreadStatic] private static ResourceAnswers* t_answers;
 
-        /// <summary>What .NET knows of the FerroUI of a thread: the texts and types that are its keys, at these places, and where it writes what elements
-        /// answered (<c>ResourceAnswers</c> in <c>managed_resources.rs</c>).</summary>
-        private sealed class Known
+        /// <summary>What an element answered to a question (<c>managed_resources.rs</c>), 0 where that is not known or may be another answer now.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static ulong Answered(nint element, ulong question)
         {
-            internal readonly object?[] Keys = new object?[Places];
-            private readonly ResourceAnswers* _shared = FerroImports.ResourceAnswers();
-
-            /// <summary>What an element answered to a question, 0 where that is not known or may be another answer now.</summary>
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            internal ulong Answered(nint element, ulong question)
-            {
-                var known = _shared->Answers + (((ulong)element + question * 0x9E3779B97F4A7C15) * 0xD6E8FEB86659FD93 >> 52);
-                return known->Question == question && known->Object == (ulong)element && known->Version == *_shared->Version ? known->Answer : 0;
-            }
+            var shared = t_answers;
+            if (shared == null) t_answers = shared = FerroImports.ResourceAnswers();
+            var known = shared->Answers + (((ulong)element + question * 0x9E3779B97F4A7C15) * 0xD6E8FEB86659FD93 >> 52);
+            return known->Question == question && known->Object == (ulong)element && known->Version == *shared->Version ? known->Answer : 0;
         }
 
         /// <summary>The variant an element has, which is a question like that for a resource.</summary>
         internal static ThemeVariant VariantOf(StyledElement element)
-            => ThemeVariant.Of((t_known ??= new()).Answered(element.NativeAddress, 1UL << 62) is not 0 and var known ? (int)known - 1 : FerroImports.VariantOf((void*)element.NativeAddress)) ?? ThemeVariant.Default;
+            => ThemeVariant.Of(Answered(element.NativeAddress, 1UL << 62) is not 0 and var known ? (int)known - 1 : FerroImports.VariantOf((void*)element.NativeAddress)) ?? ThemeVariant.Default;
 
         /// <summary>The number of a key, by which FerroUI knows it until another key comes to its place: for the next call, that is, so it is the last argument
         /// to be found. What .NET wrote before goes first, as it may run code that asks for other keys.</summary>
@@ -38,7 +31,7 @@ namespace Avalonia.Controls
         {
             ArgumentNullException.ThrowIfNull(key);
             FerroChanges.TakeIfPending();
-            var keys = (t_known ??= new()).Keys;
+            var keys = t_keys ??= new object?[Places];
             int place = RuntimeHelpers.GetHashCode(key) & (Places - 1);
             if (ReferenceEquals(keys[place], key)) return place;
             // Two keys of one place are both known, which one after the other would not be.
@@ -66,19 +59,28 @@ namespace Avalonia.Controls
             return form.Class != null;
         }
 
-        private static object? ReadKey(KeyForm* key)
+        internal static object? ReadKey(KeyForm* key)
             => key->Class != null ? FerroClasses.ClassOf((nint)key->Class) : key->Text != null ? Encoding.UTF8.GetString(key->Text, (int)key->Length) : ObjectAt(&key->Object);
 
-        private static object? ObjectAt(FerroObjectForm* form) => default(FerroHeld).Read(in *form, 0);
+        internal static object? ObjectAt(FerroObjectForm* form) => default(FerroHeld).Read(in *form, 0);
 
-        /// <summary>Writes a resource as FerroUI has it: the place of the object, which <paramref name="holder"/> keeps, with its value where that is a number or a struct.</summary>
-        private static void Write(AvaloniaObject holder, object? value, ValueForm* form)
+        /// <summary>Writes a resource as FerroUI has it: the place of the object, which <paramref name="holder"/> keeps, with its value where that is a number or a struct.
+        /// A text without a holder lives until the next one.</summary>
+        internal static bool Write(AvaloniaObject? holder, object? value, ValueForm* form)
         {
             *form = default;
-            if (value is null) return;
-            form->Object = holder.KeepValue(value);
+            if (value is null) return true;
+            if (holder is not null) form->Object = holder.KeepValue(value);
+            else if (value is string text)
+            {
+                var kept = FerroImports.PeerText(text);
+                form->Text = (byte*)kept->Data;
+                (form->What, form->Length) = (3, kept->Whole);
+                return true;
+            }
             form->Kind = PlainValues.Write(value, &form->Value);
             form->What = form->Kind != 0 ? 1 : 2;
+            return true;
         }
 
         /// <summary>The content or the template FerroUI gave an element of its own.</summary>
@@ -97,6 +99,7 @@ namespace Avalonia.Controls
             4 => FerroObjects.Take<AvaloniaObject>(form->Value),
             6 => new ImmutableSolidColorBrush(Color.FromUInt32((uint)form->Value), BitConverter.UInt64BitsToDouble(form->Second)),
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
+            11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),
             _ => null,
         };
 
@@ -110,7 +113,7 @@ namespace Avalonia.Controls
             int number = variant?.Number ?? 0, name = KeyOf(key), answer = -1;
             if (where >= Host)
             {
-                var shared = (ValueForm*)t_known!.Answered(target.NativeAddress, (ulong)where << 62 | (ulong)name << 32 | (uint)number);
+                var shared = (ValueForm*)Answered(target.NativeAddress, (ulong)where << 62 | (ulong)name << 32 | (uint)number);
                 if (shared != null && (value = Read(shared)) is not null) { last = 0; return true; }
                 answer = FerroImports.ResourceKnown((void*)target.NativeAddress, where, name, number, &found);
             }
@@ -127,29 +130,6 @@ namespace Avalonia.Controls
             if (Find(element, Around, key, theme, out value, out nint last)) return true;
             host = last == 0 ? null : AvaloniaObject.At(last) as IResourceHost;
             return false;
-        }
-
-        /// <summary>Puts a resource into a dictionary: one that is to be new has a key of its own.</summary>
-        internal static void Put(AvaloniaObject dictionary, object key, object? value, bool isNew, bool isShared = true)
-        {
-            ValueForm form;
-            if (value is IDeferredContent) form = new() { What = 5, Kind = isShared ? 1 : 0, Object = dictionary.KeepValue(value) };
-            else Write(dictionary, value, &form);
-            int status = FerroCalls.DictionaryPut((void*)dictionary.NativeAddress, KeyOf(key), &form, isNew);
-            if (status == KeyIsThere) throw new ArgumentException($"An item with the same key has already been added. Key: {key}");
-            FerroNative.Check(status);
-        }
-
-        internal static object[] KeysOf(ResourceDictionary dictionary)
-        {
-            var forms = new KeyForm[dictionary.Count];
-            var keys = new object[forms.Length];
-            fixed (KeyForm* first = forms)
-            {
-                FerroImports.DictionaryKeys((void*)dictionary.NativeAddress, first, forms.Length);
-                for (int i = 0; i < keys.Length; i++) keys[i] = ReadKey(first + i)!;
-            }
-            return keys;
         }
 
         /// <summary>The styles and providers that are no objects of FerroUI, with one that stands for each.</summary>
@@ -225,67 +205,25 @@ namespace Avalonia.Controls
             FerroCalls.ProviderOwn((void*)provider.NativeAddress, (void*)host, &form, isAdded);
         }
 
-        /// <summary>Writes the resource a property follows, for the next call: the number of its key comes last.</summary>
-        internal static bool Follow(object? key, object? place, ThemeVariant? variant, FollowedForm* form)
-        {
-            if (key is null) return false;
-            (form->Variant, form->Place) = (variant?.Number ?? 0, place is AvaloniaObject or IResourceProvider ? HandleOf(place) : 0);
-            form->Key = KeyOf(key);
-            return true;
-        }
-
-        internal static ThemeVariant VariantOf(int number)
-        {
-            KeyForm key = default;
-            int inherited = FerroImports.VariantKey(number, &key);
-            return new(ReadKey(&key)!, ThemeVariant.Of(inherited));
-        }
-
-        private static bool Has(object? provider) => provider is ResourceProvider { HasResources: true };
-
-        private static bool Find(object? provider, KeyForm* key, int variant, ValueForm* found)
-        {
-            if (provider is not ResourceProvider known || ReadKey(key) is not { } asked || !known.TryGetResource(asked, ThemeVariant.Of(variant), out var value)) return false;
-            Write(known, value, found);
-            return true;
-        }
-
-        private static void Owned(object? provider, ValueForm* owner, bool isOwned) { if (Read(owner) is IResourceHost host) (provider as ResourceProvider)?.Owned(host, isOwned); }
-
         private static bool Build(FerroObjectForm* content, ValueForm* made)
         {
             if (FerroHeld.HolderOf(in *content) is not AvaloniaObject holder) return false;
             var built = (ObjectAt(content) as IDeferredContent)?.Build(null);
-            Write(holder, built is Templates.ITemplateResult result ? result.Result : built, made);
-            return true;
+            return Write(holder, built is Templates.ITemplateResult result ? result.Result : built, made);
         }
-
-        /// <summary>The last text FerroUI reads, for each thread.</summary>
-        [ThreadStatic] private static byte* t_text;
 
         private static void Native(FerroObjectForm* resource, ValueForm* native)
         {
             var value = ObjectAt(resource);
             var handle = NativeMedia.HandleOf(value);
-            WriteOwn(handle != 0 || value is null ? null : AvaloniaObject.TextOf(value), native);
+            Write(null, handle != 0 || value is null ? null : AvaloniaObject.TextOf(value), native);
             if (handle == 0) return;
             (native->What, native->Value) = (4, handle);
             // The brushes and templates of a theme are those of .NET, and the dictionary does not keep one that is made anew for each question, or was taken out.
             if (value is ControlTheme && FerroHeld.HolderOf(in *resource) is AvaloniaObject holder) native->Object = ((holder as IResourceProvider)?.Owner as AvaloniaObject ?? holder).KeepValue(value);
         }
 
-        /// <summary>Writes a value .NET does not keep: a plain one or a text.</summary>
-        internal static void WriteOwn(object? value, ValueForm* form)
-        {
-            *form = default;
-            if (value is null) return;
-            if (value is not string text) { (form->What, form->Kind) = (1, PlainValues.Write(value, &form->Value)); return; }
-            Marshal.FreeCoTaskMem((nint)t_text);
-            (form->What, form->Length) = (3, Encoding.UTF8.GetByteCount(text));
-            form->Text = t_text = (byte*)Marshal.StringToCoTaskMemUTF8(text);
-        }
-
-        private static byte Adapt(int property, ValueForm* form)
+        private static int Adapt(int property, ValueForm* form)
         {
             var target = AvaloniaProperty.OfNumber(property);
             var value = Read(form);
@@ -295,9 +233,6 @@ namespace Avalonia.Controls
             form->Object = made is null ? default : NativeStyles.Keep(made);
             return 2;
         }
-
-        private static void Told(object? target, int what, int number) => (target as IResourceListener)?.Told(what, number);
-        private static void OwnerTold(FerroObjectForm* owner, int number) => (ObjectAt(owner) as IResourceHost)?.NotifyHostedResourcesChanged(new(number));
     }
 
     public abstract partial class ResourceProvider
@@ -309,19 +244,35 @@ namespace Avalonia.Controls
 
     public unsafe partial class ResourceDictionary
     {
-        public ICollection<object> Keys => NativeResources.KeysOf(this);
-        public ICollection<object?> Values => NativeResources.KeysOf(this).Select(key => this[key]).ToArray();
-        public object? this[object key] { get => TryGetValue(key, out var value) ? value : null; set => NativeResources.Put(this, key, value, isNew: false); }
+        public ICollection<object> Keys
+        {
+            get
+            {
+                var forms = new KeyForm[Count];
+                fixed (KeyForm* first = forms) FerroImports.DictionaryKeys((void*)NativeAddress, first, forms.Length);
+                return Array.ConvertAll(forms, static key => NativeResources.ReadKey(&key)!);
+            }
+        }
 
-        public void Add(object key, object? value) => NativeResources.Put(this, key, value, isNew: true, value is not NotSharedDeferredItem);
+        public object? this[object key] { get => TryGetValue(key, out var value) ? value : null; set => Put(key, value, isNew: false); }
+        public void Add(object key, object? value) => Put(key, value, isNew: true);
+
+        private void Put(object key, object? value, bool isNew)
+        {
+            ValueForm form;
+            if (value is IDeferredContent) form = new() { What = 5, Kind = value is NotSharedDeferredItem ? 0 : 1, Object = KeepValue(value) };
+            else NativeResources.Write(this, value, &form);
+            FerroCalls.DictionaryPut((void*)NativeAddress, NativeResources.KeyOf(key), &form, isNew);
+        }
+
         public void SetItems(IEnumerable<KeyValuePair<object, object?>> values) { foreach (var (key, value) in values) this[key] = value; }
         public bool ContainsKey(object key) => FerroCalls.DictionaryAsk((void*)NativeAddress, false, NativeResources.KeyOf(key));
         public bool Remove(object key) => FerroCalls.DictionaryAsk((void*)NativeAddress, true, NativeResources.KeyOf(key));
         public bool TryGetValue(object key, out object? value) => NativeResources.Find(this, NativeResources.Itself, key, null, out value);
 
-        public IEnumerator<KeyValuePair<object, object?>> GetEnumerator() => NativeResources.KeysOf(this).Select(key => new KeyValuePair<object, object?>(key, this[key])).GetEnumerator();
+        /// <summary>What the dictionary has itself, as it is now.</summary>
+        private Dictionary<object, object?> _inner => Keys.ToDictionary(static key => key, key => this[key]);
         bool ICollection<KeyValuePair<object, object?>>.Contains(KeyValuePair<object, object?> item) => TryGetValue(item.Key, out var value) && Equals(value, item.Value);
-        void ICollection<KeyValuePair<object, object?>>.CopyTo(KeyValuePair<object, object?>[] array, int arrayIndex) { foreach (var item in this) array[arrayIndex++] = item; }
         bool ICollection<KeyValuePair<object, object?>>.Remove(KeyValuePair<object, object?> item) => ((ICollection<KeyValuePair<object, object?>>)this).Contains(item) && Remove(item.Key);
     }
 }
@@ -342,10 +293,13 @@ namespace Avalonia.Styling
             }
         }
 
-        internal static ThemeVariant? Of(int number) => number switch
+        internal static unsafe ThemeVariant? Of(int number)
         {
-            0 => null, 1 => Default, 2 => Light, 3 => Dark,
-            _ => s_known.TryGetValue(number, out var known) ? known : s_known[number] = NativeResources.VariantOf(number),
-        };
+            if (number < 4) return number switch { 0 => null, 1 => Default, 2 => Light, _ => Dark };
+            if (s_known.TryGetValue(number, out var known)) return known;
+            KeyForm key;
+            int inherited = FerroImports.VariantKey(number, &key);
+            return s_known[number] = new(NativeResources.ReadKey(&key)!, Of(inherited));
+        }
     }
 }

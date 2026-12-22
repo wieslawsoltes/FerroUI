@@ -10,7 +10,6 @@
     "Avalonia.Media.TextFormatting.Unicode.Codepoint.BiDiClass()": "bi_di_class",
     "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
     "Avalonia.Media.Color.ToHsv(Byte,Byte,Byte,Byte)": "rgb_to_hsv",
-    "Avalonia.Media.Color.ToHsv(Double,Double,Double,Double)": "normalized_rgb_to_hsv",
     "Avalonia.Media.HslColor.ToHsv(Double,Double,Double,Double)": "hsl_to_hsv",
     "Avalonia.Media.HslColor.ToRgb(Double,Double,Double,Double)": "hsl_to_rgb",
     "Avalonia.Media.HsvColor.ToHsl(Double,Double,Double,Double)": "hsv_to_hsl",
@@ -26,11 +25,16 @@
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection.GetEnumerator()": "to_vec"
   },
   "net": {
+    "Avalonia.Platform.Storage.IStorageItem.CanBookmark()": "=> true;",
+    "Avalonia.Platform.Storage.IStorageItem.Dispose()": "{ }",
+    "Avalonia.Platform.Storage.IStorageBookmarkItem.ReleaseBookmarkAsync()": "=> global::System.Threading.Tasks.Task.CompletedTask;",
     "Avalonia.Automation.Peers.AutomationPeer.EnsureEnabled()": "{ if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); }",
     "Avalonia.Automation.Peers.AutomationPeer.GetProvider()": "=> (T)GetProviderCore(typeof(T));",
+    "Avalonia.Automation.Peers.TextBoxAutomationPeer.Value()": "=> TextOf(Core(global::Avalonia.Automation.Peers.PeerMember.ValueProviderValue));",
     "Avalonia.VisualTree.VisualExtensions.CalculateDistanceFromRoot(Visual)": "=> global::System.Linq.Enumerable.Count(GetVisualAncestors(visual));",
     "Avalonia.VisualTree.VisualExtensions.GetVisualChildren(Visual)": "=> visual.TypedVisualChildren;",
     "Avalonia.VisualTree.VisualExtensions.GetPresentationSource(Visual)": "=> visual.PresentationSource;",
+    "Avalonia.VisualTree.VisualExtensions.GetVisualRoot(Visual)": "=> visual.PresentationSource?.RootVisual;",
     "Avalonia.VisualTree.VisualExtensions.GetLayoutManager(Visual)": "=> visual.PresentationSource?.LayoutRoot.LayoutManager;",
     "Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(Visual)": "=> visual.PresentationSource?.PlatformSettings;",
     "Avalonia.VisualTree.VisualExtensions.SortByZIndex(IEnumerable`1)": "=> global::System.Linq.Enumerable.OrderBy(elements, static element => element.ZIndex);",
@@ -99,6 +103,13 @@
     "Avalonia.Media.FormattedText.Trimming()": "=> _ferro.Kept(7) as global::Avalonia.Media.TextTrimming ?? global::Avalonia.Media.TextTrimming.WordEllipsis;"
   },
   "owned": [
+    "Avalonia.Controls.FlatColorPalette",
+    "Avalonia.Controls.FlatHalfColorPalette",
+    "Avalonia.Controls.FluentColorPalette",
+    "Avalonia.Controls.MaterialColorPalette",
+    "Avalonia.Controls.MaterialHalfColorPalette",
+    "Avalonia.Controls.SixteenColorPalette",
+    "Avalonia.Controls.Primitives.ColorHelper",
     "Avalonia.Input.Platform.KeyGestureFormatInfo",
     "Avalonia.Headless.AvaloniaHeadlessPlatformOptions",
     "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpServer",
@@ -129,7 +140,14 @@
   "backed": {
     "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine",
     "Avalonia.Styling.Selector": "KnownSelector",
-    "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer"
+    "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer",
+    "Avalonia.Platform.Storage.IStorageBookmarkFile": "FerroStorageFile",
+    "Avalonia.Platform.Storage.IStorageBookmarkFolder": "FerroStorageFolder"
+  },
+  "heard": {
+    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl",
+    "Avalonia.Controls.Window": "Avalonia.Platform.IWindowImpl",
+    "Avalonia.Controls.WindowBase": "Avalonia.Platform.IWindowBaseImpl"
   },
   "told": {
     "Avalonia.Controls.WaylandProperties": "AppId Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature SetAppId",
@@ -239,6 +257,7 @@
   "handles": {
     "System.Net.Sockets.NetworkStream": "(ulong){0}.Socket.Handle",
     "Avalonia.Headless.IHeadlessTouchPointer": "({0} as global::Avalonia.Headless.FerroTouchPointer ?? throw new global::System.ArgumentException(\"The touch pointer was not created by TouchBegin.\", \"touchPointer\")).FerroHandle",
+    "Avalonia.Platform.Storage.IStorageFolder": "({0} is null ? null : global::Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath({0}))",
     "Avalonia.Media.Fonts.IFontCollection": "global::Avalonia.Media.Fonts.FontCollectionBase.HandleOf({0})",
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.IBrush": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
@@ -250,6 +269,9 @@
   },
   "made": {
     "Avalonia.Headless.IHeadlessTouchPointer": "new global::Avalonia.Headless.FerroTouchPointer({0})",
+    "Avalonia.Platform.Storage.IStorageItem": "global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
+    "Avalonia.Platform.Storage.IStorageFile": "(global::Avalonia.Platform.Storage.IStorageFile)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
+    "Avalonia.Platform.Storage.IStorageFolder": "(global::Avalonia.Platform.Storage.IStorageFolder)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
     "System.Uri": "FerroBound.AddressOf({0})",
     "Avalonia.Automation.Peers.AutomationPeer": "global::Avalonia.Automation.Peers.AutomationPeer.Take({0})!",
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
@@ -257,14 +279,17 @@
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>({0})!",
     "Avalonia.Media.PathGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>({0})!",
-    "Avalonia.Styling.Selector": "new global::Avalonia.Styling.KnownSelector({0})",
+    "Avalonia.Styling.Selector": "({0} == 0 ? null! : new global::Avalonia.Styling.KnownSelector({0}))",
     "Avalonia.Input.IInputElement": "global::Avalonia.FerroObjects.Take<global::Avalonia.Input.InputElement>({0})!",
     "Avalonia.Input.IFocusManager": "({0} == 0 ? null! : new global::Avalonia.Input.FocusManager({0}))",
     "Avalonia.Input.GestureRecognizers.GestureRecognizer": "global::Avalonia.FerroObjects.Take<global::Avalonia.Input.GestureRecognizers.GestureRecognizer>({0})!",
     "Avalonia.Media.DrawingContext": "new global::Avalonia.Media.FerroDrawingContext({0}, isOwn: true)",
-    "Avalonia.Media.TextFormatting.TextLine": "(global::Avalonia.Media.TextFormatting.TextLine)new global::Avalonia.Media.TextFormatting.NativeTextLine({0}, _drawn, _textSource, _paragraphProperties)"
+    "Avalonia.Media.TextFormatting.TextLine": "(global::Avalonia.Media.TextFormatting.TextLine)new global::Avalonia.Media.TextFormatting.NativeTextLine({0}, _drawn, _textSource, _paragraphProperties)",
+    "Avalonia.Styling.IStyle": "FerroObjects.Take<global::Avalonia.Styling.StyleBase>({0})",
+    "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.TypeOf({0})"
   },
   "temporary": {
+    "Avalonia.Input.IDataTransfer": "global::FerroUI.Avalonia.Interop.FerroImports.TransferHandle(global::Avalonia.Platform.FerroData.Make({0}), {1})|{0}",
     "Avalonia.Media.Typeface": "ferro_typeface_with_style(({0}.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int){0}.Style, (int){0}.Weight, (int){0}.Stretch, {1})|{0}.FontFamily",
     "Avalonia.Input.FindNextElementOptions": "global::FerroUI.Avalonia.Interop.FerroImports.FocusOptions((ulong)global::Avalonia.Input.InputElement.HandleOf({0}.FocusedElement), (ulong)global::Avalonia.Input.InputElement.HandleOf({0}.SearchRoot), global::System.Runtime.CompilerServices.Unsafe.BitCast<global::Avalonia.Rect, global::FerroUI.Avalonia.Interop.FerroBaseRect>({0}.ExclusionRect), {0}.FocusHintRectangle.HasValue, global::System.Runtime.CompilerServices.Unsafe.BitCast<global::Avalonia.Rect, global::FerroUI.Avalonia.Interop.FerroBaseRect>({0}.FocusHintRectangle.GetValueOrDefault()), (int?){0}.NavigationStrategyOverride ?? -1, {0}.IgnoreOcclusivity, {1})|{0}"
   },
@@ -287,8 +312,6 @@
       "ferro_geometry_transform",
       "ferro_matrix_transform_matrix",
       "ferro_styled_element_apply_styling",
-      "ferro_styled_element_set_name",
-      "ferro_styled_element_styles",
       "ferro_font_manager_current",
       "ferro_font_manager_add_font_collection"
     ],
@@ -330,6 +353,12 @@
     "Avalonia.Animation.IProgressPageTransition": "global::Avalonia.Animation.PageTransitions"
   },
   "views": {
+    "Avalonia.Controls.FlatColorPalette": "FlatColorPalette:FerroHandle|IColorPalette:FerroHandle",
+    "Avalonia.Controls.FlatHalfColorPalette": "FlatHalfColorPalette:FerroHandle|IColorPalette:FerroHandle",
+    "Avalonia.Controls.FluentColorPalette": "IColorPalette:FerroHandle",
+    "Avalonia.Controls.MaterialColorPalette": "MaterialColorPalette:FerroHandle|IColorPalette:FerroHandle",
+    "Avalonia.Controls.MaterialHalfColorPalette": "MaterialHalfColorPalette:FerroHandle|IColorPalette:FerroHandle",
+    "Avalonia.Controls.SixteenColorPalette": "IColorPalette:FerroHandle",
     "Avalonia.Media.FontManager": "FontManager:Native()",
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
   },
@@ -338,8 +367,10 @@
     "Avalonia.LogicalTree.LogicalExtensions": "Logical"
   },
   "features": {
+    "color_picker": "color-picker",
     "headless": "headless",
-    "system_core": "headless"
+    "system_core": "headless",
+    "themes_fluent": "themes-fluent"
   },
   "extends": {
     "Avalonia.Headless.HeadlessWindowExtensions": "Avalonia.Controls.TopLevel",
@@ -386,7 +417,14 @@
     "Avalonia.Controls.Converters.CornerRadiusFilterConverter": "2",
     "Avalonia.Controls.Converters.CornerRadiusToDoubleConverter": "3",
     "Avalonia.Controls.Converters.MarginMultiplierConverter": "4",
-    "Avalonia.Controls.Converters.TreeViewItemIndentConverter": "5"
+    "Avalonia.Controls.Converters.TreeViewItemIndentConverter": "5",
+    "Avalonia.Controls.Converters.ColorToDisplayNameConverter": "6",
+    "Avalonia.Controls.Converters.ColorToHexConverter": "7",
+    "Avalonia.Controls.Converters.DoNothingForNullConverter": "8",
+    "Avalonia.Controls.Converters.ToBrushConverter": "9",
+    "Avalonia.Controls.Converters.ToColorConverter": "10",
+    "Avalonia.Controls.Primitives.Converters.AccentColorConverter": "11",
+    "Avalonia.Controls.Primitives.Converters.ContrastBrushConverter": "12"
   },
   "containers": {
     "Avalonia.Controls.MenuBase": "MenuItem Separator",
@@ -426,7 +464,8 @@
     "Avalonia.Data.ReflectionBinding.get_DefaultAnchor", "Avalonia.Data.ReflectionBinding.set_DefaultAnchor", "Avalonia.Data.ReflectionBinding.get_NameScope", "Avalonia.Data.ReflectionBinding.set_NameScope",
     "Avalonia.Data.ICompiledBindingPathElement", "Avalonia.Data.IControlSourceBindingPathElement", "Avalonia.Data.IStronglyTypedStreamElement", "Avalonia.Data.ITypeCastElement", "Avalonia.Data.VisualAncestorPathElement", "Avalonia.Data.AncestorPathElement", "Avalonia.Data.ElementNameElement", "Avalonia.Data.ArrayElementPathElement", "Avalonia.Data.MethodAsCommandElement", "Avalonia.Data.MethodAsDelegateElement",
     "Avalonia.Data.Core.BindingError", "Avalonia.Data.Core.IBindingExpressionSink", "Avalonia.Data.Core.ExpressionNodes.IPropertyAccessorNode", "Avalonia.Data.Core.ExpressionNodes.ISettableNode",
-    "Avalonia.Data.Core.Plugins.IDataValidationPlugin", "Avalonia.Data.Core.Plugins.IPropertyAccessorPlugin", "Avalonia.Data.Core.Plugins.IStreamPlugin"
+    "Avalonia.Data.Core.Plugins.IDataValidationPlugin", "Avalonia.Data.Core.Plugins.IPropertyAccessorPlugin", "Avalonia.Data.Core.Plugins.IStreamPlugin",
+    "Avalonia.Styling.Selector.get_TargetType"
   ],
   "idle": [
     "Avalonia.Animation.KeySpline.ControlPointY1",
@@ -437,16 +476,24 @@
   ],
   "kept": {
     "Avalonia.Input.InputElement.GestureRecognizers": "Extra.GestureRecognizers",
-    "Avalonia.Controls.TopLevel.FocusManager": "field"
+    "Avalonia.Controls.TopLevel.FocusManager": "field",
+    "Avalonia.StyledElement.Name": "field",
+    "Avalonia.StyledElement.Styles": "Extra.Styles",
+    "Avalonia.Styling.ControlTheme.BasedOn": "field",
+    "Avalonia.Styling.ControlTheme.TargetType": "field",
+    "Avalonia.Styling.Style.Selector": "field"
   },
   "there": [
+    "Avalonia.StyledElement.Name",
     "Avalonia.Controls.MenuBase.IsOpen",
     "Avalonia.Controls.Primitives.FlyoutBase.Target",
     "Avalonia.Controls.ProgressBar+ProgressBarTemplateSettings",
     "Avalonia.Controls.TopLevel.ClientSize",
     "Avalonia.Controls.TopLevel.FrameSize",
     "Avalonia.Controls.Window.WindowState",
-    "Avalonia.Controls.WindowBase.Owner"
+    "Avalonia.Controls.WindowBase.Owner",
+    "Avalonia.Themes.Fluent.ColorPaletteResources",
+    "Avalonia.Themes.Fluent.FluentTheme"
   ],
   "leaves": [
     "ferro_control_is_loaded",

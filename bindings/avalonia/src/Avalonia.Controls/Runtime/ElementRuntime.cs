@@ -26,11 +26,9 @@ namespace Avalonia.Controls
         internal Avalonia.Automation.Peers.AutomationPeer GetOrCreateAutomationPeer() => GetAutomationPeer() ?? Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(this);
         internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => MakeOfControl().AutomationPeer = OnCreateAutomationPeer();
 
-        static Control()
-        {
-            Templates.NativeContent.Start();
-            Avalonia.Automation.Peers.AutomationPeer.Start();
-        }
+        internal override ulong ElementCreatePeer() => MakeAutomationPeer().FerroHandle;
+
+        static Control() => Templates.NativeContent.Start();
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {

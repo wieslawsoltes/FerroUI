@@ -403,10 +403,10 @@ namespace Avalonia.UnitTests
 
     public static class StyleHelpers
     {
-        public static void TryAttach(Style style, StyledElement element, object? host = null)
+        public static unsafe void TryAttach(Style style, StyledElement element, object? host = null)
         {
             if (style == null || element == null) return;
-            element.AttachStyleForTest(style);
+            global::FerroUI.Avalonia.Interop.FerroCalls.StyleAttach((void*)style.NativeAddress, (void*)element.NativeAddress);
         }
     }
 

@@ -1,9 +1,8 @@
 //! The messages of the remote protocol for .NET: BSON is that of FerroUI.Remote.Protocol, the objects of an application are read and made by
 //! .NET, and a message crosses once.
 //!
-//! In between it is JSON, in which .NET writes and reads any object of an application. What JSON has no form for is an object with one
-//! member: its name is a zero and the kind (`FERRO_BSON_*`), its value a number. Bytes are not in the text: the number is their place in the
-//! block that goes with it, the offset above the length.
+//! In between it is records in the order .NET reads and writes them (`BinaryReader`, `BinaryWriter`): the kind of a value (`FERRO_BSON_*`), its
+//! name if it is a member, then the value. The items of an array and the members of an object end with [`FERRO_BSON_END`].
 
 use crate::managed_media::give;
 use ferroui_capi::shim::{self, Outcome};
@@ -11,39 +10,49 @@ use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT};
 use ferroui_capi_base::memory::FerroSlice;
 use ferroui_remote_protocol::metsys_bson::{BinaryReader, DateTime, Deserializer, Dictionary, Regex, RegexOptions, Serializer, Type, Value};
 use ferroui_remote_protocol::Uuid;
-use serde::de::{DeserializeSeed, Error as _, MapAccess, SeqAccess, Visitor};
-use std::fmt;
 
-/// The bits of a `double`.
-pub const FERRO_BSON_DOUBLE: i32 = 1;
-/// The place of the 16 bytes of a `Guid`.
-pub const FERRO_BSON_GUID: i32 = 3;
-/// The place of bytes.
-pub const FERRO_BSON_BYTES: i32 = 5;
-/// The milliseconds since 1970 of a time.
-pub const FERRO_BSON_TIME: i32 = 9;
-/// The place of the text of a regular expression: the number of its options, a zero, the pattern.
-pub const FERRO_BSON_REGEX: i32 = 11;
+// The kinds of plain values are those of `TypeCode`: .NET says them without a table.
+/// Nothing.
+pub const FERRO_BSON_NULL: u8 = 0;
+/// No more items or members.
+pub const FERRO_BSON_END: u8 = 1;
+/// A `bool`, as a `long`.
+pub const FERRO_BSON_BOOLEAN: u8 = 3;
+/// An `int`, as a `long`.
+pub const FERRO_BSON_INT32: u8 = 9;
 /// A `long`.
-pub const FERRO_BSON_INT64: i32 = 18;
+pub const FERRO_BSON_INT64: u8 = 11;
+/// A `float`, as a `double`.
+pub const FERRO_BSON_SINGLE: u8 = 13;
+/// A `double`.
+pub const FERRO_BSON_DOUBLE: u8 = 14;
+/// The milliseconds since 1970 of a time.
+pub const FERRO_BSON_TIME: u8 = 16;
+/// A text.
+pub const FERRO_BSON_TEXT: u8 = 18;
+/// Bytes behind their number.
+pub const FERRO_BSON_BYTES: u8 = 20;
+/// The 16 bytes of a `Guid`.
+pub const FERRO_BSON_GUID: u8 = 21;
+/// The text of a regular expression and the number of its options.
+pub const FERRO_BSON_REGEX: u8 = 22;
+/// The items of an array.
+pub const FERRO_BSON_ARRAY: u8 = 23;
+/// The members of an object.
+pub const FERRO_BSON_OBJECT: u8 = 24;
 
-/// The BSON of a message that .NET wrote as `json`, with its bytes in `bytes`. Any thread.
+/// The BSON of a message .NET wrote as records. Any thread.
 ///
 /// # Safety
-/// `json` and `bytes` have `json_length` and `bytes_length` bytes, and `out` can be written.
+/// `records` has `records_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bson_write(
-    json: *const u8,
-    json_length: i64,
-    bytes: *const u8,
-    bytes_length: i64,
-    out: *mut FerroSlice,
-) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_bson_write(records: *const u8, records_length: i64, out: *mut FerroSlice) -> FerroStatus {
     let mut document = Vec::new();
     let status = shim::run(|| {
         // SAFETY: the caller's.
-        let (json, bytes) = unsafe { (block(json, json_length), block(bytes, bytes_length)) };
-        let message = Message { bytes }.deserialize(&mut serde_json::Deserializer::from_slice(json)).map_err(|error| shim::failed_display(&error))?;
+        let mut records = Records(unsafe { block(records, records_length) });
+        let kind = records.byte()?;
+        let message = records.value(kind)?;
         document = Serializer::serialize_object(message.as_ref()).map_err(|error| shim::failed_display(&error))?;
         Ok(())
     });
@@ -51,38 +60,23 @@ pub unsafe extern "C" fn ferro_avalonia_bson_write(
     if status < 0 { status } else { unsafe { give(document, out) } }
 }
 
-/// The message of a BSON document: the length of its JSON in the first four bytes, the JSON, and the bytes of the message, whose places count
-/// from the start of the answer. Any thread.
+/// The records of the message in a BSON document. Any thread.
 ///
 /// # Safety
 /// `document` has `document_length` bytes, and `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_bson_read(document: *const u8, document_length: i64, out: *mut FerroSlice) -> FerroStatus {
-    let mut answer = Vec::new();
+    let mut records = Vec::new();
     let status = shim::run(|| {
         // SAFETY: the caller's.
         let document = unsafe { block(document, document_length) };
         let message = Deserializer::deserialize_type(&mut BinaryReader::new(document), &Type::Dictionary(&Type::Object), None).map_err(|error| shim::failed_display(&error))?;
-        let mut json = Vec::with_capacity(256);
-        let mut blocks = Vec::new();
-        write(&message, &mut json, &mut blocks);
-        let length = u32::try_from(json.len()).map_err(|_| shim::fault(FERRO_INVALID_ARGUMENT, "the message is too long"))?;
-        answer.extend_from_slice(&length.to_le_bytes());
-        answer.extend_from_slice(&json);
-        // The places are behind the text, whose length is known now: each has a room of fixed width there.
-        for (at, bytes) in blocks {
-            let place = place(answer.len(), bytes.len())?;
-            answer[4 + at..4 + at + PLACE].copy_from_slice(format!("{place:PLACE$}").as_bytes());
-            answer.extend_from_slice(bytes.as_ref());
-        }
-        Ok(())
+        records.reserve(document.len());
+        write(&message, None, &mut records)
     });
     // SAFETY: the caller's.
-    if status < 0 { status } else { unsafe { give(answer, out) } }
+    if status < 0 { status } else { unsafe { give(records, out) } }
 }
-
-/// The digits a place has room for: those of the largest `i64`.
-const PLACE: usize = 19;
 
 /// The bytes of a caller; no address is no byte.
 ///
@@ -96,179 +90,151 @@ unsafe fn block<'a>(data: *const u8, length: i64) -> &'a [u8] {
     unsafe { std::slice::from_raw_parts(data, length as usize) }
 }
 
-/// The number of a place in a block.
-fn place(offset: usize, length: usize) -> Outcome<i64> {
-    match (i32::try_from(offset), i32::try_from(length)) {
-        (Ok(offset), Ok(length)) => Ok(i64::from(offset) << 32 | i64::from(length)),
-        _ => Err(shim::fault(FERRO_INVALID_ARGUMENT, "the message is too long")),
+/// Writes the record of a value, with its name if it is a member.
+fn write(value: &Value, name: Option<&str>, to: &mut Vec<u8>) -> Outcome<()> {
+    to.push(match value {
+        Value::Boolean(_) => FERRO_BSON_BOOLEAN,
+        Value::Int32(_) => FERRO_BSON_INT32,
+        Value::Int64(_) => FERRO_BSON_INT64,
+        Value::Double(_) => FERRO_BSON_DOUBLE,
+        Value::DateTime(_) => FERRO_BSON_TIME,
+        Value::String(_) => FERRO_BSON_TEXT,
+        Value::ByteArray(_) => FERRO_BSON_BYTES,
+        Value::Guid(_) => FERRO_BSON_GUID,
+        Value::Regex(_) => FERRO_BSON_REGEX,
+        Value::Enumerable(_) => FERRO_BSON_ARRAY,
+        // A member without members is no object, as the original reads it.
+        Value::Dictionary(members) if name.is_none() || !members.is_empty() => FERRO_BSON_OBJECT,
+        // And what only the original's own types can hold, which no message of an application has.
+        _ => FERRO_BSON_NULL,
+    });
+    if let Some(name) = name {
+        write_text(name, to);
     }
-}
-
-/// Writes a value as JSON. The bytes of the message are kept beside, with where their place belongs in the text.
-fn write<'a>(value: &'a Value, json: &mut Vec<u8>, blocks: &mut Vec<(usize, Bytes<'a>)>) {
     match value {
-        Value::Boolean(value) => json.extend_from_slice(if *value { b"true" } else { b"false" }),
-        Value::Int32(value) => json.extend_from_slice(value.to_string().as_bytes()),
-        Value::Int64(value) => marked(FERRO_BSON_INT64, *value, json),
-        Value::Double(value) => marked(FERRO_BSON_DOUBLE, value.to_bits() as i64, json),
-        Value::DateTime(value) => marked(FERRO_BSON_TIME, value.unix_milliseconds(), json),
-        Value::String(text) => write_text(text, json),
-        Value::ByteArray(bytes) => placed(FERRO_BSON_BYTES, Bytes::Lent(bytes), json, blocks),
-        Value::Guid(guid) => placed(FERRO_BSON_GUID, Bytes::Made(guid.to_bytes_le().to_vec()), json, blocks),
+        Value::Boolean(value) => to.extend_from_slice(&i64::from(*value).to_le_bytes()),
+        Value::Int32(value) => to.extend_from_slice(&i64::from(*value).to_le_bytes()),
+        Value::Int64(value) => to.extend_from_slice(&value.to_le_bytes()),
+        Value::Double(value) => to.extend_from_slice(&value.to_le_bytes()),
+        Value::DateTime(value) => to.extend_from_slice(&value.unix_milliseconds().to_le_bytes()),
+        Value::String(text) => write_text(text, to),
+        Value::ByteArray(bytes) => {
+            let length = i32::try_from(bytes.len()).map_err(|_| shim::fault(FERRO_INVALID_ARGUMENT, "the message is too long"))?;
+            to.extend_from_slice(&length.to_le_bytes());
+            to.extend_from_slice(bytes);
+        }
+        Value::Guid(guid) => to.extend_from_slice(&guid.to_bytes_le()),
         Value::Regex(regex) => {
-            placed(FERRO_BSON_REGEX, Bytes::Made(format!("{}\0{regex}", regex.options().0).into_bytes()), json, blocks);
+            write_text(&regex.to_string(), to);
+            to.extend_from_slice(&regex.options().0.to_le_bytes());
         }
         Value::Enumerable(items) => {
-            json.push(b'[');
-            for (index, item) in items.iter().enumerate() {
-                if index != 0 {
-                    json.push(b',');
-                }
-                write(item, json, blocks);
+            for item in items {
+                write(item, None, to)?;
             }
-            json.push(b']');
+            to.push(FERRO_BSON_END);
         }
-        Value::Dictionary(members) => {
-            json.push(b'{');
-            for (index, (name, member)) in members.iter().enumerate() {
-                if index != 0 {
-                    json.push(b',');
-                }
-                write_text(name, json);
-                json.push(b':');
-                // A document without members is no object, as the original reads it.
-                match member {
-                    Value::Dictionary(members) if members.is_empty() => json.extend_from_slice(b"null"),
-                    member => write(member, json, blocks),
-                }
+        Value::Dictionary(members) if name.is_none() || !members.is_empty() => {
+            for (name, member) in members.iter() {
+                write(member, Some(name), to)?;
             }
-            json.push(b'}');
+            to.push(FERRO_BSON_END);
         }
-        // What only the original's own types can hold, which no message of an application has.
-        _ => json.extend_from_slice(b"null"),
+        _ => {}
     }
+    Ok(())
 }
 
-fn write_text(text: &str, json: &mut Vec<u8>) {
-    serde_json::to_writer(json, text).expect("a text is written into memory");
+/// Writes a text behind its length, of which each byte has seven bits and says whether there is another one.
+fn write_text(text: &str, to: &mut Vec<u8>) {
+    let mut length = text.len();
+    while length > 0x7f {
+        to.push(length as u8 | 0x80);
+        length >>= 7;
+    }
+    to.push(length as u8);
+    to.extend_from_slice(text.as_bytes());
 }
 
-fn marked(kind: i32, value: impl fmt::Display, json: &mut Vec<u8>) {
-    json.extend_from_slice(format!("{{\"\\u0000{kind}\":{value}}}").as_bytes());
-}
+/// What is left of the records .NET wrote.
+struct Records<'a>(&'a [u8]);
 
-fn placed<'a>(kind: i32, bytes: Bytes<'a>, json: &mut Vec<u8>, blocks: &mut Vec<(usize, Bytes<'a>)>) {
-    marked(kind, format_args!("{:PLACE$}", ""), json);
-    blocks.push((json.len() - 1 - PLACE, bytes));
-}
+impl<'a> Records<'a> {
+    fn take(&mut self, count: usize) -> Outcome<&'a [u8]> {
+        let (taken, left) = self.0.split_at_checked(count).ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "the records of the message end too early"))?;
+        self.0 = left;
+        Ok(taken)
+    }
 
-/// Bytes of the message, or made for .NET.
-enum Bytes<'a> {
-    Lent(&'a [u8]),
-    Made(Vec<u8>),
-}
+    fn array<const N: usize>(&mut self) -> Outcome<[u8; N]> {
+        Ok(self.take(N)?.try_into().expect("as many as were asked for"))
+    }
 
-impl std::ops::Deref for Bytes<'_> {
-    type Target = [u8];
+    fn byte(&mut self) -> Outcome<u8> {
+        Ok(self.array::<1>()?[0])
+    }
 
-    fn deref(&self) -> &[u8] {
-        match self {
-            Bytes::Lent(bytes) => bytes,
-            Bytes::Made(bytes) => bytes,
+    fn text(&mut self) -> Outcome<&'a str> {
+        let mut length = 0;
+        let mut shift = 0;
+        loop {
+            let byte = self.byte()?;
+            length |= usize::from(byte & 0x7f) << shift;
+            shift += 7;
+            if byte <= 0x7f || shift > 28 {
+                break;
+            }
         }
+        std::str::from_utf8(self.take(length)?).map_err(|error| shim::failed_display(&error))
     }
-}
 
-/// Reads a value of the JSON .NET wrote.
-#[derive(Clone, Copy)]
-struct Message<'a> {
-    bytes: &'a [u8],
-}
-
-impl Message<'_> {
-    /// The value under a mark.
-    fn marked(self, kind: &str, number: i64) -> Option<Value> {
-        let bytes = || self.bytes.get((number >> 32) as usize..)?.get(..number as u32 as usize);
-        Some(match kind.parse().ok()? {
-            FERRO_BSON_INT64 => Value::Int64(number),
-            FERRO_BSON_DOUBLE => Value::Double(f64::from_bits(number as u64)),
-            FERRO_BSON_TIME => Value::DateTime(DateTime::from_unix_milliseconds(number).ok()?),
-            FERRO_BSON_BYTES => Value::ByteArray(bytes()?.to_vec()),
-            FERRO_BSON_GUID => Value::Guid(Uuid::from_bytes_le(bytes()?.try_into().ok()?)),
+    /// The value of a record whose kind, and whose name if it has one, are read.
+    fn value(&mut self, kind: u8) -> Outcome<Value> {
+        Ok(match kind {
+            FERRO_BSON_NULL => Value::Null,
+            FERRO_BSON_BOOLEAN => Value::Boolean(i64::from_le_bytes(self.array()?) != 0),
+            FERRO_BSON_INT32 => Value::Int32(i64::from_le_bytes(self.array()?) as i32),
+            FERRO_BSON_INT64 => Value::Int64(i64::from_le_bytes(self.array()?)),
+            FERRO_BSON_SINGLE | FERRO_BSON_DOUBLE => Value::Double(f64::from_le_bytes(self.array()?)),
+            FERRO_BSON_TIME => Value::DateTime(DateTime::from_unix_milliseconds(i64::from_le_bytes(self.array()?)).map_err(|error| shim::failed_display(&error))?),
+            FERRO_BSON_TEXT => Value::String(self.text()?.to_owned()),
+            FERRO_BSON_BYTES => {
+                let length = i32::from_le_bytes(self.array()?);
+                Value::ByteArray(self.take(usize::try_from(length).unwrap_or(usize::MAX))?.to_vec())
+            }
+            FERRO_BSON_GUID => Value::Guid(Uuid::from_bytes_le(self.array()?)),
             FERRO_BSON_REGEX => {
-                let (options, pattern) = std::str::from_utf8(bytes()?).ok()?.split_once('\0')?;
-                Value::Regex(Regex::new(pattern, RegexOptions(options.parse().ok()?)))
+                let pattern = self.text()?;
+                Value::Regex(Regex::new(pattern, RegexOptions(i32::from_le_bytes(self.array()?))))
             }
-            _ => return None,
+            FERRO_BSON_ARRAY => {
+                let mut items = Vec::new();
+                loop {
+                    match self.byte()? {
+                        FERRO_BSON_END => break Value::Enumerable(items),
+                        kind => items.push(self.value(kind)?),
+                    }
+                }
+            }
+            FERRO_BSON_OBJECT => {
+                let mut members = Dictionary::new();
+                loop {
+                    match self.byte()? {
+                        FERRO_BSON_END => break Value::Dictionary(members),
+                        kind => {
+                            let name = self.text()?;
+                            members.set(name, self.value(kind)?);
+                        }
+                    }
+                }
+            }
+            // The numbers BSON has no form for, of which the original writes an object without members.
+            4..FERRO_BSON_SINGLE | 15 => {
+                self.take(size_of::<i64>())?;
+                Value::Dictionary(Dictionary::new())
+            }
+            _ => return Err(shim::fault(FERRO_INVALID_ARGUMENT, "a kind of value that is not known")),
         })
-    }
-}
-
-impl<'de> DeserializeSeed<'de> for Message<'_> {
-    type Value = Value;
-
-    fn deserialize<D: serde::Deserializer<'de>>(self, deserializer: D) -> Result<Value, D::Error> {
-        deserializer.deserialize_any(self)
-    }
-}
-
-impl<'de> Visitor<'de> for Message<'_> {
-    type Value = Value;
-
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("a value of a message")
-    }
-
-    fn visit_unit<E>(self) -> Result<Value, E> {
-        Ok(Value::Null)
-    }
-
-    fn visit_bool<E>(self, value: bool) -> Result<Value, E> {
-        Ok(Value::Boolean(value))
-    }
-
-    fn visit_i64<E>(self, value: i64) -> Result<Value, E> {
-        Ok(i32::try_from(value).map_or(Value::Int64(value), Value::Int32))
-    }
-
-    fn visit_u64<E: serde::de::Error>(self, value: u64) -> Result<Value, E> {
-        self.visit_i64(value as i64)
-    }
-
-    fn visit_f64<E>(self, value: f64) -> Result<Value, E> {
-        Ok(Value::Double(value))
-    }
-
-    fn visit_str<E>(self, value: &str) -> Result<Value, E> {
-        Ok(Value::String(value.to_owned()))
-    }
-
-    fn visit_string<E>(self, value: String) -> Result<Value, E> {
-        Ok(Value::String(value))
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut items: A) -> Result<Value, A::Error> {
-        let mut values = Vec::new();
-        while let Some(value) = items.next_element_seed(self)? {
-            values.push(value);
-        }
-        Ok(Value::Enumerable(values))
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut members: A) -> Result<Value, A::Error> {
-        let mut document = Dictionary::new();
-        while let Some(name) = members.next_key::<String>()? {
-            if let Some(kind) = name.strip_prefix('\0') {
-                let value = self.marked(kind, members.next_value()?).ok_or_else(|| A::Error::custom("a mark that is not known"))?;
-                // The object has no other member.
-                return match members.next_key::<String>()? {
-                    None => Ok(value),
-                    Some(_) => Err(A::Error::custom("a mark with another member")),
-                };
-            }
-            document.set(name, members.next_value_seed(self)?);
-        }
-        Ok(Value::Dictionary(document))
     }
 }
 
@@ -276,36 +242,73 @@ impl<'de> Visitor<'de> for Message<'_> {
 mod tests {
     use super::*;
 
-    fn message(json: &str, bytes: &[u8]) -> Value {
-        Message { bytes }.deserialize(&mut serde_json::Deserializer::from_str(json)).expect("a message")
+    fn object(members: Vec<(&str, Value)>) -> Value {
+        let mut object = Dictionary::new();
+        for (name, value) in members {
+            object.set(name, value);
+        }
+        Value::Dictionary(object)
+    }
+
+    fn records(value: &Value) -> Vec<u8> {
+        let mut records = Vec::new();
+        assert!(write(value, None, &mut records).is_ok());
+        records
+    }
+
+    fn read(records: &[u8]) -> Option<Value> {
+        let mut left = Records(records);
+        let kind = left.byte().ok()?;
+        let value = left.value(kind).ok()?;
+        assert!(left.0.is_empty());
+        Some(value)
+    }
+
+    /// One value of each kind, and a text whose length has two bytes.
+    fn message() -> Value {
+        object(vec![
+            ("Text", Value::String("a \"b\"\n".repeat(40))),
+            ("Number", Value::Int32(-5)),
+            ("Long", Value::Int64(5)),
+            ("Double", Value::Double(100.5)),
+            ("Flag", Value::Boolean(true)),
+            ("Time", Value::DateTime(DateTime::from_unix_milliseconds(1_000).expect("a time"))),
+            ("Id", Value::Guid(Uuid::from_bytes_le([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]))),
+            ("Data", Value::ByteArray(vec![7, 0, 9])),
+            ("Items", Value::Enumerable(vec![Value::Int32(1), Value::Null, object(vec![("X", Value::Double(1.0))])])),
+            ("Inner", object(vec![("Y", Value::Boolean(false))])),
+        ])
     }
 
     #[test]
-    fn a_message_comes_back_as_it_was_written() {
-        let json = r#"{"Text":"a \"b\"\n","Number":5,"Items":[1,true,null],"Long":{"\u000018":5},"Double":{"\u00001":4636737291354636288},"Data":{"\u00005":4294967298}}"#;
-        let value = message(json, &[7, 8, 9]);
-        let document = Serializer::serialize_object(value.as_ref()).expect("a document");
-        let read = Deserializer::deserialize_type(&mut BinaryReader::new(&document), &Type::Dictionary(&Type::Object), None).expect("a value");
-        assert_eq!(read, value);
-        let Value::Dictionary(members) = &read else { panic!("no document") };
-        assert_eq!(members.get("Long"), Some(&Value::Int64(5)));
-        assert_eq!(members.get("Double"), Some(&Value::Double(100.0)));
-        assert_eq!(members.get("Data"), Some(&Value::ByteArray(vec![8, 9])));
+    fn the_records_of_a_message_are_read_as_it_was() {
+        assert_eq!(read(&records(&message())), Some(message()));
     }
 
     #[test]
-    fn the_places_of_an_answer_are_those_of_its_bytes() {
-        let value = message(r#"{"Data":{"\u00005":3},"Id":{"\u00003":16},"Nothing":{}}"#, &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
-        let document = Serializer::serialize_object(value.as_ref()).expect("a document");
-        let mut out = FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 };
-        // SAFETY: the block of a vector, and a slice of this function.
-        assert_eq!(unsafe { ferro_avalonia_bson_read(document.as_ptr(), document.len() as i64, &mut out) }, 0);
-        // SAFETY: the answer lives until the next one of this thread.
-        let answer = unsafe { std::slice::from_raw_parts(out.data.cast::<u8>(), out.count as usize) };
-        let length = u32::from_le_bytes(answer[..4].try_into().expect("four bytes")) as usize;
-        let json: serde_json::Value = serde_json::from_slice(&answer[4..4 + length]).expect("JSON");
-        assert!(json["Nothing"].is_null());
-        let place = json["Data"]["\u{0}5"].as_i64().expect("a place");
-        assert_eq!(&answer[(place >> 32) as usize..][..place as u32 as usize], &[1, 2, 3]);
+    fn a_message_comes_back_from_bson_as_it_was_written() {
+        let written = records(&message());
+        let (mut document, mut answer) = (FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 }, FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 });
+        // SAFETY: the blocks of a vector and of the answers, and slices of this function; an answer lives until the next one of this thread.
+        unsafe {
+            assert_eq!(ferro_avalonia_bson_write(written.as_ptr(), written.len() as i64, &mut document), 0);
+            let document = std::slice::from_raw_parts(document.data.cast::<u8>(), document.count as usize).to_vec();
+            assert_eq!(ferro_avalonia_bson_read(document.as_ptr(), document.len() as i64, &mut answer), 0);
+            assert_eq!(std::slice::from_raw_parts(answer.data.cast::<u8>(), answer.count as usize), written);
+        }
+    }
+
+    #[test]
+    fn a_member_without_members_is_nothing() {
+        let read = read(&records(&object(vec![("Nothing", object(vec![]))])));
+        assert_eq!(read, Some(object(vec![("Nothing", Value::Null)])));
+    }
+
+    #[test]
+    fn records_that_end_too_early_are_an_error() {
+        let whole = records(&message());
+        for length in 0..whole.len() {
+            assert!(read(&whole[..length]).is_none(), "{length}");
+        }
     }
 }
