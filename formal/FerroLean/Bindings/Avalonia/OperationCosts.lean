@@ -12,19 +12,17 @@ import FerroLean.Bindings.Avalonia.CostModel
 namespace FerroLean.Bindings.Avalonia.OperationCosts
 open FerroLean.Bindings.Avalonia.CostModel
 
-/-- The object of a border and the one that owns its handle. -/
-def elementBytes : Nat := 208
+/-- What .NET keeps for a border: the budget "make an element". -/
+def elementBytes : Nat := 144
 /-- An object of FerroUI, and its record. -/
 def nativeElementBytes : Nat := 1024 + 64
 /-- The arguments of `PropertyChanged`. -/
 def argsBytes : Nat := 80
-/-- A value of a style that is an object .NET keeps beside FerroUI, as a brush: what the budgets count more for an element that
-    is attached and taken away. -/
-def objectOfAStyle : Cost := { calls := 3, callbacks := 2, netShort := 208 }
-/-- What they count for any element, with or without a style of plain values. -/
-def attachedAndTakenAway : Cost := { calls := 4, netShort := 1104 }
-/-- The two lists of children of a parent with their arrays, for each child. -/
-def childPlaceBytes : Nat := 16
+/-- What the budgets count for an element that is added to a panel, and taken away with all others: the same without a style, with
+    one of plain values, and with one that gives a brush. -/
+def attachedAndTakenAway : Cost := { calls := 1, netShort := 120 }
+/-- The place of a child in the children of a panel. An element that shows one child has it as a value, and no list. -/
+def childPlaceBytes : Nat := 8
 /-- The bounds: four numbers. -/
 def boundsBytes : Nat := 32
 /-- The object of an element in an island, with its place there. -/
@@ -38,10 +36,10 @@ def madeAhead : Nat := 64
 
 structure Design where
   makeElements (n : Nat) : Cost
-  /-- `heard`: somebody listens, coerces, overrides or inherits. -/
+  /-- `heard`: a handler or an observer of .NET hears the change. What FerroUI hears itself is a `toldWrite`. -/
   setValue (heard : Bool) : Cost
   readValue : Cost
-  /-- A value that is inherited, or comes from a style. -/
+  /-- A value that is inherited: what the last object with the same holder found. The first after a change asks FerroUI. -/
   readFromElsewhere : Cost
   /-- The source of a binding changes; the target is a property nobody listens to. -/
   updateBinding : Cost
@@ -58,7 +56,7 @@ structure Design where
   /-- A frame in which `writes` values of a tree of `n` were set and nobody listens. -/
   frame (n writes : Nat) : Cost
 
-/-- A value somebody hears: a call, and the change that is told back. -/
+/-- A value FerroUI hears itself, or puts into another property: a call, and the change that is told back. -/
 def toldWrite : Cost := { calls := 1, callbacks := 1, copied := 8 + 64, netShort := argsBytes }
 /-- A value nobody hears: .NET asks the bits, writes the slot and notes the effect. -/
 def quietWrite : Cost := { inPlace := 3 }
@@ -80,20 +78,22 @@ theorem blocks_have_room_for_all (n size : Nat) (some_room : 0 < size) (some_ele
 def today : Design where
   makeElements n := n * ({ inPlace := 2, netKept := elementBytes, rustKept := nativeElementBytes, gcHandles := 1 } : Cost)
                       + { calls := blocksOf n madeAhead }
-  setValue heard := if heard then toldWrite else quietWrite
+  -- Of a value only .NET hears FerroUI is not asked: .NET tells the change itself.
+  setValue heard := if heard then quietWrite + ({ netShort := argsBytes } : Cost) else quietWrite
   readValue := { inPlace := 1 }
-  readFromElsewhere := { calls := 1, copied := 8 }
-  -- FerroUI runs the path and writes the property. The bytes are those of the source that tells the change.
-  updateBinding := { inPlace := 3, netShort := 120 }
+  -- The holder, the versions and the value.
+  readFromElsewhere := { inPlace := 3 }
+  -- .NET runs the path and writes the slot of the property. The bytes are those of the source that tells the change.
+  updateBinding := quietWrite + ({ netShort := argsBytes } : Cost)
   -- The class as a text. FerroUI turns the values of its styles.
   changeClass _ _ heard := ({ calls := 1, copied := 16 } : Cost) + heard * ({ callbacks := 1, copied := 64, netShort := argsBytes } : Cost)
-  -- The child, and the parent it inherits from.
-  attachTree n _ _ := n * ({ calls := 2, netKept := childPlaceBytes } : Cost)
+  -- The children of a panel, added one at a time: the address of each. A range goes with one call.
+  attachTree n _ _ := n * ({ calls := 1, copied := 8, netKept := childPlaceBytes } : Cost)
   layout _ overrides kids := overrides * ({ callbacks := 2, copied := 64 } : Cost) + kids * ({ calls := 2, copied := 48 } : Cost)
   readBounds := { inPlace := 1, copied := boundsBytes }
   scroll rows bindings :=
     -- Needs, prepares, is prepared, is cleared; the data of the row, which is an object, and its bindings.
-    rows * (({ callbacks := 4 } : Cost) + toldWrite + bindings * ({ calls := 1, copied := 48 } : Cost))
+    rows * (({ callbacks := 4 } : Cost) + toldWrite + bindings * (quietWrite + ({ netShort := argsBytes } : Cost)))
   dropTree n := { calls := 1 + blocksOf n 64, copied := 8 * n, gcHandles := n }
   frame _ writes := writes * quietWrite + changesTaken
 
@@ -103,7 +103,7 @@ def planned : Design where
       + { calls := blocksOf n blockRecords, gcHandles := 1 }
   setValue := today.setValue
   readValue := { inPlace := 1 }
-  readFromElsewhere := { calls := 1, copied := 8 }
+  readFromElsewhere := { inPlace := 3 }
   updateBinding := { inPlace := 3 }
   changeClass _ _ heard := ({ calls := 1, copied := 4 } : Cost) + heard * ({ callbacks := 1, copied := 64, netShort := argsBytes } : Cost)
   attachTree n _ _ := n * ({ inPlace := 2 } : Cost) + { calls := 1 }

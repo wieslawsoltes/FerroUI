@@ -1,42 +1,47 @@
 # Performance review
 
 Where time goes from a call of .NET through the C ABI into the engine, layout and drawing, what is
-slower than it should be, and the order in which it is changed. Measured on 21 December 2026 on an
-Apple M3 Pro, FerroUI.Avalonia at 2159b4e55d against the official packages 12.2.2.
+slower than it should be, and the order in which it is changed. The comparison was measured on
+21 December 2026 on an Apple M3 Pro, FerroUI.Avalonia at 2159b4e55d against the official packages
+12.2.2. What changed since is under [Done](#done), each step with its own figures, the last of
+22 December 2026. The whole comparison has not been repeated after the last steps.
 
 How to repeat it: `bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> compare`
 runs the same program on both sets of packages in turns and adds the calls and the memory of each
-operation. What limits whole applications is in [performance-map.md](performance-map.md), the style
-engine alone in [style-engine.md](style-engine.md).
+operation. A factor says how many times as fast something is: 2x takes half the time, 0.5x twice the
+time. What limits whole applications is in [performance-map.md](performance-map.md), the style
+engine alone in [style-engine.md](style-engine.md), how the two sides share their state in
+[avalonia-shim-architecture.md](avalonia-shim-architecture.md).
 
 ## Result
 
-Of 62 operations 35 are faster than with the official packages, 2 the same, 25 slower. Until this
-review only the 33 cases of styles were compared; most of the slower ones are basic operations that
-were timed for our packages alone.
+Of 62 operations 35 were faster than with the official packages, 2 the same, 25 slower. Until this
+review only the 33 cases of styles had been compared; most of the slower ones are basic operations that
+had been timed for our packages alone.
 
 **Faster where much happens for one call:** a control attached 1.7 to 6.5 times as fast, a theme
 variant changed 6.6 to 7.9 times, a button pressed 3.4 times, an item of a list brought into view 2.6
-times. An element takes 288 bytes of .NET instead of 1,080.
+times. An element took 288 bytes of .NET instead of 1,080; it takes 144 since 22 December.
 
-**Slower where little happens for one call:**
+**Slower where little happens for one call.** The last column has what the steps under [Done](#done) made of it;
+a dash stands where no step was about it.
 
-| Operation | Ours | Official | Factor | Calls | What the calls and the profile say |
-|---|---:|---:|---|---:|---|
-| select an item of a list | 2,456 ns | 453 ns | 0.18x slower | 14 | nine calls read the same two values of the selection again; the rest is work of FerroUI (not yet split) |
-| a binding to a text, updated | 627 ns | 168 ns | 0.27x slower | 2 | the text is copied into FerroUI, set, and told back |
-| read a value that is inherited | 18 ns | 5 ns | 0.29x slower | 1 | a value of the element is read in shared memory, an inherited one with a call |
-| make an element | 144 ns | 59 ns | 0.41x slower | 0 | paid back with the first values: with five values 1.4x faster |
-| clear a local value | 108 ns | 56 ns | 0.52x slower | 1 | a call for each |
-| find a value by key from an element | 116 ns | 60 ns | 0.51x slower | 2 | one call for the variant, one for the value |
-| set a value a listener hears | 70 ns | 42 ns | 0.59x slower | 1 | a call there and one back |
-| a binding to a number, updated | 244 ns | 147 ns | 0.6x slower | 1 | |
-| a value by a binding in a style | 3,283 ns | 2,003 ns | 0.61x slower | 5 | also slower in the engine alone |
-| a value by a changing key in a style | 2,533 ns | 1,715 ns | 0.68x slower | 3 | |
-| set a brush | 147 ns | 102 ns | 0.7x slower | 1 | |
-| show a window and close it | 70,684 ns | 51,811 ns | 0.73x slower | 105 | about ten calls for each of ten elements |
+| Operation | Ours | Official | Factor | Calls | What the calls and the profile said | Since then |
+|---|---:|---:|---|---:|---|---|
+| select an item of a list | 2,456 ns | 453 ns | 0.18x | 14 | nine calls read the same two values of the selection again; the rest is work of FerroUI | 1,508 ns, 2 calls, 0.24x |
+| a binding to a text, updated | 627 ns | 168 ns | 0.27x | 2 | the text is copied into FerroUI, set, and told back | 242 ns, 1 call, 0.61x |
+| read a value that is inherited | 18 ns | 5 ns | 0.29x | 1 | a value of the element is read in shared memory, an inherited one with a call | 5.8 ns, no call, the same |
+| make an element | 144 ns | 59 ns | 0.41x | 0 | paid back with the first values: with five values 1.4x | - |
+| find a value by key from an element | 116 ns | 60 ns | 0.51x | 2 | one call for the variant, one for the value | - |
+| clear a local value | 108 ns | 56 ns | 0.52x | 1 | a call for each | over a style 40 ns instead of 107 ns |
+| set a value a listener hears | 70 ns | 42 ns | 0.59x | 1 | a call there and one back | 18 ns, no call, 2.0x |
+| a binding to a number, updated | 244 ns | 147 ns | 0.6x | 1 | | 65 to 92 ns, no call, 1.3 to 1.9x |
+| a value by a binding in a style | 3,283 ns | 2,003 ns | 0.61x | 5 | also slower in the engine alone | 2,401 ns, 0.7x |
+| a value by a changing key in a style | 2,533 ns | 1,715 ns | 0.68x | 3 | | - |
+| set a brush | 147 ns | 102 ns | 0.7x | 1 | | 99 ns, 0.85x |
+| show a window and close it | 70,684 ns | 51,811 ns | 0.73x | 105 | about ten calls for each of ten elements | - |
 
-The rest of the 25 are between 0.7 and 0.95x.
+The rest of the 25 were between 0.7 and 0.95x.
 
 ## What limits whole applications
 
@@ -63,8 +68,10 @@ tools of the comparison, the median of several second starts:
 | A page of pictures, text and a chat | 0.47 s | 0.36 s | 0.8x |
 
 Styles, layout and drawing take the same time in both. What .NET adds is the making of the elements: a second
-object for each, the memory it takes from the collector, and the trees, which .NET keeps a second time. On the
-page the thread that draws sets the frame rate, in .NET as in Rust.
+object for each, and the memory it takes from the collector. When this was measured .NET also kept the trees a
+second time. It does not any more ([the trees are FerroUI's](avalonia-shim-architecture.md#36-the-trees-are-ferrouis)),
+and these times have not been taken again since. On the page the thread that draws sets the frame rate, in .NET as
+in Rust.
 
 From the measurements of [performance-map.md](performance-map.md), taken before the present packages:
 
@@ -79,26 +86,29 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 
 ## Order of work
 
-1. **The way of a binding inside FerroUI.** Done for numbers and texts of a binding in one direction (below).
-   What is left of a text is setting it: a string and an object for each, about 145 of 253 ns.
-2. **Values that are read stay in shared memory**: the selection of a list, inherited values, the variant
-   of an element. A read is then no call, as a value of the element itself is none now.
-3. **Setting and clearing single values**: a clear and a set that is heard, without a call each.
-4. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
+1. **Selecting an item of a list**: 1,508 ns, about 500 ns of them FerroUI's own. The rest is what is told to
+   .NET, and the events made of it.
+2. **The text of a binding.** The expression is that of the original and in .NET, so what is left is setting
+   the text: a string and an object for each, about 145 of 253 ns.
+3. **Making an element**: the object of .NET, its weak handle and its record. Fewer fields are the way
+   ([the thin object](avalonia-shim-architecture.md#35-the-thin-object)): the states of the input are next.
+4. **Values asked by key**: one call instead of two, or a copy of the answer with a version, as inherited values
+   have it.
+5. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
 
 ## Measured and left as it is
 
 **The settings of the collector.** What they do for the large window, and to a program that holds 100,000
 objects and goes on allocating for 12 seconds:
 
-| Setting | The window appears | Steps longer than a frame of 16 ms | The longest |
-|---|---:|---:|---:|
-| As .NET sets it | 335 ms | 4 | 18 ms |
-| No collector beside the program | 226 ms | 282 | 61 ms |
-| A young generation of 64 MB | 307 ms | 275 | 43 ms |
-| No collector beside the program while the window is built only | the same as without | | |
+| Setting | The window appears | Factor | Steps longer than a frame of 16 ms | The longest |
+|---|---:|---|---:|---:|
+| As .NET sets it | 335 ms | 1x | 4 | 18 ms |
+| No collector beside the program | 226 ms | 1.5x faster | 282 | 61 ms |
+| A young generation of 64 MB | 307 ms | 1.1x faster | 275 | 43 ms |
+| No collector beside the program while the window is built only | as .NET sets it | 1x | | |
 
-The first two make a running program stop visibly, and the last one brings nothing: having the collector
+The second and the third make a running program stop visibly, and the last one brings nothing: having the collector
 beside the program costs, not that it runs. An application that builds large windows and shows no motion
 can choose `ConcurrentGarbageCollection` for itself; the packages do not.
 
@@ -125,15 +135,22 @@ A window without a screen, as in tests, does not wait.
 | An element holds its one child itself, and a panel the list the application filled; a list of its own is made when somebody asks for one | the first frame of the wall, started again | 1.69 s | 1.44 s | 1.2x faster |
 | The same | the first frame of the page, started again | 0.51 s | 0.45 s | 1.1x faster |
 | A class of .NET says which inherited changes it hears, so FerroUI asks once instead of telling every element below | the first frame of the wall of 352,000 elements, started again | 1.17 s | 1.09 s | 1.1x faster |
-| A value is cleared without being read before, where an object has nothing but values of its own | clear a local value | 2 calls | 1 call | one call fewer |
+| A value is cleared without being read before, where an object has nothing but values of its own | clear a local value | 2 calls | 1 call | half the calls |
 | Only .NET hears a value: .NET writes it in the object and tells the change itself, and FerroUI is not asked | set a value a listener hears | 59 ns | 18 ns | 3.3x faster (2.0x of the official packages, before 0.61x) |
 | An enumeration whose members are numbered from 0 is written by .NET as its number, which is checked against how many there are | set an enumeration | 37 ns | 8 ns | 4.6x faster (4.5x of the official packages, before 0.94x) |
 | An object that is the only copy of a value is replaced where it lies | set a brush | 120 ns | 99 ns | 1.2x faster (0.85x of the official packages) |
 | The bindings are those of the original, which write to the slots; who hears one property is asked for that one alone, with arguments that are used again: a binding to a text takes 1 call and 96 bytes, one to a number none and 120 | a value by a binding in a style | 2,650 ns | 2,401 ns | 1.1x faster (0.7x of the official packages, before 0.65x) |
-| The same: about 1,900 handwritten lines of C# and 760 of Rust less, and FerroUI runs no path of .NET | a binding to a text, updated | 253 ns | 242 ns | the same (0.61x of the official packages) |
+| The same: about 1,900 handwritten lines of C# and 760 of Rust less. The expression runs in .NET, where its objects are, and FerroUI has the value | a binding to a text, updated | 253 ns | 242 ns | the same (0.61x of the official packages) |
 | A change of the selection says which item is the selected one, its event is raised along the way FerroUI has built already, and no arguments are made for an event that nobody hears | select an item of a list | 1,965 ns | 1,508 ns | 1.3x faster (0.24x of the official packages) |
+| What a change of a property has an effect on is known for each class, and done at once where nobody else hears the change ([how](style-engine.md#5-going-from-state-to-state)) | a class that turns three values on or off | 242 ns | 206 ns | 1.17x faster |
+| The same | a local value over a style | 54 ns | 40 ns | 1.35x faster |
+| The same, and a class is found by its text without making one | class: added | 234 ns | 210 ns | 1.11x faster |
+| The same | class: removed | 250 ns | 228 ns | 1.10x faster |
+| A cleared local value returns to the value of the style without a look at the element | local: cleared | 107 ns | 40 ns | 2.7x faster |
+| The trees are FerroUI's alone (below, "One tree"; counted, not timed) | an element added to a panel, and taken away with the others | 3 calls, 304 bytes | 1 call, 120 bytes | 3x fewer calls, 2.5x fewer bytes |
+| The same | make an element | 216 bytes | 144 bytes | 1.5x fewer bytes |
 
-The four lines on the first frame above these are times from the start of the program to its first frame, the median of five starts, without the
+The lines on a first frame are times from the start of the program to its first frame, the median of five starts, without the
 tools of the comparison above; they do not replace the figures of that table.
 
 **A fault that had made one screen look faster.** The height of a row of a grid was a value that no way took to
@@ -141,6 +158,13 @@ FerroUI, so every row had the same share: `56,Auto,2*,*` came out as four equal 
 lengths, weights of fonts, points with a unit and states that can be none are one value on both sides, without a
 text between them, and own test 56 holds it. The screen of many animated elements shows a list twice as high as
 before, and its first frame takes 0.26 s instead of 0.23 s; the page draws its real rows too, in 0.50 s instead of 0.45 s. The table of whole applications above has them.
+
+**One tree.** .NET had kept the children, the parents and the roots of every element a second time, and heard of
+each element that came or went. Now it asks FerroUI, has a list of children only where somebody asks for one, and is
+called only where a class overrides the member for it or somebody listens. Counted on 22 December: an element that is
+added to a panel and taken away with the others is one call and 120 bytes instead of three calls and 304 bytes, and a
+border takes 144 bytes in .NET instead of 216. What the start and the memory of whole applications gain by it is not
+measured yet.
 
 **Fewer bytes for an element.** A border takes 260 bytes in .NET instead of 292, one with a child 512 instead of
 728: a list of who inherits from an element was written and never read, the arguments of a change were made for a
@@ -161,11 +185,8 @@ Without them there is one way for a value, and less code on both sides. No appli
 now, as with the official packages. A window of the headless platform still runs them, since nothing else does there.
 
 A text had been kept twice, as the object of .NET and as the text of FerroUI, with a call back to .NET
-between the two. That was taken for half of the time of an update; without it an update takes a sixth
-less. The rest is the way of the binding itself.
-
-What is left of selecting an item is about 500 ns of FerroUI's own; the rest is what is told to .NET, the
-events made of it and their memory.
+between the two. That was taken for half of the time of an update; without it an update took a sixth
+less.
 
 Each step is measured with `compare` before and after; one that makes another operation slower does not
 go in. The handwritten C# goes in the same order, as its hottest parts are the calls named above.

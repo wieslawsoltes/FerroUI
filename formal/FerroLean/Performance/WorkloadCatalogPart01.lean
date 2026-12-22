@@ -58,7 +58,7 @@ def wallStartNet : Workload := {
     ⟨"the same with GCSettings.LatencyMode = Batch until the first frame", ms 2529⟩]
   limit := .collector, evidence := .measured, remedies := [.collectorSize, .islands, .writeSlots, .oneStyleEngine, .birthBlocks]
   best := some ⟨"the same program in Rust", ms 1300⟩
-  missing := "the same run with the packages of today: an element takes 336 bytes of .NET instead of 1,320 and its values no call, so both halves of the collector should shrink. What the setting does to pauses while a program runs, where a whole collection of 490 MB stops the thread, is not measured"
+  missing := "the same run with the packages of today: an element takes 144 bytes of .NET (22 December 2026) instead of 1,320 and its values no call, so both halves of the collector should shrink. What the setting does to pauses while a program runs, where a whole collection of 490 MB stops the thread, is not measured"
   benches := ["benchmarks/comparison: wall, tier 20, with FerroUI.Avalonia"] }
 
 def wallStill : Workload := {

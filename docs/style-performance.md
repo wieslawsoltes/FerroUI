@@ -26,6 +26,10 @@ Animations in styles are rules like the others: they do not cost the element its
 `SetCurrentValue` on a property that a style also gives makes that element take a look when its rules
 turn; on a property no style gives (a caret position, a scroll offset), it costs nothing.
 
+Setting a local value over a plain value of a style and clearing it again are both cheap: the value of
+the style returns without a look (2.7x faster than with one). The look stays for a property that
+inherits, for a binding or a template in the setter, and where a template binding gives the property too.
+
 ## 2. Writing controls
 
 - Set pseudo-classes and classes only when they change: setting one that is already there is free, but
@@ -34,6 +38,14 @@ turn; on a property no style gives (a caret position, a scroll offset), it costs
   style rule that is stronger than such a binding (a trigger, `:pointerover`) is told directly; a rule of
   the same rank is not. Bind a part's property in the template or style it in the theme, not both at the
   same rank.
+- In the controls of FerroUI, a class that overrides `on_property_changed` states what it reacts to, and
+  a handler of a property that only asks for a measure, an arrangement or a drawing is added with that
+  effect (`add_class_effect`). In a program with a binding of another language, a change that has only
+  such effects, on an element nobody listens to, is not told at all
+  ([style-engine.md](style-engine.md), section 5). One handler without the statement has every change of
+  the property told on all elements of its class.
+- A listener on one property of an element makes only that property of it heard. One for every property,
+  or a transition, makes all of them heard: do not leave one on many elements.
 - Handlers of property changes that change classes or styles of the same element while it is told are
   supported, at the cost of the rest of that change being told by a look.
 - A brush, pen, transform, geometry or effect that can change makes each visual that shows it listen to
@@ -71,7 +83,11 @@ callgrind_annotate new.out | rustfilt            # self cost by function
 callgrind_annotate --inclusive=yes new.out | rustfilt
 ```
 
-Run the same with `FERROUI_STYLE_ENGINE=old` and compare function by function: that shows exactly
+**Through .NET**: `bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> micro --only
+'class:'` times the same operations with the call from .NET, and `budgets` counts the calls and bytes.
+These are the figures of `FerroUI.Avalonia`, and the feature `language-binding` is on there.
+
+Run the counts by function with `FERROUI_STYLE_ENGINE=old` and compare function by function: that shows exactly
 where one engine spends more than the other. `rustfilt` (`cargo install rustfilt`) demangles the names.
 
 ## 4. Changing the engine

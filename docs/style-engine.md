@@ -37,6 +37,8 @@ the winner of its state.
 | Rules that ask for classes above the element | `styling/engine/above.rs` |
 | The state of one element, going from state to state | `src/FerroUI.Base/property_store/style_part.rs` |
 | Values a setter looks up by key, kept by the element | `property_store/resource_entry.rs` |
+| A local value that ends over a style | `property_store/value_store.rs` (`clear_value`), `property_store/style_part.rs` (`style_under_local`) |
+| What a change of a property has an effect on, applied at once (feature `language-binding`) | `src/FerroUI.Base/language_binding.rs` (`settle`), `ferro_property.rs` (`effects_on_class`) |
 | Class tests by bits for activators | `styling/activators/style_class_activator.rs` (`ClassMatch`) |
 | The engine of the original (frames, the judge in the tests) | `styling/style_instance.rs`, `styling/style_base.rs` |
 
@@ -115,6 +117,41 @@ to a look at the property.
 
 **Values that end.** Where no rule of the state and no frame gives a property any more, a look would
 meet nothing: the value ends without one (`tell_lost_value`).
+
+**Local values over a style.** A value set on the element itself lies in a slot of the element, over
+what the state gives. When it is cleared, the value of the style returns without a look:
+`clear_value` asks the state for the winner of that one property (`style_under_local`), takes the slot
+away, and tells one change, from the local value to the winner's, with the priority of the winner
+(`Under::Style`); two equal values are no change. That is what a look would find: with the slot gone,
+only the state and the frames of the element can give the property, and the state has its winner at
+hand. So there is no answer, and the look is made, where one of them says less than that: for a
+property that inherits (its holders are counted) or is kept (the element made the value), where a frame
+of the element gives the property too, and while the element gets its styles or goes from one state to
+another.
+
+**Changes nobody hears.** A change that is told goes to every class of the element and to every handler
+of the property, and most of them look at the property only to find that it does not concern them. With
+a binding of another language present, a change whose whole effect is known is not told at all
+(`language_binding::settle`, asked by `FerroObject::raise_property_changed`): the element is measured,
+arranged or drawn again as the property says, and that is all.
+
+- *What is known.* For a property and a class of elements, the effects are the bits `MEASURE`,
+  `ARRANGE` and `RENDER` that its handlers stated. They are known only where every handler of the
+  property states its effect (`add_class_effect`), every class of the element has no handler of changes
+  or states that it does not react to the property (`never_reacts_to`), and the property neither
+  inherits nor notifies nor is direct. A property keeps
+  the answer for up to 32 classes (`effects_on_class`), and drops them when a handler comes, goes or
+  states its effect.
+- *What is asked for each element.* Whether somebody listens to that property of it (`Marks`: two
+  marks for a property, one of 64 for the lower part of its number and one of 32 for the upper part;
+  they may name a property nobody hears, never miss one that is heard), whether it has transitions, and
+  whether the binding has to be told (`Hooks::hears`). One yes, and the change is told as ever.
+- *Why it is right.* What the handlers would find is the same for all elements of a class, so asking
+  them once is enough; whatever can differ from one element to the next is asked each time. The test
+  `a_change_nobody_hears_has_its_effects_without_being_raised` (`language_binding_tests.rs`) compares
+  both ways, and the laws in `formal/FerroLean/Src/FerroUIBase/LanguageBinding.lean` say that an answer
+  has the effect of every handler and that a listener is never missed. Without the feature
+  `language-binding`, as in a program in Rust, every change is told.
 
 **Current values.** A value set by `SetCurrentValue` is replaced by a look only through a giver of its
 property: where no rule, frame or edge gives the property, the look keeps it, so the element takes the
@@ -229,6 +266,20 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
   new engine on its own, before and after: pointer over 43,202 to 36,874, select 34,785 to 30,071,
   focus 66,512 to 60,103 instructions; allocations of pointer over 28 to 16 blocks.
 - A property selector compares the value the store lends (section 6).
+- A change nobody hears has its effects at once, and a cleared local value returns to the style without a
+  look (section 5). The class of an element is found in its list by comparing text, without making a
+  text to compare with (`Classes::take`). Measured through .NET, where the call and the class name are
+  part of the time (`bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets`, 22 December 2026,
+  nanoseconds for one element, before and after):
+
+  | Operation | Before | After | Factor |
+  |---|---:|---:|---|
+  | a class that turns three values on or off | 242 | 206 | 1.17x faster |
+  | a class removed | 250 | 228 | 1.10x faster |
+  | a class added | 234 | 210 | 1.11x faster |
+  | a local value over a style | 54 | 40 | 1.35x faster |
+  | a local value cleared | 107 | 40 | 2.7x faster |
+
 - Compiled markup made a box for each value it cast to an untyped one and took the value out at once
   (`ValueTypes::untyped_contents` gives it without the box), built the stack of parents for every
   deferred value though few ask for it, and made the namespaces of a document again for each of its

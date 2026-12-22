@@ -21,13 +21,13 @@ def borderNet : Workload := {
   missing := "where the 47 ns are that are neither the element nor its values"
   benches := ["bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro", "bindings/avalonia/benchmarks: all ten cases (call, signal, ring, text, event, frame)"] }
 
-/-- An element with a style comes to the tree and leaves it. Counted since FerroUI has the styles, and not timed. -/
+/-- An element with a style comes to the tree and leaves it. Counted since FerroUI has the styles and the trees, and not timed. -/
 def styledNet : Workload := {
   key := "styled-net", name := "An element with a style is attached and taken away", net := true, size := 1, sizeName := "element"
-  terms := [{ phase := .boundary, what := "the child and the parent it inherits from, in and out", each := 4, weight := 21 }]
+  terms := [{ phase := .boundary, what := "the child is added; all are taken away with one call", each := 1, weight := 21 }]
   others := [⟨"before FerroUI had the styles", 93589⟩]
   limit := .boundary, evidence := .supposed, remedies := [.islands]
-  missing := "the time since FerroUI has the styles. Counted are 4 calls and 1,104 bytes, the same with a style of two plain values and without one, instead of 23 calls and 1,824 bytes; with a brush 7 calls, 2 calls of .NET and 1,312 bytes. Whose the 1,104 bytes are is not known"
+  missing := "the time since FerroUI has the styles and the trees. Counted on 22 December 2026 are 1 call and 120 bytes, the same without a style, with one of two plain values and with one of a brush, instead of 23 calls and 1,824 bytes on 20 December"
   benches := ["bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro"] }
 
 def gridCreate : Workload := {

@@ -1,16 +1,20 @@
 # FerroUI.Avalonia (.NET 11)
 
-**100% API- and binary-compatible Avalonia `12.2.1` framework shim for .NET 11 (`net11.0`)**, automatically generated from upstream Avalonia metadata and `bindings/model/ferroui-api.json`, powered underneath by **FerroUI's fastest shared-memory Rust C ABI**, exposing **all FerroUI windowing & rendering backends** and **all 184 FerroUI workspace crates**.
+**100% API- and binary-compatible Avalonia `12.2.1` framework shim for .NET 11 (`net11.0`)**, automatically generated from upstream Avalonia metadata and `bindings/model/ferroui-api.json`, powered underneath by **FerroUI's fastest shared-memory Rust C ABI**, exposing **all FerroUI windowing & rendering backends** and a catalog of **every FerroUI workspace crate**.
+
+FerroUI is the engine: it has the values, styles, trees, layout, input, animations and drawing of every element. What runs in .NET is the application, the expressions of its bindings, and the original source of what exists in .NET only.
 
 ## Architecture & Report
 
-- Detailed architecture & mandatory requirements traceability: [`docs/avalonia-shim-architecture.md`](../../docs/avalonia-shim-architecture.md)
+- Architecture, rules and requirements: [`docs/avalonia-shim-architecture.md`](../../docs/avalonia-shim-architecture.md); who owns the trees and the objects in them: [section 3.6](../../docs/avalonia-shim-architecture.md#36-the-trees-are-ferrouis)
 - Map of the boundary between .NET and FerroUI, with diagrams, costs, lifetimes, and links to code and proofs: [`docs/avalonia-boundary-map.md`](../../docs/avalonia-boundary-map.md)
+- Performance against the official packages, what is slower and what comes next: [`docs/performance-review.md`](../../docs/performance-review.md)
+- What differs from the original: [`docs/porting/DEVIATIONS.md`](../../docs/porting/DEVIATIONS.md#ferrouiavalonia-bindingsavalonia)
 - Verification, ApiCompat, ControlCatalog & benchmark report: [`docs/avalonia-shim-report.md`](../../docs/avalonia-shim-report.md)
 
 ## Rules for Contributions
 
-No hacks in C# to pass tests, nothing that bypasses the C ABI, shared memory instead of copies, and the fastest algorithm: the mandatory rules are in [`docs/avalonia-shim-architecture.md`, section 2.1](../../docs/avalonia-shim-architecture.md#21-mandatory-rules-for-every-change). A change of a boundary changes the model in `formal/FerroLean/Bindings/Avalonia`, the code and [the map](../../docs/avalonia-boundary-map.md) in one commit.
+No hacks in C# to pass tests, nothing that bypasses the C ABI, shared memory instead of copies, and the fastest algorithm: the mandatory rules are in [`docs/avalonia-shim-architecture.md`, section 2.1](../../docs/avalonia-shim-architecture.md#21-mandatory-rules-for-every-change). How to add a member, a hook, a read or a value, and which check fails when a step is missing, is [the guide in section 8](../../docs/avalonia-shim-architecture.md#8-a-guide-for-contributors). A change of a boundary changes the model in `formal/FerroLean/Bindings/Avalonia`, the code and [the map](../../docs/avalonia-boundary-map.md) in one commit.
 
 ## Quick Start (Drop-In NuGet Replacement)
 
@@ -43,14 +47,14 @@ AppBuilder.Configure<App>()
     .UseFerroUI(opts =>
     {
         opts.Windowing = FerroWindowingBackend.Auto;   // Headless, X11, Wayland, Win32, MacOSNative, Android, IOS, Browser, LinuxFramebuffer, HeadlessVnc, WinUI
-        opts.Renderer  = FerroRenderingBackend.VelloCpu; // Auto, Skia, VelloCpu, VelloHybrid, VelloGpu, ProGPU, ProGPURust, Quartz, Direct2D, Vulkan, Metal, OpenGL, HeadlessStub
+        opts.Renderer  = FerroRenderingBackend.Auto;   // Skia, VelloCpu, VelloHybrid, VelloGpu, ProGPU, ProGPURust, Quartz, Direct2D, Vulkan, Metal, OpenGL, HeadlessStub
         opts.Theme     = FerroThemeKind.Fluent;        // Fluent, Simple, WinUI, Material, MacOS
     })
     .WithInterFont()
     .StartWithClassicDesktopLifetime(args);
 ```
 
-## Accessing All 184 FerroUI Workspace Crates
+## Accessing the FerroUI Workspace Crates
 
 ```csharp
 using FerroUI.Avalonia.Crates;
@@ -61,13 +65,20 @@ using var handle = FerroWorkspace.CreateNativeObject("Button");
 handle.SetString("Content", "Native FerroUI Crate Object");
 ```
 
-## Shared-Memory Fast Paths
+## Shared Memory
 
-1. **Lock-free `FerroSharedSignals`** (`control.BindSharedSignal(RangeBase.ValueProperty)`): zero-P/Invoke, zero-allocation `Volatile`/`Interlocked` property updates.
-2. **Batched `FerroSharedRing`** (`using (FerroSharedRing.GetOrInit().BeginBatch())`): 8-byte aligned shared-memory command ring flushed in one C ABI transition.
-3. **Retained tree `FerroSharedFrameBuffer`**: single `ferro_frame_commit_bytes` retained-tree commit.
-4. **Zero-copy headless framebuffer**: `window.CaptureRenderedFrame()` wraps FerroUI's native pixel buffer directly via `WriteableBitmap.Lock()`.
-5. **Single `[UnmanagedCallersOnly]` `FerroDispatcher`**: flat slot-table event dispatch with zero per-subscription `GCHandle` overhead.
+What the packages use themselves, without anything to do for an application:
+
+1. **Values of properties** lie in the object of FerroUI. .NET reads them there without a call, and writes them there unless FerroUI itself has to hear of the change. Handlers of .NET are told in .NET.
+2. **Who is above and below an element**, its bounds and its state are read with calls that call nobody and need no transition of the collector.
+3. **Drawings** of a `Render` override are records in a ring (`FerroSharedRing`) that crosses with one call.
+4. **Events of FerroUI** come through one `[UnmanagedCallersOnly]` function and a table of slots, without a `GCHandle` for each subscription.
+
+What an application can use directly:
+
+1. **`FerroSharedSignals.Bind<T>(handle, property)`**: a number written from any thread with `Volatile` and `Interlocked`, without a call.
+2. **`FerroSharedFrameBuffer`**: a retained tree committed with one `ferro_frame_commit_bytes`.
+3. **The frame of a headless window**: `FerroBackendHost.TryCaptureFramebuffer` gives the address of its pixels, without a copy, until the next capture; `window.CaptureRenderedFrame()` copies them into a bitmap to keep.
 
 ## Building, Packing & Validating Locally
 
@@ -78,13 +89,13 @@ cargo build --release -p ferroui-avalonia-native
 # 2. Get the source of Avalonia that the projects link (bindings/avalonia/links.props)
 git submodule update --init --checkout --depth 1 third_party/Avalonia
 
-# 3. Build all 36 .NET 11 shim & tooling projects
+# 3. Build all .NET 11 shim & tooling projects
 dotnet build bindings/avalonia/FerroUI.Avalonia.slnx -c Release
 
-# 4. Pack all 11 bait-and-switch NuGet packages
+# 4. Pack the NuGet packages (python3 scripts/release/nuget_packages.py list)
 ./scripts/pack_avalonia_shim.sh bindings/avalonia/artifacts/nuget
 
-# 5. Run 15-category runtime & shared-memory test suite
+# 5. Run the own tests (56)
 dotnet run --project bindings/avalonia/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release
 
 # 6. Run Avalonia ControlCatalog headless validation (consuming packed NuGet packages)
@@ -92,4 +103,7 @@ dotnet run --project bindings/avalonia/samples/ControlCatalog/ControlCatalog.csp
 
 # 7. Run .NET 11 shared-memory & shim benchmarks (FerroUI CAPI gate protocol)
 dotnet run --project bindings/avalonia/benchmarks/FerroUI.Avalonia.Benchmarks/FerroUI.Avalonia.Benchmarks.csproj -c Release
+
+# 8. Count the calls and bytes of each operation against their budgets (README.md of that folder)
+bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> budgets
 ```

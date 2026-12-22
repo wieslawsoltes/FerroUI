@@ -62,7 +62,6 @@ def debts : List ((Area × Rule) × Step) := [
   ((.objectValues, .oneStore), .oneStore), ((.objectValues, .reasonToCross), .oneStore),
   ((.directProperties, .oneStore), .oneStore), ((.directProperties, .reasonToCross), .oneStore),
   ((.classes, .oneStore), .oneStyleEngine), ((.classes, .reasonToCross), .oneStyleEngine),
-  ((.tree, .oneStore), .birthBlocks), ((.tree, .reasonToCross), .birthBlocks),
   ((.nativeEvents, .noStrongHandle), .handlersAtSender),
   ((.layoutResults, .proven), .law),
   ((.pixels, .proven), .law),

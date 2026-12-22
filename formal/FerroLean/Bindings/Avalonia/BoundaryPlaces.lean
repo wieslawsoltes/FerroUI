@@ -113,10 +113,12 @@ def placesOf : Area → Places
         ⟨"bindings/avalonia/src/Avalonia.Markup.Xaml/Runtime/MarkupHost.cs", "MarkupHost"⟩]
       tests := ["TestXamlLoader"], contracts := ["net_makes_objects"] }
   | .tree => {
-      code := [base "StylingAndVisual" "SyncVisualChildren", native "managed" "ferro_avalonia_visual_insert",
-        controls "Controls" "OnChildrenChanged"]
-      tests := ["TestVisualTreeAndPanelOps", "TestManyChildren"], costs := [``OperationLaws.attach_crossings]
-      contracts := ["second_list"] }
+      code := [native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_children",
+        native "managed_trees" "ferro_avalonia_tree_change", native "managed_trees" "ferro_avalonia_tree_watch",
+        native "managed_trees" "ferro_avalonia_tree_notify", base "Trees" "ChildrenLink"]
+      tests := ["TestVisualTreeAndPanelOps", "TestManyChildren", "TestAChildIsOneValue", "TestShownStaysWithoutHolders"]
+      costs := [``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
+      contracts := ["read_as_weak_handles", "changed_with_one_call", "told_to_a_list_that_follows"] }
   | .items => {
       code := [native "managed" "needs_container_slot", native "managed" "ferro_avalonia_items_changed",
         controls "Controls" "ElementPrepareContainer"]
@@ -189,8 +191,8 @@ def placesOf : Area → Places
       code := [native "managed_culture" "ferro_avalonia_set_culture", interop "FerroCulture" "FerroCulture"]
       tests := ["TestConverters"], contracts := ["sent_as_a_whole"] }
   | .popups => {
-      code := [native "managed_popups" "tell_attached", controls "WindowPopupAndScreens" "Popup"]
-      tests := ["TestPopupsOpen", "TestLayers"], contracts := ["told_when_attached"] }
+      code := [native "managed_popups" "connect", native "managed_popups" "ferro_avalonia_layer", controls "WindowPopupAndScreens" "Popup"]
+      tests := ["TestPopupsOpen", "TestLayers"], contracts := ["told_when_it_opens"] }
   | .changes => {
       code := [interop "FerroChanges" "FerroChanges", native "changes" "take", native "changes" "leave", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]
       tests := ["TestQuietWrites"]

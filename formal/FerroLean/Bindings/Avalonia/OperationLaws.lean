@@ -18,9 +18,11 @@ theorem read_costs_no_call :
     (today.readValue.crossings = 0 ∧ today.readValue.netBytes = 0) ∧
     (planned.readValue.crossings = 0 ∧ planned.readValue.netBytes = 0) := by decide
 
-/-- A change nobody hears does not cross, and leaves the collector nothing. One that is heard crosses twice. -/
+/-- A change does not cross, whether .NET hears it or nobody does. One nobody hears leaves the collector nothing, one that is heard
+    the arguments of the event. -/
 theorem unheard_change_never_crosses :
-    (today.setValue false).crossings = 0 ∧ (today.setValue false).netBytes = 0 ∧ (today.setValue true).crossings = 2 := by decide
+    (today.setValue false).crossings = 0 ∧ (today.setValue false).netBytes = 0 ∧
+    (today.setValue true).crossings = 0 ∧ (today.setValue true).netBytes = argsBytes := by decide
 
 /-- Layout crosses for the classes that override it and the children they measure, not for the others. -/
 theorem layout_crosses_for_overrides_only (n overrides kids : Nat) :
@@ -42,9 +44,9 @@ theorem frame_crossings (n other writes : Nat) :
     omega
 
 /-- What .NET keeps for `n` bare elements is linear in both designs, with these constants. The goal of the architecture
-    is less than 100 bytes: today misses it by a factor of more than two. -/
+    is less than 100 bytes: today needs 144. -/
 theorem kept_memory_of_elements (n : Nat) :
-    (today.makeElements n).netKept = 208 * n ∧ (planned.makeElements n).netKept = 58 * n := by
+    (today.makeElements n).netKept = 144 * n ∧ (planned.makeElements n).netKept = 58 * n := by
   constructor
   · simp [today, times_eq, add_eq, Cost.times, Cost.add, elementBytes]
     omega
@@ -58,24 +60,19 @@ theorem collector_work_for_elements (n : Nat) :
     ((planned.makeElements n).gcHandles = 1 ∧ (planned.makeElements n).finalizers = 0) := by
   simp [today, planned, times_eq, add_eq, Cost.times, Cost.add]
 
-/-- A tree crosses twice for each element, in the plan once in all. -/
+/-- A tree crosses once for each element that is added alone, in the plan once in all. -/
 theorem attach_crossings (n styles setters : Nat) :
-    (today.attachTree n styles setters).crossings = n * 2 ∧ (planned.attachTree n styles setters).crossings = 1 := by
+    (today.attachTree n styles setters).crossings = n ∧ (planned.attachTree n styles setters).crossings = 1 := by
   simp [today, planned, times_eq, add_eq, Cost.times, Cost.add, Cost.crossings]
 
 theorem attach_memory (n styles setters : Nat) :
-    (today.attachTree n styles setters).netKept = n * 16 ∧ (planned.attachTree n styles setters).netKept = 0 := by
+    (today.attachTree n styles setters).netKept = n * 8 ∧ (planned.attachTree n styles setters).netKept = 0 := by
   simp [today, planned, times_eq, add_eq, Cost.times, Cost.add, childPlaceBytes]
 
 /-- Styles of plain values cost .NET nothing, however many match and however many values they give: neither when a tree is
     attached nor when a class turns them. -/
 theorem plain_styles_cost_net_nothing (n styles setters : Nat) :
     today.attachTree n styles setters = today.attachTree n 0 0 ∧ today.changeClass styles setters 0 = today.changeClass 0 0 0 := ⟨rfl, rfl⟩
-
-/-- A value of a style that is an object of .NET does: it nearly doubles the calls of an element that comes and goes. -/
-theorem an_object_of_a_style_costs_each_element :
-    (attachedAndTakenAway + objectOfAStyle).calls = 7 ∧ (attachedAndTakenAway + objectOfAStyle).callbacks = 2 ∧
-    (attachedAndTakenAway + objectOfAStyle).netShort = 1312 := by decide
 
 /-- The bounds are read where FerroUI has them. -/
 theorem bounds_cost_no_call : today.readBounds.crossings = 0 ∧ today.readBounds.netBytes = 0 := by decide
