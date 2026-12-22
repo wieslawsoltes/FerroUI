@@ -297,7 +297,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
 
     private const string Import = "[global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)";
 
-    /// <summary>Functions that read a field of an opaque value and call nobody.</summary>
+    /// <summary>The functions that call nobody (scripts/dotnet_leaves.py).</summary>
     private readonly HashSet<string> _leaves = new(table.Leaves, StringComparer.Ordinal);
 
     private static int Index(IReadOnlyList<string> table, string name)
@@ -762,7 +762,6 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             last = $"return {value};";
         }
         if (c.Count > 0) return No("rest " + c.Peek().Type);
-        if (item.Receiver != null && form == Form.Owned && type.Kind == "struct" && taken.Length == 0 && !w.Text && type.Fields.Contains(item.Name) && declared.All(static p => p.Type is not "FerroHandle*")) _leaves.Add(item.Function!);
         var sb = new StringBuilder("{ ");
         foreach (var s in w.Before) sb.Append(s).Append(' ');
         if (w.Text) sb.Append("int __status; ");
