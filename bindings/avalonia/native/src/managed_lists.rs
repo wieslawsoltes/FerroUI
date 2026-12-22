@@ -3,6 +3,7 @@
 
 use crate::managed::{managed_of, status_of};
 use crate::managed_trees::{change_of, coming, give_children, ChildList, TreeChild, GIVEN_PAGES, MODAL_PAGES, OPENED_POPUPS, OVERFLOW_COMMANDS, PAGES, PRIMARY_COMMANDS, SHOWN_COMMANDS};
+use crate::store::taking;
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_capi::{FerroStatus, FERRO_OK};
@@ -120,7 +121,8 @@ impl ChildList for GivenPages<'_> {
 
     fn change(&self, object: &FerroObject, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
         let Self(page) = self;
-        let give = |pages| Ok(status_of(|| page.set_current_value(MultiPage::pages_property(), pages)));
+        let place = MultiPage::pages_property();
+        let give = |pages| Ok(status_of(|| taking(object, place.as_property(), || page.set_current_value(place, pages))));
         // A navigation page has the pages of its stack, and refuses others: .NET takes its list back then, for none.
         if object.is::<NavigationPage>() {
             return if at == NO_LIST { Ok(FERRO_OK) } else { give(Some(PageList::from_items(Vec::new()))) };

@@ -164,7 +164,15 @@ pub extern "C" fn ferro_avalonia_search_function(control: FerroHandle, function:
     };
     let object: Ref<FerroObject> = control.clone().upcast();
     let weak = object.downgrade();
-    status_of(|| match function {
+    let place = match function {
+        TEXT_FILTER => AutoCompleteBox::text_filter_property().as_property(),
+        ITEM_FILTER => AutoCompleteBox::item_filter_property().as_property(),
+        TEXT_SELECTOR => AutoCompleteBox::text_selector_property().as_property(),
+        ITEM_SELECTOR => AutoCompleteBox::item_selector_property().as_property(),
+        _ => AutoCompleteBox::async_populator_property().as_property(),
+    };
+    // .NET has the function itself.
+    status_of(|| crate::store::taking(&object, place, || match function {
         TEXT_FILTER => control.set_text_filter(has.then(|| {
             // It is given the text FerroUI has asked for already, as .NET asks for the one of `FormatValue`.
             AutoCompleteFilterPredicate::new(move |search, text: &Option<String>| {
@@ -212,7 +220,7 @@ pub extern "C" fn ferro_avalonia_search_function(control: FerroHandle, function:
                 })
             })
         })),
-    })
+    }))
 }
 
 /// The `AsyncPopulator` of a box has found what it looked for, or failed. UI thread only.

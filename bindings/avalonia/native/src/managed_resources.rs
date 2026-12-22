@@ -9,7 +9,7 @@ use crate::managed_binding::{FollowedForm, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
-use crate::store::{number_of as number_of_property, own_beside};
+use crate::store::{number_of as number_of_property, own_beside, taking};
 use ferroui_base::controls::{
     element_answers_changed, element_answers_version, resource_answers_version, Classes, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
@@ -650,7 +650,10 @@ pub unsafe extern "C" fn ferro_avalonia_variant_request(object: *const FerroObje
     let wanted = variant_at(number).unwrap_or_default();
     call(|| match application_of(object) {
         Some(application) => application.set_requested_theme_variant(Some(wanted)),
-        None => object.set_value(ThemeVariant::requested_theme_variant_property(), Some(wanted)),
+        None => {
+            let place = ThemeVariant::requested_theme_variant_property();
+            taking(object, place.as_property(), || object.set_value(place, Some(wanted)));
+        }
     })
 }
 

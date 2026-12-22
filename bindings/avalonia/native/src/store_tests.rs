@@ -1,5 +1,6 @@
 //! A write that answers with its change against one that calls for each, on histories of writes by chance: every handler of .NET sees the same
-//! changes in the same order with the same values, and what is there at the end is the same.
+//! changes in the same order with the same values, and what is there at the end is the same. A write of two properties tells its change when both have
+//! the value, with room for the answer and without, and before what a handler of the second makes of the first (`formal/FerroLean/Bindings/Avalonia/SecondHalves.lean`).
 
 use super::*;
 use crate::managed::tests::{class, make, Element};
@@ -155,7 +156,7 @@ impl Net {
         // SAFETY: the values have the kind of their property, and all of it lives through the calls.
         unsafe {
             match self.below(10) {
-                0..=3 if property == PAINT && self.takes => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), told), &room),
+                0..=3 if property == PAINT => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), told), &room),
                 0..=3 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 0, told), &room),
                 4 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 1, told), &room),
                 5 => self.end(element, property, ferro_avalonia_slot_clear(at, of.address, told), &room),
@@ -440,8 +441,20 @@ pub(crate) fn what_a_theme_changes_is_told_once() {
     assert_eq!(told(), one([Ferro(green), Nothing]), "none hides it too");
     clear(&element, &line);
     assert_eq!(told(), one([Nothing, Ferro(green)]));
+    // SAFETY: a property lives as long as the program.
+    let is_of_ferro = || is_beside(&element.object, unsafe { &*line.address });
+    let keep = |color: Option<u32>| crate::shown::kept_there(&element.object, own, color.map(brush));
+    keep(Some(red));
+    assert_eq!((told(), is_of_ferro()), (one([Ferro(green), Nothing]), false), "what the binding keeps there is no value for .NET");
+    keep(Some(blue));
+    assert!(told().is_empty());
+    keep(None);
+    assert_eq!((told(), is_of_ferro()), (one([Nothing, Ferro(green)]), true));
     theme.unwrap().dispose();
     assert_eq!(told(), one([Ferro(green), Nothing]));
+    keep(Some(red));
+    keep(None);
+    assert!(told().is_empty());
 
     let text = place_of("Avalonia.Controls.Documents.TextElement", "Foreground", 1 | 8 | 32, 92);
     let own = TextElement::foreground_property();
