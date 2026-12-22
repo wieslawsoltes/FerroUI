@@ -1506,6 +1506,13 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        // The routed event of another class.
+        if (Binder?.Net(owner, adder, e.Name) is { } accessors)
+        {
+            sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {accessors}");
+            return;
+        }
+
         if (!adder.IsStatic && Said(owner, e, eType, string.Join(" ", mods), indent) is { } said)
         {
             sb.Append(said);

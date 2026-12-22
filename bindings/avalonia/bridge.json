@@ -686,6 +686,18 @@
       "args": "System.EventArgs.Empty"
     },
     {
+      "class": "ComboBox",
+      "slot": "drop_down_opened",
+      "name": "DropDownOpened",
+      "signal": true
+    },
+    {
+      "class": "ComboBox",
+      "slot": "drop_down_closed",
+      "name": "DropDownClosed",
+      "signal": true
+    },
+    {
       "class": "Popup",
       "slot": "opened",
       "name": "Opened",
@@ -2562,6 +2574,12 @@
       "popup_event": {
         "0": "CancelOpening",
         "2": "CancelClosing"
+      }
+    },
+    "Avalonia.Controls.ContextMenu": {
+      "popup_event": {
+        "0": "Opening? CancelEventArgs > Cancel",
+        "2": "Closing? CancelEventArgs > Cancel"
       }
     },
     "Avalonia.Controls.VirtualizingPanel": {

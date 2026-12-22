@@ -373,6 +373,53 @@ internal static partial class Program
         Assert(visualizer.Orientation == RefreshVisualizerOrientation.Normal && ReferenceEquals(container.Visualizer, visualizer), "A container has the visualizer it was given");
     }
 
+    /// <summary>What a drop-down, a menu and a tree say reaches the handlers, and a handler that cancels is asked before.</summary>
+    private static void TestEventsOfControls()
+    {
+        var said = new List<string>();
+        var combo = new ComboBox { ItemsSource = new[] { "one", "two" } };
+        combo.DropDownOpened += (sender, _) => said.Add($"opened {ReferenceEquals(sender, combo)}");
+        combo.DropDownClosed += (sender, _) => said.Add($"closed {ReferenceEquals(sender, combo)}");
+        var tree = new TreeView { ItemsSource = new[] { "first", "second" } };
+        tree.SelectionChanged += (sender, e) => said.Add($"selected {ReferenceEquals(sender, tree)} {string.Join(",", e.AddedItems.Cast<object>())}");
+        bool cancels = true;
+        var menu = new ContextMenu { Items = { new MenuItem { Header = "Cut" } } };
+        menu.Opening += (sender, e) => { said.Add($"opening {ReferenceEquals(sender, menu)}"); e.Cancel = cancels; };
+        menu.Closing += (sender, e) => { said.Add($"closing {ReferenceEquals(sender, menu)}"); e.Cancel = cancels; };
+        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { Children = { combo, tree } }, ContextMenu = menu };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        void Says(string expected, string what)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert(string.Join("; ", said) == expected, $"{what}, got {string.Join("; ", said)}");
+            said.Clear();
+        }
+
+        combo.IsDropDownOpen = true;
+        Says("opened True", "A drop-down says that it opened");
+        combo.IsDropDownOpen = false;
+        Says("closed True", "It says that it closed");
+        tree.SelectedItem = "second";
+        Says("selected True second", "A tree says what is selected");
+
+        void AsksToOpen() { window.RaiseEvent(new ContextRequestedEventArgs { Source = window }); Dispatcher.UIThread.RunJobs(); }
+        AsksToOpen();
+        Assert(!menu.IsOpen, "A handler keeps the menu closed");
+        Says("opening True", "It is asked once");
+        cancels = false;
+        AsksToOpen();
+        Assert(menu.IsOpen, "It opens where nobody cancels");
+        cancels = true;
+        menu.Close();
+        Assert(menu.IsOpen, "A handler keeps it open");
+        cancels = false;
+        menu.Close();
+        Assert(!menu.IsOpen, "It closes where nobody cancels");
+        Says("opening True; closing True; closing True", "Each is asked once");
+        window.Close();
+    }
+
     /// <summary>A masked text box takes what a provider of .NET says and gives one with its own text, and an old name is that of the new property.</summary>
     private static void TestMaskOfABox()
     {

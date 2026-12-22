@@ -499,7 +499,8 @@ def called_line(call: "Call", entry: str) -> str:
         made = f"new {made}({', '.join(given)})"
         if not is_said and returned != "void":
             before, made = f"{before}var args = {made}; ", "args"
-        given = [made]
+        # An event has the object that raises it as well.
+        given = ["this", made] if member.endswith("?") else [made]
     said = f"{member}.Invoke({', '.join(given)})" if member.endswith("?") else f"{member}({', '.join(given)})"
     if returned == "void":
         return f"{before}{said};"
@@ -537,7 +538,7 @@ def csharp_called(classes: dict, calls: list) -> list:
     there, and what it takes: arguments of the call by their names, `Type:name` one as another type, `Type:a,b` a value made of several, `string:name` a text,
     `XException:name` an error with that text, `item:name` the item at an index, `first:name` the first of several numbers, `out:name` an object the member gives, by the number FerroUI has for it, and
     `this:X` a member of the class. For an element FerroUI names by its place,
-    nothing happens when it has no object. A word that ends with `EventArgs` makes those of the others. The answer after `>` is a value, a member of the arguments,
+    nothing happens when it has no object. A word that ends with `EventArgs` makes those of the others; `X?` is an event then. The answer after `>` is a value, a member of the arguments,
     `bool` or `text` for a number that says that, or the type of an element; `throw X if Y` throws a member of the arguments where another says so. A call for several things has an entry for each, by its number or its name; `> built` is for a template (`built_lines`); `null` is a call without what it is for."""
     known, out = {call.name: call for call in calls}, []
     for full, members in classes.items():
