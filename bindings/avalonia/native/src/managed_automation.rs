@@ -7,10 +7,12 @@
 //! The tables below say which members cross, and with which numbers. `Peers.g.cs` is written from them.
 
 use crate::managed::{managed_of, original, original_table, status_of};
+use crate::slots::ManagedDecimal;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{instantiate, AnyValue, BoxedValue, FerroObject, ObjectType, Rect, Ref, Upcast};
-use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_base::utilities::Decimal;
+use ferroui_capi::{handle_of, object_of, shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_controls::automation::peers::*;
 use ferroui_controls::automation::provider::*;
 use ferroui_controls::automation::*;
@@ -110,6 +112,20 @@ impl Crossing for f64 {
     }
     fn read(value: &PeerValue) -> Self {
         value.x
+    }
+}
+
+/// A decimal of .NET is as long as two numbers, and is in their place.
+impl Crossing for Decimal {
+    fn none() -> Self {
+        Self::ZERO
+    }
+    fn write(self, value: &mut PeerValue) {
+        let (first, second) = ManagedDecimal::of(&self).halves();
+        (value.x, value.y) = (f64::from_bits(first as u64), f64::from_bits(second as u64));
+    }
+    fn read(value: &PeerValue) -> Self {
+        ManagedDecimal::of_halves(value.x.to_bits() as i64, value.y.to_bits() as i64).value()
     }
 }
 
@@ -690,13 +706,66 @@ providers! {
     }
 }
 
-/// .NET says which patterns its peer has. Those it has no interface for are FerroUI's.
+/// .NET says which patterns its peer has. Those it has no interface for are FerroUI's, and so is that a password box has no value for the platform.
 fn pattern_slot(this: &AutomationPeer, kind: ValueType) -> Option<BoxedValue> {
-    let asked = pattern_number(kind).and_then(|number| Some((number, ask::<bool>(this.upcast(), HAS_PATTERN, |value| value.whole = number.into())?)));
+    let known = pattern_number(kind).filter(|number| *number != VALUE_PATTERN || password_box(this).is_none());
+    let asked = known.and_then(|number| Some((number, ask::<bool>(this.upcast(), HAS_PATTERN, |value| value.whole = number.into())?)));
     match asked {
         Some((number, has_it)) => managed_pattern(number, this).filter(|_| has_it),
         None => (original_table(this).get_provider_core)(this, kind),
     }
+}
+
+// ---- what a text box shows ----------------------------------------------------------------------
+
+/// The numbers of the pattern of a value, of its member that reads it, and of the property that says it changed.
+const VALUE_PATTERN: i32 = 7;
+const VALUE: i32 = 71;
+const VALUE_PROPERTY: i32 = 26;
+
+fn text_box(peer: &AutomationPeer) -> Option<Ref<TextBox>> {
+    peer.downcast_ref::<TextBoxAutomationPeer>().and_then(|peer| peer.try_owner())?.cast()
+}
+
+/// The text box of a peer whose text is hidden. FerroUI tells the platform nothing of that text, not how long it is and not that there is one;
+/// an application reads the text as the box shows it.
+fn password_box(peer: &AutomationPeer) -> Option<Ref<TextBox>> {
+    text_box(peer).filter(|owner| owner.password_char() != '\0')
+}
+
+/// A text as a text box shows it: the mask as often as the text has characters of .NET, or the text itself.
+fn shown(text: Option<String>, mask: char, is_revealed: bool) -> Option<String> {
+    let hides = mask != '\0' && !is_revealed;
+    text.map(|text| if hides { mask.to_string().repeat(text.encode_utf16().count()) } else { text })
+}
+
+/// Runs the member of a password box that reads its value. False: it is another member, or another peer.
+fn run_password(peer: &AutomationPeer, member: i32, value: &mut PeerValue) -> bool {
+    let Some(owner) = password_box(peer).filter(|_| member == VALUE) else { return false };
+    shown(owner.text(), owner.password_char(), owner.reveal_password()).write(value);
+    true
+}
+
+/// Tells .NET how the text a text box shows changes, for as long as the subscription is kept; `others` ends with it.
+fn tell_shown(peer: &Ref<AutomationPeer>, owner: &TextBox, others: Subscription) -> Subscription {
+    let weak = peer.downgrade();
+    owner.property_changed(move |change| {
+        let _kept = &others;
+        let Some((peer, owner)) = weak.upgrade().and_then(|peer| text_box(&peer).map(|owner| (peer, owner))) else { return };
+        let (text, mask, is_revealed) = (owner.text(), owner.password_char(), owner.reveal_password());
+        let property = change.property();
+        let before = if property == TextBox::text_property().as_property() {
+            shown(change.get_old_value::<Option<String>>().flatten(), mask, is_revealed)
+        } else if property == TextBox::password_char_property().as_property() {
+            shown(text.clone(), change.get_old_value::<char>().unwrap_or_default(), is_revealed)
+        } else if property == TextBox::reveal_password_property().as_property() {
+            shown(text.clone(), mask, change.get_old_value::<bool>().unwrap_or_default())
+        } else {
+            return;
+        };
+        let boxed = |text: Option<String>| text.map(|text| Rc::new(text) as BoxedValue);
+        tell(&peer, VALUE_PROPERTY, boxed(before).as_ref(), boxed(shown(text, mask, is_revealed)).as_ref());
+    })
 }
 
 /// .NET makes the peer of its control.
@@ -724,15 +793,21 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject) {
 
 // ---- the peers .NET makes -----------------------------------------------------------------------
 
+/// The control of a peer as the class FerroUI's peer is of, or what there is instead.
+fn owner_as<T: ObjectType>(owner: Option<&FerroObject>) -> Result<&T, String> {
+    let known = owner.and_then(|owner| owner.downcast_ref::<T>());
+    known.ok_or_else(|| format!("The automation peer is of a {}, and the control is {}.", T::TYPE.name(), owner.map_or("none", |owner| owner.get_type().name())))
+}
+
 macro_rules! peers {
     ($($number:literal $peer:ident($owner:ident),)*) => {
-        fn make_peer(kind: i32, owner: Option<&FerroObject>) -> Option<Ref<AutomationPeer>> {
-            match kind {
-                0 => Some(instantiate(AutomationPeer::construct())),
-                1 => Some(instantiate(UnrealizedElementAutomationPeer::construct()).upcast()),
-                $($number => Some(instantiate($peer::construct(owner?.downcast_ref::<$owner>()?)).upcast()),)*
-                _ => None,
-            }
+        fn make_peer(kind: i32, owner: Option<&FerroObject>) -> Result<Ref<AutomationPeer>, String> {
+            Ok(match kind {
+                0 => instantiate(AutomationPeer::construct()),
+                1 => instantiate(UnrealizedElementAutomationPeer::construct()).upcast(),
+                $($number => instantiate($peer::construct(owner_as::<$owner>(owner)?)).upcast(),)*
+                _ => return Err(format!("There is no automation peer with the number {kind}.")),
+            })
         }
     };
 }
@@ -799,15 +874,23 @@ pub unsafe extern "C" fn ferro_avalonia_peer_calls(calls: *const PeerCalls) {
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
 }
 
-/// Makes a peer of a class (`peers!`) for a control, or for none: a new handle, or 0 where the control is none of the class. UI thread only.
+/// Makes a peer of a class (`peers!`) for a control, or for none: `made` gets a new handle. A control of another class has no such peer
+/// ([`FERRO_TYPE_MISMATCH`]). UI thread only.
+///
+/// # Safety
+/// `made` points to a handle.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_peer_new(kind: i32, owner: FerroHandle) -> FerroHandle {
-    let mut handle = 0;
-    status_of(|| {
+pub unsafe extern "C" fn ferro_avalonia_peer_new(kind: i32, owner: FerroHandle, made: *mut FerroHandle) -> FerroStatus {
+    if made.is_null() {
+        return FERRO_NULL_POINTER;
+    }
+    shim::run(|| {
         let owner = object_of(owner);
-        handle = make_peer(kind, owner.as_deref()).and_then(|peer| handle_of(peer.upcast())).unwrap_or(0);
-    });
-    handle
+        let peer = make_peer(kind, owner.as_deref()).map_err(|why| shim::failed_as(FERRO_TYPE_MISMATCH, &why))?;
+        // SAFETY: the caller's.
+        unsafe { *made = handle_of(peer.upcast()).unwrap_or(0) };
+        Ok(())
+    })
 }
 
 fn with_peer(handle: FerroHandle, call: impl FnOnce(&Ref<AutomationPeer>) -> bool) -> FerroStatus {
@@ -840,17 +923,18 @@ pub extern "C" fn ferro_avalonia_peer_owner(handle: FerroHandle) -> FerroHandle 
 pub unsafe extern "C" fn ferro_avalonia_peer_base(handle: FerroHandle, member: i32, value: *mut PeerValue) -> FerroStatus {
     // SAFETY: the caller's.
     let value = unsafe { &mut *value };
-    with_peer(handle, |peer| run_member(peer, member, value) || run_pattern(peer, member, value))
+    with_peer(handle, |peer| run_member(peer, member, value) || run_password(peer, member, value) || run_pattern(peer, member, value))
 }
 
-/// Whether the class of FerroUI has a pattern, by its number, which this peer does not have now: a menu item without a menu does not expand.
+/// Whether the class of FerroUI has a pattern, by its number, which this peer does not have now: a menu item without a menu does not expand. A
+/// password box has a value for .NET, which is what it shows.
 /// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_peer_refuses(handle: FerroHandle, pattern: i32) -> bool {
     let mut refuses = false;
     with_peer(handle, |peer| {
         let Some(kind) = pattern_type(pattern) else { return false };
-        refuses = class_pattern(peer, kind).is_some() && (original(&**peer).get_provider_core)(peer, kind).is_none();
+        refuses = (pattern != VALUE_PATTERN || password_box(peer).is_none()) && class_pattern(peer, kind).is_some() && (original(&**peer).get_provider_core)(peer, kind).is_none();
         true
     });
     refuses
@@ -972,6 +1056,7 @@ kinds! {
     6 ToggleState,
     7 ExpandCollapseState,
     8 AutomationLandmarkType,
+    9 Decimal,
 }
 
 fn address(peer: &AutomationPeer) -> usize {
@@ -981,20 +1066,31 @@ fn address(peer: &AutomationPeer) -> usize {
 /// Tells .NET the changes of the properties of its peer, for as long as the subscription is kept: until .NET lets go of the peer.
 pub(crate) fn tell_changes(peer: &Ref<AutomationPeer>) -> Subscription {
     let weak = peer.downgrade();
-    peer.property_changed(move |change| {
+    let owner = text_box(peer);
+    let shows_text = owner.is_some();
+    let told = peer.property_changed(move |change| {
         let Some((peer, number)) = weak.upgrade().zip(property_number(change.property())) else { return };
         if RAISED.with(Cell::get) == Some((address(&peer), number)) {
             // Once: what somebody who hears it changes is told.
             RAISED.with(|known| known.set(None));
             return;
         }
-        if let Some(((data, _), calls)) = managed_of((*peer).upcast()).zip(CALLS.with(Cell::get)) {
-            let value = |value: Option<&BoxedValue>| value.map_or(PeerValue::NONE, value_of);
-            let (before, after) = (value(change.old_value()), value(change.new_value()));
-            // SAFETY: .NET gave the function, and the data for this object; the values live through the call.
-            unsafe { (calls.changed)(data, number, &before, &after) };
+        if number != VALUE_PROPERTY || !shows_text {
+            tell(&peer, number, change.old_value(), change.new_value());
         }
-    })
+    });
+    match owner {
+        Some(owner) => tell_shown(peer, &owner, told),
+        None => told,
+    }
+}
+
+fn tell(peer: &AutomationPeer, property: i32, before: Option<&BoxedValue>, after: Option<&BoxedValue>) {
+    let Some(((data, _), calls)) = managed_of(peer.upcast()).zip(CALLS.with(Cell::get)) else { return };
+    let value = |value: Option<&BoxedValue>| value.map_or(PeerValue::NONE, value_of);
+    let (before, after) = (value(before), value(after));
+    // SAFETY: .NET gave the function, and the data for this object; the values live through the call.
+    unsafe { (calls.changed)(data, property, &before, &after) };
 }
 
 /// Raises the change of a property of a peer, by its number, which .NET has told its own listeners of: the platform hears it. Nothing for a

@@ -144,7 +144,7 @@ public static unsafe partial class FerroNative
             FerroElementBridge.ThrowPending();
             return null;
         }
-        var message = Marshal.PtrToStringUTF8((nint)Api->LastError());
+        var message = Marshal.PtrToStringUTF8((nint)Api->ErrorText(status));
         // FerroUI refuses what an object cannot do now with a panic.
         const string Refused = "the framework panicked: ";
         return status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true

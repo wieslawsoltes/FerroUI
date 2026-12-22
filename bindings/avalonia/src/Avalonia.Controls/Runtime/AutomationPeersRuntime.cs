@@ -5,8 +5,6 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Selection;
-using Avalonia.Reactive;
 
 namespace Avalonia.Automation.Peers
 {
@@ -19,14 +17,14 @@ namespace Avalonia.Automation.Peers
 
         private protected AutomationPeer(Control? owner)
         {
-            FerroHandle = FerroObjects.IsFor(out var taken) ? taken : FerroImports.PeerNew((int)Kind, owner?.FerroHandle ?? 0);
+            if (!FerroObjects.IsFor(out var peer)) FerroCalls.PeerNew((int)Kind, owner?.FerroHandle ?? 0, &peer);
+            FerroHandle = peer;
             var weak = FerroWeak.For(this);
             FerroElements.Add(GCHandle.ToIntPtr(weak), FerroHandle, 0);
             FerroElementBridge.Attach(FerroHandle, weak, IsOfApplication ? FerroHooks.Peer : 0);
         }
 
         internal ulong FerroHandle { get; }
-        private protected bool IsOfApplication => FerroClasses.IsOwn?.Invoke(GetType()) != true;
 
         /// <summary>The peer of a handle, which it takes over: the one .NET has, that of its control, or one that is of no control.</summary>
         internal static AutomationPeer? Take(ulong handle)
@@ -85,14 +83,8 @@ namespace Avalonia.Automation.Peers
     {
         private protected override void HearOwner()
         {
-            ISelectionModel? heard = null;
             Owner.PropertyChanged += OwnerPropertyChanged;
-            // The model the control has, and each that takes its place.
-            Owner.GetObservable(ListBox.SelectionProperty).Subscribe(selection =>
-            {
-                heard?.SelectionChanged -= OwnerSelectionChanged;
-                (heard = selection)?.SelectionChanged += OwnerSelectionChanged;
-            });
+            Owner.GetValue(ListBox.SelectionProperty).SelectionChanged += OwnerSelectionChanged;
         }
     }
 }

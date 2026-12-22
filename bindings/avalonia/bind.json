@@ -29,9 +29,11 @@
   "net": {
     "Avalonia.Automation.Peers.AutomationPeer.EnsureEnabled()": "{ if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); }",
     "Avalonia.Automation.Peers.AutomationPeer.GetProvider()": "=> (T)GetProviderCore(typeof(T));",
+    "Avalonia.Automation.Peers.TextBoxAutomationPeer.Value()": "=> TextOf(Core(global::Avalonia.Automation.Peers.PeerMember.ValueProviderValue));",
     "Avalonia.VisualTree.VisualExtensions.CalculateDistanceFromRoot(Visual)": "=> global::System.Linq.Enumerable.Count(GetVisualAncestors(visual));",
     "Avalonia.VisualTree.VisualExtensions.GetVisualChildren(Visual)": "=> visual.TypedVisualChildren;",
     "Avalonia.VisualTree.VisualExtensions.GetPresentationSource(Visual)": "=> visual.PresentationSource;",
+    "Avalonia.VisualTree.VisualExtensions.GetVisualRoot(Visual)": "=> visual.PresentationSource?.RootVisual;",
     "Avalonia.VisualTree.VisualExtensions.GetLayoutManager(Visual)": "=> visual.PresentationSource?.LayoutRoot.LayoutManager;",
     "Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(Visual)": "=> visual.PresentationSource?.PlatformSettings;",
     "Avalonia.VisualTree.VisualExtensions.SortByZIndex(IEnumerable`1)": "=> global::System.Linq.Enumerable.OrderBy(elements, static element => element.ZIndex);",
