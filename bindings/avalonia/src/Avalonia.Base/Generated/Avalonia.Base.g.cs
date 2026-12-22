@@ -2694,7 +2694,7 @@ namespace Avalonia.Media
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawingGroup;
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, ChildrenProperty, new global::Avalonia.Media.DrawingCollection()); Adopt(ChildrenProperty, parts, isLocal: true); }
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.DrawingCollection> ChildrenProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.DrawingCollection>("Children", static _ => default!, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.DrawingCollection> ChildrenProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.DrawingCollection>("Children", static o => o.Children, static (o, v) => o.Children = v);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Geometry> ClipGeometryProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.Geometry>("ClipGeometry");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IEffect> EffectProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.IEffect>("Effect");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> OpacityMaskProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.IBrush>("OpacityMask");
@@ -3104,7 +3104,7 @@ namespace Avalonia.Media
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.GeometryGroup;
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, ChildrenProperty, new global::Avalonia.Media.GeometryCollection()); Adopt(ChildrenProperty, parts, isLocal: true); }
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.GeometryGroup, global::Avalonia.Media.GeometryCollection> ChildrenProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.GeometryGroup, global::Avalonia.Media.GeometryCollection>("Children", static _ => default!, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.GeometryGroup, global::Avalonia.Media.GeometryCollection> ChildrenProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.GeometryGroup, global::Avalonia.Media.GeometryCollection>("Children", static o => o.Children, static (o, v) => o.Children = v);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule> FillRuleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.GeometryGroup, global::Avalonia.Media.FillRule>("FillRule");
         public GeometryGroup() { if (!global::Avalonia.FerroObjects.IsTaking) Children = new(); }
         [global::Avalonia.Metadata.ContentAttribute()]
@@ -3613,7 +3613,7 @@ namespace Avalonia.Media
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, SegmentsProperty, new global::Avalonia.Media.PathSegments()); Adopt(SegmentsProperty, parts, isLocal: true); }
         public static readonly global::Avalonia.StyledProperty<bool> IsClosedProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PathFigure, bool>("IsClosed", defaultValue: true);
         public static readonly global::Avalonia.StyledProperty<bool> IsFilledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PathFigure, bool>("IsFilled", defaultValue: true);
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PathFigure, global::Avalonia.Media.PathSegments> SegmentsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PathFigure, global::Avalonia.Media.PathSegments>("Segments", static _ => default!, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PathFigure, global::Avalonia.Media.PathSegments> SegmentsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PathFigure, global::Avalonia.Media.PathSegments>("Segments", static o => o.Segments, static (o, v) => o.Segments = v);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Point> StartPointProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PathFigure, global::Avalonia.Point>("StartPoint");
         public PathFigure() { if (!global::Avalonia.FerroObjects.IsTaking) Segments = new(); }
         public bool IsClosed { get => GetValue(IsClosedProperty); set => SetValue(IsClosedProperty, value); }
@@ -3628,7 +3628,7 @@ namespace Avalonia.Media
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PathGeometry;
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, FiguresProperty, new global::Avalonia.Media.PathFigures()); Adopt(FiguresProperty, parts, isLocal: true); }
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PathGeometry, global::Avalonia.Media.PathFigures> FiguresProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PathGeometry, global::Avalonia.Media.PathFigures>("Figures", static _ => default!, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PathGeometry, global::Avalonia.Media.PathFigures> FiguresProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PathGeometry, global::Avalonia.Media.PathFigures>("Figures", static o => o.Figures, static (o, v) => o.Figures = v);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule> FillRuleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PathGeometry, global::Avalonia.Media.FillRule>("FillRule");
         public PathGeometry() { if (!global::Avalonia.FerroObjects.IsTaking) Figures = new(); }
         [global::Avalonia.Metadata.ContentAttribute()]
@@ -3680,7 +3680,7 @@ namespace Avalonia.Media
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PolyBezierSegment;
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points()); Adopt(PointsProperty, parts, isLocal: true); }
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PolyBezierSegment, global::Avalonia.Points> PointsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PolyBezierSegment, global::Avalonia.Points>("Points", static _ => default!, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PolyBezierSegment, global::Avalonia.Points> PointsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PolyBezierSegment, global::Avalonia.Points>("Points", static o => o.Points, static (o, v) => o.Points = v);
         public PolyBezierSegment() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new(); }
         public PolyBezierSegment(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points, bool isStroked) { Points = new global::Avalonia.Points(points); IsStroked = isStroked; }
         [global::Avalonia.Metadata.ContentAttribute()]
@@ -3703,7 +3703,7 @@ namespace Avalonia.Media
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PolylineGeometry;
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points()); Adopt(PointsProperty, parts, isLocal: true); }
         public static readonly global::Avalonia.StyledProperty<bool> IsFilledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PolylineGeometry, bool>("IsFilled");
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PolylineGeometry, global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PolylineGeometry, global::System.Collections.Generic.IList<global::Avalonia.Point>>("Points", static _ => default!, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PolylineGeometry, global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PolylineGeometry, global::System.Collections.Generic.IList<global::Avalonia.Point>>("Points", static o => o.Points, static (o, v) => o.Points = v);
         public global::Avalonia.Media.FillRule FillRule { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_polyline_geometry_fill_rule(__object0, &__result)); return (global::Avalonia.Media.FillRule)__result; } }
         public bool IsFilled { get => GetValue(IsFilledProperty); set => SetValue(IsFilledProperty, value); }
         [global::Avalonia.Metadata.ContentAttribute()]
