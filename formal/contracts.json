@@ -23437,13 +23437,13 @@
       "id": "src.ferro_ui_base.platform_internal_assembly_descriptor_asset_map_type_contract",
       "file": "src/FerroUI.Base/platform/internal/assembly_descriptor.rs",
       "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart02.platform_internal_assembly_descriptor_asset_map_type_contract",
-      "pattern": "pub\\(crate\\)\\ struct\\ AssetMap\\ \\{"
+      "pattern": "pub struct AssetMap \\{"
     },
     {
       "id": "src.ferro_ui_base.platform_internal_assembly_descriptor_resolver_type_contract",
       "file": "src/FerroUI.Base/platform/internal/assembly_descriptor_resolver.rs",
       "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart02.platform_internal_assembly_descriptor_resolver_type_contract",
-      "pattern": "pub\\(crate\\)\\ trait\\ IAssemblyDescriptorResolver\\ \\{"
+      "pattern": "pub trait IAssemblyDescriptorResolver \\{"
     },
     {
       "id": "src.ferro_ui_base.platform_internal_asset_descriptor_buffer_capacity_and_subslice_safe",
@@ -26966,7 +26966,7 @@
       "id": "src.ferro_ui_c_api.api_ids_buffer_capacity_and_subslice_safe",
       "file": "src/FerroUI.CApi/api_ids.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.api_ids_buffer_capacity_and_subslice_safe",
-      "pattern": "\"Offset\","
+      "pattern": "\"Offset\\\\n\","
     },
     {
       "id": "src.ferro_ui_c_api.capi_event_table_append_only_preserves_prefix",
@@ -60934,7 +60934,7 @@
     {
       "id": "os_settings.capi.api_ids_text_scale",
       "file": "src/FerroUI.CApi/api_ids.rs",
-      "pattern": "\"IsTextScaleFactorEnabled\"",
+      "pattern": "\"IsTextScaleFactorEnabled\\\\n\"",
       "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases",
       "description": "C ABI property ID table exports IsTextScaleFactorEnabled and TextElement.IsTextScaleFactorEnabled."
     },
@@ -61098,8 +61098,20 @@
     {
       "id": "avalonia.dispatcher.a_turn_is_given_again",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
-      "pattern": "if \\(job\\.Priority\\.Value > least && dispatcher\\.CheckAccess\\(\\)\\) Place\\(least\\);\\s*_jobs\\.Dequeue\\(\\);",
+      "pattern": "if \\(job\\.Priority\\.Value > least && dispatcher\\.CheckAccess\\(\\)\\) Place\\(least\\);\\s*_jobs\\[job\\.Priority - DispatcherPriority\\.Inactive\\]!\\.Dequeue\\(\\);",
       "law": "FerroLean.Bindings.Avalonia.TurnsWait.without_another_turn_one_is_forgotten"
+    },
+    {
+      "id": "avalonia.dispatcher.an_entry_for_nobody_is_passed",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
+      "pattern": "if \\(job\\.IsQueued && job\\.Priority - DispatcherPriority\\.Inactive == i\\) return job;",
+      "law": "FerroLean.Bindings.Avalonia.JobsByPriority.the_first_of_the_highest"
+    },
+    {
+      "id": "avalonia.dispatcher.a_row_is_in_order",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
+      "pattern": "if \\(job\\.Number != _last\\) jobs = new\\(jobs\\.OrderBy\\(static one => one\\.Number\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.JobsByPriority.put_in_order"
     },
     {
       "id": "avalonia.dispatcher.turns_wait_and_come_back",
@@ -61556,6 +61568,18 @@
       "file": "bindings/avalonia/native/src/bound.rs",
       "pattern": "if fingerprint == FINGERPRINT \\{\\s*TABLE\\.as_ptr\\(\\)\\s*\\} else \\{\\s*std::ptr::null\\(\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+    },
+    {
+      "id": "avalonia.start_up.a_zero_after_each_argument",
+      "file": "bindings/avalonia/native/src/members_lifetime.rs",
+      "pattern": "texts\\.iter\\(\\)\\.flat_map\\(\\|text\\| \\[text\\.as_ref\\(\\), \"\\\\0\"\\]\\)\\.collect\\(\\)",
+      "law": "FerroLean.Bindings.Avalonia.EndedTexts.all_texts_come"
+    },
+    {
+      "id": "avalonia.start_up.arguments_end_with_a_zero",
+      "file": "bindings/avalonia/native/src/members_lifetime.rs",
+      "pattern": "\\.split_terminator\\('\\\\0'\\)\\.map\\(str::to_owned\\)\\.collect\\(\\)",
+      "law": "FerroLean.Bindings.Avalonia.EndedTexts.all_texts_come"
     },
     {
       "id": "avalonia.signals.atomic_words",
@@ -62404,7 +62428,7 @@
     {
       "id": "pickers.capi.property_name",
       "file": "src/FerroUI.CApi/api_ids.rs",
-      "pattern": "\\\"PlatformPicker\\.UseSystemPicker\\\",",
+      "pattern": "\"PlatformPicker\\.UseSystemPicker\\\\n\",",
       "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice",
       "description": "The property ID of PlatformPicker.UseSystemPicker in the C ABI."
     },
@@ -63863,7 +63887,7 @@
     {
       "id": "src.ferro_ui_capi.api_ids_text_menu_and_input_pane_properties",
       "file": "src/FerroUI.CApi/api_ids.rs",
-      "pattern": "\"TextMenu\\.UseSystemMenu\",[\\s\\S]*?\"TopLevel\\.AutoInputPanePadding\"",
+      "pattern": "\"TextMenu\\.UseSystemMenu\\\\n\",[\\s\\S]*?\"TopLevel\\.AutoInputPanePadding\\\\n\"",
       "law": "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
     },
     {

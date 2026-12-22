@@ -255,7 +255,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1880,
+      "fileCount": 1881,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -609,7 +609,7 @@
     {
       "path": "src/FerroUI.Ident.Macros",
       "domain": "coreFramework",
-      "fileCount": 2,
+      "fileCount": 3,
       "primaryLaw": "FerroLean.Src.FerroUIIdentMacros.Root.ident_macros_rejects_empty_and_leading_digit"
     },
     {

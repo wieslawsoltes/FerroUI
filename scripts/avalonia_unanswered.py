@@ -260,10 +260,10 @@ def is_open(one, member):
 
 
 def is_place(member):
-    """Whether a property only gives and takes the value of one field."""
+    """Whether a property only gives and takes the value of one field: the name of another property has a capital."""
     got = PLACE.fullmatch(member.does.get("get", "").strip())
     put = re.sub(r"\s|this\.", "", member.does.get("set", ";"))
-    return bool(got) and put in (";", f"=>{got[1]}=value;", f"{{{got[1]}=value;}}")
+    return bool(got) and not got[1][0].isupper() and put in (";", f"=>{got[1]}=value;", f"{{{got[1]}=value;}}")
 
 
 def read(paths):
