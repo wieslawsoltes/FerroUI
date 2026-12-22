@@ -78,6 +78,21 @@ namespace Avalonia.Platform.Storage
     }
 }
 
+    /// <summary>Reads what an application gives, for FerroUI: whenever the application has it.</summary>
+    internal static class FerroGiven
+    {
+        internal static async void Read(IAsyncDataTransferItem of, int format, long question)
+        {
+            try
+            {
+                var value = await of.TryGetRawAsync(of.Formats[format]);
+                var path = (value as IStorageItem)?.TryGetLocalPath();
+                FerroData.Answer(question, value is byte[] ? FerroGives.Bytes : value is string ? FerroGives.Text : path != null ? FerroGives.File : value is Bitmap ? FerroGives.Picture : FerroGives.Nothing, (value as Bitmap)?.FerroHandle ?? 0, value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? path ?? ""));
+            }
+            catch (Exception e) { FerroData.Answer(question, FerroGives.Failure, 0, Encoding.UTF8.GetBytes(e.Message)); }
+        }
+    }
+
 namespace Avalonia.Input
 {
     /// <summary>Data FerroUI has, by its number: the formats are here, and a value crosses when somebody reads it. Data of an application is its object,
@@ -124,19 +139,9 @@ namespace Avalonia.Input
 
         private static void Release(nint data) => GCHandle.FromIntPtr(data).Free();
 
-        private static async void Read(object data, int item, int format, long question)
-        {
-            try
-            {
-                var of = Async(data).Items[item];
-                var value = await of.TryGetRawAsync(of.Formats[format]);
-                var path = (value as IStorageItem)?.TryGetLocalPath();
-                Answer(question, value is byte[] ? FerroGives.Bytes : value is string ? FerroGives.Text : path != null ? FerroGives.File : value is Bitmap ? FerroGives.Picture : FerroGives.Nothing, (value as Bitmap)?.FerroHandle ?? 0, value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? path ?? ""));
-            }
-            catch (Exception e) { Answer(question, FerroGives.Failure, 0, Encoding.UTF8.GetBytes(e.Message)); }
-        }
+        private static void Read(object data, int item, int format, long question) => FerroGiven.Read(Async(data).Items[item], format, question);
 
-        private static void Answer(long question, FerroGives gives, ulong picture, byte[] bytes) => FerroImports.DataAnswer(question, (int)gives, picture, bytes);
+        internal static void Answer(long question, FerroGives gives, ulong picture, byte[] bytes) => FerroImports.DataAnswer(question, (int)gives, picture, bytes);
 
         /// <summary>Starts a drag with the press as FerroUI has it, whether its event is still being routed or not.</summary>
         internal static Task<DragDropEffects> Drag(PointerPressedEventArgs e, IDataTransfer data, DragDropEffects effects)

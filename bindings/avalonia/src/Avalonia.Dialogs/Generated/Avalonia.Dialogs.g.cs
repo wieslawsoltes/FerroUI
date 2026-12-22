@@ -62,6 +62,7 @@ namespace Avalonia.Dialogs.Internal
     internal partial class ManagedFileChooserSources
     {
         public static readonly global::System.Collections.ObjectModel.ObservableCollection<global::Avalonia.Controls.Platform.MountedVolumeInfo> MountedVolumes = new();
+        public static global::Avalonia.Dialogs.Internal.ManagedFileChooserNavigationItem[] DefaultGetAllItems(global::Avalonia.Dialogs.Internal.ManagedFileChooserSources sources) => global::System.Linq.Enumerable.ToArray<global::Avalonia.Dialogs.Internal.ManagedFileChooserNavigationItem>(global::System.Linq.Enumerable.Concat<global::Avalonia.Dialogs.Internal.ManagedFileChooserNavigationItem>(sources.GetUserDirectories.Invoke(), sources.GetFileSystemRoots.Invoke()));
     }
     public partial class ManagedFileChooserViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
     {

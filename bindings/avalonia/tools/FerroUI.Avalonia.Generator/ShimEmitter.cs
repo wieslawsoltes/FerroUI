@@ -493,7 +493,7 @@ internal sealed partial class ShimEmitter
 
         // Ensure every non-static class without an accessible parameterless ctor has a protected internal parameterless ctor
         // so derived generated classes can always chain cleanly even when upstream used internal constructors.
-        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !(Parts.Contains(typeKey) && _kernel.TypesWithCtorParamCounts.Any(one => one.StartsWith(typeKey + "::", StringComparison.Ordinal))) && (!inKernel || FirstParts(t).Length > 0) && !(owned && t.IsSealed) && t.BaseType?.FullName != "System.Exception")
+        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !(Parts.Contains(typeKey) && _kernel.TypesWithCtorParamCounts.Any(one => one.StartsWith(typeKey + "::", StringComparison.Ordinal))) && (!inKernel || FirstParts(t).Length > 0) && !(owned && t.IsSealed) && t.BaseType?.FullName != "System.Exception" && !IsClosed(t.BaseType))
         {
             var baseCall = FormatBaseCtorCall(t.BaseType);
             sb.AppendLine($"{mIndent}protected internal {Esc(bareName)}(){baseCall} {{{FirstParts(t)} }}");
@@ -1074,6 +1074,9 @@ internal sealed partial class ShimEmitter
             return $" : base({Esc(items.Name!)})";
         return best is null ? FormatBaseCtorCall(baseType) : $" : base({string.Join(", ", best.GetParameters().Select(Given))})";
     }
+
+    /// <summary>Whether a class that comes from the original as it is has no constructor another class could chain to without arguments of its own.</summary>
+    private bool IsClosed(Type? t) => t != null && _kernel.LinkedTypes.Contains(GetTypeKey(t)) && t.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is var all && all.Length > 0 && all.All(static c => c.IsAssembly && c.GetParameters().Length > 0);
 
     private string FormatBaseCtorCall(Type? baseType)
     {

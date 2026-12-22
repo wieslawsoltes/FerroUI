@@ -26,7 +26,6 @@ public partial class DispatcherOperation
 
     protected internal object? Callback;
     protected object? TaskSource;
-    internal PriorityChain? Chain { get; set; }
     internal bool IsQueued => Chain != null;
 
     private EventHandler? _aborted;
@@ -39,6 +38,16 @@ public partial class DispatcherOperation
         Priority = priority;
         Dispatcher = dispatcher;
         _executionContext = captureExecutionContext ? CulturePreservingExecutionContext.Capture() : null;
+    }
+
+    internal string DebugDisplay
+    {
+        get
+        {
+            var method = (Callback as Delegate)?.Method;
+            var methodDisplay = method is null ? "???" : method.DeclaringType + "." + method.Name;
+            return $"{methodDisplay} [{Priority}]";
+        }
     }
 
     public event EventHandler Aborted

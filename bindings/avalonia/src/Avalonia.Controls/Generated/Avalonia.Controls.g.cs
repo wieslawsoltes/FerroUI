@@ -2683,6 +2683,8 @@ namespace Avalonia.Controls
         public global::Avalonia.Styling.ControlTheme? FlyoutPresenterTheme { get => GetValue(FlyoutPresenterThemeProperty); set => SetValue(FlyoutPresenterThemeProperty, value); }
         public global::Avalonia.Styling.ControlTheme? ItemContainerTheme { get => GetValue(ItemContainerThemeProperty); set => SetValue(ItemContainerThemeProperty, value); }
         public global::Avalonia.Controls.Templates.IDataTemplate? ItemTemplate { get => GetValue(ItemTemplateProperty); set => SetValue(ItemTemplateProperty, value); }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        public global::Avalonia.Controls.ItemCollection Items { get; }
         public global::System.Collections.IEnumerable? ItemsSource { get => GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
     }
     public partial class MenuFlyoutPresenter : global::Avalonia.Controls.MenuBase
@@ -7420,9 +7422,6 @@ namespace Avalonia.Platform
         public static bool operator ==(global::Avalonia.Platform.Screen? left, global::Avalonia.Platform.Screen? right) => object.Equals(left, right);
         public static bool operator !=(global::Avalonia.Platform.Screen? left, global::Avalonia.Platform.Screen? right) => !object.Equals(left, right);
     }
-    internal static unsafe partial class ScreenHelper
-    {
-    }
     public enum ScreenOrientation : int
     {
         None = unchecked((int)0),
@@ -7442,7 +7441,9 @@ namespace Avalonia.Platform
         protected virtual void ScreenAdded(TScreen screen) { this.ScreenChanged(screen); }
         protected virtual void ScreenChanged(TScreen screen) { }
         public global::Avalonia.Platform.Screen? ScreenFromPoint(global::Avalonia.PixelPoint point) => this.ScreenFromPointCore(point);
+        protected virtual global::Avalonia.Platform.Screen? ScreenFromPointCore(global::Avalonia.PixelPoint point) => global::Avalonia.Platform.ScreenHelper.ScreenFromPoint(point, this.AllScreens);
         public global::Avalonia.Platform.Screen? ScreenFromRect(global::Avalonia.PixelRect rect) => this.ScreenFromRectCore(rect);
+        protected virtual global::Avalonia.Platform.Screen? ScreenFromRectCore(global::Avalonia.PixelRect rect) => global::Avalonia.Platform.ScreenHelper.ScreenFromRect(rect, this.AllScreens);
         public global::Avalonia.Platform.Screen? ScreenFromTopLevel(global::Avalonia.Platform.ITopLevelImpl topLevel) => this.ScreenFromTopLevelCore(topLevel);
         public global::Avalonia.Platform.Screen? ScreenFromWindow(global::Avalonia.Platform.IWindowBaseImpl window) => this.ScreenFromTopLevel(window);
         protected virtual void ScreenRemoved(TScreen screen) { screen.OnRemoved(); }

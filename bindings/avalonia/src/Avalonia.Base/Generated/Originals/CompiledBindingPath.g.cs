@@ -247,25 +247,21 @@ namespace Avalonia.Data
     internal partial class TaskStreamPathElement<T> : IStronglyTypedStreamElement
     {
         public static readonly TaskStreamPathElement<T> Instance = new TaskStreamPathElement<T>();
-        public IStreamPlugin CreatePlugin() => new TaskStreamPlugin<T>();
     }
 
     internal partial class TaskStreamPathElement : IStronglyTypedStreamElement
     {
         public static readonly TaskStreamPathElement Instance = new TaskStreamPathElement();
-        public IStreamPlugin CreatePlugin() => new TaskStreamPlugin();
     }
 
     internal partial class ObservableStreamPathElement<T> : IStronglyTypedStreamElement
     {
         public static readonly ObservableStreamPathElement<T> Instance = new ObservableStreamPathElement<T>();
-        public IStreamPlugin CreatePlugin() => new ObservableStreamPlugin<T>();
     }
 
     internal partial class ObservableStreamPathElement : IStronglyTypedStreamElement
     {
         public static readonly ObservableStreamPathElement Instance = new ObservableStreamPathElement();
-        public IStreamPlugin CreatePlugin() => new ObservableStreamPlugin();
     }
 
     internal partial class SelfPathElement : ICompiledBindingPathElement, IControlSourceBindingPathElement
@@ -276,11 +272,6 @@ namespace Avalonia.Data
     internal partial class AncestorPathElement : ICompiledBindingPathElement, IControlSourceBindingPathElement
     {
         public override string ToString() => FormattableString.Invariant($"$parent[{AncestorType?.Name},{Level}]");
-    }
-
-    internal partial class ElementNameElement : ICompiledBindingPathElement, IControlSourceBindingPathElement
-    {
-        public override string ToString() => $"#{Name}";
     }
 
     internal partial class ArrayElementPathElement : ICompiledBindingPathElement
