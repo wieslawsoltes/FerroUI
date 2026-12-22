@@ -14,12 +14,12 @@ pub use graphite_gr_context::{
     default_graphite_gpu_budget, register_async_read_pixels_hook, AsyncReadPixelsHook,
     AsyncReadPixelsResult, FrameTarget, GraphiteGrContext, SharedContext,
 };
-#[cfg(all(test, target_vendor = "apple", feature = "metal"))]
+#[cfg(all(test, target_os = "macos", feature = "metal"))]
 pub(crate) use graphite_gr_context::UPLOADED_IMAGE_SWEEP_INTERVAL;
 pub use graphite_prewarm::GraphitePrewarmContext;
-#[cfg(all(test, target_vendor = "apple", feature = "metal"))]
+#[cfg(all(test, target_os = "macos", feature = "metal"))]
 pub(crate) use pipelined_layer::{band_clips, band_count};
-#[cfg(test)]
+#[cfg(all(test, any(all(target_os = "macos", feature = "metal"), feature = "vulkan")))]
 pub(crate) use pipelined_layer::BandInsert;
 pub use pipelined_layer::{IPipelinedLayerTexture, LayerTexture, PipelinedLayerSurface};
 

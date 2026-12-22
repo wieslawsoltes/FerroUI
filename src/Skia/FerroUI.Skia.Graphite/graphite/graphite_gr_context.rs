@@ -762,7 +762,7 @@ impl GraphiteGrContext {
     }
 
     /// Chooses how the band threads, when they are made, insert (for the tests; #1363).
-    #[cfg(test)]
+    #[cfg(all(test, any(all(target_os = "macos", feature = "metal"), feature = "vulkan")))]
     pub(crate) fn set_band_insert_for_tests(&self, mode: super::pipelined_layer::BandInsert) {
         if let Some(state) = self.state.borrow_mut().as_mut() {
             state.bands.set_insert_mode(mode);

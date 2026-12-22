@@ -1284,7 +1284,7 @@ impl BandPool {
     }
 
     /// Chooses how threads made from now on insert (for the tests).
-    #[cfg(test)]
+    #[cfg(all(test, any(all(target_os = "macos", feature = "metal"), feature = "vulkan")))]
     pub(super) fn set_insert_mode(&mut self, mode: BandInsert) {
         self.insert_mode = Some(mode);
     }
@@ -2006,7 +2006,7 @@ impl PipelinedLayerSurface {
     }
 
     /// The bands the next pipelined frame of the layer is divided into.
-    #[cfg(test)]
+    #[cfg(all(test, any(all(target_os = "macos", feature = "metal"), feature = "vulkan")))]
     pub(crate) fn band_clips(&self) -> Vec<(usize, IRect)> {
         self.0.balance.borrow().clips(self.0.size.0)
     }
