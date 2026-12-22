@@ -113,6 +113,7 @@ namespace Avalonia.Threading
 
     public partial class Dispatcher
     {
+        internal bool HasShutdownFinished => _hasShutdownFinished;
         internal FerroJobQueue _queue = null!;
 
 #pragma warning disable CA2255 // the dispatcher has to hear of FerroUI before an application calls anything

@@ -100,6 +100,7 @@ pub mod managed_scroll;
 pub mod members_controls;
 mod members_input;
 pub mod members_items;
+pub mod members_menus;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]

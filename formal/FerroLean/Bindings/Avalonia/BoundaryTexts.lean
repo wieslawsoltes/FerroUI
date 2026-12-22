@@ -42,7 +42,7 @@ def about : Area → String
   | .layoutOverrides => "FerroUI measures and arranges. It calls .NET only for a class of the application that overrides a member of the layout, which .NET tells once for the class."
   | .layoutResults => "Bounds and sizes are in the element of FerroUI. .NET reads them there, after FerroUI has taken what was written. A change of the bounds is told where somebody hears it."
   | .drawing => "A class that overrides Render draws into the recording of FerroUI while the call runs: each operation is a record, and they go with one call. One that names an object goes at once. A custom operation gets the canvas of the frame."
-  | .media => "Brushes, geometries, pens and effects are objects of FerroUI. .NET has a counted handle of each, and sends what they are made of."
+  | .media => "Brushes, geometries, pens and effects are objects of FerroUI. .NET has a counted handle of each, and sends what they are made of. A visual or a brush of the composition knows its object of .NET weakly, so that there is one of each."
   | .pixels => "The pixels of a bitmap or a rendered frame are in the memory of FerroUI. .NET locks them and reads or writes them there."
   | .text => "FerroUI formats, measures and draws text. .NET describes the characters and the runs, and has the number of what was made."
   | .dispatcher => "A job of .NET stays in .NET. It has a turn in the queue of FerroUI, and runs when that comes. Where the last thing in the queue is a turn of the same priority, one more is written as a number, without a call; and while the next one is a turn of the same priority again, .NET runs it at once."
