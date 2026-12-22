@@ -279,12 +279,14 @@ namespace Avalonia.Markup.Xaml.Styling
     public partial class ResourceInclude : global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IThemeVariantProvider
     {
         public ResourceInclude(global::System.Uri? baseUri) { this._baseUri = baseUri; }
+        public ResourceInclude(global::System.IServiceProvider serviceProvider) { this._serviceProvider = serviceProvider; this._baseUri = global::Avalonia.Markup.Xaml.Extensions.GetContextBaseUri(serviceProvider); }
         public global::Avalonia.Controls.IResourceHost? Owner { get => this.Loaded.Owner; }
         public global::System.Uri? Source { get; set; }
     }
     public partial class StyleInclude : global::Avalonia.Styling.IStyle, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IResourceProvider
     {
         public StyleInclude(global::System.Uri? baseUri) { this._baseUri = baseUri; }
+        public StyleInclude(global::System.IServiceProvider serviceProvider) { this._serviceProvider = serviceProvider; this._baseUri = global::Avalonia.Markup.Xaml.Extensions.GetContextBaseUri(serviceProvider); }
         public global::System.Uri? Source { get; set; }
     }
 }

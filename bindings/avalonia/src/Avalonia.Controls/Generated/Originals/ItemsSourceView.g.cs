@@ -21,7 +21,6 @@ namespace Avalonia.Controls
         private NotifyCollectionChangedEventHandler? _postCollectionChanged;
         private bool _listening;
         private int _collectionChangingCount;
-        private protected ItemsSourceView(IEnumerable source) => SetSource(source);
         public IList Source => _source;
 
         internal IList? TryGetInitializedSource() => _source == UninitializedSource ? null : _source;
@@ -193,14 +192,6 @@ namespace Avalonia.Controls
     public sealed partial class ItemsSourceView<T>
     {
         public new static ItemsSourceView<T> Empty { get; } = new ItemsSourceView<T>(Array.Empty<T>());
-
-        internal ItemsSourceView(IEnumerable<T> source) : base(source)
-        {
-        }
-
-        internal ItemsSourceView(IEnumerable source) : base(source)
-        {
-        }
 
         public new T this[int index] => GetAt(index);
         public new T GetAt(int index) => (T)Source[index]!;
