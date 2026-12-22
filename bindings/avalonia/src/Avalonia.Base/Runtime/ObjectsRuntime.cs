@@ -6,7 +6,7 @@ namespace Avalonia
     /// <summary>The objects of .NET for those FerroUI gives back.</summary>
     internal static unsafe class FerroObjects
     {
-        private static Dictionary<long, Func<AvaloniaObject>>? s_classes;
+        private static readonly Dictionary<long, Func<AvaloniaObject>> s_classes = [];
 
         /// <summary>Adds what makes the objects of an assembly, by the numbers of their classes (<c>FerroClasses.g.cs</c>).</summary>
         internal static event Action<Dictionary<long, Func<AvaloniaObject>>>? Filling;
@@ -14,7 +14,8 @@ namespace Avalonia
         /// <summary>What makes the object of a class of FerroUI: for one .NET does not have, that of the nearest class above it.</summary>
         private static Func<AvaloniaObject>? MakerOf(long type)
         {
-            if (s_classes is null) Filling?.Invoke(s_classes = []);
+            // An assembly may be loaded later than the first object is made.
+            Interlocked.Exchange(ref Filling, null)?.Invoke(s_classes);
             Func<AvaloniaObject>? make = null;
             for (long at = type; at != 0 && !s_classes.TryGetValue(at, out make); at = FerroImports.BaseType(at)) { }
             if (make != null) s_classes[type] = make;

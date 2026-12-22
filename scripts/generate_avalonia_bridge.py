@@ -1371,7 +1371,7 @@ def csharp_receivers(table: dict, package: str = "Avalonia.Base") -> str:
     """What FerroUI calls in .NET through a function it was given: one that takes what crosses, turns it into what the method of .NET
     takes, and keeps what that throws from crossing back. An object is given by its weak handle or by its form; the method is not called for
     one that is gone. After `else` is the number of the argument such a call gives back. A method after a dot is one of the object itself, the
-    first argument, and `to Type` one whose answer is written at the last parameter. What `given` names takes the functions before the class
+    first argument, a property of it with `get` before the dot, and `to Type` one whose answer is written at the last parameter. What `given` names takes the functions before the class
     is first used, for a class of another package than `Avalonia.Base`."""
     out = []
     for owner, (file, methods, *more) in table["receivers"].items():
@@ -1385,7 +1385,7 @@ def csharp_receivers(table: dict, package: str = "Avalonia.Base") -> str:
             found = re.search(rf'\b{known}(?::| =)\s*(?:Option<)?(?:unsafe )?extern "C" fn\((.*?)\)(?: -> (\w+))?', source, re.S)
             rust = [re.sub(r"^\s*\w+: ", "", argument).strip() for argument in found[1].split(",") if argument.strip()]
             returned = {"bool": "byte"}.get(imported(found[2] or "c_void"), imported(found[2] or "c_void"))
-            of_object, method, wanted, written, other = re.fullmatch(r"(\.?)(\w+)\((.*?)\)(?: to ([\w.]+))?(?: else (\d+))?", text).groups()
+            is_read, of_object, method, wanted, written, other = re.fullmatch(r"(get )?(\.?)(\w+)\((.*?)\)(?: to ([\w.]+))?(?: else (\d+))?", text).groups()
             at, patterns, arguments = 0, [], []
             for kind in filter(None, wanted.split(", ")):
                 pattern, argument = received(rust[at], at, kind)
@@ -1393,7 +1393,8 @@ def csharp_receivers(table: dict, package: str = "Avalonia.Base") -> str:
                 arguments.append(argument)
                 at += 2 if kind.rstrip("?") == "string" else 1
             assert at == len(rust) - bool(written), f"{owner}.{method} takes {at} of {len(rust)} parameters"
-            call = f"{f'{arguments.pop(0)}.' if of_object else ''}{method}({', '.join(arguments)})" + (" ? (byte)1 : (byte)0" if returned == "byte" else "")
+            target = f"{arguments.pop(0)}." if of_object else ""
+            call = f"{target}{method}" + ("" if is_read else f"({', '.join(arguments)})") + (" ? (byte)1 : (byte)0" if returned == "byte" else "")
             call = f"*({written}*)p{at} = {call}" if written else call
             missing = f"p{other}" if other else "default"
             if returned == "void":
@@ -1404,7 +1405,7 @@ def csharp_receivers(table: dict, package: str = "Avalonia.Base") -> str:
             out += ["        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]", f"        private static {returned} {method}Called({parameters})", "        {",
                     f"            try {{ {call} }}", f"            catch (Exception e) {{ FerroElementBridge.Failed(e);{'' if returned == 'void' else f' return {missing};'} }}", "        }"]
         if "given" in more:
-            fields = ", ".join(f"{pascal(known)} = &{re.match(r'[.]?(\w+)', text)[1]}Called" for known, text in methods.items())
+            fields = ", ".join(f"{pascal(known)} = &{re.match(r'(?:get )?[.]?(\w+)', text)[1]}Called" for known, text in methods.items())
             out += ["", "        /// <summary>FerroUI has what it calls before the first object of the class is there.</summary>", f"        static {name}()", "        {",
                     f"            {more['given']} calls = new() {{ {fields} }};", f"            FerroImports.{more['given']}(&calls);", "        }"]
         out += ["    }", "}"]

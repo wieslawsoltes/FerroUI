@@ -101,6 +101,13 @@ namespace Avalonia
         /// <summary>The member of the FerroUI class.</summary>
         private protected void CallElementMember(int member) => FerroElementBridge.CallMember(FerroHandle, member);
 
+        /// <summary>The one of the class of FerroUI that changes a value: what it is then.</summary>
+        private protected unsafe T CallElementMember<T>(int member, T value) where T : unmanaged
+        {
+            FerroNative.Check(FerroImports.MemberWith(FerroHandle, member, &value));
+            return value;
+        }
+
         /// <summary>The classes; the pseudo classes among them are those of FerroUI, told from the first time somebody asks.</summary>
         public Classes Classes
         {

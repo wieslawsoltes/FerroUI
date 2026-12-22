@@ -341,7 +341,7 @@
     "Avalonia.Media.Fonts.FontAssets": ["managed_fonts.rs", {"read": "Read(string, bool, void*)"}],
     "Avalonia.Media.Fonts.FontCollectionBase": ["managed_fonts.rs", {"find": "Find(FontCollectionBase, int, FontCollectionKey*, string?, string?)"}],
     "Avalonia.Controls.ColorView": ["managed_palette.rs", {
-      "color_count": ".ColorCount(IColorPalette)", "shade_count": ".ShadeCount(IColorPalette)", "get_color": ".GetColor(IColorPalette, int, int) to Color"
+      "color_count": "get .ColorCount(IColorPalette)", "shade_count": "get .ShadeCount(IColorPalette)", "get_color": ".GetColor(IColorPalette, int, int) to Color"
     }, {"package": "Avalonia.Controls.ColorPicker", "given": "PaletteCalls"}]
   },
   "imports": {

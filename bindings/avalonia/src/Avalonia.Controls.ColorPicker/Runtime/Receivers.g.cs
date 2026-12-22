@@ -14,13 +14,13 @@ namespace Avalonia.Controls
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int ColorCountCalled(FerroObjectForm* p0)
         {
-            try { return default(FerroHeld).Read(in *p0, 0) is IColorPalette o0 ? o0.ColorCount() : default; }
+            try { return default(FerroHeld).Read(in *p0, 0) is IColorPalette o0 ? o0.ColorCount : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int ShadeCountCalled(FerroObjectForm* p0)
         {
-            try { return default(FerroHeld).Read(in *p0, 0) is IColorPalette o0 ? o0.ShadeCount() : default; }
+            try { return default(FerroHeld).Read(in *p0, 0) is IColorPalette o0 ? o0.ShadeCount : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

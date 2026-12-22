@@ -498,9 +498,10 @@ namespace Avalonia
         {
             // What lies in the property of FerroUI itself is told as it changes.
             _ = Slot;
-            if (!NeedsSync) return;
+            if (!NeedsSync || target.IsWriting(this)) return;
             // An object FerroUI has is read with the property itself.
-            if (target.IsWriting(this) || !(OwnKind > 9 ? As(OfFerro(target), out TValue result) : TryRead(in value, out result)) || EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) return;
+            var result = OwnKind > 9 ? OfFerro(target) : TryRead<TValue>(in value, out var read) ? read : target.GetValue(this);
+            if (EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) return;
             using (target.Adopting(this)) target.SetCurrentValue(this, result);
         }
     }
