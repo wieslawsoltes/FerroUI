@@ -2501,23 +2501,23 @@
   "described": {
     "1": [
       "ImmutableSolidColorBrush",
-      "opacity:Next color:Color turned:Transform",
-      "color, opacity, turned.By"
+      "opacity:Next color:Color turned:Turned?",
+      "color, opacity, turned?.By"
     ],
     "2": [
       "ImmutableLinearGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Transform",
-      "stops, opacity, turned.By, turned.Origin, spread, start, end"
+      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Turned?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, start, end"
     ],
     "3": [
       "ImmutableRadialGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Transform",
-      "stops, opacity, turned.By, turned.Origin, spread, center, origin, x, y"
+      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Turned?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y"
     ],
     "4": [
       "ImmutableConicGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Transform",
-      "stops, opacity, turned.By, turned.Origin, spread, center, angle"
+      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Turned?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, angle"
     ],
     "10": [
       "ImmutableBlurEffect",
@@ -2537,7 +2537,7 @@
     "21": [
       "",
       "point:Point",
-      "point"
+      "=point"
     ],
     "30": [
       "PlatformColorValues",
@@ -2552,7 +2552,7 @@
     "32": [
       "",
       "time:Next",
-      "TimeSpan.FromMilliseconds(time)"
+      "=TimeSpan.FromMilliseconds(time)"
     ],
     "Point": [
       "RelativePoint",
@@ -2573,6 +2573,16 @@
       "Matrix",
       "a:Next b:Next c:Next d:Next e:Next f:Next g:Next h:Next i:Next",
       "a, b, c, d, e, f, g, h, i"
+    ],
+    "Color": [
+      "Color",
+      "number:Next",
+      "=Media.Color.FromUInt32((uint)number)"
+    ],
+    "Turned": [
+      "(ImmutableTransform By, RelativePoint Origin)",
+      "by:Matrix origin:Point",
+      "=(new ImmutableTransform(by), origin)"
     ]
   },
   "path_nodes": {
