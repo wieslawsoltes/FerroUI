@@ -997,8 +997,6 @@ impl StyledElement {
 
         self.parent.set(parent.as_ref().map(Ref::downgrade));
         // Some look for their styles and resources at the logical parent.
-        #[cfg(feature = "language-binding")]
-        self.place_changed();
         self.styling_parent_changed();
         #[cfg(feature = "language-binding")]
         match (&old, &parent) {

@@ -5,7 +5,7 @@
 //! resources or of the theme variant is an edge to the state of the set with the others. A resource is looked up when its rule is on for the first time,
 //! as an expression of the reference is made then, so a set has those of the rules that were.
 //!
-//! Elements that look for resources at the same place ([`place_of`]) for the same theme variant get the same state, without a look-up, until a
+//! Elements that look for resources at the same place ([`Place`]) for the same theme variant get the same state, without a look-up, until a
 //! resource changes. What each of them finds is what it would have found by itself.
 //!
 //! A change of resources is told in the order in which the setters first gave the element a value, as the expressions of the reference are told, which
@@ -13,8 +13,8 @@
 //! value hid one of the setters, has the state of a set that knows the order ([`History`]), which it shares with those that came the same way.
 
 use super::set::{is_on, set_on, Edge, EntryKind, On, RuleEntry, StateRef, StyleSet, StyleState};
-use crate::controls::shared_lookups::{is_same_place, place_of, versions};
-use crate::controls::{resource_preview, WeakResourceHost};
+use crate::controls::resource_preview;
+use crate::controls::shared_lookups::{version, Place};
 use crate::data::{BindingBase, ResourceFound};
 use crate::media::IBrush;
 use crate::property_store::IValueEntry;
@@ -121,9 +121,9 @@ impl Found {
 
 /// What a state without all of its resources was completed to, for elements at a place.
 pub(super) struct Asked {
-    place: Option<WeakResourceHost>,
+    place: Place,
     theme: Option<ThemeVariant>,
-    versions: (u64, u64),
+    version: u64,
     set: Weak<StyleSet>,
     /// A state of the set.
     state: NonNull<StyleState>,
@@ -445,10 +445,10 @@ pub(super) fn complete(state: StateRef, owner: &FerroObject) -> StateRef {
     let Some(element) = owner.downcast_ref::<StyledElement>() else { return state };
     element.hear_resources();
     let is_kept = !resource_preview::is_active();
-    let (place, theme, now) = (place_of(element), element.actual_theme_variant(), versions());
+    let (place, theme, now) = (Place::of(element), element.actual_theme_variant(), version());
     if is_kept {
         let asked = state.asked.borrow();
-        let known = asked.iter().find(|asked| asked.versions == now && asked.theme == theme && is_same_place(&asked.place, &place));
+        let known = asked.iter().find(|asked| asked.version == now && asked.theme == theme && asked.place == place);
         if let Some((known, set)) = known.and_then(|known| Some((known, known.set.upgrade()?))) {
             // The state is one of the set.
             return StateRef::new(&set, known.state);
@@ -464,13 +464,13 @@ pub(super) fn complete(state: StateRef, owner: &FerroObject) -> StateRef {
     let found = set.history().map_or_else(|| found.clone(), |history| found.told_as(&history.told));
     let next = found.state_with(state.on.clone());
     // Not where the look-up itself changed what is found.
-    if is_kept && versions() == now {
+    if is_kept && version() == now {
         let mut asked = state.asked.borrow_mut();
-        asked.retain(|asked| asked.versions == now && asked.set.strong_count() > 0);
+        asked.retain(|asked| asked.version == now && asked.set.strong_count() > 0);
         if asked.len() >= MOST_ASKED {
             asked.remove(0);
         }
-        asked.push(Asked { place, theme, versions: now, set: Rc::downgrade(&found), state: next });
+        asked.push(Asked { place, theme, version: now, set: Rc::downgrade(&found), state: next });
     }
     StateRef::new(&found, next)
 }

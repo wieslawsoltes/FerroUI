@@ -1,6 +1,7 @@
-//! What an element has above it that decides how it looks when it comes into a tree: the root, the hosts whose styles have rules, where a look for a
-//! resource begins, and the control themes of the classes. It is the same for all elements with the same hosts above them, so they share one record of it
-//! (docs/avalonia-shim-architecture.md, section 3.7; the laws: `formal/FerroLean/Src/FerroUIBase/Surroundings.lean`).
+//! What an element has above it that decides how it looks when it comes into a tree: the root, the hosts whose styles have rules, those that may have
+//! resources, and the control themes of the classes. It is the same for all elements with the same hosts above them, so they share one record of it, and
+//! two elements with one record find the same resources above them (`shared_lookups::Place`; docs/avalonia-shim-architecture.md, section 3.7; the laws:
+//! `formal/FerroLean/Src/FerroUIBase/Surroundings.lean`).
 //!
 //! An element keeps the number of its record in a word ([`Place`]), and the record of a parent answers for each child that comes: it is the parent's own
 //! one where the parent is no host. Whoever has a number, all above it have one and know that they were asked, so an element that moves has those below it
@@ -8,7 +9,7 @@
 //! the root, once for the root, once for the hosts of styles and once through the dictionaries for its control theme.
 
 use super::{ControlTheme, IStyleHost, StyleHostRef};
-use crate::controls::{resource_answers_version, WeakResourceHost};
+use crate::controls::resource_answers_version;
 use crate::{Ref, StyledElement, TypeInfo, WeakRef};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
@@ -25,8 +26,6 @@ pub(crate) struct Surroundings {
     lists: SmallVec<[u32; 5]>,
     /// One of the lists had nothing for elements of some kinds when the record was made (`Styles::speaks_to`).
     has_silent: bool,
-    /// The nearest host that may have resources.
-    resources: Option<WeakResourceHost>,
     themes: RefCell<Themes>,
 }
 
@@ -240,7 +239,6 @@ pub(crate) fn of_nobody() -> Number {
             hosts: SmallVec::new(),
             lists: SmallVec::new(),
             has_silent: false,
-            resources: None,
             themes: RefCell::default(),
         };
         add(None, 0, nobody)
@@ -305,7 +303,6 @@ impl Surroundings {
             hosts,
             lists,
             has_silent,
-            resources: if kind.has_styles || kind.has_resources { Some(host.to_resource_host().downgrade()) } else { above.resources.clone() },
             themes: RefCell::default(),
             host: Some(weak),
             kind,
@@ -340,11 +337,6 @@ impl Surroundings {
         }
         let speaks = |host: &WeakHost| host.upgrade().is_none_or(|host| host.styles().speaks_to(key));
         self.hosts.iter().zip(&self.lists).filter(|(host, _)| speaks(host)).map(|(_, list)| *list).collect()
-    }
-
-    /// The nearest host that may have resources.
-    pub fn resources(&self) -> &Option<WeakResourceHost> {
-        &self.resources
     }
 
     /// The control theme that is a resource for the style key of an element without resources of its own. `find` looks for it, for the first one.

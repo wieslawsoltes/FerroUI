@@ -3,8 +3,10 @@
 
   The setters of styles that follow a resource (`styling::engine::found`). An element goes to a state with the resources
   it finds. One that asks at a place and for a theme variant that were asked for before gets the same state without a
-  look, while nothing changed since (`shared_lookups::versions`): every change of a resource, of who has it, or of a place
-  above elements has a number of its own.
+  look, while nothing changed since (`shared_lookups::version`): every change of a resource, or of who has it, has a number
+  of its own. A place is the element itself, where it may have resources, and the record of the hosts above it
+  (`shared_lookups::Place`). One that is moved is at another place then, and nothing changed for anybody
+  (`Surroundings.what_is_found_at_a_place_is_the_same`).
 
   Whoever asks has what a look would find now, whatever was changed and asked before.
 

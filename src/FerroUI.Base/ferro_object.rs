@@ -721,7 +721,6 @@ impl FerroObject {
         #[cfg(feature = "language-binding")]
         {
             crate::controls::element_answers_changed();
-            self.place_changed();
             if let Some(element) = self.downcast_ref::<crate::StyledElement>() {
                 element.styling_parent_changed();
             }
@@ -742,14 +741,6 @@ impl FerroObject {
     #[inline]
     pub(crate) fn has_inheritance_children(&self) -> bool {
         self.inheritance_children.get().is_some_and(|children| !children.borrow().is_empty())
-    }
-
-    /// The object has another one above it than before, which matters to the elements below.
-    #[cfg(feature = "language-binding")]
-    pub(crate) fn place_changed(&self) {
-        if self.has_inheritance_children() {
-            crate::controls::shared_lookups::places_changed();
-        }
     }
 
     fn remove_inheritance_child(&self, child: &FerroObject) {

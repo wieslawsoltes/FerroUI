@@ -235,6 +235,8 @@ animated rules, and the values it looked up by key.
   setter is a value like any other, without an entry or an effective value of the element. A change of
   the resources or of the theme variant is an edge between two such states. A state remembers what
   elements at a place found for a theme variant, until a resource changes, so that most look up nothing.
+  A place is the element itself, where it may have resources, and the record of the hosts above it
+  (`shared_lookups::Place`), so elements that are moved, made or removed change nothing for the others.
   A change is told in the order in which the setters first gave the element a value. That is the order of a
   look for an element whose classes did not turn since and that has no value over one of the setters; the
   others have the state of a set that knows the order (`History`), one for all that came the same way. The
