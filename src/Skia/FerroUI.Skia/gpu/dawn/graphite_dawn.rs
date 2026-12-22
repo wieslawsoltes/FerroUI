@@ -236,6 +236,32 @@ pub fn instance_wait_any(wgpu_instance: *mut c_void, future_id: u64, timeout_ns:
     unsafe { dawn_ffi::C_Dawn_InstanceWaitAny(wgpu_instance, future_id, timeout_ns) }
 }
 
+mod dawn_ffi {
+    use std::ffi::c_void;
+
+    unsafe extern "C" {
+        pub(super) fn C_Dawn_NativeQueueWaitIdle(
+            wgpu_instance: *mut c_void,
+            wgpu_queue: *mut c_void,
+        ) -> bool;
+    }
+}
+
+/// Waits until all GPU commands previously submitted to `wgpu_queue` have completed via
+/// `wgpuQueueOnSubmittedWorkDone(WaitAnyOnly)` + `wgpuInstanceWaitAny(UINT64_MAX)`.
+///
+/// Unlike `graphite::Context::submit_and_wait()`, this does not acquire Skia's `SharedContext`
+/// lock or submit newly inserted pipelined band recordings, matching `OffscreenMetalSurface`'s
+/// queue completion fence.
+pub fn native_queue_wait_idle(wgpu_instance: *mut c_void, wgpu_queue: *mut c_void) -> bool {
+    if wgpu_instance.is_null() || wgpu_queue.is_null() {
+        return false;
+    }
+    // SAFETY: `wgpu_instance` and `wgpu_queue` are live native Dawn handles kept alive by the
+    // caller for the duration of the wait.
+    unsafe { dawn_ffi::C_Dawn_NativeQueueWaitIdle(wgpu_instance, wgpu_queue) }
+}
+
 /// Releases a raw Dawn / WebGPU object handle through Skia's isolated proc table.
 pub fn release_object(kind: u32, object: *mut c_void) {
     if !object.is_null() {
