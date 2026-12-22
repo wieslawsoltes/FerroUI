@@ -390,13 +390,13 @@ def build_one(
 
     env = os.environ.copy()
     cmd[2:2] = without_paths(rust_target, env)
-    archive_cmd = None
+    archive_cmd, archive_features = None, features
     if include_static and not primary_is_static:
         # The archive a program compiled ahead of time is linked with: it enters the classes it uses itself (docs/binary-size.md, 4.43), so its themes
         # and tables do not name all of them, as those of a library that is loaded do.
         archive_cmd = [*cmd[: cmd.index("--crate-type")], "--crate-type", "staticlib"]
         if crate_key == "dotnet" and (linked := matrix["flavors"][effective_flavor].get("linked_features", {}).get(plat["os_group"])):
-            archive_cmd[archive_cmd.index("--features") + 1] = linked
+            archive_cmd[archive_cmd.index("--features") + 1] = archive_features = linked
     if plat["os"] == "android" and not dry_run:
         env = configure_android_env(plat, env)
     if crate_key == "dotnet":
@@ -509,6 +509,7 @@ def build_one(
                 "size_bytes": dst_static.stat().st_size,
                 "sha256": digest,
                 "format": fmt_info,
+                "features": archive_features or "default",
                 "paths_of_the_build": paths_of_the_build(dst_static, is_static=True),
             }
         )
