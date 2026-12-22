@@ -3429,7 +3429,8 @@ public static unsafe partial class FerroImports
 
     /// <summary>The priority of the value of a property (<c>BindingPriority</c> and 1, 255 for none), and
     /// whether an animation gives it (256) and whether the property is set (512) and has a current value
-    /// over the one of the priority (1024). UI thread only.</summary>
+    /// over the one of the priority (1024). Where .NET gave it none, those of the property of FerroUI beside
+    /// it. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_state")]
     [SuppressGCTransition]
     public static partial int StoreState(void* @object, void* property);
@@ -3589,7 +3590,8 @@ public static unsafe partial class FerroImports
     public static int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own) => SlotWriteBoth(@object, property, value, own, null);
 
     /// <summary>The value a property has, whatever gives it: 1 for the default of an inherited one, which is
-    /// that of the class of the object, else 0.</summary>
+    /// that of the class of the object, 2 where FerroUI gave the property beside it a value and .NET this
+    /// one none (<c>crate::store::is_beside</c>): .NET reads that one then. Else 0.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_read")]
     public static partial int SlotRead(void* @object, void* property, uint kind, void* @out);
 
