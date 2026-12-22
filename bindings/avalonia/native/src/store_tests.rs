@@ -360,6 +360,113 @@ pub(crate) fn what_a_theme_gives_is_read_where_net_gives_nothing() {
     assert_eq!(read(), [0, 2, 2]);
 }
 
+/// What .NET heard a property shows, before and after: a colour of FerroUI, an object of .NET by its number, or nothing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Shows {
+    Nothing,
+    Ferro(u32),
+    Net(u64),
+}
+
+ferroui_base::ferro_thread_local! { static SHOWN: RefCell<Vec<(usize, i32, [Shows; 2])>> = const { RefCell::new(Vec::new()) }; }
+
+unsafe extern "C" fn hear_shown(data: *mut c_void, property: i32, _: i32, flags: i32, values: *const c_void) {
+    // SAFETY: FerroUI gives eight numbers.
+    let values: &[u64; 8] = unsafe { &*values.cast() };
+    let side = |at: usize| {
+        if flags & 128 << at == 0 {
+            return if values[at * 4] == 0 { Shows::Nothing } else { Shows::Net(values[at * 4 + 1]) };
+        }
+        let mut form = crate::managed_resources::ValueForm::none();
+        // SAFETY: there is room for one.
+        assert!(unsafe { crate::shown::ferro_avalonia_told_value(values[at * 4], &mut form) });
+        if form.what == 6 { Shows::Ferro(form.value as u32) } else { Shows::Nothing }
+    };
+    let sides = [side(0), side(1)];
+    SHOWN.with(|shown| shown.borrow_mut().push((data as usize, property, sides)));
+}
+
+/// What a theme of FerroUI gives a property of its own, .NET is told of the one beside it: each change of what is shown once, with what was shown before, whoever
+/// gives it. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+pub(crate) fn what_a_theme_changes_is_told_once() {
+    use Shows::{Ferro, Net, Nothing};
+    assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+    let calls = ManagedCallbacks { value_changed: hear_shown, ..ManagedCallbacks::none() };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let owner = class("Border", 0);
+    let place_of = |class: &str, name: &str, flags: u32, number: i32| {
+        let none = [0u64; 4];
+        let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags, number };
+        let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
+        // SAFETY: the names have their lengths, the default is no object, and there is room for the answer.
+        unsafe {
+            assert!(ferro_avalonia_property(class.as_ptr().cast(), class.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+            place.assume_init().slot
+        }
+    };
+    let brush = |color: u32| Some(cached_solid_brush(color));
+    let told = || SHOWN.with(RefCell::take);
+    let next = Cell::new(1 << 30);
+    // Gives an object of .NET with a colour, or none, to both properties, as .NET does.
+    let give = |element: &Element, of: &SlotProperty, own: &'static FerroProperty, color: Option<u32>| {
+        let number = next.replace(next.get() + 1);
+        let form = if color.is_some() { [number << PLACE_BITS | 1, number, 0, 0] } else { [0; 4] };
+        let beside = Counterpart { property: own, id: 0, kind: if color.is_some() { 1 } else { 2 }, length: 0, value: color.unwrap_or(0).into() };
+        // SAFETY: the addresses are those of an object, its property, a form and what it is in FerroUI.
+        assert_eq!(unsafe { ferro_avalonia_slot_write_both(element.at(), of.address, form.as_ptr().cast(), &beside, std::ptr::null_mut()) }, FERRO_OK);
+        number
+    };
+    // SAFETY: the addresses are those of an object and a property.
+    let clear = |element: &Element, of: &SlotProperty| unsafe { assert_eq!(ferro_avalonia_slot_clear(element.at(), of.address, std::ptr::null_mut()), FERRO_OK) };
+    let (green, blue, red) = (0xff00_ff00, 0xff00_00ff, 0xffff_0000);
+
+    let line = place_of("Avalonia.Controls.Border", "BorderBrush", 8 | 32, 91);
+    let own = Border::border_brush_property();
+    let element = make(owner);
+    let one = |sides: [Shows; 2]| vec![(element.data, 91, sides)];
+    told();
+    let theme = element.object.set_value_with_priority(own, brush(green), BindingPriority::Style);
+    assert_eq!(told(), one([Nothing, Ferro(green)]));
+    let trigger = element.object.set_value_with_priority(own, brush(blue), BindingPriority::StyleTrigger);
+    assert_eq!(told(), one([Ferro(green), Ferro(blue)]));
+    let object = give(&element, &line, own.as_property(), Some(red));
+    assert_eq!(told(), one([Ferro(blue), Net(object)]), "one change, of both properties");
+    trigger.unwrap().dispose();
+    assert!(told().is_empty(), "what .NET gives hides it");
+    clear(&element, &line);
+    assert_eq!(told(), one([Net(object), Ferro(green)]), "the theme has its say again");
+    give(&element, &line, own.as_property(), None);
+    assert_eq!(told(), one([Ferro(green), Nothing]), "none hides it too");
+    clear(&element, &line);
+    assert_eq!(told(), one([Nothing, Ferro(green)]));
+    theme.unwrap().dispose();
+    assert_eq!(told(), one([Ferro(green), Nothing]));
+
+    let text = place_of("Avalonia.Controls.Documents.TextElement", "Foreground", 1 | 8 | 32, 92);
+    let own = TextElement::foreground_property();
+    let (above, below) = (make(owner), make(owner));
+    below.object.set_inheritance_parent(above.object.clone());
+    told();
+    let both = |before: Shows, after: Shows| vec![(above.data, 92, [before, after]), (below.data, 92, [before, after])];
+    let theme = above.object.set_value_with_priority(own, brush(green), BindingPriority::Style);
+    assert_eq!(told(), both(Nothing, Ferro(green)));
+    let object = give(&above, &text, own.as_property(), Some(red));
+    assert_eq!(told(), both(Ferro(green), Net(object)));
+    let nearer = below.object.set_value_with_priority(own, brush(blue), BindingPriority::Style);
+    assert_eq!(told(), [(below.data, 92, [Net(object), Ferro(blue)])]);
+    clear(&above, &text);
+    assert_eq!(told(), [(above.data, 92, [Net(object), Ferro(green)])], "a nearer value hides the change below");
+    nearer.unwrap().dispose();
+    assert_eq!(told(), [(below.data, 92, [Ferro(blue), Ferro(green)])]);
+    theme.unwrap().dispose();
+    assert_eq!(told(), both(Ferro(green), Nothing));
+
+    [element, above, below].iter().for_each(Element::release);
+    // SAFETY: the list of this thread, whose places nobody looks at any more, and a count that lives as long as the process.
+    unsafe { (*ferro_avalonia_freed_count()).fetch_sub((*ferro_avalonia_freed()).count.replace(0), Ordering::Relaxed) };
+}
+
 /// What .NET was told: whose object it was, the number of the property, or below 0 what happened to it in a tree, and the elements before and after.
 type Placed = (usize, i32, [u64; 2]);
 

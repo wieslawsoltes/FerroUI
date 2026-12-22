@@ -3128,6 +3128,24 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")]
     public static partial LayoutPlaces LayoutPlaces();
 
+    /// <summary>Builds a template of FerroUI that .NET has read for a control: the handle of its root, 0 for
+    /// none, and in <c>names</c> that of its names (<c>ferro_avalonia_name_find</c>), which .NET owns. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_template_build")]
+    public static partial ulong TemplateBuild(ulong template, ulong control, ulong* names);
+
+    /// <summary>The handle of the element with a name in what <c>ferro_avalonia_template_build</c> built, 0
+    /// for none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_name_find")]
+    public static partial ulong NameFind(ulong names, byte* name, long length);
+
+    /// <summary>The handle of the element with a name in what <c>ferro_avalonia_template_build</c> built, 0
+    /// for none. UI thread only.</summary>
+    public static ulong NameFind(ulong names, ReadOnlySpan<byte> name)
+    {
+        fixed (byte* __name = &MemoryMarshal.GetReference(name)) return NameFind(names, __name, name.Length);
+    }
+
     /// <summary>A handle of a template of .NET, whose weak <c>GCHandle</c> is <c>data</c>: for a property
     /// that has one, until .NET releases it. The controls that have the template then keep it, and the weak
     /// handle is used again when none does. UI thread only.</summary>
@@ -4207,6 +4225,13 @@ public static unsafe partial class FerroImports
     /// <summary>Has an object inherit values from another, or from none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_inherit")]
     public static partial int StoreInherit(void* @object, void* parent);
+
+    /// <summary>Reads a value of FerroUI .NET was told by its number, as <c>ferro_avalonia_own_object</c>
+    /// does: false where the call it came with is over. One that came with the answer of a write is read
+    /// once. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_told_value")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ToldValue(ulong number, ValueForm* form);
 
     /// <summary>The list of this thread, for the life of the process. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_changes")]

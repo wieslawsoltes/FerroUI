@@ -137,10 +137,11 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                 if let Some(property) = property.as_styled::<Option<Rc<dyn IDataTemplate>>>() {
                     object.set_value(property, template.map(|template| template as Rc<dyn IDataTemplate>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IControlTemplate>>>() {
+                    let template = crate::managed::control_template(number);
                     if template.is_some() {
                         crate::managed::hear_template(object);
                     }
-                    object.set_value(property, template.map(|template| template as Rc<dyn IControlTemplate>));
+                    object.set_value(property, template);
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>() {
                     object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IWindowDrawnDecorationsTemplate>>>() {
@@ -255,6 +256,8 @@ pub(crate) fn owned_value(value: &dyn Any) -> Option<(i32, FerroHandle)> {
         Some((2, opaque::insert_cloned_value(shadows)))
     } else if let Some(variations) = value.downcast_ref::<Option<FontVariationSettings>>() {
         Some((3, opaque::insert_cloned_value(variations.as_ref()?)))
+    } else if let Some(family) = value.downcast_ref::<FontFamily>().or_else(|| value.downcast_ref::<Option<FontFamily>>()?.as_ref()) {
+        Some((5, opaque::insert_cloned_value(family)))
     } else {
         Some((4, opaque::insert_rc::<GlyphRun>(value.downcast_ref::<Option<Rc<GlyphRun>>>()?.clone()?)))
     }

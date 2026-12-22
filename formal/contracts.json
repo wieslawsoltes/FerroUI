@@ -61738,6 +61738,24 @@
       "law": "FerroLean.Bindings.Avalonia.Givers.an_equal_value_is_no_giver"
     },
     {
+      "id": "avalonia.values.noted_before_the_other_changes",
+      "file": "bindings/avalonia/native/src/shown.rs",
+      "pattern": "at\\.filter\\(\\|at\\| is_given_beside\\(at, own\\) \\|\\| is_to_come\\(at, net\\.as_property\\(\\)\\)\\) \\{\\s*return note\\(this, at, net, own, before\\);",
+      "law": "FerroLean.Bindings.Avalonia.Shown.two_properties_are_one_change"
+    },
+    {
+      "id": "avalonia.values.told_when_nothing_comes",
+      "file": "bindings/avalonia/native/src/shown.rs",
+      "pattern": "notes\\.borrow_mut\\(\\)\\.push\\(note\\)\\);\\s*\\} else \\{\\s*tell_shown\\(&this, note\\.net, note\\.own, note\\.before\\);",
+      "law": "FerroLean.Bindings.Avalonia.Shown.the_last_change_is_what_is_shown"
+    },
+    {
+      "id": "avalonia.values.number_is_never_used_again",
+      "file": "bindings/avalonia/native/src/shown.rs",
+      "pattern": "\\*last \\+= 1;\\s*all\\.push\\(Told \\{ number: \\*last,",
+      "law": "FerroLean.Bindings.Avalonia.Shown.a_number_reads_its_value_or_nothing"
+    },
+    {
       "id": "base.language_binding.two_marks_of_a_property",
       "file": "src/FerroUI.Base/language_binding.rs",
       "pattern": "self\\.low & one\\.low != 0 && self\\.high & one\\.high != 0",

@@ -22,7 +22,7 @@ use ferroui_capi::{
 use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
-use ferroui_controls::templates::{DataTemplates, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
+use ferroui_controls::templates::{DataTemplates, IControlTemplate, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
 use ferroui_controls::{Application, Control, ItemsControl};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -370,6 +370,7 @@ pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dy
     for given in &told {
         tell_given(target, given);
     }
+    values.iter().filter_map(|value| net_beside(value.property)).for_each(|net| crate::shown::settle(target, net));
 }
 
 /// Has what .NET has beside a property of an element follow what it has beside that of a control, whose value FerroUI has bound the property to: it is
@@ -631,6 +632,12 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
         }
         return Some((form.what != 0, None));
     }
+    if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IControlTemplate>>>() {
+        if let Some(template) = template {
+            crate::managed::write_template(template, form);
+        }
+        return Some((form.what != 0, None));
+    }
     // SAFETY: four numbers have room for a value of every kind.
     if (kind == ENUMERATION || kind >= FLAGS) && unsafe { give(property, kind, (*value).as_any(), std::ptr::addr_of_mut!(form.value).cast()) } {
         (form.what, form.kind) = (1, if kind == ENUMERATION { LONG } else { INT });
@@ -648,6 +655,20 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     }
     let value = ValueTypes::normalize(value);
     write(&value, form).then_some((true, value))
+}
+
+/// Writes a value a property had, or has, as [`read_own`]. What `form` has the address of lives until the next call.
+pub(crate) fn read_told(property: &'static FerroProperty, value: BoxedValue, form: &mut ValueForm) {
+    let kept = match write_of(property, value.clone(), form) {
+        Some((_, kept)) => kept,
+        None => {
+            let text = ValueTypes::try_to_string(&*value).map(|text| Rc::new(text) as BoxedValue);
+            write(&text, form);
+            text
+        }
+    };
+    let before = LAST.with(|last| last.replace(kept));
+    drop(before);
 }
 
 /// Writes the text a value has that has no other form: whether there is one.

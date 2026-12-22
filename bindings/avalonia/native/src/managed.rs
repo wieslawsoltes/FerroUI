@@ -15,6 +15,7 @@ pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_media::slice;
+use crate::managed_resources::ValueForm;
 use crate::managed_selection::ManagedSelection;
 use crate::managed_trees::{tell, DATA_CONTEXT_BEGINS, DATA_CONTEXT_ENDS};
 use crate::records::{give_first_records, give_record, hold, numbered, record_of, take_from, Record};
@@ -40,7 +41,7 @@ use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
 use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
-use std::any::TypeId;
+use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -1310,6 +1311,62 @@ pub(crate) fn template_numbered(handle: i64) -> Option<Rc<ManagedTemplate>> {
     ferroui_capi_base::opaque::get_rc(handle as FerroHandle).ok()
 }
 
+/// A template of FerroUI that .NET has read: that of a theme.
+struct ReadTemplate(Rc<dyn IControlTemplate>);
+
+/// The template of a control for a handle: one of .NET, or one of FerroUI that .NET has read.
+pub(crate) fn control_template(handle: i64) -> Option<Rc<dyn IControlTemplate>> {
+    let of_net = template_numbered(handle).map(|template| template as Rc<dyn IControlTemplate>);
+    of_net.or_else(|| Some(ferroui_capi_base::opaque::get_rc::<ReadTemplate>(handle as FerroHandle).ok()?.0.clone()))
+}
+
+/// Writes the template of a control as .NET reads it: its own object, or for one of FerroUI a handle .NET owns, with the address of the template.
+pub(crate) fn write_template(template: &Rc<dyn IControlTemplate>, form: &mut ValueForm) {
+    match template.as_any().and_then(|template| template.downcast_ref::<ManagedTemplate>()) {
+        Some(known) => (form.what, form.value) = (7, known.data as u64),
+        None => {
+            let handle = ferroui_capi_base::opaque::insert_rc(Rc::new(ReadTemplate(template.clone())));
+            (form.what, form.kind, form.value, form.second) = (12, 6, handle, Rc::as_ptr(template).cast::<c_void>() as u64);
+        }
+    }
+}
+
+/// Builds a template of FerroUI that .NET has read for a control: the handle of its root, 0 for none, and in `names` that of its names
+/// ([`ferro_avalonia_name_find`]), which .NET owns. UI thread only.
+///
+/// # Safety
+/// `names` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_template_build(template: FerroHandle, control: FerroHandle, names: *mut FerroHandle) -> FerroHandle {
+    let mut root = 0;
+    status_of(|| {
+        let control = object_of(control).and_then(|control| control.cast::<TemplatedControl>());
+        let Some((template, control)) = control_template(template as i64).zip(control) else { return };
+        let Some((built, scope)) = template.build(&control).map(TemplateResult::deconstruct) else { return };
+        root = handle_of(built.upcast()).unwrap_or_default();
+        // SAFETY: the caller's.
+        unsafe { *names = ferroui_capi_base::opaque::insert_rc(Rc::new(scope)) };
+    });
+    root
+}
+
+/// The handle of the element with a name in what [`ferro_avalonia_template_build`] built, 0 for none. UI thread only.
+///
+/// # Safety
+/// `name` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_name_find(names: FerroHandle, name: *const u8, length: i64) -> FerroHandle {
+    // SAFETY: the caller's.
+    let name = unsafe { slice(name, length) };
+    let mut found = 0;
+    status_of(|| {
+        let names = ferroui_capi_base::opaque::get_rc::<NameScopeRef>(names).ok();
+        let named = names.zip(std::str::from_utf8(name).ok()).and_then(|(names, name)| names.0.find(name));
+        found = named.and_then(handle_of).unwrap_or_default();
+    });
+    found
+}
+
 /// [`managed`] for a template: the object of .NET keeps what that builds, and an element FerroUI made, which has the template of a style, gets one now.
 fn managed_to_build(object: &FerroObject) -> Option<(Peer, &'static ManagedCallbacks)> {
     if peer_of(object).is_none() {
@@ -1345,7 +1402,11 @@ impl ITemplateWithParam<Ref<TemplatedControl>, Option<TemplateResult<Ref<Control
     }
 }
 
-impl IControlTemplate for ManagedTemplate {}
+impl IControlTemplate for ManagedTemplate {
+    fn as_any(&self) -> Option<&dyn Any> {
+        Some(self)
+    }
+}
 
 /// A template of .NET for one part of a control, as a focus adorner or the panel of its items: the object of .NET has what it builds.
 pub(crate) struct PartTemplate {
@@ -1383,11 +1444,12 @@ impl IWindowDrawnDecorationsTemplate for PartTemplate {
 /// What a template of .NET, by its handle, is in a setter for a property of FerroUI: one value for all elements, or for a part of a control a template of its own
 /// for each. `None`: the property takes no template, or needs one.
 pub(crate) fn template_in_setter(own: &'static FerroProperty, handle: i64) -> Option<SetterValue> {
-    let template = template_numbered(handle)?;
     let of = own.property_type();
     if of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>() {
-        Some(SetterValue::Value(Rc::new(Some(template as Rc<dyn IControlTemplate>))))
-    } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() {
+        return Some(SetterValue::Value(Rc::new(Some(control_template(handle)?))));
+    }
+    let template = template_numbered(handle)?;
+    if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() {
         Some(SetterValue::Value(Rc::new(Some(template as Rc<dyn IDataTemplate>))))
     } else {
         Some(SetterValue::Template(Rc::new(PartSetter { template, of })))

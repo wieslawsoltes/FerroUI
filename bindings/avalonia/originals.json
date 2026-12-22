@@ -34,13 +34,14 @@
         "AvaloniaObject._inheritanceChildren",
         "AvaloniaObject.AddInheritanceChild",
         "AvaloniaObject.RemoveInheritanceChild",
-        "AvaloniaObject.GetInheritanceChildren",
-        "AvaloniaObject.RaisePropertyChanged(AvaloniaPropertyChangedEventArgs<T>, PropertyChangedEventArgs?)"
+        "AvaloniaObject.GetInheritanceChildren"
       ],
       "replace": {
         "public void VerifyAccess() => Dispatcher.VerifyAccess();": "public void VerifyAccess() { if (!FerroNative.IsUiThread) Dispatcher.VerifyAccess(); }",
         "private void LogPropertySet<T>(": "[MethodImpl(MethodImplOptions.AggressiveInlining)]\n        private void LogPropertySet<T>(",
         "            OnPropertyChanged(change);": "            OnOwnPropertyChanged(change);\n                OnPropertyChanged(change);",
+        "_propertyChanged?.Invoke(this, args);": "_rare?.Hearers.Of(args.Property.Id)?.Invoke(this, args);\n                _propertyChanged?.Invoke(this, args);",
+        "_inpcChanged?.Invoke(this, inpcArgs);": "_rare?.Listeners?.Invoke(this, inpcArgs);",
         "_propertyChanged?.Invoke(this, e);": "_rare?.Hearers.Of(property.Id)?.Invoke(this, e);\n                _propertyChanged?.Invoke(this, e);",
         "RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);": "property.TellSelectors(_address);\n            if (IsHeard(property)) RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);",
         "RaisePropertyChanged(property, old, value, BindingPriority.LocalValue, true);": "SyncPropertyToFerro(property, old, value);\n            RaisePropertyChanged(property, old, value);",
@@ -71,13 +72,14 @@
     },
     "Avalonia.Base/AvaloniaPropertyChangedEventArgs.cs": {
       "replace": {
-        "Priority { get; private set; }": "Priority { get; internal set; }"
+        "Priority { get; private set; }": "Priority { get; internal set; }",
+        "internal bool IsEffectiveValueChange { get; private set; }": "internal bool IsEffectiveValueChange { get; private set; }\n\n        /// <summary>The values FerroUI has, whose objects are made when somebody reads them: 1 for the old one, 2 for the new one.</summary>\n        private protected byte _unmade;\n        private protected virtual void Make(int side) { }"
       }
     },
     "Avalonia.Base/AvaloniaPropertyChangedEventArgs`1.cs": {
       "replace": {
-        "OldValue { get; private set; }": "OldValue { get; internal set; }",
-        "NewValue { get; private set; }": "NewValue { get; internal set; }"
+        "OldValue { get; private set; }": "OldValue\n        {\n            get\n            {\n                if ((_unmade & 1) != 0) Make(1);\n                return field;\n            }\n            internal set;\n        }",
+        "NewValue { get; private set; }": "NewValue\n        {\n            get\n            {\n                if ((_unmade & 2) != 0) Make(2);\n                return field;\n            }\n            internal set;\n        }"
       }
     },
     "Avalonia.Base/AvaloniaProperty`1.cs": {
