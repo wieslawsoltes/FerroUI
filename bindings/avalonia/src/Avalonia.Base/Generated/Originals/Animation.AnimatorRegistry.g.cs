@@ -14,12 +14,6 @@ partial class Animation
         s_animators[setter] = (value.WrapperType, value.CreateWrapper);
     }
 
-    static void RegisterAnimator<T, TAnimator>()
-        where TAnimator : Animator<T>, new()
-    {
-        Animators.Insert(0, (static prop => prop is StyledProperty<T>, typeof(TAnimator), () => new TAnimator()));
-    }
-
     public static void RegisterCustomAnimator<T, TAnimator>()
         where TAnimator : InterpolatingAnimator<T>, new()
     {

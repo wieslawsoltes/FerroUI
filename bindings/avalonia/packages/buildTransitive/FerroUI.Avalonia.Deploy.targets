@@ -72,6 +72,12 @@
       <_FerroStaticLib Remove="@(_FerroStaticLib)" />
       <_FerroStaticLib Include="$(FerroUIStaticLibrary)" />
     </ItemGroup>
+    <!-- Where the compiler begins to look for the classes the application uses (`FerroClassMap`). -->
+    <PropertyGroup Condition="'@(_FerroStaticLib)' != '' and '$(TypeMapEntryAssembly)' == ''">
+      <TypeMapEntryAssembly>FerroUI.Avalonia.Interop</TypeMapEntryAssembly>
+    </PropertyGroup>
+    <Warning Condition="'@(_FerroStaticLib)' != '' and '$(TypeMapEntryAssembly)' != 'FerroUI.Avalonia.Interop'"
+             Text="TypeMapEntryAssembly is $(TypeMapEntryAssembly): it has to name the assemblies of FerroUI.Avalonia, or the application has none of their classes (docs/avalonia-build-configuration.md)." />
     <ItemGroup Condition="'@(_FerroStaticLib)' != ''">
       <RuntimeHostConfigurationOption Include="FerroUI.Avalonia.IsLinked" Value="true" Trim="true" />
       <DirectPInvoke Include="ferroui_avalonia" />

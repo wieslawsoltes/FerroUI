@@ -30,6 +30,8 @@ pub struct Panel {
     child_index_provider: OnceCell<Rc<PanelChildIndexProvider>>,
 }
 
+ferroui_base::ferro_cells!(Panel { is_items_host });
+
 ferro_class! {
     Panel: Control, virtuals PanelImpl: ControlImpl {
         /// Called when the `children` collection changes.

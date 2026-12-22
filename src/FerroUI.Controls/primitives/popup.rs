@@ -84,6 +84,8 @@ pub struct Popup {
     last_placement_target_rect: Cell<Option<Rect>>,
 }
 
+ferroui_base::ferro_cells!(Popup { is_using_overlay_layer });
+
 ferro_class!(Popup: Control);
 ferroui_base::ferro_class_info!(Popup { new: Popup::new });
 ferro_impl_classes!(Popup: InteractiveImpl, InputElementImpl);

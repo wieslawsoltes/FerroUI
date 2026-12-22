@@ -7,7 +7,7 @@ namespace Avalonia.Controls.Templates
     {
         /// <summary>FerroUI can show objects of .NET from now on. It writes these, whether somebody in .NET has done so or not.</summary>
         internal static void Start() => _ = (StyledElement.DataContextProperty.Slot, StyledElement.ThemeProperty.Slot, ContentControl.ContentProperty.Slot, ContentControl.ContentTemplateProperty.Slot,
-            HeaderedContentControl.HeaderProperty.Slot, HeaderedContentControl.HeaderTemplateProperty.Slot, ItemsControl.ItemTemplateProperty.Slot, ItemsControl.ItemContainerThemeProperty.Slot);
+            HeaderedContentControl.HeaderProperty.Slot, HeaderedContentControl.HeaderTemplateProperty.Slot, ItemsControl.ItemTemplateProperty.Slot, ItemsControl.ItemContainerThemeProperty.Slot, Visual.IsVisibleProperty.Slot);
 
         private static int Show(object? template, ShownForm* form)
         {
@@ -28,12 +28,14 @@ namespace Avalonia.Controls.Templates
             form->Built = (void*)(built?.NativeAddress ?? 0);
             if (FerroElementBridge.ElementOfData((nint)form->Keeper) is not AvaloniaObject keeper) return answer;
             if (built != null && !ReferenceEquals(built, before)) form->Kept = keeper.KeepValue(built);
+            // What the keeper showed before may be in no tree any more.
+            FerroElements.Weigh();
             if (form->Data.What is not (0 or 2)) form->Object = keeper.KeepValue(data);
             return answer;
         }
 
-        private static int Text(FerroObjectForm* value, byte* room, int capacity)
-            => FerroElementBridge.Write(default(FerroHeld).Read(in *value, 0)?.ToString() ?? "", new Span<byte>(room, capacity));
+        private static int Text(object? value, bool isText, byte* room, int capacity)
+            => isText && value is not string ? -1 : FerroElementBridge.Write(value?.ToString() ?? "", new Span<byte>(room, capacity));
 
         /// <summary>FerroUI has the templates of <paramref name="owner"/>, a control or the application, as they are in the list.</summary>
         internal static DataTemplates Tie(AvaloniaObject owner, DataTemplates templates)

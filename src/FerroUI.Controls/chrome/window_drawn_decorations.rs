@@ -55,6 +55,8 @@ pub struct WindowDrawnDecorations {
     effective_geometry_changed: HandlerList<dyn Fn()>,
 }
 
+ferroui_base::ferro_cells!(WindowDrawnDecorations { frame_thickness, has_border, has_shadow, has_title_bar, shadow_thickness, title_bar_height });
+
 /// A caption button of the applied template with the token of its click
 /// handler.
 type CaptionButton = RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>;

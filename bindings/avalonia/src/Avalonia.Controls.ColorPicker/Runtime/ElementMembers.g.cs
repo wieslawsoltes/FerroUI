@@ -8,8 +8,8 @@ namespace Avalonia.Controls
 {
     public partial class ColorView
     {
-        protected virtual global::Avalonia.Media.Color OnCoerceColor(global::Avalonia.Media.Color value) { unsafe { FerroNative.Check(FerroImports.MemberWith(FerroHandle, 79, &value)); } return value; }
-        protected virtual global::Avalonia.Media.HsvColor OnCoerceHsvColor(global::Avalonia.Media.HsvColor value) { unsafe { FerroNative.Check(FerroImports.MemberWith(FerroHandle, 80, &value)); } return value; }
+        protected virtual global::Avalonia.Media.Color OnCoerceColor(global::Avalonia.Media.Color value) { unsafe { FerroNative.Check(FerroImports.MemberWith(FerroHandle, 80, &value)); } return value; }
+        protected virtual global::Avalonia.Media.HsvColor OnCoerceHsvColor(global::Avalonia.Media.HsvColor value) { unsafe { FerroNative.Check(FerroImports.MemberWith(FerroHandle, 81, &value)); } return value; }
         protected virtual void OnColorChanged(ColorChangedEventArgs e) => ColorChanged?.Invoke(this, e);
 
         private protected override FerroHooks OverriddenMembers() =>
@@ -19,9 +19,9 @@ namespace Avalonia.Controls
         {
             switch (member)
             {
-                case 79: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); given[0] = OnCoerceColor(given[0]); break; }
-                case 80: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.HsvColor>(values); given[0] = OnCoerceHsvColor(given[0]); break; }
-                case 81: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); OnColorChanged(new ColorChangedEventArgs(given[0], given[1])); break; }
+                case 80: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); given[0] = OnCoerceColor(given[0]); break; }
+                case 81: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.HsvColor>(values); given[0] = OnCoerceHsvColor(given[0]); break; }
+                case 82: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); OnColorChanged(new ColorChangedEventArgs(given[0], given[1])); break; }
                 default: base.ElementMemberWith(member, values); break;
             }
         }
@@ -41,7 +41,7 @@ namespace Avalonia.Controls.Primitives
         {
             switch (member)
             {
-                case 82: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); OnColorChanged(new ColorChangedEventArgs(given[0], given[1])); break; }
+                case 83: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); OnColorChanged(new ColorChangedEventArgs(given[0], given[1])); break; }
                 default: base.ElementMemberWith(member, values); break;
             }
         }
@@ -61,7 +61,7 @@ namespace Avalonia.Controls.Primitives
         {
             switch (member)
             {
-                case 83: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); OnColorChanged(new ColorChangedEventArgs(given[0], given[1])); break; }
+                case 84: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); OnColorChanged(new ColorChangedEventArgs(given[0], given[1])); break; }
                 default: base.ElementMemberWith(member, values); break;
             }
         }
@@ -72,7 +72,7 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class ColorSpectrum
     {
-        public void RaiseColorChanged() => CallElementMember(85);
+        public void RaiseColorChanged() => FerroElementBridge.CallMember(FerroHandle, 86);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -81,7 +81,7 @@ namespace Avalonia.Controls.Primitives
         {
             switch (member)
             {
-                case 84: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); ColorChanged?.Invoke(this, new ColorChangedEventArgs(given[0], given[1])); break; }
+                case 85: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, global::Avalonia.Media.Color>(values); ColorChanged?.Invoke(this, new ColorChangedEventArgs(given[0], given[1])); break; }
                 default: base.ElementMemberWith(member, values); break;
             }
         }
