@@ -103,7 +103,7 @@ impl IGlExternalImageTexture for AngleExternalMemoryD3D11Texture2D {
     /// reference).
     fn acquire_keyed_mutex(&self, key: u32) {
         if let Err(error) = self.with_mutex(|mutex| mutex.acquire_sync(u64::from(key), i32::MAX as u32)) {
-            panic!("IDXGIKeyedMutex::AcquireSync: {error}");
+            ferroui_base::refuse!(State, (), "IDXGIKeyedMutex::AcquireSync: {error}");
         }
     }
 
@@ -112,7 +112,7 @@ impl IGlExternalImageTexture for AngleExternalMemoryD3D11Texture2D {
     /// reference).
     fn release_keyed_mutex(&self, key: u32) {
         if let Err(error) = self.with_mutex(|mutex| mutex.release_sync(u64::from(key))) {
-            panic!("IDXGIKeyedMutex::ReleaseSync: {error}");
+            ferroui_base::refuse!(State, (), "IDXGIKeyedMutex::ReleaseSync: {error}");
         }
     }
 

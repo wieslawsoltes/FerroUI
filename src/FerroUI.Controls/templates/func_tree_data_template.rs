@@ -60,7 +60,7 @@ impl FuncTreeDataTemplate {
             let value: &dyn AnyValue = &**item;
             match value.downcast_ref::<T>() {
                 Some(item) => items_selector(item),
-                None => panic!("The item passed to the data template is not of type {}.", std::any::type_name::<T>()),
+                None => panic!("The item passed to the data template is not of type {}.", ferroui_base::type_names::type_name::<T>()),
             }
         })
     }

@@ -1,5 +1,5 @@
 /-!
-  # FerroLean.Bindings.Avalonia.GivenValues
+  # FerroLean.Src.FerroUIBase.GivenValues
 
   The values .NET gives an object for a property at a priority (`GivenValues` in `src/FerroUI.Base/language_binding.rs`). The entry of
   the store takes each value itself, where a source in between kept the last one and repeated it to an entry that began to listen. The
@@ -8,7 +8,7 @@
   Both are the same to whoever has the property: `same_answers` for what the store finds when it asks, `same_told` for what it is told.
 -/
 
-namespace FerroLean.Bindings.Avalonia.GivenValues
+namespace FerroLean.Src.FerroUIBase.GivenValues
 
 inductive Op (V : Type) where
   /-- .NET gives a value. -/
@@ -118,4 +118,4 @@ theorem nobody_hears_what_rests (e : Entry V) (v : V) (h : e.goesOn = false) : (
   · rfl
   · simp [h]
 
-end FerroLean.Bindings.Avalonia.GivenValues
+end FerroLean.Src.FerroUIBase.GivenValues

@@ -1623,6 +1623,15 @@ pub(crate) struct Told(pub(crate) shim::Callback<unsafe extern "C" fn(*mut c_voi
 unsafe impl Send for Told {}
 
 impl Told {
+    /// Takes the function that ends the task, with its data.
+    ///
+    /// # Safety
+    /// `completed_release` takes the data once.
+    pub(crate) unsafe fn of(completed: Completed, completed_data: *mut c_void, completed_release: FerroReleaseFn) -> Outcome<Told> {
+        // SAFETY: the caller's.
+        Ok(Told(unsafe { shim::callback(completed, completed_data, completed_release) }?))
+    }
+
     pub(crate) fn tell(self, outcome: Outcome<FerroHandle>) {
         let mut made = 0;
         let status = shim::run(|| {
@@ -1655,7 +1664,7 @@ macro_rules! signals {
         pub unsafe extern "C" fn $when(this: FerroHandle, completed: Completed, completed_data: *mut c_void, completed_release: FerroReleaseFn) -> FerroStatus {
             shim::run(|| {
                 // SAFETY: the caller's.
-                let told = Told(unsafe { shim::callback(completed, completed_data, completed_release) }?);
+                let told = unsafe { Told::of(completed, completed_data, completed_release) }?;
                 known(this)?.batch()?.$signal().on_completed(move || told.tell(Ok(0)));
                 Ok(())
             })
@@ -1683,7 +1692,7 @@ pub unsafe extern "C" fn ferro_avalonia_compositor_create_composition_visual_sna
 ) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
-        let told = Told(unsafe { shim::callback(completed, completed_data, completed_release) }?);
+        let told = unsafe { Told::of(completed, completed_data, completed_release) }?;
         let picture = known(this)?.compositor()?.create_composition_visual_snapshot(&*visual_of(visual)?, scaling);
         let done = picture.clone();
         picture.on_completed(move || {

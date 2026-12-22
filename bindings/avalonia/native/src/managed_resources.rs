@@ -1337,7 +1337,7 @@ fn adapt(property: &'static FerroProperty, own: Option<&'static FerroProperty>, 
 
 /// A resource as the value of a property of FerroUI.
 fn own_value(own: &'static FerroProperty, value: ResourceValue) -> ResourceValue {
-    let target = ValueType::new(own.property_type(), own.property_type_name());
+    let target = ferroui_base::type_names::value_type_of(own);
     let value = match target.is::<Rc<dyn IBrush>>() || target.is::<Option<Rc<dyn IBrush>>>() {
         true => ColorToBrushConverter::convert_to(value, Some(ValueType::of::<Rc<dyn IBrush>>())),
         false => value,

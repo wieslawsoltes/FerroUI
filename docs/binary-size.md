@@ -435,6 +435,14 @@ What keeps code in this library, and what decides it:
   link asks for 12.0 now (`scripts/avalonia_linker.py`); the difference is not measured yet.
 - **Renderers and themes.** The set `standard-<system>` has Skia alone and the themes Fluent and Simple: 94 crates on macOS instead of 163.
   Its size is above.
+- **Names of Rust types.** A message names the type of a value, and Rust has a text of its own for each type a name is taken of. In the library
+  of 22 December, built without link-time optimization, code refers to 3,901 of them with 346,806 bytes: 157 kB for `Option<..>`, 67 kB for the
+  handles `Ref<..>` and 38 kB for `Rc<..>`. The functions that return one are 48 kB more, one for each type of value. The library of
+  `FerroUI.Avalonia` turns on the feature `original-names` of `ferroui-base` now: nothing keeps such a text (`type_names.rs`), and a message
+  looks the name up by the number of the type when it is made, the one the original has for it: `System.String` instead of
+  `core::option::Option<alloc::string::String>`. A type nothing is known of is named by its number. The names of services and of
+  the parts of the renderer stay. Not built yet. No other library has the feature: an application in Rust and the C ABI for other languages
+  keep the names they had.
 - **Unwinding.** The packages ship `dist`, which ends the program at a panic (docs/avalonia-build-configuration.md, section 2.2). The tables of
   unwinding were 12.1 MB of the baseline, and the landing pads are code beside them.
 
@@ -2420,6 +2428,20 @@ What changed, in the order of the bytes:
   box of the value before comes back and is used for the next one, so nothing is allocated for a number that changes.
 - **A class is registered by one function.** The initialisation of 365 classes had 180 kB; in the classes of `ferroui-base` the entry in
   the table of handle types was written out each time, about 280 bytes.
+- **The steps of the property store that do not look at a value are written once.** The store had 2,280 kB in functions with twenty or more
+  copies, 1,207 kB of them for one storage type alone (82 types). The disassembly of one copy of the write of a local value, 2,508 bytes,
+  showed the search in the list of effective values twice, the slab of a large value, the entry of the slot and three ways to the value
+  before. Two things stay in the copy: the write into a slot that is there, with the same instructions as before, and the first write of a
+  property the store has nothing for, which makes fewer calls than before. Telling of a change, a value at the priority of an animation, a
+  value a style gives and the fields of a coerced property are one function with the typed step given to it. Estimated 300 to 350 kB.
+- **A direct property is a getter, a setter and an unset value.** 74 value types had about 330 kB in what is around these: the search for the
+  property a class has, the check of the class and of a read-only property, markers, conversion, the states of a binding value, data
+  validation, clearing and binding. All of it is in `direct_property.rs` once, and one typed function (`route_write_direct`) calls the setter
+  with one of four inputs. An untyped operation chooses between the store and a direct property itself, so nine entries of the table of
+  each value type are gone. The parts of a property all value types have are first in it, so code that reads only these is the same for all of
+  them. A property of a class and a value type is a view of the one of the value type: 122 of them had the construction written out. A read
+  or a write on an object whose class declared the property asks nothing, where it compared the bases before; on a derived class it is one
+  search where it was one search and two walks over the bases. Estimated 230 kB.
 
 **Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
 1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,

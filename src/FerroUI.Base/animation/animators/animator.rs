@@ -64,7 +64,7 @@ impl AnimatorBase {
     pub fn styled_property<T: StyledValue>(&self) -> &'static StyledProperty<T> {
         match self.property.get().and_then(FerroProperty::as_styled::<T>) {
             Some(property) => property,
-            None => self.refuse_property(std::any::type_name::<T>()),
+            None => self.refuse_property(crate::type_names::type_name::<T>()),
         }
     }
 
@@ -78,7 +78,7 @@ impl AnimatorBase {
     /// when the animator has no property or the property has another type
     /// (#567).
     pub fn try_styled_property<T: StyledValue>(&self) -> Result<&'static StyledProperty<T>, AnimationError> {
-        self.property.get().and_then(FerroProperty::as_styled::<T>).ok_or_else(|| self.no_styled_property(std::any::type_name::<T>()))
+        self.property.get().and_then(FerroProperty::as_styled::<T>).ok_or_else(|| self.no_styled_property(crate::type_names::type_name::<T>()))
     }
 
     /// The rejection of [`try_styled_property`](Self::try_styled_property).

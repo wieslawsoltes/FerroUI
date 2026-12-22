@@ -356,7 +356,7 @@ impl TargetProperty {
 
     pub(crate) fn property_type(&self) -> ValueType {
         match self {
-            TargetProperty::Ferro(property) => ValueType::new(property.property_type(), property.property_type_name()),
+            TargetProperty::Ferro(property) => ferroui_base::type_names::value_type_of(property),
             TargetProperty::Info(info) => info.property_type(),
         }
     }

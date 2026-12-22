@@ -191,12 +191,13 @@ fn hotkeys_of(numbers: &[i32]) -> Option<PlatformHotkeyConfiguration> {
 pub unsafe extern "C" fn ferro_avalonia_hotkeys(which: i32, command: i32, selection: i32, words: i32, out: *mut FerroSlice) -> FerroStatus {
     let numbers = guarded(Vec::new(), || {
         let modifiers = KeyModifiers::from_bits_truncate;
-        numbers_of(&match which {
+        let keys: Rc<PlatformHotkeyConfiguration> = match which {
             0 => hotkeys(),
             1 => Rc::new(PlatformHotkeyConfiguration::apple()),
             2 => Rc::default(),
             _ => Rc::new(PlatformHotkeyConfiguration::with_modifiers(modifiers(command), modifiers(selection), modifiers(words))),
-        })
+        };
+        numbers_of(&keys)
     });
     // SAFETY: the caller's.
     unsafe { give(numbers, out) }

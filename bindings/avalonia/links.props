@@ -94,7 +94,6 @@
     <Linked Include="Avalonia.Base/Threading/Dispatcher.Exceptions.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.ThreadStorage.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherFrame.cs" />
-    <Linked Include="Avalonia.Base/Threading/DispatcherPriorityAwaitable.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionEventArgs.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionFilterEventArgs.cs" />
     <Linked Include="Avalonia.Base/Threading/IDispatcherImpl.cs" />
@@ -104,7 +103,6 @@
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/StringBuilderCache.cs" />
     <Linked Include="Avalonia.Base/Utilities/SynchronousCompletionAsyncResult.cs" />
-    <Linked Include="Avalonia.Base/Utilities/TypeUtilities.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />

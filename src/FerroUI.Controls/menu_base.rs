@@ -24,6 +24,9 @@ pub struct MenuBase {
     base: SelectingItemsControl,
     is_open: Cell<bool>,
     interaction_handler: Rc<dyn IMenuInteractionHandler>,
+    /// The handler a binding gave the menu once it was made (`language_binding::menus`).
+    #[cfg(feature = "language-binding")]
+    given_handler: std::cell::OnceCell<Rc<dyn IMenuInteractionHandler>>,
 }
 
 ferroui_base::ferro_cells!(MenuBase { is_open });
@@ -56,12 +59,12 @@ impl IFocusScope for MenuBase {}
 impl VisualImpl for MenuBase {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
-        this.interaction_handler.attach(&this.to_ref());
+        this.handler().attach(&this.to_ref());
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
-        this.interaction_handler.detach(&this.to_ref());
+        this.handler().detach(&this.to_ref());
     }
 }
 
@@ -225,7 +228,28 @@ impl MenuBase {
 
     /// Creates the class data of a menu that uses `interaction_handler`.
     pub fn construct_with(interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Self {
-        Self { base: SelectingItemsControl::construct(), is_open: Cell::new(false), interaction_handler }
+        Self {
+            base: SelectingItemsControl::construct(),
+            is_open: Cell::new(false),
+            interaction_handler,
+            #[cfg(feature = "language-binding")]
+            given_handler: std::cell::OnceCell::new(),
+        }
+    }
+
+    /// The handler the menu is attached to and detached from.
+    fn handler(&self) -> &Rc<dyn IMenuInteractionHandler> {
+        #[cfg(feature = "language-binding")]
+        if let Some(given) = self.given_handler.get() {
+            return given;
+        }
+        &self.interaction_handler
+    }
+
+    /// Gives the menu, which is in no tree yet, the handler it has from now on. A menu gets one once.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn give_handler(&self, handler: Rc<dyn IMenuInteractionHandler>) {
+        let _ = self.given_handler.set(handler);
     }
 
     /// Gets a value indicating whether the menu is open.
@@ -241,7 +265,7 @@ impl MenuBase {
 
     /// Gets the interaction handler for the menu.
     pub fn interaction_handler(&self) -> Rc<dyn IMenuInteractionHandler> {
-        self.interaction_handler.clone()
+        self.handler().clone()
     }
 
     /// Occurs when a menu is opened.

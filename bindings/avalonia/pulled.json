@@ -25,7 +25,6 @@
     "Avalonia.Base/taken/Dispatcher": "The thread of .NET, its synchronization contexts and its TaskScheduler.",
     "Avalonia.Base/taken/DispatcherTimer": "The delegates of a tick, which runs as an operation with its execution context; the wait and the queue are FerroUI's.",
     "Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs": "The SynchronizationContext awaits of an application come back with.",
-    "Avalonia.Base/Threading/DispatcherPriorityAwaitable.cs": "Awaiters: the compiled code of applications calls them.",
     "Avalonia.Base/Threading/Dispatcher.Exceptions.cs": "Events with the exceptions of .NET, whose filter runs before the stack of the application is unwound.",
     "Avalonia.Base/Threading/DispatcherUnhandledException*EventArgs.cs": "Carries an exception of .NET to the handlers of an application.",
     "Avalonia.Base/Threading/DispatcherFrame.cs": "Applications derive from it and override Continue, which any thread sets.",

@@ -8,7 +8,7 @@ use std::rc::{Rc, Weak};
 
 /// The value type of a registered property.
 pub(crate) fn property_value_type(property: &FerroProperty) -> ValueType {
-    ValueType::new(property.property_type(), property.property_type_name())
+    crate::type_names::value_type_of(property)
 }
 
 /// Reads a registered property as a binding value (nullable values are

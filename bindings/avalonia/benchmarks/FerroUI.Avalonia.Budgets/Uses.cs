@@ -27,7 +27,7 @@ internal static partial class Operations
 
     private static readonly Operation[] s_uses =
     [
-        new("use: a character typed into a text of the model", static n => Use(n, new TextBox { Width = 200, [!TextBox.TextProperty] = new Binding("Name", BindingMode.TwoWay) }, static (window, box, _) =>
+        new("use: a character typed into a text of the model", static n => Use(n, new TextBox { Width = 200, [!TextBox.TextProperty] = new Binding("Name") { Mode = BindingMode.TwoWay } }, static (window, box, _) =>
         {
             box.Focus();
             return () => { if (s_value % 20 == 0) box.Clear(); window.KeyTextInput("a"); };
@@ -49,7 +49,7 @@ internal static partial class Operations
             box.IsCheckedChanged += static (_, _) => s_sink++;
             return Use(n, box, static (_, box, _) => () => box.IsChecked = (s_value & 1) == 0);
         }, .1),
-        new("use: a slider of the model moved", static n => Use(n, new Slider { Width = 300, Maximum = 100, [!Slider.ValueProperty] = new Binding("Size", BindingMode.TwoWay) }, static (window, _, at) =>
+        new("use: a slider of the model moved", static n => Use(n, new Slider { Width = 300, Maximum = 100, [!Slider.ValueProperty] = new Binding("Size") { Mode = BindingMode.TwoWay } }, static (window, _, at) =>
         {
             window.MouseDown(at, MouseButton.Left);
             return () => window.MouseMove(at + new Point(s_value % 100, 0));

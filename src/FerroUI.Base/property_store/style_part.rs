@@ -388,15 +388,22 @@ impl ValueStore {
     }
 
     /// The value of a property as the store keeps values, from the template or the state.
-    #[inline(never)]
+    #[inline]
     pub(super) fn style_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
         let mut out: Option<S> = None;
-        if self.has_template_part() && self.template_stored(id, &mut out) {
-            return out;
-        }
-        let entry = self.with_style_winner(id, |winner| winner.entry.clone())?;
-        entry.try_get_value(&mut out);
+        self.write_style_stored(id, &mut out);
         out
+    }
+
+    /// Writes the value of a property from the template or the state into `out`, an `Option` of its storage type: for every type of value.
+    #[inline(never)]
+    fn write_style_stored(&self, id: u32, out: &mut dyn Any) {
+        if self.has_template_part() && self.template_stored(id, out) {
+            return;
+        }
+        if let Some(entry) = self.with_style_winner(id, |winner| winner.entry.clone()) {
+            entry.try_get_value(out);
+        }
     }
 
     /// Makes the value that a style gives a property an effective value with the same value, priority and entry.

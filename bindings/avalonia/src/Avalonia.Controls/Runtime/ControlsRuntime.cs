@@ -181,7 +181,7 @@ namespace Avalonia.Controls
     public partial class Window
     {
         /// <summary>The windows that are open: one lives until it closes, whoever refers to it.</summary>
-        private static readonly HashSet<Window> s_open = new();
+        internal static readonly HashSet<Window> s_open = new();
 
         public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()!) { }
 

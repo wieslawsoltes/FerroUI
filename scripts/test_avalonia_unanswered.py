@@ -87,6 +87,11 @@ class Unanswered(unittest.TestCase):
             why = unanswered.verdict(own["A.Shape"].members[0], unanswered.official(types(OFFICIAL), "A.Shape", own["A.Shape"].members[0]), "", lambda member: own["A.Base"].members[0])
             self.assertEqual(why and why[0], expected)
 
+    def test_a_member_that_only_throws_is_refused(self):
+        self.assertEqual(verdicts('public void OnShown(object by) => throw new Fault("one; {two}"); public int Size { get { throw new Fault(); } } public Shape(string name) { throw new Fault(); }'),
+                         {"OnShown": "refused", "Size": "refused", "Shape": "refused"})
+        self.assertEqual(verdicts("public void OnShown(object by) { if (by is null) throw new Fault(); Call(by); }"), {"OnShown": None})
+
     def test_a_default_that_is_right_answers(self):
         self.assertEqual(verdicts("public static Shape Last { get => default!; }"), {"Last": None})
 

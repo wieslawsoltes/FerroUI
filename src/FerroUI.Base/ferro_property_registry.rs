@@ -1,4 +1,3 @@
-use crate::direct_property::DirectPropertyDyn;
 use crate::{DirectPropertyBase, FerroObject, FerroProperty, PropertyValue, TypeInfo};
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
@@ -13,7 +12,7 @@ struct Inner {
     properties: HashMap<u32, &'static FerroProperty>,
     registered: HashMap<TypeKey, HashMap<u32, &'static FerroProperty>>,
     attached: HashMap<TypeKey, HashMap<u32, &'static FerroProperty>>,
-    direct: HashMap<TypeKey, HashMap<u32, &'static dyn DirectPropertyDyn>>,
+    direct: HashMap<TypeKey, HashMap<u32, &'static FerroProperty>>,
     registered_cache: HashMap<TypeKey, PropertyList>,
     attached_cache: HashMap<TypeKey, PropertyList>,
     direct_cache: HashMap<TypeKey, PropertyList>,
@@ -22,14 +21,14 @@ struct Inner {
     /// what the walk of `direct` from the class to its bases finds, kept
     /// for each (class, identity) that was asked about. Dropped whenever a
     /// direct property is registered.
-    direct_for: FxHashMap<(TypeKey, u32), Option<&'static dyn DirectPropertyDyn>>,
+    direct_for: FxHashMap<(TypeKey, u32), Option<&'static FerroProperty>>,
 }
 
 /// The failure of [`FerroPropertyRegistry::get_registered_direct_for`], compiled once instead of
 /// once for each value type.
 #[cold]
 #[inline(never)]
-fn direct_not_registered(owner: &'static TypeInfo, property: &FerroProperty, o: &FerroObject) {
+pub(crate) fn direct_not_registered(owner: &'static TypeInfo, property: &FerroProperty, o: &FerroObject) {
     crate::refuse!(Argument, (), "Property '{}.{}' not registered on '{}'", owner, property.name(), o.get_type())
 }
 
@@ -105,12 +104,7 @@ impl FerroPropertyRegistry {
                 let inner = self.inner.borrow();
                 let registered = inner.registered.values().flat_map(|properties| properties.values().copied());
                 let attached = inner.attached.values().flat_map(|properties| properties.values().copied());
-                let direct = inner.direct.values().flat_map(|properties| {
-                    properties.values().map(|property| {
-                        let property: &'static dyn DirectPropertyDyn = *property;
-                        property.as_property()
-                    })
-                });
+                let direct = inner.direct.values().flat_map(|properties| properties.values().copied());
                 let properties: Vec<&'static FerroProperty> = registered.chain(attached).chain(direct).collect();
                 properties
             };
@@ -174,10 +168,7 @@ impl FerroPropertyRegistry {
         let mut current = Some(type_);
         while let Some(t) = current {
             if let Some(props) = inner.direct.get(&key(t)) {
-                for p in props.values() {
-                    let p: &'static dyn DirectPropertyDyn = *p;
-                    list.push(p.as_property());
-                }
+                list.extend(props.values().copied());
             }
             current = t.base_type();
         }
@@ -248,19 +239,16 @@ impl FerroPropertyRegistry {
         property: &'static DirectPropertyBase<T>,
     ) -> Option<&'static DirectPropertyBase<T>> {
         let object_type = o.get_type();
-        if property.owner().is_assignable_from(object_type) {
-            // Fast path: the property is owned by the object's class chain. A
-            // more derived owner that re-registered it still takes priority.
-            if std::ptr::eq(property.owner(), object_type) {
-                return Some(property);
-            }
+        if std::ptr::eq(property.owner(), object_type) {
+            // The property is the one of the object's class. A more derived owner that re-registered it takes priority.
+            return Some(property);
         }
-        self.direct_of(object_type, property.id())?.as_any().downcast_ref::<DirectPropertyBase<T>>()
+        self.direct_of(object_type, property.id())?.as_direct::<T>()
     }
 
     /// The direct property with the identity `id` registered on `type_` or,
     /// failing that, on the nearest of its base classes.
-    fn direct_of(&self, type_: &'static TypeInfo, id: u32) -> Option<&'static dyn DirectPropertyDyn> {
+    pub(crate) fn direct_of(&self, type_: &'static TypeInfo, id: u32) -> Option<&'static FerroProperty> {
         let mut inner = self.inner.borrow_mut();
         if let Some(found) = inner.direct_for.get(&(key(type_), id)) {
             return *found;
@@ -315,21 +303,16 @@ impl FerroPropertyRegistry {
     /// You won't usually want to call this method directly; use the
     /// `FerroProperty::register*` functions instead.
     pub fn register<P: Registrable>(&self, type_: &'static TypeInfo, property: &'static P) {
-        self.register_core(type_, property.as_registered_property(), property.as_direct());
+        self.register_core(type_, property.as_registered_property());
     }
 
     /// [`register`](Self::register) for a property of any kind (compiled
     /// once, not per property type).
-    pub(crate) fn register_core(
-        &self,
-        type_: &'static TypeInfo,
-        base: &'static FerroProperty,
-        direct: Option<&'static dyn DirectPropertyDyn>,
-    ) {
+    pub(crate) fn register_core(&self, type_: &'static TypeInfo, base: &'static FerroProperty) {
         let mut inner = self.inner.borrow_mut();
         inner.registered.entry(key(type_)).or_default().entry(base.id()).or_insert(base);
-        if let Some(direct) = direct {
-            inner.direct.entry(key(type_)).or_default().entry(base.id()).or_insert(direct);
+        if base.is_direct() {
+            inner.direct.entry(key(type_)).or_default().entry(base.id()).or_insert(base);
             inner.direct_cache.clear();
             inner.direct_for.clear();
         }
@@ -361,11 +344,6 @@ impl FerroPropertyRegistry {
 pub trait Registrable: 'static {
     #[doc(hidden)]
     fn as_registered_property(&'static self) -> &'static FerroProperty;
-    #[doc(hidden)]
-    #[allow(private_interfaces)]
-    fn as_direct(&'static self) -> Option<&'static dyn DirectPropertyDyn> {
-        None
-    }
 }
 
 impl<T: crate::StyledValue> Registrable for crate::StyledProperty<T> {
@@ -383,11 +361,5 @@ impl<T: crate::StyledValue> Registrable for crate::AttachedProperty<T> {
 impl<TOwner: crate::ObjectType, T: PropertyValue> Registrable for crate::DirectProperty<TOwner, T> {
     fn as_registered_property(&'static self) -> &'static FerroProperty {
         self
-    }
-
-    #[allow(private_interfaces)]
-    fn as_direct(&'static self) -> Option<&'static dyn DirectPropertyDyn> {
-        let base: &'static DirectPropertyBase<T> = self;
-        Some(base)
     }
 }

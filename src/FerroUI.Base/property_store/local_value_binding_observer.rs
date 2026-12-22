@@ -261,7 +261,7 @@ pub(crate) struct DirectBindingObserver<T: PropertyValue> {
 
 impl<T: PropertyValue> DirectBindingObserver<T> {
     pub fn new(owner: &FerroObject, property: &'static DirectPropertyBase<T>) -> Rc<Self> {
-        let has_data_validation = property.get_metadata_for(owner).enable_data_validation().unwrap_or(false);
+        let has_data_validation = property.as_property().routes().route_enable_data_validation(owner).unwrap_or(false);
         Rc::new(Self { state: LocalBindingState::new(owner, has_data_validation), property })
     }
 
@@ -335,7 +335,7 @@ impl<T: PropertyValue> IObserver<BindingValue<T>> for DirectValue<T> {
 /// direct property.
 ///
 /// The observer is not typed: values stay boxed until the typed write of the
-/// direct property, which is the `route_set_direct_binding_value` of the
+/// direct property, which is the `route_write_direct` of the
 /// property. Its other operations do not depend on the value type.
 pub(crate) struct DirectBoxedBindingObserver {
     state: LocalBindingState,
@@ -379,7 +379,7 @@ impl DirectBoxedBindingObserver {
             v
         } else if let Some(n) = value.downcast_ref::<BindingNotification>() {
             let mut slot = BoxedPayloadSlot::new(property);
-            let (kind, error) = n.resolve_binding_value(property.property_type_name(), &mut slot);
+            let (kind, error) = n.resolve_binding_value(property, &mut slot);
             BindingValue::from_notification_parts(kind, slot.into_value(), error)
         } else {
             BindingValue::binding_error(BindingError::message("Invalid value type."))
@@ -391,7 +391,7 @@ impl DirectBoxedBindingObserver {
             return;
         }
         if let Some(owner) = self.state.owner.upgrade() {
-            self.property.routes().route_set_direct_binding_value(&owner, value);
+            crate::direct_property::set_binding_value(&owner, self.property, value);
         }
     }
 }

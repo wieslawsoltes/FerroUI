@@ -86,12 +86,19 @@ def publish(program: str, form: str, is_official: bool, args) -> None:
 
 def run(program: Path) -> str:
     """Starts a published application, which closes its window by itself: what it says it showed."""
+    said = program.with_name(f"{program.name}.shown")
+    said.unlink(missing_ok=True)
     try:
-        done = subprocess.run([str(program)], env={**os.environ, "SAMPLE_EXIT_MS": "1500"}, capture_output=True, text=True, timeout=60)
+        done = subprocess.run([str(program)], env={**os.environ, "SAMPLE_SHOWN": str(said)}, capture_output=True, text=True, timeout=60)
     except subprocess.TimeoutExpired:
         return "did not end"
     lines = (done.stdout + done.stderr).strip().splitlines()
-    return next((line for line in lines if line.startswith("shown ")), f"status {done.returncode}: {' | '.join(lines[:3])[:300]}")
+    try:
+        return said.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return f"status {done.returncode}: {' | '.join(lines[:3])[:300]}"
+    finally:
+        said.unlink(missing_ok=True)
 
 
 def read(folder: Path, program: str, form: str, whose: str) -> dict | None:

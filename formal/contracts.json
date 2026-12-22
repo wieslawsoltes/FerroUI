@@ -61258,15 +61258,15 @@
       "law": "FerroLean.Bindings.Avalonia.TakenObjects.kept_as_long_as_its_owner"
     },
     {
-      "id": "avalonia.known.new_object_is_told",
+      "id": "avalonia.media.new_object_is_told",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroKnown.cs",
       "pattern": "nint weak = FerroImports\\.KnownAs\\(handle, 0\\);[\\s\\S]*?FerroImports\\.KnownAs\\(handle, GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(of, GCHandleType\\.Weak\\)\\)\\);",
       "law": "FerroLean.Bindings.Avalonia.KnownObjects.one_object_for_one"
     },
     {
-      "id": "avalonia.kept.freed_by_its_owner",
+      "id": "avalonia.media.freed_by_its_owner",
       "file": "bindings/avalonia/native/src/members_handlers.rs",
-      "pattern": "impl Drop for Own \\{\\s*fn drop\\(&mut self\\) \\{\\s*if self\\.kept != 0 \\{[\\s\\S]*?\\(self\\.calls\\.release\\)\\(self\\.kept\\(\\)\\)",
+      "pattern": "impl Drop for Own \\{\\s*fn drop\\(&mut self\\) \\{\\s*if self\\.kept != 0 \\{[\\s\\S]*?\\(self\\.calls\\(\\)\\.release\\)\\(self\\.kept\\(\\)\\)",
       "law": "FerroLean.Bindings.Avalonia.KnownObjects.freed_as_often_as_given"
     },
     {
@@ -61423,13 +61423,13 @@
       "id": "avalonia.sources.an_entry_takes_its_values",
       "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
       "pattern": "let Some\\(source\\) = &self\\.source else \\{ return self\\.state\\.go_on\\(\\) \\};",
-      "law": "FerroLean.Bindings.Avalonia.GivenValues.same_answers"
+      "law": "FerroLean.Src.FerroUIBase.GivenValues.same_answers"
     },
     {
       "id": "avalonia.sources.nobody_is_told_while_it_rests",
       "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
       "pattern": "unused\\(self\\.value\\.replace\\(value\\.into_option\\(\\)\\)\\);\\s*if self\\.state\\.publishes\\(\\) \\{",
-      "law": "FerroLean.Bindings.Avalonia.GivenValues.same_told"
+      "law": "FerroLean.Src.FerroUIBase.GivenValues.same_told"
     },
     {
       "id": "avalonia.bindings.asked_for_with_a_number",
@@ -61494,7 +61494,7 @@
     {
       "id": "avalonia.drawing.context_lives_for_the_call",
       "file": "bindings/avalonia/native/src/custom_draw.rs",
-      "pattern": "let _guard = DrawFrameGuard \\{ expected_token: token, ctx_ptr: ptr \\};\\s*draw\\(token\\);",
+      "pattern": "let _guard = DrawFrameGuard \\{ expected_token: token, ctx_ptr: ptr \\};\\s*let answer = draw\\(token\\);",
       "law": "FerroLean.Bindings.Avalonia.LifetimeRules.lifetime_breaches_are_the_named_debts"
     },
     {

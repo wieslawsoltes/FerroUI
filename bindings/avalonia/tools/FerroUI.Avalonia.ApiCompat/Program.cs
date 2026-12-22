@@ -15,7 +15,8 @@ namespace FerroUI.Avalonia.ApiCompat;
 /// assemblies (`ref/` and `lib/`) against official upstream Avalonia 12.2.1 assemblies.
 /// Verifies: AssemblyName, AssemblyVersion, PublicKeyToken, TypeForwardedTo, and 100.00%
 /// of public & protected types, inheritance chains, interfaces, generic parameters,
-/// constructors, methods, properties, events, fields, and enum values.
+/// constructors, methods, properties, events, fields, and enum values. Of a member both have it compares what source
+/// code says of it too: the names and defaults of its parameters, who may call and override it, and constants.
 /// </summary>
 internal static class Program
 {
@@ -147,14 +148,16 @@ internal static class Program
                 }
 
                 // Member checks
-                var bMembers = GetVisibleMemberSignatures(bt);
-                var tMembers = GetVisibleMemberSignatures(tt).ToHashSet(StringComparer.Ordinal);
-                foreach (var sig in bMembers)
+                var bMembers = GetVisibleMembers(bt);
+                var tMembers = GetVisibleMembers(tt).DistinctBy(static m => m.Signature).ToDictionary(static m => m.Signature, static m => m.Said, StringComparer.Ordinal);
+                if (SaidOf(bt) is var bSaid && SaidOf(tt) is var tSaid && bSaid != tSaid) issues.Add($"[{asmName}] Differs: {tKey}: target={tSaid} expected={bSaid}");
+                foreach (var (sig, said) in bMembers)
                 {
                     asmMembers++;
                     totalMembers++;
-                    if (tMembers.Contains(sig))
+                    if (tMembers.TryGetValue(sig, out var own))
                     {
+                        if (own != said) issues.Add($"[{asmName}] Differs on {tKey}: {sig}: target={own} expected={said}");
                         asmMatchedMembers++;
                         matchedMembers++;
                     }
@@ -341,9 +344,24 @@ internal static class Program
         return GetTypeKey(t);
     }
 
-    private static List<string> GetVisibleMemberSignatures(Type t)
+    /// <summary>What a type is for those that derive from it or copy it with other values.</summary>
+    private static string SaidOf(Type t)
+        => string.Join(' ', new[] { t.IsAbstract ? "abstract" : "", t.IsSealed ? "sealed" : "", t.GetMethods().Any(static m => m.Name == "<Clone>$") ? "record" : "" }
+            .Concat(t.GetGenericArguments().Where(static a => a.IsGenericParameter).Select(Constraints)).Where(static word => word.Length > 0));
+
+    private static string Constraints(Type parameter)
+        => $"{parameter.GenericParameterAttributes & (GenericParameterAttributes.VarianceMask | GenericParameterAttributes.SpecialConstraintMask)}:{string.Join("&", parameter.GetGenericParameterConstraints().Select(TypeSig).Order(StringComparer.Ordinal))}";
+
+    /// <summary>Who may call a method and override it, and the parameters as a caller names them or leaves them out.</summary>
+    private static string SaidOf(MethodBase m)
+        => $"{Access(m)}{(m.IsAbstract ? " abstract" : "")}{(m.IsVirtual && !m.IsFinal && !m.DeclaringType!.IsSealed ? " virtual" : "")} ({string.Join(", ", m.GetParameters().Select(static p => $"{(p.IsOut ? "out " : "")}{p.Name}{(p.HasDefaultValue ? $" = {p.RawDefaultValue ?? "null"}" : "")}"))})"
+            + (m.IsGenericMethod ? string.Join(' ', m.GetGenericArguments().Select(Constraints)) : "");
+
+    private static string Access(MethodBase? m) => m switch { null => "", { IsPublic: true } => "public", { IsFamily: true } => "protected", { IsFamilyOrAssembly: true } => "protected internal", _ => "" };
+
+    private static List<(string Signature, string Said)> GetVisibleMembers(Type t)
     {
-        var list = new List<string>();
+        var list = new List<(string, string)>();
         const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
         foreach (var c in t.GetConstructors(flags))
@@ -351,7 +369,7 @@ internal static class Program
             if (!(c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly)) continue;
             if (IsCompilerGenerated(c)) continue;
             var ps = string.Join(",", c.GetParameters().Select(p => TypeSig(p.ParameterType)));
-            list.Add($"ctor({ps})");
+            list.Add(($"ctor({ps})", SaidOf(c)));
         }
 
         foreach (var m in t.GetMethods(flags))
@@ -362,7 +380,7 @@ internal static class Program
                 continue;
             var ga = m.IsGenericMethod ? $"`{m.GetGenericArguments().Length}" : "";
             var ps = string.Join(",", m.GetParameters().Select(p => TypeSig(p.ParameterType)));
-            list.Add($"method {(m.IsStatic ? "static " : "")}{TypeSig(m.ReturnType)} {m.Name}{ga}({ps})");
+            list.Add(($"method {(m.IsStatic ? "static " : "")}{TypeSig(m.ReturnType)} {m.Name}{ga}({ps})", SaidOf(m)));
         }
 
         foreach (var p in t.GetProperties(flags))
@@ -374,14 +392,14 @@ internal static class Program
             if (!gVis && !sVis) continue;
             var idx = p.GetIndexParameters();
             var idxSig = idx.Length == 0 ? "" : $"[{string.Join(",", idx.Select(x => TypeSig(x.ParameterType)))}]";
-            list.Add($"prop {TypeSig(p.PropertyType)} {p.Name}{idxSig} {{{(gVis ? "g" : "")}{(sVis ? "s" : "")}}}");
+            list.Add(($"prop {TypeSig(p.PropertyType)} {p.Name}{idxSig} {{{(gVis ? "g" : "")}{(sVis ? "s" : "")}}}", $"{Access(g)}/{Access(s)}{(sVis && s!.ReturnParameter.GetRequiredCustomModifiers().Any(static one => one.Name == "IsExternalInit") ? " init" : "")}"));
         }
 
         foreach (var e in t.GetEvents(flags))
         {
             var a = e.GetAddMethod(true);
             if (a is null || !(a.IsPublic || a.IsFamily || a.IsFamilyOrAssembly)) continue;
-            list.Add($"event {TypeSig(e.EventHandlerType!)} {e.Name}");
+            list.Add(($"event {TypeSig(e.EventHandlerType!)} {e.Name}", Access(a)));
         }
 
         foreach (var f in t.GetFields(flags))
@@ -390,9 +408,9 @@ internal static class Program
             if (f.IsSpecialName) continue;
             if (IsCompilerGenerated(f)) continue;
             if (t.IsEnum)
-                list.Add($"enum {f.Name}={f.GetRawConstantValue()}");
+                list.Add(($"enum {f.Name}={f.GetRawConstantValue()}", ""));
             else
-                list.Add($"field {(f.IsStatic ? "static " : "")}{TypeSig(f.FieldType)} {f.Name}");
+                list.Add(($"field {(f.IsStatic ? "static " : "")}{TypeSig(f.FieldType)} {f.Name}", $"{(f.IsPublic ? "public" : "protected")}{(f.IsInitOnly ? " readonly" : "")}{(f.IsLiteral ? $" const {f.GetRawConstantValue() ?? "null"}" : "")}"));
         }
 
         return list;

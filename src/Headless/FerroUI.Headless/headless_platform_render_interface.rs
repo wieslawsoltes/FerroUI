@@ -35,7 +35,7 @@ pub(crate) struct HeadlessPlatformRenderInterface {
 }
 
 impl HeadlessPlatformRenderInterface {
-    fn new() -> Rc<HeadlessPlatformRenderInterface> {
+    pub(crate) fn new() -> Rc<HeadlessPlatformRenderInterface> {
         Rc::new_cyclic(|this| HeadlessPlatformRenderInterface { this: this.clone() })
     }
 
