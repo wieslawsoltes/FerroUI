@@ -181,7 +181,7 @@ impl TableViewColumnHeadersPresenter {
         let child = self.children().get(column_index);
         match child.downcast_ref::<TableViewColumnHeader>() {
             Some(header) => header.refresh(),
-            None => panic!(
+            None => ferroui_base::refuse!(State, return,
                 "Unable to cast object of type '{}' to type '{}'.",
                 child.get_type().name(),
                 <TableViewColumnHeader as ferroui_base::StaticType>::TYPE.name()

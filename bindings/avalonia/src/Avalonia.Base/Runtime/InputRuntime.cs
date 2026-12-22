@@ -181,7 +181,7 @@ namespace Avalonia.Input
             if (isEnd) s_routed.RemoveRange(at, s_routed.Count - at);
             bool answer = of != null && ((InputElement)target).ByEvent(what, of, e);
             if (of != null) { }
-            else if (input.Phase == 2) routedEvent.InvokeRouteFinished(e);
+            else if (input.Phase == 2) { if (input.Threw == 0) routedEvent.InvokeRouteFinished(e); }
             else if (input.Phase != 0) target.CallInputMember((FerroInput)input.Kind, e);
             else
             {
@@ -383,14 +383,15 @@ namespace Avalonia
 
     public abstract unsafe partial class DirectPropertyBase<TValue>
     {
-        /// <summary>FerroUI has another value: the one before is there, as a text, as an object with -1, or by its place with 1 where its type has no other form.</summary>
+        /// <summary>FerroUI has another value: the one before is there, and the new one where .NET need not ask for it. Where nobody hears it, the answer
+        /// that says so keeps FerroUI from telling the next one.</summary>
         internal override void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
         {
-            var at = (nint*)values;
-            var old = (flags & 2) == 0 ? default! : typeof(TValue).IsValueType ? Unsafe.ReadUnaligned<TValue>(at)
-                : (TValue)(at[2] != 0 ? NativeResources.ObjectAt((FerroObjectForm*)at) : at[1] < 0 ? FerroElementBridge.ObjectOf((void*)at[0]) : Encoding.UTF8.GetString((byte*)at[0], (int)at[1]))!;
-            target.RaisePropertyChanged(this, old, target.GetValue(this), BindingPriority.LocalValue, true);
+            if (target.IsHeard(this)) target.RaisePropertyChanged(this, (flags & 2) != 0 ? Told((nint*)values) : default!, (flags & 32) != 0 && ValueKind<TValue>.IsKnown ? Told((nint*)values + 4) : target.GetValue(this), BindingPriority.LocalValue, true);
         }
+
+        /// <summary>A value where its type has a form, or a text, an object with -1, or one by its place with 1.</summary>
+        private static TValue Told(nint* at) => typeof(TValue).IsValueType ? Unsafe.ReadUnaligned<TValue>(at) : (TValue)(at[2] != 0 ? NativeResources.ObjectAt((FerroObjectForm*)at) : at[1] < 0 ? FerroElementBridge.ObjectOf((void*)at[0]) : Encoding.UTF8.GetString((byte*)at[0], (int)at[1]))!;
     }
 
     public partial class AvaloniaObject

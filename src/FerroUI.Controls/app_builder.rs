@@ -325,27 +325,27 @@ impl AppBuilder {
     /// Sets up the platform-specific services for the [`Application`].
     fn setup(&self) {
         if self.inner.runtime_platform_services_initializer.borrow().is_none() {
-            panic!("No runtime platform services configured.");
+            ferroui_base::refuse!(State, return, "No runtime platform services configured.");
         }
 
         if self.inner.windowing_subsystem_initializer.borrow().is_none() {
-            panic!("No windowing system configured.");
+            ferroui_base::refuse!(State, return, "No windowing system configured.");
         }
 
         if self.inner.rendering_subsystem_initializer.borrow().is_none() {
-            panic!("No rendering system configured.");
+            ferroui_base::refuse!(State, return, "No rendering system configured.");
         }
 
         if self.inner.text_shaping_subsystem_initializer.borrow().is_none() {
-            panic!("No text shaping system configured.");
+            ferroui_base::refuse!(State, return, "No text shaping system configured.");
         }
 
         if self.inner.app_factory.borrow().is_none() {
-            panic!("No Application factory configured.");
+            ferroui_base::refuse!(State, return, "No Application factory configured.");
         }
 
         if SETUP_WAS_ALREADY_CALLED.get() {
-            panic!("Setup was already called on one of AppBuilder instances");
+            ferroui_base::refuse!(State, return, "Setup was already called on one of AppBuilder instances");
         }
 
         SETUP_WAS_ALREADY_CALLED.set(true);

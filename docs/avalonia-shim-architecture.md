@@ -75,14 +75,14 @@ Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 n
 
 | Technique | Use it for | State |
 |---|---|---|
-| A table for a window: elements are rows, values that are used together are columns, addressed by a number of 32 bits; FerroUI writes, both sides load | Layout, look, input and tree of elements | Designed, with its laws (section 3.6) |
+| What FerroUI has of an element is read where it is, by its address: the library says once at which place a member is, and the generator writes the load. A list has its place, its count and a version in front of its items, so a walk notices a change. A second copy in a table was designed and left out: the elements are the table (section 3.7) | Trees, layout, states of the input | In use (`TreesInPlace.lean`) |
 | A value is written, read and cleared in the object itself where nobody hears it: a property is heard by two exact marks, what a one-way binding gives lies in the slot of a local value, and an inherited value is read once for all objects with the same nearest holder until their version changes; a local value over that of a style is given with one leaf call. The default is never shared: it is that of the class | Plain values; bound numbers; bound texts with one call | In use (`SeenValues.lean`, `DirectWrite.lean`) |
 | A value that only .NET hears is written by .NET in the object, and .NET tells the change: the record of the object has marks for who hears anything and marks for what FerroUI hears itself. Which properties a class hears is generated from its handlers (`tools/hears.py` writes `Hears.g.cs`, and CI fails when it is not current) | Properties with a listener, a binding in both directions, a class that reacts | In use |
 | An object that is the only copy of a value is replaced where it lies, with a new serial number, so that who has the old form finds nothing | Brushes, fonts, data | In use |
 | An enumeration numbered from 0 is its number: the property says how many members it has, and a number that is none goes the way with a call | Alignments, orientations, visibilities | In use |
 | Each object has a value of its own for a property of .NET and for that of FerroUI beside it, or for neither. What is inherited is then given once, where it is set; a write that leaves the value the same but changes who gives it is followed (`store.rs`, `settled`); and what is taken away leaves the value of a theme of FerroUI | Every property both sides have | In use (`Givers.lean`) |
 | A small value whose form both sides have is one value: numbers, states, enumerations, structs of numbers, and since then weights of fonts, lengths of rows and columns, points with a unit and states that can be none. A type becomes one with a line in `slots.rs` (`kinds!`) and one in `StyledProperty<T>.IsSlotKind`; the sizes and places of its fields are checked when the library is built | Every property with such a value. A value nobody takes over is an error, not a value to leave out | In use |
-| The trees are FerroUI's alone: .NET asks who is above or below an element with a leaf read, has a list of children only where somebody asked for one, and hears what happens in a tree only where a class overrides the member for it or somebody listens (section 3.6) | Parents, roots, children, attachment | In use |
+| The trees are FerroUI's alone: .NET reads who is above or below an element where FerroUI has it (section 3.7), has a list of children only where somebody asked for one, and hears what happens in a tree only where a class overrides the member for it or somebody listens (section 3.6) | Parents, roots, children, attachment | In use |
 | Changes as sets: a bitmap of rows for each group of columns, with an epoch, taken in bulk before layout, styles and drawing | Invalidation, events nobody handles at once | Being designed and measured |
 | Spans over the memory of FerroUI (`ReadOnlySpan<T>` of a slice), with vector instructions over whole columns | Children, sizes, pixels, numbers of lists | Pixels, ranges and paths; the rest next |
 | Text as `ReadOnlySpan<byte>` or `ReadOnlySpan<char>` where it lies; a `string` only where the public API returns one | Text of controls, names, formats | Partly |
@@ -243,8 +243,8 @@ The goal: the .NET object of an element has two fields, the address of its eleme
 |---|---|---|
 | Values of properties | The value store of the element | The presence mask, the slots, and a call for what is in neither (section 2.2) |
 | Values that are .NET objects (a data context, the content) | The store holds a handle to the object | The object behind the handle |
-| Parent, children, templated parent, root | The tree of FerroUI | Leaf reads. `LogicalChildren` and `VisualChildren` are lists that are made when asked for (section 3.6) |
-| Focus, pointer over, enabled, loaded | Flags of the element | In use: a leaf call for each, and no copy in .NET |
+| Parent, children, templated parent, root | The tree of FerroUI | Loads, and a leaf call for the root (section 3.7). `LogicalChildren` and `VisualChildren` are lists that are made when asked for (section 3.6) |
+| Focus, pointer over, enabled, loaded | Flags of the element | In use: a load for each, a leaf call for loaded, and no copy in .NET |
 | Classes | List of the element | Planned: today FerroUI reports them, and .NET keeps them |
 | Styles, resources, templates | FerroUI | Calls. What an application wrote in .NET stays there as an object |
 | Themes | A `FluentTheme` or a `SimpleTheme` of .NET is the theme of FerroUI: its native object is one, in the list of styles the program puts it in | It works for the element or the application with that list, several can exist, and one that is removed is gone. Palettes and density are calls for that object |
@@ -259,7 +259,7 @@ The goal: the .NET object of an element has two fields, the address of its eleme
 
 ### 3.6 The Trees Are FerroUI's
 
-There is one logical tree and one visual tree, and FerroUI has both. .NET keeps no parent, no root, no templated parent and no place of an element: it asks. What happens in a tree reaches .NET only where somebody there would notice. The two halves are [`TreesRuntime.cs`](../bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs) and [`managed_trees.rs`](../bindings/avalonia/native/src/managed_trees.rs).
+There is one logical tree and one visual tree, and FerroUI has both. .NET keeps no parent, no root, no templated parent and no place of an element: it reads them where they are (section 3.7). What happens in a tree reaches .NET only where somebody there would notice. The two halves are [`TreesRuntime.cs`](../bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs) and [`managed_trees.rs`](../bindings/avalonia/native/src/managed_trees.rs).
 
 ```mermaid
 flowchart LR
@@ -277,7 +277,7 @@ flowchart LR
     end
     left["Count of elements<br/>that left (shared)"]
 
-    element -- "who is above, who is below,<br/>state (leaf reads)" --> trees
+    element -- "who is above, who is below,<br/>state (loads)" --> trees
     list <--> link
     link -- "a change of the list:<br/>one call for a range" --> trees
     trees -- "children_changed, for a<br/>list that is followed" --> link
@@ -297,15 +297,17 @@ flowchart LR
     class left shared
 ```
 
-**What .NET asks, and when.** Every question is asked when a member is read, and nothing is remembered. The functions only read, call nobody, and are called without the transition of the collector (`leaves` in `bridge.json`).
+**What .NET asks, and when.** Every question is asked when a member is read, and nothing is remembered. Most answers are loads. The functions that are left only read, call nobody, and are called without the transition of the collector (`leaves` in `bridge.json`).
 
-| Question | Asked by | Function |
+| Question | Asked by | Answer |
 |---|---|---|
-| Who is above the element | `Parent`, `TemplatedParent`, `VisualParent`, `VisualRoot`, the logical root, and the object values are inherited from | `ferro_avalonia_above` |
-| Is it in a tree, initialized, drawn mirrored | `IsAttachedToLogicalTree`, `IsInitialized`, `HasMirrorTransform` | `ferro_avalonia_tree_state` |
-| Who is below it, and how many | The lists of the children when they are made, and when they have to be read again | `ferro_avalonia_tree_children` |
+| Who is above the element | `Parent`, `TemplatedParent`, `VisualParent` | Loads (`FerroTrees`) |
+| The root, the parent on the route of an event, the object values are inherited from | `VisualRoot`, `InteractiveParent`, `InheritanceParent` | `ferro_avalonia_above` |
+| Is it in a tree, initialized, drawn mirrored, visible with all above | `IsAttachedToLogicalTree`, `IsInitialized`, `HasMirrorTransform`, `IsEffectivelyVisible` | A load |
+| Who is below it | The walks, `GetVisualChildren` | Loads |
+| | The lists of the children when they are made, and when they have to be read again | `ferro_avalonia_tree_children` |
 
-The answer is the weak handle of the .NET object, so no number is looked up. It is 1 for an element without one: then a second call gets its handle, and `FerroObjects.Take` makes the object. FerroUI shows a window in a host of its own, which .NET does not know: a root of .NET has nothing above it but what .NET put it into.
+The answer is the address of an element, and its record has the weak handle of the .NET object. An element without one gets its handle with a call, and `FerroObjects.Take` makes the object. FerroUI shows a window in a host of its own, which .NET does not know: a root of .NET has nothing above it but what .NET put it into.
 
 **Lists on demand.** An element has no list of its children until somebody reads `LogicalChildren` or `VisualChildren`; a panel has its `Children` from the start. A `ChildrenLink` ties such a list to the tree:
 
@@ -341,58 +343,50 @@ A child does not keep its parent. Whoever holds a child alone may find that the 
 
 ---
 
-### 3.6 One Table for a Window (Design)
+### 3.7 The Trees Are Read in Place
 
-Today .NET walks the tree of FerroUI by calls: up with one call for each step, down with one for each element and, the first time, a list in .NET for each parent that follows the one of FerroUI from then on (`ChildrenLink`). A table for each window makes these walks loads of shared memory. No code has it yet; its laws are proven first (`WindowTable.lean`, `WindowTableLaws.lean`).
+A walk through a tree takes no call: up, down, by type, and for what holds for all above, as whether an element is effectively visible. .NET reads the words FerroUI itself has for that in the element. The design before this was a table for each window with a row of 64 bytes for each element, written beside the trees. Before it was built the elements were looked at again, and they turned out to be the table already.
 
-**A row.** Each element that is attached to the tree of a window is a row of 64 bytes, a line of the cache:
+**What there is to read.** FerroUI says once where it is (`TreePlaces` in `language_binding.rs`), and the generator writes a load for each member from the entry `FerroTrees` of `places` in `bridge.json`:
 
-| Column | Bytes | What it is |
+| What | Where it is | What .NET does |
 |---|---|---|
-| Visual parent, first visual child, next sibling | 12 | Numbers of rows, 0 for nobody |
-| Logical parent | 4 | The number of its row; 0 where it has none, or none in a table (a flag says which, and then .NET asks) |
-| Flags | 4 | Visible, enabled, hit-testable, focusable, clips, has a transform, and those that hold for all above: effectively visible, effectively enabled |
-| Bounds | 32 | In the parent, as the layout leaves them |
-| Address | 8 | The element, for what is not in the row |
-| Generation | 4 | How often the row was given back |
+| Parent, visual parent, templated parent | A weak reference in the element, one word | Two loads: the word, and the count behind it, which is 0 when the parent is gone |
+| Children, visual and logical | The list of FerroUI. In front of its items it has a `ListView`: where they are, how many, and a version (16 bytes for a list) | A load for the list, one for a child, one for the version |
+| In the logical tree, in a visual tree, initialized, mirrored, effectively visible, effectively enabled, focused, focus within, pointer over | Flags and words of the element | One load. What .NET wrote and FerroUI has not taken yet comes first where it may change the answer |
+| Bounds, sizes | In the element (`LayoutPlaces`) | As before |
+| The object of .NET for an element | The record with the number of the element (`records.rs`), found over the blocks | Three loads and the weak handle |
 
-Row 0 is nobody, so a walk ends without a test of its own. Rows lie in blocks of 1,024 that never move, like the records of the objects (`records.rs`). A block belongs to one window, and its rows have their numbers from its place among all blocks: the number alone finds the row, the rows of a window lie together, and an element that moves to another window gets another number. When a window closes its blocks go to the next one. .NET keeps the addresses of the blocks, and asks for them again only when their count is another one.
+**Why no table.** An element would have had two names, its address and the number of its row, and somebody would have had to turn one into the other, or to keep both. The record of an object of .NET is no better place either: most elements a walk passes were made by FerroUI and have none, and giving them one would have cost 64 bytes for each. What a row would have had is in the element: the parents and the flags as they are, the children as the list FerroUI walks itself. So there is one name, the address; no copy that could be old; no work when an element comes, goes or is arranged; and elements in no window are walked like the others. The only thing that is written for .NET is the view of a list, with each change of it.
 
-An element has the number of its row in a field behind the feature `language-binding`, so nothing of it is in a program of Rust; .NET loads it as it loads the slots, at a distance from the address that the library says once. Elements that FerroUI made have rows as well: they have no record today, and an object of .NET only when somebody comes to them.
+What a row would have had for it: the links of siblings lie together in the cache, and a walk that needs no object of .NET would touch one line for each element and not two. No walk of the public API is of that kind, as each gives objects. The search for a class is, and FerroUI does that one itself (`ferro_avalonia_tree_find`).
 
-**Who writes.** FerroUI alone, on the UI thread, where it changes the list of the children, arranges an element or sets one of the flags. .NET reads on the UI thread alone, so no load needs an order or a lock. Whether a read from another thread is refused stays as it is: only an application that asks for strict checks gets them.
+**The rules, each with its law** ([`TreesInPlace.lean`](../formal/FerroLean/Bindings/Avalonia/TreesInPlace.lean)):
 
-**The rules, each with its law:**
+1. *The view is written with every change, before anybody is told of it* (`the_view_is_the_list`). The items move when the list grows, and also when somebody in FerroUI goes through them at the time: then the change makes a copy. A view that is written later names memory that was given back (the counterexample `a_view_written_later_is_of_the_old_items`).
+2. *A walk goes on only over the children it began with* (`the_same_version_is_the_same_list`). It compares the version before each child, and throws the `InvalidOperationException` a list of .NET throws when it was changed.
+3. *Each element comes once, and before those below it* (`a_walk_is_the_order_of_the_tree`). A walk keeps the lists it is in, not a step for each level in each element, so the way down takes a time that does not depend on the depth.
+4. *A name is an address behind a reference* (`an_old_address_finds_no_other`). A weak reference of FerroUI keeps the place until it is gone itself, so no other element comes there, and no generation is needed. A bare address would find another element (`a_bare_address_finds_another`): a walk therefore holds the .NET object of each element whose children it goes through, and that one holds the element.
 
-1. *A change of the children writes two links and the parent, however many children there are.* FerroUI has the list, so it knows who is before a place. After every sequence of changes a walk from the first child over the siblings gives exactly that list (`a_walk_is_the_list_of_ferroui`), and each child names its parent (`a_child_names_its_parent`).
-2. *Both links are written before anybody is told of the change.* A handler that walks between the two finds the new child and loses all the others (the counterexample `half_a_change_loses_the_others`).
-3. *A name is a row and its generation.* An element that leaves the window gives its row back, and another one gets it. Who kept the old name finds nobody and not the new element (`an_old_name_finds_nobody`). What is kept over a call of a handler or a frame is a name; a walk that calls nobody needs the number alone.
-4. *A walk that calls handlers copies the numbers first*, as FerroUI does with its own lists. The links it has not come to yet may have changed.
+**What a handler of an application sees.** The same as from the original. A handler that hears of a change finds the change made, in the lists and in the walks. A walk that runs meanwhile gives the children of an element when it goes on after it, so what was put below the element it is at is found; and it ends with the exception when the children it is going through have changed. `GetVisualChildren` gives the children one after the other, and no list is made for it; where somebody reads `VisualChildren` or `LogicalChildren` there is a list, which `ChildrenLink` keeps as before (section 3.6). `IsEffectivelyVisible` is the flag FerroUI keeps by the rule of the original: an element in no window hears of a parent that was hidden before when it comes into one. Before, .NET computed it over the parents and gave another answer there.
 
-**What it saves,** measured with a window of 2,409 visuals (200 rows of texts, borders and buttons, .NET 11, Apple M3 Pro; the least of 30 turns, but for the first way down, of which there is one):
+**What still calls.**
 
-| Walk | Today | With the table |
-|---|---|---|
-| One step up (`VisualParent`) | One call, 33 ns | Two loads. The .NET object of the parent costs what it costs today, and is only looked up where the caller wants the object |
-| Down the first time (`VisualChildren`) | Three calls and a list for each parent, 829 ns and 541 bytes for each visual, with the .NET objects of parts nobody asked for before | No call; the list is made only where the caller keeps it |
-| Down again | One call for each visual, which asks how many children it has, 101 ns and 23 bytes (the enumerators) | The same loads, without the list |
-| `IsEffectivelyVisible` | 244 ns, a step up for each level (7.5 in this window) | One load |
-| `TranslatePoint` to the window | One call, 98 ns; FerroUI walks up | The same call: the transforms are FerroUI's, and are not repeated in .NET |
-| `Bounds` | No call, 13 ns: a load from the element | A load from the row, also of parts that have no object of .NET |
-| Members on the way of a pointer, the parents of a route, the elements of a selector with `>` | One call for each step | Loads |
+| Question | Why |
+|---|---|
+| `VisualRoot`, the parent on the route of an event, what an element inherits from (`ferro_avalonia_above`) | Answers with a rule: a window in a host, an owner of a popup. One leaf call, which gives an address |
+| An element FerroUI made and nobody asked for yet | It gets its object of .NET, once (`ferro_avalonia_handle_at`) |
+| `FindDescendantOfType<T>` for a class | One call for the whole search. No object is made for the elements on the way |
+| The lists of `VisualChildren`, `LogicalChildren` and of a panel | They are made and followed by calls, for one change or for a range |
+| Members of the C ABI, as `TranslatePoint` and `IsVisualAncestorOf` | They run in FerroUI |
 
-What it costs: 64 bytes for each element that is attached. The still wall of the comparison has 352,000 elements, which are 22 MB beside 471 MB of .NET objects; the lists and the objects of parts that are made only to walk past them go. A change of the tree writes 20 bytes more in one or three lines of the cache, and an arranged element 32 bytes. Attaching a tree walks its elements anyway, and gives each a row then.
+Selectors, the route of an event, hit tests and the layout have always walked the trees in FerroUI, so .NET has no walk for them to make faster.
 
-**What it does not do.** Layout, hit testing, styles and drawing stay in FerroUI, which walks its own lists: a hit test is one call for a point today, and stays one. Values of properties stay in the slots of the element (section 2.2); the row has only what is read while walking. The table is no second owner of the tree either: it is written from the list, never read back into it.
+**An `ILogical` that is no element** has a place in the lists of .NET only. The first one that is put into a list has every walk down the logical tree go over the lists from then on. The visual tree has none.
 
-**Steps.** Each is measured on its own and stays only if it pays:
+**Cost.** Nothing for an element; 16 bytes for each list of children, which an element has once it had a child, and three writes with a change of it. All of it is behind the feature `language-binding`: a program in Rust has neither the fields nor the writes, and the guard of the size of an element holds in both forms.
 
-1. The table, its rows and the links, behind `language-binding`; a test compares it with the lists after random changes, and the size guard of an element stays as it is without the feature.
-2. `Above` for the visual and logical parent, and `IsEffectivelyVisible`, `IsEffectivelyEnabled`: loads instead of calls.
-3. `GetVisualChildren`, `GetVisualDescendants` and what selectors walk: an enumerator over rows, a list only where somebody asks for `VisualChildren` or `LogicalChildren` as a collection.
-4. Bounds, for walks that look for what lies at a place without asking for the elements. If nothing in .NET needs that, the column goes, and a row is 32 bytes.
-
-A new budget comes with step 2, *walk the tree (1000)*: no call and no byte for each visual, up and down.
+**Tests.** `the_trees_are_read_where_they_are` compares what lies at the places with what the elements answer, after each of 6,000 random changes, and `a_list_that_changed_has_another_version` the views of lists somebody goes through (`language_binding_tests.rs`). `the_trees_in_place_are_those_of_the_elements` does it with elements of both sides, handlers that make changes and windows that close (`managed_trees_tests.rs`). Own test 57 compares the walks of the public API with the lists of the children. The budgets have a row for each walk.
 
 ### 3.7 What Waits, and What Is Shared
 
@@ -405,6 +399,54 @@ Four mechanisms save a call, a list or a walk where most changes need none. Each
 **One answer for elements beside each other.** A setter of a style whose value is a resource looks it up for each element. The answer for the last element is the one for the next if both have the same parent, the same theme variant and no resources of their own, and no resource, host or parent of an element with children has changed since (`shared_lookups::resolve_beside`). Every other element looks for itself, and so does each one while a change of resources is previewed. The test `elements_beside_each_other_share_only_what_each_of_them_finds` compares both after random histories.
 
 **One class at a time.** `Classes` crosses as the numbers of all names. FerroUI compares them with what the element has, and makes no list for the usual change, one class that comes or goes. Several at once are one change for the styles, as before.
+
+### 3.8 The Answer of a Write Tells Its Change
+
+A write .NET makes changes a value, and a handler of .NET may hear that change. It used to hear it in a callback from inside the write: two transitions more for each value somebody hears, and for a value that is an object a third call from the callback, which gave the property of FerroUI beside it what the object is there. Now .NET gives the write room for nine numbers on its stack. FerroUI writes the change there (its priority and its flags, the value before and the new one), returns the status `FERRO_AVALONIA_TOLD`, and .NET calls the handlers itself (`Answered`, which the bridge generator writes from the entry `value_changed` in `bridge.json`: the same member, by either way).
+
+**When a change may wait.** A handler must see the values it saw before, in the same order. Between the event and the return of the write FerroUI may do nothing .NET could see, so a change waits only if all of this holds (`tell` in `store.rs`):
+
+1. it is a change of the object and the property that are being written; what the write causes elsewhere is told at once;
+2. nobody in FerroUI hears it after .NET: the class does nothing about it, no style, binding or transition follows it, and no object below inherits it (`ends_with_binding`);
+3. the value is not an element, which might be gone when the write is over, and the property is not a direct one, whose value .NET asks for.
+
+If the same write makes a second change that has to be told, the one that waits is told before it, by a callback. A write that fails tells it by a callback too, because its status is needed for the failure. Everything else is called back as before. A handler may write again: each write has its own room, so nothing is shared between two of them.
+
+**Two properties in one write.** `ferro_avalonia_slot_write_both` gives the property of .NET its object and the property of FerroUI beside it what that object is there. It now does so also when somebody hears the change, which is told after both have their value. This is the order handlers saw before: .NET sent the second value from the callback before it called them.
+
+**What nobody hears is not told.** FerroUI looks into the answers of a property before it tells a change: who hears it on every object, in which classes of .NET, and in the record of the object whether somebody listens to it. This held for styled properties; a direct property of FerroUI (`IsPointerOver`, `IsPressed`, `IsFocused`, `IsEffectivelyEnabled`, and some sixty more) was told every time, and .NET asked for the new value with another call, only to find that nobody hears it. Now the first change of a class asks .NET, whose answer FerroUI keeps, and the next one is told only to who hears it. The change of a direct property has the new value with it where that is a text or has a form both sides know, so a handler costs no call either, and its `NewValue` is the value of this change also when a handler before it set another one, as in the original.
+
+**Laws.** [`AnswerRecords.lean`](../formal/FerroLean/Bindings/Avalonia/AnswerRecords.lean) has the rule: with nothing but reads of FerroUI between the event and the return, every handler sees the same (`waiting_is_no_difference`, `an_answer_is_a_callback`), and a value written after the event is seen as another one (`a_value_after_the_event_is_seen`), which is why rule 2 is there. The test `an_answer_is_what_a_callback_tells` (`store_tests.rs`) runs 400 histories of 60 writes by chance with callbacks only and with answers, with handlers that write again, and compares what each handler heard and every value it could read at that time.
+
+**The calls themselves.** A function that reads, calls nobody and waits for nobody is a *leaf*: .NET calls it without telling its collector. One in the library of the binding says so in its first line (`let _leaf = leaf();`), which the generator reads and the tests hold it to: the functions of .NET cannot be reached while a leaf runs. The leaves of the C ABI are in `leaves` of `bridge.json`. A call that may run code of .NET is `Enter`, the call, `Leave` and then the check of its status, without `try`: nothing is thrown through FerroUI, so there is nothing to unwind. What FerroUI calls of an object is a virtual member of `AvaloniaObject`; the function it calls takes the object from its weak handle and does not look for an interface.
+
+### 3.9 What Is Refused and What Is Thrown
+
+.NET calls FerroUI, FerroUI calls handlers, overrides, converters and templates of .NET, and those call FerroUI again. Neither side can end the frames of the other: an exception does not pass frames of Rust, and a library that ends the process at a panic (`panic = "abort"`) has no unwinding at all. So whatever an application can cause is a result, kept until the call returns.
+
+**FerroUI refuses.** `refuse!(State, return, "...")` (`src/FerroUI.Base/refusal.rs`) stands where the engine cannot do what an application asks: a second parent, a style without a selector, a value out of range. For an application in Rust it is `panic!`. With the feature `language-binding` it keeps the text with the next number of one counter, and the function goes on with the value the line names: nothing has changed yet, or what has changed is what the object keeps. A check that refuses in a function of its own does not end its caller, which asks with `unless_refused!(check, return)`. An exported function reads the counter before and after its work; where the two differ it returns the first refusal of its own as `FERRO_INVALID_STATE`, `FERRO_INVALID_ARGUMENT` or `FERRO_NOT_SUPPORTED`, and .NET throws an `InvalidOperationException`, an `ArgumentException` or a `NotSupportedException` with the text.
+
+**Code of .NET throws.** Each function FerroUI calls catches what its body throws (`FerroElementBridge.Failed`), keeps it with the number of the calls into FerroUI around it, and answers with the value of a failure. FerroUI finishes its work. The innermost call into FerroUI that was around the code throws the exception again when it returns, with its own stack trace, so a handler that catches what its own call threw catches it.
+
+**Nobody called.** What a job, a timer, a frame or an event of the platform throws or refuses goes to `Dispatcher.UnhandledException`, as with the original. If no handler takes it, it leaves `Dispatcher.MainLoop` or `RunJobs`.
+
+What an application sees of an exception in the middle of the work of FerroUI:
+
+| Thrown in | Of FerroUI | Of the original |
+|---|---|---|
+| A handler of a changed property | The value stays, the other handlers of .NET for this change are not called, those of FerroUI are. Who wrote the value gets the exception | The value stays, the handlers after the one that threw are not called. Who wrote the value gets the exception |
+| A handler of a routed event | No other handler or member of .NET is called for this event. The controls of FerroUI on the rest of the route get it. Who raised the event gets the exception | The route ends at the handler. Who raised the event gets the exception |
+| `MeasureOverride`, `ArrangeOverride` | The element has the desired size 0, or the size it was offered. The pass goes on with the other elements and ends, and a later exception of the same pass is dropped. `UpdateLayout` throws, or the frame reports it | The element counts as measured and keeps its last desired size. The pass ends there, the elements that were left wait for the next one. `UpdateLayout` throws, or the frame reports it |
+| A handler, a converter or a template while styles are applied | The styles are all applied, the part that threw has no content or the value of a failed binding | The styles after it are not applied |
+| A change of a list | The list has the change, the controls that follow it have it too. Who changed the list gets the exception | The list has the change, those after the handler that threw do not hear of it. Who changed the list gets the exception |
+| `Render` | The records written until then are drawn, and the frame is shown | The drawing of the element ends, the exception leaves the frame |
+| A job | The next job runs. `UnhandledException` gets it | The same |
+
+So a tree is never left half laid out or half styled by an exception, which is where FerroUI does more than the original; and more than one element can fail in a pass of which only the first exception is thrown.
+
+**What is left as a panic** is a fault of FerroUI: a broken rule between its own parts. In a build that unwinds it arrives as an exception with the text of the panic; in one that aborts it writes its message and place to standard error and ends the process, and the crash report has the stack.
+
+That a refusal is heard once, by the innermost call it happened in, and that a pending exception is thrown by the call it belongs to, are laws (`Refusals.lean`). `scripts/check_avalonia_boundary.py` calls every exported function of a library with null, handles of nothing, of released objects and of other classes, extreme numbers and lengths, and from another thread, and fails where one panics or ends the process.
 
 ## 4. Automatic 100% API Shim Generation Pipeline
 
@@ -562,6 +604,7 @@ The color picker is a crate of its own in FerroUI (`ferroui-controls-color-picke
 - **Members and events.** They are in `members` with the others. One that changes a value (`changes`) or an event with values (`values`) gets them in the place of four numbers, in the form both sides have.
 - **Receivers.** A function of .NET that only the crate calls is under `package_receivers`, and is given to FerroUI when the first object of its class is made. The palettes an application implements (`IColorPalette`) are asked that way; one of FerroUI crosses by its handle, and no call comes back for it.
 - **Converters.** They have the numbers in `converting` after those of the controls, and convert through the same function (`ferro_avalonia_convert`), which gives those of a crate to `beside.rs`. The object of .NET has only what is set of it, and an answer that is a value given is the same object of .NET. The static functions of its class are calls as those of a static class.
+- **Styles.** An application includes them by the address they have in the official package (`avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml`, or `Simple/Simple.xaml`). `AvaloniaXamlLoader.Load` asks FerroUI for a document first (`ferro_avalonia_document`): that of `avares://Avalonia.<package>/<path>` is the compiled `ferres://FerroUI.<package>/<path>`, and the include has the styles of FerroUI. Markup that is loaded at run time may name such an address too. The library has the styles for the Simple theme only with the feature `themes-simple`.
 
 A second crate of this kind needs its classes in `bridge.json`, a line in `features`, and in `beside.rs` what it has values of.
 
@@ -671,7 +714,7 @@ This implementation is explicitly designed to harmonize with all active C ABI tr
 
 ## 8. A Guide for Contributors
 
-State is in FerroUI. .NET reads it with a leaf call or from shared memory, changes it with a call, and is told only what somebody there asked to hear. Take the first row that fits; the rules are in section 2.1, the pattern to follow is section 3.6.
+State is in FerroUI. .NET reads it from shared memory or with a leaf call, changes it with a call, and is told only what somebody there asked to hear. Take the first row that fits; the rules are in section 2.1, the pattern to follow is section 3.6.
 
 | You add | What to do | What fails when a step is forgotten |
 |---|---|---|

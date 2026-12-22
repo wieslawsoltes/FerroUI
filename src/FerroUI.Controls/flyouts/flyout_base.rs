@@ -38,11 +38,11 @@ ferroui_base::ferro_impl_classes!(FlyoutBase: FerroObjectImpl);
 
 impl FlyoutBaseImpl for FlyoutBase {
     fn show_at(_this: &Self, _placement_target: &Control) {
-        panic!("FlyoutBase is abstract.")
+        ferroui_base::refuse!(NotSupported, return, "FlyoutBase is abstract.")
     }
 
     fn hide(_this: &Self) {
-        panic!("FlyoutBase is abstract.")
+        ferroui_base::refuse!(NotSupported, return, "FlyoutBase is abstract.")
     }
 
     fn on_opened(this: &Self) {

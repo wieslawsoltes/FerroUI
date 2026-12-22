@@ -165,6 +165,7 @@ pub(crate) fn cached_solid_brush(argb: u32) -> Rc<dyn IBrush> {
 /// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
+    let _leaf = crate::managed::leaf();
     let mut caps = FERRO_CAP_SHARED_SIGNALS | FERRO_CAP_SHARED_RING | FERRO_CAP_SHARED_FRAMES | FERRO_CAP_RUNTIME_MARKUP;
     #[cfg(feature = "headless")]
     {
@@ -260,12 +261,14 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
 /// The windowing backend the application runs on (`FERRO_WINDOWING_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_windowing() -> i32 {
+    let _leaf = crate::managed::leaf();
     ACTIVE_WINDOWING.load(Ordering::Relaxed)
 }
 
 /// The rendering backend its windows are drawn with (`FERRO_RENDERER_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
+    let _leaf = crate::managed::leaf();
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
 
@@ -493,6 +496,7 @@ pub extern "C" fn ferro_avalonia_request_animation_frame(
 /// Returns the render scaling factor of a `TopLevel` handle (defaults to 1.0). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_render_scaling(top_level: FerroHandle) -> f64 {
+    let _leaf = crate::managed::leaf();
     let Some(obj) = object_of(top_level) else {
         return 1.0;
     };
@@ -573,6 +577,11 @@ pub extern "C" fn ferro_avalonia_invalidate(handle: FerroHandle, kind: i32) -> F
     FERRO_OK
 }
 
+/// Runs the jobs that wait, for the caller of an exported function: what they refuse is told to it.
+fn run_jobs() {
+    ferroui_base::refusal::for_caller(None, || Dispatcher::ui_thread().run_jobs(None));
+}
+
 /// Shows a window, over `owner` unless that is `0`; a modal one takes the input of its owner until it closes. The jobs that wait
 /// run later, as in the original: some are of the application. A window of the headless platform is active and drawn at once, as
 /// nothing runs its jobs but the application; one with an owner waits for them. UI thread only.
@@ -590,7 +599,7 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
         }
         #[cfg(feature = "headless")]
         if owner.is_none() && ferroui_headless::is_headless_window(&win) {
-            Dispatcher::ui_thread().run_jobs(None);
+            run_jobs();
             // The jobs gave the compositor what is to draw; without a frame a hit test would wait for the next tick of the clock.
             ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
         }
@@ -610,11 +619,7 @@ pub extern "C" fn ferro_avalonia_element_measure(handle: FerroHandle, width: f64
     let Some(lay) = obj.cast::<Layoutable>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        lay.measure(Size::new(width, height));
-    }))
-    .map(|_| FERRO_OK)
-    .unwrap_or(ferroui_capi::FERRO_ERROR)
+    crate::managed::status_of(|| lay.measure(Size::new(width, height)))
 }
 
 /// Runs native `Layoutable::arrange(Rect::new(x, y, width, height))` on any `Layoutable` handle.
@@ -636,11 +641,7 @@ pub extern "C" fn ferro_avalonia_element_arrange(
     let Some(lay) = obj.cast::<Layoutable>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        lay.arrange(Rect::new(x, y, width, height));
-    }))
-    .map(|_| FERRO_OK)
-    .unwrap_or(ferroui_capi::FERRO_ERROR)
+    crate::managed::status_of(|| lay.arrange(Rect::new(x, y, width, height)))
 }
 
 /// Runs the pending layout of the window or root an element is in (`Layoutable::update_layout`), without
@@ -653,9 +654,7 @@ pub extern "C" fn ferro_avalonia_element_update_layout(handle: FerroHandle) -> F
     let Some(lay) = obj.cast::<Layoutable>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| lay.update_layout()))
-        .map(|_| FERRO_OK)
-        .unwrap_or(ferroui_capi::FERRO_ERROR)
+    crate::managed::status_of(|| lay.update_layout())
 }
 
 /// Reads the current layout `Bounds` (`x, y, width, height`) of any `Visual` handle.
@@ -668,6 +667,7 @@ pub unsafe extern "C" fn ferro_avalonia_element_bounds(
     w: *mut f64,
     h: *mut f64,
 ) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     if x.is_null() || y.is_null() || w.is_null() || h.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -733,8 +733,8 @@ unsafe fn render_capture_impl(
         let Some(top) = obj.cast::<TopLevel>() else {
             return FERRO_TYPE_MISMATCH;
         };
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            Dispatcher::ui_thread().run_jobs(None);
+        crate::managed_media::guarded(ferroui_capi::FERRO_ERROR, || {
+            run_jobs();
             let Some(bitmap) = top.capture_rendered_frame() else {
                 return FERRO_INVALID_STATE;
             };
@@ -791,8 +791,7 @@ unsafe fn render_capture_impl(
                 };
             }
             FERRO_OK
-        }))
-        .unwrap_or(ferroui_capi::FERRO_ERROR)
+        })
     }
 }
 
@@ -1021,8 +1020,7 @@ pub extern "C" fn ferro_avalonia_headless_tick(count: i32) -> FerroStatus {
         ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(count.max(1));
     }
     let _ = count;
-    Dispatcher::ui_thread().run_jobs(None);
-    FERRO_OK
+    crate::managed::status_of(run_jobs)
 }
 
 #[cfg(all(test, feature = "themes-simple"))]

@@ -372,7 +372,7 @@ impl Animatable {
                 self.remove_transitions(e.old_items);
                 self.add_transitions(e.new_items);
             }
-            NotifyCollectionChangedAction::Reset => panic!("Transitions collection cannot be reset."),
+            NotifyCollectionChangedAction::Reset => crate::refuse!(NotSupported, return, "Transitions collection cannot be reset."),
             NotifyCollectionChangedAction::Move => {}
         }
     }
@@ -388,7 +388,7 @@ impl Animatable {
             let mut transition_state = data.transition_state.borrow_mut();
             let transition_state = transition_state.get_or_insert_with(Vec::new);
             if transition_state.iter().any(|(key, _)| key == t) {
-                panic!("An item with the same key has already been added.");
+                crate::refuse!(Argument, return, "An item with the same key has already been added.");
             }
             transition_state.push((
                 t.clone(),

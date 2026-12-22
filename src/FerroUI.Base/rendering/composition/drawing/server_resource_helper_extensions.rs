@@ -58,8 +58,9 @@ pub(crate) fn is_immutable_pen(pen: &dyn IPen) -> bool {
     pen.as_immutable_pen().is_some()
 }
 
-fn not_compatible(what: &str) -> ! {
-    panic!("{what} is not compatible with composition");
+/// What a brush, a pen or a geometry of another kind is drawn as: nothing.
+fn not_compatible<T>(what: &str) -> Option<T> {
+    crate::refuse!(Argument, None, "{what} is not compatible with composition")
 }
 
 /// The form of a brush that is sent to a compositor (`GetServer`): the
@@ -84,7 +85,7 @@ pub(crate) fn brush_get_server_resource(
         // handing it to another compositor would share one resource across
         // two render threads.
         if !std::ptr::eq(&**composition_brush.compositor(), compositor) {
-            panic!("{} belongs to a different compositor", composition_brush.type_name());
+            crate::refuse!(State, return None, "{} belongs to a different compositor", composition_brush.type_name());
         }
         return Some(BatchResource::Server(composition_brush.server()));
     }

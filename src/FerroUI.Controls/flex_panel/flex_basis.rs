@@ -27,7 +27,7 @@ impl FlexBasis {
     /// Panics if the value is negative, NaN or infinite.
     pub fn new(value: f64, kind: FlexBasisKind) -> Self {
         if !Self::is_valid_value(value) {
-            panic!("Invalid basis value: {value}");
+            ferroui_base::refuse!(Argument, return Self::AUTO, "Invalid basis value: {value}");
         }
 
         Self { value, kind }

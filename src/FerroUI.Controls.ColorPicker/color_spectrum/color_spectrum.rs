@@ -179,9 +179,9 @@ impl FerroObjectImpl for ColorSpectrum {
             let max_hue = this.max_hue();
 
             if !(0..=359).contains(&min_hue) {
-                panic!("MinHue must be between 0 and 359.");
+                ferroui_base::refuse!(Argument, return, "MinHue must be between 0 and 359.");
             } else if !(0..=359).contains(&max_hue) {
-                panic!("MaxHue must be between 0 and 359.");
+                ferroui_base::refuse!(Argument, return, "MaxHue must be between 0 and 359.");
             }
 
             let components = this.components();
@@ -200,9 +200,9 @@ impl FerroObjectImpl for ColorSpectrum {
             let max_saturation = this.max_saturation();
 
             if !(0..=100).contains(&min_saturation) {
-                panic!("MinSaturation must be between 0 and 100.");
+                ferroui_base::refuse!(Argument, return, "MinSaturation must be between 0 and 100.");
             } else if !(0..=100).contains(&max_saturation) {
-                panic!("MaxSaturation must be between 0 and 100.");
+                ferroui_base::refuse!(Argument, return, "MaxSaturation must be between 0 and 100.");
             }
 
             let components = this.components();
@@ -219,9 +219,9 @@ impl FerroObjectImpl for ColorSpectrum {
             let max_value = this.max_value();
 
             if !(0..=100).contains(&min_value) {
-                panic!("MinValue must be between 0 and 100.");
+                ferroui_base::refuse!(Argument, return, "MinValue must be between 0 and 100.");
             } else if !(0..=100).contains(&max_value) {
-                panic!("MaxValue must be between 0 and 100.");
+                ferroui_base::refuse!(Argument, return, "MaxValue must be between 0 and 100.");
             }
 
             let components = this.components();

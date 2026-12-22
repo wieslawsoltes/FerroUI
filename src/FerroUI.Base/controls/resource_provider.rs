@@ -126,7 +126,7 @@ impl ResourceProvider {
     /// Adds an owner to the resource provider.
     pub fn add_owner(&self, owner: &ResourceHostRef) {
         if self.owner().is_some() {
-            panic!("The ResourceDictionary already has a parent.");
+            crate::refuse!(State, return, "The ResourceDictionary already has a parent.");
         }
         self.set_owner(Some(owner));
         self.on_add_owner(owner);

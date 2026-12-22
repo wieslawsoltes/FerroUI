@@ -57,11 +57,13 @@ namespace Avalonia.Styling
         private static readonly ConditionalWeakTable<IStyle, Styles> s_others = new();
 
         /// <summary>The style of FerroUI for one of any class: what another <see cref="IStyle"/> has loaded is in one of its own. One of an application answers for its
-        /// resources itself, what one of this package includes does that.</summary>
+        /// resources itself, what one of this package includes does that: an include loads its document when it is asked whether that has any.</summary>
         internal static ulong HandleOf(IStyle style) => style is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(style, static other =>
         {
+            bool isInclude = OwnAssemblies.Contains(other.GetType());
+            if (isInclude) _ = other.HasResources;
             Styles styles = [.. other.Children ?? []];
-            if (other is IResourceProvider provider && !OwnAssemblies.Contains(other.GetType())) styles.Resources.MergedDictionaries.Add(new NativeResources.Other(provider));
+            if (!isInclude && other is IResourceProvider provider) styles.Resources.MergedDictionaries.Add(new NativeResources.Other(provider));
             return styles;
         }).FerroHandle;
 

@@ -6,7 +6,7 @@
 //! the member of the event, in place of the member of the FerroUI class, which `base.` runs; and after the
 //! class for its handlers, where it says it has some ([`ferro_avalonia_hears`]).
 
-use crate::managed::{address_of, callbacks, change_interest, interest_of, not_supported, peer_data, status_of};
+use crate::managed::{address_of, callbacks, change_interest, interest_of, leaf, not_supported, peer_data, status_of};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_events::{self as events, InputEvent};
 use crate::managed_media::give;
@@ -374,13 +374,19 @@ pub(crate) fn deliver(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IR
 
 // ---- the route ----------------------------------------------------------------------------------
 
-/// The phase of an event .NET is asked about on its route, and of one it is asked about once.
+/// The phase of an event .NET is asked about on its route, that of the end of one, and of an event it is asked about once.
 const ON_ROUTE: i32 = 1;
+const FINISHED: i32 = 2;
 const ONCE: i32 = 3;
 
 fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32, phase: i32) {
     // SAFETY: .NET gave the function and the data; the event lives through the call.
-    tell(args, kind, phase, |event| unsafe { (calls.input)(data, event) });
+    tell(args, kind, phase, |event| unsafe {
+        // An exception ends the route for .NET. The controls of FerroUI finish theirs.
+        if (*event).threw == 0 || phase >= FINISHED {
+            (*event).threw |= i32::from((calls.input)(data, event) < 0);
+        }
+    });
 }
 
 /// Has `body` give .NET an event, and takes what it changed.
@@ -503,7 +509,7 @@ pub(crate) fn route_finished(args: &dyn IRoutedEventArgs, kind: i32) {
         // SAFETY: nobody has the event now (`call`).
         let source = unsafe { (*active(args, kind).get()).source };
         if !source.is_null() {
-            call(source, &calls, args, kind, 2);
+            call(source, &calls, args, kind, FINISHED);
         }
     }
     ACTIVE.with(|all| {
@@ -1220,6 +1226,7 @@ pub extern "C" fn ferro_avalonia_focus(element: FerroHandle, method: i32, modifi
 /// The .NET object of the element the pointer is over in the window of `element`, null for none. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_pointer_over(element: FerroHandle) -> *mut c_void {
+    let _leaf = leaf();
     let source = object_of(element).and_then(|object| object.cast::<InputElement>()).and_then(|element| element.presentation_source());
     data_of_element(source.and_then(|source| source.input_root().pointer_over_element()).as_ref())
 }

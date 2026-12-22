@@ -25,7 +25,7 @@ impl StyleBaseImpl for ContainerQuery {
         if parent.is_some_and(|p| p.is::<ControlTheme>()) {
             Self::parent_set_parent(this, parent);
         } else {
-            panic!("Container cannot be added as a nested style.");
+            crate::refuse!(State, return, "Container cannot be added as a nested style.");
         }
     }
 

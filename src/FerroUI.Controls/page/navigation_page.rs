@@ -177,7 +177,7 @@ impl FerroObjectImpl for NavigationPage {
                 this.set_current_value(MultiPage::pages_property(), Some(this.navigation_stack.clone()));
             }
 
-            panic!(
+            ferroui_base::refuse!(State, return,
                 "Direct assignment to NavigationPage.Pages is not supported. Use PushAsync, PopAsync, InsertPage, RemovePage, or ReplaceAsync to modify the navigation stack."
             );
         }
@@ -1578,18 +1578,18 @@ impl NavigationPage {
 
     fn throw_if_page_is_already_present(&self, page: &Page) {
         if self.page_set_contains(page) {
-            panic!("{ALREADY_HOSTED}");
+            ferroui_base::refuse!(State, return, "{ALREADY_HOSTED}");
         }
 
         if self.modal_stack.borrow().iter().any(|modal| std::ptr::eq::<Page>(&**modal, page)) {
-            panic!("{ALREADY_HOSTED}");
+            ferroui_base::refuse!(State, return, "{ALREADY_HOSTED}");
         }
     }
 
     /// Performs the stack mutation and lifecycle events for a push. The
     /// visual transition runs subsequently via the active page update.
     fn execute_push_core(&self, page: &Ref<Page>, _previous_page: Option<&Ref<Page>>) {
-        self.throw_if_page_is_already_present(page);
+        ferroui_base::unless_refused!(self.throw_if_page_is_already_present(page), return);
 
         self.navigation_stack.insert(0, page.clone());
         self.invalidate_navigation_stack_cache();
@@ -1871,7 +1871,7 @@ impl NavigationPage {
 
     async fn pop_to_page_async_core(this: Ref<Self>, page: Ref<Page>) {
         if !this.page_set_contains(&page) {
-            panic!("Page is not in the navigation stack. (Parameter 'page')");
+            ferroui_base::refuse!(Argument, return, "Page is not in the navigation stack. (Parameter 'page')");
         }
 
         if this.is_top_of_navigation_stack(&page) {
@@ -2018,7 +2018,7 @@ impl NavigationPage {
         if this.is_navigating.get() {
             return;
         }
-        this.throw_if_page_is_already_present(&page);
+        ferroui_base::unless_refused!(this.throw_if_page_is_already_present(&page), return);
 
         this.set_is_navigating(true);
         let _navigating = NavigatingScope(this.clone());
@@ -2436,11 +2436,11 @@ impl NavigationPage {
             return;
         }
 
-        self.throw_if_page_is_already_present(&page);
+        ferroui_base::unless_refused!(self.throw_if_page_is_already_present(&page), return);
 
         let before_idx = self.navigation_stack.snapshot().iter().position(|p| p.ptr_eq(&before));
         let Some(before_idx) = before_idx else {
-            panic!("The 'before' page is not in the navigation stack.");
+            ferroui_base::refuse!(State, return, "The 'before' page is not in the navigation stack.");
         };
 
         // The page goes below `before`: right after it in the top-first order of the stack.
@@ -2469,7 +2469,7 @@ impl NavigationPage {
         if this.is_navigating.get() {
             return;
         }
-        this.throw_if_page_is_already_present(&page);
+        ferroui_base::unless_refused!(this.throw_if_page_is_already_present(&page), return);
 
         this.set_is_navigating(true);
         let _navigating = NavigatingScope(this.clone());

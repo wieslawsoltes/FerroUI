@@ -85,6 +85,8 @@ pub struct InputEvent {
     pub new_focus: *mut c_void,
     /// The content before and the one that came: two `ValueForm`, which live until the next event of the kind.
     pub contents: *mut c_void,
+    /// Whether a handler of .NET threw, which ends the route for .NET.
+    pub threw: i32,
 }
 
 pub const GETTING_FOCUS: i32 = 0;

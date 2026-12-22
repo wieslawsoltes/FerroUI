@@ -378,17 +378,17 @@ impl BindingTarget {
         priority: BindingPriority,
     ) {
         if self.sink.borrow().is_some() {
-            panic!("TypedBindingExpression was already attached.");
+            crate::refuse!(State, return, "TypedBindingExpression was already attached.");
         }
         if !target.is::<StyledElement>() {
-            panic!("TypedBindingExpression may only target StyledElements");
+            crate::refuse!(State, return, "TypedBindingExpression may only target StyledElements");
         }
         if self.property.get().is_some_and(|p| p.id() != target_property.id()) {
-            panic!("TypedBindingExpression was already attached to a different property.");
+            crate::refuse!(State, return, "TypedBindingExpression was already attached to a different property.");
         }
         let target_type = property_value_type(target_property);
         if !ValueTypes::is_assignable(value_type, target_type) {
-            panic!(
+            crate::refuse!(State, return,
                 "TypedBindingExpression of type '{}' cannot be bound to a property of type '{}'.",
                 value_type.name(),
                 target_property.property_type_name()

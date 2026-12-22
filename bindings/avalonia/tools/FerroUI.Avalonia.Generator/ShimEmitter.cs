@@ -1250,14 +1250,15 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((!isIndexer || _table.Views.ContainsKey(owner.FullName ?? "")) && !IsPlain(owner, p) && IsAsked(owner) && Binder is { } peers && (gVis ? peers.Getter(owner, p) : "") is { } peerReads && (sVis ? peers.Setter(owner, p) : "") is { } peerWrites)
-        {
-            sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {peerReads} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set {peerWrites} " : "")}}}");
-            return;
-        }
+        // What a pattern has, FerroUI's peers answer by one function: none for each of them and each class.
         if (gVis && !sVis && OfPeer(owner, p, p.PropertyType, []) is { } ofFerro)
         {
             sb.AppendLine($"{indent}{header} {{ get {ofFerro} }}");
+            return;
+        }
+        if ((!isIndexer || _table.Views.ContainsKey(owner.FullName ?? "")) && !IsPlain(owner, p) && IsAsked(owner) && Binder is { } peers && (gVis ? peers.Getter(owner, p) : "") is { } peerReads && (sVis ? peers.Setter(owner, p) : "") is { } peerWrites)
+        {
+            sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {peerReads} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set {peerWrites} " : "")}}}");
             return;
         }
         if (!IsPlain(owner, p) && !(isStatic && known != null) || isIndexer || isStatic && known is null && !IsToken(p.PropertyType) || !isStatic && !isInterface && !getter!.IsAbstract && IsPlain(owner, p) && !sVis && !IsFilled(owner, p)) Guess(owner, isIndexer ? "this[]" : p.Name);
@@ -1537,16 +1538,15 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        // What a pattern refuses has the exception of the original, which the number of the member brings.
-        if (IsAsked(owner) && (IsOfPattern(owner, m) ? null : Binder?.Method(owner, m)) is { } ofPeer)
-        {
-            sb.AppendLine($"{indent}{sig} {ofPeer}");
-            return;
-        }
-
         if (OfPeer(owner, m, m.ReturnType, ps) is { } ofFerro)
         {
             sb.AppendLine($"{indent}{sig} {ofFerro}");
+            return;
+        }
+
+        if (IsAsked(owner) && Binder?.Method(owner, m) is { } ofPeer)
+        {
+            sb.AppendLine($"{indent}{sig} {ofPeer}");
             return;
         }
 
@@ -1693,7 +1693,7 @@ internal sealed partial class ShimEmitter
     }
 
     private string Forward(Type owner, MethodInfo asked)
-        => Answering(owner, asked) is null ? Served(owner, asked) ?? (IsAsked(owner) ? (IsOfPattern(owner, asked) ? null : Binder?.Method(owner, asked)) ?? OfPeer(owner, asked, asked.ReturnType, asked.GetParameters()) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : Unchanging(owner, asked) ?? OnlyFor(owner, asked) ?? Unanswered(owner, asked))
+        => Answering(owner, asked) is null ? Served(owner, asked) ?? OfPeer(owner, asked, asked.ReturnType, asked.GetParameters()) ?? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : Unchanging(owner, asked) ?? OnlyFor(owner, asked) ?? Unanswered(owner, asked))
             : $"=> {Esc(asked.Name)}({string.Join(", ", asked.GetParameters().Select(p => (p.IsOut ? "out " : p.ParameterType.IsByRef ? "ref " : "") + Esc(p.Name!)))});";
 
     private string Unanswered(Type owner, MethodInfo asked)

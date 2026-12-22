@@ -1305,6 +1305,11 @@
       "contents",
       "data",
       "The content before and the one that came: two `ValueForm`, which live until the next event of the kind."
+    ],
+    [
+      "threw",
+      "i32",
+      "Whether a handler of .NET threw, which ends the route for .NET."
     ]
   ],
   "arguments": {
@@ -2102,29 +2107,6 @@
     "get_f64_or",
     "get_bool_or",
     "frame_reuse",
-    "capabilities",
-    "active_windowing",
-    "active_renderer",
-    "element_bounds",
-    "element_desired_size",
-    "registered_type_count",
-    "render_scaling",
-    "skia_api_table",
-    "managed_data",
-    "layout_info",
-    "scroll_info",
-    "above",
-    "data_at",
-    "owner_of",
-    "tree_state",
-    "tree_children",
-    "tree_walk",
-    "selection_of",
-    "selection_ranges",
-    "variant_of",
-    "resource_known",
-    "slot_over",
-    "unused_weak",
     "registry_find_registered_direct"
   ],
   "receivers": {
@@ -2361,7 +2343,9 @@
     "bindings/avalonia/native/src/store.rs": [],
     "bindings/avalonia/native/src/changes.rs": [],
     "bindings/avalonia/native/src/records.rs": [
-      "Record"
+      "Record",
+      "RecordBlocks",
+      "ferro_avalonia_record_blocks"
     ],
     "src/FerroUI.Base/property_store/value_store.rs": [
       "StoreLayout"
@@ -2386,10 +2370,12 @@
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/offered.rs": [
-      "ferro_avalonia_offer_fonts_inter", "ferro_avalonia_classes_entered"
+      "ferro_avalonia_offer_fonts_inter",
+      "ferro_avalonia_classes_entered"
     ],
     "bindings/avalonia/native/src/api_table.rs": [
-      "ferro_avalonia_api_table", "ferro_avalonia_linked"
+      "ferro_avalonia_api_table",
+      "ferro_avalonia_linked"
     ],
     "bindings/avalonia/native/src/bound.rs": [],
     "bindings/avalonia/native/src/ring.rs": [
@@ -2430,6 +2416,12 @@
     "src/FerroUI.CApi/buffers.rs": [
       "ferro_buffer_lock",
       "ferro_buffer_release"
+    ],
+    "src/FerroUI.Base/language_binding.rs": [
+      "TreePlaces"
+    ],
+    "src/FerroUI.Base/collections/ferro_list.rs": [
+      "ListView"
     ]
   },
   "guarded": {
@@ -2447,6 +2439,7 @@
     "data_templates": "",
     "dictionary_ask": "",
     "dictionary_put": "status",
+    "document": "",
     "element_follow": "",
     "follow": "",
     "has_resources": "",
@@ -2464,6 +2457,10 @@
     "resources_notify": "",
     "resources_set": "operation",
     "resources_watch": "",
+    "search_function": "",
+    "search_list": "",
+    "search_list_event": "",
+    "search_select": "",
     "select": "",
     "selection_do": "",
     "selection_event": "",
@@ -2504,23 +2501,23 @@
   "described": {
     "1": [
       "ImmutableSolidColorBrush",
-      "opacity:Next color:Color turned:Transform",
-      "color, opacity, turned.By"
+      "opacity:Next color:Color turned:Turned?",
+      "color, opacity, turned?.By"
     ],
     "2": [
       "ImmutableLinearGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Transform",
-      "stops, opacity, turned.By, turned.Origin, spread, start, end"
+      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Turned?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, start, end"
     ],
     "3": [
       "ImmutableRadialGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Transform",
-      "stops, opacity, turned.By, turned.Origin, spread, center, origin, x, y"
+      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Turned?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y"
     ],
     "4": [
       "ImmutableConicGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Transform",
-      "stops, opacity, turned.By, turned.Origin, spread, center, angle"
+      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Turned?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, angle"
     ],
     "10": [
       "ImmutableBlurEffect",
@@ -2540,7 +2537,7 @@
     "21": [
       "",
       "point:Point",
-      "point"
+      "=point"
     ],
     "30": [
       "PlatformColorValues",
@@ -2555,7 +2552,7 @@
     "32": [
       "",
       "time:Next",
-      "TimeSpan.FromMilliseconds(time)"
+      "=TimeSpan.FromMilliseconds(time)"
     ],
     "Point": [
       "RelativePoint",
@@ -2576,6 +2573,16 @@
       "Matrix",
       "a:Next b:Next c:Next d:Next e:Next f:Next g:Next h:Next i:Next",
       "a, b, c, d, e, f, g, h, i"
+    ],
+    "Color": [
+      "Color",
+      "number:Next",
+      "=Media.Color.FromUInt32((uint)number)"
+    ],
+    "Turned": [
+      "(ImmutableTransform By, RelativePoint Origin)",
+      "by:Matrix origin:Point",
+      "=(new ImmutableTransform(by), origin)"
     ]
   },
   "path_nodes": {
@@ -2941,6 +2948,7 @@
       "args": [
         "input input"
       ],
+      "returns": "status",
       "doc": "An event of the input, for the handlers of the object or for the member it overrides.",
       "does": "Input.InputElement.Route(this, ref input)"
     },
@@ -3012,7 +3020,8 @@
         "flags i32",
         "values memory"
       ],
-      "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.",
+      "answers": "bindings/avalonia/native/src/store.rs",
+      "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say so (32).",
       "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"
     },
     {
@@ -3146,7 +3155,15 @@
       ],
       "prefix": "FERRO_WINDOWING_",
       "backend": "SetWindowing",
-      "offers": { "in": "FerroWindowings", "kind": "windowing", "as": { "HeadlessVnc": "headless", "WinUI": "headless" }, "without": [] },
+      "offers": {
+        "in": "FerroWindowings",
+        "kind": "windowing",
+        "as": {
+          "HeadlessVnc": "headless",
+          "WinUI": "headless"
+        },
+        "without": []
+      },
       "doc": "The platform the windows are of (`FERRO_WINDOWING_*`)."
     },
     {
@@ -3156,7 +3173,21 @@
       ],
       "prefix": "FERRO_RENDERER_",
       "backend": "SetRenderer",
-      "offers": { "in": "FerroRenderers", "kind": "renderer", "as": { "VelloCpu": "vello", "VelloHybrid": "vello", "VelloGpu": "vello", "Vulkan": "auto", "Metal": "auto", "OpenGL": "auto" }, "without": ["HeadlessStub"] },
+      "offers": {
+        "in": "FerroRenderers",
+        "kind": "renderer",
+        "as": {
+          "VelloCpu": "vello",
+          "VelloHybrid": "vello",
+          "VelloGpu": "vello",
+          "Vulkan": "auto",
+          "Metal": "auto",
+          "OpenGL": "auto"
+        },
+        "without": [
+          "HeadlessStub"
+        ]
+      },
       "doc": "What draws (`FERRO_RENDERER_*`)."
     },
     {
@@ -3165,7 +3196,13 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_THEME_",
-      "offers": { "in": "FerroThemes", "kind": "theme", "without": ["None"] },
+      "offers": {
+        "in": "FerroThemes",
+        "kind": "theme",
+        "without": [
+          "None"
+        ]
+      },
       "doc": "A theme of FerroUI (`FERRO_THEME_*`)."
     },
     {
@@ -3247,14 +3284,6 @@
       ],
       "without": "_CHILDREN|_COMMANDS|OPENED_|_PAGES",
       "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table."
-    },
-    {
-      "name": "FerroWalk",
-      "of": [
-        "bindings/avalonia/native/src/managed_trees.rs"
-      ],
-      "prefix": "WALK_",
-      "doc": "The ways through the trees."
     },
     {
       "name": "FerroSelect",
@@ -3792,43 +3821,145 @@
       ]
     }
   ],
-  "places": {
-    "in": "FerroLayout",
-    "of": {
-      "src/FerroUI.Base/layout/layoutable.rs": "LayoutPlaces"
-    },
-    "members": [
-      [
-        "Bounds",
-        "bounds",
-        "FerroRect",
-        "still"
-      ],
-      [
-        "DesiredSize",
-        "desired_size",
-        "FerroSize"
-      ],
-      [
-        "PreviousMeasure",
-        "previous_measure",
-        "FerroSize"
-      ],
-      [
-        "PreviousArrange",
-        "previous_arrange",
-        "FerroRect"
-      ],
-      [
-        "IsMeasureValid",
-        "flags",
-        "bit measure_valid"
-      ],
-      [
-        "IsArrangeValid",
-        "flags",
-        "bit arrange_valid"
+  "places": [
+    {
+      "in": "FerroLayout",
+      "of": {
+        "src/FerroUI.Base/layout/layoutable.rs": "LayoutPlaces"
+      },
+      "members": [
+        [
+          "Bounds",
+          "bounds",
+          "FerroRect",
+          "still"
+        ],
+        [
+          "DesiredSize",
+          "desired_size",
+          "FerroSize"
+        ],
+        [
+          "PreviousMeasure",
+          "previous_measure",
+          "FerroSize"
+        ],
+        [
+          "PreviousArrange",
+          "previous_arrange",
+          "FerroRect"
+        ],
+        [
+          "IsMeasureValid",
+          "flags",
+          "bit measure_valid"
+        ],
+        [
+          "IsArrangeValid",
+          "flags",
+          "bit arrange_valid"
+        ]
       ]
-    ]
-  }
+    },
+    {
+      "in": "FerroTrees",
+      "of": {
+        "src/FerroUI.Base/language_binding.rs": "TreePlaces"
+      },
+      "members": [
+        [
+          "Record",
+          "number",
+          "record",
+          "still"
+        ],
+        [
+          "Parent",
+          "parent",
+          "object",
+          "still"
+        ],
+        [
+          "VisualParent",
+          "visual_parent",
+          "object",
+          "still"
+        ],
+        [
+          "TemplatedParent",
+          "templated_parent",
+          "object",
+          "still"
+        ],
+        [
+          "LogicalRoot",
+          "logical_root",
+          "object",
+          "still"
+        ],
+        [
+          "LogicalChildren",
+          "logical_children",
+          "list",
+          "still"
+        ],
+        [
+          "VisualChildren",
+          "visual_children",
+          "list",
+          "still"
+        ],
+        [
+          "IsInLogicalTree",
+          "logical_root",
+          "any",
+          "still"
+        ],
+        [
+          "IsInVisualTree",
+          "presentation_source",
+          "any",
+          "still"
+        ],
+        [
+          "IsInitialized",
+          "is_initialized",
+          "bool",
+          "still"
+        ],
+        [
+          "HasMirrorTransform",
+          "has_mirror_transform",
+          "bool",
+          "still"
+        ],
+        [
+          "IsEffectivelyVisible",
+          "is_effectively_visible",
+          "bool",
+          "still"
+        ],
+        [
+          "IsEffectivelyEnabled",
+          "is_effectively_enabled",
+          "bool"
+        ],
+        [
+          "IsFocused",
+          "is_focused",
+          "bool"
+        ],
+        [
+          "IsKeyboardFocusWithin",
+          "is_keyboard_focus_within",
+          "bool"
+        ],
+        [
+          "IsPointerOver",
+          "is_pointer_over",
+          "bool"
+        ]
+      ]
+    }
+  ]
 }

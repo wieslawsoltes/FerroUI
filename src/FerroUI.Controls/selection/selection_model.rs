@@ -144,7 +144,7 @@ impl<T: PropertyValue> IReadOnlySelectionList<Option<T>> for InitSelectedItems<T
 
     fn get(&self, index: usize) -> Option<T> {
         if index >= self.items.count() {
-            panic!("The index was out of range.");
+            ferroui_base::refuse!(State, return None, "The index was out of range.");
         }
 
         cast_item::<T>(&self.items.get_at(index))
@@ -445,7 +445,7 @@ impl<T: PropertyValue> SelectionModel<T> {
     pub fn end_batch_update(&self) {
         let operation = match self.operation() {
             Some(operation) if operation.update_count.get() != 0 => operation,
-            _ => panic!("No batch update in progress."),
+            _ => ferroui_base::refuse!(State, return, "No batch update in progress."),
         };
 
         operation.update_count.set(operation.update_count.get() - 1);
@@ -545,7 +545,7 @@ impl<T: PropertyValue> SelectionModel<T> {
     pub fn base_set_source(&self, value: Option<ItemsSource>) {
         if self.base.source() != value {
             if self.operation().is_some_and(|operation| operation.update_count.get() > 0) {
-                panic!("Cannot change source while update is in progress.");
+                ferroui_base::refuse!(State, return, "Cannot change source while update is in progress.");
             }
 
             if self.base.source().is_some() && value.is_some() {
@@ -685,7 +685,7 @@ impl<T: PropertyValue> SelectionModel<T> {
     /// The implementation of `on_source_collection_changed` of this type.
     pub fn base_on_source_collection_changed(&self, e: &ItemsChangedEventArgs<'_>) {
         if self.operation().is_some_and(|operation| operation.update_count.get() > 0) {
-            panic!("Source collection was modified during selection update.");
+            ferroui_base::refuse!(State, return, "Source collection was modified during selection update.");
         }
 
         let old_anchor_index = self.anchor_index.get();
@@ -714,7 +714,7 @@ impl<T: PropertyValue> SelectionModel<T> {
     /// read when the source is assigned.
     pub(crate) fn set_init_selected_items(&self, items: ItemsSource) {
         if self.source().is_some() {
-            panic!("Cannot set init selected items when Source is set.");
+            ferroui_base::refuse!(State, return, "Cannot set init selected items when Source is set.");
         }
 
         *self.init_selected_items.borrow_mut() = Some(items);
@@ -802,7 +802,7 @@ impl<T: PropertyValue> SelectionModel<T> {
 
     fn select_range_core(&self, start: i32, end: i32, force_selected_index: bool, force_anchor_index: bool) {
         if self.single_select() && start != end {
-            panic!("Cannot select range with single selection.");
+            ferroui_base::refuse!(State, return, "Cannot select range with single selection.");
         }
 
         let range = self.coerce_range(start, end);
