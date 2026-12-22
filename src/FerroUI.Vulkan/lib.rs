@@ -35,6 +35,8 @@ mod i_vulkan_render_target;
 mod interop;
 #[cfg(target_os = "linux")]
 pub mod dma_buf;
+#[cfg(feature = "offscreen")]
+pub mod offscreen;
 #[cfg(feature = "scene3d")]
 pub mod scene3d;
 pub mod unmanaged_interop;
@@ -74,3 +76,15 @@ pub use vulkan_platform_graphics::{IVulkanDeviceFactory, VulkanPlatformGraphics}
 
 pub(crate) use vulkan_external_objects_feature::VulkanExternalObjectsFeature;
 pub(crate) use vulkan_khr_surface_render_target::VulkanKhrRenderTarget;
+
+/// Creates the swapchain-backed [`IVulkanRenderTarget`] for a `VkSurfaceKHR` platform surface.
+///
+/// Platforms that wrap the target with their own lifecycle management (such as Wayland
+/// disconnect/reconnect disposal before `wl_surface.destroy`) use this to reuse the shared
+/// swapchain, frames-in-flight, and `request_image_usage` machinery.
+pub fn create_khr_render_target(
+    surface: std::rc::Rc<dyn IVulkanKhrSurfacePlatformSurface>,
+    context: std::rc::Rc<dyn IVulkanPlatformGraphicsContext>,
+) -> Result<std::rc::Rc<dyn IVulkanRenderTarget>, VulkanError> {
+    VulkanKhrRenderTarget::new(surface, context).map(|target| std::rc::Rc::new(target) as _)
+}
