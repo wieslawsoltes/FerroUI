@@ -5,7 +5,7 @@
 //! or one that runs when a document is loaded or a control is created, costs less as a call:
 //! [`SharedSort`] sorts the places of the items in one body, with the comparison behind a
 //! pointer, and then moves the items as bytes. Each use adds the comparison only
-//! (docs/binary-size.md, section 4.39).
+//! (docs/binary-size.md, section 4.40).
 
 use std::cmp::Ordering;
 

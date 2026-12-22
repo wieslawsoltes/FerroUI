@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How often a static library has the same generic function, once per type (docs/binary-size.md, section 4.39).
+"""How often a static library has the same generic function, once per type (docs/binary-size.md, section 4.40).
 
 A body that is compiled for each type of value costs its size times the types. This counts the copies a program keeps
 of each function, from the archive (scripts/archive_graph.py), and holds the ones that were made few to that:
@@ -70,7 +70,7 @@ def over(count, limits):
         if not count[name]:
             yield f"{name}: the library has none; the limit is for another name now, or can go"
         elif count[name] > most:
-            yield f"{name}: {count[name]} copies, {most} are the most: a new type has a copy of its own (docs/binary-size.md, section 4.39)"
+            yield f"{name}: {count[name]} copies, {most} are the most: a new type has a copy of its own (docs/binary-size.md, section 4.40)"
 
 
 def main():

@@ -13,7 +13,7 @@ static NEXT_ID: AtomicI32 = AtomicI32::new(1);
 /// A property is a static with plain data: its names, the block of fields that
 /// has it and its place in that block, and what reads and writes a field of
 /// its type. So a property costs its description and no code of its own
-/// (docs/binary-size.md, section 4.39), and the UI thread and the render
+/// (docs/binary-size.md, section 4.40), and the UI thread and the render
 /// thread share it.
 pub struct CompositionProperty {
     /// 0 until somebody asks for it.
