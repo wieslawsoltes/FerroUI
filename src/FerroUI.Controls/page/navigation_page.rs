@@ -10,6 +10,7 @@ use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, Template
 use crate::{Decorator, Button, Control, ControlImpl, Panel, PathIcon, SizeChangedEventArgs, ToolTip};
 use ferroui_base::animation::IPageTransition;
 use ferroui_base::controls::ResourceKey;
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer;
 use ferroui_base::input::{
     InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers, PointerPressedEventArgs,
@@ -18,12 +19,12 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::media::{FlowDirection, Geometry, StreamGeometry};
+use ferroui_base::media::{FlowDirection, StreamGeometry};
 use ferroui_base::reactive::{Disposable, ObservableExt, Subscription};
 use ferroui_base::threading::CancellationToken;
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, AnyValue, AttachedProperty,
+    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, AttachedProperty,
     BoxedValue, DirectProperty, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, IntoRef, Nullable, Point, Ref, Size, StaticType, StyledElement,
     StyledElementImpl, StyledProperty, Thickness, TypeInfo, Visual, VisualImpl, VisualImplExt,
@@ -2885,9 +2886,5 @@ impl NavigationPage {
 
 /// The stream geometry held by a resource value, if it holds one.
 fn stream_geometry_of(value: &BoxedValue) -> Option<Ref<StreamGeometry>> {
-    let value: &dyn AnyValue = &**value;
-    if let Some(geometry) = value.downcast_ref::<Ref<StreamGeometry>>() {
-        return Some(geometry.clone());
-    }
-    value.downcast_ref::<Ref<Geometry>>().and_then(|geometry| geometry.clone().cast::<StreamGeometry>())
+    ValueTypes::as_object(&**value).and_then(|geometry| geometry.cast::<StreamGeometry>())
 }
