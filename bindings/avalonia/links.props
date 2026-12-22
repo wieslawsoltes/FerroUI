@@ -303,7 +303,6 @@
     <Linked Include="Avalonia.Base/Utilities/ByteSizeHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/CharacterReader.cs" />
     <Linked Include="Avalonia.Base/Utilities/IWeakEventSubscriber.cs" />
-    <Linked Include="Avalonia.Base/Utilities/IdentifierParser.cs" />
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/SpanStringTokenizer.cs" />
     <Linked Include="Avalonia.Base/Utilities/SpringSolver.cs" />
