@@ -8,8 +8,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Data;
+using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Fonts;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Platform;
@@ -20,13 +23,6 @@ namespace FerroUI.Avalonia.Tests;
 /// <summary>Members that answer with what FerroUI has: cursors, values whose object is FerroUI's, and what a class says as long as nothing is set.</summary>
 internal static partial class Program
 {
-    private static T Refused<T>(Action act, string what) where T : Exception
-    {
-        try { act(); }
-        catch (T refused) { return refused; }
-        throw new Exception($"Nothing refused {what}");
-    }
-
     /// <summary>The value FerroUI has for a property, which .NET reads from it again.</summary>
     private static object? OfFerro(AvaloniaObject target, AvaloniaProperty property) => NativeResources.Own(target, property.FerroPropertyId);
 
@@ -35,8 +31,8 @@ internal static partial class Program
         using var hand = new Cursor(StandardCursorType.Hand);
         Assert((hand.ToString(), Cursor.Parse("hand").ToString(), Cursor.Parse("Ibeam").ToString()) == ("Hand", "Hand", "Ibeam"), $"A cursor has its name: {hand}, {Cursor.Parse("Ibeam")}");
         Assert(Cursor.Parse(((int)StandardCursorType.Cross).ToString()).ToString() == "Cross", "A cursor has a number");
-        Refused<ArgumentException>(static () => Cursor.Parse("none such"), "a cursor that is none");
-        Refused<ArgumentOutOfRangeException>(static () => _ = new GlyphDrawingOptions { PixelSize = 0 }, "a size of no pixels");
+        Assert(Refuses<ArgumentException>(static () => Cursor.Parse("none such")), "Nothing refused a cursor that is none");
+        Assert(Refuses<ArgumentOutOfRangeException>(static () => _ = new GlyphDrawingOptions { PixelSize = 0 }), "Nothing refused a size of no pixels");
 
         var border = new Border { Cursor = hand };
         Assert(OfFerro(border, InputElement.CursorProperty)?.ToString() == "Hand", $"FerroUI has the cursor of an element: {OfFerro(border, InputElement.CursorProperty)}");
@@ -83,7 +79,7 @@ internal static partial class Program
     private static void TestAnswersOfClasses()
     {
         Assert(FontManager.Current.DefaultFontFamily is { Name.Length: > 0 }, $"The fonts have a default: {FontManager.Current.DefaultFontFamily}");
-        Refused<NotSupportedException>(static () => _ = new FontManager(new NoFonts()), "a font manager of an application");
+        Assert(Refuses<NotSupportedException>(static () => _ = new FontManager(new NoFonts())), "Nothing refused a font manager of an application");
 
         var options = new GlyphDrawingOptions { PaletteIndex = 2 };
         Assert(options == new GlyphDrawingOptions { PaletteIndex = 2 } && options != GlyphDrawingOptions.Default && options with { PaletteIndex = null } == GlyphDrawingOptions.Default, "Options are equal by what they say");
@@ -120,6 +116,66 @@ internal static partial class Program
         var glyphs = TextShaper.Current.ShapeText("Hello", new TextShaperOptions(Typeface.Default.GlyphTypeface, 20));
         glyphs.Dispose();
         glyphs.Dispose();
-        Refused<ObjectDisposedException>(() => _ = glyphs[0], "glyphs that are released");
+        Assert(Refuses<ObjectDisposedException>(() => _ = glyphs[0]), "Nothing refused glyphs that are released");
+    }
+    /// <summary>The outline of a glyph is a geometry of the renderer, which can be asked, transformed and drawn.</summary>
+    private static void TestOutlines()
+    {
+        var typeface = Typeface.Default.GlyphTypeface;
+        var outline = typeface.GetGlyphOutline(typeface.CharacterToGlyphMap['H'])!;
+        Assert(outline.Bounds is { Width: > 100, Height: > 100 } && outline.ContourLength > outline.Bounds.Height, $"The outline of a glyph has a size: {outline.Bounds}, {outline.ContourLength}");
+        Assert(typeface.GetGlyphOutline(ushort.MaxValue) is null, "A glyph that is none has no outline");
+
+        double scale = 80 / outline.Bounds.Height;
+        var shown = outline.WithTransform(Matrix.CreateTranslation(-outline.Bounds.X, -outline.Bounds.Y) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(10, 10));
+        Assert(shown.SourceGeometry.Bounds == outline.Bounds && Math.Abs(shown.Transform.M11 - scale) < 1e-6 && Math.Abs(shown.Bounds.Height - 80) < 0.1, $"A geometry is transformed: {shown.Bounds}, {shown.Transform}");
+        // The bar of the letter goes through the middle; above it there is nothing.
+        Point middle = shown.Bounds.Center, above = middle.WithY(15);
+        Assert(shown.FillContains(middle) && !shown.FillContains(above) && shown.StrokeContains(new Pen(Brushes.Black, 200), above), "A geometry has points");
+        Assert(shown.TryGetPointAndTangentAtDistance(1, out var at, out var along) && shown.TryGetPointAtDistance(1, out var same) && at == same && along != default, $"A geometry has a way: {at}, {along}");
+        Assert(shown.TryGetSegment(0, 40, true, out var part) && Math.Abs(part.ContourLength - 40) < 1, "A geometry has parts");
+        Assert(shown.Intersect(outline.WithTransform(Matrix.CreateTranslation(1e6, 0))) is not { ContourLength: > 0 } && shown.WithTransform(Matrix.CreateScale(2, 2)).Bounds.Height > 159, "Two geometries have something in common");
+
+        var window = ShowDrawn(context => context.DrawGeometry(Brushes.Red, null, shown));
+        Assert(PixelAt(window, (int)middle.X, (int)middle.Y) == Colors.Red && PixelAt(window, (int)above.X, (int)above.Y) == Colors.White, $"The outline is drawn: {PixelAt(window, (int)middle.X, (int)middle.Y)}");
+        window.Close();
+    }
+
+    private static void TestPlatformTypefaces()
+    {
+        var typeface = Typeface.Default.GlyphTypeface;
+        var platform = typeface.PlatformTypeface;
+        Assert(platform.FamilyName.Length > 0 && (platform.Weight, platform.Style, platform.Stretch) == (typeface.Weight, typeface.Style, typeface.Stretch), $"A typeface is one of the platform: {platform.FamilyName}, {platform.Weight}");
+        Assert(platform.TryGetTable(OpenTypeTag.Parse("head"), out var head) && head.Length == 54, $"A font has tables: {head.Length}");
+        Assert(!platform.TryGetTable(OpenTypeTag.Parse("none"), out head) && head.IsEmpty, "A font has not every table");
+        Assert(platform.TryGetStream(out var file) && file.Length > head.Length, "A font is a file");
+        Assert(typeface.TextShaperTypeface is not null, "A typeface is one of the shaper");
+        Assert(new GlyphTypeface(platform, FontSimulations.None).GlyphCount == typeface.GlyphCount, "A typeface is made of one of the platform");
+    }
+    private sealed class KeyedButton : Button
+    {
+        public int Keys { get; private set; }
+        protected override Type StyleKeyOverride => typeof(Button);
+
+        protected override void OnAccessKey(RoutedEventArgs e)
+        {
+            Keys++;
+            base.OnAccessKey(e);
+        }
+    }
+
+    /// <summary>The access key of an element comes to the member its class overrides, and what the class of FerroUI does by it is behind <c>base</c>.</summary>
+    private static void TestAccessKeys()
+    {
+        int clicks = 0;
+        var (button, box) = (new KeyedButton { Content = "_Own" }, new TextBox());
+        button.Click += (_, _) => clicks++;
+        var window = new Window { Content = new StackPanel { Children = { button, new Label { Content = "_Text", Target = box }, box } } };
+        window.Show();
+        window.KeyPress(Key.O, RawInputModifiers.Alt, PhysicalKey.O, "o");
+        Assert((button.Keys, clicks) == (1, 1), $"An access key comes to the member and clicks: {button.Keys}, {clicks}");
+        window.KeyPress(Key.T, RawInputModifiers.Alt, PhysicalKey.T, "t");
+        Assert(box.IsFocused && button.Keys == 1, "The access key of a label is for its target");
+        window.Close();
     }
 }

@@ -122,7 +122,9 @@ internal sealed partial class AbiBinder
     private string? Made(Type t, string handle)
     {
         if (table.Made.TryGetValue(t.FullName ?? "", out var made)) return string.Format(System.Globalization.CultureInfo.InvariantCulture, made, handle);
-        return IsOwned(t) ? $"({handle} == 0 ? default({format(t)}) : new {format(t)}({handle}))" : null;
+        // An interface FerroUI has the objects of: the class that asks them.
+        var by = IsOwned(t) ? format(t) : t.IsInterface && table.Backed.TryGetValue(t.FullName ?? "", out var name) ? $"global::{t.Namespace}.{name}" : null;
+        return by == null ? null : $"({handle} == 0 ? default({format(t)}) : new {by}({handle}))";
     }
 
     /// <summary>An element FerroUI gives back: the object it has, or one of its class.</summary>

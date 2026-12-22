@@ -50,6 +50,7 @@ mod managed_clipboard;
 mod managed_commands;
 mod managed_elements;
 mod managed_fonts;
+pub mod managed_frames;
 mod managed_gestures;
 mod managed_made;
 pub mod managed_markup;
@@ -263,8 +264,10 @@ mod tests {
         managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_animations::tests::a_list_has_the_transitions_it_is_given();
+        managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
+        managed_frames::tests::the_frames_of_an_object_are_one_block();
         managed_reports::tests::an_element_has_the_classes_of_dotnet();
         managed_reports::tests::what_a_class_gives_an_element_reaches_dotnet();
         managed_reports::tests::none_is_a_value_where_the_default_is_another();
@@ -291,6 +294,7 @@ mod tests {
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             assets_of_dotnet_are_read();
             managed_raw::tests::the_input_of_a_platform_of_dotnet_takes_the_way_of_the_window();
+            managed_hits::tests::a_window_has_the_tester_it_was_given();
         }
     }
 

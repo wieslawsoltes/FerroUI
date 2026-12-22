@@ -141,7 +141,7 @@ internal sealed partial class ShimEmitter
 
     /// <summary>Whether all that sets a property which applications only read is written: the constructors.</summary>
     private bool IsFilled(Type owner, PropertyInfo p)
-        => p.SetMethod is null && (IsCarried(owner, p) || owner.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(c => _plain.Constructor(c)?.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal) == true));
+        => p.SetMethod is null && (IsCarried(owner, p) || owner.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(c => Lists(owner, c)?.Any(one => one.Property == p) == true || _plain.Constructor(c)?.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal) == true));
 
     private bool IsPresent(Type t) => t.IsVisible || IsVisible(t) || t.Namespace?.StartsWith("Avalonia", StringComparison.Ordinal) != true || s_present.Contains(GetTypeKey(t.IsConstructedGenericType ? t.GetGenericTypeDefinition() : t));
 
@@ -281,21 +281,6 @@ internal sealed partial class ShimEmitter
         // They are there, whether this knows them or not.
         Unsure.RemoveRange(unsure, Unsure.Count - unsure);
         return written;
-    }
-
-    /// <summary>What is not known of the API that applications see. The rest of <see cref="Unsure"/> is internal, and shares its name with something that is used:
-    /// the compiler asks for what somebody calls.</summary>
-    public IEnumerable<string> Absent()
-    {
-        const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
-        foreach (var name in Unsure.Distinct().ToArray())
-        {
-            int end = name.IndexOf('(') is >= 0 and var open ? open : name.Length;
-            int split = name.IndexOf('\t') is >= 0 and var tab ? tab : name.LastIndexOf('.', end - 1);
-            if (split < 0 || TypeOf(name[..split]) is not { } type || !IsVisible(type)) continue;
-            var member = name[(split + 1)..];
-            if (type.GetConstructors(All).Cast<MethodBase>().Concat(type.GetMethods(All)).Any(m => (m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly) && !m.IsStatic | !m.IsConstructor && (Signature(m) == member || m.IsSpecialName && NameOf(m) == member) && !IsThere(m))) yield return name;
-        }
     }
 
     // ---- Nullable annotations ----------------------------------------------------------------------------------------------
