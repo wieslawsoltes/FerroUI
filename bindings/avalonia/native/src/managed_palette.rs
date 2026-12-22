@@ -2,6 +2,7 @@
 //! an object of .NET, which FerroUI asks for its colors through the functions .NET gives once. The colors a view shows are a list of FerroUI,
 //! which .NET reads where it lies. A converter is what is set of it: .NET gives that with each conversion.
 
+use crate::beside::Controls;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::ValueForm;
 use ferroui_base::collections::FerroList;
@@ -15,11 +16,47 @@ use ferroui_capi::FerroHandle;
 use ferroui_capi_base::opaque;
 use ferroui_controls_color_picker::converters::{ColorToDisplayNameConverter, ColorToHexConverter, DoNothingForNullConverter, ToBrushConverter, ToColorConverter};
 use ferroui_controls_color_picker::primitives::converters::{AccentColorConverter, ContrastBrushConverter};
-use ferroui_controls_color_picker::{AlphaComponentPosition, IColorPalette};
+use ferroui_controls_color_picker::{AlphaComponentPosition, ColorPickerFluentTheme, IColorPalette};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::OnceLock;
+
+/// The color picker, for those who ask the crates of controls that were offered.
+pub(crate) const CONTROLS: Controls = Controls {
+    class: crate::added_types::color_picker,
+    entered: ferroui_controls_color_picker::register_classes,
+    styles_entered,
+    fluent_styles: || ColorPickerFluentTheme::new().as_style(),
+    kind_of_property,
+    of_handle,
+    of_object,
+    of_numbers,
+    write,
+    convert,
+};
+
+/// Has the loader know the styles. The table of the crate has those for the Simple theme too, which a library without that theme does not have.
+#[cfg(feature = "themes-simple")]
+fn styles_entered() {
+    ferroui_controls_color_picker::register_types();
+}
+
+/// Has the loader know the styles for the Fluent theme.
+#[cfg(not(feature = "themes-simple"))]
+fn styles_entered() {
+    use ferroui_controls_color_picker::ASSEMBLY;
+    use ferroui_markup_xaml::xaml_il::runtime::compiled::uri_equals_escaped;
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        ferroui_base::platform::register_assets(ASSEMBLY.name, &[]);
+        ferroui_markup_xaml::FerroXamlLoader::register_compiled_xaml_with_documents(
+            ASSEMBLY.name,
+            |_, uri| Ok(uri_equals_escaped(uri, ColorPickerFluentTheme::DOCUMENT_URI, "").then(|| Rc::new(ColorPickerFluentTheme::new()) as BoxedValue)),
+            &[ColorPickerFluentTheme::DOCUMENT_URI],
+        );
+    });
+}
 
 /// What .NET does for a palette of an application.
 #[repr(C)]
@@ -85,7 +122,7 @@ type Palette = Option<Rc<dyn IColorPalette>>;
 type Colors = Option<FerroList<Color>>;
 
 /// What a property takes of .NET (`slots::kind_beside`): 10 for a palette, 11 for a list of colors, else 0.
-pub(crate) fn kind_of_property(of: TypeId) -> i32 {
+fn kind_of_property(of: TypeId) -> i32 {
     if of == TypeId::of::<Palette>() {
         10
     } else if of == TypeId::of::<Colors>() {
@@ -96,7 +133,7 @@ pub(crate) fn kind_of_property(of: TypeId) -> i32 {
 }
 
 /// The palette of a handle, for a property with values of the type `of`.
-pub(crate) fn of_handle(of: TypeId, handle: FerroHandle) -> Option<BoxedValue> {
+fn of_handle(of: TypeId, handle: FerroHandle) -> Option<BoxedValue> {
     if of != TypeId::of::<Palette>() {
         return None;
     }
@@ -104,12 +141,12 @@ pub(crate) fn of_handle(of: TypeId, handle: FerroHandle) -> Option<BoxedValue> {
 }
 
 /// An object of .NET as a palette, for a property with values of the type `of`.
-pub(crate) fn of_object(of: TypeId, object: ManagedObject) -> Option<BoxedValue> {
+fn of_object(of: TypeId, object: ManagedObject) -> Option<BoxedValue> {
     (of == TypeId::of::<Palette>()).then(|| Rc::new(Some(Rc::new(ManagedPalette(object)) as Rc<dyn IColorPalette>)) as BoxedValue)
 }
 
 /// The colors of numbers (ARGB), for a property with values of the type `of`.
-pub(crate) fn of_numbers(of: TypeId, numbers: &[f64]) -> Option<BoxedValue> {
+fn of_numbers(of: TypeId, numbers: &[f64]) -> Option<BoxedValue> {
     if of != TypeId::of::<Colors>() {
         return None;
     }
@@ -121,7 +158,7 @@ pub(crate) fn of_numbers(of: TypeId, numbers: &[f64]) -> Option<BoxedValue> {
 }
 
 /// Writes the colors a view shows for .NET: whether the value is such a list. They lie there until the next call.
-pub(crate) fn write(value: &dyn Any, form: &mut ValueForm) -> bool {
+fn write(value: &dyn Any, form: &mut ValueForm) -> bool {
     let Some(colors) = value.downcast_ref::<Colors>() else { return false };
     if let Some(colors) = colors {
         let (at, length) = LAST.with(|last| {
@@ -143,7 +180,7 @@ fn is_same(one: &BoxedValue, other: &BoxedValue) -> bool {
 /// Converts a value, or back, with one of the converters: 6 for the name of a color, 7 for its hexadecimal text (whether its alpha comes last,
 /// whether it has one), 8 for nothing to be done without a value, 9 for a brush, 10 for a color, 11 for a shade of an accent color, and 12 for a
 /// brush that is seen on a color (the alpha from which on that counts).
-pub(crate) fn convert(converter: i32, is_back: bool, setting: &dyn Fn(usize) -> f64, value: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Result<Option<BoxedValue>, BindingError> {
+fn convert(converter: i32, is_back: bool, setting: &dyn Fn(usize) -> f64, value: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Result<Option<BoxedValue>, BindingError> {
     // An object that is a brush is one for the converters, and the object again when one of them gives it back.
     let brush = |value: &BoxedValue| ValueTypes::try_cast(value, ValueType::of::<Rc<dyn IBrush>>()).unwrap_or_else(|| value.clone());
     let (given, value, parameter) = (value, value.map(brush), parameter.map(brush));
