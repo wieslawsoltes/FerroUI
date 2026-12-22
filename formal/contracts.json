@@ -61231,7 +61231,7 @@
       "id": "avalonia.layout_overrides.refused_in_its_own_call",
       "file": "src/FerroUI.CApi/error.rs",
       "pattern": "Ok\\(Ok\\(\\(\\)\\)\\) if refusal::count\\(\\) == before => FERRO_OK,\\s*result => failed\\(before, result\\),",
-      "law": "FerroLean.Bindings.Avalonia.Refusals.a_call_hears_its_first"
+      "law": "FerroLean.Src.FerroUIBase.RefusedCalls.a_call_hears_its_first"
     },
     {
       "id": "avalonia.layout_overrides.thrown_by_its_own_call",
