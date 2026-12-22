@@ -35,7 +35,8 @@ internal sealed partial class DeclaredProperties(string kinds, Func<string, Type
             var text = given switch
             {
                 EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: FieldDeclarationSyntax } all } of } => Made(call, FieldOf(of.Identifier.Text, of), all.Type.ToString()),
-                AssignmentExpressionSyntax { Left: IdentifierNameSyntax of, Parent: ExpressionStatementSyntax } => Made(call, FieldOf(of.Identifier.Text, of), null),
+                // The type a field is read with says nothing of what may be null.
+                AssignmentExpressionSyntax { Left: IdentifierNameSyntax of, Parent: ExpressionStatementSyntax } => Made(call, FieldOf(of.Identifier.Text, of), null) is { } made ? $"({made})!" : null,
                 ExpressionStatementSyntax => Overridden(call),
                 _ => null,
             };
