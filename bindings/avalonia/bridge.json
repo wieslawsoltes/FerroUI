@@ -3270,6 +3270,9 @@
     }
   },
   "imports": {
+    "bindings/avalonia/native/src/members_controls.rs": [
+      "ferro_avalonia_ancestor_follow"
+    ],
     "bindings/avalonia/native/src/given_options.rs": [],
     "bindings/avalonia/native/src/cells.rs": [],
     "bindings/avalonia/native/src/graphics.rs": [],
