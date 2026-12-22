@@ -1359,6 +1359,9 @@
     "Avalonia.Controls.ProgressBar.ProgressTextFormatProperty": {
       "default": "\"{1:0}%\""
     },
+    "Avalonia.Controls.RelativePanel.AlignHorizontalCenterWithProperty": {
+      "owner": "global::System.Object"
+    },
     "Avalonia.Controls.RepeatButton.DelayProperty": {
       "default": "300"
     },

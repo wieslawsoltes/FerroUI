@@ -411,6 +411,10 @@
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_typefaces.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],
+    "bindings/avalonia/native/src/managed_designer.rs": [],
+    "bindings/avalonia/native/src/managed_dialogs.rs": [],
+    "bindings/avalonia/native/src/managed_remote.rs": [],
+    "bindings/avalonia/native/src/managed_storage.rs": [],
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_content.rs": [],
     "bindings/avalonia/native/src/managed_convert.rs": [],
@@ -556,7 +560,6 @@
     {"name": "FerroRenderingBackend", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_RENDERER_", "backend": "SetRenderer", "doc": "What draws (`FERRO_RENDERER_*`)."},
     {"name": "FerroThemeKind", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_THEME_", "doc": "A theme of FerroUI (`FERRO_THEME_*`)."},
     {"name": "FerroCapabilities", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_CAP_", "flags": true, "doc": "What the library was built with (`FERRO_CAP_*`)."},
-    {"name": "FerroHeadless", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_HEADLESS_", "flags": true, "doc": "How the platform without a screen places its windows (`flags` of `ferro_avalonia_init_backend`)."},
     {"name": "FerroRingOp", "of": ["bindings/avalonia/native/src/ring.rs"], "prefix": "FERRO_RING_OP_", "type": "u16", "doc": "What a record of the shared ring is (`FERRO_RING_OP_*`)."},
     {"name": "FerroSignalKind", "of": ["src/FerroUI.CApi/signals.rs"], "prefix": "FERRO_SIGNAL_", "doc": "The kind of a shared signal (`FERRO_SIGNAL_*`)."},
     {"name": "FerroValueKind", "of": ["src/FerroUI.CApi/value_types.rs"], "prefix": "FERRO_VALUE_", "doc": "The kind of a value (`FERRO_VALUE_*`)."},
@@ -565,6 +568,9 @@
     {"name": "FerroSelected", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "TOLD_", "doc": "What happens to a selection (`managed_selection.rs`)."},
     {"name": "FerroChange", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "CHANGE_", "doc": "What is said with a change of a selection (`managed_selection.rs`)."},
     {"name": "FerroScrollMember", "of": ["bindings/avalonia/native/src/managed_scroll.rs"], "doc": "The members of `ILogicalScrollable` FerroUI asks a control of .NET for (`managed_scroll.rs`)."},
+    {"name": "FerroBson", "of": ["bindings/avalonia/native/src/managed_remote.rs"], "prefix": "FERRO_BSON_", "doc": "What a number in the JSON of a message stands for (`FERRO_BSON_*`)."},
+    {"name": "FerroStorage", "of": ["bindings/avalonia/native/src/managed_storage.rs"], "prefix": "FERRO_STORAGE_", "doc": "What is asked of a file or a folder (`FERRO_STORAGE_*`)."},
+    {"name": "FerroFound", "of": ["bindings/avalonia/native/src/managed_storage.rs"], "prefix": "FERRO_FOUND_", "doc": "What an answer about files is: the character before its text (`FERRO_FOUND_*`)."},
     {"name": "FerroStatus", "of": ["src/FerroUI.CApi/lib.rs", "bindings/avalonia/native/src/store.rs"], "prefix": "FERRO_(?:AVALONIA_)?", "type": "FerroStatus", "doc": "What a call of the C ABI answers: 0, or why it failed."}
   ],
   "entries": [

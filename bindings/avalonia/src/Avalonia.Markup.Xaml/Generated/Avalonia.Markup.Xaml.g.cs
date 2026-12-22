@@ -316,6 +316,15 @@ namespace Avalonia.Markup.Xaml.Templates
         [global::Avalonia.Data.AssignBindingAttribute()]
         public global::Avalonia.Data.BindingBase? ItemsSource { get; set; }
     }
+    [global::Avalonia.Metadata.ControlTemplateScopeAttribute()]
+    public partial class WindowDrawnDecorationsTemplate : global::Avalonia.Controls.Chrome.IWindowDrawnDecorationsTemplate, global::Avalonia.Styling.ITemplate
+    {
+        public WindowDrawnDecorationsTemplate() { }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        [global::Avalonia.Metadata.TemplateContentAttribute(TemplateResultType = typeof(global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent))]
+        public object? Content { get; set; }
+        object? global::Avalonia.Styling.ITemplate.Build() => Build();
+    }
 }
 
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime

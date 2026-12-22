@@ -28,6 +28,9 @@
     "Avalonia.Styling.Selector.ToString()": "=> ToString(null);",
     "Avalonia.Controls.PseudoClassesExtensions.Set(IPseudoClasses,String,Boolean)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); if (value) classes.Add(name); else classes.Remove(name); }",
     "Avalonia.Utilities.SpanHelpers.TryParseEnum(ReadOnlySpan`1,Boolean,TEnum&)": "=> global::System.Enum.TryParse(span, ignoreCase, out value);",
+    "Avalonia.Controls.NativeMenu.Add(NativeMenuItemBase)": "=> Items.Add(item);",
+    "Avalonia.Controls.NativeMenu.GetEnumerator()": "=> Items.GetEnumerator();",
+    "Avalonia.Controls.NativeMenuItem.HasClickHandlers()": "=> _click is { IsHeard: true };",
     "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
     "Avalonia.Input.KeyboardNavigation.GetTabIndex(IInputElement)": "=> ((global::Avalonia.AvaloniaObject)element).GetValue(TabIndexProperty);",
     "Avalonia.Input.KeyboardNavigation.SetTabIndex(IInputElement,Int32)": "=> ((global::Avalonia.AvaloniaObject)element).SetValue(TabIndexProperty, value);",
@@ -80,6 +83,11 @@
   },
   "owned": [
     "Avalonia.Input.Platform.KeyGestureFormatInfo",
+    "Avalonia.Headless.AvaloniaHeadlessPlatformOptions",
+    "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpServer",
+    "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpRequest",
+    "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocket",
+    "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketMessage",
     "Avalonia.Media.BoxShadows",
     "Avalonia.Media.FontVariationSettings",
     "Avalonia.Media.UnicodeRange",
@@ -139,9 +147,16 @@
     "Avalonia.Media.PathFigure": "Segments",
     "Avalonia.Media.PolylineGeometry": "Points",
     "Avalonia.Media.PolyLineSegment": "Points",
-    "Avalonia.Media.PolyBezierSegment": "Points"
+    "Avalonia.Media.PolyBezierSegment": "Points",
+    "Avalonia.Controls.NativeMenu": "Items"
   },
   "asked": [
+    "Avalonia.Controls.Design",
+    "Avalonia.Controls.NativeMenu",
+    "Avalonia.Controls.NativeMenuItemBase",
+    "Avalonia.Controls.NativeMenuItem",
+    "Avalonia.Controls.NativeMenuItemSeparator",
+    "Avalonia.Controls.TrayIcon",
     "Avalonia.Input.ScrollGestureEventArgs",
     "Avalonia.Media.Geometry",
     "Avalonia.Media.StreamGeometry",
@@ -198,6 +213,8 @@
     "Avalonia.Media.Imaging.RenderTargetBitmap"
   ],
   "handles": {
+    "System.Net.Sockets.NetworkStream": "(ulong){0}.Socket.Handle",
+    "Avalonia.Headless.IHeadlessTouchPointer": "global::Avalonia.Headless.FerroTouchPointer.HandleOf({0})",
     "Avalonia.Media.Fonts.IFontCollection": "global::Avalonia.Media.Fonts.FontCollectionBase.HandleOf({0})",
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.IBrush": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
@@ -208,6 +225,7 @@
     "System.IO.Stream": "global::Avalonia.Media.Imaging.Bitmap.ReadAll({0})"
   },
   "made": {
+    "Avalonia.Headless.IHeadlessTouchPointer": "new global::Avalonia.Headless.FerroTouchPointer({0})",
     "System.Uri": "FerroBound.AddressOf({0})",
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
     "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
@@ -250,14 +268,20 @@
       "ferro_popup_child", "ferro_visual_layer_manager_set_enable_popup_overlay_layer", "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
       "ferro_control_automation_peer_create_peer_for_element"
-    ]
+    ],
+    "Avalonia.Headless": ["ferro_i_disposable_dispose"]
   },
   "through": {},
   "views": {
     "Avalonia.Media.FontManager": "FontManager:Native()",
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
   },
+  "features": {
+    "headless": "headless",
+    "system_core": "headless"
+  },
   "extends": {
+    "Avalonia.Headless.HeadlessWindowExtensions": "Avalonia.Controls.TopLevel",
     "Avalonia.Controls.ControlExtensions": "Avalonia.Controls.Control",
     "Avalonia.Controls.Templates.TemplateExtensions": "Avalonia.Controls.Primitives.TemplatedControl",
     "Avalonia.VisualExtensions": "Avalonia.Visual",

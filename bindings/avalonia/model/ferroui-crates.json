@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12568,
-  "total_public_functions": 72995,
+  "total_public_types": 12569,
+  "total_public_functions": 72999,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -758,7 +758,7 @@
         "ui-profiling"
       ],
       "rs_files": 1779,
-      "source_lines": 489045,
+      "source_lines": 489042,
       "public_type_count": 2493,
       "public_fn_count": 5324,
       "sample_types": [
@@ -5219,13 +5219,14 @@
       "features": [
         "default",
         "harfbuzz",
+        "language-binding",
         "testing",
         "vulkan"
       ],
       "rs_files": 15,
-      "source_lines": 5073,
-      "public_type_count": 13,
-      "public_fn_count": 28,
+      "source_lines": 5108,
+      "public_type_count": 14,
+      "public_fn_count": 32,
       "sample_types": [
         "FerroHeadlessPlatform",
         "FerroHeadlessPlatformExtensions",
@@ -5239,7 +5240,8 @@
         "HeadlessUnitTestSession",
         "HeadlessUnitTestTask",
         "HeadlessWindowExtensions",
-        "IHeadlessTouchPointer"
+        "IHeadlessTouchPointer",
+        "SharedHeadlessOptions"
       ],
       "sample_functions": [
         "advance_time",
@@ -5260,12 +5262,12 @@
         "key_event",
         "last_frame",
         "manual_time",
+        "new",
         "number",
         "pixels",
+        "read",
         "row_bytes",
-        "size",
-        "start_new",
-        "start_new_with_isolation"
+        "size"
       ]
     },
     {
@@ -11625,5 +11627,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "9abe55eeb0a1c5a4"
+  "catalog_fingerprint": "5dcbfd92fc194523"
 }

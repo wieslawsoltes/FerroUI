@@ -81,6 +81,13 @@ internal sealed partial class ShimEmitter
     /// <summary>Whether FerroUI is asked by the members of a class that has its properties in .NET: a peer of a control, or an object of the media.</summary>
     private bool IsAsked(Type t) => AbiBinder.IsPeer(t) || _table.Asked.Contains(t.FullName ?? "") || _table.Views.ContainsKey(t.FullName ?? "");
 
+    /// <summary>Whether a class that is no control has a command: controls have one by <c>ICommandSource</c>.</summary>
+    private bool HasCommand(Type t)
+    {
+        const BindingFlags Own = BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        return _asmName == "Avalonia.Controls" && DerivesFrom(t, "Avalonia.AvaloniaObject") && !DerivesFrom(t, "Avalonia.Controls.Control") && t.GetField("CommandProperty", Own) != null && t.GetField("CommandParameterProperty", Own) != null;
+    }
+
     /// <summary>Whether a static class is one FerroUI has too: its members are calls where they can be.</summary>
     private bool IsCalled(Type t) => t is { IsAbstract: true, IsSealed: true } && Binder?.FormOf(t).Type != null;
 
@@ -338,6 +345,7 @@ internal sealed partial class ShimEmitter
         var constraintClause = genConstraints;
 
         if (Layout(t) is { } layout) sb.AppendLine(indent + layout);
+        if (HasCommand(t)) sb.AppendLine($"{indent}[global::FerroUI.Avalonia.Interop.FerroHears(\"Command\", \"CommandParameter\")]");
         sb.AppendLine($"{indent}{string.Join(" ", mods)} {kindKw} {Esc(StripArity(t.Name))}{genParams}{baseList}{constraintClause}");
         sb.AppendLine($"{indent}{{");
         var mIndent = indent + "    ";
@@ -362,7 +370,14 @@ internal sealed partial class ShimEmitter
         {
             sb.AppendLine($"{mIndent}protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.{FerroApiModel.SanitizeIdent(ferroCls.Name)};");
         }
-        if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection))
+        // A command crosses as itself: FerroUI asks whether it can run, and runs it.
+        if (HasCommand(t))
+        {
+            sb.AppendLine($"{mIndent}private global::Avalonia.Controls.CommandLink _command;");
+            sb.AppendLine($"{mIndent}private protected override void OnOwnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) {{ base.OnOwnPropertyChanged(change); global::Avalonia.Controls.CommandLink.Changed(this, ref _command, change); }}");
+            sb.AppendLine($"{mIndent}internal override bool ElementCommand(bool execute) => global::Avalonia.Controls.CommandLink.Run(Command, CommandParameter, execute);");
+        }
+        if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection) && t.GetField(collection + "Property", BindingFlags.Public | BindingFlags.Static) != null)
         {
             var type = t.GetProperty(collection)!.PropertyType;
             sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {PartsType(type)}()); Adopt({collection}Property, parts, isLocal: true); }}");
@@ -751,7 +766,7 @@ internal sealed partial class ShimEmitter
     private bool SetsMore(Type owner, string body)
         => owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Any(p => !_facts.Values.ContainsKey($"{owner.FullName}.{p.Name}") && body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal));
 
-    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
+    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { SetMethod: not null } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
 
     /// <summary>The class of the parts of an object: a property that says only that it is a list has points.</summary>
     private string PartsType(Type property) => property.IsInterface ? "global::Avalonia.Points" : FormatType(property);
@@ -1045,6 +1060,14 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        // A collection that is no property itself: FerroUI has the parts, and gets the changes from the first time it is asked for.
+        if (_table.Parts.GetValueOrDefault(owner.FullName ?? "") == p.Name && !avaloniaPropFields.ContainsKey(p.Name))
+        {
+            sb.AppendLine($"{indent}{header} {{ get => _parts ??= global::Avalonia.Media.MediaParts.Take(this, null, new global::Avalonia.Collections.AvaloniaList<{FormatType(p.PropertyType.GetGenericArguments()[0])}> {{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove }}); }}");
+            sb.AppendLine($"{indent}private {propType} _parts;");
+            return;
+        }
+
         // Smart AvaloniaProperty backing when `<PropName>Property` exists on this type
         if (!isIndexer && !isStatic && derivesAvaloniaObject && avaloniaPropFields.TryGetValue(p.Name, out var apField)
             && IsCompatibleAvaloniaProperty(apField.FieldType, p.PropertyType))
@@ -1188,11 +1211,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if (!adder.IsStatic && e.EventHandlerType!.FullName == "System.EventHandler" && IsAvaloniaObject(owner) && IsAsked(owner) && Binder!.Event(owner, e) is { } raised)
+        if (!adder.IsStatic && (e.EventHandlerType!.FullName == "System.EventHandler" || e.EventHandlerType.IsGenericType && e.EventHandlerType.GetGenericArguments() is [{ FullName: "System.EventArgs" }]) && IsAvaloniaObject(owner) && IsAsked(owner) && Binder!.Event(owner, e) is { } raised)
         {
             var held = $"_{char.ToLowerInvariant(e.Name[0])}{e.Name[1..]}";
+            var by = e.EventHandlerType.IsGenericType ? "RaisedWith" : "Raised";
             sb.AppendLine($"{indent}private global::FerroUI.Avalonia.Interop.FerroEvent {held};");
-            sb.AppendLine($"{indent}{string.Join(" ", mods)} unsafe event {eType} {Esc(e.Name)} {{ add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref {held}, this, FerroHandle, &FerroAbi.{raised}).Raised += value; remove {{ if ({held} != null) {held}.Raised -= value; }} }}");
+            sb.AppendLine($"{indent}{string.Join(" ", mods)} unsafe event {eType} {Esc(e.Name)} {{ add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref {held}, this, FerroHandle, &FerroAbi.{raised}).{by} += value; remove {{ if ({held} != null) {held}.{by} -= value; }} }}");
             return;
         }
 

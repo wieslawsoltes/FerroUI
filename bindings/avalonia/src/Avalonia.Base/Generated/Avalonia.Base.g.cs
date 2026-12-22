@@ -710,6 +710,12 @@ namespace Avalonia.Data
         public static global::Avalonia.Data.IndexerDescriptor operator !(global::Avalonia.Data.IndexerDescriptor binding) => binding.WithMode((global::Avalonia.Data.BindingMode)2);
         public static global::Avalonia.Data.IndexerDescriptor operator ~(global::Avalonia.Data.IndexerDescriptor binding) => binding.WithMode((global::Avalonia.Data.BindingMode)2);
     }
+    internal partial class MethodAsCommandElement : global::Avalonia.Data.ICompiledBindingPathElement
+    {
+    }
+    internal partial class MethodAsDelegateElement : global::Avalonia.Data.ICompiledBindingPathElement
+    {
+    }
     public sealed partial class MultiBinding : global::Avalonia.Data.BindingBase
     {
         [global::Avalonia.Metadata.ContentAttribute()]
@@ -7226,6 +7232,14 @@ namespace Avalonia.Platform.Interop
 
 namespace Avalonia.Platform.Storage
 {
+    public sealed partial class FilePickerFileType
+    {
+        public FilePickerFileType(string? name) { }
+        public global::System.Collections.Generic.IReadOnlyList<string>? AppleUniformTypeIdentifiers { get; set; }
+        public global::System.Collections.Generic.IReadOnlyList<string>? MimeTypes { get; set; }
+        public global::System.Collections.Generic.IReadOnlyList<string>? Patterns { get; set; }
+        public override string ToString() => this.Name;
+    }
     public static unsafe partial class FilePickerFileTypes
     {
         public static global::Avalonia.Platform.Storage.FilePickerFileType All { get; } = new global::Avalonia.Platform.Storage.FilePickerFileType("All") { Patterns = ["*.*"], MimeTypes = ["*/*"], AppleUniformTypeIdentifiers = ["public.item"] };
@@ -7258,6 +7272,24 @@ namespace Avalonia.Platform.Storage
         public FolderPickerOpenOptions() { }
         public bool AllowMultiple { get; set; }
     }
+    public partial interface ILauncher
+    {
+         global::System.Threading.Tasks.Task<bool> LaunchFileAsync(global::Avalonia.Platform.Storage.IStorageItem storageItem);
+         global::System.Threading.Tasks.Task<bool> LaunchUriAsync(global::System.Uri uri);
+    }
+    [global::Avalonia.Metadata.NotClientImplementableAttribute()]
+    public partial interface IStorageBookmarkFile : global::Avalonia.Platform.Storage.IStorageFile, global::Avalonia.Platform.Storage.IStorageItem, global::System.IDisposable, global::Avalonia.Platform.Storage.IStorageBookmarkItem
+    {
+    }
+    [global::Avalonia.Metadata.NotClientImplementableAttribute()]
+    public partial interface IStorageBookmarkFolder : global::Avalonia.Platform.Storage.IStorageFolder, global::Avalonia.Platform.Storage.IStorageItem, global::System.IDisposable, global::Avalonia.Platform.Storage.IStorageBookmarkItem
+    {
+    }
+    [global::Avalonia.Metadata.NotClientImplementableAttribute()]
+    public partial interface IStorageBookmarkItem : global::Avalonia.Platform.Storage.IStorageItem, global::System.IDisposable
+    {
+         global::System.Threading.Tasks.Task ReleaseBookmarkAsync();
+    }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface IStorageFile : global::Avalonia.Platform.Storage.IStorageItem, global::System.IDisposable
     {
@@ -7285,6 +7317,10 @@ namespace Avalonia.Platform.Storage
          global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageItem?> MoveAsync(global::Avalonia.Platform.Storage.IStorageFolder destination);
          global::System.Threading.Tasks.Task<string?> SaveBookmarkAsync();
     }
+    internal partial interface IStorageItemWithFileSystemInfo : global::Avalonia.Platform.Storage.IStorageItem, global::System.IDisposable
+    {
+         global::System.IO.FileSystemInfo FileSystemInfo { get; }
+    }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface IStorageProvider
     {
@@ -7301,6 +7337,9 @@ namespace Avalonia.Platform.Storage
          global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageFile?> TryGetFileFromPathAsync(global::System.Uri filePath);
          global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageFolder?> TryGetFolderFromPathAsync(global::System.Uri folderPath);
          global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageFolder?> TryGetWellKnownFolderAsync(global::Avalonia.Platform.Storage.WellKnownFolder wellKnownFolder);
+    }
+    public static unsafe partial class LauncherExtensions
+    {
     }
     public readonly partial record struct OpenFilePickerResult : global::System.IEquatable<global::Avalonia.Platform.Storage.OpenFilePickerResult>
     {
@@ -7326,6 +7365,9 @@ namespace Avalonia.Platform.Storage
         public global::System.Nullable<global::System.DateTimeOffset> DateCreated { get; }
         public global::System.Nullable<global::System.DateTimeOffset> DateModified { get; }
         public global::System.Nullable<ulong> Size { get; }
+    }
+    public static unsafe partial class StorageProviderExtensions
+    {
     }
     public enum WellKnownFolder : int
     {
