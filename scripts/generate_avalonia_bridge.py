@@ -1586,12 +1586,16 @@ def csharp_receivers(receivers: dict, before: list) -> str:
     one that is gone. `Type.Method` is a method of the object that comes first, which has the type, and an object of FerroUI is the one .NET has
     for it. After `else` is the number of the argument such a call gives back. What the method throws is told, or answered with nothing after `quiet`,
     or given by the method after `throws` to the place of the result, which is the last argument, with -1. A class with all functions of a table gives
-    it to FerroUI before it is used."""
+    it to FerroUI before it is used, for which it has a `Start`."""
     out = []
     for owner, (file, methods) in receivers.items():
         source = (ROOT / "bindings/avalonia/native/src" / file).read_text(encoding="utf-8")
         space, _, name = owner.rpartition(".")
-        out += ["", f"namespace {space}", "{", f"    unsafe partial class {name}", "    {", *given_table(source, name, methods)]
+        table = given_table(source, name, methods)
+        # A class whose methods are those of its objects starts with the first of them.
+        if table and not any(text.startswith(f"{name}.") for text in methods.values()):
+            table += ["        /// <summary>FerroUI has the functions of the class from now on.</summary>", "        internal static void Start() { }"]
+        out += ["", f"namespace {space}", "{", f"    unsafe partial class {name}", "    {", *table]
         for known, text in methods.items():
             found = re.search(rf'\b{known}(?::| =)\s*(?:Option<)?(?:unsafe )?extern "C" fn\((.*?)\)(?: -> (\w+))?', source, re.S)
             rust = [re.sub(r"^\s*\w+: ", "", argument).strip() for argument in found[1].split(",") if argument.strip()]
