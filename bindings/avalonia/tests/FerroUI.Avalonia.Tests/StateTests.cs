@@ -1015,7 +1015,7 @@ internal static partial class Program
             }
             Visual[] up = [one, .. one.GetVisualAncestors()], over = [other, .. other.GetVisualAncestors()];
             Assert(one.FindCommonVisualAncestor(other) == up.FirstOrDefault(found => Array.IndexOf(over, found) >= 0), $"What has both after {step} changes");
-            Assert(one.CalculateDistanceFromAncestor(other) == Array.IndexOf(up, other) && one.CalculateDistanceFromAncestor(null) == -1 && VisualExtensions.CalculateDistanceFromRoot(one) == up.Length - 1, $"How far it is after {step} changes");
+            Assert(one.CalculateDistanceFromAncestor(other) == Array.IndexOf(up, other) && one.CalculateDistanceFromAncestor(null) == -1 && global::Avalonia.VisualTree.VisualExtensions.CalculateDistanceFromRoot(one) == up.Length - 1, $"How far it is after {step} changes");
         }
         window.Close();
 
@@ -1041,14 +1041,14 @@ internal static partial class Program
         Assert(found.SequenceEqual([first, late]) && root.GetVisualDescendants().SequenceEqual([first, second]), "What comes below an element is found when the walk goes on after it");
 
         // One of an application that is no element has a place on the way.
-        var twig = new Twig { LogicalChildren = new Avalonia.Collections.AvaloniaList<ILogical> { new Twig() } };
+        var twig = new Twig { LogicalChildren = new global::Avalonia.Collections.AvaloniaList<ILogical> { new Twig() } };
         first.Logical.Add(twig);
         Assert(root.GetLogicalDescendants().SequenceEqual([first, twig, twig.LogicalChildren[0], second]) && twig.GetLogicalAncestors().SequenceEqual([first, root]), "What is no element is on the way too");
         Assert(root.FindLogicalDescendantOfType<Twig>() == twig && twig.FindLogicalAncestorOfType<Branch>() == first, "And is found by its type");
         first.Logical.Remove(twig);
 
         // The classes are known on both sides by the same classes above them.
-        var find = typeof(VisualExtensions).GetMethods().Single(static m => m.Name == nameof(VisualExtensions.FindDescendantOfType) && m.GetParameters().Length == 2);
+        var find = typeof(global::Avalonia.VisualTree.VisualExtensions).GetMethods().Single(static m => m.Name == nameof(global::Avalonia.VisualTree.VisualExtensions.FindDescendantOfType) && m.GetParameters().Length == 2);
         foreach (var type in typeof(Control).Assembly.GetExportedTypes().Where(static type => type.IsSubclassOf(typeof(Control)) && !type.IsAbstract && !type.IsAssignableTo(typeof(TopLevel)) && type.GetConstructor(Type.EmptyTypes) != null))
         {
             var one = (Control)Activator.CreateInstance(type)!;
