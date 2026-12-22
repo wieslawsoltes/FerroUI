@@ -204,8 +204,6 @@ public unsafe partial struct FerroTextParagraph
     public int AlwaysCollapsible;
     public double LineHeight;
     public double Indent;
-    public double ParagraphIndent;
-    public double DefaultIncrementalTab;
     public double LetterSpacing;
     public double LineSpacing;
 }
@@ -298,6 +296,8 @@ public unsafe partial struct ContentCalls
     /// <summary>Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes
     /// it has. When the second argument says so, only that of a text: -1 for any other object.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, byte*, int, int> Text;
+    /// <summary>Has a function of an application say where a popup goes.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, PlacementForm*, void> Place;
 }
 
 /// <summary>What .NET does with its commands.</summary>
@@ -942,6 +942,23 @@ public unsafe partial struct FerroSignalTableNative
     public ulong* Changed;
     /// <summary>What each slot holds (<c>FERRO_SIGNAL_*</c>); written by the library only.</summary>
     public uint* Kinds;
+}
+
+/// <summary>Where a popup goes: what a function of .NET gets to say it, and what it says. It may write all
+/// from the anchor rectangle on.</summary>
+public unsafe partial struct PlacementForm
+{
+    public FerroSize PopupSize;
+    /// <summary>The left, the top, the right and the bottom, one after the other.</summary>
+    public FerroRect Deflate;
+    /// <summary>The element the popup is placed by.</summary>
+    public void* Target;
+    public FerroRect AnchorRectangle;
+    /// <summary>The edges, by the bits both sides have for them.</summary>
+    public int Anchor;
+    public int Gravity;
+    public int ConstraintAdjustment;
+    public FerroPoint Offset;
 }
 
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
@@ -1803,10 +1820,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_line_end")]
     public static partial int TextLineEnd(ulong text);
 
-    /// <summary>Measures a line again whose glyphs a class of .NET has spread
-    /// (<c>JustificationProperties</c>). UI thread only.</summary>
+    /// <summary>Widens the spaces of a line to a width. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_justify")]
-    public static partial int TextJustify(ulong text);
+    public static partial int TextJustify(ulong text, double width);
 
     /// <summary>Draws a line, a layout or a run at a point, and gives the runs in it .NET has to draw
     /// itself: the number of each, and its place. The list is the caller's (<c>ferro_slice_release</c>). UI

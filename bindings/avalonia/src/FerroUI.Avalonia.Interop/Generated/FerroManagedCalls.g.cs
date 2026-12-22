@@ -69,8 +69,6 @@ public enum FerroHooks : uint
     Closing = 1 << 27,
     /// <summary>No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.</summary>
     Updating = 1 << 28,
-    /// <summary>The class overrides <c>MeasureCore</c> or <c>ArrangeCore</c>.</summary>
-    Core = 1 << 29,
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -239,7 +237,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ValueOf;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, int> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
-    public delegate* unmanaged[Cdecl]<void*, int, double*, int> MemberWith;
+    public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;

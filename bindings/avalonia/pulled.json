@@ -277,7 +277,8 @@
     "Avalonia.Base/taken/MathUtilities": "Comparisons of two numbers with a tolerance, made in place: a call of FerroUI would take longer than one.",
     "Avalonia.Controls/taken/FuncTreeDataTemplate*": "A template that calls the functions an application gave it, for the content and for the items below.",
     "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferLifetime": "The lifetime an application of .NET sees: its events and the token that ends its loop are objects of .NET. FerroUI has the window.",
-    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatformExtensions": "Starts an application of .NET: its lifetime and its loop are those of .NET, the output is FerroUI's."
+    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatformExtensions": "Starts an application of .NET: its lifetime and its loop are those of .NET, the output is FerroUI's.",
+    "Avalonia.Remote.Protocol/taken/BsonTcpTransport": "A connection over a stream of .NET, as the one it makes."
   },
   "more": [
     {
