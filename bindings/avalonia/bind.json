@@ -247,6 +247,8 @@
     "Avalonia.StyledElementExtensions.BindClass(StyledElement,String,BindingBase,Object)": "=> global::Avalonia.ClassBindingManager.Bind(target, className, source, anchor);",
     "Avalonia.StyledElementExtensions.GetClassProperty(String)": "=> global::Avalonia.ClassBindingManager.GetClassProperty(className);",
     "Avalonia.Rendering.RenderLoop.FromTimer(IRenderTimer)": "=> throw new global::System.NotSupportedException(\"FerroUI runs its render loop itself, by the frames of its platform: no timer of .NET drives it.\");",
+    "Avalonia.OpenGL.Features.ExternalObjectsOpenGlExtensionFeature.CreateImage(String,PixelSize,PlatformGraphicsExternalImageFormat)": "=> throw new global::System.NotSupportedException();",
+    "Avalonia.OpenGL.Features.ExternalObjectsOpenGlExtensionFeature.CreateSemaphore(String)": "=> throw new global::System.NotSupportedException();",
     "Avalonia.LinuxFramebuffer.FbdevOutput.CreateFramebufferRenderTarget()": "=> new global::Avalonia.Platform.Surfaces.FuncFramebufferRenderTarget(Lock, true);",
     "Avalonia.LinuxFramebuffer.LinuxFramebufferLifetime.new(IOutputBackend)": ": this(fb, null) { }",
     "Avalonia.LinuxFramebuffer.Output.DrmOutput.new(DrmCard,DrmResources,DrmConnector,DrmModeInfo)": ": this(card, resources, connector, modeInfo, null) { }",
