@@ -358,7 +358,7 @@ internal sealed partial class ShimEmitter
         if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection))
         {
             var type = t.GetProperty(collection)!.PropertyType;
-            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {(type.IsInterface ? "global::Avalonia.Points" : FormatType(type))}()); using (Adopting({collection}Property)) {collection} = parts; }}");
+            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {(type.IsInterface ? "global::Avalonia.Points" : FormatType(type))}()); Adopt({collection}Property, parts, isLocal: true); }}");
         }
 
         // Index AvaloniaProperty fields and RoutedEvent fields declared on this type for smart property/event wiring

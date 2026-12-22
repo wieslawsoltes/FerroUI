@@ -16,8 +16,6 @@ namespace Avalonia.Controls
         /// <summary>The theme its items control gave it.</summary>
         internal Styling.ControlTheme? GivenTheme;
 
-        public bool IsLoaded => (FerroImports.InputState(FerroHandle) & 16) != 0;
-
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
@@ -343,7 +341,6 @@ namespace Avalonia.Controls
     public partial class TopLevel : Avalonia.Layout.ILayoutRoot
     {
         private Avalonia.Layout.ILayoutManager? _layoutManager;
-        private Avalonia.Input.IFocusManager? _focusManager;
         private FerroScreens? _ownScreens;
 
         /// <summary>One in FerroUI is a root by its class.</summary>
@@ -360,7 +357,6 @@ namespace Avalonia.Controls
         Avalonia.Layout.ILayoutManager Avalonia.Layout.ILayoutRoot.LayoutManager => LayoutManager;
         Avalonia.Layout.Layoutable? Avalonia.Layout.ILayoutRoot.RootVisual => this;
 
-        public Avalonia.Input.IFocusManager FocusManager => _focusManager ??= new Avalonia.Input.FocusManager(this);
         internal Avalonia.Layout.ILayoutManager LayoutManager => _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this);
         public virtual IReadOnlyList<Avalonia.Controls.Primitives.Popup> OpenedPopups => ListOf<Avalonia.Controls.Primitives.Popup>(5);
         public Screens Screens => _screens ??= new Screens(Feature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
@@ -565,7 +561,7 @@ namespace Avalonia.Controls.Primitives
                 lengths.Add((int)System.Text.Encoding.UTF8.GetBytes(name, names));
                 places.Add(place);
                 // A control of FerroUI writes to its parts.
-                if (element is TextBlock part && name.StartsWith("PART_", StringComparison.Ordinal)) TextBlock.TextProperty.ReportOf(part);
+                if (element is TextBlock part && name.StartsWith("PART_", StringComparison.Ordinal)) TextBlock.TextProperty.Report(part);
             }
             fixed (byte* first = names.WrittenSpan)
             fixed (int* counts = CollectionsMarshal.AsSpan(lengths))

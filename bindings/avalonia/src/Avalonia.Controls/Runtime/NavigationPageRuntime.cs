@@ -41,7 +41,7 @@ namespace Avalonia.Controls
                     return 2;
                 case 2: SendNavigatedFrom(new NavigatedFromEventArgs(other, kind, ParameterOf(in e))); break;
                 case 3: Navigation = e.Kind == 0 ? null : _host; break;
-                case 11: using (Adopting(CurrentPageProperty)) SetCurrentValue(CurrentPageProperty, other); break;
+                case 11: Adopt(CurrentPageProperty, other); break;
             }
             return 0;
         }

@@ -129,7 +129,7 @@ namespace Avalonia
         void IFerroElement.ElementChildrenChanged(int which, int at, int removed, int added) => ElementChildrenChanged(which, at, removed, added);
 
         /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property.</summary>
-        internal virtual void ElementPropertyChanged(int property, in FerroValue value) => AvaloniaProperty.Reported(property).Adopt(this, in value);
+        internal virtual void ElementPropertyChanged(int property, in FerroValue value) => AvaloniaProperty.OfNumber(property).Adopt(this, in value);
         void IFerroElement.ElementPropertyChanged(int property, in FerroValue value) => ElementPropertyChanged(property, in value);
 
         /// <summary>A property of an object .NET made has another value (<c>store.rs</c>): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.</summary>

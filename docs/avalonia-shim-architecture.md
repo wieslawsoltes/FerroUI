@@ -221,7 +221,7 @@ FerroUI is the engine: values, styles, trees, layout, input, animation and drawi
 
 1. **An object of .NET and an element of FerroUI are one thing.** Each element .NET makes has an element in FerroUI from its constructor on. The .NET object counts one reference of the element; FerroUI knows the object by a weak handle, so neither keeps the other alive forever. Who keeps the .NET objects of what only FerroUI shows is in section 3.6.
 2. **FerroUI calls .NET only where a class overrides something.** A class that overrides `MeasureOverride`, `Render` or a member of the input asks for its *hook*. Elements without hooks are laid out, drawn and hit by FerroUI alone.
-3. **A value has one owner.** What applications and bindings set is written into the store of FerroUI; styles are given to it once and applied by it. Properties FerroUI changes itself (`reports` in the bridge table) are sent back, without an echo. A state FerroUI refuses, as a pane whose closing is canceled, stays in .NET too, and nobody hears of a change.
+3. **A value has one owner.** What applications and bindings set is written into the store of FerroUI; styles are given to it once and applied by it. Properties .NET keeps and FerroUI changes too (`reports` in the bridge table) are sent back, without an echo. A direct property FerroUI has is read there: the generator writes its accessors as calls and marks it (`InFerro`), and FerroUI tells its changes to those who hear them, with the value before. A state FerroUI refuses, as a pane whose closing is canceled, stays in .NET too, and nobody hears of a change.
 4. **What FerroUI makes gets an object on demand.** For the days of a calendar or the window around a popup, .NET makes the object when somebody can see it: in the tree, in a style or in an event.
 5. **One queue of jobs.** A job of `Dispatcher.UIThread` gets its place in the dispatcher of FerroUI at its own priority, and runs when its turn comes. `RunJobs`, nested frames and the main loop run the jobs of both sides. An exception of a job ends the loop and is thrown where the caller of the loop can catch it. `Dispatcher`, its operations, frames, timers, awaiters and the synchronization context are those of Avalonia, linked (section 4.7). Two parts are ours: the queue, where a job of .NET waits for its turn among FerroUI's (`ThreadingRuntime.cs`), and the calls of the C ABI for places, loops and the timer (`FerroJobs.cs`). A job that is taken back, or gets another priority, leaves its place empty until its turn, so the order of the others stays. On a thread or platform without FerroUI, the same classes work with the dispatcher of Avalonia.
 6. **The culture is that of .NET.** FerroUI has the conventions for numbers and dates of `CultureInfo.CurrentCulture`, changes of the user included, before the first control is used.
@@ -242,7 +242,8 @@ The goal: the .NET object of an element has two fields, the address of its eleme
 | Values of properties | The value store of the element | The presence mask, the slots, and a call for what is in neither (section 2.2) |
 | Values that are .NET objects (a data context, the content) | The store holds a handle to the object | The object behind the handle |
 | Parent, children, templated parent, root | The tree of FerroUI | Leaf reads. `LogicalChildren` and `VisualChildren` are lists that are made when asked for (section 3.6) |
-| Focus, pointer over, enabled, loaded, classes | Flags and lists of the element | Planned: the flags where they are. Today FerroUI reports them, and .NET keeps them |
+| Focus, pointer over, enabled, loaded | Flags of the element | In use: a leaf call for each, and no copy in .NET |
+| Classes | List of the element | Planned: today FerroUI reports them, and .NET keeps them |
 | Styles, resources, templates | FerroUI | Calls. What an application wrote in .NET stays there as an object |
 | Handlers, bindings to .NET sources, properties and fields of the application | The extension, or the fields of its class | .NET |
 
@@ -444,7 +445,7 @@ So that the whole surface is there, and each member does what it says:
 | `members` | Members of FerroUI classes a .NET class can override or call |
 | `events`, `plain_events` | Events FerroUI raises for .NET: with their arguments, or that say only that something happens |
 | `input_event` | The fields an event of the input has in both languages |
-| `reports` | Properties FerroUI changes itself |
+| `reports` | Properties .NET keeps that FerroUI changes too. A direct property is none of them: FerroUI has its value |
 | `imports` | Native functions .NET calls, by source file; their C# declarations and comments come from the Rust source |
 | `calls` | The functions .NET gives FerroUI |
 | `leaves` | Functions of the table that call nobody and end at once: no transition of the collector |

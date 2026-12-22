@@ -158,8 +158,6 @@ namespace Avalonia
             return place is not null;
         }
 
-        internal void SetDirectStoreValue<T>(DirectPropertyBase<T> property, T value) => Kept<T>(property) = value;
-
         // ---- Who hears the changes ---------------------------------------------------------------------------------------
 
         public event EventHandler<AvaloniaPropertyChangedEventArgs>? PropertyChanged
@@ -193,6 +191,7 @@ namespace Avalonia
         private void HearAll()
         {
             Hear(ulong.MaxValue, uint.MaxValue);
+            foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(GetType())) _ = property.IsThere;
             OnPlacesRequested();
         }
 
@@ -214,8 +213,8 @@ namespace Avalonia
             if (property is null) return;
             if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty || property is { IsDirect: true, Name: "Child" }) OnPlacesRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
-            // Who sets a direct property tells its change itself.
-            if (!property.IsDirect) Hear(property);
+            // Who sets a direct property tells its change itself, unless FerroUI has the value.
+            if (!property.IsDirect || property.IsThere) Hear(property);
             (_rare ??= new()).Hearers.At(property) += handler;
         }
 
@@ -504,7 +503,7 @@ namespace Avalonia
         // ---- The property of FerroUI beside one of .NET ------------------------------------------------------------------
 
         /// <summary>Whether FerroUI takes a value for the property beside one of .NET now, and does not change it itself meanwhile.</summary>
-        private bool TakesSync(AvaloniaProperty property) => property.ReportedBy is null || !property.IsReportedBy(this);
+        private bool TakesSync(AvaloniaProperty property) => !property.IsReportedBy(this);
 
         /// <summary>Gives FerroUI the default an application has for its class.</summary>
         internal virtual void SendDefault(AvaloniaProperty property, object? value) => SyncPropertyToFerro(property, null, value);
@@ -513,12 +512,11 @@ namespace Avalonia
         internal void SyncPropertyToFerro<T>(AvaloniaProperty property, T old, T value)
         {
             if (property.FerroPropertyId <= 0 || _ferroHandle == 0 || IsAdopted(property)) return;
-            if (TakesSync(property)) { Give(property, old, value); return; }
             // One FerroUI changes too gets the value at once, after what waits: the answer is about the value .NET has then.
-            FerroSharedRing.FlushIfPending();
-            if (typeof(T) != typeof(double) && typeof(T) != typeof(int)) Give(property, old, value);
-            else using (Writing(property)) Give(property, old, value);
-            FerroSharedRing.FlushIfPending();
+            bool isAtOnce = !TakesSync(property);
+            if (isAtOnce) FerroSharedRing.FlushIfPending();
+            Give(property, old, value);
+            if (isAtOnce) FerroSharedRing.FlushIfPending();
         }
 
         private void Give<T>(AvaloniaProperty property, T old, T value)

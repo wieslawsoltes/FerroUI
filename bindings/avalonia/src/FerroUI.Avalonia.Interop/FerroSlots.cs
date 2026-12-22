@@ -27,13 +27,13 @@ public static unsafe class FerroSlots
     }
 
     /// <summary>What the library says of the property of a class, or the kind 0.</summary>
-    public static FerroSlotProperty Property(string owner, string name)
+    public static FerroSlotProperty Property(string owner, string name, bool isDirect = false)
     {
         FerroSlotProperty property = default;
         Span<byte> first = stackalloc byte[128], second = stackalloc byte[128];
         if (owner.Length + name.Length > 120) return default;
         fixed (byte* one = first, two = second)
-            return FerroImports.SlotProperty(one, Encoding.UTF8.GetBytes(owner, first), two, Encoding.UTF8.GetBytes(name, second), &property) ? property : default;
+            return FerroImports.SlotProperty(one, Encoding.UTF8.GetBytes(owner, first), two, Encoding.UTF8.GetBytes(name, second), isDirect, &property) ? property : default;
     }
 
     /// <summary>Registers a property of .NET in FerroUI.</summary>

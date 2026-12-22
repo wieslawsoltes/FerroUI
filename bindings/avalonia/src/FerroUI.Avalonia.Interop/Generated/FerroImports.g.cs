@@ -778,11 +778,13 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hears")]
     public static partial int Hears(ulong element, int number, [MarshalAs(UnmanagedType.U1)] bool on);
 
-    /// <summary>The state of the input of an element: 1 it has the focus, 2 an element in it has, 4 the
-    /// pointer is over it, 8 it is disabled, 16 it is loaded. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_input_state")]
-    [SuppressGCTransition]
-    public static partial int InputState(ulong element);
+    /// <summary>Makes the options of a search for the next element to focus (<c>FindNextElementOptions</c>),
+    /// for one call of the C functions of the focus manager: the element it begins at and its root, 0 for
+    /// those of the manager, where it does not look, where the element should be with <c>has_hint</c>, and
+    /// how it ranks what it finds, negative for the way of the elements. The caller releases the handle. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_focus_options")]
+    public static partial int FocusOptions(ulong focusedElement, ulong searchRoot, FerroBaseRect exclusion, [MarshalAs(UnmanagedType.U1)] bool hasHint, FerroBaseRect hint, int strategy, [MarshalAs(UnmanagedType.U1)] bool ignoreOcclusivity, ulong* @out);
 
     /// <summary>Sets the function that reads the assets of .NET, which FerroUI asks for the fonts of a
     /// family. UI thread only.</summary>
@@ -1414,7 +1416,7 @@ public static unsafe partial class FerroImports
     /// with <c>state</c> whether an element counts; one that does not takes what is in it along. Without a
     /// <c>state</c> all count. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
-    public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, int> filter, int* count);
+    public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
 
     /// <summary>What the selection of a control is, by the numbers above up to <c>IS_SELECTED</c>. It calls
     /// nothing. UI thread only.</summary>
@@ -2167,11 +2169,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_object_address")]
     public static partial void* ObjectAddress(ulong handle);
 
-    /// <summary>The property <c>name</c> of the class <c>owner</c>, with the kind 0 when .NET can not read
-    /// its values in memory. UI thread only.</summary>
+    /// <summary>The property <c>name</c> of the class <c>owner</c>, a direct one with <c>is_direct</c> and
+    /// else one with values in a store, with the kind 0 when .NET can not read its values in memory. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_property")]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool SlotProperty(byte* owner, int ownerLength, byte* name, int nameLength, FerroSlotProperty* @out);
+    public static partial bool SlotProperty(byte* owner, int ownerLength, byte* name, int nameLength, [MarshalAs(UnmanagedType.U1)] bool isDirect, FerroSlotProperty* @out);
 
     /// <summary>Sets the local value of a property, or its current value. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write")]
@@ -2242,6 +2245,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bound")]
     public static partial nint* Bound(ulong fingerprint);
 
+    /// <summary>Sets the control a flyout is shown at (<c>FlyoutBase::set_target</c>, for derived classes).
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_flyout_target")]
+    public static partial int FlyoutTarget(ulong flyout, ulong target);
+
     /// <summary>The popup of a flyout: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_flyout_popup")]
     public static partial ulong FlyoutPopup(ulong flyout);
@@ -2281,6 +2289,18 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         try { fixed (int* __names = &MemoryMarshal.GetReference(names)) FerroNative.Check(FerroImports.ClassesSet(element, __names, names.Length)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Finds the elements at the point <c>x</c>, <c>y</c> of <c>visual</c>, or those
+    /// <c>geometry</c> meets where it is not 0, the topmost first and with <c>first</c> only that, and
+    /// writes to <c>count</c> how many there are. They are there until the next test. <c>filter</c> says
+    /// with <c>state</c> whether an element counts; one that does not takes what is in it along. Without a
+    /// <c>state</c> all count. UI thread only.</summary>
+    public static FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count)
+    {
+        FerroElementBridge.Enter();
+        try { return FerroImports.HitTest(visual, x, y, geometry, first, state, filter, count); }
         finally { FerroElementBridge.Leave(); }
     }
 

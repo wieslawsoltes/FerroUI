@@ -76,7 +76,7 @@ namespace Avalonia.Media
         {
             ulong transform;
             FerroAbi.Check(FerroAbi.ferro_geometry_transform(FerroHandle, &transform));
-            if (FerroObjects.Take<Transform>(transform) is { } taken) using (Adopting(TransformProperty)) SetCurrentValue(TransformProperty, taken);
+            if (FerroObjects.Take<Transform>(transform) is { } taken) Adopt(TransformProperty, taken);
         }
     }
 
@@ -93,7 +93,7 @@ namespace Avalonia.Media
         {
             Matrix matrix;
             FerroAbi.Check(FerroAbi.ferro_matrix_transform_matrix(FerroHandle, &matrix));
-            using (Adopting(MatrixProperty)) SetCurrentValue(MatrixProperty, matrix);
+            Adopt(MatrixProperty, matrix);
         }
     }
 }

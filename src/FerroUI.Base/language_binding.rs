@@ -201,6 +201,11 @@ pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProper
     Some(effects)
 }
 
+/// A value of the type of a property as an untyped one; `None`: it is not of that type.
+pub fn boxed_value(property: &'static FerroProperty, value: &dyn std::any::Any) -> Option<crate::BoxedValue> {
+    property.routes().route_box_value(value)
+}
+
 /// The member of the enumeration of a property with a number, as an untyped value.
 pub fn boxed_member(property: &'static FerroProperty, number: i64) -> Option<crate::BoxedValue> {
     let members = property.members()?;

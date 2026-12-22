@@ -16,9 +16,9 @@ namespace Avalonia
         private FerroHooks _hooks;
         private bool _isElementKnown;
 
-        /// <summary>What there is to know of a class: what FerroUI calls it for, whether FerroUI changes properties of it, whether it hears its logical children
-        /// itself, and whether it is one of this package.</summary>
-        private sealed record ClassFacts(FerroHooks Hooks, bool Reports, bool HearsChildren, bool IsOwn);
+        /// <summary>What there is to know of a class: what FerroUI calls it for, whether it hears its logical children itself, and whether it is one of this
+        /// package.</summary>
+        private sealed record ClassFacts(FerroHooks Hooks, bool HearsChildren, bool IsOwn);
         private static readonly ConcurrentDictionary<Type, ClassFacts> s_classes = new();
         /// <summary>The same by the numbers of the classes (<see cref="FerroRecord.Class"/>).</summary>
         private static ClassFacts?[] s_numbered = new ClassFacts?[256];
@@ -32,7 +32,8 @@ namespace Avalonia
             if (!s_classes.TryGetValue(type, out var facts))
             {
                 bool isOwn = OwnAssemblies.Contains(type);
-                s_classes[type] = facts = new(OverriddenMembers(), ReportProperties(type), IsOfApplication((System.Collections.Specialized.NotifyCollectionChangedEventHandler)LogicalChildrenCollectionChanged), isOwn);
+                s_classes[type] = facts = new(OverriddenMembers(), IsOfApplication((System.Collections.Specialized.NotifyCollectionChangedEventHandler)LogicalChildrenCollectionChanged), isOwn);
+                ReportProperties(type);
                 if (!isOwn) FerroClasses.SetStyleKey(type, StyleKey);
                 FerroClasses.SetHooks(type, facts.Hooks);
             }
@@ -58,7 +59,7 @@ namespace Avalonia
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            var (hooks, reports, hearsChildren, isOwn) = FactsOf();
+            var (hooks, hearsChildren, isOwn) = FactsOf();
             if (!isOwn) AvaloniaProperty.SendDefaults(this, GetType());
             if (IsMadeKnown) (_hooks, _isElementKnown) = (hooks, true);
             // One of FerroUI goes on as it was: .NET only hears of it.
@@ -68,21 +69,17 @@ namespace Avalonia
             if (hearsChildren) _ = LogicalChildren;
         }
 
-        /// <summary>Names the properties of a class FerroUI changes itself (<c>bridge.json</c>), once for each class.</summary>
-        private bool ReportProperties(Type type)
+        /// <summary>Names the properties of a class whose values FerroUI has or changes itself (<c>bridge.json</c>), once for each class.</summary>
+        private void ReportProperties(Type type)
         {
-            bool any = false;
             for (var owner = type; owner != null && owner != typeof(Visual); owner = owner.BaseType)
             {
-                if (!OwnAssemblies.Contains(owner) || ReportedProperties.Of(owner.Name) is not { } names) continue;
+                if (!OwnAssemblies.Contains(owner)) continue;
                 // The properties of a class are registered when one is used first, which may be after this.
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(owner.TypeHandle);
-                foreach (var name in names) AvaloniaPropertyRegistry.Instance.FindRegistered(type, name)?.Report(this, owner);
-                // What every element reports, its place in the tree finds; a control with values of its own is told of them
-                // wherever it is.
-                any |= owner != typeof(Avalonia.Input.InputElement);
+                foreach (var name in ReportedProperties.Of(owner.Name)) AvaloniaPropertyRegistry.Instance.FindRegistered(type, name)?.Report(this, owner);
             }
-            return any;
+            foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(type)) _ = property.IsThere;
         }
 
         /// <summary>Has FerroUI call this object for <paramref name="hooks"/>, and find it for its element.</summary>
@@ -191,7 +188,7 @@ namespace Avalonia
         internal void AdoptVisibility(bool value)
         {
             if (IsVisible == value) return;
-            using (Adopting(IsVisibleProperty)) SetCurrentValue(IsVisibleProperty, value);
+            Adopt(IsVisibleProperty, value);
         }
 
         private protected override void OnBoundsRequested() => RequestHooks(FerroHandle, FerroHooks.Bounds);

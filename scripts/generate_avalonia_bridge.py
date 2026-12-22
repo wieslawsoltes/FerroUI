@@ -562,10 +562,10 @@ def csharp_events(table: dict) -> str:
     for event in members:
         out += [f"        protected virtual void On{pascal(event['name'])}({event['args']} e) => CallElementMember(FerroInput.{pascal(event['name'])}, e);"]
     out += ["    }", "}", "", *csharp_overrides(table, "ferroui_base"), "namespace Avalonia", "{", "    /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>",
-            "    internal static class ReportedProperties", "    {", "        public static string[]? Of(string type) => type switch", "        {"]
+            "    internal static class ReportedProperties", "    {", "        public static string[] Of(string type) => type switch", "        {"]
     for owner, names in table["reports"].items():
         out.append(f"            \"{owner}\" => [{', '.join(chr(34) + name + chr(34) for name in names)}],")
-    out += ["            _ => null,", "        };", "",
+    out += ["            _ => [],", "        };", "",
             "        /// <summary>The value a property had before a change, and the one it has now.</summary>",
             "        internal static (T Before, T Now) ValuesOf<T>(this AvaloniaPropertyChangedEventArgs change, AvaloniaProperty<T> _) => change.GetOldAndNewValue<T>();", "    }"]
     out += ["}", ""]
@@ -573,10 +573,15 @@ def csharp_events(table: dict) -> str:
 
 
 # what an argument is made of that no member has: C#
-WHOLE = {"event": "routedEvent", "source": "(source as Interactive)!", "pointer": "InputElement.PointerOf(in input)", "root": "InputElement.RootOf(in input, source)!",
+WHOLE = {"event": "routedEvent", "source": "(source as Interactive)!", "pointer": "Pointer.Of(in input)", "root": "(InputElement.ElementOf(input.Root) ?? source?.VisualRoot)!",
          "position": "new Point(input.X, input.Y)", "timestamp": "input.Timestamp", "properties": "Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties)",
          "modifiers": "(KeyModifiers)input.Modifiers"}
 WHOLE["last"] = "new PointerEventArgs(" + ", ".join(WHOLE[part] for part in ("event", "source", "pointer", "root", "position", "timestamp", "properties", "modifiers")) + ")"
+# how FerroUI gets such a part from the arguments of a pointer .NET raises: C#
+PARTS = {"pointer": "if ({0}.Pointer is {{ }} pointer) (input.Pointer, input.PointerType, input.IsPrimary) = (pointer.Id, (int)pointer.Type, pointer.IsPrimary ? 1 : 0); ",
+         "root": "root = {0}._eventPresentationSource?.RootVisual; ", "position": "if ({0}.GetPosition(null) is var position) (input.X, input.Y, input.HasPosition) = (position.X, position.Y, 1); ",
+         "timestamp": "input.Timestamp = {0}.Timestamp; ", "properties": "input.Properties = Unsafe.BitCast<PointerPointProperties, FerroBasePointerPointProperties>({0}.Properties); ",
+         "modifiers": "input.Modifiers = (int){0}.KeyModifiers; "}
 PAIRS = {"position": ("X", "Y"), "delta": ("DeltaX", "DeltaY")}
 
 
@@ -644,7 +649,8 @@ def csharp_arguments(table: dict, package: str) -> str:
         make = entry.get("make") or (f"input.HasPosition == 0 ? new {name}() : new {name}({made('last')})" if given == ["last?"] else f"new {name}({', '.join(made(part) for part in given)})")
         if entry.get("set"):
             make += " { " + ", ".join(f"{part.split()[0]} = {made(part)}" for part in entry["set"]) + " }"
-        pointer = f"root = InputElement.Fill(ref input, {entry['from']}); " if "from" in entry else "InputElement.Fill(ref input, e.Pointer); " if "pointer" in given else ""
+        parts_of = "".join(part.format("last") for part in PARTS.values())
+        pointer = f"if ({entry['from']} is {{ }} last) {{ {parts_of}}} " if "from" in entry else PARTS["pointer"].format("e") if "pointer" in given else ""
         # What `gives` names is written after this.
         words = pointer + "".join(read(part) for part in [*given, *entry.get("set", [])] if part != "last?" and part.split()[0] != entry.get("gives", " ").split(" ")[0])
         parts = [f"static (routedEvent, source, in input) => {make}",
@@ -1307,7 +1313,7 @@ def csharp_receivers(table: dict) -> str:
             returned = {"bool": "byte"}.get(imported(found[2] or "c_void"), imported(found[2] or "c_void"))
             method, wanted, other = re.fullmatch(r"(\w+)\((.*?)\)(?: else (\d+))?", text).groups()
             at, patterns, arguments = 0, [], []
-            for kind in filter(None, wanted.split(", ")):
+            for kind in filter(None, re.split(r", (?![^<]*>)", wanted)):
                 pattern, argument = received(rust[at], at, kind)
                 patterns += [pattern] if pattern else []
                 arguments.append(argument)

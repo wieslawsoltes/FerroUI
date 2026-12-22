@@ -20,11 +20,3 @@ namespace Avalonia.Controls.Shapes
         private void SendPoints(object? points, NotifyCollectionChangedEventArgs e) => (this is Polygon ? (AvaloniaProperty)Polygon.PointsProperty : Polyline.PointsProperty).SyncTo(this, points);
     }
 }
-
-namespace Avalonia.Controls.Primitives
-{
-    public partial class ToggleButton
-    {
-        static ToggleButton() => IsCheckedChangedEvent.KeepManaged();
-    }
-}

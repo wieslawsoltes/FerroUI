@@ -12,7 +12,7 @@ namespace Avalonia.Controls.Primitives
             if (e.NameScope.Find("PART_MonthView") is Panel month)
                 foreach (var title in month.Children.TakeWhile(static child => child is not CalendarDayButton)) title.DataContext = NativeResources.Own(title, DataContextProperty.FerroPropertyId);
             if (e.NameScope.Find("PART_HeaderButton") is not ContentControl heading) return;
-            ContentControl.ContentProperty.ReportOf(heading);
+            ContentControl.ContentProperty.Report(heading);
             ContentControl.ContentProperty.ReadBack(heading);
         }
 
@@ -51,14 +51,7 @@ namespace Avalonia.Controls
     {
         public partial class ProgressBarTemplateSettings
         {
-            private protected override void OnTaken()
-            {
-                foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(GetType()))
-                {
-                    property.ReportOf(this);
-                    property.ReadBack(this);
-                }
-            }
+            private protected override void OnTaken() => FerroElementBridge.Attach(FerroHandle, Weak, 0);
         }
     }
 
