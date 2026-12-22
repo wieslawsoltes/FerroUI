@@ -797,6 +797,7 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_WINDOW_DECORATIONS_ELEMENT_ROLE_FULL_SCREEN_BUTTON 15
 
 /* The members of `ferroui_base::input::XYFocusNavigationModes`. */
+#define FERRO_BASE_XY_FOCUS_NAVIGATION_MODES_DISABLED 0
 #define FERRO_BASE_XY_FOCUS_NAVIGATION_MODES_KEYBOARD 1
 #define FERRO_BASE_XY_FOCUS_NAVIGATION_MODES_GAMEPAD 2
 #define FERRO_BASE_XY_FOCUS_NAVIGATION_MODES_REMOTE 4
@@ -16476,12 +16477,6 @@ FerroStatus ferro_xy_focus_helpers_is_allowed_xy_navigation_mode(FerroHandle vis
 // Calls `ferroui_base::input::navigation::XYFocusHelpers::find_xy_search_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xy_focus_helpers_find_xy_search_root(FerroHandle visual, bool has_key_device_type, int32_t key_device_type, FerroHandle* out);
-
-// Any key device XY navigation is disabled. Any thread.
-//
-// Calls `ferroui_base::input::XYFocusNavigationModes::DISABLED`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_xy_focus_navigation_modes_disabled(int32_t* out);
 
 // Calls `ferroui_base::input::platform::KeyGestureFormatInfo::apple`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

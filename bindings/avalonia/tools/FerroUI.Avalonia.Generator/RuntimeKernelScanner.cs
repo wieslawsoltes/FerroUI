@@ -69,6 +69,8 @@ internal sealed class RuntimeKernelIndex
         var full = string.IsNullOrEmpty(prefix) ? name : (tds.Parent is TypeDeclarationSyntax ? $"{prefix}+{name}" : $"{prefix}.{name}");
         idx.DeclaredTypes.Add(full);
         if (tds is RecordDeclarationSyntax) idx.Records.Add(full);
+        // The constructor a class has in its own line.
+        else if (tds.ParameterList is { Parameters: var first }) idx.ExplicitMembers.Add($"{full}::.ctor({string.Join(",", first.Select(static p => NormalizeType(p.Type?.ToString() ?? "")))})");
         if (!tds.Modifiers.Any(SyntaxKind.PartialKeyword)) idx.LinkedTypes.Add(full);
         // The source generator of the functions of a library writes the interface of the class.
         if (tds.Members.SelectMany(static member => member.AttributeLists).SelectMany(static list => list.Attributes).Any(static one => one.ArgumentList?.Arguments.Any(static a => a.NameEquals?.Name.Identifier.Text == "GenerateInterface") == true))
@@ -122,7 +124,7 @@ internal sealed class RuntimeKernelIndex
             case EventFieldDeclarationSyntax evf:
                 return evf.Declaration.Variables.Select(v => $"{full}::E:{v.Identifier.Text}");
             case EventDeclarationSyntax ev:
-                return [ev.ExplicitInterfaceSpecifier is { } by ? $"{full}::EXPLICIT:E:{NormalizeType(by.Name.ToString())}.{ev.Identifier.Text}" : $"{full}::E:{ev.Identifier.Text}"];
+                return [ev.ExplicitInterfaceSpecifier is { } by ? $"{full}::EXPLICIT:E:{NormalizeType(by.Name.ToString())}.{ev.Identifier.Text}" : $"{full}::E:{ev.Identifier.Text}", $"{full}::ACCESSORS:{ev.Identifier.Text}"];
             case MethodDeclarationSyntax m:
                 var ma = m.TypeParameterList?.Parameters.Count ?? 0;
                 var mp = m.ParameterList.Parameters;

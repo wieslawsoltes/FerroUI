@@ -18,32 +18,35 @@ namespace Avalonia.Media
                 case 2:
                 {
                     var opacity = Next();
-                    var spread = Spread();
+                    var spread = (GradientSpreadMethod)(int)Next();
                     var start = Point();
                     var end = Point();
-                    var stops = Stops();
+                    var stops = new ImmutableGradientStop[(int)Next()];
+                    for (int i = 0; i < stops.Length; i++) stops[i] = Stop();
                     var turned = Transform();
                     return new ImmutableLinearGradientBrush(stops, opacity, turned.By, turned.Origin, spread, start, end);
                 }
                 case 3:
                 {
                     var opacity = Next();
-                    var spread = Spread();
+                    var spread = (GradientSpreadMethod)(int)Next();
                     var center = Point();
                     var origin = Point();
                     var x = Scalar();
                     var y = Scalar();
-                    var stops = Stops();
+                    var stops = new ImmutableGradientStop[(int)Next()];
+                    for (int i = 0; i < stops.Length; i++) stops[i] = Stop();
                     var turned = Transform();
                     return new ImmutableRadialGradientBrush(stops, opacity, turned.By, turned.Origin, spread, center, origin, x, y);
                 }
                 case 4:
                 {
                     var opacity = Next();
-                    var spread = Spread();
+                    var spread = (GradientSpreadMethod)(int)Next();
                     var center = Point();
                     var angle = Next();
-                    var stops = Stops();
+                    var stops = new ImmutableGradientStop[(int)Next()];
+                    for (int i = 0; i < stops.Length; i++) stops[i] = Stop();
                     var turned = Transform();
                     return new ImmutableConicGradientBrush(stops, opacity, turned.By, turned.Origin, spread, center, angle);
                 }
@@ -73,6 +76,42 @@ namespace Avalonia.Media
                 }
                 default: return null;
             }
+        }
+
+        private RelativePoint Point()
+        {
+            var x = Next();
+            var y = Next();
+            var unit = (RelativeUnit)(int)Next();
+            return new RelativePoint(x, y, unit);
+        }
+
+        private RelativeScalar Scalar()
+        {
+            var scalar = Next();
+            var unit = (RelativeUnit)(int)Next();
+            return new RelativeScalar(scalar, unit);
+        }
+
+        private ImmutableGradientStop Stop()
+        {
+            var offset = Next();
+            var color = Color();
+            return new ImmutableGradientStop(offset, color);
+        }
+
+        private Matrix Matrix()
+        {
+            var a = Next();
+            var b = Next();
+            var c = Next();
+            var d = Next();
+            var e = Next();
+            var f = Next();
+            var g = Next();
+            var h = Next();
+            var i = Next();
+            return new Matrix(a, b, c, d, e, f, g, h, i);
         }
     }
 }

@@ -399,11 +399,15 @@ impl CrateCode {
 /// properties, whose bodies hold items.
 pub const READ_MACROS: &[&str] = &["ferro_class", "ferro_properties", "ferro_property"];
 
-/// An item without what the extractor never reads (the bodies of functions, the values of
-/// statics, the bodies of other macros), so that the items of every crate fit in memory;
-/// `None` for an item that exists in tests only.
+/// An item without what the extractor never reads (the bodies of functions that cannot be ones of
+/// the table of [`crate::pure`], the values of statics, the bodies of other macros), so that the
+/// items of every crate fit in memory; `None` for an item that exists in tests only.
 fn prune(item: Item) -> Option<Item> {
-    let empty_block = |block: &mut syn::Block| block.stmts.clear();
+    let empty_block = |block: &mut syn::Block| {
+        if !crate::pure::may_fit(block) {
+            block.stmts.clear();
+        }
+    };
     Some(match item {
         Item::Fn(mut function) => {
             if is_test_only(&function.attrs) {

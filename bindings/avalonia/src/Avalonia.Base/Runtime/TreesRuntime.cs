@@ -212,7 +212,6 @@ namespace Avalonia
 
         public StyledElement? Parent => Above(FerroTree.Parent) as StyledElement;
         ILogical? ILogical.LogicalParent => Parent;
-        internal ILogicalRoot? GetLogicalRoot() => Above(FerroTree.LogicalRoot) as ILogicalRoot;
         public AvaloniaObject? TemplatedParent { get => Above(FerroTree.TemplatedParent); internal set => PutBelow(FerroTree.TemplatedParent, value); }
 
         /// <summary>Gives the element a logical parent, or none.</summary>

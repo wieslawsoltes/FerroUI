@@ -174,6 +174,9 @@ public partial interface IFerroElement
 
     /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
     int ElementPageEvent(nint what);
+
+    /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
+    void ElementMemberWith(int member, long value);
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -327,6 +330,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
+    public delegate* unmanaged[Cdecl]<void*, int, long, void> MemberWith;
 }
 
 public static unsafe partial class FerroElementBridge
@@ -381,6 +385,7 @@ public static unsafe partial class FerroElementBridge
             Turn = &OnTurn,
             Timer = &OnTimer,
             LetGo = &OnLetGo,
+            MemberWith = &OnMemberWith,
         };
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
     }
@@ -711,6 +716,13 @@ public static unsafe partial class FerroElementBridge
     private static void OnLetGo(void* data)
     {
         try { FerroFreed.Take(); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnMemberWith(void* data, int member, long value)
+    {
+        try { Of(data)?.ElementMemberWith(member, value); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -1171,8 +1183,9 @@ unsafe partial class FerroNative
 
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
     /// entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread
-    /// only.</summary>
-    public static void InitBackend(int windowing, int renderer, int theme, ulong flags) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, flags)); }
+    /// only. <c>headless_options</c> are those of the platform without a screen, which reads them for as
+    /// long as it is in use (<c>members_headless.rs</c>), or 0.</summary>
+    public static void InitBackend(int windowing, int renderer, int theme, ulong headlessOptions) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, headlessOptions)); }
 
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread
     /// only.</summary>

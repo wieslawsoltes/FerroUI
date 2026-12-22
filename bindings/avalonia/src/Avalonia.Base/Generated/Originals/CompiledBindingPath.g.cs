@@ -266,6 +266,10 @@ namespace Avalonia.Data
             DelegateType = Type.GetTypeFromHandle(delegateType) ?? throw new ArgumentException("Unexpected null returned from Type.GetTypeFromHandle in MethodAsDelegateElement");
             AcceptsNull = acceptsNull;
         }
+
+        public MethodInfo Method { get; }
+        public Type DelegateType { get; }
+        public bool AcceptsNull { get; }
     }
 
     internal partial class MethodAsCommandElement : ICompiledBindingPathElement
@@ -277,6 +281,11 @@ namespace Avalonia.Data
             CanExecuteMethod = canExecuteHelper;
             DependsOnProperties = new HashSet<string>(dependsOnElements);
         }
+
+        public string MethodName { get; }
+        public Action<object, object?> ExecuteMethod { get; }
+        public Func<object, object?, bool>? CanExecuteMethod { get; }
+        public HashSet<string> DependsOnProperties { get; }
     }
 
     internal partial class TaskStreamPathElement<T> : IStronglyTypedStreamElement

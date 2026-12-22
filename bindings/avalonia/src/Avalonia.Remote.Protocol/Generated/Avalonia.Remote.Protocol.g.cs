@@ -6,18 +6,113 @@
 
 namespace Avalonia
 {
+    internal static unsafe partial class TrimmingMessages
+    {
+        public const string AvaloniaXamlLoaderRequiresUnreferenceCodeMessage = "AvaloniaXamlLoader.Load(uri, baseUri) dynamically loads referenced assembly with Avalonia resources.";
+        public const string CompiledBindingSafeSupressWarningMessage = "CompiledBinding preserves members used in the expression tree.";
+        public const string DataValidationPluginRequiresUnreferencedCodeMessage = "DataValidationPlugin might require unreferenced code.";
+        public const string DataValidationPluginSuppressUnreferencedCodeMessage = "DataValidationPlugin might require unreferenced code, but properties and attributes should be preserved by compiled bindings.";
+        public const string DesignTimeSupressWarningMessage = "This method is design time only.";
+        public const string ExpressionNodeRequiresDynamicCodeMessage = "ExpressionNode requires dynamic code.";
+        public const string ExpressionNodeRequiresUnreferencedCodeMessage = "ExpressionNode might require unreferenced code.";
+        public const string ExpressionSafeSupressWarningMessage = "Typed Expressions preserves members used in the expression tree.";
+        public const string IgnoreNativeAotSupressWarningMessage = "This method is not supported by NativeAOT.";
+        public const string ImplicitTypeConversionRequiresUnreferencedCodeMessage = "Implicit conversion methods are required for type conversion.";
+        public const string ImplicitTypeConversionSupressWarningMessage = "Implicit conversion methods might be removed by the linker. We don't have a reliable way to prevent it, except converting everything in compile time when possible.";
+        public const string PropertyAccessorsRequiresUnreferencedCodeMessage = "PropertyAccessors might require unreferenced code.";
+        public const string ReflectionBindingRequiresDynamicCodeMessage = "BindingExpression and ReflectionBinding require dynamic code. Consider using CompiledBindings instead.";
+        public const string ReflectionBindingRequiresUnreferencedCodeMessage = "BindingExpression and ReflectionBinding heavily use reflection. Consider using CompiledBindings instead.";
+        public const string ReflectionBindingSupressWarningMessage = "BindingExpression and ReflectionBinding internal heavily use reflection.";
+        public const string SelectorsParseRequiresUnreferencedCodeMessage = "Selectors runtime parser might require unreferenced code. Consider using stronly typed selectors factory with 'new Style(s => s.OfType<Button>())' syntax.";
+        public const string StreamPluginRequiresUnreferencedCodeMessage = "StreamPlugin might require unreferenced code.";
+        public const string StyleResourceIncludeRequiresUnreferenceCodeMessage = "StyleInclude and ResourceInclude use AvaloniaXamlLoader.Load which dynamically loads referenced assembly with Avalonia resources. Note, StyleInclude and ResourceInclude defined in XAML are resolved compile time and are safe with trimming and AOT.";
+        public const string TypeConversionRequiresUnreferencedCodeMessage = "Conversion methods are required for type conversion, including op_Implicit, op_Explicit, Parse and TypeConverter.";
+        public const string TypeConversionSupressWarningMessage = "Conversion methods might be removed by the linker. We don't have a reliable way to prevent it, except converting everything in compile time when possible.";
+        public const string TypesInCoreOrAvaloniaAssembly = "The types reside in the core assembly or in an explicitly loaded Avalonia assembly and will always be found.";
+        public const string XamlTypeResolvedRequiresUnreferenceCodeMessage = "XamlTypeResolver might require unreferenced code.";
+    }
 }
 
 namespace Avalonia.Remote.Protocol
 {
+    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)4)]
+    public sealed partial class AvaloniaRemoteMessageGuidAttribute : global::System.Attribute
+    {
+        public AvaloniaRemoteMessageGuidAttribute(string guid) : base() { this.Guid = global::System.Guid.Parse(guid); }
+        protected internal AvaloniaRemoteMessageGuidAttribute() { }
+        public global::System.Guid Guid { get; }
+    }
+    internal partial class BsonStreamTransportConnection : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
+    {
+    }
+    public partial class HtmlTransportStartedMessage
+    {
+        public HtmlTransportStartedMessage() { }
+        public string Uri { get; set; }
+    }
+    public partial interface IAvaloniaRemoteTransportConnection : global::System.IDisposable
+    {
+         event global::System.Action<global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.Exception> OnException;
+         event global::System.Action<global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, object> OnMessage;
+         global::System.Threading.Tasks.Task Send(object data);
+         void Start();
+    }
+    public partial interface IMessageTypeResolver
+    {
+         global::System.Type GetByGuid(global::System.Guid id);
+         global::System.Guid GetGuid(global::System.Type type);
+    }
 }
 
 namespace Avalonia.Remote.Protocol.Designer
 {
+    public partial class ExceptionDetails
+    {
+        public ExceptionDetails() { }
+        public string ExceptionType { get; set; }
+        public global::System.Nullable<int> LineNumber { get; set; }
+        public global::System.Nullable<int> LinePosition { get; set; }
+        public string Message { get; set; }
+    }
+    public partial class StartDesignerSessionMessage
+    {
+        public StartDesignerSessionMessage() { }
+        public string SessionId { get; set; }
+    }
+    public partial class UpdateXamlMessage
+    {
+        public UpdateXamlMessage() { }
+        public string AssemblyPath { get; set; }
+        public string Xaml { get; set; }
+        public string XamlFileProjectPath { get; set; }
+    }
+    public partial class UpdateXamlResultMessage
+    {
+        public UpdateXamlResultMessage() { }
+        public string Error { get; set; }
+        public global::Avalonia.Remote.Protocol.Designer.ExceptionDetails Exception { get; set; }
+        public string Handle { get; set; }
+    }
 }
 
 namespace Avalonia.Remote.Protocol.Input
 {
+    public abstract partial class InputEventMessageBase
+    {
+        protected InputEventMessageBase() { }
+        public global::Avalonia.Remote.Protocol.Input.InputModifiers[]? Modifiers { get; set; }
+    }
+    [global::System.Flags]
+    public enum InputModifiers : int
+    {
+        Alt = unchecked((int)0),
+        Control = unchecked((int)1),
+        Shift = unchecked((int)2),
+        Windows = unchecked((int)3),
+        LeftMouseButton = unchecked((int)4),
+        RightMouseButton = unchecked((int)5),
+        MiddleMouseButton = unchecked((int)6),
+    }
     public enum Key : int
     {
         None = unchecked((int)0),
@@ -244,6 +339,21 @@ namespace Avalonia.Remote.Protocol.Input
         MediaTvGuide = unchecked((int)100026),
         MediaPreviousChannel = unchecked((int)100027),
     }
+    public partial class KeyEventMessage : global::Avalonia.Remote.Protocol.Input.InputEventMessageBase
+    {
+        public KeyEventMessage() { }
+        public bool IsDown { get; set; }
+        public global::Avalonia.Remote.Protocol.Input.Key Key { get; set; }
+        public string? KeySymbol { get; set; }
+        public global::Avalonia.Remote.Protocol.Input.PhysicalKey PhysicalKey { get; set; }
+    }
+    public enum MouseButton : int
+    {
+        None = unchecked((int)0),
+        Left = unchecked((int)1),
+        Right = unchecked((int)2),
+        Middle = unchecked((int)3),
+    }
     public enum PhysicalKey : int
     {
         None = unchecked((int)0),
@@ -412,17 +522,139 @@ namespace Avalonia.Remote.Protocol.Input
         Select = unchecked((int)163),
         Undo = unchecked((int)164),
     }
+    public abstract partial class PointerEventMessageBase : global::Avalonia.Remote.Protocol.Input.InputEventMessageBase
+    {
+        protected PointerEventMessageBase() { }
+        public double X { get; set; }
+        public double Y { get; set; }
+    }
+    public partial class PointerMovedEventMessage : global::Avalonia.Remote.Protocol.Input.PointerEventMessageBase
+    {
+        public PointerMovedEventMessage() { }
+    }
+    public partial class PointerPressedEventMessage : global::Avalonia.Remote.Protocol.Input.PointerEventMessageBase
+    {
+        public PointerPressedEventMessage() { }
+        public global::Avalonia.Remote.Protocol.Input.MouseButton Button { get; set; }
+    }
+    public partial class PointerReleasedEventMessage : global::Avalonia.Remote.Protocol.Input.PointerEventMessageBase
+    {
+        public PointerReleasedEventMessage() { }
+        public global::Avalonia.Remote.Protocol.Input.MouseButton Button { get; set; }
+    }
+    public partial class ScrollEventMessage : global::Avalonia.Remote.Protocol.Input.PointerEventMessageBase
+    {
+        public ScrollEventMessage() { }
+        public double DeltaX { get; set; }
+        public double DeltaY { get; set; }
+    }
+    public partial class TextInputEventMessage : global::Avalonia.Remote.Protocol.Input.InputEventMessageBase
+    {
+        public TextInputEventMessage() : base() { this.Text = string.Empty; }
+        public string Text { get; set; } = "";
+    }
 }
 
 namespace Avalonia.Remote.Protocol.Viewport
 {
+    public partial class ClientRenderInfoMessage
+    {
+        public ClientRenderInfoMessage() { }
+        public double DpiX { get; set; }
+        public double DpiY { get; set; }
+    }
+    public partial class ClientSupportedPixelFormatsMessage
+    {
+        public ClientSupportedPixelFormatsMessage() { }
+        public global::Avalonia.Remote.Protocol.Viewport.PixelFormat[] Formats { get; set; }
+    }
+    public partial class ClientViewportAllocatedMessage
+    {
+        public ClientViewportAllocatedMessage() { }
+        public double DpiX { get; set; }
+        public double DpiY { get; set; }
+        public double Height { get; set; }
+        public double Width { get; set; }
+    }
+    public partial class FrameMessage
+    {
+        public FrameMessage() { }
+        public byte[] Data { get; set; }
+        public double DpiX { get; set; }
+        public double DpiY { get; set; }
+        public global::Avalonia.Remote.Protocol.Viewport.PixelFormat Format { get; set; }
+        public int Height { get; set; }
+        public long SequenceId { get; set; }
+        public int Stride { get; set; }
+        public int Width { get; set; }
+    }
+    public partial class FrameReceivedMessage
+    {
+        public FrameReceivedMessage() { }
+        public long SequenceId { get; set; }
+    }
+    public partial class MeasureViewportMessage
+    {
+        public MeasureViewportMessage() { }
+        public double Height { get; set; }
+        public double Width { get; set; }
+    }
+    public enum PixelFormat : int
+    {
+        Rgb565 = unchecked((int)0),
+        Rgba8888 = unchecked((int)1),
+        Bgra8888 = unchecked((int)2),
+        MaxValue = unchecked((int)2),
+    }
+    public partial class RequestViewportResizeMessage
+    {
+        public RequestViewportResizeMessage() { }
+        public double Height { get; set; }
+        public double Width { get; set; }
+    }
 }
 
 namespace Metsys.Bson
 {
+    internal partial class BsonException : global::System.Exception
+    {
+        public BsonException() { }
+        public BsonException(string message) : base(message) { }
+        public BsonException(string message, global::System.Exception innerException) : base(message, innerException) { }
+    }
+    internal partial class Document
+    {
+        public int Digested;
+        public int Length;
+        public global::Metsys.Bson.Document Parent;
+        public Document() { }
+    }
+    public static unsafe partial class Helper
+    {
+    }
+    public partial interface IExpando
+    {
+         global::System.Collections.Generic.IDictionary<string, object> Expando { get; }
+    }
+    internal partial class ScopedCode
+    {
+        public ScopedCode() { }
+        public string CodeString { get; set; }
+        public object Scope { get; set; }
+    }
 }
 
 namespace Metsys.Bson.Configuration
 {
+    public static unsafe partial class ExpressionHelper
+    {
+    }
+    public partial interface ITypeConfiguration<T>
+    {
+         global::Metsys.Bson.Configuration.ITypeConfiguration<T> Ignore(global::System.Linq.Expressions.Expression<global::System.Func<T, object>> expression);
+         global::Metsys.Bson.Configuration.ITypeConfiguration<T> Ignore(string name);
+         global::Metsys.Bson.Configuration.ITypeConfiguration<T> IgnoreIfNull(global::System.Linq.Expressions.Expression<global::System.Func<T, object>> expression);
+         global::Metsys.Bson.Configuration.ITypeConfiguration<T> UseAlias(global::System.Linq.Expressions.Expression<global::System.Func<T, object>> expression, string alias);
+    }
 }
 

@@ -3,8 +3,8 @@
 use ferroui_base::{ObjectType, StaticType, TypeInfo};
 
 macro_rules! sizes {
-    ($($class:path,)*) => {
-        &[$((<$class as StaticType>::TYPE, std::mem::size_of::<<$class as ObjectType>::VTable>()),)*]
+    ($($(#[$when:meta])* $class:path,)*) => {
+        &[$($(#[$when])* (<$class as StaticType>::TYPE, std::mem::size_of::<<$class as ObjectType>::VTable>()),)*]
     };
 }
 
@@ -501,4 +501,17 @@ pub(crate) static SIZES: &[(&TypeInfo, usize)] = sizes!(
     ferroui_controls::shapes::Shape,
     ferroui_controls::templates::DataTemplateSelector,
     ferroui_controls::utils::BindingEvaluator,
+    #[cfg(feature = "opengl")]
+    ferroui_opengl::controls::OpenGlControlBase,
 );
+
+/// The class of a crate that is a feature of the library, by its number: the class above it where the feature is not on.
+pub(crate) fn added_type(id: i64) -> Option<&'static TypeInfo> {
+    Some(match id {
+        #[cfg(feature = "opengl")]
+        -1 => ferroui_opengl::controls::OpenGlControlBase::TYPE,
+        #[cfg(not(feature = "opengl"))]
+        -1 => ferroui_controls::Control::TYPE,
+        _ => return None,
+    })
+}

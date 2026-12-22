@@ -1359,6 +1359,9 @@
     "Avalonia.Controls.ProgressBar.ProgressTextFormatProperty": {
       "default": "\"{1:0}%\""
     },
+    "Avalonia.Controls.RelativePanel.AlignHorizontalCenterWithProperty": {
+      "owner": "global::System.Object"
+    },
     "Avalonia.Controls.RepeatButton.DelayProperty": {
       "default": "300"
     },
@@ -2511,6 +2514,9 @@
     "Avalonia.Interactivity.Interactive.TotalHandlersCount": "4",
     "Avalonia.Interactivity.RoutedEventRegistry.Instance": "new()",
     "Avalonia.Layout.LayoutHelper.LayoutEpsilon": "1.53E-06d",
+    "Avalonia.LinuxFramebuffer.DrmOutputOptions.EnableInitialBufferSwapping": "true",
+    "Avalonia.LinuxFramebuffer.DrmOutputOptions.Scaling": "1d",
+    "Avalonia.LinuxFramebuffer.Output.FbDevOutputOptions.Scaling": "1d",
     "Avalonia.Markup.Xaml.MarkupExtensions.RelativeSourceExtension.AncestorLevel": "1",
     "Avalonia.Markup.Xaml.MarkupExtensions.RelativeSourceExtension.Mode": "global::Avalonia.Data.RelativeSourceMode.FindAncestor",
     "Avalonia.Markup.Xaml.XamlIl.Runtime.AvaloniaXamlIlXmlNamespaceInfo.ClrAssemblyName": "\"\"",
@@ -2949,10 +2955,17 @@
     "Avalonia.Vulkan.VulkanInstanceCreationOptions.EnabledLayers": "new global::System.Collections.Generic.List<global::System.String>()",
     "Avalonia.Vulkan.VulkanInstanceCreationOptions.InstanceExtensions": "new global::System.Collections.Generic.List<global::System.String>()",
     "Avalonia.Vulkan.VulkanInstanceCreationOptions.RequireSurfaceExtension": "true",
+    "Avalonia.Vulkan.VulkanInstanceCreationOptions.VulkanVersion": "new global::System.Version(1, 1, 0)",
     "Avalonia.Vulkan.VulkanOptions.VulkanDeviceCreationOptions": "new()",
     "Avalonia.Vulkan.VulkanOptions.VulkanInstanceCreationOptions": "new()",
     "Avalonia.Vulkan.VulkanPlatformSpecificOptions.PlatformFeatures": "new()",
-    "Avalonia.Vulkan.VulkanPlatformSpecificOptions.RequiredInstanceExtensions": "new global::System.Collections.Generic.List<global::System.String>()"
+    "Avalonia.Vulkan.VulkanPlatformSpecificOptions.RequiredInstanceExtensions": "new global::System.Collections.Generic.List<global::System.String>()",
+    "Avalonia.WaylandPlatformOptions.GlProfiles": "new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 4, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 3, 2), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 2), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 2, 0) }",
+    "Avalonia.Win32.AngleOptions.GlProfiles": "new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 2, 0) }",
+    "Avalonia.Win32PlatformOptions.CompositionMode": "new global::Avalonia.Win32CompositionMode[] { global::Avalonia.Win32CompositionMode.WinUIComposition, global::Avalonia.Win32CompositionMode.DirectComposition, global::Avalonia.Win32CompositionMode.RedirectionSurface }",
+    "Avalonia.Win32PlatformOptions.DpiAwareness": "global::Avalonia.Win32DpiAwareness.PerMonitorDpiAware",
+    "Avalonia.Win32PlatformOptions.RenderingMode": "new global::Avalonia.Win32RenderingMode[] { global::Avalonia.Win32RenderingMode.AngleEgl, global::Avalonia.Win32RenderingMode.Software }",
+    "Avalonia.Win32PlatformOptions.WglProfiles": "new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 4, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 3, 2) }"
   },
   "unknown": [
     "Avalonia.Animation.Clock.GlobalClock: InvalidOperationException",

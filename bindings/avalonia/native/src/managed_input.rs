@@ -25,7 +25,7 @@ use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual, WeakRef};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{FerroBasePointerPointProperties, FerroBaseRect};
-use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
+use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -614,6 +614,17 @@ pub(crate) fn overridden_member(object: &FerroObject, member: i32) -> bool {
     true
 }
 
+/// Calls the member of the .NET class that overrides one of `members` that takes something, with a number of that. False: there is no object.
+#[cfg(feature = "opengl")]
+pub(crate) fn overridden_with(object: &FerroObject, member: i32, value: i64) -> bool {
+    let (Some(data), Some(calls)) = (peer_data(object), callbacks()) else {
+        return false;
+    };
+    // SAFETY: .NET gave the function and the data.
+    unsafe { (calls.member_with)(data, member, value) };
+    true
+}
+
 /// Tells .NET an event that has one number, which is above the one of the event.
 pub(crate) fn signal_with(object: &Ref<FerroObject>, member: i32) -> impl Fn(i32) + 'static {
     let weak = object.downgrade();
@@ -734,6 +745,12 @@ fn command_of(object: &FerroObject) -> Option<Option<Rc<dyn ICommand>>> {
     if let Some(item) = object.downcast_ref::<MenuItem>() {
         return Some(item.command());
     }
+    if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
+        return Some(item.command());
+    }
+    if let Some(icon) = object.downcast_ref::<TrayIcon>() {
+        return Some(icon.command());
+    }
     object.downcast_ref::<SplitButton>().map(SplitButton::command)
 }
 
@@ -742,6 +759,10 @@ fn set_command(object: &FerroObject, command: Option<Rc<dyn ICommand>>) {
         button.set_command(command);
     } else if let Some(item) = object.downcast_ref::<MenuItem>() {
         item.set_command(command);
+    } else if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
+        item.set_command(command);
+    } else if let Some(icon) = object.downcast_ref::<TrayIcon>() {
+        icon.set_command(command);
     } else if let Some(button) = object.downcast_ref::<SplitButton>() {
         button.set_command(command);
     }

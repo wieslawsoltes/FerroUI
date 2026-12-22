@@ -453,24 +453,16 @@ fn resolve_renderer_auto() -> i32 {
     FERRO_RENDERER_HEADLESS_STUB
 }
 
-/// `flags` of [`ferro_avalonia_init_backend`]: windows of the headless platform stay where they are.
-const FERRO_HEADLESS_FIXED: u64 = 1;
-/// Places of the headless platform are in units, not in pixels.
-const FERRO_HEADLESS_LOGICAL: u64 = 2;
-/// Popups of the headless platform have windows of their own.
-const FERRO_HEADLESS_POPUPS: u64 = 4;
-/// The windows of the headless platform have one mouse, or with the next bit each its own; with neither it is as the platform decides.
-const FERRO_HEADLESS_ONE_MOUSE: u64 = 8;
-const FERRO_HEADLESS_OWN_MOUSE: u64 = 16;
-
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
 /// without entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread only.
+///
+/// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), or 0.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_init_backend(
     windowing: i32,
     renderer: i32,
     theme: i32,
-    flags: u64,
+    headless_options: FerroHandle,
 ) -> FerroStatus {
     let st = ferro_init();
     if st != FERRO_OK {
@@ -508,21 +500,26 @@ pub extern "C" fn ferro_avalonia_init_backend(
         FERRO_WINDOWING_HEADLESS => {
             #[cfg(feature = "headless")]
             {
-                use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-                let use_stub = chosen_ren == FERRO_RENDERER_HEADLESS_STUB;
-                let opts = FerroHeadlessPlatformOptions {
-                    use_headless_drawing: use_stub,
-                    supports_window_positioning: flags & FERRO_HEADLESS_FIXED == 0,
-                    use_logical_desktop_coordinates: flags & FERRO_HEADLESS_LOGICAL != 0,
-                    overlay_popups: flags & FERRO_HEADLESS_POPUPS == 0,
-                    use_shared_mouse_device: (flags & (FERRO_HEADLESS_ONE_MOUSE | FERRO_HEADLESS_OWN_MOUSE) != 0).then_some(flags & FERRO_HEADLESS_ONE_MOUSE != 0),
-                    ..FerroHeadlessPlatformOptions::default()
+                use ferroui_headless::{FerroHeadlessPlatformOptions, SharedHeadlessOptions};
+                let options = if headless_options == 0 {
+                    SharedHeadlessOptions::new(FerroHeadlessPlatformOptions {
+                        use_headless_drawing: chosen_ren == FERRO_RENDERER_HEADLESS_STUB,
+                        ..FerroHeadlessPlatformOptions::default()
+                    })
+                } else {
+                    match crate::members_headless::options(headless_options) {
+                        Ok(options) => options,
+                        Err(fault) => return ferroui_capi::shim::run(|| Err(fault)),
+                    }
                 };
-                builder = builder.use_headless(opts);
+                builder = options.used_by(&builder);
                 active_win = FERRO_WINDOWING_HEADLESS;
             }
             #[cfg(not(feature = "headless"))]
-            return FERRO_NOT_SUPPORTED;
+            {
+                let _ = headless_options;
+                return FERRO_NOT_SUPPORTED;
+            }
         }
         #[cfg(all(target_os = "linux", feature = "wayland"))]
         FERRO_WINDOWING_WAYLAND => {

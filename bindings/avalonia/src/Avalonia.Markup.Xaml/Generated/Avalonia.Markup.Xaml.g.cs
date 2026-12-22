@@ -213,7 +213,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     }
     public partial class RelativeSourceExtension
     {
-        public RelativeSourceExtension() { }
+        public RelativeSourceExtension() { this.Mode = (global::Avalonia.Data.RelativeSourceMode)3; this.AncestorLevel = 1; }
         public RelativeSourceExtension(global::Avalonia.Data.RelativeSourceMode mode) { this.Mode = (global::Avalonia.Data.RelativeSourceMode)3; this.AncestorLevel = 1; this.Mode = mode; }
         public int AncestorLevel { get; set; } = 1;
         public global::System.Type? AncestorType { get; set; }
@@ -316,13 +316,22 @@ namespace Avalonia.Markup.Xaml.Templates
         [global::Avalonia.Data.AssignBindingAttribute()]
         public global::Avalonia.Data.BindingBase? ItemsSource { get; set; }
     }
+    [global::Avalonia.Metadata.ControlTemplateScopeAttribute()]
+    public partial class WindowDrawnDecorationsTemplate : global::Avalonia.Controls.Chrome.IWindowDrawnDecorationsTemplate, global::Avalonia.Styling.ITemplate
+    {
+        public WindowDrawnDecorationsTemplate() { }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        [global::Avalonia.Metadata.TemplateContentAttribute(TemplateResultType = typeof(global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent))]
+        public object? Content { get; set; }
+        object? global::Avalonia.Styling.ITemplate.Build() => Build();
+    }
 }
 
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 {
     public partial class AvaloniaXamlIlXmlNamespaceInfo
     {
-        public AvaloniaXamlIlXmlNamespaceInfo() { }
+        public AvaloniaXamlIlXmlNamespaceInfo() { this.ClrNamespace = string.Empty; this.ClrAssemblyName = string.Empty; }
         public string ClrAssemblyName { get; set; } = "";
         public string ClrNamespace { get; set; } = "";
     }
