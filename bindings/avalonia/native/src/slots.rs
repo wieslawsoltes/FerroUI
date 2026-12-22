@@ -588,8 +588,9 @@ unsafe fn over(object: &FerroObject, property: &'static FerroProperty, kind: u32
 /// # Safety
 /// `out` has room for a value of the type of `kind`.
 unsafe fn read(object: &FerroObject, property: &'static FerroProperty, kind: u32, out: *mut c_void) -> bool {
+    // A member of an enumeration is in a box of another type: `as_any` is the member itself.
     // SAFETY: the caller's.
-    unsafe { by_kind!(kind, read_as, read, (object, property, out), give(property, kind, &*object.get_value_untyped(property), out)) }
+    unsafe { by_kind!(kind, read_as, read, (object, property, out), give(property, kind, (*object.get_value_untyped(property)).as_any(), out)) }
 }
 
 /// What a change of the property has an effect on, where that is all that happens on an object of the class of `object`.
@@ -1290,7 +1291,7 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
     {
         9
     } else {
-        crate::beside::kind_of_property(of)
+        crate::class_parts::object_value(of).map_or_else(|| crate::beside::kind_of_property(of), |_| 8)
     }
 }
 

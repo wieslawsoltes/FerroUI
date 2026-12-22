@@ -2349,6 +2349,13 @@ What changed, in the order of the bytes:
 - **The properties of server objects are descriptions.** Each of 245 properties had four closures, a cell made on first use and a panic text:
   294 kB. It is a static with plain data: the block that has the field, the place in it, and one function for each type of field
   (`server_property!`). This is in every application, also in hello world. A batch starts the animation of any property through one function.
+- **Animating a property of the composition is one function for all classes.** The 33 generated classes had the search for a name, the
+  start of an animation, its way into the batch and the implicit animation written out for each property. A class has a table of its
+  animated properties with the flag of each (`start_property_animation`), and one of those that can be read by name; a setter calls one
+  function where the property has an implicit animation. Writing changes, starting an animation and finding a property by its name had
+  121 kB before, the plain values included, which are written as they were.
+- **A class is registered by one function.** The initialisation of 365 classes had 180 kB; in the classes of `ferroui-base` the entry in
+  the table of handle types was written out each time, about 280 bytes.
 
 **Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
 1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,

@@ -876,6 +876,19 @@ unsafe partial class FerroEvent
 unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnEnded(void* userData, int status, ulong handle)
+    {
+        try { (GCHandle.FromIntPtr((nint)userData).Target as Action<int, ulong>)?.Invoke(status, handle); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+
+    /// <summary>The address of <see cref="OnEnded"/>.</summary>
+    public static void* Ended => (delegate* unmanaged[Cdecl]<void*, int, ulong, void>)&OnEnded;
+}
+
+unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnReleased(void* userData)
     {
         try { Release(userData); }

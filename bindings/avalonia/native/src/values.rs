@@ -109,7 +109,10 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ICommand>>>() {
                     object.set_value(property, Some(Rc::new(ManagedCommand(known)) as Rc<dyn ICommand>));
-                } else if let Some(value) = crate::beside::of_object(property.property_type(), known) {
+                } else if let Some(value) = match crate::class_parts::object_value(property.property_type()) {
+                    Some(make) => Some(make(known)),
+                    None => crate::beside::of_object(property.property_type(), known),
+                } {
                     object.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
                 }
                 return;
@@ -210,6 +213,8 @@ pub(crate) fn opaque_value(of: TypeId, value: FerroHandle) -> Option<BoxedValue>
         boxed(opaque::clone_value::<FontFamily>(value).ok())
     } else if of == TypeId::of::<Option<Rc<dyn ITransform>>>() {
         boxed(Some(opaque::get_rc_value::<TransformOperations>(value).ok()? as Rc<dyn ITransform>))
+    } else if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
+        boxed(Some(crate::members_composition::brush_of(value)?))
     } else if of == TypeId::of::<Option<Rc<Cursor>>>() {
         boxed(Some(opaque::get_rc::<Cursor>(value).ok()?))
     } else if of == TypeId::of::<Option<FontVariationSettings>>() {

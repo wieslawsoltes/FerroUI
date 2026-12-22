@@ -165,8 +165,13 @@ namespace Avalonia
     internal static unsafe class ElementReceivers
     {
 #pragma warning disable CA2255 // FerroUI gets them before the first object
+        /// <summary>FerroUI is asked for the type of a class before that class has an object, where a property gets its place in a static constructor: it has to be known by then whether the class is one of this package.</summary>
         [ModuleInitializer]
-        internal static void Give() => Elements = &Fill;
+        internal static void Give()
+        {
+            FerroClasses.IsOwn = OwnAssemblies.Contains;
+            Elements = &Fill;
+        }
 #pragma warning restore CA2255
 
         private static void Fill(FerroManagedCallbacks* calls)
@@ -432,10 +437,14 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnMemberWith(void* data, int member, double* values)
+        private static int OnMemberWith(void* data, int member, double* values)
         {
-            try { Of(data)?.ElementMemberWith(member, new Span<double>(values, 4)); }
-            catch (Exception e) { Failed(e); }
+            try
+            {
+                Of(data)?.ElementMemberWith(member, new Span<double>(values, 4));
+                return 0;
+            }
+            catch (Exception e) { Failed(e); return -1; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

@@ -236,7 +236,7 @@ impl ServerRedirectVisualProps {
     }
 
     /// The composition property of `Source`.
-    pub fn id_of_source_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_source_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerRedirectVisualProps.source: OptionCell<Rc<dyn IServerObject>>, "Source" of "ServerRedirectVisual")
     }
 
@@ -267,7 +267,7 @@ impl ServerRedirectVisualProps {
     }
 
     /// The composition property of `SourceSurface`.
-    pub fn id_of_source_surface_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_source_surface_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerRedirectVisualProps.source_surface: OptionCell<Rc<dyn IServerObject>>, "SourceSurface" of "ServerRedirectVisual")
     }
 

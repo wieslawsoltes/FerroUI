@@ -88,7 +88,7 @@ impl ServerCompositionSimpleSolidColorBrushProps {
     }
 
     /// The composition property of `Color`.
-    pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
+    pub const fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
         server_property!(ServerCompositionSimpleSolidColorBrushProps.color: Cell<Color>, "Color" of "ServerCompositionSimpleSolidColorBrush", readable)
     }
 

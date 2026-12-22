@@ -61428,7 +61428,7 @@
     {
       "id": "avalonia.markup.net_makes_objects",
       "file": "bindings/avalonia/native/src/managed_markup.rs",
-      "pattern": "pub invoke: unsafe extern \"C\" fn\\(i32, \\*const ManagedItem, i32, \\*mut ManagedItem\\) -> FerroStatus,",
+      "pattern": "pub invoke: unsafe extern \"C\" fn\\(isize, \\*const ValueForm, i32, \\*mut ValueForm\\) -> FerroStatus,",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {

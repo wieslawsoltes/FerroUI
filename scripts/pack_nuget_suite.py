@@ -705,9 +705,11 @@ def main() -> None:
                         (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.Avalonia.props"), "buildTransitive/FerroUI.Avalonia.props"),
                         (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.Avalonia.targets"), "buildTransitive/FerroUI.Avalonia.targets"),
                         (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.Avalonia.Deploy.targets"), "buildTransitive/FerroUI.Avalonia.Deploy.targets"),
+                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.Avalonia.Markup.xml"), "buildTransitive/FerroUI.Avalonia.Markup.xml"),
                         (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.Avalonia.props"), "build/FerroUI.Avalonia.props"),
                         (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.Avalonia.targets"), "build/FerroUI.Avalonia.targets"),
                         (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.Avalonia.Deploy.targets"), "build/FerroUI.Avalonia.Deploy.targets"),
+                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.Avalonia.Markup.xml"), "build/FerroUI.Avalonia.Markup.xml"),
                     ]
                 )
                 emit_managed(

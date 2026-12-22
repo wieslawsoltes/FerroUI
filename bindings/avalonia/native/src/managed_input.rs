@@ -900,6 +900,16 @@ impl Laid for Size {
     }
 }
 
+impl Laid for ferroui_base::Rect {
+    const NUMBERS: usize = 4;
+    fn lay(self, room: &mut [f64]) {
+        room[..4].copy_from_slice(&[self.x, self.y, self.width, self.height]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(ferroui_base::Rect::new(room[0], room[1], room[2], room[3]))
+    }
+}
+
 impl Laid for ferroui_controls::ValidSpinDirections {
     const NUMBERS: usize = 1;
     fn lay(self, room: &mut [f64]) {
@@ -977,29 +987,37 @@ impl Laid for () {
     }
 }
 
-impl<A: Laid> Laid for (A,) {
-    const NUMBERS: usize = A::NUMBERS;
-    fn lay(self, room: &mut [f64]) {
-        self.0.lay(room);
-    }
-    fn taken(room: &[f64]) -> Option<Self> {
-        Some((A::taken(room)?,))
-    }
+/// Several values lie one behind the other.
+macro_rules! laid_together {
+    ($(($($value:ident)+))+) => {$(
+        impl<$($value: Laid),+> Laid for ($($value,)+) {
+            const NUMBERS: usize = 0 $(+ $value::NUMBERS)+;
+            #[allow(non_snake_case)]
+            fn lay(self, room: &mut [f64]) {
+                let ($($value,)+) = self;
+                $(
+                    let (own, room) = room.split_at_mut($value::NUMBERS);
+                    $value.lay(own);
+                )+
+                let _ = room;
+            }
+            #[allow(non_snake_case)]
+            fn taken(room: &[f64]) -> Option<Self> {
+                $(
+                    let (own, room) = room.split_at($value::NUMBERS);
+                    let $value = $value::taken(own)?;
+                )+
+                let _ = room;
+                Some(($($value,)+))
+            }
+        }
+    )+};
 }
 
-impl<A: Laid, B: Laid> Laid for (A, B) {
-    const NUMBERS: usize = A::NUMBERS + B::NUMBERS;
-    fn lay(self, room: &mut [f64]) {
-        self.0.lay(room);
-        self.1.lay(&mut room[A::NUMBERS..]);
-    }
-    fn taken(room: &[f64]) -> Option<Self> {
-        Some((A::taken(room)?, B::taken(&room[A::NUMBERS..])?))
-    }
-}
+laid_together! { (A) (A B) (A B C) (A B C D) (A B C D E) }
 
-/// The numbers the room of a call has: two values there may be none of, each as long as a decimal or a text.
-pub(crate) const ROOM: usize = 6;
+/// The numbers the room of a call has: four elements there may be none of, and a value beside them.
+pub(crate) const ROOM: usize = 9;
 
 /// As [`asked_member`], for a member that takes values or answers with one that is no `bool` (`given` and `answers` in `members`). `None`: there is no object, or
 /// it gave no answer.
@@ -1009,8 +1027,11 @@ pub(crate) fn asked_with<G: Laid, A: Laid>(object: &FerroObject, member: i32, gi
     let mut room = [0f64; ROOM];
     given.lay(&mut room);
     // SAFETY: .NET gave the function and the data, and reads and writes no more than the room.
-    unsafe { (calls.member_with)(data, member, room.as_mut_ptr()) };
-    A::taken(&room)
+    let status = unsafe { (calls.member_with)(data, member, room.as_mut_ptr()) };
+    // What the member changed at other objects, before FerroUI goes on with its answer.
+    crate::changes::take();
+    // One that failed left what it was given; .NET throws it again where it called FerroUI.
+    if status < 0 { None } else { A::taken(&room) }
 }
 
 /// Has the FerroUI class of an element do a member that takes values or answers with one, for .NET: what `asked_with` asks, the other way.

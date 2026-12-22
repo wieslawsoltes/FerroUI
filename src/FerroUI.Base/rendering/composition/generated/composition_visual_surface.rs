@@ -10,6 +10,8 @@ use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::ICompositionObjectHost;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
@@ -160,15 +162,10 @@ impl CompositionVisualSurfaceProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("SourceOffset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual_surface.set(self.changed_fields_of_composition_visual_surface.get() | CompositionVisualSurfaceChangedFields::SOURCE_OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualSurfaceProps::id_of_source_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "SourceOffset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualSurfaceProps::id_of_source_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual_surface.get().contains(CompositionVisualSurfaceChangedFields::SOURCE_OFFSET_ANIMATED) {
                     self.changed_fields_of_composition_visual_surface.set(self.changed_fields_of_composition_visual_surface.get() & !CompositionVisualSurfaceChangedFields::SOURCE_OFFSET);
@@ -205,15 +202,10 @@ impl CompositionVisualSurfaceProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("SourceSize") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual_surface.set(self.changed_fields_of_composition_visual_surface.get() | CompositionVisualSurfaceChangedFields::SOURCE_SIZE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualSurfaceProps::id_of_source_size_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "SourceSize", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualSurfaceProps::id_of_source_size_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual_surface.get().contains(CompositionVisualSurfaceChangedFields::SOURCE_SIZE_ANIMATED) {
                     self.changed_fields_of_composition_visual_surface.set(self.changed_fields_of_composition_visual_surface.get() & !CompositionVisualSurfaceChangedFields::SOURCE_SIZE);
@@ -236,17 +228,13 @@ impl CompositionVisualSurfaceProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "SourceOffset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualSurfaceProps::id_of_source_offset_property().base(), server);
-            self.changed_fields_of_composition_visual_surface.set(self.changed_fields_of_composition_visual_surface.get() | CompositionVisualSurfaceChangedFields::SOURCE_OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "SourceSize" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualSurfaceProps::id_of_source_size_property().base(), server);
-            self.changed_fields_of_composition_visual_surface.set(self.changed_fields_of_composition_visual_surface.get() | CompositionVisualSurfaceChangedFields::SOURCE_SIZE_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 2] = [
+            (ServerCompositionVisualSurfaceProps::id_of_source_offset_property().base(), CompositionVisualSurfaceChangedFields::SOURCE_OFFSET_ANIMATED.bits() as u64),
+            (ServerCompositionVisualSurfaceProps::id_of_source_size_property().base(), CompositionVisualSurfaceChangedFields::SOURCE_SIZE_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_visual_surface.set(self.changed_fields_of_composition_visual_surface.get() | CompositionVisualSurfaceChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -265,13 +253,13 @@ impl CompositionVisualSurfaceProps {
             writer.write(self.source_offset.get());
         }
         if changed.contains(CompositionVisualSurfaceChangedFields::SOURCE_OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualSurfaceProps::id_of_source_offset_property().base()));
+            host.pending_animations().write(ServerCompositionVisualSurfaceProps::id_of_source_offset_property().base(), writer);
         }
         if changed.contains(CompositionVisualSurfaceChangedFields::SOURCE_SIZE) {
             writer.write(self.source_size.get());
         }
         if changed.contains(CompositionVisualSurfaceChangedFields::SOURCE_SIZE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualSurfaceProps::id_of_source_size_property().base()));
+            host.pending_animations().write(ServerCompositionVisualSurfaceProps::id_of_source_size_property().base(), writer);
         }
         self.changed_fields_of_composition_visual_surface.set(CompositionVisualSurfaceChangedFields::empty());
     }
@@ -321,7 +309,7 @@ impl ServerCompositionVisualSurfaceProps {
     }
 
     /// The composition property of `SourceVisual`.
-    pub fn id_of_source_visual_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_source_visual_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerCompositionVisualSurfaceProps.source_visual: OptionCell<Rc<dyn IServerObject>>, "SourceVisual" of "ServerCompositionVisualSurface")
     }
 
@@ -352,7 +340,7 @@ impl ServerCompositionVisualSurfaceProps {
     }
 
     /// The composition property of `SourceOffset`.
-    pub fn id_of_source_offset_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_source_offset_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionVisualSurfaceProps.source_offset: Cell<Vector>, "SourceOffset" of "ServerCompositionVisualSurface", readable, animated)
     }
 
@@ -367,7 +355,7 @@ impl ServerCompositionVisualSurfaceProps {
     }
 
     /// The composition property of `SourceSize`.
-    pub fn id_of_source_size_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_source_size_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionVisualSurfaceProps.source_size: Cell<Vector>, "SourceSize" of "ServerCompositionVisualSurface", readable, animated)
     }
 
@@ -418,12 +406,10 @@ impl ServerCompositionVisualSurfaceProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "SourceOffset" {
-            return Some(Self::id_of_source_offset_property().base());
-        }
-        if name == "SourceSize" {
-            return Some(Self::id_of_source_size_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 2] = [
+            ServerCompositionVisualSurfaceProps::id_of_source_offset_property().base(),
+            ServerCompositionVisualSurfaceProps::id_of_source_size_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

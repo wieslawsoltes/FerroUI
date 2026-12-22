@@ -236,7 +236,7 @@ impl ServerShapeVisualProps {
     }
 
     /// The composition property of `Shapes`.
-    pub fn id_of_shapes_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_shapes_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerShapeVisualProps.shapes: OptionCell<Rc<dyn IServerObject>>, "Shapes" of "ServerShapeVisual")
     }
 
@@ -267,7 +267,7 @@ impl ServerShapeVisualProps {
     }
 
     /// The composition property of `ViewBox`.
-    pub fn id_of_view_box_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_view_box_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerShapeVisualProps.view_box: OptionCell<Rc<dyn IServerObject>>, "ViewBox" of "ServerShapeVisual")
     }
 

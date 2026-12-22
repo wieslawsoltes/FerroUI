@@ -2,11 +2,12 @@
 //! the memory the runtime has their metadata in ([`crate::markup_types`]); .NET gives a type or a member a number when it is to be
 //! used, and calls the member of a number. That is one table of functions ([`MarkupCalls`]), given once.
 //!
-//! An object is a `GCHandle` with the number of its type, a text a slice of UTF-8, and a number the memory it has in .NET, with its
-//! type.
+//! Values cross as those of resources do ([`ValueForm`]), with some forms of their own. The number of a type, a member or an assembly is the
+//! `GCHandle` of its description, which .NET keeps, so nobody looks one up.
 
 use crate::managed::for_call;
 use crate::managed_media::slice;
+use crate::managed_resources::{value_of, ValueForm};
 use crate::markup_nodes::ManagedBackEnd;
 use crate::markup_types::{ferro_markup, net_name, Field, ManagedType, ManagedTypes, STRING};
 use crate::net_metadata::Image;
@@ -29,36 +30,26 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::type_system::{IXamlField, IXamlMethod, IXamlType, IXamlTypeSystem, XamlPseudoType};
 
-/// A value, by its `kind`: nothing; an object of the type `type_id`; a number or a member of an enumeration of the type `type_id`, whose
-/// memory begins at `bits`; a text, with its address in `bits`; an array with items of the type `type_id`, with the address of the values
-/// there; a type or a member of one, by its number in `type_id`; and of .NET alone what this side reads itself, in `bits`: a truth value, and
-/// a number.
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-pub struct ManagedItem {
-    pub kind: i32,
-    pub type_id: i32,
-    pub bits: i64,
-    pub length: i64,
-}
-
-const OBJECT: i32 = 1;
-const VALUE: i32 = 2;
+// What a [`ValueForm`] is beside what it is for resources. `fourth` has the number of a type: that of the value, or of the items.
+/// A text, as for resources.
 const TEXT: i32 = 3;
-const LIST: i32 = 4;
-const TYPE: i32 = 5;
-const MEMBER: i32 = 6;
-const TRUTH: i32 = 7;
-const NUMBER: i32 = 8;
+/// An object of .NET, by a strong handle in `value`.
+const OBJECT: i32 = 13;
+/// A type, where `kind` is 1, or a member of one, by its number in `value`.
+const MEMBER: i32 = 14;
+/// A number or a member of an enumeration, whose memory begins at `value`.
+const MEMORY: i32 = 15;
+/// An array of `length` items, whose forms are at the address in `value`. Without a type its items are objects.
+const LIST: i32 = 16;
 
 /// What .NET answers while a document is loaded: the number of a type or a member by its token; where the type of a number is; the result of
 /// a member; and nothing, for a handle that is needed no more.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkupCalls {
-    pub resolve: unsafe extern "C" fn(i32, i32) -> i32,
-    pub place: unsafe extern "C" fn(i32, *mut i32) -> i32,
-    pub invoke: unsafe extern "C" fn(i32, *const ManagedItem, i32, *mut ManagedItem) -> FerroStatus,
+    pub resolve: unsafe extern "C" fn(isize, i32) -> isize,
+    pub place: unsafe extern "C" fn(isize, *mut i32) -> isize,
+    pub invoke: unsafe extern "C" fn(isize, *const ValueForm, i32, *mut ValueForm) -> FerroStatus,
     pub release: unsafe extern "C" fn(*mut c_void),
 }
 
@@ -78,7 +69,7 @@ fn host() -> &'static MarkupCalls {
 /// An object of .NET while a document is loaded, with the number of its type: a strong handle, which is freed with the value. What
 /// outlives a load holds none of an object of the application, or that object would never be collected: only descriptions of types
 /// and members are kept.
-pub struct MarkupObject(Cell<*mut c_void>, i32);
+pub struct MarkupObject(Cell<*mut c_void>, isize);
 
 impl PartialEq for MarkupObject {
     fn eq(&self, other: &Self) -> bool {
@@ -98,16 +89,16 @@ impl Drop for MarkupObject {
 /// A member of an enumeration of .NET.
 #[derive(PartialEq, Clone, Copy)]
 pub struct ManagedEnum {
-    pub type_id: i32,
+    pub type_id: isize,
     pub value: i64,
 }
 
 /// A type or a member of one as an argument, by its number.
 #[derive(PartialEq, Clone, Copy)]
-pub struct ManagedMember(pub i32);
+pub struct ManagedMember(pub isize);
 
-/// An array as an argument: the number of the type of its items, and the items. .NET makes one for each call it is given to.
-pub struct ManagedList(pub i32, pub Vec<MarkupValue>);
+/// An array as an argument: the number of the type of its items, 0 for objects, and the items. .NET makes one for each call it is given to.
+pub struct ManagedList(pub isize, pub Vec<MarkupValue>);
 
 impl PartialEq for ManagedList {
     fn eq(&self, other: &Self) -> bool {
@@ -128,15 +119,20 @@ pub(crate) fn boxed<T: PartialEq + 'static>(value: T) -> MarkupValue {
     Some(Rc::new(value))
 }
 
-/// The assemblies .NET gave, in their order: the number of each, and its metadata.
-static IMAGES: Mutex<Vec<(i32, &'static Image)>> = Mutex::new(Vec::new());
+/// An array of objects as an argument.
+pub(crate) fn objects(items: Vec<MarkupValue>) -> MarkupValue {
+    boxed(ManagedList(0, items))
+}
 
-fn images() -> MutexGuard<'static, Vec<(i32, &'static Image)>> {
+/// The assemblies .NET gave, in their order: the number of each, and its metadata.
+static IMAGES: Mutex<Vec<(isize, &'static Image)>> = Mutex::new(Vec::new());
+
+fn images() -> MutexGuard<'static, Vec<(isize, &'static Image)>> {
     IMAGES.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The number and the metadata of the assembly at an index, if there is one by now.
-pub(crate) fn image_of(index: usize) -> Option<(i32, &'static Image)> {
+pub(crate) fn image_of(index: usize) -> Option<(isize, &'static Image)> {
     images().get(index).copied()
 }
 
@@ -145,7 +141,7 @@ pub(crate) fn image_of(index: usize) -> Option<(i32, &'static Image)> {
 /// # Safety
 /// `data` has `length` bytes, which stay where they are: .NET keeps the assembly.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_assembly(number: i32, data: *const u8, length: i32) {
+pub unsafe extern "C" fn ferro_avalonia_markup_assembly(number: isize, data: *const u8, length: i32) {
     let mut images = images();
     if images.iter().any(|(known, _)| *known == number) {
         return;
@@ -158,102 +154,102 @@ pub unsafe extern "C" fn ferro_avalonia_markup_assembly(number: i32, data: *cons
 
 /// The number .NET has for the type of a token in the assembly of the number `of`, or for the method or the field of a token in the type
 /// of the number `of`; 0 for what there is not.
-pub(crate) fn resolve(of: i32, token: i32) -> i32 {
+pub(crate) fn resolve(of: isize, token: i32) -> isize {
     // SAFETY: the function takes numbers only.
     unsafe { (host().resolve)(of, token) }
 }
 
 /// Where the type of a number is: the index of its assembly and its token there, or one of the kinds, with the dimensions of an array.
-pub(crate) fn place(number: i32) -> (i32, i32) {
+pub(crate) fn place(number: isize) -> (i32, i32) {
     let mut token = 0;
     // SAFETY: the token is written.
     let assembly = unsafe { (host().place)(number, &mut token) };
-    if assembly < 0 {
-        return (assembly, token);
+    if let Ok(kind @ (INSTANCE_PLACE | ARRAY_PLACE)) = i32::try_from(assembly) {
+        return (kind, token);
     }
     let index = images().iter().position(|(known, _)| *known == assembly);
     (index.map_or(DYNAMIC_PLACE, |index| index as i32), token)
 }
 
 /// Whether a type of .NET takes another one, by their numbers.
-pub(crate) fn is_assignable(to: i32, from: i32) -> bool {
+pub(crate) fn is_assignable(to: isize, from: isize) -> bool {
     let answer = ask("System.Type", "IsAssignableFrom", &["System.Type"], &[boxed(ManagedMember(to)), boxed(ManagedMember(from))]);
     answer.is_ok_and(|answer| from_markup_value::<bool>(&answer) == Some(true))
 }
 
 /// The number of the type of a name with its assembly, which .NET loads for it.
-pub(crate) fn load_type(name: &str) -> Option<i32> {
+pub(crate) fn load_type(name: &str) -> Option<isize> {
     let found = ask("System.Type", "GetType", &["System.String"], &[boxed(name.to_string())]).ok()??;
     Some(ManagedType::number_of(&**found.downcast_ref::<RuntimeTypeValue>()?.type_()))
 }
 
 /// A value for .NET. The values of an array are in `lists`, which lives through the call.
-fn item(value: &MarkupValue, lists: &mut Vec<Vec<ManagedItem>>) -> ManagedItem {
-    let Some(value) = value else { return ManagedItem::default() };
+fn item(value: &MarkupValue, lists: &mut Vec<Vec<ValueForm>>) -> ValueForm {
+    let none = ValueForm::none();
+    let Some(value) = value else { return none };
     if let Some(object) = value.downcast_ref::<MarkupObject>() {
-        return ManagedItem { kind: OBJECT, type_id: object.1, bits: object.0.get() as i64, length: 0 };
+        return ValueForm { what: OBJECT, value: object.0.get() as u64, fourth: object.1 as u64, ..none };
     }
     if let Some(text) = value.downcast_ref::<String>() {
-        return ManagedItem { kind: TEXT, type_id: 0, bits: text.as_ptr() as i64, length: text.len() as i64 };
+        return ValueForm { what: TEXT, text: text.as_ptr(), length: text.len() as i64, ..none };
     }
+    let memory = |type_id: isize, value, second| ValueForm { what: MEMORY, value, second, fourth: type_id as u64, ..none };
     if let Some(value) = value.downcast_ref::<ManagedEnum>() {
-        return ManagedItem { kind: VALUE, type_id: value.type_id, bits: value.value, length: 0 };
+        return memory(value.type_id, value.value as u64, 0);
     }
     if let Some(member) = value.downcast_ref::<ManagedMember>() {
-        return ManagedItem { kind: MEMBER, type_id: member.0, ..Default::default() };
+        return ValueForm { what: MEMBER, value: member.0 as u64, ..none };
     }
     if let Some(type_) = value.downcast_ref::<RuntimeTypeValue>() {
-        return ManagedItem { kind: TYPE, type_id: ManagedType::number_of(&**type_.type_()), ..Default::default() };
+        return ValueForm { what: MEMBER, kind: 1, value: ManagedType::number_of(&**type_.type_()) as u64, ..none };
     }
     if let Some(ManagedList(type_id, items)) = value.downcast_ref::<ManagedList>() {
-        let items: Vec<ManagedItem> = items.iter().map(|one| item(one, lists)).collect();
-        let list = ManagedItem { kind: LIST, type_id: *type_id, bits: items.as_ptr() as i64, length: items.len() as i64 };
+        let items: Vec<ValueForm> = items.iter().map(|one| item(one, lists)).collect();
+        let list = ValueForm { what: LIST, value: items.as_ptr() as u64, length: items.len() as i64, fourth: *type_id as u64, ..none };
         // The values stay where they are when the list of lists grows.
         lists.push(items);
         return list;
     }
     if let Some(value) = value.downcast_ref::<Decimal>() {
-        let (bits, length) = ManagedDecimal::of(value).halves();
-        return ManagedItem { kind: VALUE, type_id: type_named("System.Decimal"), bits, length };
+        let (first, second) = ManagedDecimal::of(value).halves();
+        return memory(type_named("System.Decimal"), first as u64, second as u64);
     }
     // By the codes of the types in signatures.
-    let number = |code, bits| ManagedItem { kind: VALUE, type_id: markup().types.primitive(code).number(), bits, length: 0 };
+    let number = |code, value| memory(markup().types.primitive(code).number(), value, 0);
     macro_rules! numbers {
         ($($code:literal $type_:ty)*) => {
-            $(if let Some(value) = value.downcast_ref::<$type_>() { return number($code, *value as i64); })*
+            $(if let Some(value) = value.downcast_ref::<$type_>() { return number($code, *value as u64); })*
         };
     }
     numbers!(2 bool 3 char 4 i8 5 u8 6 i16 7 u16 8 i32 9 u32 10 i64 11 u64);
     if let Some(value) = value.downcast_ref::<f64>() {
-        return number(13, value.to_bits() as i64);
+        return number(13, value.to_bits());
     }
-    value.downcast_ref::<f32>().map_or_else(ManagedItem::default, |value| number(12, i64::from(value.to_bits())))
+    value.downcast_ref::<f32>().map_or(none, |value| number(12, u64::from(value.to_bits())))
 }
 
 /// A value of .NET. The handle of an object is this side's.
-fn value(item: ManagedItem) -> MarkupValue {
-    let value: BoxedValue = match item.kind {
-        OBJECT => Rc::new(MarkupObject(Cell::new(item.bits as *mut c_void), item.type_id)),
-        TYPE => markup().values.type_value(&(markup().types.numbered(item.type_id)? as Rc<dyn IXamlType>)),
-        MEMBER => Rc::new(ManagedMember(item.type_id)),
-        TRUTH => Rc::new(item.bits != 0),
-        NUMBER => Rc::new(item.bits as i32),
-        _ => return None,
-    };
-    Some(value)
+fn value(form: ValueForm) -> MarkupValue {
+    match form.what {
+        OBJECT => boxed(MarkupObject(Cell::new(form.value as *mut c_void), form.fourth as isize)),
+        MEMBER if form.kind == 1 => Some(markup().values.type_value(&(markup().types.numbered(form.value as isize)? as Rc<dyn IXamlType>))),
+        MEMBER => boxed(ManagedMember(form.value as isize)),
+        // SAFETY: .NET wrote the form: nothing, a truth value or a number, which are in it.
+        _ => unsafe { value_of(&form) },
+    }
 }
 
 /// Calls a member of .NET by its number: the instance, if it has one, and the arguments. A failure is an exception, which is kept and
 /// is what the load fails with.
-pub(crate) fn call(member: i32, arguments: &[MarkupValue]) -> Result<MarkupValue, MarkupInvokeError> {
+pub(crate) fn call(member: isize, arguments: &[MarkupValue]) -> Result<MarkupValue, MarkupInvokeError> {
     called(member, arguments).map(value)
 }
 
 /// What a member of .NET gives, as it comes: an object in it is this side's.
-fn called(member: i32, arguments: &[MarkupValue]) -> Result<ManagedItem, MarkupInvokeError> {
+fn called(member: isize, arguments: &[MarkupValue]) -> Result<ValueForm, MarkupInvokeError> {
     let mut lists = Vec::new();
-    let mut few = [ManagedItem::default(); 8];
-    let many: Vec<ManagedItem>;
+    let mut few = [ValueForm::none(); 4];
+    let many: Vec<ValueForm>;
     let items = if arguments.len() <= few.len() {
         for (slot, argument) in few.iter_mut().zip(arguments) {
             *slot = item(argument, &mut lists);
@@ -263,7 +259,7 @@ fn called(member: i32, arguments: &[MarkupValue]) -> Result<ManagedItem, MarkupI
         many = arguments.iter().map(|argument| item(argument, &mut lists)).collect();
         &many[..]
     };
-    let mut result = ManagedItem::default();
+    let mut result = ValueForm::none();
     // SAFETY: the values, and the texts and the arrays in them, live through the call; an object in the result is this side's.
     let status = unsafe { (host().invoke)(member, items.as_ptr(), items.len() as i32, &mut result) };
     if status < 0 {
@@ -275,7 +271,7 @@ fn called(member: i32, arguments: &[MarkupValue]) -> Result<ManagedItem, MarkupI
 }
 
 /// The number of a member of .NET by its name, with the names of the types of its parameters: an empty one is any.
-pub(crate) fn member(type_: &'static str, name: &'static str, parameters: &[&str]) -> XamlResult<i32> {
+pub(crate) fn member(type_: &'static str, name: &'static str, parameters: &[&str]) -> XamlResult<isize> {
     let key = (type_, name, parameters.len());
     let known = markup().members.borrow().get(&key).copied();
     if let Some(known) = known {
@@ -293,11 +289,11 @@ pub(crate) fn ask(type_: &'static str, name: &'static str, parameters: &[&str], 
 }
 
 /// The number of the type or the member a member of .NET gives, 0 for none and where it throws: then there is none.
-pub(crate) fn ask_number(type_: &'static str, name: &'static str, parameters: &[&str], arguments: &[MarkupValue]) -> i32 {
+pub(crate) fn ask_number(type_: &'static str, name: &'static str, parameters: &[&str], arguments: &[MarkupValue]) -> isize {
     let Ok(member) = member(type_, name, parameters) else { return 0 };
     let before = markup().thrown.take();
     let number = match called(member, arguments) {
-        Ok(ManagedItem { kind: TYPE | MEMBER, type_id, .. }) => type_id,
+        Ok(ValueForm { what: MEMBER, value, .. }) => value as isize,
         other => {
             drop(other.map(value));
             0
@@ -308,19 +304,19 @@ pub(crate) fn ask_number(type_: &'static str, name: &'static str, parameters: &[
 }
 
 /// The numbers of the types in the array a member of the type of a number gives.
-pub(crate) fn ask_numbers(name: &'static str, of: i32) -> Vec<i32> {
+pub(crate) fn ask_numbers(name: &'static str, of: isize) -> Vec<isize> {
     let Ok(list) = ask("System.Type", name, &[], &[boxed(ManagedMember(of))]) else { return Vec::new() };
     let count = ask("System.Array", "get_Length", &[], std::slice::from_ref(&list)).ok().and_then(|count| from_markup_value::<i32>(&count));
     (0..count.unwrap_or_default()).map(|index| ask_number("System.Array", "GetValue", &["System.Int32"], &[list.clone(), boxed(index)])).collect()
 }
 
 /// Types as the array a member of .NET takes.
-pub(crate) fn types_of(numbers: Vec<i32>) -> MarkupValue {
+pub(crate) fn types_of(numbers: Vec<isize>) -> MarkupValue {
     boxed(ManagedList(type_named("System.Type"), numbers.into_iter().map(|number| boxed(ManagedMember(number))).collect()))
 }
 
 /// The number of the type of a name in .NET.
-pub(crate) fn type_named(name: &str) -> i32 {
+pub(crate) fn type_named(name: &str) -> isize {
     markup().types.named(name).map_or(0, |type_| type_.number())
 }
 
@@ -356,11 +352,11 @@ struct Types(Rc<ManagedTypes>);
 impl ForeignTypes for Types {
     fn type_of(&self, value: &BoxedValue) -> Rc<dyn IXamlType> {
         let item = item(&Some(value.clone()), &mut Vec::new());
-        match item.kind {
-            OBJECT | VALUE => self.0.numbered(item.type_id).map_or_else(XamlPseudoType::unknown, |type_| type_),
+        match item.what {
+            OBJECT | MEMORY => self.0.numbered(item.fourth as isize).map_or_else(XamlPseudoType::unknown, |type_| type_),
             TEXT => self.0.primitive(STRING),
-            kind => {
-                let name = if kind == TYPE { "System.Type" } else { "System.Object" };
+            _ => {
+                let name = if item.kind == 1 { "System.Type" } else { "System.Object" };
                 IXamlTypeSystem::find_type(&*self.0, name).unwrap_or_else(XamlPseudoType::unknown)
             }
         }
@@ -379,7 +375,7 @@ struct Markup {
     values: Rc<RuntimeTypeSystem>,
     back_end: Rc<dyn ForeignBackEnd>,
     /// The members this side calls by their names.
-    members: RefCell<HashMap<(&'static str, &'static str, usize), i32>>,
+    members: RefCell<HashMap<(&'static str, &'static str, usize), isize>>,
     /// The last exception of .NET.
     thrown: RefCell<MarkupValue>,
 }
@@ -480,7 +476,7 @@ fn exception(error: &XamlError) -> XamlResult<MarkupValue> {
 ///
 /// # Safety
 /// `result` takes a value.
-unsafe fn give(built: XamlResult<MarkupValue>, result: *mut ManagedItem) -> FerroStatus {
+unsafe fn give(built: XamlResult<MarkupValue>, result: *mut ValueForm) -> FerroStatus {
     let (given, status) = match built {
         Ok(built) => (built, FERRO_OK),
         Err(error) => (exception(&error).unwrap_or_else(|_| markup().thrown.take()), FERRO_ERROR),
@@ -493,7 +489,7 @@ unsafe fn give(built: XamlResult<MarkupValue>, result: *mut ManagedItem) -> Ferr
 }
 
 /// A value for .NET to take: the handle of an object goes with it.
-fn lend(built: MarkupValue) -> ManagedItem {
+fn lend(built: MarkupValue) -> ValueForm {
     let given = item(&built, &mut Vec::new());
     match built.as_ref().and_then(|value| value.downcast_ref::<MarkupObject>()) {
         Some(object) if built.as_ref().is_some_and(|value| Rc::strong_count(value) == 1) => {
@@ -501,7 +497,7 @@ fn lend(built: MarkupValue) -> ManagedItem {
             given
         }
         // Somebody here has it too: .NET makes a handle for itself.
-        Some(_) => same(built).map_or_else(|_| ManagedItem::default(), lend),
+        Some(_) => same(built).map_or_else(|_| ValueForm::none(), lend),
         None => given,
     }
 }
@@ -607,7 +603,7 @@ fn load(texts: &str, given: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
             }
         });
     }
-    same(boxed(ManagedList(type_named("System.Object"), built)))
+    same(objects(built))
 }
 
 /// The field of a class with markup of its own that takes another document in place of it.
@@ -655,11 +651,11 @@ fn replaced(populate: Build, type_: &dyn IXamlType, field: &dyn IXamlField) -> X
 /// `texts` has `length` bytes, or is null; `given` has `count` values, and `result` takes one.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_markup_build(
-    content: FerroHandle, texts: *const c_char, length: i64, given: *const ManagedItem, count: i32, result: *mut ManagedItem,
+    content: FerroHandle, texts: *const c_char, length: i64, given: *const ValueForm, count: i32, result: *mut ValueForm,
 ) -> FerroStatus {
     // SAFETY: the caller's.
     let (texts, given) = unsafe { (slice(texts.cast::<u8>(), length), slice(given, i64::from(count))) };
-    let mut given: Vec<MarkupValue> = given.iter().map(|item| value(*item)).collect();
+    let mut given: Vec<MarkupValue> = given.iter().map(|form| value(*form)).collect();
     let built = if content == 0 {
         load(&String::from_utf8_lossy(texts), given)
     } else {

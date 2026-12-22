@@ -236,7 +236,7 @@ impl ServerSpriteVisualProps {
     }
 
     /// The composition property of `Brush`.
-    pub fn id_of_brush_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_brush_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerSpriteVisualProps.brush: OptionCell<Rc<dyn IServerObject>>, "Brush" of "ServerSpriteVisual")
     }
 
@@ -267,7 +267,7 @@ impl ServerSpriteVisualProps {
     }
 
     /// The composition property of `Shadow`.
-    pub fn id_of_shadow_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_shadow_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerSpriteVisualProps.shadow: OptionCell<Rc<dyn IServerObject>>, "Shadow" of "ServerSpriteVisual")
     }
 

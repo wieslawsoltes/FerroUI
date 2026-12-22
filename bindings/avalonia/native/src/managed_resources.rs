@@ -48,6 +48,7 @@ pub struct KeyForm {
 /// handle of an object of FerroUI, 5 for the content of .NET that makes it (`kind` is 1 where all get the same), and 6 for a brush of one
 /// color that does not change, with the color and the opacity; 7 for an element or the application by its weak handle, and 8 for an item of a
 /// control, by the weak handle of that (`value`) and the place of the item (`second`). What .NET gave has its `object`, which .NET gets back.
+/// Of the other numbers, 9 and 10 are answers of converters, 11 and 12 values of properties of FerroUI, and 13 to 16 the forms of markup.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueForm {

@@ -49,6 +49,12 @@ impl CompositionProperty {
         self.name
     }
 
+    /// The property of a name among those of a class.
+    #[inline(never)]
+    pub(crate) fn named(properties: &[&'static CompositionProperty], name: &str) -> Option<&'static CompositionProperty> {
+        properties.iter().find(|property| property.name == name).copied()
+    }
+
     /// The type that declares the property: the generated property block
     /// of the server class.
     pub fn owner(&self) -> TypeId {
