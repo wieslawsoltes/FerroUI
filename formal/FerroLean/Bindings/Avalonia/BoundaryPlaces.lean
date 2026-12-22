@@ -60,7 +60,8 @@ private def interop (file name : String) : CodePlace := ⟨"bindings/avalonia/sr
 def placesOf : Area → Places
   | .values => {
       code := [⟨"src/FerroUI.Base/property_store/value_store.rs", "StoreLayout"⟩, native "slots" "ferro_avalonia_slot_write",
-        native "store" "tell", native "store" "settled", interop "FerroSlots" "Find", interop "FerroSlots" "Inherited", interop "FerroSlots" "Write",
+        native "slots" "ferro_avalonia_slot_over",
+        native "store" "tell", native "store" "settled", interop "FerroSlots" "SlotOf", interop "FerroSlots" "Inherited", interop "FerroSlots" "Add",
         ⟨"src/FerroUI.Base/language_binding.rs", "effects_on"⟩, base "AvaloniaObject" "ValueChanged"]
       tests := ["TestPropertySystem", "TestQuietWrites", "TestAuthenticDefaultsAndInheritance", "TestInheritedValues", "TestWhoGivesAValue", "TestRefusedValues"]
       laws := [``SlotReading.every_read_agrees, ``SlotReading.exact_flag_is_right_and_calls_less, ``SlotReading.slots_may_be_compared_first,
@@ -84,7 +85,7 @@ def placesOf : Area → Places
         ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined]
       contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value"] }
   | .directProperties => {
-      code := [base "AvaloniaObject" "SetAndRaise", base "AvaloniaObject" "SetDirectStoreValue"]
+      code := [⟨"bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs", "SetAndRaise"⟩, base "AvaloniaObject" "SetDirectStoreValue"]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
   | .sources => {
       code := [native "store" "ferro_avalonia_store_open", native "slots" "Values", base "AvaloniaObject" "ValueSource"]

@@ -5,6 +5,7 @@
 //! number, a struct with the layout of C, or the place of an object of .NET (`managed_object.rs`). .NET is told each
 //! change of an object it made through the table of the class ([`changed_slot`]), with the value before and after.
 
+use crate::backend::cached_solid_brush;
 use crate::changes::Answers;
 use crate::managed::{managed_of, original};
 use crate::managed_object::ManagedObject;
@@ -12,6 +13,7 @@ use crate::records::record_of;
 use crate::slots::{give, kind_of, open, put, Room};
 use ferroui_base::data::{BindingPriority, BindingValue};
 use ferroui_base::language_binding::concerns_classes;
+use ferroui_base::media::IBrush;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
@@ -164,6 +166,17 @@ pub unsafe extern "C" fn ferro_avalonia_store_pair(property: *const FerroPropert
 /// The property of FerroUI beside one of .NET.
 pub(crate) fn own_beside(property: &FerroProperty) -> Option<&'static FerroProperty> {
     KNOWN.with(|known| known.borrow().get(property.id() as usize).and_then(|known| known.own))
+}
+
+/// Gives the property of FerroUI with an ID the brush whose color .NET wrote beside the object that is the value of its property, unless another
+/// value has come meanwhile: who gave that one has given it to both.
+pub(crate) fn give_beside(this: &FerroObject, own: u32) {
+    let net = KNOWN.with(|known| known.borrow().get(own as usize).and_then(|known| known.net));
+    let own = net.and_then(own_beside).and_then(|own| own.as_styled::<Option<Rc<dyn IBrush>>>());
+    let (Some(own), Some(net)) = (own, net.and_then(|net| net.as_styled::<ManagedObject>())) else { return };
+    if let Some(color) = this.with_value(net, ManagedObject::take_beside) {
+        this.set_value(own, Some(cached_solid_brush(color)));
+    }
 }
 
 /// The property of .NET beside one of FerroUI.
@@ -400,6 +413,16 @@ pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, p
     }
 }
 
+/// What .NET gives a source with a state ([`ferro_avalonia_store_next`]): `None` when there are no more values.
+pub(crate) fn given<T>(state: i32, value: T) -> Option<BindingValue<T>> {
+    match state {
+        0 => Some(BindingValue::unset()),
+        1 => Some(BindingValue::do_nothing()),
+        2 => Some(BindingValue::new(value)),
+        _ => None,
+    }
+}
+
 /// Gives a source its next value: `state` is 0 for none (the property is as without the source), 1 to leave the value as
 /// it is, 2 for `value`, and 3 when there are no more. 1 for a source that ended. UI thread only.
 ///
@@ -410,16 +433,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
     let next = SOURCES.with(|sources| sources.borrow_mut().place(number).and_then(|(_, entry)| entry.as_ref()?.next.upgrade()));
     // The object is gone, or its store ended the source: .NET takes back what it gave.
     let Some(next) = next else { return 1 };
-    let status = settle_target(next.target(), || {
-        call(|| {
-            next.take(match state {
-                0 => Some(BindingValue::unset()),
-                1 => Some(BindingValue::do_nothing()),
-                2 => Some(BindingValue::new(value)),
-                _ => None,
-            });
-        })
-    });
+    let status = settle_target(next.target(), || call(|| next.take(given(state, value))));
     if state == 3 {
         // What ended gives no more; its last value stays where the store keeps it.
         drop(SOURCES.with(|sources| sources.borrow_mut().take(number)));

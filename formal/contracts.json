@@ -61164,7 +61164,7 @@
     {
       "id": "avalonia.bindings.asked_for_with_a_number",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs",
-      "pattern": "\\*kept = followed\\.Follow\\(element, known\\.CreateInstance\\(element, followed, null\\), BindingPriority\\.Style, number\\);",
+      "pattern": "followed\\.Follow\\(element, known\\.CreateInstance\\(element, followed, null\\), BindingPriority\\.Style, number, answer\\);",
       "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
     },
     {
@@ -61302,13 +61302,13 @@
     {
       "id": "avalonia.sources.refused_value_is_emptied",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "else if \\(hasValue && StyledProperty<T>\\.HasObjects && !_property\\.IsElement\\) owner\\._held\\.Empty\\(\\*\\(FerroObjectForm\\*\\)room\\);",
+      "pattern": "else if \\(hasValue\\) Forget\\(owner, room\\);",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.nothing_is_kept_without_a_copy"
     },
     {
       "id": "avalonia.values.filter_then_compare",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(!MayHave\\(target, id\\)\\) return null;\\s*int slot = SlotOf\\(target, id\\);",
+      "pattern": "uint hits = MayHave\\(target, id\\) \\? Vector128\\.Equals\\(",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.every_read_agrees"
     },
     {
@@ -61362,7 +61362,7 @@
     {
       "id": "avalonia.values.seen_by_the_same_holder",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(seen\\[0\\] != holder\\[0\\] \\|\\| seen\\[1\\] != holder\\[1\\] \\|\\| seen\\[2\\] != s_versions\\[0\\] \\+ s_versions\\[1\\]\\) Inherit\\(",
+      "pattern": "if \\(seen\\[0\\] != \\*\\(ulong\\*\\)\\(target \\+ s_holder\\) \\|\\| seen\\[1\\] != \\*s_version\\) Inherit\\(",
       "law": "FerroLean.Bindings.Avalonia.SeenValues.what_was_seen_is_read"
     },
     {
@@ -61392,13 +61392,13 @@
     {
       "id": "avalonia.values.new_slot_is_asked_for",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(\\(answer & 1L << 32\\) == 0 \\|\\| slot == 8 \\|\\| \\(state & s_higher\\) != 0\\) return false;",
+      "pattern": "if \\(MayHave\\(target, id\\) \\|\\| \\(answer & 1L << 32\\) == 0 \\|\\| slot == 8 \\|\\| \\(state & s_higher\\) != 0\\) return false;",
       "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
     },
     {
       "id": "avalonia.values.borrowed_value_is_not_written",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(\\(meta & Borrows\\) != 0\\) return false;\\s*at = \\(byte\\*\\)target \\+ s_payloads \\+ slot \\* 8;\\s*if \\(\\(meta & s_arena\\) != 0\\) at = \\*\\(byte\\*\\*\\)at;",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "pattern": "if \\(FerroSlots\\.IsLent\\(_address, at\\)\\) return false;\\s*Unsafe\\.CopyBlockUnaligned\\(FerroSlots\\.At\\(_address, at\\), room,",
       "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
     },
     {
@@ -61470,13 +61470,13 @@
     {
       "id": "avalonia.sets_of_changes.left_to_the_object",
       "file": "bindings/avalonia/native/src/changes.rs",
-      "pattern": "fn leave\\(object: &FerroObject, effects: u8\\) \\{\\s*if let Some\\(changes\\) = CHANGES\\.with\\(Cell::get\\) \\{\\s*changes\\.left\\.borrow_mut\\(\\)\\.push\\(\\(object\\.to_ref\\(\\), effects\\)\\);",
+      "pattern": "fn leave\\(object: &FerroObject, noted: u32\\) \\{\\s*if let Some\\(changes\\) = CHANGES\\.with\\(Cell::get\\) \\{\\s*changes\\.left\\.borrow_mut\\(\\)\\.push\\(\\(object\\.to_ref\\(\\), noted\\)\\);",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {
       "id": "avalonia.sets_of_changes.a_record_leaves_its_effects",
       "file": "bindings/avalonia/native/src/records.rs",
-      "pattern": "let effects = record\\.dirty\\.replace\\(0\\);\\s*if effects != 0 \\{[^;]*crate::changes::leave\\(object, effects as u8\\);",
+      "pattern": "let noted = record\\.dirty\\.replace\\(0\\);\\s*if noted != 0 \\{[^;]*crate::changes::leave\\(object, noted\\);",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {

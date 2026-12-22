@@ -154,6 +154,47 @@ fn a_foreign_property_concerns_the_transitions_alone() {
     assert!(concerns_classes(&element, property.as_property()));
 }
 
+#[test]
+fn a_value_put_over_that_of_a_style_is_the_one_a_write_leaves() {
+    let property = Class1::double_property();
+    for (value, is_other) in [(5.0, true), (10.0, false)] {
+        let (put, written) = (Styled::new(), Styled::new());
+        assert_eq!(put_over(&put.element, property, value), Some((10.0, is_other)));
+        written.element.set_value(property, value);
+        assert_eq!((put.now(), put.told()), (written.now(), Vec::new()), "the binding tells it");
+        // There is a value to replace now.
+        assert_eq!(put_over(&put.element, property, 1.0), None);
+        for styled in [&put, &written] {
+            styled.element.classes().add("on");
+            styled.told();
+            styled.element.clear_value(property);
+        }
+        assert_eq!((put.now(), put.told()), (written.now(), written.told()));
+    }
+}
+
+#[test]
+fn a_value_is_put_over_the_default_and_under_nothing() {
+    let element = element();
+    assert_eq!(put_over(&element, Layoutable::max_width_property(), 7.0), Some((f64::INFINITY, true)));
+    assert_eq!(element.max_width(), 7.0);
+    let margin = crate::Thickness::uniform(3.0);
+    assert_eq!(put_over(&element, Layoutable::margin_property(), margin), Some((crate::Thickness::default(), true)));
+    assert_eq!(element.margin(), margin);
+    let alignment = Layoutable::horizontal_alignment_property().as_property();
+    let members = alignment.members().unwrap();
+    let number = members.number_of(&crate::layout::HorizontalAlignment::Right).unwrap();
+    let default = members.number_of(&crate::layout::HorizontalAlignment::Stretch).unwrap();
+    assert_eq!(put_member_over(&element, alignment, number), Some((default, true)));
+    assert_eq!(element.horizontal_alignment(), crate::layout::HorizontalAlignment::Right);
+    // What is inherited has more to it, and a value above the local ones hides this one.
+    assert_eq!(put_over(&element, Layoutable::use_layout_rounding_property(), false), None);
+    let animated = element.set_value_with_priority(Layoutable::min_width_property(), 4.0, BindingPriority::Animation);
+    assert_eq!(put_over(&element, Layoutable::min_width_property(), 2.0), None);
+    assert_eq!(element.min_width(), 4.0);
+    drop(animated);
+}
+
 /// A change as it is told: the old value, the new one and its priority.
 type Told = (f64, f64, BindingPriority);
 

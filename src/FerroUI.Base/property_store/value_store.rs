@@ -226,7 +226,7 @@ pub struct StoreLayout {
     pub higher_bit: u32,
     /// In a styled element, how many times its initialization has begun and not ended, in 32 bits.
     pub init_count: u32,
-    /// The nearest holder of inherited values, in 16 bytes that say nothing but whether two objects have the same one.
+    /// The nearest holder of inherited values, 0 for none, in 64 bits that say nothing but whether two objects have the same one.
     pub holder: u32,
 }
 
@@ -1400,16 +1400,7 @@ impl ValueStore {
             // Re-check `inline_len` in case `get_default` / `try_get_inherited_value` re-entered.
             let insert_idx = self.inline_len();
             if insert_idx < INLINE_SLOTS && self.find_inline_index(id).is_none() && !self.has_rare_value_for(id) {
-                self.advance_value_generation();
-                // SAFETY: `insert_idx < INLINE_SLOTS` and slot is unoccupied.
-                let (meta, payload) = unsafe { write_soa_value::<S>(prop, value) };
-                unsafe {
-                    *(&mut *self.inline_ids.get()).get_unchecked_mut(insert_idx) = id as u16;
-                    *(&mut *self.inline_meta.get()).get_unchecked_mut(insert_idx) = meta;
-                    *(&mut *self.inline_payloads.get()).get_unchecked_mut(insert_idx) = payload;
-                }
-                self.set_inline_len(insert_idx + 1);
-                self.bloom_mask.set(self.bloom_mask.get() | bit);
+                self.append_inline_slot(insert_idx, prop, value);
                 if prop.inherits() {
                     self.on_inherited_value_added(owner, prop);
                 }
@@ -1422,6 +1413,45 @@ impl ValueStore {
 
         // 3. Fallback: coerce, > 8 properties, > 128 B, or active animation frame.
         self.set_local_stored_value_rare(owner, prop, value);
+    }
+
+    /// Makes the slot at `at`, which is the first free one, for a value of a property that has none.
+    #[inline(always)]
+    fn append_inline_slot<S: StyledValue>(&self, at: usize, prop: &'static FerroProperty, value: S) {
+        debug_assert!(at == self.inline_len() && at < INLINE_SLOTS);
+        self.advance_value_generation();
+        // SAFETY: `at < INLINE_SLOTS` and slot is unoccupied.
+        let (meta, payload) = unsafe { write_soa_value::<S>(prop, value) };
+        unsafe {
+            *(&mut *self.inline_ids.get()).get_unchecked_mut(at) = prop.id() as u16;
+            *(&mut *self.inline_meta.get()).get_unchecked_mut(at) = meta;
+            *(&mut *self.inline_payloads.get()).get_unchecked_mut(at) = payload;
+        }
+        self.set_inline_len(at + 1);
+        self.bloom_mask.set(self.bloom_mask.get() | bloom_bit(prop.id()));
+    }
+
+    /// Gives a property that has no local value one, over the value of a style or the default, and tells nobody: the value before. `None`, with
+    /// nothing done, where the store has more to look at: another value of the object, one above the local ones, one it inherits, or changes that
+    /// are told now ([`crate::language_binding::put_over`]).
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn put_local_over<S: StyledValue>(&self, prop: &'static FerroProperty, value: S, default: impl FnOnce() -> Option<S>) -> Option<S> {
+        let (id, at) = (prop.id(), self.inline_len());
+        if self.flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES | style_part::FLAG_STYLE_GOING)
+            || at == INLINE_SLOTS
+            || !can_store_in_compact_slot::<S>()
+            || prop.inherits()
+            || id >= u16::MAX as u32
+            || self.find_inline_index(id).is_some()
+            || self.has_rare_value_for(id)
+        {
+            return None;
+        }
+        let before = self.style_stored::<S>(id).or_else(default)?;
+        #[cfg(all(debug_assertions, feature = "hot-reload"))]
+        self.record_local_write(prop);
+        self.append_inline_slot(at, prop, value);
+        Some(before)
     }
 
     #[cold]
@@ -2007,6 +2037,9 @@ impl ValueStore {
                 rare.inherited_lookups.borrow_mut().clear();
             }
             if self.inherited_value_count() > 0 {
+                // What is below this holder has the same nearest one, which inherits from another one itself.
+                #[cfg(feature = "language-binding")]
+                inherited_value_changes();
                 return;
             }
         }
@@ -2287,6 +2320,8 @@ impl ValueStore {
     fn on_inherited_value_added(&self, owner: &FerroObject, property: &FerroProperty) {
         property.add_holder();
         inheritance_generation::advance();
+        #[cfg(feature = "language-binding")]
+        inherited_value_changes();
         let count = self.inherited_value_count();
         self.set_inherited_value_count(count + 1);
         if count == 0 {
@@ -2297,12 +2332,16 @@ impl ValueStore {
     fn on_inherited_value_removed(&self, owner: &FerroObject, property: &FerroProperty) {
         property.remove_holder();
         inheritance_generation::advance();
+        #[cfg(feature = "language-binding")]
+        inherited_value_changes();
         let count = self.inherited_value_count() - 1;
         self.set_inherited_value_count(count);
         if count == 0 {
             let ancestor = owner.inheritance_parent().and_then(|p| Self::ancestor_for(&p));
             self.inheritance_ancestor.set(ancestor.as_ref().map(Ref::downgrade));
             inheritance_generation::advance();
+            #[cfg(feature = "language-binding")]
+            inherited_value_changes();
             owner.for_each_inheritance_child(|child| {
                 child.values().on_inheritance_ancestor_changed(child, ancestor.as_ref());
             });
@@ -2920,6 +2959,11 @@ fn record_deferred_clear(current: &dyn EffectiveValueDyn, changed_value_entry: b
 
 impl Drop for ValueStore {
     fn drop(&mut self) {
+        // What inherited from this object has none above it now.
+        #[cfg(feature = "language-binding")]
+        if self.inherited_value_count() > 0 {
+            inherited_value_changes();
+        }
         let len = self.inline_len();
         if len > 0 {
             let ids = *self.inline_ids.get_mut();
@@ -2989,36 +3033,45 @@ impl Drop for InlineSlotBorrowGuard<'_> {
 #[path = "value_store_default_coercion_tests.rs"]
 mod default_coercion_tests;
 
-/// Two numbers that only grow: the first with every change of who holds inherited values and of who inherits from whom, the second with every
-/// change of an inherited value. While both stay the same, all objects with the same nearest holder ([`StoreLayout::holder`]) and no value of
-/// their own inherit the same value of a property.
+/// A number that only grows: with every change of an inherited value, of who holds inherited values, and of what a holder inherits from. While it
+/// stays the same, all objects with the same nearest holder ([`StoreLayout::holder`]) and no value of their own inherit the same value of a
+/// property. An object that comes below another holder says so by that alone.
 #[cfg(feature = "language-binding")]
-pub fn inherited_versions() -> &'static [std::sync::atomic::AtomicU64; 2] {
-    &inheritance_generation::VERSIONS
+pub fn inherited_version() -> &'static std::sync::atomic::AtomicU64 {
+    &INHERITED_VERSION
 }
 
-/// An object is about to tell the change of an inherited value.
+#[cfg(feature = "language-binding")]
+static INHERITED_VERSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+/// What is below a holder of inherited values may inherit another value from now on.
 #[cfg(feature = "language-binding")]
 pub(crate) fn inherited_value_changes() {
-    inheritance_generation::VERSIONS[1].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    INHERITED_VERSION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    #[cfg(test)]
+    INHERITED_CHANGES.with(|changes| changes.set(changes.get() + 1));
+}
+
+#[cfg(all(test, feature = "language-binding"))]
+crate::ferro_thread_local! {
+    /// The changes of the version this thread made.
+    pub(super) static INHERITED_CHANGES: Cell<u64> = const { Cell::new(0) };
 }
 
 mod inheritance_generation {
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    #[cfg(feature = "language-binding")]
-    pub(super) static VERSIONS: [AtomicU64; 2] = [AtomicU64::new(1), AtomicU64::new(1)];
-    #[cfg(feature = "language-binding")]
-    use VERSIONS as GENERATIONS;
-    #[cfg(not(feature = "language-binding"))]
-    static GENERATIONS: [AtomicU64; 1] = [AtomicU64::new(1)];
+    // One for the process, not one a thread: every read of an inherited value compares it, and a
+    // load of a static costs less than the address of a thread-local value. A change on one thread
+    // makes the stores of every thread look their inherited values up once more.
+    static GENERATION: AtomicU64 = AtomicU64::new(1);
 
     #[inline]
     pub(super) fn current() -> u64 {
-        GENERATIONS[0].load(Ordering::Relaxed)
+        GENERATION.load(Ordering::Relaxed)
     }
 
     pub(super) fn advance() {
-        GENERATIONS[0].fetch_add(1, Ordering::Relaxed);
+        GENERATION.fetch_add(1, Ordering::Relaxed);
     }
 }
