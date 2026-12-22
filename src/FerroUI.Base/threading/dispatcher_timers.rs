@@ -78,6 +78,7 @@ impl Dispatcher {
                     || !old_due_time_found
                     || old_due_time_in_ticks != st.due_time_in_ms
                 {
+                    self.end_row();
                     st.due_time_for_timers = Some(st.due_time_in_ms);
                     self.update_os_timer_locked(&mut st);
                 }

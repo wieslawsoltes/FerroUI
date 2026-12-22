@@ -71,6 +71,7 @@ impl Dispatcher {
         if let Some(turn) = job.turn() {
             return self.execute_turn(job, turn);
         }
+        self.end_row();
         let dead_local_operations = {
             let mut st = self.lock();
             if job.status() != DispatcherOperationStatus::Pending {
@@ -104,6 +105,8 @@ impl Dispatcher {
             st.queue.take_turn(item);
             std::mem::take(&mut st.dead_local_operations)
         };
+        let goes_on = priority > DispatcherPriority::INPUT && !self.has_shutdown_started();
+        self.words.goes_on.store(u32::from(goes_on), Ordering::Relaxed);
         for operation_id in dead_local_operations {
             self.discard_local_operation(operation_id);
         }
@@ -111,7 +114,16 @@ impl Dispatcher {
             let _restore = self.enter_job(priority);
             turn(priority);
         }
+        // Where this was within another turn, that one is followed by a look at the queue.
+        self.end_row();
         self.promote_timers();
+    }
+
+    /// The turn of a language binding that runs is not followed by another one at once ([`QueueWords::goes_on`]).
+    #[inline]
+    pub(crate) fn end_row(&self) {
+        #[cfg(feature = "language-binding")]
+        self.words.goes_on.store(0, Ordering::Relaxed);
     }
 
     /// Queues a turn of a language binding, for which `turn` is called on the thread of the dispatcher: a job the binding keeps. Any thread. The binding
@@ -275,7 +287,7 @@ impl Dispatcher {
     #[cfg(feature = "language-binding")]
     #[doc(hidden)]
     pub fn queue_words(&self) -> Arc<QueueWords> {
-        self.lock().queue.words()
+        self.words.clone()
     }
 
     /// Whether a job with at least the given priority is queued.
