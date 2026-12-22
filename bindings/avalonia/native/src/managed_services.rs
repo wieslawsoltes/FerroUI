@@ -443,7 +443,7 @@ mod files {
                 there(bookmarked.filter(|item| item.is_directory() == (asked == FERRO_ASKS_OPEN_FOLDER_BOOKMARK)))
             }
             FERRO_ASKS_TRY_GET_FILE_FROM_PATH | FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH => {
-                let kind = |path| if asked == FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH { FileSystemInfo::directory::<String>(path) } else { FileSystemInfo::file(path) };
+                let kind = |path: String| if asked == FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH { FileSystemInfo::directory(path) } else { FileSystemInfo::file(path) };
                 let local = Url::parse(path).ok().map(|address| StorageProviderHelpers::local_path(&address));
                 there(local.map(|path| kind(path)).filter(FileSystemInfo::exists))
             }
