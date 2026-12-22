@@ -14,7 +14,7 @@ use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, 
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel};
+use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel, VirtualizingPanel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -32,6 +32,8 @@ const INTERACTIVE_PARENT: i32 = 6;
 // What an items control shows its items with.
 const ITEMS_PRESENTER: i32 = 7;
 const ITEMS_PANEL: i32 = 8;
+// Whose items a panel shows that makes only the containers that are seen.
+const ITEMS_CONTROL: i32 = 9;
 
 // The lists of what is below it (`FerroBelow` in .NET, to the last below).
 const LOGICAL_CHILDREN: i32 = 0;
@@ -60,6 +62,10 @@ const PLACED: i32 = 5;
 const CHILD: i32 = 8;
 pub(crate) const DATA_CONTEXT_BEGINS: i32 = 9;
 pub(crate) const DATA_CONTEXT_ENDS: i32 = 10;
+/// The updates of a selecting control are over, for which .NET waited (`Record::updates`).
+pub(crate) const UPDATED: i32 = 11;
+/// A window is open that .NET did not show itself.
+pub(crate) const OPENED: i32 = 12;
 
 /// There is an element, and .NET has no object for it.
 const UNKNOWN: isize = 1;
@@ -136,6 +142,7 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
         INTERACTIVE_PARENT => object.downcast_ref::<Interactive>()?.interactive_parent().map(Ref::upcast),
         ITEMS_PRESENTER => object.downcast_ref::<ItemsControl>()?.presenter().map(Ref::upcast),
         ITEMS_PANEL => object.downcast_ref::<ItemsControl>()?.items_panel_root().map(Ref::upcast),
+        ITEMS_CONTROL => object.downcast_ref::<VirtualizingPanel>()?.items_control().map(Ref::upcast),
         _ => None,
     }
 }
@@ -154,7 +161,7 @@ fn data_or_unknown(object: &FerroObject) -> isize {
 }
 
 /// The address of what an element has above it for .NET, null for none. .NET asks for what is no word of the element: 3 whose values it
-/// inherits, 5 the root of its visual tree, 6 where its events go next, 7 and 8 what an items control shows its items with. It reads, and
+/// inherits, 5 the root of its visual tree, 6 where its events go next, 7 and 8 what an items control shows its items with, 9 whose items a panel shows. It reads, and
 /// calls nobody; UI thread only.
 ///
 /// # Safety
@@ -624,6 +631,18 @@ fn detached_visual_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
     // One above it is its root still, where that is one of .NET.
     let root = visual_root(this).unwrap_or_else(|| top_of(e.root_visual().clone()));
     tell(this.upcast(), DETACHED_VISUAL, [address(Some(&root)), address(e.attachment_point()), std::ptr::null()]);
+}
+
+/// Whether [`placed_slot`] has something to tell of a change of `property` on an object: what is not heard is not raised, and does not come there.
+pub(crate) fn hears_place(object: &FerroObject, property: &FerroProperty) -> bool {
+    record_of(object).is_some_and(|record| record.hooks() & HOOK_PLACES != 0)
+        && [
+            StyledElement::parent_property().as_property(),
+            StyledElement::templated_parent_property().as_property(),
+            Visual::visual_parent_property().as_property(),
+            ContentPresenter::child_property().as_property(),
+        ]
+        .contains(&property)
 }
 
 /// The slot of the changes for an object somebody hears about its place: its parents are properties, too.

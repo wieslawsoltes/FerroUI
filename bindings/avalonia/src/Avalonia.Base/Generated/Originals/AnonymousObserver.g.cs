@@ -23,6 +23,18 @@ public partial class AnonymousObserver<T> : IObserver<T>
         _onCompleted = NoOpCompleted;
     }
 
+    public AnonymousObserver(Action<T> onNext) : this(onNext, ThrowsOnError, NoOpCompleted)
+    {
+    }
+
+    public AnonymousObserver(Action<T> onNext, Action<Exception> onError) : this(onNext, onError, NoOpCompleted)
+    {
+    }
+
+    public AnonymousObserver(Action<T> onNext, Action onCompleted) : this(onNext, ThrowsOnError, onCompleted)
+    {
+    }
+
     public void OnCompleted()
     {
         _onCompleted.Invoke();

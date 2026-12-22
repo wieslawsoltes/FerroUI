@@ -26,6 +26,12 @@ namespace Avalonia
             19 => *(RelativePoint*)at,
             21 => *(HsvColor*)at,
             22 => *(HslColor*)at,
+            23 => *(float*)at,
+            24 => *(byte*)at,
+            25 => *(short*)at,
+            26 => *(ushort*)at,
+            27 => *(uint*)at,
+            28 => *(ulong*)at,
             _ => null,
         };
 
@@ -50,6 +56,12 @@ namespace Avalonia
                 case RelativePoint known: *(RelativePoint*)to = known; return 19;
                 case HsvColor known: *(HsvColor*)to = known; return 21;
                 case HslColor known: *(HslColor*)to = known; return 22;
+                case float known: *(float*)to = known; return 23;
+                case byte known: *(byte*)to = known; return 24;
+                case short known: *(short*)to = known; return 25;
+                case ushort known: *(ushort*)to = known; return 26;
+                case uint known: *(uint*)to = known; return 27;
+                case ulong known: *(ulong*)to = known; return 28;
                 default: return 0;
             }
         }

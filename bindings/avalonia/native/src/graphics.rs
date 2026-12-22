@@ -2,6 +2,7 @@
 //! context that is current while FerroUI calls it.
 
 use ferroui_base::TypeInfo;
+use ferroui_capi::FerroStatus;
 
 #[cfg(feature = "opengl")]
 mod opengl {
@@ -115,6 +116,30 @@ pub unsafe extern "C" fn ferro_avalonia_gl_address(name: *const u8, length: i32)
     {
         let _ = (name, length);
         0
+    }
+}
+
+/// Gives Skia the options of an application, which the renderer reads when it starts: how many bytes of textures and other resources it keeps on
+/// the GPU (negative for the number of Skia), whether opacity always draws through a layer, and whether it may use stencil buffers (negative where
+/// the application does not say). A library without Skia has no use for them. UI thread only, before the application starts.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_skia_options(max_gpu_resource_size_bytes: i64, use_opacity_save_layer: bool, use_stencil_buffers: i32) -> FerroStatus {
+    #[cfg(feature = "skia")]
+    {
+        crate::managed::status_of(|| {
+            let options = ferroui_skia::SkiaOptions {
+                max_gpu_resource_size_bytes: (max_gpu_resource_size_bytes >= 0).then_some(max_gpu_resource_size_bytes),
+                use_opacity_save_layer,
+                use_stencil_buffers: (use_stencil_buffers >= 0).then_some(use_stencil_buffers != 0),
+                ..ferroui_skia::SkiaOptions::default()
+            };
+            ferroui_base::FerroLocator::current_mutable().bind::<ferroui_skia::SkiaOptions>().to_constant(std::rc::Rc::new(options));
+        })
+    }
+    #[cfg(not(feature = "skia"))]
+    {
+        let _ = (max_gpu_resource_size_bytes, use_opacity_save_layer, use_stencil_buffers);
+        ferroui_capi::FERRO_OK
     }
 }
 

@@ -30,7 +30,7 @@ internal sealed partial class AbiBinder
     {
         if (m.IsGenericMethod || FormOf(owner) is not (var form, { } type)) return null;
         var parameters = m.GetParameters().Select(static p => (Name: p.Name!, Type: Passed(p), p.IsOut)).ToArray();
-        if (Overridden(owner, m) is { } inherited && Call(owner, form, type, inherited, parameters, m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) is { } answer)
+        if (Overridden(owner, m) is { } inherited && (Call(owner, form, type, inherited, parameters, m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) ?? (parameters.Length == 0 ? Elements(inherited.Function!, m.ReturnType) : null)) is { } answer)
         {
             Used.Add(inherited.Function!);
             return answer;
@@ -57,6 +57,32 @@ internal sealed partial class AbiBinder
         return body;
     }
 
+    /// <summary>A method of an interface an element answers with a function named after both: of its class, or of one it derives from.</summary>
+    public string? Explicit(Type owner, MethodInfo asked)
+    {
+        var name = $"{AbiModel.Snake(asked.DeclaringType!.Name)}_{AbiModel.Snake(asked.Name)}";
+        for (var above = owner; above != null; above = above.BaseType)
+        {
+            if (FormOf(above) is not (Form.Element, { } type)) return null;
+            if (model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => IsOwn(i) && i.Name == name) is not { } item) continue;
+            if (Call(owner, Form.Element, type, item, [.. asked.GetParameters().Select(static p => (p.Name!, Passed(p), p.IsOut))], asked.ReturnType.FullName == "System.Void" ? null : asked.ReturnType, false, null) is not { } body) return null;
+            Used.Add(item.Function!);
+            return body;
+        }
+        return null;
+    }
+
+    /// <summary>A list of elements: FerroUI writes their handles.</summary>
+    public string? Elements(string function, Type returns)
+    {
+        if (!returns.IsConstructedGenericType || returns.GetGenericTypeDefinition().FullName is not ("System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IReadOnlyList`1")) return null;
+        var of = returns.GetGenericArguments()[0];
+        if (FormOf(of).Form != Form.Element || !model.Functions.TryGetValue(function, out var ps) || ps is not [{ Type: "FerroHandle" }, { Type: "FerroHandle*" }, { Type: "int64_t" }, { Type: "int64_t*" }]) return null;
+        Used.Add(function);
+        return $"{{ long __count = 0; ulong[] __handles = []; while (true) {{ int __status; fixed (ulong* __buffer = __handles) __status = FerroAbi.{function}(FerroHandle, __buffer, __handles.Length, &__count); if (__count <= __handles.Length) {{ FerroAbi.Check(__status); break; }} __handles = new ulong[__count]; }} "
+            + $"return global::System.Array.ConvertAll(__handles[..(int)__count], static __handle => FerroObjects.Take<{format(of)}>(__handle)!); }}";
+    }
+
     private static (string Name, Type Type, bool IsOut) HeldBy(Type owner, string name)
         => owner.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => AbiModel.Snake(p.Name) == name) is { } own ? ("this." + own.Name, own.PropertyType, false)
             : "_" + name == LastPoint && owner.GetMethods().SelectMany(static o => o.GetParameters()).FirstOrDefault(static p => p.ParameterType.Name == "Point") is { } point ? (LastPoint, point.ParameterType, false) : default;
@@ -64,6 +90,8 @@ internal sealed partial class AbiBinder
     /// <summary>Several values a function gives, as the object that has them: by its constructor with parameters of their names, or by its properties.</summary>
     private string? Together(Writer w, Queue<AbiParameter> c, Type t)
     {
+        // An interface has a class of its name.
+        if (t.IsInterface && t.Assembly.GetType($"{t.Namespace}.{t.Name[1..]}") is { IsPublic: true, IsAbstract: false } known && t.IsAssignableFrom(known)) t = known;
         var names = c.Select(static p => p.Name).Where(static n => !n.EndsWith("_capacity", StringComparison.Ordinal) && !n.EndsWith("_length", StringComparison.Ordinal)).ToArray();
         if (names.Any(static n => n.StartsWith("immutable_", StringComparison.Ordinal))) return OneOf(w, c, t, names);
         if (names.Length == 0 || t.IsPrimitive || names.Length == 1 && (!t.IsClass || c.Peek().Type == "FerroHandle*")) return null;

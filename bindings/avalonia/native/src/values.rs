@@ -3,21 +3,22 @@
 
 use crate::backend::cached_solid_brush;
 use crate::managed_binding::{ManagedBinding, ManagedConverter};
+use crate::managed_commands::ManagedCommand;
 use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::text_value;
+use crate::members_bitmaps::bitmap_of;
 use crate::slots::Counterpart;
 use ferroui_base::animation::IPageTransition;
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::BindingPriority;
-use ferroui_base::input::Cursor;
+use ferroui_base::input::{Cursor, ICommand};
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{
     text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, IBrush, ITransform, MediaCollection, Points, TextTrimming,
 };
 use ferroui_base::utilities::SpanStringTokenizer;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
-use ferroui_capi::images::bitmap_of_handle as bitmap_of;
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, PixelPoint, Point, Ref, StyledValue};
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, shim,
     FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
@@ -92,8 +93,6 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     return object.set_value(property, Some(text_of(units())));
                 } else if let Some(property) = property.as_styled::<String>() {
                     return object.set_value(property, text_of(units()));
-                } else if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
-                    return object.set_value(property, Some(text_value(object_there().unwrap_or_default(), text_of(units()))));
                 }
             }
             (8, Some(property)) => {
@@ -108,6 +107,8 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     object.set_value(property, Some(AssignedBinding::new(Rc::new(ManagedBinding(known)))));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IValueConverter>>>() {
                     object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
+                } else if let Some(property) = property.as_styled::<Option<Rc<dyn ICommand>>>() {
+                    object.set_value(property, Some(Rc::new(ManagedCommand(known)) as Rc<dyn ICommand>));
                 } else if let Some(value) = crate::beside::of_object(property.property_type(), known) {
                     object.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
                 }
