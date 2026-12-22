@@ -79,13 +79,10 @@ public static unsafe partial class FerroElementBridge
     public static long TemplateId(object? template) => template is null ? 0 : (long)s_templates.GetValue(template, static template => new(FerroImports.Template((void*)GCHandle.ToIntPtr(FerroWeak.For(template))))).Handle;
 
     /// <summary>Routes an event .NET raises. False: FerroUI has no such event.</summary>
-    public static bool RaiseInput(ulong handle, ref FerroInputEvent input, string? text, ulong root)
+    public static bool RaiseInput(ulong handle, ref FerroInputEvent input, ulong root)
     {
-        long length = 0;
-        fixed (byte* bytes = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out length))
         fixed (FerroInputEvent* raised = &input)
         {
-            (input.Text, input.TextLength) = ((nint)bytes, length);
             Enter();
             int status = FerroNative.Api->InputRaise(handle, raised, root);
             Leave();

@@ -126,8 +126,6 @@ public struct FerroInputEvent
     public int Pointer;
     /// <summary>Mouse, touch or pen.</summary>
     public int PointerType;
-    /// <summary>Whether the pointer is the primary one.</summary>
-    public int IsPrimary;
     /// <summary>The button a release began with.</summary>
     public int Button;
     /// <summary>The clicks, the method of a navigation or the state of a holding.</summary>
@@ -443,27 +441,16 @@ public static unsafe partial class FerroElementBridge
         FerroElementBridge.Leave();
     }
 
-    /// <summary>Captures a pointer to an element; 0: releases it, and forgets one .NET made. Whether another
-    /// element has the pointer after it, itself or through one of its recognizers, which the platform of the
-    /// pointer has to know. UI thread only.</summary>
-    public static bool CapturePointer(int pointer, int kind, bool isPrimary, ulong element)
+    /// <summary>Captures a pointer to an element; 0: releases it. Whether another element has the pointer
+    /// after it, itself or through one of its recognizers, which the platform of the pointer has to know. UI
+    /// thread only.</summary>
+    public static bool CapturePointer(ulong pointer, ulong element)
     {
         FerroElementBridge.Enter();
-        bool result = FerroNative.Api->PointerCapture(pointer, kind, isPrimary ? (byte)1 : (byte)0, element) != 0;
+        bool result = FerroNative.Api->PointerCapture(pointer, element) != 0;
         FerroElementBridge.Leave();
         return result;
     }
-
-    /// <summary>The .NET object a pointer is captured to, null for none. UI thread only.</summary>
-    public static object? PointerCaptured(int pointer) { return FerroElementBridge.ObjectOf(FerroNative.Api->PointerCaptured(pointer)); }
-
-    /// <summary>Whether the gestures leave a pointer alone until it is released; <c>skip</c> changes that,
-    /// but for -1. UI thread only.</summary>
-    public static bool SkipGestures(int pointer, int skip) { return FerroNative.Api->PointerSkipGestures(pointer, skip) != 0; }
-
-    /// <summary>The pointer is gone: nobody has it any more, and nobody can capture it again. UI thread
-    /// only.</summary>
-    public static void ReleasePointer(int pointer) { FerroNative.Api->PointerRelease(pointer); }
 
     /// <summary>Shows a flyout at a control, or a context menu. UI thread only.</summary>
     public static void ShowFlyout(ulong flyout, ulong target, bool atPointer)
@@ -560,15 +547,6 @@ public static unsafe partial class FerroElementBridge
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) status = FerroNative.Api->HeadlessTextInput(window, __text, __length);
         FerroElementBridge.Leave();
         FerroNative.Check(status);
-    }
-
-    /// <summary>Focuses an element; 0: gives the focus back to the root. UI thread only.</summary>
-    public static bool Focus(ulong element, int method, int modifiers)
-    {
-        FerroElementBridge.Enter();
-        bool result = FerroNative.Api->InputFocus(element, method, modifiers) != 0;
-        FerroElementBridge.Leave();
-        return result;
     }
 
     /// <summary>The .NET object of the element the pointer is over in the window of <c>element</c>, null for
