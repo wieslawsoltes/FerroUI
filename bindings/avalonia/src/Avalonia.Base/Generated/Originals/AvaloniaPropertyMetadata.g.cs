@@ -40,7 +40,5 @@ namespace Avalonia
 
             EnableDataValidation ??= baseMetadata.EnableDataValidation;
         }
-
-        public void Freeze() => IsReadOnly = true;
     }
 }

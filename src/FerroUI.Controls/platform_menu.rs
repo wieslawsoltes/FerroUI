@@ -522,7 +522,7 @@ impl ItemTable {
             }
             let header = match item.header() {
                 None => String::new(),
-                Some(header) => ferroui_base::data::core::ValueTypes::text_of(&**header)?.into_owned(),
+                Some(header) => ferroui_base::data::core::ValueTypes::text_of(&*header)?.into_owned(),
             };
             let access_key = AccessText::find_access_key_marker(&header).and_then(|index| header[index + 1..].chars().next());
             let text = AccessText::remove_access_key_marker(Some(&header)).unwrap_or_default();

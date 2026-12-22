@@ -2,6 +2,7 @@
 // Pages: FerroUI navigates and says what happens to each of them (managed_pages.rs, `happens` in bridge.json).
 using System.Runtime.InteropServices;
 using Avalonia.Animation;
+using Avalonia.Platform.Storage;
 
 namespace Avalonia.Controls
 {
