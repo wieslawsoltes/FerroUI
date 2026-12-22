@@ -7,7 +7,7 @@
 
 use crate::backend::cached_solid_brush;
 use crate::changes::Answers;
-use crate::managed::{managed_of, original, peer_data};
+use crate::managed::{leaf, managed_of, original, peer_data};
 use crate::managed_object::{Beside, ManagedObject};
 use crate::managed_reports::given_back;
 use crate::managed_resources::managed_object;
@@ -884,14 +884,12 @@ pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, p
 /// As [`ferro_avalonia_store_set`].
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, property: *const FerroProperty) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    let mut state = 0;
-    call(|| {
-        let priority = object.value_priority(property);
-        state = if priority == BindingPriority::Unset { 255 } else { priority as i32 + 1 } | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10;
-    });
-    state
+    let priority = object.value_priority(property);
+    let state = if priority == BindingPriority::Unset { 255 } else { priority as i32 + 1 };
+    state | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10
 }
 
 /// The priority of the expression of FerroUI that gives a property its value (`BindingPriority` and 1), 255 for none: a setter has one for each of

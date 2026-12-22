@@ -2903,6 +2903,7 @@ public static unsafe partial class FerroImports
     /// whether an animation gives it (256) and whether the property is set (512) and has a current value
     /// over the one of the priority (1024). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_state")]
+    [SuppressGCTransition]
     public static partial int StoreState(void* @object, void* property);
 
     /// <summary>The priority of the expression of FerroUI that gives a property its value
