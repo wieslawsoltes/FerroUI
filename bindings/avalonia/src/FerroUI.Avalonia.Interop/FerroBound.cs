@@ -96,6 +96,10 @@ public static unsafe class FerroBound
 
     public static T NotNull<T>(T value, [CallerArgumentExpression(nameof(value))] string? name = null) where T : class => value ?? throw new ArgumentNullException(name);
 
+    /// <summary>The handle of an object that has an interface FerroUI has the objects of.</summary>
+    public static ulong HandleOf(object value, [CallerArgumentExpression(nameof(value))] string? name = null)
+        => NotNull(value, name) is IFerroOwned owned ? owned.FerroHandle : throw new NotSupportedException($"FerroUI has no object for a {value.GetType()} of an application.");
+
     /// <summary>The items of a list in a row: where they lie, or copied when the list does not say.</summary>
     public static ReadOnlySpan<T> Items<T>(IEnumerable<T> items) => items switch
     {

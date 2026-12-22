@@ -20,7 +20,7 @@ use ferroui_base::media::{
     Brush, Color, Drawing, DrawingGroup, ExperimentalAcrylicMaterial, FontFamily, FontFeature, Geometry, GlyphTypeface, IExperimentalAcrylicMaterial, IPen, PathMarkupParser,
     PathSegment, StreamGeometryContext, SweepDirection, TextDecorationCollection, Transform,
 };
-use ferroui_base::platform::IGeometryContext;
+use ferroui_base::platform::{IGeometryContext, IGeometryImpl, ITransformedGeometryImpl};
 use ferroui_base::utilities::number_format::try_parse_double_float;
 use ferroui_base::utilities::{CultureInfo, FormatError, SpanStringTokenizer};
 use ferroui_base::Visual;
@@ -68,6 +68,47 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_try_get_point_and_tangent_at_di
         let (at, along) = found.unwrap_or_default();
         point.set(FerroBasePoint::from_rust(&at));
         tangent.set(FerroBasePoint::from_rust(&along));
+        Ok(())
+    })
+}
+
+/// The point of the outline of a geometry of the renderer at a distance, and its tangent. UI thread only.
+///
+/// # Safety
+/// `point`, `tangent` and `present` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_i_geometry_impl_try_get_point_and_tangent_at_distance(
+    this: FerroHandle,
+    distance: f64,
+    point: *mut FerroBasePoint,
+    tangent: *mut FerroBasePoint,
+    present: *mut bool,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for each of them.
+        let (point, tangent, present) = unsafe { (shim::out(point)?, shim::out(tangent)?, shim::out(present)?) };
+        let found = opaque::with_dyn::<dyn IGeometryImpl, _>(this, |geometry| Ok(geometry.try_get_point_and_tangent_at_distance(distance)))?;
+        present.set(found.is_some());
+        let (at, along) = found.unwrap_or_default();
+        point.set(FerroBasePoint::from_rust(&at));
+        tangent.set(FerroBasePoint::from_rust(&along));
+        Ok(())
+    })
+}
+
+/// A geometry of the renderer, transformed. The handle is that of a geometry too, unlike the one of `ferro_i_geometry_impl_with_transform`: it can be
+/// asked, transformed again and drawn. UI thread only.
+///
+/// # Safety
+/// `out` can be written; the caller releases the handle.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_i_geometry_impl_with_transform(this: FerroHandle, transform: FerroBaseMatrix, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let transform = transform.into_rust()?;
+        let made = opaque::with_dyn::<dyn IGeometryImpl, _>(this, |geometry| Ok(geometry.with_transform(transform)))?;
+        out.set(opaque::insert_arc_dyn_as::<dyn ITransformedGeometryImpl, dyn IGeometryImpl>(made, |geometry| geometry));
         Ok(())
     })
 }
