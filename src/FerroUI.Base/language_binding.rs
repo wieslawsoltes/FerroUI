@@ -734,6 +734,11 @@ pub fn boxed_member(property: &'static FerroProperty, number: i64) -> Option<cra
     crate::ferro_property::box_enum_member(members, members.index_of(number)?)
 }
 
+/// Registers a styled property of any value type on a class.
+pub fn register_property(owner: &'static TypeInfo, property: &'static FerroProperty) {
+    crate::FerroPropertyRegistry::instance().register_core(owner, property, None);
+}
+
 /// Begins or ends the update of the data context of an object, which a binding has in a property of its own.
 pub fn notify_data_context(object: &FerroObject, property: &'static FerroProperty, update_started: bool) {
     if let Some(element) = object.downcast_ref::<crate::StyledElement>() {
