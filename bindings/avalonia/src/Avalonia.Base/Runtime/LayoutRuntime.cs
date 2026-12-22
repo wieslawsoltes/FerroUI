@@ -25,20 +25,11 @@ namespace Avalonia.Layout
             else FerroElementBridge.UpdateLayout(FerroHandle);
         }
 
-        public void InvalidateMeasure() => FerroNative.Invalidate(FerroHandle, 1);
-        public void InvalidateArrange() => FerroNative.Invalidate(FerroHandle, 2);
-
-        public void Measure(Size availableSize)
-        {
-            if (double.IsNaN(availableSize.Width) || double.IsNaN(availableSize.Height)) throw new InvalidOperationException("Cannot call Measure using a size with NaN values.");
-            FerroElementBridge.Measure(FerroHandle, availableSize.Width, availableSize.Height);
-        }
-
-        public void Arrange(Rect rect)
-        {
-            if (!double.IsFinite(rect.X + rect.Y + rect.Width + rect.Height)) throw new InvalidOperationException("Cannot call Arrange using a rect with NaN or Infinity values.");
-            FerroElementBridge.Arrange(FerroHandle, rect.X, rect.Y, rect.Width, rect.Height);
-        }
+        // FerroUI is called only where it would do something: what it compares lies in memory .NET reads.
+        public void InvalidateMeasure() { if (IsMeasureValid) FerroNative.Invalidate(FerroHandle, 1); }
+        public void InvalidateArrange() { if (IsArrangeValid) FerroNative.Invalidate(FerroHandle, 2); }
+        public void Measure(Size availableSize) { if (!IsMeasureValid || PreviousMeasure != availableSize) FerroElementBridge.Measure(FerroHandle, availableSize.Width, availableSize.Height); }
+        public void Arrange(Rect rect) { if (!IsMeasureValid || !IsArrangeValid || PreviousArrange != rect) FerroElementBridge.Arrange(FerroHandle, rect.X, rect.Y, rect.Width, rect.Height); }
 
         protected virtual Size MeasureCore(Size availableSize)
         {

@@ -428,7 +428,21 @@ What a caller sees is the same, with one difference, which is as in the original
 
 ### 3.8 What Waits, and What Is Shared
 
-Eight mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
+Eleven mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
+
+**Effects that are none.** A value .NET writes itself may make a measure, an arrangement or a drawing invalid, which .NET notes for FerroUI. It
+looks at the element first: a measure that is not valid does not become it again, and what is in no window is not drawn. So the values of an
+element that is being made, and the second value one gets before the next layout, are notes no more, and no call follows for them.
+
+**Which jobs wait.** The dispatcher of .NET asks before each job whether one of FerroUI has a higher priority. The queue of FerroUI has one bit for each
+priority with a job, in a word that .NET reads: no call, no lock. A job that another thread adds at that moment is seen or not, as with the lock, and
+wakes the thread in any case. Handles that wait to be taken back come before all jobs, as they may make some; a second word says whether there are any.
+
+**Turns of the jobs of .NET.** .NET keeps the jobs of its dispatcher, and the queue of FerroUI has a turn for each, so that both kinds run in one order.
+Turns of one priority with nothing else queued between are one item with their number. As long as that is the last item of the queue, its number is in a
+word both sides have: a job of the same priority is one more, which .NET writes. Whatever else is queued closes the item, and the next job calls again
+(`JoinedTurns.lean`: the same jobs run in the same order as with an item for each). A turn has no operation and no closure in FerroUI, and its item is used
+again.
 
 **Values that wait beside their object.** `Border.Background` and `TextBlock.Text` have two properties: the one of .NET, whose value is an object, and the one of FerroUI beside it, which draws. .NET writes the new object into its place, and beside it the color, or where the text is in a buffer both sides have (`Changes::texts`). FerroUI gives its property the value when it takes the notes, before anything looks at the layout or the drawing. The last of several values is enough, so this is only for properties whose handlers make something invalid or listen to the value itself (`may_wait`). Where anybody in FerroUI listens to the property of the object, or the object is watched, the value crosses at once as before. .NET tells its own handlers at once in both cases, so nothing public changes. A text has the time of the buffer it is in: it is read by its object or by nobody (`WaitingTexts.lean`).
 
@@ -474,6 +488,8 @@ If the same write makes a second change that has to be told, the one that waits 
 **Laws.** [`AnswerRecords.lean`](../formal/FerroLean/Bindings/Avalonia/AnswerRecords.lean) has the rule: with nothing but reads of FerroUI between the event and the return, every handler sees the same (`waiting_is_no_difference`, `an_answer_is_a_callback`), and a value written after the event is seen as another one (`a_value_after_the_event_is_seen`), which is why rule 2 is there. The test `an_answer_is_what_a_callback_tells` (`store_tests.rs`) runs 400 histories of 60 writes by chance with callbacks only and with answers, with handlers that write again, and compares what each handler heard and every value it could read at that time.
 
 **The calls themselves.** A function that reads, calls nobody and waits for nobody is a *leaf*: .NET calls it without telling its collector. One in the library of the binding says so in its first line (`let _leaf = leaf();`), which the generator reads and the tests hold it to: the functions of .NET cannot be reached while a leaf runs. The leaves of the C ABI are found in the sources: `scripts/avalonia_leaves.py` takes a function whose body asks one member of an object for a number or a struct of numbers, follows the member into the Rust source, and keeps it if there is nothing there but fields, values of the object and members that do the same (`leaves.json`, 950 of the C ABI, 260 of the 1,060 functions .NET calls). A few more that are written by hand are in `leaves` of `bridge.json`. A call that may run code of .NET is `Enter`, the call, `Leave` and then the check of its status, without `try`: nothing is thrown through FerroUI, so there is nothing to unwind. What FerroUI calls of an object is a virtual member of `AvaloniaObject`; the function it calls takes the object from its weak handle and does not look for an interface.
+
+**A call that would do nothing.** `Measure` of an element whose measure holds does nothing at the same size, `Arrange` nothing at the same place, and `InvalidateMeasure` nothing where the measure is invalid already. What FerroUI compares there (the size, the place, two bits) lies in the memory of the element, so .NET compares it itself, after what it wrote has been taken in, and calls only where something is to be done. A panel of an application asks all its children in each layout; the calls are as many as those that changed. What is no size or no place FerroUI refuses, with the texts of the original. Own test 83 holds it.
 
 **The containers of items.** FerroUI made, prepared and cleared a container of a list in steps, each of which .NET was asked for and did with several calls of its own. A class that overrides one of these members still gets every one of them (hook `Containers`), and `ContainerPrepared`, `ContainerIndexChanged`, `ContainerClearing` and the members beside them are told where a class overrides them or a handler hears them (hook `Prepared`). For all others FerroUI does the steps itself, and .NET is called once for a container (`prepare_container`): the item is an object of .NET, so .NET says there what it is, and FerroUI gives the container its content and its data context. A container that is used again is prepared with that one call, too. Whether an item is a container itself is not asked for each item where the list says its items are of a type no element has.
 

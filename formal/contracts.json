@@ -61054,6 +61054,24 @@
       "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.an_update_nobody_asks_about_is_not_told"
     },
     {
+      "id": "avalonia.jobs.closed_by_what_comes_after",
+      "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
+      "pattern": "item must not already be queued\"\\);\\s*#\\[cfg\\(feature = \"language-binding\"\\)\\]\\s*self\\.close_turns\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
+    },
+    {
+      "id": "avalonia.jobs.joined_at_the_same_priority",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
+      "pattern": "seen >> 24 == \\(uint\\)\\(priority - places\\.First \\+ 1\\)",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
+    },
+    {
+      "id": "avalonia.jobs.one_more_is_written",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
+      "pattern": "Interlocked\\.CompareExchange\\(ref last, seen \\+ 1, seen\\);\\s*if \\(now == seen\\) return;",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_call_for_a_row"
+    },
+    {
       "id": "avalonia.values.told_back",
       "file": "bindings/avalonia/native/src/store.rs",
       "pattern": "\\(calls\\.value_changed\\)\\(data, number, change\\.priority\\(\\) as i32, flags, numbers\\[1\\.\\.\\]\\.as_ptr\\(\\)\\.cast\\(\\)\\)",
