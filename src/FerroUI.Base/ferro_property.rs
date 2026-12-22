@@ -883,12 +883,24 @@ impl PropertyChangedObservable {
         added
     }
 
-    /// As [`add_class_effect`](Self::add_class_effect), for a class without a type of Rust (`language_binding::affects`).
+    /// As [`add_class_handler`](Self::add_class_handler), for the objects of a class a language binding made, which has its type at run time
+    /// only. `effect` says what the handler makes of an object invalid (`language_binding::MEASURE` and its neighbours) where that is all it
+    /// does, and is 0 where it does anything else.
     #[cfg(feature = "language-binding")]
-    pub(crate) fn add_effect(&'static self, target: &'static TypeIdentity, effects: u8) -> Subscription {
-        let added = self.subscribe_for(Some(target), None, Rc::new(move |e: &FerroPropertyChangedEventArgs<'_>| crate::language_binding::apply_effects(e.sender(), effects)));
+    #[doc(hidden)]
+    pub fn add_handler_of_class(&'static self, class: &'static crate::TypeInfo, effect: u8, handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static) -> Subscription {
+        let identity = class.identity();
+        let added = self.subscribe_for(
+            identity,
+            None,
+            Rc::new(move |e: &FerroPropertyChangedEventArgs<'_>| {
+                if identity.is_some_and(|identity| e.sender().get_type().derives_from(identity)) {
+                    handler(e);
+                }
+            }),
+        );
         if let Some(last) = self.effects.borrow_mut().last_mut() {
-            last.2 = effects;
+            last.2 = effect;
         }
         added
     }

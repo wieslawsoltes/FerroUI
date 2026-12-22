@@ -67,7 +67,7 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
     let units = || unsafe { slice(own.value as *const u16, i64::from(own.length)) };
     // What the function of the kind answers: FerroUI may refuse a value, as the page another page gets for its content.
     let mut refused = FERRO_OK;
-    let status = crate::store::call(|| {
+    let mut write = || crate::store::call(|| {
         // Most are a brush or a text for a property that is known: nothing is looked up for them.
         match (own.kind, property) {
             (1, Some(property)) => {
@@ -114,7 +114,11 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
         let Some(handle) = known_handle(object) else { return };
         let answer = match own.kind {
             1 | 6 => ferro_avalonia_set_number(handle, id, number),
-            2 => ferro_avalonia_set_handle(handle, id, own.value),
+            2 => match ferro_avalonia_set_handle(handle, id, own.value) {
+                // One that is never without a value has its default then.
+                FERRO_TYPE_MISMATCH if own.value == 0 => ferro_clear(handle, id),
+                status => status,
+            },
             // SAFETY: the caller's.
             3 => unsafe { ferro_avalonia_set_text(handle, id, own.value as *const u16, own.length.into()) },
             4 => ferro_set_f64(handle, id, f64::from_bits(own.value)),
@@ -128,6 +132,10 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
             refused = answer;
         }
     });
+    let status = match property {
+        Some(property) => crate::store::taking(object, property, write),
+        None => write(),
+    };
     if status == FERRO_OK { refused } else { status }
 }
 

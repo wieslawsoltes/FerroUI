@@ -135,14 +135,6 @@ namespace Avalonia
             foreach (var type in _metadata.Keys) TellClass(type);
         }
 
-        /// <summary>Has FerroUI make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class invalid when they have another
-        /// value of one of these properties.</summary>
-        internal static void Affects<T>(AvaloniaProperty[] properties, int effects) where T : Visual
-        {
-            foreach (var property in properties)
-                FerroImports.PropertyAffects(property.FerroPropertyId > 0 ? property.OwnerType.Name : null, property.Name, property.Id, property.IsDirect && !property._isThere && (OfNumber(property.Id)._isWatched = true), (void*)FerroClasses.Of(typeof(T)), effects);
-        }
-
         private protected virtual FerroSlotProperty RegisterSlot() => default;
         /// <summary>Whether the values have the form in memory the kind stands for.</summary>
         private protected virtual bool IsSlotKind(uint kind) => false;

@@ -173,7 +173,6 @@
     "Avalonia.Controls/TreeViewItem.cs": {"only": {"TreeViewItem": "CreateContainerForItemOverride NeedsContainerOverride PrepareContainerForItemOverride"}},
     "Avalonia.Controls/VirtualizingStackPanel.cs": {"only": {"VirtualizingStackPanel": "GetControl"}},
     "Avalonia.Controls/VirtualizingCarouselPanel.cs": {"only": {"VirtualizingCarouselPanel": "GetControl"}},
-    "Avalonia.Controls/Panel.cs": {"only": {"Panel": "AffectsParentArrange(AvaloniaProperty[]) AffectsParentMeasure(AvaloniaProperty[]) AffectsParentArrangeInvalidate(AvaloniaPropertyChangedEventArgs) AffectsParentMeasureInvalidate(AvaloniaPropertyChangedEventArgs)"}},
     "Avalonia.Controls/Primitives/HeaderedSelectingItemsControl.cs": {"only": {"HeaderedSelectingItemsControl": "_itemsBinding _prepareItemContainerOnAttach PrepareItemContainer(ItemsControl) OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs)"}, "replace": {"                    _prepareItemContainerOnAttach = parent;": "                {\n                    _prepareItemContainerOnAttach = parent;\n                    HearTrees();\n                }"}},
     "Avalonia.Controls/Templates/FuncTemplateNameScopeExtensions.cs": {"only": {"FuncTemplateNameScopeExtensions": "RegisterInNameScope"}},
     "Avalonia.Controls/Design.cs": {"only": {"Design": "s_previewWith s_templateDataContext SetDataContext(IDataTemplate,object?) GetDataContext(IDataTemplate) SetPreviewWith GetPreviewWith CreatePreviewWithControl"}},

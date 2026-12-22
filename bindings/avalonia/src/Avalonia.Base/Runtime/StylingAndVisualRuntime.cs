@@ -176,16 +176,6 @@ namespace Avalonia
         /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
         public Rect Bounds { get => RectOf(FerroLayout.Bounds(Address)); protected set { } }
 
-        /// <summary>Draws the elements of a class again when a value of these properties changes, or a brush, a pen or a geometry that is
-        /// the value of one.</summary>
-        protected static void AffectsRender<T>(params AvaloniaProperty[] properties) where T : Visual
-        {
-            AvaloniaProperty.Affects<T>(properties, 4);
-            foreach (var property in properties)
-                if (!property.PropertyType.IsValueType) property.Changed.Subscribe(new Reactive.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(static e => (e.Sender as T)?.DrawsWith(e.OldValue as AvaloniaObject, e.NewValue as AvaloniaObject)));
-        }
-
-        private void DrawsWith(AvaloniaObject? before, AvaloniaObject? now) { if ((before ?? now) != null) FerroNative.Check(FerroImports.DrawsWith(FerroHandle, before?.FerroHandle ?? 0, now?.FerroHandle ?? 0)); }
         public void InvalidateVisual() => FerroNative.Invalidate(FerroHandle, 0);
 
         internal override bool OverridesMemberFor(AvaloniaProperty property)

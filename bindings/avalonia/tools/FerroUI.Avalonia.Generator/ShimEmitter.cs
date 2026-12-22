@@ -332,7 +332,7 @@ internal sealed partial class ShimEmitter
             else if (t.IsSealed) mods.Add("sealed");
         }
         bool bound = IsBound(t);
-        if (NeedsUnsafe(t) || bound || EntryPoints(t).Length > 0 || t is { IsAbstract: true, IsSealed: true } || IsAsked(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
+        if (NeedsUnsafe(t) || bound || EntryPoints(t).Length > 0 || t.GetMethods(BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly).Any(m => Effect(t, m) != null) || t is { IsAbstract: true, IsSealed: true } || IsAsked(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
         mods.Add("partial");
         bool isRecord = IsRecordHere(t);
         var kindKw = (isRecord ? "record " : "") + (isInterface ? "interface" : isStruct ? "struct" : "class");
@@ -1349,7 +1349,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Converting(owner, m) ?? ToText(owner, m) ?? Containing(owner, m)) is { } said)
+        if ((Converting(owner, m) ?? ToText(owner, m) ?? Containing(owner, m) ?? Effect(owner, m)) is { } said)
         {
             sb.AppendLine($"{indent}{sig} {said}");
             return;
