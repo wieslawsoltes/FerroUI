@@ -16,7 +16,7 @@ namespace Avalonia
     {
         /// <summary>The object at an address, none for 0. An element FerroUI made gets its object when somebody comes to it.</summary>
         internal static AvaloniaObject? At(nint place)
-            => place == 0 ? null : Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(place)->Data)) ?? FerroObjects.Take<AvaloniaObject>(FerroImports.HandleAt((void*)place));
+            => place == 0 ? null : Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(place)->Data)) ?? Unsafe.As<AvaloniaObject>(FerroObjects.Take(place));
 
         /// <summary>What this object has above it. One that has no other reference does not live for those below it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

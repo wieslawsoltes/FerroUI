@@ -2215,9 +2215,10 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial nint OwnerOf(void* @object);
 
-    /// <summary>The handle of the object at an address, with one more reference. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_handle_at")]
-    public static partial ulong HandleAt(void* @object);
+    /// <summary>The object at an address, for which .NET makes one of its own: the number of its type, as
+    /// <c>ferro_type_of</c> gives it, and its handle with one more reference. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_take_at")]
+    public static partial long TakeAt(void* @object, ulong* handle);
 
     /// <summary>Writes <c>room</c> children of an element from <c>from</c> on, of the list <c>which</c> (0
     /// logical, 1 visual, 2 those of a panel, 3 the columns and 4 the rows of a grid, 5 the inlines of a
@@ -2371,9 +2372,10 @@ public static unsafe partial class FerroImports
     public static partial long ElementFollow(void* element, int tree, void* @class, [MarshalAs(UnmanagedType.U1)] bool asked, int level, FerroObjectForm* askedBy);
 
     /// <summary>.NET has an object for one of FerroUI without a record from now on: its handle, and the weak
-    /// handle of its object. Any thread.</summary>
+    /// handle of its object. The address of the one of FerroUI, which it has as long as the handle is held.
+    /// UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_add")]
-    public static partial void ElementsAdd(ulong handle, nint peer);
+    public static partial void* ElementsAdd(ulong handle, nint peer);
 
     /// <summary>As <c>ferro_avalonia_elements_add</c>, for objects <c>ferro_avalonia_make</c> made, whose
     /// records have their weak handles. The objects of .NET come later: the class in the record of one is 0

@@ -394,7 +394,7 @@ What a row would have had for it: the links of siblings lie together in the cach
 | Question | Why |
 |---|---|
 | `VisualRoot`, the parent on the route of an event, what an element inherits from (`ferro_avalonia_above`) | Answers with a rule: a window in a host, an owner of a popup. One leaf call, which gives an address |
-| An element FerroUI made and nobody asked for yet | It gets its object of .NET, once (`ferro_avalonia_handle_at`) |
+| An element FerroUI made and nobody asked for yet | It gets its object of .NET, once, with three calls: one for its type and handle (`ferro_avalonia_take_at`), one for the list the collector is asked about, which gives the address, and one that says what .NET overrides. There were six |
 | `FindDescendantOfType<T>` for a class | One call for the whole search. No object is made for the elements on the way |
 | The lists of `VisualChildren`, `LogicalChildren` and of a panel | They are made and followed by calls, for one change or for a range |
 | `IsVisualAncestorOf`, `IsLogicalAncestorOf`, `CalculateDistanceFromAncestor` and `CalculateDistanceFromRoot` (`ferro_avalonia_tree_distance`), `FindCommonVisualAncestor` (`ferro_avalonia_tree_common`) | One leaf call by the addresses of the two, for the whole way. Before, a call looked up two handles, or an iterator made an object for each element on the way |

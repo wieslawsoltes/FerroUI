@@ -271,14 +271,18 @@ pub unsafe extern "C" fn ferro_avalonia_owner_of(object: *const FerroObject) -> 
     }
 }
 
-/// The handle of the object at an address, with one more reference. UI thread only.
+/// The object at an address, for which .NET makes one of its own: the number of its type, as `ferro_type_of` gives it, and its handle with one more
+/// reference. UI thread only.
 ///
 /// # Safety
-/// `object` is the address of an object.
+/// `object` is the address of an object, and `handle` one of a handle or null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_handle_at(object: *const FerroObject) -> FerroHandle {
+pub unsafe extern "C" fn ferro_avalonia_take_at(object: *const FerroObject, handle: *mut FerroHandle) -> i64 {
     // SAFETY: the caller's.
-    handle_of(unsafe { &*object }.to_ref()).unwrap_or_default()
+    let Some(handle) = (unsafe { handle.as_mut() }) else { return 0 };
+    // SAFETY: as above.
+    *handle = handle_of(unsafe { &*object }.to_ref()).unwrap_or_default();
+    ferroui_capi::ferro_type_of(*handle)
 }
 
 /// A child for .NET: its object, 1 without one, and where it is.
