@@ -75,14 +75,14 @@ ferro_impl_classes!(
     ButtonImpl
 );
 
-impl FerroObjectImpl for CalendarDayButton {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for CalendarDayButton {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
         let content: BoxedValue = Rc::new(DateTimeHelper::format_number(DEFAULT_CONTENT));
         this.set_current_value(ContentControl::content_property(), Some(content));
     }
-}
+} }
 
 impl InputElementImpl for CalendarDayButton {
     /// Provides class handling for the pointer pressed event that occurs

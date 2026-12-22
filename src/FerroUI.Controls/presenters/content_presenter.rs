@@ -97,6 +97,16 @@ impl VisualImpl for ContentPresenter {
 }
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Content" | "ContentTemplate" | "ContentTemplateSelector" | "TemplatedParent" | "UseLayoutRounding"
+                | "BorderThickness" | "CornerRadius"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes();

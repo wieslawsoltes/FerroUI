@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::{
     Flex, FlexAlignContent, FlexAlignItems, FlexBasisKind, FlexDirection, FlexJustifyContent, FlexWrap,
 };
@@ -405,7 +406,7 @@ impl FlexPanel {
         let mut visible_children: Vec<Ref<Control>> =
             self.children().snapshot().iter().filter(|child| child.is_visible()).cloned().collect();
         // A stable sort: items with the same order keep their source order.
-        visible_children.sort_by_key(|child| Flex::get_order(child));
+        visible_children.sort_shared_by_key(|child| Flex::get_order(child));
         *self.visible_children.borrow_mut() = Some(visible_children.into());
     }
 }

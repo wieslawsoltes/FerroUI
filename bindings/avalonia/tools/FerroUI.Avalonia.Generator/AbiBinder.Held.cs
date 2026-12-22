@@ -47,6 +47,15 @@ internal sealed partial class AbiBinder
         return null;
     }
 
+    /// <summary>A property of a list of .NET that FerroUI tells from what is in it: a function that takes the <c>items</c>.</summary>
+    public string? OfItems(Type owner, PropertyInfo p)
+    {
+        if (p.GetMethod is not { IsStatic: false } || FormOf(owner).Type is not { } type || model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => IsOwn(i) && i.Receiver == null && i.Name == AbiModel.Snake(p.Name) && i.Parameters is [{ Name: "items" }]) is not { } item
+            || owner.GetInterfaces().FirstOrDefault(static i => i.Name == "IReadOnlyList`1") is not { } list || Call(owner, Form.None, type, item, [("(this)", list, false)], p.PropertyType, false, null) is not { } body) return null;
+        Used.Add(item.Function!);
+        return body;
+    }
+
     /// <summary>What a class answers through an interface where that is not its public property: a function named after both.</summary>
     public string? Explicit(Type owner, PropertyInfo asked)
     {

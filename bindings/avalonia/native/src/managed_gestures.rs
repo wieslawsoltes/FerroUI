@@ -3,7 +3,7 @@
 
 use crate::managed::{callbacks, original_table, peer_data};
 use crate::managed_events::{self as events, InputEvent};
-use crate::managed_input::{deliver, empty_event, read_pointer};
+use crate::managed_input::{deliver, event_of_kind, read_pointer};
 use ferroui_base::input::gesture_recognizers::{GestureRecognizer, GestureRecognizerImpl};
 use ferroui_base::input::{IPointer, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs};
 use ferroui_base::interactivity::IRoutedEventArgs;
@@ -59,7 +59,7 @@ fn capture_lost_slot(this: &GestureRecognizer, pointer: &Rc<dyn IPointer>) {
     let (Some(data), Some(calls)) = (peer_data(this.upcast()), callbacks()) else {
         return (original_table(this).pointer_capture_lost)(this, pointer);
     };
-    let mut event = InputEvent { kind: events::POINTER_CAPTURE_LOST, phase: 3, ..empty_event() };
+    let mut event = InputEvent { phase: 3, ..event_of_kind(events::POINTER_CAPTURE_LOST) };
     read_pointer(&mut event, pointer);
     // SAFETY: .NET gave the function and the data; the event lives through the call.
     unsafe { (calls.input)(data, &mut event) };

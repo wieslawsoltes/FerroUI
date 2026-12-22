@@ -293,7 +293,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>Runs native <c>Layoutable::measure(Size::new(width, height))</c> on any <c>Layoutable</c>
-    /// handle. UI thread only.</summary>
+    /// handle, which refuses a size that is not a number. UI thread only.</summary>
     public static void Measure(ulong handle, double width, double height)
     {
         FerroElementBridge.Enter();
@@ -303,7 +303,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>Runs native <c>Layoutable::arrange(Rect::new(x, y, width, height))</c> on any
-    /// <c>Layoutable</c> handle. UI thread only.</summary>
+    /// <c>Layoutable</c> handle, which refuses what is no place. UI thread only.</summary>
     public static void Arrange(ulong handle, double x, double y, double width, double height)
     {
         FerroElementBridge.Enter();
@@ -800,11 +800,6 @@ unsafe partial class FerroJobs
     /// <summary>Whether the platform can run a loop inside its own. UI thread only.</summary>
     public static bool HasLoops => FerroImports.HasLoops();
 
-    /// <summary>Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs
-    /// of this priority queued before are done. Nothing is queued before there is a UI thread. Any
-    /// thread.</summary>
-    public static bool Place(int priority) { return FerroImports.PostJob(priority) >= 0; }
-
     /// <summary>Has FerroUI call .NET once after <c>milliseconds</c>, instead of what it was asked for
     /// before; negative for never. UI thread only.</summary>
     public static void SetTimer(long milliseconds) { FerroNative.Check(FerroImports.JobTimer(milliseconds)); }
@@ -859,6 +854,8 @@ public static unsafe class FerroLayout
     public static ref readonly FerroSize PreviousMeasure(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroSize*)(element + s_previousMeasure); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ref readonly FerroRect PreviousArrange(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroRect*)(element + s_previousArrange); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ref readonly byte Valid(nint element) { return ref *(byte*)(element + s_flags); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsMeasureValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.MeasureValid) != 0; }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

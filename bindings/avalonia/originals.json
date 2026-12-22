@@ -739,17 +739,9 @@
     },
     "Avalonia.Controls/CommandBar/CommandBar.cs": {
       "only": {
-        "CommandBar": "PrimaryCommands SecondaryCommands _visiblePrimaryCommands _overflowItems VisiblePrimaryCommands OverflowItems new() OnPropertyChanged(AvaloniaPropertyChangedEventArgs) OnPrimaryCommandsChanged OnSecondaryCommandsChanged"
+        "CommandBar": "PrimaryCommands SecondaryCommands _visiblePrimaryCommands _overflowItems VisiblePrimaryCommands OverflowItems new()"
       },
-      "branches": {
-        "CommandBar.OnPropertyChanged": "PrimaryCommandsProperty SecondaryCommandsProperty"
-      },
-      "omit": [
-        "RebuildCommandVisibilitySubscriptions",
-        "ApplyLabelPositionToChildren"
-      ],
       "replace": {
-        "            if (e.NewItems != null)\n            {\n                foreach (var item in e.NewItems)\n                {\n                    if (item is ICommandBarElement element)\n                        ApplyLabelPositionToElement(element);\n                }\n            }\n": "",
         "            SizeChanged += CommandBar_SizeChanged;\n": ""
       }
     },

@@ -87,7 +87,7 @@ pub(crate) struct LocalValueBindingObserver<T: StyledValue> {
 
 impl<T: StyledValue> LocalValueBindingObserver<T> {
     pub fn new(owner: &FerroObject, property: &'static StyledProperty<T>) -> Rc<Self> {
-        let has_data_validation = property.get_metadata_for(owner).enable_data_validation().unwrap_or(false);
+        let has_data_validation = property.stored().get_metadata_for(owner).enable_data_validation().unwrap_or(false);
         Rc::new(Self {
             state: LocalBindingState::new(owner, has_data_validation),
             property,
