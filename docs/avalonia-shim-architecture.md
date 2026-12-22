@@ -235,6 +235,24 @@ Nothing in the binding draws with the CPU where FerroUI draws with the GPU. A cu
 
 The packages for graphics cost an application nothing that does not use them: OpenGL, EGL and Vulkan are constants, enumerations, and addresses each context has of its own, without a static constructor or a list made at the start, and no assembly for graphics runs code when it is loaded. An interface that lends something of the renderer names the class that lends it (`[LentBy]` on `ISkiaSharpApiLeaseFeature`), which is made when an operation asks for it. SkiaSharp finds the Skia of the loaded library at its first call (`FerroUI.SkiaApiTable` of `AppContext`), or calls the function itself where the library is linked into the program. Options of a renderer that an application gives with `AppBuilder.With` (`SkiaOptions`) go to FerroUI before its renderer starts.
 
+#### What the Renderer Is Not Told
+
+The render thread walks the visuals and tells Skia what they draw; the threads of the bands play that and make the commands of the GPU. A page of small controls costs most where nothing can be seen: a control clips to its bounds and draws only inside, and a caption is a draw of its own with its own matrix, paint and pipeline state. The drawing context of the Skia backend keeps both back until a draw needs them. That is below the C ABI, so an application of Rust and one of .NET get the same.
+
+| Kept back | Until | Where |
+|---|---|---|
+| A transform | The next draw, clip or layer | `context_canvas.rs` (desktop-performance.md, 9.28) |
+| A clip, with the saved state it stands in | A draw that may touch a pixel the clip does not keep whole. The clips below it go first; those above it stay back. A clip that ends before it was needed never reaches Skia | `held_clips.rs` |
+| A short glyph run of a recorded frame | A draw that may touch one of its pixels, a layer, a lease of the Skia API, or the end of the frame. The clear of a changed rectangle draws only the text that waits in that rectangle. Runs with the same font, size and settings are then one text blob, one draw for each colour | `merged_text.rs` |
+
+**The pixels of a draw.** Every draw names the pixels of the device it can touch, rounded outward, with the reach of its antialiasing or its pen. For text it is the box of the outlines, measured once for each run at 256 pixels per em and scaled (`glyph_ink.rs`), and a margin for what the rasterizer adds. A draw of which that is not known (a custom operation, an effect, a perspective, a colour font without outlines) first gives the canvas everything that is kept back. In a layer nothing is kept back: its pixels are not those of the device.
+
+**What is seen.** The same pixels. A clip that keeps every pixel of a draw changes nothing of it, and draws that share no pixel can be exchanged; both hold for every blend mode and every kind of antialiasing (`HeldDrawing.lean`: `clips_that_keep_the_area_change_nothing`, `waiting_draws_end_as_drawn_in_order`, `disjoint_draws_in_any_order`). Merged glyphs land on the same positions of the mask atlas as single ones: the place of each is worked out in the precision of the renderer, and a run where the sum of two places would round differently is drawn alone. `held_drawing_tests.rs` draws random scenes both ways and compares every pixel, in one picture and in bands; `pipelined_frames.rs` does it on the GPU.
+
+**What is public.** Nothing changes. A custom draw operation gets a canvas with the clips and the matrix it has always had, and what was drawn before it is on the canvas when it begins. The glyph run, the clip and the paint an application gives are read when it gives them, not later.
+
+**Memory.** The text that waits has one coverage bitmap for each band (one bit a pixel, in blocks that are made when text falls on them), the glyphs of the frame and its last blobs. A thread keeps up to eight of them for its next frame and gives back what 120 frames in a row used less than a quarter of. A glyph run has the box of its ink (one for its life), and a thread the boxes of the glyphs of the last 16 typefaces.
+
 ---
 
 ### 3.5 The Thin Object
@@ -452,7 +470,15 @@ So a tree is never left half laid out or half styled by an exception, which is w
 
 **What is left as a panic** is a fault of FerroUI: a broken rule between its own parts. In a build that unwinds it arrives as an exception with the text of the panic; in one that aborts it writes its message and place to standard error and ends the process, and the crash report has the stack.
 
-That a refusal is heard once, by the innermost call it happened in, and that a pending exception is thrown by the call it belongs to, are laws (`Refusals.lean`). `scripts/check_avalonia_boundary.py` calls every exported function of a library with null, handles of nothing, of released objects and of other classes, extreme numbers and lengths, and from another thread, and fails where one panics or ends the process.
+That a refusal is heard once, by the innermost call it happened in, and that a pending exception is thrown by the call it belongs to, are laws (`Refusals.lean`). `scripts/check_avalonia_boundary.py` calls the functions of the binding and those of the values, the tree and the text of the C ABI with null, handles of nothing, of released objects and of other classes, extreme numbers and lengths, and from another thread, and fails where one panics or ends the process.
+
+Calls with made-up arguments must not reach the system: no dialog, no request for a permission, no pasteboard, no file, no process, no address, no notification, no window on the screen. So the check calls only what `bindings/avalonia/native/boundary.json` names, which has beside it what is left out and why; a new exported function of the binding is put into one of the two. It takes only a library without the backend of a system, starts it with the platform without a screen, and runs the calls in a process in a sandbox that denies the network, other processes, the services of the system and every file outside of a folder of its own:
+
+```sh
+cargo build --offline --locked -p ferroui-avalonia-native --no-default-features --features slim-headless --profile fast-release
+python3 scripts/check_avalonia_boundary.py --sandbox      # the sandbox alone, without a library
+python3 scripts/check_avalonia_boundary.py target/fast-release/libferroui_avalonia.dylib
+```
 
 ## 4. Automatic 100% API Shim Generation Pipeline
 

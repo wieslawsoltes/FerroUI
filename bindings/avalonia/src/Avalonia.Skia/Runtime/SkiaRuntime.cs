@@ -7,19 +7,11 @@ using FerroUI.Avalonia.Interop;
 using FerroUI.SkiaSharp.Interop;
 using SkiaSharp;
 
-namespace Avalonia
-{
-    public partial class SkiaOptions : IRendererOptions
-    {
-        void IRendererOptions.Give() => FerroNative.Check(FerroImports.SkiaOptions(MaxGpuResourceSizeBytes ?? -1, UseOpacitySaveLayer, UseStencilBuffers is { } use ? use ? 1 : 0 : -1));
-    }
-}
-
 namespace Avalonia.Skia
 {
     public static unsafe partial class SkiaPlatform
     {
-        public static void Initialize(SkiaOptions options) => ((IRendererOptions)options).Give();
+        public static void Initialize(SkiaOptions options) => ((IFerroOptions)options).Give();
     }
 
     [LentBy(typeof(SkiaLease)), Metadata.Unstable]

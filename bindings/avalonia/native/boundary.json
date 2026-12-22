@@ -1,0 +1,233 @@
+{
+  "about": "What scripts/check_avalonia_boundary.py calls with what an application can get wrong, and what it leaves out. Nothing is called that is not named in the first part. A function of the binding that is in neither part is reported and not called.",
+  "called": {
+    "values": {
+      "what": "the values of properties: slots, stores, changes and texts of values",
+      "functions": [
+        "ferro_avalonia_answers", "ferro_avalonia_changes", "ferro_avalonia_changes_take", "ferro_avalonia_changes_wait",
+        "ferro_avalonia_classes_set", "ferro_avalonia_convert", "ferro_avalonia_describe", "ferro_avalonia_direct_changed",
+        "ferro_avalonia_direct_property", "ferro_avalonia_effect_parse", "ferro_avalonia_error_text", "ferro_avalonia_follow",
+        "ferro_avalonia_font_features", "ferro_avalonia_hearing_version", "ferro_avalonia_icon_of", "ferro_avalonia_inherited_version",
+        "ferro_avalonia_object_address", "ferro_avalonia_points", "ferro_avalonia_property", "ferro_avalonia_property_coerce",
+        "ferro_avalonia_property_default", "ferro_avalonia_property_number", "ferro_avalonia_quiet", "ferro_avalonia_record_blocks",
+        "ferro_avalonia_report", "ferro_avalonia_set_handle", "ferro_avalonia_set_number", "ferro_avalonia_set_numbers", "ferro_avalonia_set_text",
+        "ferro_avalonia_slot_clear", "ferro_avalonia_slot_over", "ferro_avalonia_slot_read", "ferro_avalonia_slot_write",
+        "ferro_avalonia_slot_write_both", "ferro_avalonia_store_base", "ferro_avalonia_store_coerce", "ferro_avalonia_store_end",
+        "ferro_avalonia_store_expression", "ferro_avalonia_store_inherit", "ferro_avalonia_store_layout", "ferro_avalonia_store_next",
+        "ferro_avalonia_store_open", "ferro_avalonia_store_set", "ferro_avalonia_store_state", "ferro_avalonia_thrown",
+        "ferro_avalonia_watch_classes"
+      ]
+    },
+    "registry": {
+      "what": "the properties and the classes",
+      "functions": [
+        "ferro_avalonia_affects", "ferro_avalonia_alive", "ferro_avalonia_api_table", "ferro_avalonia_apply_template",
+        "ferro_avalonia_base_arrange", "ferro_avalonia_base_measure", "ferro_avalonia_batch_create", "ferro_avalonia_batch_release",
+        "ferro_avalonia_class", "ferro_avalonia_class_hooks", "ferro_avalonia_class_style_key", "ferro_avalonia_create_by_name",
+        "ferro_avalonia_elements_add", "ferro_avalonia_elements_look", "ferro_avalonia_elements_looked", "ferro_avalonia_elements_made",
+        "ferro_avalonia_freed", "ferro_avalonia_freed_count", "ferro_avalonia_initialized", "ferro_avalonia_items_changed",
+        "ferro_avalonia_items_container", "ferro_avalonia_items_scroll_into_view", "ferro_avalonia_layout_events", "ferro_avalonia_layout_places",
+        "ferro_avalonia_make", "ferro_avalonia_mixin_pressed", "ferro_avalonia_mixin_selectable", "ferro_avalonia_registered_type_count",
+        "ferro_avalonia_registry_find_registered", "ferro_avalonia_registry_find_registered_direct", "ferro_avalonia_registry_free",
+        "ferro_avalonia_registry_get_registered", "ferro_avalonia_registry_get_registered_attached",
+        "ferro_avalonia_registry_get_registered_direct", "ferro_avalonia_registry_get_registered_inherited",
+        "ferro_avalonia_registry_is_registered", "ferro_avalonia_registry_new", "ferro_avalonia_registry_properties",
+        "ferro_avalonia_registry_register", "ferro_avalonia_registry_register_attached", "ferro_avalonia_registry_type",
+        "ferro_avalonia_release_later", "ferro_avalonia_release_now", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants",
+        "ferro_avalonia_type", "ferro_avalonia_type_beside", "ferro_avalonia_unused_weak", "ferro_avalonia_window_close",
+        "ferro_avalonia_window_hide", "ferro_avalonia_window_set_scaling"
+      ]
+    },
+    "layout": {
+      "what": "the layout, the tree, and the input of a window that is not shown",
+      "functions": [
+        "ferro_avalonia_above", "ferro_avalonia_active_renderer", "ferro_avalonia_active_theme", "ferro_avalonia_active_windowing",
+        "ferro_avalonia_base_type", "ferro_avalonia_by_event", "ferro_avalonia_call_once", "ferro_avalonia_capabilities", "ferro_avalonia_command",
+        "ferro_avalonia_container_of", "ferro_avalonia_element_arrange", "ferro_avalonia_element_bounds", "ferro_avalonia_element_follow",
+        "ferro_avalonia_element_measure", "ferro_avalonia_element_update_layout", "ferro_avalonia_event_of",
+        "ferro_avalonia_ferro_headless_platform_options_fps", "ferro_avalonia_ferro_headless_platform_options_frame_buffer_format",
+        "ferro_avalonia_ferro_headless_platform_options_new", "ferro_avalonia_ferro_headless_platform_options_overlay_popups",
+        "ferro_avalonia_ferro_headless_platform_options_set_fps", "ferro_avalonia_ferro_headless_platform_options_set_frame_buffer_format",
+        "ferro_avalonia_ferro_headless_platform_options_set_overlay_popups",
+        "ferro_avalonia_ferro_headless_platform_options_set_should_render_on_ui_thread",
+        "ferro_avalonia_ferro_headless_platform_options_set_supports_window_positioning",
+        "ferro_avalonia_ferro_headless_platform_options_set_use_headless_drawing",
+        "ferro_avalonia_ferro_headless_platform_options_set_use_logical_desktop_coordinates",
+        "ferro_avalonia_ferro_headless_platform_options_set_use_shared_mouse_device",
+        "ferro_avalonia_ferro_headless_platform_options_should_render_on_ui_thread",
+        "ferro_avalonia_ferro_headless_platform_options_supports_window_positioning",
+        "ferro_avalonia_ferro_headless_platform_options_use_headless_drawing",
+        "ferro_avalonia_ferro_headless_platform_options_use_logical_desktop_coordinates",
+        "ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device", "ferro_avalonia_flyout_hide", "ferro_avalonia_flyout_popup",
+        "ferro_avalonia_flyout_show", "ferro_avalonia_flyout_target", "ferro_avalonia_focus", "ferro_avalonia_focus_options",
+        "ferro_avalonia_handle_at", "ferro_avalonia_has_loops", "ferro_avalonia_headless_key", "ferro_avalonia_headless_mouse",
+        "ferro_avalonia_headless_text_input", "ferro_avalonia_headless_tick", "ferro_avalonia_headless_touch", "ferro_avalonia_headless_wheel",
+        "ferro_avalonia_hears", "ferro_avalonia_hit_test", "ferro_avalonia_i_headless_touch_pointer_dispose", "ferro_avalonia_input_base",
+        "ferro_avalonia_input_raise", "ferro_avalonia_invalidate", "ferro_avalonia_job_timer", "ferro_avalonia_layer", "ferro_avalonia_left",
+        "ferro_avalonia_listen", "ferro_avalonia_member", "ferro_avalonia_member_is", "ferro_avalonia_member_with", "ferro_avalonia_mirror",
+        "ferro_avalonia_next_control", "ferro_avalonia_next_job", "ferro_avalonia_owner_of", "ferro_avalonia_page_answer",
+        "ferro_avalonia_page_go", "ferro_avalonia_panel_containers", "ferro_avalonia_panel_give", "ferro_avalonia_panel_own",
+        "ferro_avalonia_pointer_capture", "ferro_avalonia_pointer_captured", "ferro_avalonia_pointer_over", "ferro_avalonia_pointer_points",
+        "ferro_avalonia_pointer_recognizer", "ferro_avalonia_pointer_release", "ferro_avalonia_pointer_skip_gestures", "ferro_avalonia_post_job",
+        "ferro_avalonia_recognizer_base", "ferro_avalonia_recognizer_capture", "ferro_avalonia_render_scaling",
+        "ferro_avalonia_request_animation_frame", "ferro_avalonia_run_jobs", "ferro_avalonia_scroll_invalidated", "ferro_avalonia_set_theme",
+        "ferro_avalonia_textblock_set_inlines", "ferro_avalonia_theme_type", "ferro_avalonia_top_level_handle_closed",
+        "ferro_avalonia_top_level_handle_lost_focus", "ferro_avalonia_top_level_handle_resized", "ferro_avalonia_top_level_handle_scaling_changed",
+        "ferro_avalonia_transition_run", "ferro_avalonia_transition_update", "ferro_avalonia_tree_change", "ferro_avalonia_tree_children",
+        "ferro_avalonia_tree_find", "ferro_avalonia_tree_move", "ferro_avalonia_tree_notify", "ferro_avalonia_tree_parent",
+        "ferro_avalonia_tree_places", "ferro_avalonia_tree_watch", "ferro_avalonia_window_base_handle_activated",
+        "ferro_avalonia_window_base_handle_deactivated", "ferro_avalonia_window_base_handle_position_changed",
+        "ferro_avalonia_window_handle_allowed_window_actions_changed", "ferro_avalonia_window_handle_closing",
+        "ferro_avalonia_window_handle_drawn_decorations_request_changed", "ferro_avalonia_window_handle_extend_client_area_to_decorations_changed",
+        "ferro_avalonia_window_handle_got_input_when_disabled", "ferro_avalonia_window_handle_window_state_changed",
+        "ferro_avalonia_window_position", "ferro_avalonia_window_render_capture", "ferro_avalonia_window_render_fast",
+        "ferro_avalonia_window_set_position"
+      ]
+    },
+    "controls": {
+      "what": "the parts of the controls",
+      "functions": [
+        "ferro_avalonia_animation_cancel", "ferro_avalonia_animation_frame", "ferro_avalonia_animation_run", "ferro_avalonia_animation_set",
+        "ferro_avalonia_animation_setter", "ferro_avalonia_clear_container", "ferro_avalonia_container_step", "ferro_avalonia_data_templates",
+        "ferro_avalonia_design_set_is_design_mode", "ferro_avalonia_inlines_text", "ferro_avalonia_member_template", "ferro_avalonia_own_object",
+        "ferro_avalonia_part", "ferro_avalonia_peer_base", "ferro_avalonia_peer_list", "ferro_avalonia_peer_new", "ferro_avalonia_peer_owner",
+        "ferro_avalonia_peer_raise", "ferro_avalonia_peer_refuses", "ferro_avalonia_peer_text", "ferro_avalonia_pips",
+        "ferro_avalonia_prepare_container", "ferro_avalonia_presenter_register", "ferro_avalonia_refresh_completion_deferral_get",
+        "ferro_avalonia_search_function", "ferro_avalonia_search_list", "ferro_avalonia_search_list_event", "ferro_avalonia_search_matches",
+        "ferro_avalonia_search_populated", "ferro_avalonia_search_select", "ferro_avalonia_select", "ferro_avalonia_selection_do",
+        "ferro_avalonia_selection_event", "ferro_avalonia_selection_give", "ferro_avalonia_selection_new", "ferro_avalonia_selection_of",
+        "ferro_avalonia_selection_ranges", "ferro_avalonia_selection_take", "ferro_avalonia_tree_select"
+      ]
+    },
+    "resources": {
+      "what": "resources and styles",
+      "functions": [
+        "ferro_avalonia_application", "ferro_avalonia_application_styles", "ferro_avalonia_application_variant", "ferro_avalonia_dictionary_ask",
+        "ferro_avalonia_dictionary_keys", "ferro_avalonia_dictionary_put", "ferro_avalonia_has_resources", "ferro_avalonia_list_change",
+        "ferro_avalonia_provider_own", "ferro_avalonia_provider_owner", "ferro_avalonia_resource_answers", "ferro_avalonia_resource_find",
+        "ferro_avalonia_resource_key", "ferro_avalonia_resource_known", "ferro_avalonia_resources_notify", "ferro_avalonia_resources_set",
+        "ferro_avalonia_resources_watch", "ferro_avalonia_selector_property", "ferro_avalonia_selector_target", "ferro_avalonia_style_attach",
+        "ferro_avalonia_style_changed", "ferro_avalonia_style_setters", "ferro_avalonia_theme_dictionary", "ferro_avalonia_type_handle",
+        "ferro_avalonia_type_of", "ferro_avalonia_variant", "ferro_avalonia_variant_key", "ferro_avalonia_variant_of",
+        "ferro_avalonia_variant_request"
+      ]
+    },
+    "drawing": {
+      "what": "pictures in memory, geometry and text",
+      "functions": [
+        "ferro_avalonia_bitmap_copy", "ferro_avalonia_bitmap_copy_into", "ferro_avalonia_bitmap_create", "ferro_avalonia_bitmap_decode",
+        "ferro_avalonia_bitmap_info", "ferro_avalonia_bitmap_save", "ferro_avalonia_bitmap_scale", "ferro_avalonia_brush_parse",
+        "ferro_avalonia_bson_read", "ferro_avalonia_bson_write", "ferro_avalonia_character_to_glyph_map_as_read_only_dictionary",
+        "ferro_avalonia_character_to_glyph_map_get_mapped_ranges", "ferro_avalonia_cue_parse", "ferro_avalonia_drawing_end",
+        "ferro_avalonia_drawing_get_bounds", "ferro_avalonia_drawing_group_open",
+        "ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_material_color",
+        "ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_tint_color",
+        "ferro_avalonia_font_collection_base_add_font_family", "ferro_avalonia_font_collection_base_try_add_glyph_typeface",
+        "ferro_avalonia_font_feature_parse", "ferro_avalonia_font_feature_to_string", "ferro_avalonia_geometry_clone",
+        "ferro_avalonia_geometry_set_figures", "ferro_avalonia_geometry_stroke_contains",
+        "ferro_avalonia_geometry_try_get_point_and_tangent_at_distance", "ferro_avalonia_glyph_typeface_try_get_glyph_metrics",
+        "ferro_avalonia_key_gesture_format_info_new", "ferro_avalonia_key_spline_get_spline_progress", "ferro_avalonia_key_spline_is_valid",
+        "ferro_avalonia_key_spline_parse", "ferro_avalonia_page_slide_get_visual_parent", "ferro_avalonia_part_allowed", "ferro_avalonia_parts",
+        "ferro_avalonia_path", "ferro_avalonia_path_markup_parser_parse", "ferro_avalonia_path_segment_to_string",
+        "ferro_avalonia_pointer_point_properties_based_on", "ferro_avalonia_render_target_bitmap_create_drawing_context",
+        "ferro_avalonia_render_target_bitmap_render", "ferro_avalonia_set_number_format", "ferro_avalonia_set_parts",
+        "ferro_avalonia_shape_create_defining_geometry", "ferro_avalonia_solid_color_brush_parse", "ferro_avalonia_spline_easing_ease",
+        "ferro_avalonia_spring_easing_ease", "ferro_avalonia_stream_geometry_context_precise_arc_to", "ferro_avalonia_target_create",
+        "ferro_avalonia_text_bounds", "ferro_avalonia_text_breaks", "ferro_avalonia_text_create",
+        "ferro_avalonia_text_decoration_collection_parse", "ferro_avalonia_text_draw", "ferro_avalonia_text_justify",
+        "ferro_avalonia_text_layout_height", "ferro_avalonia_text_layout_width", "ferro_avalonia_text_parts", "ferro_avalonia_text_places",
+        "ferro_avalonia_text_runs", "ferro_avalonia_transform_group_value", "ferro_avalonia_typeface_glyphs", "ferro_avalonia_typeface_take",
+        "ferro_avalonia_typeface_text", "ferro_avalonia_typeface_varied"
+      ]
+    },
+    "c abi": {
+      "what": "the values, the objects, the lists, the tree, the geometry and the text of the C ABI",
+      "functions": [
+        "ferro_add_child", "ferro_api_fingerprint", "ferro_clear", "ferro_clear_error", "ferro_create", "ferro_event_id", "ferro_geometry_combine",
+        "ferro_geometry_contains", "ferro_geometry_ellipse", "ferro_geometry_rectangle", "ferro_geometry_stroke_bounds",
+        "ferro_geometry_stroke_contains", "ferro_get_bool", "ferro_get_bool_or", "ferro_get_cstr", "ferro_get_cstr_or", "ferro_get_f64",
+        "ferro_get_f64_or", "ferro_get_handle", "ferro_get_i64", "ferro_get_i64_or", "ferro_get_str", "ferro_get_value", "ferro_get_values",
+        "ferro_items_set_list", "ferro_last_error", "ferro_last_error_code", "ferro_list_count", "ferro_list_insert", "ferro_list_insert_key",
+        "ferro_list_insert_text", "ferro_list_key", "ferro_list_move", "ferro_list_new", "ferro_list_release", "ferro_list_remove",
+        "ferro_list_replace", "ferro_list_replace_text", "ferro_list_reset", "ferro_list_text", "ferro_path_arc_to", "ferro_path_begin",
+        "ferro_path_cubic_to", "ferro_path_end_figure", "ferro_path_figure", "ferro_path_finish", "ferro_path_line_to", "ferro_path_quadratic_to",
+        "ferro_property_id", "ferro_release", "ferro_remove_child", "ferro_retain", "ferro_selection_clear", "ferro_selection_count",
+        "ferro_selection_deselect", "ferro_selection_fingerprint", "ferro_selection_index", "ferro_selection_select", "ferro_set_bool",
+        "ferro_set_f64", "ferro_set_handle", "ferro_set_i64", "ferro_set_str", "ferro_set_str16", "ferro_set_value", "ferro_set_values",
+        "ferro_subscribe_values", "ferro_text_layout_caret_rect", "ferro_text_layout_create", "ferro_text_layout_height",
+        "ferro_text_layout_hit_test", "ferro_text_layout_line", "ferro_text_layout_metrics", "ferro_text_layout_range_rects",
+        "ferro_text_layout_set_alignment", "ferro_text_layout_set_brush", "ferro_text_layout_set_lines", "ferro_text_layout_set_max_size",
+        "ferro_text_layout_set_trimming", "ferro_text_layout_set_wrapping", "ferro_text_layout_width", "ferro_text_measure", "ferro_type_id",
+        "ferro_type_of"
+      ]
+    }
+  },
+  "left": {
+    "takes a path, an address or the name of a file, or something reached by one": [
+      "ferro_avalonia_asset_give", "ferro_avalonia_assets", "ferro_avalonia_document", "ferro_avalonia_i_storage_folder_create_file",
+      "ferro_avalonia_i_storage_folder_create_folder", "ferro_avalonia_i_storage_folder_get_file", "ferro_avalonia_i_storage_folder_get_folder",
+      "ferro_avalonia_i_storage_folder_get_items", "ferro_avalonia_i_storage_item_delete", "ferro_avalonia_i_storage_item_get_basic_properties",
+      "ferro_avalonia_i_storage_item_get_parent", "ferro_avalonia_i_storage_item_move", "ferro_avalonia_i_storage_item_name",
+      "ferro_avalonia_i_storage_item_path", "ferro_avalonia_i_storage_item_save_bookmark", "ferro_avalonia_managed_dialogs",
+      "ferro_avalonia_mounted_volumes", "ferro_avalonia_storage_find", "ferro_avalonia_storage_full_name", "ferro_avalonia_storage_is_folder"
+    ],
+    "serves or asks an address": [
+      "ferro_avalonia_html_transport", "ferro_avalonia_html_transport_frame", "ferro_avalonia_html_transport_run",
+      "ferro_avalonia_simple_web_socket_dispose", "ferro_avalonia_simple_web_socket_http_request_accept_web_socket",
+      "ferro_avalonia_simple_web_socket_http_request_dispose", "ferro_avalonia_simple_web_socket_http_request_headers",
+      "ferro_avalonia_simple_web_socket_http_request_is_websocket_request", "ferro_avalonia_simple_web_socket_http_request_new",
+      "ferro_avalonia_simple_web_socket_http_request_path", "ferro_avalonia_simple_web_socket_http_request_respond",
+      "ferro_avalonia_simple_web_socket_http_request_web_socket_protocols", "ferro_avalonia_simple_web_socket_http_server_accept",
+      "ferro_avalonia_simple_web_socket_http_server_dispose", "ferro_avalonia_simple_web_socket_http_server_listen",
+      "ferro_avalonia_simple_web_socket_http_server_new", "ferro_avalonia_simple_web_socket_message_as_string",
+      "ferro_avalonia_simple_web_socket_message_data", "ferro_avalonia_simple_web_socket_message_is_text",
+      "ferro_avalonia_simple_web_socket_message_new", "ferro_avalonia_simple_web_socket_message_set_data",
+      "ferro_avalonia_simple_web_socket_message_set_is_text", "ferro_avalonia_simple_web_socket_receive_message",
+      "ferro_avalonia_simple_web_socket_send_message", "ferro_avalonia_simple_web_socket_send_message_part",
+      "ferro_avalonia_simple_web_socket_send_message_text"
+    ],
+    "asks a service of the system: a dialog, the pasteboard, a drag, a launcher": [
+      "ferro_avalonia_ask", "ferro_avalonia_data_answer", "ferro_avalonia_data_calls", "ferro_avalonia_drag", "ferro_avalonia_transfer_handle"
+    ],
+    "asks the system for its settings, its screens or its fonts": [
+      "ferro_avalonia_culture", "ferro_avalonia_font_collection", "ferro_avalonia_font_nearest", "ferro_avalonia_hotkeys",
+      "ferro_avalonia_platform_language", "ferro_avalonia_platform_setting", "ferro_avalonia_platform_watch", "ferro_avalonia_screens",
+      "ferro_avalonia_set_culture", "ferro_avalonia_system_fonts", "ferro_avalonia_watch_screens"
+    ],
+    "shows a window or hands one to the system": [
+      "ferro_avalonia_native_menu_closed", "ferro_avalonia_native_menu_item_click", "ferro_avalonia_native_menu_item_raise_clicked",
+      "ferro_avalonia_native_menu_needs_update", "ferro_avalonia_native_menu_opening", "ferro_avalonia_native_menu_raise_closed",
+      "ferro_avalonia_native_menu_raise_needs_update", "ferro_avalonia_native_menu_raise_opening",
+      "ferro_avalonia_top_level_try_get_platform_handle", "ferro_avalonia_tray_icon_clicked", "ferro_avalonia_window_begin_move_drag",
+      "ferro_avalonia_window_begin_resize_drag", "ferro_avalonia_window_show"
+    ],
+    "builds a document, which can name an address or a file": [
+      "ferro_avalonia_markup_assembly", "ferro_avalonia_markup_build", "ferro_avalonia_markup_host"
+    ],
+    "takes a pointer of a graphics library, in which nothing but null can be wrong": [
+      "ferro_avalonia_canvas_render", "ferro_avalonia_ctx_draw_custom", "ferro_avalonia_gl_address", "ferro_avalonia_skia_api_table"
+    ],
+    "hands the functions or the memory of the other side over, once, when a program starts": [
+      "ferro_avalonia_animation_calls", "ferro_avalonia_binding_calls", "ferro_avalonia_bound", "ferro_avalonia_content_calls",
+      "ferro_avalonia_element_calls", "ferro_avalonia_heard", "ferro_avalonia_linked", "ferro_avalonia_managed_attach",
+      "ferro_avalonia_managed_callbacks", "ferro_avalonia_managed_data", "ferro_avalonia_palette_calls", "ferro_avalonia_peer_calls",
+      "ferro_avalonia_resource_calls", "ferro_avalonia_ring_flush", "ferro_avalonia_ring_init", "ferro_avalonia_style_calls",
+      "ferro_avalonia_template", "ferro_avalonia_transitions"
+    ],
+    "chooses what the library starts with, which the check does itself": [
+      "ferro_avalonia_classes_entered", "ferro_avalonia_init_backend", "ferro_avalonia_offer_fonts_inter", "ferro_avalonia_offer_renderer_auto",
+      "ferro_avalonia_offer_windowing_auto", "ferro_avalonia_angle_options", "ferro_avalonia_composition_options",
+      "ferro_avalonia_dispatcher_options", "ferro_avalonia_font_manager_options", "ferro_avalonia_linux_framebuffer_platform_options",
+      "ferro_avalonia_skia_options", "ferro_avalonia_wayland_platform_options", "ferro_avalonia_win32_platform_options"
+    ],
+    "does not come back before another call ends it": [
+      "ferro_avalonia_end_jobs_loop", "ferro_avalonia_run_jobs_loop"
+    ]
+  },
+  "left_of_the_c_abi": "Every other function of the C ABI: only those of the first part are called.",
+  "left_values": {
+    "classes": "Tray|WebView|Browser|Media|Video|Camera|Pdf|Dialog|Launcher|Process|Clipboard|Notification|Printing|PrintDocument",
+    "properties": "Source|Uri|Url|File|Folder|Directory|Address|HostName|Process|Icon",
+    "why": "a value of these is a path, an address or something of the system"
+  }
+}

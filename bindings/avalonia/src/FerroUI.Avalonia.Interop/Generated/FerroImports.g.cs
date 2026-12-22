@@ -984,6 +984,90 @@ public unsafe partial struct DataCalls
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
+    /// <summary>Gives FerroUI the <c>FontManagerOptions</c> of an application, which are read when the part
+    /// they are for starts; a library without it has no use for them. A negative number is a truth value
+    /// that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_manager_options")]
+    public static partial int FontManagerOptions(byte* defaultFamilyName, long defaultFamilyNameLength, ulong* fontFallbacks, int fontFallbacksCount, ulong* fontFamilyMappings, int fontFamilyMappingsCount, byte* fontFamilyMappingsNames, long fontFamilyMappingsNamesLength);
+
+    /// <summary>Gives FerroUI the <c>FontManagerOptions</c> of an application, which are read when the part
+    /// they are for starts; a library without it has no use for them. A negative number is a truth value
+    /// that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    public static int FontManagerOptions(string? defaultFamilyName, ReadOnlySpan<ulong> fontFallbacks, ReadOnlySpan<ulong> fontFamilyMappings, string? fontFamilyMappingsNames)
+    {
+        long __defaultFamilyNameLength = 0;
+        long __fontFamilyMappingsNamesLength = 0;
+        fixed (byte* __defaultFamilyName = defaultFamilyName is null ? default : FerroBound.Utf8(defaultFamilyName, stackalloc byte[256], out __defaultFamilyNameLength)) fixed (ulong* __fontFallbacks = &MemoryMarshal.GetReference(fontFallbacks)) fixed (ulong* __fontFamilyMappings = &MemoryMarshal.GetReference(fontFamilyMappings)) fixed (byte* __fontFamilyMappingsNames = fontFamilyMappingsNames is null ? default : FerroBound.Utf8(fontFamilyMappingsNames, stackalloc byte[256], out __fontFamilyMappingsNamesLength)) return FontManagerOptions(__defaultFamilyName, __defaultFamilyNameLength, __fontFallbacks, fontFallbacks.Length, __fontFamilyMappings, fontFamilyMappings.Length, __fontFamilyMappingsNames, __fontFamilyMappingsNamesLength);
+    }
+
+    /// <summary>Gives FerroUI the <c>CompositionOptions</c> of an application, which are read when the part
+    /// they are for starts; a library without it has no use for them. A negative number is a truth value
+    /// that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_composition_options")]
+    public static partial int CompositionOptions(int useRegionDirtyRectClipping, long maxDirtyRects, double dirtyRectMergeEagerness, int useSaveLayerRootClip);
+
+    /// <summary>Gives FerroUI the <c>DispatcherOptions</c> of an application, which are read when the part
+    /// they are for starts; a library without it has no use for them. A negative number is a truth value
+    /// that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dispatcher_options")]
+    public static partial int DispatcherOptions(long inputStarvationTimeout);
+
+    /// <summary>Gives FerroUI the <c>SkiaOptions</c> of an application, which are read when the part they
+    /// are for starts; a library without it has no use for them. A negative number is a truth value that is
+    /// null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_skia_options")]
+    public static partial int SkiaOptions(long maxGpuResourceSizeBytes, [MarshalAs(UnmanagedType.U1)] bool useOpacitySaveLayer, int useStencilBuffers);
+
+    /// <summary>Gives FerroUI the <c>WaylandPlatformOptions</c> of an application, which are read when the
+    /// part they are for starts; a library without it has no use for them. A negative number is a truth
+    /// value that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_wayland_platform_options")]
+    public static partial int WaylandPlatformOptions(byte* appId, long appIdLength, byte* wlDisplayName, long wlDisplayNameLength, long displayFd, int enableReconnects, [MarshalAs(UnmanagedType.U1)] bool forceDrawnDecorations, int* glProfiles, int glProfilesCount, int useDmabufSwapchain, int usePartialPresentation, [MarshalAs(UnmanagedType.U1)] bool useGLibMainLoop);
+
+    /// <summary>Gives FerroUI the <c>WaylandPlatformOptions</c> of an application, which are read when the
+    /// part they are for starts; a library without it has no use for them. A negative number is a truth
+    /// value that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    public static int WaylandPlatformOptions(string? appId, string? wlDisplayName, long displayFd, int enableReconnects, bool forceDrawnDecorations, ReadOnlySpan<int> glProfiles, int useDmabufSwapchain, int usePartialPresentation, bool useGLibMainLoop)
+    {
+        long __appIdLength = 0;
+        long __wlDisplayNameLength = 0;
+        fixed (byte* __appId = appId is null ? default : FerroBound.Utf8(appId, stackalloc byte[256], out __appIdLength)) fixed (byte* __wlDisplayName = wlDisplayName is null ? default : FerroBound.Utf8(wlDisplayName, stackalloc byte[256], out __wlDisplayNameLength)) fixed (int* __glProfiles = &MemoryMarshal.GetReference(glProfiles)) return WaylandPlatformOptions(__appId, __appIdLength, __wlDisplayName, __wlDisplayNameLength, displayFd, enableReconnects, forceDrawnDecorations, __glProfiles, glProfiles.Length, useDmabufSwapchain, usePartialPresentation, useGLibMainLoop);
+    }
+
+    /// <summary>Gives FerroUI the <c>LinuxFramebufferPlatformOptions</c> of an application, which are read
+    /// when the part they are for starts; a library without it has no use for them. A negative number is a
+    /// truth value that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linux_framebuffer_platform_options")]
+    public static partial int LinuxFramebufferPlatformOptions(int fps, [MarshalAs(UnmanagedType.U1)] bool shouldRenderOnUiThread);
+
+    /// <summary>Gives FerroUI the <c>Win32PlatformOptions</c> of an application, which are read when the
+    /// part they are for starts; a library without it has no use for them. A negative number is a truth
+    /// value that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_win32_platform_options")]
+    public static partial int Win32PlatformOptions([MarshalAs(UnmanagedType.U1)] bool overlayPopups, int* renderingMode, int renderingModeCount, int* compositionMode, int compositionModeCount, float winUiCompositionBackdropCornerRadius, int useCompositionSwapChain, [MarshalAs(UnmanagedType.U1)] bool shouldRenderOnUiThread, int* wglProfiles, int wglProfilesCount, int dpiAwareness);
+
+    /// <summary>Gives FerroUI the <c>Win32PlatformOptions</c> of an application, which are read when the
+    /// part they are for starts; a library without it has no use for them. A negative number is a truth
+    /// value that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    public static int Win32PlatformOptions(bool overlayPopups, ReadOnlySpan<int> renderingMode, ReadOnlySpan<int> compositionMode, float winUiCompositionBackdropCornerRadius, int useCompositionSwapChain, bool shouldRenderOnUiThread, ReadOnlySpan<int> wglProfiles, int dpiAwareness)
+    {
+        fixed (int* __renderingMode = &MemoryMarshal.GetReference(renderingMode)) fixed (int* __compositionMode = &MemoryMarshal.GetReference(compositionMode)) fixed (int* __wglProfiles = &MemoryMarshal.GetReference(wglProfiles)) return Win32PlatformOptions(overlayPopups, __renderingMode, renderingMode.Length, __compositionMode, compositionMode.Length, winUiCompositionBackdropCornerRadius, useCompositionSwapChain, shouldRenderOnUiThread, __wglProfiles, wglProfiles.Length, dpiAwareness);
+    }
+
+    /// <summary>Gives FerroUI the <c>AngleOptions</c> of an application, which are read when the part they
+    /// are for starts; a library without it has no use for them. A negative number is a truth value that is
+    /// null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_angle_options")]
+    public static partial int AngleOptions(int* glProfiles, int glProfilesCount, int* allowedPlatformApis, int allowedPlatformApisCount);
+
+    /// <summary>Gives FerroUI the <c>AngleOptions</c> of an application, which are read when the part they
+    /// are for starts; a library without it has no use for them. A negative number is a truth value that is
+    /// null, the smallest number and no number are null, too. UI thread only.</summary>
+    public static int AngleOptions(ReadOnlySpan<int> glProfiles, ReadOnlySpan<int> allowedPlatformApis)
+    {
+        fixed (int* __glProfiles = &MemoryMarshal.GetReference(glProfiles)) fixed (int* __allowedPlatformApis = &MemoryMarshal.GetReference(allowedPlatformApis)) return AngleOptions(__glProfiles, glProfiles.Length, __allowedPlatformApis, allowedPlatformApis.Length);
+    }
+
     /// <summary>The address of the function <c>name</c> of OpenGL in the context FerroUI calls the control
     /// of .NET with; 0 where the context has none, while no such call runs, and in a library without OpenGL.
     /// UI thread only.</summary>
@@ -997,14 +1081,6 @@ public static unsafe partial class FerroImports
     {
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlAddress(__name, name.Length);
     }
-
-    /// <summary>Gives Skia the options of an application, which the renderer reads when it starts: how many
-    /// bytes of textures and other resources it keeps on the GPU (negative for the number of Skia), whether
-    /// opacity always draws through a layer, and whether it may use stencil buffers (negative where the
-    /// application does not say). A library without Skia has no use for them. UI thread only, before the
-    /// application starts.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_skia_options")]
-    public static partial int SkiaOptions(long maxGpuResourceSizeBytes, [MarshalAs(UnmanagedType.U1)] bool useOpacitySaveLayer, int useStencilBuffers);
 
     /// <summary>The icon of a window with the picture of a bitmap. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_icon_of")]
@@ -2674,10 +2750,6 @@ public static unsafe partial class FerroImports
     /// <summary>A handle of a type, for the functions of the C ABI that take one. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_handle")]
     public static partial ulong TypeHandle(void* @class);
-
-    /// <summary>The type a selector is for, null for none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_target")]
-    public static partial void* SelectorTarget(ulong selector);
 
     /// <summary>The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_of")]

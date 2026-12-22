@@ -340,13 +340,6 @@ pub unsafe extern "C" fn ferro_avalonia_type_handle(class: *const TypeInfo) -> u
     unsafe { class.as_ref::<'static>() }.map_or(0, ferroui_capi_base::opaque::insert_static)
 }
 
-/// The type a selector is for, null for none. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_selector_target(selector: u64) -> *const TypeInfo {
-    let selector = ferroui_capi_base::opaque::clone_value::<Selector>(selector).ok();
-    selector.and_then(|selector| selector.target_type()).map_or(std::ptr::null(), |class| class as *const TypeInfo)
-}
-
 /// The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_type_of(handle: u64) -> *const TypeInfo {
