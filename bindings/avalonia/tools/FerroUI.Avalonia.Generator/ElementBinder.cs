@@ -21,7 +21,7 @@ internal static partial class ElementBinder
         foreach (var name in table.Through.Keys) if (assembly.GetType(name) is { } through) types[name.Split('`')[0]] = through;
         // An element FerroUI gives back is the object it has, or one of its class.
         foreach (var of in types.Values.SelectMany(static t => t.GetMethods(Own)).Select(static m => m.ReturnType).Distinct().Where(t => binder.FormOf(t).Form == Form.Element))
-            table.Made.TryAdd(of.FullName!, $"FerroObjects.Take<{format(of)}>({{0}})!");
+            table.Made.TryAdd(of.FullName!, AbiBinder.IsPeer(of) ? $"({format(of)})global::Avalonia.Automation.Peers.AutomationPeer.Take({{0}})!" : $"FerroObjects.Take<{format(of)}>({{0}})!");
         string space = "";
         // A class inside another one has direct properties of its own.
         Type? type = null, inside = null;
@@ -186,6 +186,8 @@ internal static partial class ElementBinder
 
     private static bool Takes(string head, MethodInfo m, Func<Type, string> format)
     {
+        // The annotations of nullable references are no part of a type.
+        head = head.Replace("?", "", StringComparison.Ordinal);
         int from = head.IndexOf($" {m.Name}(", StringComparison.Ordinal) + m.Name.Length + 2;
         foreach (var p in m.GetParameters())
         {
@@ -227,7 +229,7 @@ internal static partial class ElementBinder
     [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?(?:RegisterDirect<.*?>\(""\w+"", |\.AddOwner<.*?>\()static _ => (.*?), null")] private static partial Regex DirectField();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); \}$")] private static partial Regex DirectGet();
-    [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)? (\w+);$")] private static partial Regex PlainEvent();
+    [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)?\?? (\w+);$")] private static partial Regex PlainEvent();
     [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\([^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
     [GeneratedRegex(@"^        public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex InnerPattern();

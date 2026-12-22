@@ -92,7 +92,7 @@ Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 n
 | FerroUI tells only what somebody asked for: hooks for overridden methods, reports for observed properties, events with a listener | Every callback | In use |
 | A route is walked once, with the handlers it meets | Routed events | In use |
 | A binding listens only to what its source depends on. Who hears one property is asked for that one alone, not for every change of the object, and gets arguments that are used again (`AvaloniaObject.Rare`) | Bindings | In use |
-| The expression of a binding is in .NET, where its source is, and is the original's own. What it gives lies in the slot of the property in FerroUI. FerroUI asks for a binding, with a number, only where it has the setter or the key frame that names it (`managed_binding.rs`) | Bindings | In use |
+| The expression of a binding is in .NET, where its source is, and is the original's own. What it gives lies in the slot of the property in FerroUI. FerroUI asks for a binding, with a number, only where it has the setter or the key frame that names it (`managed_binding.rs`). It reads the path of a binding, once for each text (`managed_paths.rs`), and finds the element a binding starts at (`managed_elements.rs`). A binding to a resource, or to a property of the templated parent of the same type and without a converter, is one of FerroUI: no value of it reaches .NET (`IFollowedBinding`) | Bindings | In use |
 
 **Memory and the collector**
 
@@ -213,7 +213,7 @@ Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#22
 
 5. **Path 5 — The Pixels of a Rendered Frame (`FerroAvaloniaFramebuffer`)**:
    - `ferro_avalonia_window_render_capture` renders a window of the headless platform with the active rendering backend and gives the address of its pixels, with the size, the stride, the format, the count of pixels that are not blank and a checksum. They belong to the library until the next capture. `FerroNative.Capture` reads them there without a copy; `CaptureRenderedFrame` copies them into a bitmap the application may keep.
-   - `ferro_avalonia_window_render_fast` leaves out the count and the checksum (**1.205 ms for a frame of 800×600**), and `ferro_avalonia_save_last_png` writes the last frame to a file.
+   - `ferro_avalonia_window_render_fast` leaves out the count and the checksum (**1.205 ms for a frame of 800×600**).
 
 ### 3.3 One Engine, One Tree, One Queue
 
@@ -438,14 +438,17 @@ So that the whole surface is there, and each member does what it says:
 | Section | What it says |
 |---|---|
 | `hooks` | What an object can be asked about (layout, rendering, templates, items, scrolling, input, members, trees). A class or an object that asks for none is never called |
-| `members` | Members of FerroUI classes a .NET class can override or call |
+| `members` | Members of FerroUI classes a .NET class can override or call. One whose arguments cross (`parameters`) crosses with one number of them (`value`); .NET asks for the rest while the call runs (`within`), and `args` is what the member of .NET gets |
+| `classes` | The crate and the namespace of each class. One of a crate that is a feature of the library has three words more: the feature, the package, and the class that stands for it without the feature. `OpenGlControlBase` is such a class |
 | `events`, `plain_events` | Events FerroUI raises for .NET: with their arguments, or that say only that something happens |
 | `input_event` | The fields an event of the input has in both languages |
 | `reports` | Properties .NET keeps that FerroUI changes too. A direct property is none of them: FerroUI has its value |
 | `imports` | Native functions .NET calls, by source file; their C# declarations and comments come from the Rust source |
 | `calls` | The functions .NET gives FerroUI |
 | `leaves` | Functions of the table that call nobody and end at once: no transition of the collector |
-| `receivers` | What FerroUI calls in .NET through a function it was given: the method of .NET, by the class. The generated function (`Receivers.g.cs`) takes what crosses as the Rust source says, turns it into what the method takes (the object of a weak handle or of a form, a text, a flag), and gives FerroUI what the method throws. A method that is not called for an object that is gone names an argument to answer with |
+| `receivers` | What FerroUI calls in .NET through a function it was given: the method of .NET, by the class. The generated function (`Receivers.g.cs`) takes what crosses as the Rust source says, turns it into what the method takes (the object of a weak handle or of a form, a text, a flag), and gives FerroUI what the method throws. A method that is not called for an object that is gone names an argument to answer with. A class that has all functions of a table gives it to FerroUI in a static constructor written here too. `quiet` after a method answers nothing for what it throws, and `throws M` gives the exception to the method `M`, which writes it where FerroUI reads it |
+| `described` | The values that cross as a list of numbers with their kind first (`described.rs`): the constructor of each kind, or its properties, and what each number is |
+| `path_nodes` | The nodes of the path of a binding: the class of each, and the texts of the path it is made of (`managed_paths.rs`) |
 
 The table of functions itself is the struct of `api_table.rs`; its C# form (`FerroApiTable.g.cs`) is written from it.
 
@@ -490,31 +493,35 @@ A member the C ABI has no function for yet has one in `native/src/members.rs`, b
 
 **Plain members.** A member whose official code is a line without a branch over the public API (a constant, a cast, a call of another member, a property set from a parameter) is a fact as a default value is. `PlainCode` reads it from the official assembly, and writes it as C#. Anything with logic has no answer there: it is bound to FerroUI, linked from upstream, or written by hand. With the variable `GUESSED` set to a file the generator lists the members it has neither for.
 
+**Classes that keep values.** An easing, a key frame, a transition between pages, an immutable brush or a typeface is values and a few rules about them. The values are properties of .NET, and what is computed from them is one call that gets them all (`ferro_avalonia_spline_easing_ease`, `ShimEmitter.Kept.cs`, `AbiBinder.Held.cs`). The rules are data in `bind.json`: `ranges` (the least and the greatest number, or that the value says itself whether it is one), `either` (properties of which one can be set), `refusals` (the exception of a class whose text cannot be read, where that is not one of the format), `compared` (the values that make two objects equal), `says` (members that give the value of another one, as the text of an immutable brush gives its color), `keeps` (a class that passes its members on to one object), and `served` (an interface whose members the runtime has for all classes of these packages). What an immutable object copies from another one, `Affects…`, `MergeWith` and `CompareTo` follow from the names and types. Such a class has no object in FerroUI, or one with its handle; it never has both.
+
 ### 4.5 Recorded Facts
 
 Metadata does not say what a default value is, which values a property refuses, whether it is inherited or how an event is routed. The generator runs the official assemblies once (`--facts`) and records this in `bindings/avalonia/model/avalonia-properties.json`, which the generated code is written from. Prefer a new fact or a new rule of the generator to handwritten code: a class needs a file in `Runtime/` only for behaviour that is of .NET.
 
 ### 4.6 Members of the Classes of Elements
 
-`ElementBinder.cs` gives the members of the controls that nobody wrote their calls of the C ABI: methods that are not virtual, properties that can only be read, and lists of elements. What FerroUI gives back becomes an object through `FerroObjects.Take`: the one it has, or a new one of its class (`FerroClasses.g.cs`, by the numbers of the classes). Where .NET must not have an object for an element of FerroUI, as the panel of a template of FerroUI, the member is written by hand; `idle` in `bind.json` names members that stay without a body. Virtual members are not bound: FerroUI calls them. A direct property that can only be read and has an object of FerroUI, as `ContentPresenter.Child`, reads it in FerroUI. The settings a template reads of a control (`TemplateSettings`) are one object for the life of the control, which keeps it.
+`ElementBinder.cs` gives the members of the controls that nobody wrote their calls of the C ABI: methods that are not virtual, properties that can only be read, and lists of elements. What FerroUI gives back becomes an object through `FerroObjects.Take`: the one it has, or a new one of its class (`FerroClasses.g.cs`, by the numbers of the classes). Where .NET must not have an object for an element of FerroUI, as the panel of a template of FerroUI, the member is written by hand; `idle` in `bind.json` names members that stay without a body, or keep their value in .NET. Virtual members are not bound: FerroUI calls them. A direct property that can only be read and has an object of FerroUI, as `ContentPresenter.Child`, reads it in FerroUI. The settings a template reads of a control (`TemplateSettings`) are one object for the life of the control, which keeps it.
 
 ### 4.7 Linked Upstream Source
 
-What exists in .NET only (rule 10) is not generated and not written again: the projects compile the upstream file as it is, from the submodule `third_party/Avalonia`, which is the release the packages replace. These are collections of .NET objects, observables, weak events, logging, converters, the dispatcher, data and file transfer, assets, the desktop lifetime, the headless session, attributes, options and arguments of events, the remote protocol, and the interfaces of OpenGL and Vulkan.
+What exists in .NET only (rule 10) is not generated and not written again: the projects compile the upstream file as it is, from the submodule `third_party/Avalonia`, which is the release the packages replace. These are collections of .NET objects, observables, weak events, logging, converters, the dispatcher, data and file transfer, assets, the desktop lifetime, the headless session, attributes, options and arguments of events, the remote protocol, and the contexts of EGL, which run on any thread while the objects of FerroUI belong to the UI thread.
 
 - `bindings/avalonia/links.props` is the one list: a group for each project, a `Linked` item for each file, with its path below `third_party/Avalonia/src`. A `LinkedResource` is embedded under its `LogicalName`.
 - `Directory.Build.targets` adds the files to the compilation of the project. When the submodule is not there, the build stops and says the command: `git submodule update --init --checkout third_party/Avalonia`.
 - The generator (`LinkedSource.cs`) reads the same list. A type that a linked file declares counts as a whole, and nothing is generated for it. `Runtime/` may add members to a linked type that is `partial`, as to `Dispatcher`; the compiler reports anything declared twice.
-- Files that need a source generator of Avalonia (`GetProcAddress`) get it from `tools/FerroUI.Avalonia.SourceGenerators`, which compiles that generator from the submodule too. It is not part of a package.
+- A class that is a table of functions of a native library (`GlInterface`, `EglInterface`) is not linked: the generator (`ShimEmitter.EntryPoints.cs`) writes it from the attributes the metadata has for each method, which say the names of the function, the version or the extension that has it, and whether it may be missing. A method is one call of its address.
 
-**A source with members of our own.** `bindings/avalonia/originals.json` names sources that cannot be linked as they are, because FerroUI has a part of the class. The generator (`OriginalSource.cs`) writes such a source as `partial` classes into `Generated/Originals`, without every member that `Runtime/` declares with the same signature. So a member is replaced by writing it, and comes back by deleting it. For a class FerroUI has most of, `only` lists the members that are taken; `without` leaves members out, and `named` gives one another name, so that the member that replaces it can call it. Take a member only when it has no part of the engine in it: it reads and writes the public API, throws for its arguments, or keeps an object of .NET.
+**A source with members of our own.** `bindings/avalonia/originals.json` names sources that cannot be linked as they are, because FerroUI has a part of the class. The generator (`OriginalSource.cs`) writes such a source as `partial` classes into `Generated/Originals`, without every member that `Runtime/` declares with the same signature. So a member is replaced by writing it, and comes back by deleting it. For a class FerroUI has most of, `only` lists the members that are taken, and the declarations in the file are the generator's; `without` leaves members out, and `named` gives one another name, so that the member that replaces it can call it. Take a member only when it has no part of the engine in it: it reads and writes the public API, throws for its arguments, or keeps an object of .NET.
 
 To link a file: add its line to the group of the project, delete the handwritten declarations of its types, run the generator, and build. If the compiler misses an internal helper, link the file of the helper too. If it misses an internal member of a type that FerroUI implements (`Compositor`, `TopLevel`, `SelectionModel`), do not link the file and do not write the member by hand; `internals` in `bind.json` has those the generator can write. The files are never edited, and these are not linked:
 
 - What FerroUI does in Rust: properties, styles, layout, input, rendering, text, animation and the behaviour of controls. A file that registers an `AvaloniaProperty` belongs here, except for the controls below.
 - Files under another license than MIT or BSD. The notices of the others are in `NOTICE.md`, which every package with managed assemblies carries as `THIRD-PARTY-NOTICES.txt`.
 
-An interface with members that have a body has to be linked: the metadata gives the generator the member, not its body.
+A member of an interface that has a body is written with it where that is one call or a constant (`PlainCode.cs`), and else as one that answers nothing. An interface whose members do more has to be linked.
+
+A class whose work FerroUI does itself and that no application makes is in `absent` of `bind.json`, with the reason: its members are declared, and it throws `NotSupportedException` with that reason when it is made. So nothing answers as if it had worked.
 
 **Controls.** The source of a control is linked only when all of this holds:
 

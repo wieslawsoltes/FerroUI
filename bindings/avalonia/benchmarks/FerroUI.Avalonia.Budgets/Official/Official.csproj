@@ -10,7 +10,7 @@
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Operations.cs;../Styles.cs;../Walks.cs;../Times.cs;../Program.cs" />
+    <Compile Include="../Operations.cs;../Styles.cs;../Walks.cs;../Times.cs;../Program.cs;../Start.cs" />
     <PackageReference Include="Avalonia" Version="$(OfficialVersion)" />
     <PackageReference Include="Avalonia.Headless" Version="$(OfficialVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(OfficialVersion)" />

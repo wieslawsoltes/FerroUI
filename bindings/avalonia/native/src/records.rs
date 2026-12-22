@@ -255,6 +255,11 @@ pub(crate) fn take_record(object: &FerroObject) {
     ALIVE.with(|alive| alive.set(alive.get() - 1));
 }
 
+/// The objects that have a record.
+pub(crate) fn all() -> Vec<Ref<FerroObject>> {
+    RECORDS.with(|records| records.borrow().iter().flat_map(|block| block.iter()).filter_map(Record::object).collect())
+}
+
 /// The records objects have now.
 pub(crate) fn alive() -> usize {
     ALIVE.with(Cell::get)

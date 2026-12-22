@@ -883,6 +883,28 @@ impl PropertyChangedObservable {
         added
     }
 
+    /// As [`add_class_handler`](Self::add_class_handler), for the objects of a class a language binding made, which has its type at run time
+    /// only. `effect` says what the handler makes of an object invalid (`language_binding::MEASURE` and its neighbours) where that is all it
+    /// does, and is 0 where it does anything else.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn add_handler_of_class(&'static self, class: &'static crate::TypeInfo, effect: u8, handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static) -> Subscription {
+        let identity = class.identity();
+        let added = self.subscribe_for(
+            identity,
+            None,
+            Rc::new(move |e: &FerroPropertyChangedEventArgs<'_>| {
+                if identity.is_some_and(|identity| e.sender().get_type().derives_from(identity)) {
+                    handler(e);
+                }
+            }),
+        );
+        if let Some(last) = self.effects.borrow_mut().last_mut() {
+            last.2 = effect;
+        }
+        added
+    }
+
     /// What the handlers of the property make invalid on an object of a class, `None` where one of them may do anything else.
     #[cfg(feature = "language-binding")]
     pub(crate) fn effects_on(&self, class: &'static TypeInfo) -> Option<u8> {

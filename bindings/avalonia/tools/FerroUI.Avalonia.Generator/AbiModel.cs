@@ -22,6 +22,8 @@ internal sealed record AbiType(string Kind, string Name, string Path, string? St
 {
     /// <summary>The names of the fields of a struct, private ones too.</summary>
     public string[] Fields { get; init; } = [];
+    /// <summary>The shapes of the fields.</summary>
+    public string[] FieldShapes { get; init; } = [];
     /// <summary>The traits a type derives, as they are written.</summary>
     public string Derives { get; init; } = "";
 }
@@ -43,9 +45,13 @@ internal sealed partial class AbiModel
             var path = Path.Combine(fullModelDirectory, crate + ".json");
             if (File.Exists(path)) model.Read(path);
         }
+        model.ReadPure(Path.Combine(repoRoot, "bindings", "model", "ferroui-api.json"));
         foreach (var header in Directory.GetDirectories(Path.Combine(repoRoot, "src"), "FerroUI.CApi*").SelectMany(d => Directory.Exists(Path.Combine(d, "include")) ? Directory.GetFiles(Path.Combine(d, "include"), "*.h") : []))
-            model.ReadHeader(File.ReadAllText(header), CrateName(Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(header))!)));
-        model.ReadNative(File.ReadAllText(Path.Combine(repoRoot, "bindings", "avalonia", "native", "src", "members.rs")));
+            model.ReadHeader(File.ReadAllText(header), CrateName(Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(header))!)), Path.GetFileNameWithoutExtension(header).Replace("ferroui_", "", StringComparison.Ordinal));
+        // A file of members can be there with a feature only.
+        var native = Path.Combine(repoRoot, "bindings", "avalonia", "native", "src");
+        var optional = OptionalModule().Matches(File.ReadAllText(Path.Combine(native, "lib.rs"))).ToDictionary(static m => m.Groups[2].Value, static m => m.Groups[1].Value, StringComparer.Ordinal);
+        foreach (var file in Directory.GetFiles(native, "members*.rs").Order(StringComparer.Ordinal)) model.ReadNative(File.ReadAllText(file), "crate::" + Path.GetFileNameWithoutExtension(file), optional.GetValueOrDefault(Path.GetFileNameWithoutExtension(file)));
         return model;
     }
 
@@ -61,7 +67,7 @@ internal sealed partial class AbiModel
                     var variants = item.TryGetProperty("variants", out var list)
                         ? list.EnumerateArray().Select(v => (v.GetProperty("name").GetString()!, v.TryGetProperty("value", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt64() : 0)).ToArray() : [];
                     var type = new AbiType(kind, name, full, Text(item, "c_struct"), Text(item, "c_handle"), variants, Text(item, "c_value_struct"))
-                        { Fields = item.TryGetProperty("fields", out var fields) ? fields.EnumerateArray().Select(static f => Text(f, "name") ?? "").ToArray() : [], Derives = Text(item, "derives") ?? "" };
+                        { Fields = item.TryGetProperty("fields", out var fields) ? fields.EnumerateArray().Select(static f => Text(f, "name") ?? "").ToArray() : [], FieldShapes = fields.ValueKind == JsonValueKind.Array ? fields.EnumerateArray().Select(ShapeOf).ToArray() : [], Derives = Text(item, "derives") ?? "" };
                     Types[full] = type;
                     if (!TypesByName.TryGetValue(name, out var same)) TypesByName[name] = same = [];
                     same.Add(type);
@@ -98,7 +104,13 @@ internal sealed partial class AbiModel
 
     private static string CrateName(string directory) => "ferroui_capi" + string.Concat(directory["FerroUI.CApi".Length..].Split('.', StringSplitOptions.RemoveEmptyEntries).Select(static part => "_" + part.ToLowerInvariant()));
 
-    private void ReadHeader(string text, string crate)
+    /// <summary>The header of each function of a crate that is made of features.</summary>
+    public Dictionary<string, string> AreaOf { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The feature of the library each function of its own needs that is not always there.</summary>
+    public Dictionary<string, string> FeatureOf { get; } = new(StringComparer.Ordinal);
+
+    private void ReadHeader(string text, string crate, string area)
     {
         text = Comments().Replace(text, "");
         foreach (Match m in StructPattern().Matches(text))
@@ -107,6 +119,7 @@ internal sealed partial class AbiModel
         {
             var ps = m.Groups[2].Value.Trim();
             CrateOf[m.Groups[1].Value] = crate;
+            if (crate is not ("ferroui_capi" or "ferroui_capi_base" or "ferroui_capi_controls")) AreaOf[m.Groups[1].Value] = area;
             Functions[m.Groups[1].Value] = ps is "" or "void" ? [] : SplitParameters(ps).Select(static p => { var (type, name) = Split(p); return new AbiParameter(type, name); }).ToArray();
         }
     }
@@ -152,5 +165,6 @@ internal sealed partial class AbiModel
     [GeneratedRegex(@"^\w[\w \*]*?\b(ferro_\w+)\s*\(([^;]*)\)\s*;", RegexOptions.Multiline)] private static partial Regex FunctionPattern();
     [GeneratedRegex(@"/\*.*?\*/|//[^\n]*", RegexOptions.Singleline)] private static partial Regex Comments();
     [GeneratedRegex(@"_(\d)")] private static partial Regex NumberPattern();
+    [GeneratedRegex(@"#\[cfg\(feature = ""([^""]+)""\)\]\s*(?:pub )?mod (members\w*);")] private static partial Regex OptionalModule();
     [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
 }

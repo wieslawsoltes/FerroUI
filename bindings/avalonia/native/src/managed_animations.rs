@@ -292,6 +292,18 @@ pub extern "C" fn ferro_avalonia_animation_run(animation: FerroHandle, target: F
     })
 }
 
+/// Keeps what ends a run .NET knows by a number, for [`ferro_avalonia_animation_cancel`].
+pub(crate) fn begin_run(number: i64, run: Rc<dyn IDisposable>) {
+    RUNS.with(|runs| runs.borrow_mut().insert(number, run));
+}
+
+/// Tells .NET that a run is over, unless it ended it.
+pub(crate) fn end_run(number: i64) {
+    if RUNS.with(|runs| runs.borrow_mut().remove(&number)).is_some() {
+        tell_ended(number);
+    }
+}
+
 /// Ends a run, also one that is over. .NET is told unless it was before. On another thread than that of the UI it ends when that gets to it.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_animation_cancel(number: i64) {

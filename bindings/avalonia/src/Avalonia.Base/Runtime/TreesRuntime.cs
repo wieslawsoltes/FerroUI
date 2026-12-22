@@ -35,7 +35,7 @@ namespace Avalonia
             nint above = _address == 0 ? 0 : what == FerroTree.VisualParent ? FerroTrees.VisualParent(_address) : what == FerroTree.Parent ? FerroTrees.Parent(_address)
                 : what == FerroTree.TemplatedParent ? FerroTrees.TemplatedParent(_address) : (nint)FerroImports.Above((void*)_address, (int)what);
             // Nothing is above a root but what .NET put it into: FerroUI has a window in a host.
-            return above != 0 && FerroTrees.Record(above)->Class == 0 && what is FerroTree.Parent or FerroTree.VisualParent or FerroTree.InteractiveParent && this is ILogicalRoot ? null : At(above);
+            return above != 0 && FerroTrees.Record(above)->Class == 0 && what is FerroTree.Parent or FerroTree.VisualParent && this is ILogicalRoot ? null : At(above);
         }
 
         private protected unsafe void PutBelow(FerroTree what, AvaloniaObject? parent)
@@ -69,7 +69,7 @@ namespace Avalonia
         internal unsafe AvaloniaObject?[] Below(FerroBelow which, int from = 0, int count = int.MaxValue)
         {
             if (!FerroNative.IsUiThread) VerifyAccess();
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             count = Math.Min(count, CountBelow(which) - from);
             if (count <= 0) return [];
             var children = count <= 64 ? stackalloc TreeChild[count] : new TreeChild[count];
@@ -415,7 +415,7 @@ namespace Avalonia
         /// <summary>The direction of the element or of its parent is another one, which FerroUI draws it with.</summary>
         protected internal virtual unsafe void InvalidateMirrorTransform()
         {
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             FerroNative.Check(FerroImports.Mirror((void*)Address));
         }
 

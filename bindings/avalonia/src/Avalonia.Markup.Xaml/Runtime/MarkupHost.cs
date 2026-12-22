@@ -15,26 +15,15 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 {
     /// <summary>What FerroUI asks while it loads markup. What the types of .NET are it reads in their metadata itself; here a type or a
     /// member that is used gets a number, which is its place in <see cref="s_known"/>, and the member of a number is called.</summary>
-    internal static unsafe class MarkupHost
+    internal static unsafe partial class MarkupHost
     {
         private static readonly List<object?> s_known = [null];
         private static readonly ConcurrentDictionary<object, int> s_numbers = new();
         private static readonly ConcurrentDictionary<int, Func<object?[], object?>> s_calls = new();
         private static readonly List<Assembly> s_assemblies = [];
 
-        static MarkupHost()
-        {
-            // The assemblies the markup compiler needs, also when nothing used them yet.
-            foreach (var needed in new[] { typeof(object), typeof(Control), typeof(Binding), typeof(System.ComponentModel.TypeConverterAttribute), typeof(System.ComponentModel.ITypeDescriptorContext),
-                         typeof(System.ComponentModel.ISupportInitialize), typeof(System.Windows.Input.ICommand), typeof(HashSet<>), typeof(System.Xml.XmlException), typeof(MarkupHost) }) Add(needed.Assembly);
-            AppDomain.CurrentDomain.AssemblyLoad += static (_, e) => Add(e.LoadedAssembly);
-            foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies()) Add(loaded);
-            var table = new MarkupCalls { Resolve = &Resolve, Place = &Place, Invoke = &Invoke, Release = &Release };
-            FerroImports.MarkupHost(&table);
-        }
-
         /// <summary>FerroUI reads the metadata where it is: the assembly is kept, so it stays there.</summary>
-        private static void Add(Assembly assembly)
+        public static void Add(Assembly assembly)
         {
             lock (s_assemblies)
             {
@@ -45,39 +34,30 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             }
         }
 
-        private static int Number(object? known)
+        private static int Number(object? known) => known == null ? 0 : s_numbers.GetOrAdd(known, static known =>
         {
-            if (known == null) return 0;
-            if (s_numbers.TryGetValue(known, out int number)) return number;
             lock (s_known)
             {
-                if (s_numbers.TryGetValue(known, out number)) return number;
                 s_known.Add(known);
-                return s_numbers[known] = s_known.Count - 1;
+                return s_known.Count - 1;
             }
-        }
+        });
 
         private static object Known(int number) { lock (s_known) return s_known[number]!; }
         private static Assembly AssemblyAt(int index) { lock (s_assemblies) return s_assemblies[index]; }
 
         /// <summary>The number of a type by its token in an assembly, or of a member by its token in the type of a number.</summary>
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int Resolve(int of, int token)
         {
-            try
-            {
-                if (token >> 24 is 1 or 2) return Number(AssemblyAt(of).ManifestModule.ResolveType(token));
-                var type = (Type)Known(of);
-                var handles = type.Module.ModuleHandle;
-                return Number(token >> 24 == 4 ? FieldInfo.GetFieldFromHandle(handles.GetRuntimeFieldHandleFromMetadataToken(token), type.TypeHandle)
-                    : MethodBase.GetMethodFromHandle(handles.GetRuntimeMethodHandleFromMetadataToken(token), type.TypeHandle));
-            }
-            catch (Exception) { return 0; }
+            if (token >> 24 is 1 or 2) return Number(AssemblyAt(of).ManifestModule.ResolveType(token));
+            var type = (Type)Known(of);
+            var handles = type.Module.ModuleHandle;
+            return Number(token >> 24 == 4 ? FieldInfo.GetFieldFromHandle(handles.GetRuntimeFieldHandleFromMetadataToken(token), type.TypeHandle)
+                : MethodBase.GetMethodFromHandle(handles.GetRuntimeMethodHandleFromMetadataToken(token), type.TypeHandle));
         }
 
         /// <summary>The assembly a type is in, with its token there; -1 for one made while the program runs, -2 for an instance of a generic
         /// type, and -3 for an array, with its dimensions.</summary>
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int Place(int number, int* token)
         {
             var type = (Type)Known(number);
@@ -85,24 +65,14 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             lock (s_assemblies) return type.IsArray ? -3 : type.IsConstructedGenericType ? -2 : s_assemblies.IndexOf(type.Assembly);
         }
 
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Release(void* value) => GCHandle.FromIntPtr((nint)value).Free();
+        private static void Release(nint value) => GCHandle.FromIntPtr(value).Free();
 
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int Invoke(int member, ManagedItem* arguments, int count, ManagedItem* result)
         {
-            try
-            {
-                var values = count == 0 ? [] : new object?[count];
-                for (int i = 0; i < count; i++) values[i] = Read(arguments[i]);
-                Write(s_calls.GetOrAdd(member, static number => CallOf(Known(number)))(values), result);
-                return 0;
-            }
-            catch (Exception e)
-            {
-                Write(e, result);
-                return -1;
-            }
+            var values = count == 0 ? [] : new object?[count];
+            for (int i = 0; i < count; i++) values[i] = Read(arguments[i]);
+            Write(s_calls.GetOrAdd(member, static number => CallOf(Known(number)))(values), result);
+            return 0;
         }
 
         private static Func<object?[], object?> CallOf(object member)
@@ -163,14 +133,10 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         }
     }
 
-    /// <summary>Content FerroUI builds when somebody asks for it, by its number.</summary>
-    internal sealed unsafe class MarkupContent(long id)
+    /// <summary>Content FerroUI builds when somebody asks for it, by its handle.</summary>
+    internal sealed unsafe class MarkupContent(long content)
     {
-        ~MarkupContent()
-        {
-            long known = id;
-            FerroNative.PostToUiThread(() => FerroImports.MarkupFree(known));
-        }
+        private readonly FerroOwned _content = new((ulong)content);
 
         /// <summary>The content of a template or of a resource, with what is around it.</summary>
         public object Build(IServiceProvider services) => Build(services, null)!;
@@ -184,7 +150,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             MarkupHost.Write(services, given);
             MarkupHost.Write(target, given + 1);
             ManagedItem built;
-            int status = FerroImports.MarkupBuild(id, given, &built);
+            int status = FerroImports.MarkupBuild(_content.Handle, given, &built);
             GC.KeepAlive(this);
             return MarkupHost.Take(built, status);
         }
@@ -240,17 +206,10 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         public object TargetProperty => place[4]!;
         public Uri BaseUri { get => field ??= place[5] is string uri ? new Uri(uri) : null!; set; }
         public IReadOnlyList<object> DirectParentsStack => field ??= new ArraySegment<object>(place!, Before, place.Length - Before);
-        public IAvaloniaXamlIlEagerParentStackProvider? ParentProvider => (_around?.GetService(typeof(IAvaloniaXamlIlParentStackProvider)) as IAvaloniaXamlIlParentStackProvider)?.AsEagerParentStackProvider();
+        public IAvaloniaXamlIlEagerParentStackProvider? ParentProvider => Around?.AsEagerParentStackProvider();
 
-        public IEnumerable<object> Parents
-        {
-            get
-            {
-                for (int i = place.Length - 1; i >= Before; i--) yield return place[i]!;
-                if (_around?.GetService(typeof(IAvaloniaXamlIlParentStackProvider)) is IAvaloniaXamlIlParentStackProvider around)
-                    foreach (var parent in around.Parents) yield return parent;
-            }
-        }
+        public IEnumerable<object> Parents => DirectParentsStack.Reverse().Concat(Around?.Parents ?? []);
+        private IAvaloniaXamlIlParentStackProvider? Around => _around?.GetService(typeof(IAvaloniaXamlIlParentStackProvider)) as IAvaloniaXamlIlParentStackProvider;
 
         public object? GetService(Type type)
         {
@@ -272,6 +231,15 @@ namespace Avalonia.Markup.Xaml.XamlIl
     /// <summary>Loads markup at run time: FerroUI parses and resolves it and builds its objects.</summary>
     internal static unsafe class AvaloniaXamlIlRuntimeCompiler
     {
+        static AvaloniaXamlIlRuntimeCompiler()
+        {
+            // The assemblies the markup compiler needs, also when nothing used them yet.
+            foreach (var needed in new[] { typeof(object), typeof(Control), typeof(Binding), typeof(System.ComponentModel.TypeConverterAttribute), typeof(System.ComponentModel.ITypeDescriptorContext),
+                         typeof(System.ComponentModel.ISupportInitialize), typeof(System.Windows.Input.ICommand), typeof(HashSet<>), typeof(System.Xml.XmlException), typeof(Runtime.MarkupHost) }) Runtime.MarkupHost.Add(needed.Assembly);
+            AppDomain.CurrentDomain.AssemblyLoad += static (_, e) => Runtime.MarkupHost.Add(e.LoadedAssembly);
+            foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies()) Runtime.MarkupHost.Add(loaded);
+        }
+
         public static object Load(RuntimeXamlLoaderDocument document, RuntimeXamlLoaderConfiguration configuration) => LoadGroup([document], configuration)[0];
 
         public static IReadOnlyList<object> LoadGroup(IReadOnlyCollection<RuntimeXamlLoaderDocument> documents, RuntimeXamlLoaderConfiguration configuration)
@@ -281,7 +249,7 @@ namespace Avalonia.Markup.Xaml.XamlIl
             var given = stackalloc ManagedItem[2];
             Runtime.MarkupHost.Write(configuration.DiagnosticHandler, given);
             int flags = (configuration.UseCompiledBindingsByDefault ? 1 : 0) | (configuration.DesignMode ? 2 : 0) | (configuration.CreateSourceInfo ? 4 : 0);
-            long group = FerroImports.MarkupGroup(configuration.LocalAssembly?.GetName().Name, flags, given);
+            ulong group = FerroImports.MarkupGroup(configuration.LocalAssembly?.GetName().Name, flags, given);
             foreach (var (document, text) in texts)
             {
                 Runtime.MarkupHost.Write(Runtime.XamlIlRuntimeHelpers.CreateRootServiceProviderV3(document.ServiceProvider), given);
@@ -297,8 +265,6 @@ namespace Avalonia.Markup.Xaml.XamlIl
     }
 }
 
-// What the linked source names of the markup compiler and of the bindings of .NET, which FerroUI has in Rust.
+// What the linked source names of the markup compiler, which FerroUI has in Rust.
 namespace XamlX { internal static class TrimmingMessages { public const string Sre = "XAML loaded at run time names types that may be trimmed."; } }
 namespace Avalonia.Markup.Xaml.XamlIl.CompilerExtensions { internal static class InRust; }
-namespace Avalonia.Data.Core.ExpressionNodes { internal static class InRust; }
-namespace Avalonia.Data.Core.Parsers { internal static class InRust; }

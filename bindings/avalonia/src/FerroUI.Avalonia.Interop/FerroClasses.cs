@@ -21,6 +21,9 @@ public static unsafe class FerroClasses
         return known;
     }
 
+    /// <summary>The type of a class FerroUI has just this one for; 0 for an interface, and for a class of this package it has no counterpart of.</summary>
+    public static nint Exactly(Type type) => type.IsInterface || IsOwn?.Invoke(type) == true && !FerroIds.TypeIdByName.ContainsKey(type.Name) ? 0 : Of(type);
+
     /// <summary>The class a type stands for, when .NET has used it.</summary>
     public static Type? ClassOf(nint type) => s_classes.GetValueOrDefault(type);
 
@@ -30,7 +33,7 @@ public static unsafe class FerroClasses
     private static nint Find(Type type)
     {
         bool isOwn = IsOwn?.Invoke(type) == true;
-        if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id > 0) return (nint)FerroImports.Type(id);
+        if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id != 0) return (nint)FerroImports.Type(id);
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
         if (!isOwn) return Derive(type, Of(parent));
@@ -101,6 +104,15 @@ public static unsafe class FerroClasses
     }
 
     private static readonly ConcurrentDictionary<Type, Kind> s_made = new();
+    private static readonly ConcurrentQueue<Action> s_declared = new();
+
+    /// <summary>Tells FerroUI what a class declares when it is first used, which may be on any thread: before the next class has an object.</summary>
+    public static void Declare(Action declaration)
+    {
+        if (FerroNative.IsUiThread) declaration();
+        else s_declared.Enqueue(declaration);
+    }
+
     private static int s_number;
 
     /// <summary>The objects that are made and not asked for yet.</summary>
@@ -110,6 +122,7 @@ public static unsafe class FerroClasses
     /// happens to them.</summary>
     private static Kind MadeAs(Type type)
     {
+        while (s_declared.TryDequeue(out var declaration)) declaration();
         nint known = Of(type);
         if (IsOwn?.Invoke(type) == true) known = Derive(type, known);
         else FerroImports.ClassStyleKey((void*)known, (void*)known);

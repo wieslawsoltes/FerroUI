@@ -18,9 +18,8 @@ using Avalonia.Styling;
 
 namespace Avalonia.Controls
 {
-    public partial class ContextMenu
+    public partial class ContextMenu : ISetterValue
     {
-        public override void Open() => Open(null);
         void ISetterValue.Initialize(SetterBase setter)
         {
             if (!(setter is Setter s && s.Property == ContextMenuProperty))

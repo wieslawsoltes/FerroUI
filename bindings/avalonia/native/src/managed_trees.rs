@@ -20,10 +20,9 @@ use std::ffi::c_void;
 use std::rc::Rc;
 
 // What an element has above it (`FerroTree` in .NET). The parents and the logical root are words of an element, which .NET reads.
-const PARENT: i32 = 0;
-#[cfg(test)]
-const VISUAL_PARENT: i32 = 1;
-const TEMPLATED_PARENT: i32 = 2;
+pub(crate) const PARENT: i32 = 0;
+pub(crate) const VISUAL_PARENT: i32 = 1;
+pub(crate) const TEMPLATED_PARENT: i32 = 2;
 const INHERITANCE_PARENT: i32 = 3;
 #[cfg(test)]
 const LOGICAL_ROOT: i32 = 4;
@@ -76,6 +75,11 @@ fn is_root(object: &FerroObject) -> bool {
     record_of(object).is_some_and(|record| record.hooks() & HOOK_ROOT != 0)
 }
 
+/// Whether nothing of .NET is above an element but what .NET put it into. FerroUI has a window in a host, whose logical parent is the window.
+fn is_top(object: &FerroObject) -> bool {
+    is_root(object) || object.is::<TopLevel>()
+}
+
 /// Whether .NET made an object. One FerroUI made is not of .NET when .NET has an object for it.
 pub(crate) fn is_of_net(object: &FerroObject) -> bool {
     class_of(object).is_some()
@@ -119,6 +123,9 @@ pub extern "C" fn ferro_avalonia_tree_places() -> TreePlaces {
 
 fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
     match what {
+        PARENT => object.downcast_ref::<StyledElement>()?.parent().map(Ref::upcast),
+        VISUAL_PARENT => object.downcast_ref::<Visual>()?.visual_parent().map(Ref::upcast),
+        TEMPLATED_PARENT => object.downcast_ref::<StyledElement>()?.templated_parent(),
         INHERITANCE_PARENT => object.inheritance_parent(),
         VISUAL_ROOT => visual_root(object.downcast_ref::<Visual>()?).map(Ref::upcast),
         INTERACTIVE_PARENT => object.downcast_ref::<Interactive>()?.interactive_parent().map(Ref::upcast),
@@ -128,20 +135,28 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
     }
 }
 
+/// [`above`] as .NET has it: of a root of .NET nothing is above but what .NET put it into.
+pub(crate) fn above_in_net(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
+    let found = above(object, what)?;
+    let is_hidden = matches!(what, PARENT | VISUAL_PARENT | INTERACTIVE_PARENT) && is_top(object) && !is_of_net(&found);
+    (!is_hidden).then_some(found)
+}
+
 /// The .NET object of an object, `UNKNOWN` without one.
 fn data_or_unknown(object: &FerroObject) -> isize {
     record_of(object).map(|record| record.data.get() as isize).filter(|data| *data != 0).unwrap_or(UNKNOWN)
 }
 
-/// The address of what an element has above it that is no word of the element, null for none: 3 whose values it inherits, 5 the root of its
-/// visual tree, 6 where its events go next, 7 and 8 what an items control shows its items with. It reads, and calls nobody; UI thread only.
+/// The address of what an element has above it for .NET, null for none. .NET asks for what is no word of the element: 3 whose values it
+/// inherits, 5 the root of its visual tree, 6 where its events go next, 7 and 8 what an items control shows its items with. It reads, and
+/// calls nobody; UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_above(object: *const FerroObject, what: i32) -> *const FerroObject {
     // SAFETY: the caller's.
-    above(unsafe { &*object }, what).map_or(std::ptr::null(), |found| &*found)
+    above_in_net(unsafe { &*object }, what).map_or(std::ptr::null(), |found| &*found)
 }
 
 /// The address of the first element of a class below another one, in the visual tree or in the logical one, null for none: each element comes

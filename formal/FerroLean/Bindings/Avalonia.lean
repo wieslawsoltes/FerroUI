@@ -14,6 +14,7 @@ import FerroLean.Bindings.Avalonia.CostModel
 import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
+import FerroLean.Bindings.Avalonia.Followed
 import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.LifetimeRules
@@ -28,6 +29,7 @@ import FerroLean.Bindings.Avalonia.OneTreeLaws
 import FerroLean.Bindings.Avalonia.OperationCosts
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Bindings.Avalonia.Operations
+import FerroLean.Bindings.Avalonia.PropertyTables
 import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.SeenValues
@@ -35,3 +37,4 @@ import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.TakenObjects
 import FerroLean.Bindings.Avalonia.TreesInPlace
+import FerroLean.Bindings.Avalonia.ValuesGivenBack

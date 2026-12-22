@@ -150,10 +150,6 @@ namespace Avalonia
 
         internal unsafe void AttachStyleForTest(Style style) => FerroCalls.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress);
 
-        // FerroUI hears of them from the list.
-        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) { }
-        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) { }
-
         void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
     }
 
@@ -179,21 +175,6 @@ namespace Avalonia
 
         /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
         public Rect Bounds { get => RectOf(FerroLayout.Bounds(Address)); protected set { } }
-
-        /// <summary>Draws the elements of a class again when a value of these properties changes, or a brush, a pen or a geometry that is
-        /// the value of one.</summary>
-        protected static void AffectsRender<T>(params AvaloniaProperty[] properties) where T : Visual
-        {
-            static ulong HandleOf(object? value) => (value as AvaloniaObject)?.FerroHandle ?? 0;
-            var observer = new Avalonia.Reactive.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(static e =>
-            {
-                if (e.Sender is not T visual) return;
-                if (!e.Property.PropertyType.IsValueType && (HandleOf(e.OldValue), HandleOf(e.NewValue)) is var (before, now) && (before | now) != 0)
-                    FerroNative.Check(FerroImports.DrawsWith(visual.FerroHandle, before, now));
-                visual.InvalidateVisual();
-            });
-            foreach (var property in properties) property.Changed.Subscribe(observer);
-        }
 
         public void InvalidateVisual() => FerroNative.Invalidate(FerroHandle, 0);
 

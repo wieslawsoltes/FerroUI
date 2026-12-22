@@ -62,7 +62,7 @@ pub(crate) fn value_of<T: PropertyValue + Clone>(handle: FerroHandle) -> Option<
 // ---- collections --------------------------------------------------------------------------------
 
 /// Puts parts into the collection of an object in the place of `removed` others from `index`, of all for a negative
-/// number: the stops of a gradient, the parts of a group, the figures of a path.
+/// number: the stops of a gradient, the parts of a group, the figures of a path, the items of a native menu, the tray icons of an application.
 ///
 /// # Safety
 /// `parts` has `count` handles.
@@ -79,6 +79,9 @@ pub unsafe extern "C" fn ferro_avalonia_set_parts(
     };
     // SAFETY: as the caller says.
     let parts = unsafe { slice(parts, count) };
+    if let Some(status) = crate::members_controls::set_parts(&owner, index, removed, parts) {
+        return status;
+    }
     fn splice<T: ObjectType>(list: &MediaCollection<Ref<T>>, index: i64, removed: i64, parts: &[FerroHandle]) {
         let at = if removed < 0 { 0 } else { usize::try_from(index).unwrap_or(0).min(list.len()) };
         if removed < 0 {
@@ -524,6 +527,64 @@ pub mod figure {
     pub const SET_FILL_RULE: u8 = 6;
 }
 
+/// Writes figures as the numbers [`ferro_avalonia_geometry_set_figures`] reads.
+#[derive(Clone, Default)]
+pub(crate) struct Figures(Rc<RefCell<Vec<f64>>>);
+
+impl Figures {
+    /// What was drawn since the last time.
+    pub(crate) fn take(&self) -> Vec<f64> {
+        self.0.take()
+    }
+
+    fn add(&self, command: u8, numbers: &[f64]) {
+        let mut values = self.0.borrow_mut();
+        values.push(f64::from(command));
+        values.extend_from_slice(numbers);
+    }
+}
+
+fn number(flag: bool) -> f64 {
+    f64::from(u8::from(flag))
+}
+
+impl IGeometryContext for Figures {
+    fn arc_to(&mut self, point: Point, size: Size, rotation_angle: f64, is_large_arc: bool, sweep_direction: SweepDirection, is_stroked: bool) {
+        let direction = number(sweep_direction == SweepDirection::Clockwise);
+        self.add(figure::ARC_TO, &[point.x, point.y, size.width, size.height, rotation_angle, number(is_large_arc), direction, number(is_stroked)]);
+    }
+
+    fn begin_figure(&mut self, start_point: Point, is_filled: bool) {
+        self.add(figure::BEGIN_FIGURE, &[start_point.x, start_point.y, number(is_filled)]);
+    }
+
+    fn cubic_bezier_to(&mut self, control_point1: Point, control_point2: Point, end_point: Point, is_stroked: bool) {
+        let points = [control_point1, control_point2, end_point].map(|point| [point.x, point.y]);
+        self.add(figure::CUBIC_BEZIER_TO, &[points.as_flattened(), &[number(is_stroked)]].concat());
+    }
+
+    fn quadratic_bezier_to(&mut self, control_point: Point, end_point: Point, is_stroked: bool) {
+        self.add(figure::QUADRATIC_BEZIER_TO, &[control_point.x, control_point.y, end_point.x, end_point.y, number(is_stroked)]);
+    }
+
+    fn line_to(&mut self, point: Point, is_stroked: bool) {
+        self.add(figure::LINE_TO, &[point.x, point.y, number(is_stroked)]);
+    }
+
+    fn end_figure(&mut self, is_closed: bool) {
+        self.add(figure::END_FIGURE, &[number(is_closed)]);
+    }
+
+    fn set_fill_rule(&mut self, fill_rule: FillRule) {
+        self.add(figure::SET_FILL_RULE, &[number(fill_rule == FillRule::NonZero)]);
+    }
+
+    fn dispose(&mut self) {}
+}
+
+#[allow(deprecated)]
+impl ferroui_base::platform::IStreamGeometryContextImpl for Figures {}
+
 /// Gives a geometry of a stream its figures as numbers: a [`figure`] and what it takes.
 ///
 /// # Safety
@@ -591,6 +652,8 @@ pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, out: *mut Ferr
             points(lines.points())
         } else if let Some(lines) = owner.cast::<PolyLineSegment>() {
             points(lines.points())
+        } else if let Some(items) = crate::members_controls::parts(&owner) {
+            items
         } else {
             points(owner.cast::<PolyBezierSegment>()?.points()?)
         })

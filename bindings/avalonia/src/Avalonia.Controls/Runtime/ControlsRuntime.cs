@@ -24,29 +24,13 @@ namespace Avalonia.Controls
             Keep(built);
             return built.FerroHandle;
         }
-
-        /// <summary><see cref="SizeChanged"/> follows the bounds, which FerroUI tells an object somebody asked for.</summary>
-        private protected override void OnHandlerAdded(RoutedEvent routedEvent)
-        {
-            base.OnHandlerAdded(routedEvent);
-            if (routedEvent == SizeChangedEvent) OnBoundsRequested();
-        }
     }
-
-    public partial class ContentControl : IContentControl;
 
     public partial class Panel
     {
         /// <summary>FerroUI puts the children here, not who has the panel.</summary>
         internal bool IsFilledByFerro { get; set; }
         internal override bool IsOfTemplate => IsFilledByFerro || this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
-    }
-
-    public abstract partial class DefinitionBase
-    {
-        internal int Index { get; set; }
-        internal void OnEnterParentTree() { }
-        internal void OnExitParentTree() { }
     }
 
     public partial class ScrollViewer
@@ -272,7 +256,7 @@ namespace Avalonia.Controls
 
         public void RequestAnimationFrame(Action<TimeSpan> action)
         {
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             FerroNative.RequestAnimationFrame(FerroHandle, action);
         }
 
@@ -401,10 +385,6 @@ namespace Avalonia.Controls.Primitives
                 if (element is not AvaloniaObject { NativeAddress: not 0 and var place }) continue;
                 lengths.Add((int)System.Text.Encoding.UTF8.GetBytes(name, names));
                 places.Add(place);
-                // A control of FerroUI writes to its parts.
-                if (!name.StartsWith("PART_", StringComparison.Ordinal)) continue;
-                if (element is TextBlock text) TextBlock.TextProperty.Report(text);
-                else if (element is ContentControl content) ContentControl.ContentProperty.Report(content);
             }
             fixed (byte* first = names.WrittenSpan)
             fixed (int* counts = CollectionsMarshal.AsSpan(lengths))

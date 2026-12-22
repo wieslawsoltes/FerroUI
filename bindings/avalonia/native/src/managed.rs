@@ -24,17 +24,17 @@ use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::{DrawingContext, Geometry};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ITemplate;
-use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual, WeakRef};
+use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual, WeakRef};
 use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
-use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
+use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter};
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
+use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, TabControl, TopLevel, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -486,7 +486,7 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
     } else if std::ptr::eq(class, ManagedRecognizer::TYPE) {
         GestureRecognizer::TYPE
     } else {
-        class
+        crate::graphics::stood_in(class)
     };
     let size_of = |class: &TypeInfo| crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size);
     // A class these two crates keep to themselves adds none either (`generate_avalonia_ids.py` looks for that).
@@ -540,6 +540,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         }
         if hooks & HOOK_ROOT != 0 {
             crate::managed_trees::patch_root(table, object);
+        }
+        if hooks & HOOK_PEER != 0 {
+            crate::managed_automation::patch(table, object);
         }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {
             (*(table as *mut VisualTable)).render = render_slot;
@@ -625,7 +628,7 @@ fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> b
 /// A class of .NET that derives from one of FerroUI, or from another of .NET. It is a type of FerroUI: selectors, themes,
 /// properties and their defaults know it.
 pub struct ManagedClass {
-    type_info: &'static TypeInfo,
+    pub(crate) type_info: &'static TypeInfo,
     /// The class of FerroUI its objects are made as.
     made_as: &'static TypeInfo,
     /// The class whose theme its objects have.
@@ -670,13 +673,14 @@ ferroui_base::ferro_thread_local! {
     static CLASSES: RefCell<Addresses<&'static ManagedClass>> = RefCell::new(Addresses::default());
 }
 
-/// The type of the class of FerroUI with the type ID `id`, null for none; 0 is the class of all objects. UI thread only.
+/// The type of the class of FerroUI with the type ID `id`, null for none; 0 is the class of all objects, and one below 0 of a crate that is
+/// a feature of the library. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
     if id == 0 {
         return FerroObject::TYPE;
     }
-    ferroui_capi::type_of(id).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
+    ferroui_capi::type_of(id).or_else(|| crate::table_sizes::added_type(id)).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
 }
 
 /// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can.
@@ -693,7 +697,7 @@ fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     } else if is(PopupFlyoutBase::TYPE) {
         Flyout::TYPE
     } else {
-        class
+        crate::graphics::stand_in(class)
     }
 }
 
@@ -1031,7 +1035,7 @@ pub extern "C" fn ferro_avalonia_window_set_scaling(window: FerroHandle, scaling
 #[cfg(not(feature = "headless"))]
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_window_set_scaling(_window: FerroHandle, _scaling: f64) -> FerroStatus {
-    ferroui_capi::FERRO_NOT_SUPPORTED
+    not_supported(NO_HEADLESS)
 }
 
 /// Hides a window. UI thread only.
@@ -1057,6 +1061,16 @@ fn rect_values(rect: Rect) -> [f64; 4] {
 
 pub(crate) fn status_of(call: impl FnOnce()) -> FerroStatus {
     ferroui_capi::call(call)
+}
+
+/// What a call for a window without a screen is told by a library that has none.
+#[cfg(not(feature = "headless"))]
+pub(crate) const NO_HEADLESS: &str = "this library has no platform without a screen";
+
+/// The status of a call that asks for what there is not: the last error says what that is.
+#[cold]
+pub(crate) fn not_supported(what: &'static str) -> FerroStatus {
+    ferroui_capi::shim::run(|| Err(ferroui_capi::shim::fault(ferroui_capi::FERRO_NOT_SUPPORTED, what)))
 }
 
 fn with_layoutable(handle: FerroHandle, call: impl FnOnce(&Layoutable)) -> FerroStatus {
@@ -1255,29 +1269,6 @@ impl ITemplateOf<Option<Ref<Panel>>> for ManagedTemplate {
 pub extern "C" fn ferro_avalonia_template(data: *mut c_void) -> FerroHandle {
     TEMPLATES.with(|templates| templates.set(templates.get() + 1));
     ferroui_capi_base::opaque::insert_rc(Rc::new(ManagedTemplate { data, recycles: Cell::new(false) }))
-}
-
-/// The transform a shape draws its geometry with, for its size and its stretch. UI thread only.
-///
-/// # Safety
-/// `out` has six values.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shape_transform(handle: FerroHandle, out: *mut f64) -> FerroStatus {
-    if out.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    let Some(shape) = object_of(handle).and_then(|object| object.cast::<Shape>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    status_of(|| {
-        let own = shape.defining_geometry();
-        let drawn = shape.rendered_geometry();
-        let same = matches!((&own, &drawn), (Some(own), Some(drawn)) if std::ptr::eq(root(own), root(drawn)));
-        let transform = if same { None } else { drawn.and_then(|geometry| geometry.transform()) };
-        let m = transform.map_or(Matrix::IDENTITY, |transform| transform.value());
-        // SAFETY: the caller's.
-        unsafe { out.cast::<[f64; 6]>().write([m.m11, m.m12, m.m21, m.m22, m.m31, m.m32]) };
-    })
 }
 
 /// Sets the template of a templated control (`kind` 0) or of the panel of an items control (`kind` 1):
@@ -1647,29 +1638,6 @@ pub extern "C" fn ferro_avalonia_items_scroll_into_view(handle: FerroHandle, ind
 
 // ---- what .NET reads back -----------------------------------------------------------------------
 
-/// The offset, the extent and the viewport of a scroll viewer or of its presenter: `out` has six values.
-/// UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_scroll_info(handle: FerroHandle, out: *mut f64) -> FerroStatus {
-    if out.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    let Some(object) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let (offset, extent, viewport) = if let Some(viewer) = object.downcast_ref::<ScrollViewer>() {
-        (viewer.offset(), viewer.extent(), viewer.viewport())
-    } else if let Some(presenter) = object.downcast_ref::<ScrollContentPresenter>() {
-        (presenter.offset(), presenter.extent(), presenter.viewport())
-    } else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let values = [offset.x, offset.y, extent.width, extent.height, viewport.width, viewport.height];
-    // SAFETY: the caller's.
-    unsafe { std::ptr::copy_nonoverlapping(values.as_ptr(), out, values.len()) };
-    FERRO_OK
-}
-
 /// The elements with subscriptions, the templates and the lists of items that are alive.
 pub(crate) fn alive() -> (usize, usize, usize) {
     (SUBSCRIPTIONS.with(|all| all.borrow().len()), TEMPLATES.with(Cell::get), ITEMS.with(|all| all.borrow().len()))
@@ -1684,7 +1652,7 @@ pub(crate) mod tests {
     pub(crate) struct Element {
         pub(crate) object: Ref<FerroObject>,
         pub(crate) data: usize,
-        handle: FerroHandle,
+        pub(crate) handle: FerroHandle,
     }
 
     impl Element {

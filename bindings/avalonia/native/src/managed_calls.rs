@@ -41,6 +41,8 @@ pub const HOOK_PLACES: u32 = 1 << 15;
 pub const HOOK_ROOT: u32 = 1 << 16;
 /// The class overrides `RegisterContentPresenter`.
 pub const HOOK_PRESENTERS: u32 = 1 << 17;
+/// The object is an automation peer of a class of an application, or a control whose class makes its own.
+pub const HOOK_PEER: u32 = 1 << 18;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -101,6 +103,9 @@ pub struct ManagedCallbacks {
     pub item_control: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
     /// Builds the item template of an items control for item `index` (0 for none).
     pub build_item: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
+    /// What a property of the object has, by the number .NET gave the property: the handle of an object of
+    /// FerroUI, 1 for true, and 0 for anything else.
+    pub value_of: unsafe extern "C" fn(*mut c_void, property: i32) -> FerroHandle,
     /// An event of the input, for the handlers of the object or for the member it overrides.
     pub input: unsafe extern "C" fn(*mut c_void, input: *mut InputEvent),
     /// Calls the member a class overrides, by its number in `members`.
@@ -152,6 +157,8 @@ pub struct ManagedCallbacks {
     pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
     /// FerroUI let go of objects of .NET with handles it took back (`managed_released`).
     pub let_go: unsafe extern "C" fn(*mut c_void),
+    /// Calls the member a class overrides, by its number in `members`, with a number of what it takes.
+    pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, value: i64),
 }
 
 #[cfg(test)]
@@ -209,6 +216,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn build_item(_: *mut c_void, _: i32) -> FerroHandle {
             0
         }
+        unsafe extern "C" fn value_of(_: *mut c_void, _: i32) -> FerroHandle {
+            0
+        }
         unsafe extern "C" fn input(_: *mut c_void, _: *mut InputEvent) {}
         unsafe extern "C" fn member(_: *mut c_void, _: i32) {}
         unsafe extern "C" fn command(_: *mut c_void, _: bool) -> bool {
@@ -244,6 +254,7 @@ impl ManagedCallbacks {
             FERRO_OK
         }
         unsafe extern "C" fn let_go(_: *mut c_void) {}
+        unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: i64) {}
         Self {
             measure,
             arrange,
@@ -271,6 +282,7 @@ impl ManagedCallbacks {
             item_text,
             item_control,
             build_item,
+            value_of,
             input,
             member,
             command,
@@ -290,6 +302,7 @@ impl ManagedCallbacks {
             turn,
             timer,
             let_go,
+            member_with,
         }
     }
 }

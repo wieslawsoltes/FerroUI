@@ -22,20 +22,30 @@ pub mod changes;
 pub mod custom_draw;
 pub mod described;
 mod drawing;
+pub mod graphics;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
 pub mod managed_animations;
+mod managed_automation;
 mod managed_binding;
 pub mod managed_content;
+mod managed_convert;
 mod managed_culture;
+#[cfg(feature = "designer-support")]
+mod managed_designer;
+#[cfg(feature = "dialogs")]
+mod managed_dialogs;
 mod managed_drawn;
+mod managed_elements;
 mod managed_fonts;
 mod managed_gestures;
 mod managed_made;
 pub mod managed_markup;
 pub mod managed_object;
+mod managed_mixins;
 mod managed_pages;
+mod managed_paths;
 mod managed_range;
 pub mod managed_hits;
 mod managed_input;
@@ -43,6 +53,7 @@ mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
+mod managed_storage;
 mod managed_text;
 pub mod managed_resources;
 pub mod managed_styles;
@@ -55,11 +66,19 @@ mod markup_nodes;
 mod markup_types;
 pub mod members;
 pub mod managed_popups;
+pub mod managed_registry;
 mod managed_released;
+#[cfg(feature = "remote-protocol")]
+mod managed_remote;
 pub mod managed_reports;
 pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
+pub mod members_controls;
+#[cfg(feature = "designer-support")]
+pub mod members_designer;
+#[cfg(feature = "headless")]
+pub mod members_headless;
 mod records;
 mod net_metadata;
 pub mod ring;
@@ -79,7 +98,7 @@ pub use ferroui_skia_capi::ferro_skia_api_table;
 
 use ferroui_capi::{
     ferro_create, ferro_is_ui_thread, ferro_type_id, FerroHandle,
-    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_WRONG_THREAD,
+    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_WRONG_THREAD,
 };
 use std::ffi::c_char;
 
@@ -190,6 +209,8 @@ mod tests {
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_content::tests::a_child_takes_one_call();
+        managed_content::tests::texts_come_as_forms();
+        managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
         {
             use managed_trees::tests::*;
@@ -200,13 +221,23 @@ mod tests {
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
         }
-        managed_drawn::tests::a_value_counts_from_when_it_is_named_to_when_another_is();
+        managed_drawn::tests::a_value_counts_from_when_it_is_the_one_to_when_another_is();
+        managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
+        managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_reports::tests::an_element_has_the_classes_of_dotnet();
+        managed_reports::tests::what_a_class_gives_an_element_reaches_dotnet();
+        managed_reports::tests::none_is_a_value_where_the_default_is_another();
+        managed_automation::tests::a_peer_asks_what_a_class_of_net_overrides();
+        managed_automation::tests::a_member_of_a_refused_pattern_says_why();
+        managed_automation::tests::a_change_of_net_is_not_told_to_it_again();
+        managed_automation::tests::two_texts_cross_at_once();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();
+        #[cfg(feature = "opengl")]
+        graphics::tests::the_members_of_the_control_are_those_of_net();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {

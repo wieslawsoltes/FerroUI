@@ -47,6 +47,8 @@ public enum FerroHooks : uint
     Root = 1 << 16,
     /// <summary>The class overrides <c>RegisterContentPresenter</c>.</summary>
     Presenters = 1 << 17,
+    /// <summary>The object is an automation peer of a class of an application, or a control whose class makes its own.</summary>
+    Peer = 1 << 18,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -127,6 +129,9 @@ public partial interface IFerroElement
     /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
     ulong ElementBuildItem(int index);
 
+    /// <summary>What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.</summary>
+    ulong ElementValueOf(int property);
+
     /// <summary>An event of the input, for the handlers of the object or for the member it overrides.</summary>
     void ElementInput(ref FerroInputEvent input);
 
@@ -174,6 +179,9 @@ public partial interface IFerroElement
 
     /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
     int ElementPageEvent(nint what);
+
+    /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
+    void ElementMemberWith(int member, long value);
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -207,8 +215,10 @@ public enum FerroInput
     DragOver,
     DragLeave,
     Drop,
+    TransitionCompleted,
     Loaded,
     Unloaded,
+    SizeChanged,
 }
 
 /// <summary>What an event of the input carries.</summary>
@@ -273,6 +283,8 @@ public struct FerroInputEvent
     public nint OldFocus;
     /// <summary>The .NET object that gets the focus, or is to be seen; its handle where .NET says it.</summary>
     public nint NewFocus;
+    /// <summary>The content before and the one that came: two <c>ValueForm</c>, which live until the next event of the kind.</summary>
+    public nint Contents;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -304,6 +316,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int> ItemText;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ItemControl;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> BuildItem;
+    public delegate* unmanaged[Cdecl]<void*, int, ulong> ValueOf;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, void> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
     public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
@@ -323,6 +336,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
+    public delegate* unmanaged[Cdecl]<void*, int, long, void> MemberWith;
 }
 
 public static unsafe partial class FerroElementBridge
@@ -358,6 +372,7 @@ public static unsafe partial class FerroElementBridge
             ItemText = &OnItemText,
             ItemControl = &OnItemControl,
             BuildItem = &OnBuildItem,
+            ValueOf = &OnValueOf,
             Input = &OnInput,
             Member = &OnMember,
             Command = &OnCommand,
@@ -377,6 +392,7 @@ public static unsafe partial class FerroElementBridge
             Turn = &OnTurn,
             Timer = &OnTimer,
             LetGo = &OnLetGo,
+            MemberWith = &OnMemberWith,
         };
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
     }
@@ -578,6 +594,13 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static ulong OnValueOf(void* data, int property)
+    {
+        try { return Of(data)?.ElementValueOf(property) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnInput(void* data, FerroInputEvent* input)
     {
         try { Of(data)?.ElementInput(ref *input); }
@@ -707,6 +730,13 @@ public static unsafe partial class FerroElementBridge
     private static void OnLetGo(void* data)
     {
         try { FerroFreed.Take(); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnMemberWith(void* data, int member, long value)
+    {
+        try { Of(data)?.ElementMemberWith(member, value); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -1166,9 +1196,10 @@ unsafe partial class FerroNative
     }
 
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
-    /// entering a blocking OS event loop. Call <c>ferro_avalonia_run_loop</c> afterwards to enter the OS
-    /// desktop event loop. Idempotent once initialized. UI thread only.</summary>
-    public static void InitBackend(int windowing, int renderer, int theme, ulong flags) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, flags)); }
+    /// entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread
+    /// only. <c>headless_options</c> are those of the platform without a screen, which reads them for as
+    /// long as it is in use (<c>members_headless.rs</c>), or 0.</summary>
+    public static void InitBackend(int windowing, int renderer, int theme, ulong headlessOptions) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, headlessOptions)); }
 
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread
     /// only.</summary>
@@ -1294,7 +1325,7 @@ public static unsafe class FerroLayout
 
 /// <summary>Where an element has what is above it, what is below it, and what holds for it and those above
 /// it, in bytes from its start: a binding reads the trees there, with no copy of them and no call for a step
-/// (docs/avalonia-shim-architecture.md, section 3.6). Only the thread of the interface may, as only that one
+/// (docs/avalonia-shim-architecture.md, section 3.7). Only the thread of the interface may, as only that one
 /// changes them. What is above is a weak reference: the first word is 0 for none, else the address of the
 /// counts of the other object, the first of which is 0 where the object is gone; the object is <c>object</c>
 /// bytes after them. The list of what is below is made with the first child: the word is 0 until then, and

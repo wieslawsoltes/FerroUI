@@ -10,13 +10,6 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Input
 {
-    internal enum CaptureSource
-    {
-        Explicit,
-        Implicit,
-        Platform
-    }
-
     public partial class Pointer
     {
         private static int s_NextFreePointerId = 1000;

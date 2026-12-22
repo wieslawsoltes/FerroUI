@@ -61044,7 +61044,7 @@
     {
       "id": "avalonia.styles.given_last",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs",
-      "pattern": "NativeStyles\\.Check\\(FerroImports\\.StyleSetters\\(style, first, count\\)\\);[\\s\\S]{0,260}?_isGiven = true;",
+      "pattern": "if \\(FerroImports\\.StyleSetters\\(style, first, count\\) is not 0 and var status\\) FerroBound\\.ThrowOperation\\(status\\);[\\s\\S]{0,260}?_isGiven = true;",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.plain_styles_cost_net_nothing"
     },
     {
@@ -61178,6 +61178,24 @@
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs",
       "pattern": "property\\.Follow\\(target, binding\\.CreateInstance\\(target, property, null\\), BindingPriority\\.Style, source, answer\\);",
       "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
+    },
+    {
+      "id": "avalonia.bindings.over_is_asked",
+      "file": "bindings/avalonia/native/src/managed_elements.rs",
+      "pattern": "if self\\.is_over\\.get\\(\\) \\{\\s*return;",
+      "law": "FerroLean.Bindings.Avalonia.Followed.nobody_is_told_after_its_end"
+    },
+    {
+      "id": "avalonia.bindings.shown_is_followed_first",
+      "file": "bindings/avalonia/native/src/managed_binding.rs",
+      "pattern": "let own = own_beside\\(property\\)\\.zip\\(own\\)\\.map\\([^\\n]*\\n\\s*number = keep_following\\(object, own, object\\.bind_binding_with_priority\\(property,",
+      "law": "FerroLean.Bindings.Avalonia.Followed.first_followed_is_told_first"
+    },
+    {
+      "id": "avalonia.bindings.separator_is_refused",
+      "file": "bindings/avalonia/native/src/managed_paths.rs",
+      "pattern": "if let Some\\(at\\) = text\\.find\\(NEXT\\) \\{\\s*return Err\\(",
+      "law": "FerroLean.Bindings.Avalonia.Followed.texts_come_as_they_were_given"
     },
     {
       "id": "avalonia.classes.sent_as_numbers",
@@ -61460,6 +61478,18 @@
       "file": "bindings/avalonia/native/src/values.rs",
       "pattern": "if !opaque::is_opaque\\(value\\) \\{\\s*return ferro_set_handle\\(object, property, value\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+    },
+    {
+      "id": "avalonia.object_values.given_back_unless_it_came_from_there",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\) && !takes\\(this, own\\)\\)\\s*\\{\\s*give_to\\(this, net, own\\);",
+      "law": "FerroLean.Bindings.Avalonia.ValuesGivenBack.both_have_one_value"
+    },
+    {
+      "id": "avalonia.object_values.marked_while_the_second_is_written",
+      "file": "bindings/avalonia/native/src/values.rs",
+      "pattern": "Some\\(property\\) => crate::store::taking\\(object, property, write\\),",
+      "law": "FerroLean.Bindings.Avalonia.ValuesGivenBack.a_value_of_net_does_not_come_back"
     },
     {
       "id": "avalonia.layout_overrides.told_for_the_next_object",

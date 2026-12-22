@@ -722,6 +722,9 @@ def build(summary=None):
         # The generated areas of the ABI (docs/c-abi-generator.md, section 7): each one's crate,
         # Cargo feature, header, C structs and functions.
         "generated_areas": summary.get("areas", []),
+        # The functions of the C structs that only compute, with their bodies: a binding writes
+        # them in its language instead of a call (docs/c-abi-generator.md, section 10).
+        "pure": summary.get("pure", []),
     }
     return document, (type_names, property_names, event_names, fingerprint)
 
@@ -771,6 +774,16 @@ def id_table(type_names, property_names, event_names, fingerprint):
     return "\n".join(lines)
 
 
+def document_text(document):
+    """The main file of the model: one value on a line, and one function of `pure`, whose body is a
+    tree of many small parts."""
+    rest = dict(document)
+    functions = rest.pop("pure", [])
+    text = json.dumps(rest, indent=1, ensure_ascii=False)
+    lines = ",\n".join("  " + json.dumps(function, ensure_ascii=False, separators=(",", ":")) for function in functions)
+    return text.removesuffix("\n}") + ',\n "pure": [' + (f"\n{lines}\n ]" if lines else "]") + "\n}\n"
+
+
 def write_or_check(path, text, check):
     current = meta.read(path) if os.path.exists(path) else None
     if current == text:
@@ -797,7 +810,7 @@ def main():
     else:
         summary, stale = run_extractor(options.check)
     document, tables = build(summary)
-    text = json.dumps(document, indent=1, ensure_ascii=False) + "\n"
+    text = document_text(document)
     stale |= write_or_check(MODEL, text, options.check)
     stale |= write_or_check(ID_TABLE, id_table(*tables), options.check)
     for name, names in zip(("types", "properties", "events"), tables[:3]):
