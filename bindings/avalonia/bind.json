@@ -639,9 +639,6 @@
     "Avalonia.Desktop": {
       "Avalonia.AppBuilderDesktopExtensions.UsePlatformDetect": "windowing Auto FerroUI.PlatformDetect"
     },
-    "Avalonia.Fonts.Inter": {
-      "Avalonia.AppBuilderExtension.WithInterFont": "fonts Inter"
-    },
     "Avalonia.HarfBuzz": {
       "Avalonia.HarfBuzzApplicationExtensions.UseHarfBuzz": "text HarfBuzz HarfBuzz"
     },
