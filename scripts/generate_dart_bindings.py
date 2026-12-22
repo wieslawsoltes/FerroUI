@@ -40,6 +40,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 from pathlib import Path
@@ -52,6 +53,7 @@ import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
+C_HEADER = os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h")
 OUT = os.path.join(ROOT, "bindings", "dart", "full")
 SAMPLE_MANIFESTS = os.path.join(ROOT, "samples", "CApi", "dart", "*", "ferroui.json")
 # The Flutter sample keeps its Dart code in `lib/` (#1490).
@@ -80,7 +82,7 @@ import 'dart:async' show Timer;
 import 'dart:convert' show utf8;
 import 'dart:ffi' as ffi;
 import 'dart:io' show Platform, stderr;
-import 'dart:typed_data' show Float32List, Int64List, Uint8List;
+import 'dart:typed_data' show ByteData, Endian, Float32List, Int64List, Uint64List, Uint8List;
 
 import 'package:ffi/ffi.dart' as pkg;
 
@@ -216,8 +218,19 @@ double _getF64(int object, int property) => _ferroGetF64(object, property, 0.0);
 int _getI64(int object, int property) => _ferroGetI64(object, property, 0);
 bool _getBool(int object, int property) => _ferroGetBool(object, property, false);
 
+final ffi.Pointer<ffi.Uint8> _scratchStrBuf = pkg.malloc<ffi.Uint8>(256);
+final ffi.Pointer<ffi.Int64> _scratchLen = pkg.malloc<ffi.Int64>();
+final ffi.Pointer<ffi.Uint64> _scratchHandle = pkg.malloc<ffi.Uint64>();
+
 void _setString(int object, int property, String value) {
   final bytes = utf8.encode(value);
+  if (bytes.length < 256) {
+    final view = _scratchStrBuf.asTypedList(bytes.length + 1);
+    view.setAll(0, bytes);
+    view[bytes.length] = 0;
+    _check(_ferroSetStr(object, property, _scratchStrBuf, bytes.length));
+    return;
+  }
   final data = pkg.malloc<ffi.Uint8>(bytes.length + 1);
   try {
     data.asTypedList(bytes.length + 1)
@@ -230,31 +243,25 @@ void _setString(int object, int property, String value) {
 }
 
 String _getString(int object, int property) {
-  final length = pkg.malloc<ffi.Int64>();
-  var capacity = 256;
-  var buffer = pkg.malloc<ffi.Uint8>(capacity);
-  try {
-    var status = _ferroGetStr(object, property, buffer, capacity, length);
-    if (status == _bufferTooSmall) {
-      pkg.malloc.free(buffer);
-      capacity = length.value + 1;
-      buffer = pkg.malloc<ffi.Uint8>(capacity);
-      status = _ferroGetStr(object, property, buffer, capacity, length);
-    }
-    return status == _ok ? utf8.decode(buffer.asTypedList(length.value)) : '';
-  } finally {
-    pkg.malloc.free(buffer);
-    pkg.malloc.free(length);
+  var status = _ferroGetStr(object, property, _scratchStrBuf, 256, _scratchLen);
+  if (status == _ok) {
+    return utf8.decode(_scratchStrBuf.asTypedList(_scratchLen.value));
   }
+  if (status == _bufferTooSmall) {
+    final capacity = _scratchLen.value + 1;
+    final buffer = pkg.malloc<ffi.Uint8>(capacity);
+    try {
+      status = _ferroGetStr(object, property, buffer, capacity, _scratchLen);
+      return status == _ok ? utf8.decode(buffer.asTypedList(_scratchLen.value)) : '';
+    } finally {
+      pkg.malloc.free(buffer);
+    }
+  }
+  return '';
 }
 
 int _getObject(int object, int property) {
-  final result = pkg.malloc<ffi.Uint64>();
-  try {
-    return _ferroGetHandle(object, property, result) == _ok ? result.value : 0;
-  } finally {
-    pkg.malloc.free(result);
-  }
+  return _ferroGetHandle(object, property, _scratchHandle) == _ok ? _scratchHandle.value : 0;
 }
 
 // One callback for every handler: the data of a subscription is the key of its handler.
@@ -945,6 +952,20 @@ class BufferLock {
 """
 
 MODEL_V2_RUNTIME = r"""
+late final _opNew = _requireLib('ferro_operation_new').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_operation_new');
+late final _opStatus = _requireLib('ferro_operation_status').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_status');
+late final _opProgress = _requireLib('ferro_operation_progress').lookupFunction<ffi.Double Function(ffi.Int64), double Function(int)>('ferro_operation_progress');
+late final _opSetProgress = _requireLib('ferro_operation_set_progress').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_operation_set_progress');
+late final _opValue = _requireLib('ferro_operation_value').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_operation_value');
+late final _opSetValue = _requireLib('ferro_operation_set_value').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_operation_set_value');
+late final _opError = _requireLib('ferro_operation_error').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int)>('ferro_operation_error');
+late final _opComplete = _requireLib('ferro_operation_complete').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_operation_complete');
+late final _opCancel = _requireLib('ferro_operation_cancel').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_cancel');
+late final _opRelease = _requireLib('ferro_operation_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_release');
+late final _sliceRelease = _requireLib('ferro_slice_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_slice_release');
+late final _opaqueRetain = _requireLib('ferro_opaque_retain').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_retain');
+late final _opaqueRelease = _requireLib('ferro_opaque_release').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_release');
+
 /// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
 class FerroOperation {
   FerroOperation(this.id);
@@ -952,58 +973,46 @@ class FerroOperation {
   int id;
 
   static FerroOperation create() {
-    final fn = _requireLib('ferro_operation_new').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_operation_new');
-    final opId = fn();
+    final opId = _opNew();
     if (opId <= 0) {
       throw FerroError(opId, _lastError());
     }
     return FerroOperation(opId);
   }
 
-  int get status => _requireLib('ferro_operation_status').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_status')(id);
-
-  double get progress =>
-      _requireLib('ferro_operation_progress').lookupFunction<ffi.Double Function(ffi.Int64), double Function(int)>('ferro_operation_progress')(id);
-
-  set progress(double value) =>
-      _check(_requireLib('ferro_operation_set_progress').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_operation_set_progress')(id, value));
-
-  int get value => _requireLib('ferro_operation_value').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_operation_value')(id);
-
-  set value(int v) =>
-      _check(_requireLib('ferro_operation_set_value').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_operation_set_value')(id, v));
+  int get status => _opStatus(id);
+  double get progress => _opProgress(id);
+  set progress(double value) => _check(_opSetProgress(id, value));
+  int get value => _opValue(id);
+  set value(int v) => _check(_opSetValue(id, v));
 
   String? get error {
-    final ptr = _requireLib('ferro_operation_error').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int)>(
-      'ferro_operation_error',
-    )(id);
+    final ptr = _opError(id);
     return ptr == ffi.nullptr ? null : ptr.toDartString();
   }
 
   void complete([int status = ferroOk, String message = '']) {
-    final fn = _requireLib('ferro_operation_complete').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
-        int Function(int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_operation_complete');
     if (message.isEmpty) {
-      _check(fn(id, status, ffi.nullptr, 0));
+      _check(_opComplete(id, status, ffi.nullptr, 0));
       return;
     }
     final bytes = utf8.encode(message);
     final data = pkg.malloc<ffi.Uint8>(bytes.length);
     try {
       data.asTypedList(bytes.length).setAll(0, bytes);
-      _check(fn(id, status, data, bytes.length));
+      _check(_opComplete(id, status, data, bytes.length));
     } finally {
       pkg.malloc.free(data);
     }
   }
 
-  void cancel() => _check(_requireLib('ferro_operation_cancel').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_cancel')(id));
+  void cancel() => _check(_opCancel(id));
 
   void release() {
     final current = id;
     id = 0;
     if (current != 0) {
-      _check(_requireLib('ferro_operation_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_release')(current));
+      _check(_opRelease(current));
     }
   }
 }
@@ -1031,18 +1040,267 @@ class SliceView {
     final current = _token;
     _token = 0;
     if (current != 0) {
-      _check(_requireLib('ferro_slice_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_slice_release')(current));
+      _check(_sliceRelease(current));
     }
   }
 }
 
 /// Reference-counted opaque handle returned by generated area functions (#2099).
 extension type OpaqueHandle(int handle) {
-  void retain() =>
-      _check(_requireLib('ferro_opaque_retain').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_retain')(handle));
+  void retain() => _check(_opaqueRetain(handle));
+  void release() => _check(_opaqueRelease(handle));
+}
 
-  void release() =>
-      _check(_requireLib('ferro_opaque_release').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_release')(handle));
+final class _FerroSignalTableStruct extends ffi.Struct {
+  @ffi.Uint32()
+  external int layout;
+  @ffi.Uint32()
+  external int capacity;
+  external ffi.Pointer<ffi.Uint64> values;
+  external ffi.Pointer<ffi.Uint64> versions;
+  external ffi.Pointer<ffi.Uint64> dirty;
+  external ffi.Pointer<ffi.Uint64> changed;
+  external ffi.Pointer<ffi.Uint32> kinds;
+}
+
+late final _sigTable = _lib.lookupFunction<ffi.Pointer<_FerroSignalTableStruct> Function(ffi.Int64), ffi.Pointer<_FerroSignalTableStruct> Function(int)>('ferro_signal_table');
+late final _sigNew = _lib.lookupFunction<ffi.Int64 Function(ffi.Int32), int Function(int)>('ferro_signal_new');
+late final _sigFree = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_signal_free');
+late final _sigBind = _lib.lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Uint64, ffi.Int64), int Function(int, int, int)>('ferro_signal_bind');
+late final _sigUnbind = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_signal_unbind');
+late final _sigApply = _lib.lookupFunction<ffi.Int64 Function(), int Function()>('ferro_signals_apply');
+late final _frameCommitBytes = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Uint8>, int)>('ferro_frame_commit_bytes');
+late final _frameFind = _lib.lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_frame_find', isLeaf: true);
+late final _frameClear = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_frame_clear');
+
+int _batchDepth = 0;
+final ByteData _bitsConv = ByteData(8);
+
+/// Coalesces signal updates so `ferro_signals_apply` runs once on outermost exit.
+R withFerroBatch<R>(R Function() body) {
+  _batchDepth += 1;
+  try {
+    return body();
+  } finally {
+    _batchDepth -= 1;
+    if (_batchDepth == 0) {
+      final applied = _sigApply();
+      if (applied < 0) {
+        throw FerroError(applied, _lastError());
+      }
+    }
+  }
+}
+
+/// Direct shared-memory signal slot (0 FFI calls per read/write; equality short-circuiting).
+class FerroSignal {
+  FerroSignal._(this._values, this._dirty, this.slot);
+
+  final Uint64List _values;
+  final Uint64List _dirty;
+  int slot;
+
+  double getF64() {
+    _bitsConv.setUint64(0, _values[slot], Endian.little);
+    return _bitsConv.getFloat64(0, Endian.little);
+  }
+
+  int getI64() => _values[slot];
+  bool getBool() => _values[slot] != 0;
+
+  void _writeBits(int bits) {
+    _values[slot] = bits;
+    _dirty[slot >> 6] = _dirty[slot >> 6] | (1 << (slot & 63));
+  }
+
+  bool _writeBitsIfChanged(int bits) {
+    if (_values[slot] == bits) return false;
+    _writeBits(bits);
+    return true;
+  }
+
+  void setF64(double v) {
+    _bitsConv.setFloat64(0, v, Endian.little);
+    _writeBits(_bitsConv.getUint64(0, Endian.little));
+  }
+
+  void setI64(int v) => _writeBits(v);
+  void setBool(bool v) => _writeBits(v ? 1 : 0);
+
+  bool setF64IfChanged(double v) {
+    _bitsConv.setFloat64(0, v, Endian.little);
+    return _writeBitsIfChanged(_bitsConv.getUint64(0, Endian.little));
+  }
+
+  bool setI64IfChanged(int v) => _writeBitsIfChanged(v);
+  bool setBoolIfChanged(bool v) => _writeBitsIfChanged(v ? 1 : 0);
+
+  int bind(FerroObject element, int propertyId) {
+    final binding = _sigBind(slot, element.handle, propertyId);
+    if (binding <= 0) throw FerroError(binding, _lastError());
+    return binding;
+  }
+
+  static void unbind(int binding) {
+    if (binding > 0) _check(_sigUnbind(binding));
+  }
+
+  void free() {
+    if (slot >= 0) {
+      final s = slot;
+      slot = -1;
+      _sigFree(s);
+    }
+  }
+}
+
+/// Process-wide shared-memory signal table.
+class FerroSignalTable {
+  factory FerroSignalTable([int capacity = 256]) {
+    final ptr = _sigTable(capacity);
+    if (ptr == ffi.nullptr) throw FerroError(-1, _lastError());
+    final cap = ptr.ref.capacity;
+    return FerroSignalTable._(ptr.ref.values.asTypedList(cap), ptr.ref.dirty.asTypedList(cap ~/ 64), cap);
+  }
+
+  FerroSignalTable._(this._values, this._dirty, this.capacity);
+
+  final Uint64List _values;
+  final Uint64List _dirty;
+  final int capacity;
+
+  FerroSignal createF64([double initial = 0.0]) {
+    final slot = _sigNew(2);
+    if (slot < 0) throw FerroError(slot, _lastError());
+    return FerroSignal._(_values, _dirty, slot)..setF64(initial);
+  }
+
+  FerroSignal createI64([int initial = 0]) {
+    final slot = _sigNew(1);
+    if (slot < 0) throw FerroError(slot, _lastError());
+    return FerroSignal._(_values, _dirty, slot)..setI64(initial);
+  }
+
+  FerroSignal createBool([bool initial = false]) {
+    final slot = _sigNew(3);
+    if (slot < 0) throw FerroError(slot, _lastError());
+    return FerroSignal._(_values, _dirty, slot)..setBool(initial);
+  }
+
+  int apply() {
+    if (_batchDepth == 0) {
+      final applied = _sigApply();
+      if (applied < 0) throw FerroError(applied, _lastError());
+      return applied;
+    }
+    return 0;
+  }
+}
+
+/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`).
+class FerroFrameEncoder {
+  FerroFrameEncoder([int initialCapacity = 4096]) : _buf = Uint8List(initialCapacity) {
+    _bd = ByteData.sublistView(_buf);
+  }
+
+  Uint8List _buf;
+  late ByteData _bd;
+  int _len = 0;
+
+  int get length => _len;
+  void reset() => _len = 0;
+
+  void _ensure(int extra) {
+    if (_len + extra <= _buf.length) return;
+    var cap = _buf.length * 2;
+    while (cap < _len + extra) {
+      cap *= 2;
+    }
+    final next = Uint8List(cap)..setRange(0, _len, _buf);
+    _buf = next;
+    _bd = ByteData.sublistView(_buf);
+  }
+
+  void _u32(int v) {
+    _ensure(4);
+    _bd.setUint32(_len, v, Endian.little);
+    _len += 4;
+  }
+
+  void _i64(int v) {
+    _ensure(8);
+    _bd.setInt64(_len, v, Endian.little);
+    _len += 8;
+  }
+
+  void _f64(double v) {
+    _ensure(8);
+    _bd.setFloat64(_len, v, Endian.little);
+    _len += 8;
+  }
+
+  FerroFrameEncoder open(int typeId, [int key = 0]) {
+    _u32(1); _u32(24); _i64(typeId); _i64(key);
+    return this;
+  }
+
+  FerroFrameEncoder close() {
+    _u32(2); _u32(8);
+    return this;
+  }
+
+  FerroFrameEncoder str(int propertyId, String value) {
+    final raw = utf8.encode(value);
+    final padded = (raw.length + 7) & ~7;
+    _ensure(24 + padded);
+    _u32(3); _u32(24 + padded); _i64(propertyId); _i64(raw.length);
+    _buf.setRange(_len, _len + raw.length, raw);
+    _buf.fillRange(_len + raw.length, _len + padded, 0);
+    _len += padded;
+    return this;
+  }
+
+  FerroFrameEncoder f64(int propertyId, double value) {
+    _u32(4); _u32(24); _i64(propertyId); _f64(value);
+    return this;
+  }
+
+  FerroFrameEncoder i64(int propertyId, int value) {
+    _u32(5); _u32(24); _i64(propertyId); _i64(value);
+    return this;
+  }
+
+  FerroFrameEncoder boolVal(int propertyId, bool value) {
+    _u32(6); _u32(24); _i64(propertyId); _i64(value ? 1 : 0);
+    return this;
+  }
+
+  FerroFrameEncoder on(int eventId, int tag, [int valueProp = 0]) {
+    _u32(7); _u32(32); _i64(eventId); _i64(tag); _i64(valueProp);
+    return this;
+  }
+
+  FerroFrameEncoder bind(int propertyId, int slot) {
+    _u32(12); _u32(24); _i64(propertyId); _i64(slot);
+    return this;
+  }
+
+  void commit(FerroObject root) {
+    final ptr = pkg.malloc<ffi.Uint8>(_len > 0 ? _len : 1);
+    try {
+      if (_len > 0) ptr.asTypedList(_len).setRange(0, _len, _buf);
+      _check(_frameCommitBytes(root.handle, ptr, _len));
+    } finally {
+      pkg.malloc.free(ptr);
+    }
+  }
+
+  static FerroObject? find(FerroObject root, int key) {
+    final h = _frameFind(root.handle, key);
+    return h != 0 ? FerroObject(h) : null;
+  }
+
+  static void clear(FerroObject root) => _check(_frameClear(root.handle));
 }
 """
 
@@ -1143,13 +1401,148 @@ def _emit_model_v2_dart(model, manifest):
             d_params.append(dt)
             sig_params.append(f"{dt} {pname}")
             call_args.append(pname)
-        lines.append(f"{ret_dt} {fn.name}({', '.join(sig_params)}) {{")
         lines.append(
-            f"  final fn = _requireLib('{fn.name}').lookupFunction<{ret_nt} Function({', '.join(n_params)}), {ret_dt} Function({', '.join(d_params)})>('{fn.name}');"
+            f"late final _gen_{fn.name} = _requireLib('{fn.name}').lookupFunction<{ret_nt} Function({', '.join(n_params)}), {ret_dt} Function({', '.join(d_params)})>('{fn.name}');"
         )
-        lines.append(f"  return fn({', '.join(call_args)});")
-        lines.append("}")
+        lines.append(f"{ret_dt} {fn.name}({', '.join(sig_params)}) => _gen_{fn.name}({', '.join(call_args)});")
         lines.append("")
+    return lines
+
+
+_MODEL_DART_TYPES = {
+    "void": ("ffi.Void", "void"),
+    "bool": ("ffi.Bool", "bool"),
+    "i32": ("ffi.Int32", "int"),
+    "i64": ("ffi.Int64", "int"),
+    "u64": ("ffi.Uint64", "int"),
+    "f64": ("ffi.Double", "double"),
+    "handle": ("ffi.Uint64", "int"),
+    "status": ("ffi.Int32", "int"),
+    "utf8": ("ffi.Pointer<pkg.Utf8>", "ffi.Pointer<pkg.Utf8>"),
+    "utf16": ("ffi.Pointer<ffi.Uint16>", "ffi.Pointer<ffi.Uint16>"),
+    "pointer": ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>"),
+    "bytes": ("ffi.Pointer<ffi.Uint8>", "ffi.Pointer<ffi.Uint8>"),
+    "buffer": ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>"),
+    "bytes_buffer": ("ffi.Pointer<ffi.Uint8>", "ffi.Pointer<ffi.Uint8>"),
+    "utf8_buffer": ("ffi.Pointer<ffi.Uint8>", "ffi.Pointer<ffi.Uint8>"),
+    "f64_array": ("ffi.Pointer<ffi.Double>", "ffi.Pointer<ffi.Double>"),
+    "i64_array": ("ffi.Pointer<ffi.Int64>", "ffi.Pointer<ffi.Int64>"),
+    "value": ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>"),
+    "value_records": ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>"),
+    "out_bool": ("ffi.Pointer<ffi.Bool>", "ffi.Pointer<ffi.Bool>"),
+    "out_i32": ("ffi.Pointer<ffi.Int32>", "ffi.Pointer<ffi.Int32>"),
+    "out_i64": ("ffi.Pointer<ffi.Int64>", "ffi.Pointer<ffi.Int64>"),
+    "out_f64": ("ffi.Pointer<ffi.Double>", "ffi.Pointer<ffi.Double>"),
+    "out_handle": ("ffi.Pointer<ffi.Uint64>", "ffi.Pointer<ffi.Uint64>"),
+    "out_bytes": ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>"),
+    "out_value": ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>"),
+    "out_api": ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>"),
+}
+
+_CORE_DEFAULT_AREAS = {"core", "frames", "signals", "controls"}
+
+
+def _dart_abi_type(kind):
+    return _MODEL_DART_TYPES.get(kind, ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>"))
+
+
+def _area_of_function(fn_name, area_prefixes):
+    if fn_name.startswith("ferro_markup_"):
+        return "markup"
+    if fn_name.startswith("ferro_view_"):
+        return "host"
+    for pfx, area_name in area_prefixes:
+        if fn_name.startswith(pfx):
+            return area_name
+    return "core"
+
+
+def _parse_ferro_constants():
+    text = Path(C_HEADER).read_text(encoding="utf-8")
+    consts = {}
+    for m in re.finditer(r"^#define\s+(FERRO_[A-Z0-9_]+)\s+([^\n/]+)", text, re.M):
+        name, val = m.group(1), m.group(2).strip()
+        val_clean = re.sub(r"\b(0x[0-9a-fA-F]+|\d+)[uUlL]+\b", r"\1", val)
+        try:
+            consts[name] = int(eval(val_clean, {"__builtins__": {}}, consts))
+        except Exception:
+            pass
+    return consts
+
+
+def _emit_full_abi_dart(model, selection):
+    """Emit per-area tree-shakeable `late final` wrappers (`FerroAbi<Area>`) covering all 401
+    ferroui.h functions (0 bytes in AOT if uncalled, FERRO_NOT_SUPPORTED naming ferroui.json on
+    trimmed libraries) plus `FerroConstants` (all 319 FERRO_* constants)."""
+    area_prefixes = []
+    for area in model.get("areas", []):
+        for pfx in area.get("prefixes", []):
+            area_prefixes.append((pfx, area["name"]))
+    area_prefixes.sort(key=lambda kv: -len(kv[0]))
+
+    by_area = {}
+    for fn in model["abi"]["functions"]:
+        fname = fn["name"]
+        area = _area_of_function(fname, area_prefixes)
+        if not selection.full and area not in _CORE_DEFAULT_AREAS and area not in selection.groups:
+            continue
+        by_area.setdefault(area, []).append(fn)
+
+    lines = ["// ---- full C ABI surface: tree-shakeable per-area lazy lookups (0 bytes when uncalled) ----", ""]
+    for area in sorted(by_area):
+        cls_name = "FerroAbi" + "".join(part.capitalize() for part in area.replace("-", "_").split("_"))
+        lines.append(f"abstract final class {cls_name} {{")
+        for fn in by_area[area]:
+            fname = fn["name"]
+            short = safe(camel((fname[6:] if fname.startswith("ferro_") else fname).split("_")))
+            ret_nt, ret_dt = _dart_abi_type(fn["returns"])
+            n_params, d_params, sig_params, call_args = [], [], [], []
+            for idx, p in enumerate(fn["params"]):
+                nt, dt = _dart_abi_type(p["type"])
+                pname = _dart_ident(p.get("name") or f"arg{idx}")
+                n_params.append(nt)
+                d_params.append(dt)
+                sig_params.append(f"{dt} {pname}")
+                call_args.append(pname)
+            lines.append(
+                f"  static late final _{short} = _requireLib('{fname}').lookupFunction<{ret_nt} Function({', '.join(n_params)}), {ret_dt} Function({', '.join(d_params)})>('{fname}');"
+            )
+            lines.append(f"  static {ret_dt} {short}({', '.join(sig_params)}) => _{short}({', '.join(call_args)});")
+        lines += ["}", ""]
+
+    consts = _parse_ferro_constants()
+    lines.append("abstract final class FerroConstants {")
+    for name in sorted(consts):
+        lines.append(f"  static const int {name} = {consts[name]};")
+    lines += ["}", ""]
+    return lines
+
+
+def _emit_id_tables_dart(model, selection, classes):
+    lines = ["abstract final class FerroTypes {"]
+    for cls in classes:
+        lines.append(f"  static const int {cls['name']} = {cls['id']};")
+    lines += ["}", "", "abstract final class FerroProps {"]
+    seen_props = set()
+    for prop in model["properties"]:
+        if not selection.prop(prop):
+            continue
+        key = safe(camel(prop["words"]))
+        if key in seen_props:
+            continue
+        seen_props.add(key)
+        lines.append(f"  static const int {key} = {prop['id']};")
+    lines += ["}", "", "abstract final class FerroEvents {"]
+    seen_events = set()
+    for event in model["events"]:
+        if not selection.event(event):
+            continue
+        key = safe(camel(event["words"]))
+        if key in seen_events:
+            continue
+        seen_events.add(key)
+        lines.append(f"  static const int {key} = {event['id']};")
+    lines += ["}", ""]
     return lines
 
 def generate(model, manifest=None):
@@ -1171,6 +1564,8 @@ def generate(model, manifest=None):
     if "animations" in selection.groups:
         lines += ANIMATIONS.strip("\n").split("\n") + [""]
     lines += MODEL_V2_RUNTIME.strip("\n").split("\n") + [""]
+    lines += _emit_full_abi_dart(model, selection)
+    lines += _emit_id_tables_dart(model, selection, classes)
     lines += _emit_model_v2_dart(model, manifest)
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("void _registerTypes() {")
