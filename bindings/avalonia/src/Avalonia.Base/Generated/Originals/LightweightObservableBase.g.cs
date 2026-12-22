@@ -11,7 +11,7 @@ namespace Avalonia.Reactive
     internal abstract partial class LightweightObservableBase<T> : IObservable<T>
     {
         private Exception? _error;
-        private List<IObserver<T>>? _observers = new List<IObserver<T>>();
+        private List<object>? _observers = new();
         public bool HasObservers => _observers?.Count > 0;
 
         public IDisposable Subscribe(IObserver<T> observer)
@@ -100,7 +100,7 @@ namespace Avalonia.Reactive
         {
             if (Volatile.Read(ref _observers) != null)
             {
-                IObserver<T>[]? observers = null;
+                object[]? observers = null;
                 int count = 0;
                 IObserver<T>? observer0 = null;
                 IObserver<T>? observer1 = null;
@@ -116,22 +116,19 @@ namespace Avalonia.Reactive
                     switch (count)
                     {
                         case 3:
-                            observer0 = _observers[0];
-                            observer1 = _observers[1];
-                            observer2 = _observers[2];
-                            break;
+                            observer2 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[2]);
+                            goto case 2;
                         case 2:
-                            observer0 = _observers[0];
-                            observer1 = _observers[1];
-                            break;
+                            observer1 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[1]);
+                            goto case 1;
                         case 1:
-                            observer0 = _observers[0];
+                            observer0 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[0]);
                             break;
                         case 0:
                             return;
                         default:
                         {
-                            observers = ArrayPool<IObserver<T>>.Shared.Rent(count);
+                            observers = ArrayPool<object>.Shared.Rent(count);
                             _observers.CopyTo(observers);
                             break;
                         }
@@ -148,11 +145,11 @@ namespace Avalonia.Reactive
                 {
                     for (int i = 0; i < count; i++)
                     {
-                        observers[i].OnNext(value);
+                        System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(observers[i]).OnNext(value);
                         observers[i] = null !;
                     }
 
-                    ArrayPool<IObserver<T>>.Shared.Return(observers);
+                    ArrayPool<object>.Shared.Return(observers);
                 }
             }
         }
@@ -161,7 +158,7 @@ namespace Avalonia.Reactive
         {
             if (Volatile.Read(ref _observers) != null)
             {
-                IObserver<T>[] observers;
+                object[] observers;
                 lock (this)
                 {
                     if (_observers == null)
@@ -173,7 +170,7 @@ namespace Avalonia.Reactive
                     Volatile.Write(ref _observers, null);
                 }
 
-                foreach (var observer in observers)
+                foreach (IObserver<T> observer in observers)
                 {
                     observer.OnCompleted();
                 }
@@ -186,7 +183,7 @@ namespace Avalonia.Reactive
         {
             if (Volatile.Read(ref _observers) != null)
             {
-                IObserver<T>[] observers;
+                object[] observers;
                 lock (this)
                 {
                     if (_observers == null)
@@ -199,7 +196,7 @@ namespace Avalonia.Reactive
                     Volatile.Write(ref _observers, null);
                 }
 
-                foreach (var observer in observers)
+                foreach (IObserver<T> observer in observers)
                 {
                     observer.OnError(error);
                 }

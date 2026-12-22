@@ -20,6 +20,10 @@ namespace Avalonia.Media
             _ => 0,
         };
 
+        /// <summary>The object for a handle FerroUI gives for a property: the one .NET set, <paramref name="given"/>, for as long as it is of that handle.</summary>
+        internal static T? Taken<T>(object? given, ulong handle) where T : class
+            => handle == 0 ? null : given is T known && HandleOf(known) == handle ? known : (Rendering.Composition.CompositionObject.Of(handle) ?? FerroObjects.Take<AvaloniaObject>(handle)) as T;
+
         /// <summary>The effect a text names.</summary>
         internal static IEffect Effect(string text) => Described.Read(FerroImports.EffectParse<double>(text)) as IEffect ?? throw new ArgumentException("Unable to parse effect: " + text);
 

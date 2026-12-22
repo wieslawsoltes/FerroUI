@@ -143,6 +143,11 @@ internal static partial class Program
         Run("101. The Typefaces of the Platform", TestPlatformTypefaces);
         Run("102. Access Keys Come to an Override", TestAccessKeys);
         Run("103. Documents Without a Compiled Form", TestDocuments);
+        Run("104. A Class Measures and Places Itself", TestLayoutCores);
+        Run("105. A Class Steers the Focus", TestTabStops);
+        Run("106. Visuals of the Composition Are FerroUI's", TestVisualsOfComposition);
+        Run("107. Lists and Animations of the Composition", TestListsOfComposition);
+        Run("108. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

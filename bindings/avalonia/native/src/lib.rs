@@ -81,6 +81,7 @@ mod markup_nodes;
 mod markup_types;
 pub mod members;
 pub mod members_bitmaps;
+pub mod members_composition;
 pub mod members_shaped;
 pub mod members_typefaces;
 mod managed_panels;
@@ -365,6 +366,19 @@ mod tests {
         .unwrap();
     }
 
+    /// The frame of a window is a bitmap .NET reads, writes and releases as every other.
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    fn a_frame_is_a_bitmap_of_net() {
+        use ferroui_base::media::imaging::WriteableBitmap;
+        use ferroui_capi_base::FerroBasePixelSize;
+        let frame = members_bitmaps::issue_writeable(WriteableBitmap::new(ferroui_base::PixelSize::new(6, 3), ferroui_base::Vector::new(96.0, 96.0), None, None));
+        let mut size = FerroBasePixelSize { width: 0, height: 0 };
+        // SAFETY: the pointer lives through the call.
+        assert_eq!(unsafe { members_bitmaps::ferro_avalonia_bitmap_pixel_size(frame, &mut size) }, ferroui_capi::FERRO_OK);
+        assert_eq!((size.width, size.height), (6, 3));
+        assert_eq!(ferroui_capi_base::ferro_opaque_release(frame), ferroui_capi::FERRO_OK);
+    }
+
     /// The object that shows a bitmap is the same each time, and goes with the bitmap.
     #[cfg(all(feature = "headless", feature = "skia"))]
     fn what_shows_a_bitmap_goes_with_it(bitmap: ferroui_capi::FerroHandle) {
@@ -505,6 +519,7 @@ mod tests {
         assert_ne!(bitmap, 0);
         bitmaps_are_encoded_and_decoded(bitmap);
         what_shows_a_bitmap_goes_with_it(bitmap);
+        a_frame_is_a_bitmap_of_net();
 
         // v4: batch_release frees multiple handles + cleans transform cache in 1 call
         let to_free = [b2, b1, panel];

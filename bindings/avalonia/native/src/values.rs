@@ -213,6 +213,8 @@ pub(crate) fn opaque_value(of: TypeId, value: FerroHandle) -> Option<BoxedValue>
         boxed(opaque::clone_value::<FontFamily>(value).ok())
     } else if of == TypeId::of::<Option<Rc<dyn ITransform>>>() {
         boxed(Some(opaque::get_rc_value::<TransformOperations>(value).ok()? as Rc<dyn ITransform>))
+    } else if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
+        boxed(Some(crate::members_composition::brush_of(value)?))
     } else if of == TypeId::of::<Option<Rc<Cursor>>>() {
         boxed(Some(opaque::get_rc::<Cursor>(value).ok()?))
     } else if of == TypeId::of::<Option<FontVariationSettings>>() {
