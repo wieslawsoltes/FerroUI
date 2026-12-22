@@ -17,7 +17,6 @@ namespace Avalonia
         public global::Avalonia.AppBuilder AfterSetup(global::System.Action<global::Avalonia.AppBuilder> callback) { this.AfterSetupCallback = (global::System.Action<global::Avalonia.AppBuilder>)global::System.Delegate.Combine(this.AfterSetupCallback, callback); return this.Self; }
         internal static void ResetSetupForUnitTests() => FerroAbi.Check(FerroAbi.ferro_avalonia_app_builder_reset_setup_for_unit_tests());
         private void Setup() { static byte Has(object? part) => part is null ? (byte)0 : (byte)1; FerroAbi.Check(FerroAbi.ferro_avalonia_app_builder_begin_setup(Has(RuntimePlatformServicesInitializer), Has(WindowingSubsystemInitializer), Has(RenderingSubsystemInitializer), Has(TextShapingSubsystemInitializer), Has(_appFactory))); SetupUnsafe(); }
-        public global::Avalonia.AppBuilder SetupWithLifetime(global::Avalonia.Controls.ApplicationLifetimes.IApplicationLifetime lifetime) { return default!; }
         public global::Avalonia.AppBuilder SetupWithoutStarting() { this.Setup(); return this.Self; }
         public void Start(global::Avalonia.AppBuilder.AppMainDelegate main, string[] args) { this.Setup(); main.Invoke(this.Instance, args); }
         public global::Avalonia.AppBuilder UseRenderingSubsystem(global::System.Action initializer, string name = "") { this.RenderingSubsystemInitializer = initializer; this.RenderingSubsystemName = name; return this.Self; }
@@ -3697,11 +3696,8 @@ namespace Avalonia.Controls
         public SizeChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent? routedEvent) : base(routedEvent) { }
         public SizeChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent? routedEvent, object? source) : base(routedEvent, source) { }
         public SizeChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent? routedEvent, object? source, global::Avalonia.Size previousSize, global::Avalonia.Size newSize) : base(routedEvent, source) { this.PreviousSize = previousSize; this.NewSize = newSize; }
-        protected internal SizeChangedEventArgs() { }
-        public bool HeightChanged { get => default!; }
         public global::Avalonia.Size NewSize { get; init; }
         public global::Avalonia.Size PreviousSize { get; init; }
-        public bool WidthChanged { get => default!; }
     }
     [global::System.Flags]
     public enum SizeToContent : int

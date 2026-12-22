@@ -78,6 +78,13 @@ namespace Avalonia
         private AppBuilder Self => this;
 
         public delegate void AppMainDelegate(Application app, string[] args);
+        public AppBuilder SetupWithLifetime(IApplicationLifetime lifetime)
+        {
+            _lifetime = lifetime;
+            Setup();
+            return Self;
+        }
+
         public AppBuilder UseStandardRuntimePlatformSubsystem()
         {
             RuntimePlatformServicesInitializer = () => StandardRuntimePlatformServices.Register(ApplicationType?.Assembly);
