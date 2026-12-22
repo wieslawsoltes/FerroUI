@@ -201,6 +201,10 @@ namespace Avalonia
 
         ref FerroHeld IFerroHolder.Held => ref _held;
 
+        Type? IFerroHolder.ClassEntry => ClassEntry;
+        /// <summary>What a class overrides that others have a property of (<c>made_by_net</c> in <c>bind.json</c>): the type alone does not say that objects are made.</summary>
+        internal virtual Type? ClassEntry => null;
+
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, WeakHandle);
 

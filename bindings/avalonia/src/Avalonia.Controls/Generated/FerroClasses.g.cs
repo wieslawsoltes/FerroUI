@@ -38,7 +38,7 @@
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("77", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContentPage_), typeof(global::Avalonia.Controls.ContentPage))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("78", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContentPageAutomationPeer_), typeof(global::Avalonia.Automation.Peers.ContentPageAutomationPeer))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("79", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContentPresenter_), typeof(global::Avalonia.Controls.Presenters.ContentPresenter))]
-[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("80", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContextMenu_), typeof(global::Avalonia.Controls.ContextMenu))]
+[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("80", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContextMenu_), typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContextMenu_))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("81", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.Control_), typeof(global::Avalonia.Controls.Control))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("82", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ControlAutomationPeer_), typeof(global::Avalonia.Automation.Peers.ControlAutomationPeer))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("88", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.DataValidationErrors_), typeof(global::Avalonia.Controls.DataValidationErrors))]
@@ -225,6 +225,14 @@
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("537", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.WindowDrawnDecorationsContent_), typeof(global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("538", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.WindowNotificationManager_), typeof(global::Avalonia.Controls.Notifications.WindowNotificationManager))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("539", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.WrapPanel_), typeof(global::Avalonia.Controls.WrapPanel))]
+
+namespace Avalonia.Controls
+{
+    partial class ContextMenu
+    {
+        internal override global::System.Type? ClassEntry => typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContextMenu_);
+    }
+}
 
 namespace FerroUI.Avalonia.Generated
 {
