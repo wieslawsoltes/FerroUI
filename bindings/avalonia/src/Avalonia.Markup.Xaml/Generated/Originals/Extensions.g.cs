@@ -11,9 +11,8 @@ using Avalonia.Styling;
 
 namespace Avalonia.Markup.Xaml
 {
-    internal static class Extensions
+    internal static partial class Extensions
     {
-        public static T? GetService<T>(this IServiceProvider sp) => (T? )sp.GetService(typeof(T));
         public static T GetRequiredService<T>(this IServiceProvider sp) => sp.GetService<T>() ?? throw new InvalidOperationException($"Service {typeof(T)} hasn't been registered");
         public static Uri? GetContextBaseUri(this IServiceProvider ctx) => ctx.GetService<IUriContext>()?.BaseUri;
         public static T? GetFirstParent<T>(this IServiceProvider ctx)

@@ -14,6 +14,10 @@ namespace Avalonia.Markup.Xaml
     internal partial struct EagerParentStackEnumerator
     {
     }
+    internal static unsafe partial class Extensions
+    {
+        public static T? GetService<T>(this global::System.IServiceProvider sp) => (T)sp.GetService(typeof(T));
+    }
     public partial interface IProvideValueTarget
     {
          object TargetObject { get; }

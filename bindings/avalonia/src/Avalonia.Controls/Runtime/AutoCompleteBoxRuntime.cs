@@ -6,120 +6,74 @@ namespace Avalonia.Controls
     /// <summary>FerroUI searches, opens the list and selects. .NET knows what the items are, and has the functions and the list of an application.</summary>
     public partial class AutoCompleteBox
     {
-        public static readonly StyledProperty<AutoCompleteFilterPredicate<string?>?> TextFilterProperty =
-            AvaloniaProperty.Register<AutoCompleteBox, AutoCompleteFilterPredicate<string?>?>(nameof(TextFilter), FilterOf(AutoCompleteFilterMode.StartsWith));
-
+        /// <summary>The items that were found, for the list of an application.</summary>
         private readonly AvaloniaList<object?> _view = new();
         private ItemsSourceView? _itemsView;
-        private NotifyCollectionChangedEventArgs? _change;
         private object? _selected;
         private bool _isFollowing;
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == ItemsSourceProperty) ShowItems();
-            else if (change.Property == SelectedItemProperty) Select(change.NewValue);
-            else if (change.Property == FilterModeProperty) SetCurrentValue(TextFilterProperty, FilterOf(FilterMode));
-            // FerroUI has the filters of the modes itself.
-            else if (change.Property == TextFilterProperty) { if (TextFilter is null || TextFilter != FilterOf(FilterMode)) Use(FerroSearch.TextFilter, TextFilter); }
-            else if (change.Property == ItemFilterProperty) Use(FerroSearch.ItemFilter, ItemFilter);
-            else if (change.Property == TextSelectorProperty) Use(FerroSearch.TextSelector, TextSelector);
-            else if (change.Property == ItemSelectorProperty) Use(FerroSearch.ItemSelector, ItemSelector);
-            else if (change.Property == AsyncPopulatorProperty) Use(FerroSearch.Populate, AsyncPopulator);
-            else if (change.Property == ItemTemplateProperty) OnItemTemplatePropertyChanged(change);
-            else if (change.Property == ValueMemberBindingProperty) OnValueMemberBindingChanged(ValueMemberBinding);
-        }
-
-        /// <summary>The filters of the modes, which FerroUI has.</summary>
+        /// <summary>The filters of the modes, which FerroUI has itself.</summary>
         private static readonly AutoCompleteFilterPredicate<string?>?[] s_filters = new AutoCompleteFilterPredicate<string?>?[(int)AutoCompleteFilterMode.Custom];
         private static AutoCompleteFilterPredicate<string?>? FilterOf(AutoCompleteFilterMode mode) => mode is AutoCompleteFilterMode.None or AutoCompleteFilterMode.Custom ? null
             : s_filters[(int)mode] ??= (search, text) => search != null && text != null && FerroImports.SearchMatches((int)mode, Encoding.UTF8.GetBytes(search), Encoding.UTF8.GetBytes(text));
 
+        private void UseFilter(Delegate? filter) { if (filter is null || !filter.Equals(FilterOf(FilterMode))) Use(FerroSearch.TextFilter, filter); }
         private void Use(FerroSearch function, Delegate? value) => FerroCalls.SearchFunction(FerroHandle, (int)function, value != null);
 
-        private void ShowItems()
+        private void ShowItems(IEnumerable? source)
         {
             if (_itemsView != null) _itemsView.CollectionChanged -= OnItemsChanged;
-            _itemsView = ItemsSource is { } source ? ItemsSourceView.GetOrCreate(source) : null;
+            _itemsView = source is null ? null : ItemsSourceView.GetOrCreate(source);
             if (_itemsView != null) _itemsView.CollectionChanged += OnItemsChanged;
             FerroElementBridge.ItemsChanged(FerroHandle, null, _itemsView?.Count ?? 0);
         }
 
-        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ItemsControl.Tell(this, ref _change, e, _itemsView!.Count);
+        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => FerroElementBridge.ItemsChanged(FerroHandle, e, _itemsView!.Count);
 
-        internal override object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _change, place);
+        /// <summary>The item at a place. One that is selected and is not among the items is at -1.</summary>
+        internal override object? ItemAt(int place) => place < 0 ? SelectedItem : ItemsControl.ItemOf(_itemsView, null, place);
 
         private void Select(object? item)
         {
-            if (_isFollowing) return;
-            // One that is not among the items is selected too.
-            int index = item is null ? -1 : _itemsView?.IndexOf(item) is >= 0 and var found ? found : -2;
-            FerroCalls.SearchSelect(FerroHandle, index);
+            if (!_isFollowing) FerroCalls.SearchSelect(FerroHandle, item is null ? -1 : _itemsView?.IndexOf(item) is >= 0 and var found ? found : -2);
         }
 
         internal override void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags)
         {
             var (before, isFollowing) = (_selected, _isFollowing);
-            _selected = joinedRanges == 0 ? null : joined[0] >= 0 ? ItemAt(joined[0]) : SelectedItem;
+            _selected = joinedRanges == 0 ? null : ItemAt(joined[0]);
             _isFollowing = true;
             try { SetCurrentValue(SelectedItemProperty, _selected!); }
             finally { _isFollowing = isFollowing; }
             OnSelectionChanged(new SelectionChangedEventArgs(SelectionChangedEvent, before is null ? [] : new[] { before }, _selected is null ? [] : new[] { _selected }) { Source = this });
         }
 
-        /// <summary>The text of an item. The one at -1 is selected, and is not among the items.</summary>
-        internal override int ElementItemText(int index, Span<byte> text) => FerroElementBridge.Write(FormatValue(index < 0 ? SelectedItem : ItemAt(index)), text);
-
-        internal override int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply)
+        private ReadOnlyCollection<object?> Found => new(_view);
+        private void Find(ReadOnlySpan<int> places)
         {
-            switch ((FerroSearch)what)
-            {
-                case FerroSearch.TextFilter: return TextFilter?.Invoke(Of(text[..numbers[0]]), Of(text[numbers[0]..])) == true ? 1 : 0;
-                case FerroSearch.ItemFilter: return ItemFilter?.Invoke(Of(text), ItemAt(numbers[0])!) == true ? 1 : 0;
-                case FerroSearch.TextSelector: return FerroElementBridge.Write(TextSelector?.Invoke(Of(text[..numbers[0]]), Of(text[numbers[0]..])), reply);
-                case FerroSearch.ItemSelector: return FerroElementBridge.Write(ItemSelector?.Invoke(Of(text), (numbers[0] < 0 ? SelectedItem : ItemAt(numbers[0]))!), reply);
-                case FerroSearch.Populate: return TryPopulateAsync(Of(text)) ? 1 : 0;
-                case FerroSearch.Cancel: _populationCancellationTokenSource?.Cancel(); return 0;
-                case FerroSearch.Populating: return Cancels(new PopulatingEventArgs(Of(text)), OnPopulating);
-                case FerroSearch.Populated: OnPopulated(new PopulatedEventArgs(new ReadOnlyCollection<object?>(_view))); return 0;
-                case FerroSearch.Opening: return Cancels(new CancelEventArgs(), OnDropDownOpening);
-                case FerroSearch.Closing: return Cancels(new CancelEventArgs(), OnDropDownClosing);
-                case FerroSearch.View:
-                    object?[] view = [.. numbers.ToArray().Select(ItemAt)];
-                    _view.Clear();
-                    _view.AddRange(view);
-                    return 0;
-                case FerroSearch.Selected: return _adapter?.SelectedItem is { } selected ? _view.IndexOf(selected) : -1;
-                case FerroSearch.Select:
-                    if (_adapter != null) _adapter.SelectedItem = numbers[0] >= 0 ? _view[numbers[0]] : null;
-                    return 0;
-                case FerroSearch.Key:
-                    var key = new KeyEventArgs { RoutedEvent = KeyDownEvent, Source = this, Key = (Key)numbers[0], KeyModifiers = (KeyModifiers)numbers[1] };
-                    _adapter?.HandleKeyDown(key);
-                    return key.Handled ? 1 : 0;
-                default: return 0;
-            }
+            object?[] found = [.. places.ToArray().Select(ItemAt)];
+            _view.Clear();
+            _view.AddRange(found);
         }
 
-        private static string Of(ReadOnlySpan<byte> text) => Encoding.UTF8.GetString(text);
-
-        private static int Cancels<T>(T args, Action<T> raise) where T : CancelEventArgs
+        // The list of a template of .NET: what FerroUI asks it, and what happens to it.
+        private int SelectedInList() => _adapter?.SelectedItem is { } selected ? _view.IndexOf(selected) : -1;
+        private void SelectInList(int place) { if (_adapter != null) _adapter.SelectedItem = place < 0 ? null : _view[place]; }
+        private bool GiveKey(ReadOnlySpan<int> pressed)
         {
-            raise(args);
-            return args.Cancel ? 1 : 0;
+            var key = new KeyEventArgs { RoutedEvent = KeyDownEvent, Source = this, Key = (Key)pressed[0], KeyModifiers = (KeyModifiers)pressed[1] };
+            _adapter?.HandleKeyDown(key);
+            return key.Handled;
         }
+
+        private void OnAdapterSelectionChanged(object? sender, SelectionChangedEventArgs e) => FerroCalls.SearchListEvent(FerroHandle, 0);
+        private void OnAdapterSelectionComplete(object? sender, RoutedEventArgs e) => FerroCalls.SearchListEvent(FerroHandle, 1);
+        private void OnAdapterSelectionCanceled(object? sender, RoutedEventArgs e) => FerroCalls.SearchListEvent(FerroHandle, 2);
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             if (Template != null) SelectionAdapter = GetSelectionAdapterPart(e.NameScope);
             base.OnApplyTemplate(e);
         }
-
-        // What happens to the list of a template of .NET.
-        private void OnAdapterSelectionChanged(object? sender, SelectionChangedEventArgs e) => TellList(0);
-        private void OnAdapterSelectionComplete(object? sender, RoutedEventArgs e) => TellList(1);
-        private void OnAdapterSelectionCanceled(object? sender, RoutedEventArgs e) => TellList(2);
-        private void TellList(int what) => FerroCalls.SearchListEvent(FerroHandle, what);
     }
 }

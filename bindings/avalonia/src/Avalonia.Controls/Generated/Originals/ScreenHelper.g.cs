@@ -7,7 +7,7 @@ using Avalonia.Utilities;
 
 namespace Avalonia.Platform
 {
-    internal static class ScreenHelper
+    internal static partial class ScreenHelper
     {
         public static Screen? ScreenFromPoint(PixelPoint point, IReadOnlyList<Screen> screens)
         {

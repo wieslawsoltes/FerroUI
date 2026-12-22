@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 
 namespace Avalonia
 {
-    internal static class EnumExtensions
+    internal static partial class EnumExtensions
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static unsafe bool HasAllFlags<T>(this T value, T flags)

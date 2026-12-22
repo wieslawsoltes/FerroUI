@@ -7,7 +7,7 @@ using System.IO;
 using System.Reflection;
 
 namespace Avalonia.Platform;
-public static class AssetLoader
+public static partial class AssetLoader
 {
     private static IAssetLoader GetAssetLoader() => AvaloniaLocator.Current.GetRequiredService<IAssetLoader>();
     public static void SetDefaultAssembly(Assembly assembly) => GetAssetLoader().SetDefaultAssembly(assembly);
