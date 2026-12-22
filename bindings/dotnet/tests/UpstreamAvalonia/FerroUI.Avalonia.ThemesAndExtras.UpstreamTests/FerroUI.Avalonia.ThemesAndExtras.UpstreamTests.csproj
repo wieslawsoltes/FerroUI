@@ -33,7 +33,7 @@
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.DesignerSupport.Tests/RemoteProtocolTests.cs" Link="Upstream/DesignerSupport/RemoteProtocolTests.cs" />
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.DesignerSupport.Tests/Helpers.cs" Link="Upstream/DesignerSupport/Helpers.cs" />
   </ItemGroup>
-  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/avalonia_left_out.py finds those that compile -->
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/dotnet_left_out.py finds those that compile -->
   <PropertyGroup>
     <Suite>ThemesAndExtras</Suite>
   </PropertyGroup>

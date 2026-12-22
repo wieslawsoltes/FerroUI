@@ -2,9 +2,9 @@
 """The parts of the official tests that the suites under bindings/dotnet/tests/UpstreamAvalonia leave out, as they use something FerroUI.DotNet does not have
 under that name. A file of which a part does not compile comes into the suite as a copy without that part, so that its other tests run.
 
-    python3 scripts/avalonia_left_out.py Controls            compiles the suite with all its files, and leaves out the members with an error, until it compiles
-    python3 scripts/avalonia_left_out.py Controls --write    the same, and writes what it found to the project and to `left-out.json` beside it
-    python3 scripts/avalonia_left_out.py Controls --parts D  writes the copies to the folder D: the build of the suite calls this (`Parts.targets`)
+    python3 scripts/dotnet_left_out.py Controls            compiles the suite with all its files, and leaves out the members with an error, until it compiles
+    python3 scripts/dotnet_left_out.py Controls --write    the same, and writes what it found to the project and to `left-out.json` beside it
+    python3 scripts/dotnet_left_out.py Controls --parts D  writes the copies to the folder D: the build of the suite calls this (`Parts.targets`)
 
 The first two call `dotnet build` and need what the suite needs. The project is not changed without `--write`: what is left out is given to it (`LeftOut`).
 A file without a test that compiles stays out as a whole, as a row of the project. `left-out.json` has the others: the members left out of each, by their type,

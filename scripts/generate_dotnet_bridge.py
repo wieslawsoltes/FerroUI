@@ -11,7 +11,7 @@ the functions of .NET FerroUI gets the address of, by the Rust type of the callb
 no more than what comes before and after every call are members of a class (`wrappers`, `parts`), and what the
 layout knows is read where a struct of Rust says it is (`places`). Where the library itself may be is in the table
 too (`library`), and what a culture of .NET is sent as follows from the order in which Rust reads it. What .NET does itself in
-shared memory is written in Rust once, and here in C# (`avalonia_shared_code.py`).
+shared memory is written in Rust once, and here in C# (`dotnet_shared_code.py`).
 
 The two sides agree on nothing but the order and the types of the pointers, which no compiler checks, so
 neither is written by hand. A receiver catches what the object throws: nothing unwinds through FerroUI.
@@ -31,7 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import avalonia_shared_code
+import dotnet_shared_code
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "bindings/dotnet/bridge.json"
@@ -3288,7 +3288,7 @@ def main() -> int:
     # The functions of this one are read below.
     stale += settled(RUST_OPTIONS, rust_options(table))
     for path, text in ((RUST, rust(table, calls)), (CSHARP, csharp(table, calls)),
-                       (CSHARP_SHARED, csharp_shared(table)), (CSHARP_SHARED_CODE, avalonia_shared_code.csharp(sys.modules[__name__], SHARED_CODE.read_text(encoding="utf-8"), {entry["in"] for entry in table["places"]})),
+                       (CSHARP_SHARED, csharp_shared(table)), (CSHARP_SHARED_CODE, dotnet_shared_code.csharp(sys.modules[__name__], SHARED_CODE.read_text(encoding="utf-8"), {entry["in"] for entry in table["places"]})),
                        (CSHARP_BACKENDS, csharp_backends(table)),
                        (RUST_EVENTS, rust_events(table)), (CSHARP_EVENTS, csharp_events(table)),
                        (CSHARP_MEMBERS, csharp_members(table)),

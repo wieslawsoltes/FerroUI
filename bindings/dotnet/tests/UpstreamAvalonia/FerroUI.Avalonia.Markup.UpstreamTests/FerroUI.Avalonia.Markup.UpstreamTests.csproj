@@ -42,7 +42,7 @@
     <PackageDownload Include="Avalonia" Version="[$(AvaloniaBuildTasksVersion)]" />
   </ItemGroup>
   <Import Project="$(AvaloniaBuildTasksFolder)buildTransitive/AvaloniaBuildTasks.targets" Condition="'$(NuGetPackageRoot)' != ''" />
-  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/avalonia_left_out.py finds those that compile -->
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/dotnet_left_out.py finds those that compile -->
   <PropertyGroup>
     <Suite>Markup</Suite>
   </PropertyGroup>

@@ -1,5 +1,5 @@
 //! What .NET does itself in the memory it shares with FerroUI. Each function is written once, here: the bridge writes the same one for .NET from this text
-//! (`scripts/avalonia_shared_code.py`: a module is a class, a method of a struct one of its struct), and the tests of this package run these ones on what FerroUI
+//! (`scripts/dotnet_shared_code.py`: a module is a class, a method of a struct one of its struct), and the tests of this package run these ones on what FerroUI
 //! has. So nobody can change the one side without the other. The other functions they call are those .NET imports.
 //!
 //! The bridge knows the words that are used here. At one it does not know it ends, and says where.

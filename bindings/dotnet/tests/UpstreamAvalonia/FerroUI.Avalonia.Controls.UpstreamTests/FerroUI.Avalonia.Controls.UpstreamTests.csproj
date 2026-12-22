@@ -22,7 +22,7 @@
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/**/*.cs" Link="Upstream/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Properties/AssemblyInfo.cs" />
   </ItemGroup>
-  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/avalonia_left_out.py finds those that compile -->
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/dotnet_left_out.py finds those that compile -->
   <PropertyGroup>
     <Suite>Controls</Suite>
   </PropertyGroup>

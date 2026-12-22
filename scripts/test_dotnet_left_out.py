@@ -1,4 +1,4 @@
-"""Tests of scripts/avalonia_left_out.py: python3 -m unittest scripts/test_avalonia_left_out.py"""
+"""Tests of scripts/dotnet_left_out.py: python3 -m unittest scripts/test_dotnet_left_out.py"""
 
 import sys
 import tempfile
@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import avalonia_left_out as left_out  # noqa: E402
+import dotnet_left_out as left_out  # noqa: E402
 
 FILE = """using System;
 using A.Hidden;
