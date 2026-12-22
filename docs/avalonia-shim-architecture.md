@@ -647,7 +647,7 @@ Upstream Avalonia 12.2.1 Metadata       bindings/model/ferroui-api.json       sr
   Compares the API and the attributes with the official Avalonia 12.2.1
 ```
 
-The packages for one platform only (`Avalonia.LinuxFramebuffer`, `Avalonia.Browser`) need no official assembly: where it is not in the folder of the others, the generator compiles their source in `third_party/Avalonia` against those and reads what comes of it (`SourceAssembly.cs`).
+The packages for one platform only (`Avalonia.X11`, `Avalonia.Wayland`, `Avalonia.FreeDesktop`, `Avalonia.FreeDesktop.AtSpi`, `Avalonia.Win32`, `Avalonia.Win32.Automation`, `Avalonia.Native`, `Avalonia.Desktop`, `Avalonia.LinuxFramebuffer`, `Avalonia.Browser`) need no official assembly: where one is not in the folder of the others, the generator compiles its source in `third_party/Avalonia` against those and reads what comes of it (`SourceAssembly.cs`), so all of them are of one release. The build of some of them writes code from descriptions of interfaces (D-Bus, COM, Wayland) that is not in the source. What needs that code is internal and is left out, member by member; a package that would show less without it is not made, and the log says why. Nothing but the options of `Avalonia.X11`, `Avalonia.Win32` and `Avalonia.Native` (`Runtime/Options.g.cs`, from `bridge.json`) is beside what is generated there.
 
 ### 4.2 Generated, Linked and Handwritten Members of One Class
 
