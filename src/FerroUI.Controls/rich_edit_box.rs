@@ -144,7 +144,7 @@ fn typed_rich_edit_event_args<T: IRoutedEventArgs, R>(
 ) -> Result<R, String> {
     args.downcast_ref::<T>()
         .map(read)
-        .ok_or_else(|| format!("The arguments are not {}.", std::any::type_name::<T>()))
+        .ok_or_else(|| format!("The arguments are not {}.", ferroui_base::type_names::type_name::<T>()))
 }
 
 ferroui_base::ferro_markup_type!(class RichEditCompositionEventArgs {
