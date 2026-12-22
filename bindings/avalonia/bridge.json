@@ -99,6 +99,14 @@
       "The class overrides `RegisterContentPresenter`."
     ],
     [
+      "Selecting",
+      "The class overrides a member that selects by an event."
+    ],
+    [
+      "Virtualizing",
+      "The class overrides a member of a panel that makes the containers it shows."
+    ],
+    [
       "Peer",
       "The object is an automation peer of a class of an application, or a control whose class makes its own."
     ],
@@ -110,6 +118,21 @@
       "Mirror",
       "The class overrides `BypassFlowDirectionPolicies`."
     ]
+  ],
+  "properties_of_net": [
+    "SelectingItemsControl.SelectedIndex",
+    "SelectingItemsControl.SelectedItem",
+    "SelectingItemsControl.SelectedValue",
+    "TreeView.SelectedItem",
+    "TreeView.SelectedItems",
+    "AutoCompleteBox.ItemsSource",
+    "AutoCompleteBox.SelectedItem",
+    "AutoCompleteBox.ValueMemberBinding",
+    "AutoCompleteBox.TextFilter",
+    "AutoCompleteBox.ItemFilter",
+    "AutoCompleteBox.TextSelector",
+    "AutoCompleteBox.ItemSelector",
+    "AutoCompleteBox.AsyncPopulator"
   ],
   "classes": {
     "StyledElement": [
@@ -273,6 +296,34 @@
       "Avalonia.Controls.Presenters"
     ],
     "ContextMenu": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "TabControl": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "SelectingItemsControl": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
+    ],
+    "ItemsControl": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "ItemsPresenter": [
+      "ferroui_controls::presenters",
+      "Avalonia.Controls.Presenters"
+    ],
+    "VirtualizingPanel": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "TreeView": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "TreeViewItem": [
       "ferroui_controls",
       "Avalonia.Controls"
     ],
@@ -942,6 +993,10 @@
     ],
     "ToolTip": [
       "ToolTipOpening"
+    ],
+    "TreeViewItem": [
+      "Collapsed",
+      "Expanded"
     ]
   },
   "events": [
@@ -1596,6 +1651,14 @@
         "told": true
       }
     },
+    "Avalonia.Controls.TableView": {
+      "Columns": {
+        "list": "AvaloniaList<TableViewColumn>",
+        "of": "TableViewColumn",
+        "which": "TableColumns",
+        "field": "_columns"
+      }
+    },
     "Avalonia.Controls.TextBlock": {
       "Inlines": {
         "list": "InlineCollection?",
@@ -1617,22 +1680,23 @@
   },
   "presenters": [
     "Avalonia.Controls.ContentControl",
+    "Avalonia.Controls.TabControl",
     "Avalonia.Controls.Primitives.HeaderedItemsControl",
     "Avalonia.Controls.Primitives.HeaderedSelectingItemsControl"
   ],
-  "forwards": {
-    "Avalonia.Controls.VirtualizingCarouselPanel": [
-      "Control? ContainerFromIndex (int:index)",
-      "IEnumerable<Control>? GetRealizedContainers ()",
-      "int IndexFromContainer (Control:container) -1"
-    ],
-    "Avalonia.Controls.VirtualizingStackPanel": [
-      "Control? ContainerFromIndex (int:index)",
-      "IEnumerable<Control>? GetRealizedContainers ()",
-      "int IndexFromContainer (Control:container) -1"
-    ]
-  },
   "asked": {
+    "Avalonia.Controls.VirtualizingPanel": {
+      "member": "ElementPanel",
+      "interface": "VirtualizingPanel",
+      "members": [
+        "element ScrollIntoView int",
+        "element ContainerFromIndex int",
+        "index IndexFromContainer Control",
+        "element GetControl Avalonia.Input.NavigationDirection Avalonia.Input.IInputElement? bool",
+        "each GetRealizedContainers",
+        "change OnItemsChanged"
+      ]
+    },
     "Avalonia.Controls.Control": {
       "member": "ElementScroll",
       "interface": "Avalonia.Controls.Primitives.ILogicalScrollable",
@@ -1718,6 +1782,9 @@
         "IsVisible": "OnIsVisibleChanged",
         "Owner": "OnOwnerChanged"
       },
+      "Avalonia.Controls.Primitives.RangeBase": {
+        "Value": "RaiseEvent RangeBaseValueChangedEventArgs:ValueChangedEvent first"
+      },
       "Avalonia.Controls.Primitives.ToggleButton": {
         "IsChecked": "OnIsCheckedChanged RoutedEventArgs:IsCheckedChangedEvent"
       },
@@ -1759,6 +1826,27 @@
     },
     "HeaderedSelectingItemsControl": {
       "Presenters": "RegisterContentPresenter(ContentPresenter):bool"
+    },
+    "TabControl": {
+      "Presenters": "RegisterContentPresenter(ContentPresenter):bool"
+    },
+    "ItemsControl": {
+      "Items": "true"
+    },
+    "ItemsPresenter": {
+      "Places": "true"
+    },
+    "VirtualizingPanel": {
+      "Items": "true",
+      "Virtualizing": "ScrollIntoView(int):Control ContainerFromIndex(int):Control IndexFromContainer(Control):int GetRealizedContainers():IEnumerable<Control> GetControl(NavigationDirection,IInputElement,bool):IInputElement OnItemsChanged(IReadOnlyList<object>,NotifyCollectionChangedEventArgs)"
+    },
+    "SelectingItemsControl": {
+      "DataContext": "true",
+      "Trees": "true",
+      "Selecting": "UpdateSelectionFromEvent(Control,RoutedEventArgs):bool ShouldTriggerSelection(Visual,PointerEventArgs):bool ShouldTriggerSelection(Visual,KeyEventArgs):bool"
+    },
+    "TreeView": {
+      "Selecting": "UpdateSelectionFromEvent(Control,RoutedEventArgs):bool ShouldTriggerSelection(Visual,PointerEventArgs):bool ShouldTriggerSelection(Visual,KeyEventArgs):bool"
     },
     "TemplatedControl": {
       "Template": "OnApplyTemplate(TemplateAppliedEventArgs)"
@@ -1812,6 +1900,16 @@
       ]
     }
   },
+  "by_event": {
+    "SelectingItemsControl": {
+      "Selects": "UpdateSelectionFromEvent(Control,RoutedEventArgs)",
+      "Triggers": "ShouldTriggerSelection(Visual,PointerEventArgs) ShouldTriggerSelection(Visual,KeyEventArgs)"
+    },
+    "TreeView": {
+      "Selects": "UpdateSelectionFromEvent(Control,RoutedEventArgs)",
+      "Triggers": "ShouldTriggerSelection(Visual,PointerEventArgs) ShouldTriggerSelection(Visual,KeyEventArgs)"
+    }
+  },
   "raised": {
     "StyledElement": {
       "OnInitialized": "Initialized",
@@ -1843,6 +1941,9 @@
     }
   },
   "class_handlers": {
+    "AutoCompleteBox": [
+      "TextChanged"
+    ],
     "Expander": [
       "Collapsing",
       "Collapsed",
@@ -1862,6 +1963,10 @@
     ],
     "ScrollContentPresenter": [
       "Offset"
+    ],
+    "TabControl": [
+      "SelectedContent",
+      "SelectedContentTemplate"
     ],
     "Page": [
       "IsInNavigationPage",
@@ -1908,6 +2013,9 @@
       "Value",
       "Text"
     ],
+    "ListBox": [
+      "Scroll"
+    ],
     "ListBoxItem": [
       "IsSelected"
     ],
@@ -1918,6 +2026,16 @@
       "IsSelected",
       "IsExpanded"
     ],
+    "TableViewCell": [
+      "Column"
+    ],
+    "TableViewColumn": [
+      "ActualWidth",
+      "CanUserEffectivelyResize"
+    ],
+    "TableViewColumnHeader": [
+      "Column"
+    ],
     "MenuItem": [
       "IsSelected",
       "IsChecked",
@@ -1925,7 +2043,8 @@
     ],
     "ComboBox": [
       "IsDropDownOpen",
-      "Text"
+      "Text",
+      "SelectionBoxItem"
     ],
     "Expander": [
       "IsExpanded"
@@ -2054,6 +2173,7 @@
       "managed_binding.rs",
       {
         "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)",
+        "bind": "Bind(BindingBase, AvaloniaObject, AvaloniaObject, int, FerroObjectForm*)",
         "end": "BindingExpressionBase.Dispose()",
         "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool) quiet"
       }
@@ -2147,9 +2267,13 @@
   },
   "imports": {
     "bindings/avalonia/native/src/graphics.rs": [],
+    "bindings/avalonia/native/src/members.rs": [
+      "FontFeatureForm",
+      "ferro_avalonia_font_features",
+      "ferro_avalonia_points"
+    ],
     "bindings/avalonia/native/src/values.rs": [
       "ferro_avalonia_set_numbers",
-      "ferro_avalonia_cursor_of",
       "ferro_avalonia_icon_of"
     ],
     "bindings/avalonia/native/src/managed_input.rs": [
@@ -2200,7 +2324,6 @@
     ],
     "bindings/avalonia/native/src/managed.rs": [
       "Made",
-      "ferro_avalonia_box_templated",
       "ferro_avalonia_template",
       "ferro_avalonia_scope_fill",
       "ferro_avalonia_selection_wants",
@@ -2218,6 +2341,11 @@
     "bindings/avalonia/native/src/managed_lists.rs": [],
     "bindings/avalonia/native/src/managed_hits.rs": [],
     "bindings/avalonia/native/src/managed_selection.rs": [],
+    "bindings/avalonia/native/src/by_event.rs": [],
+    "bindings/avalonia/native/src/managed_panels.rs": [],
+    "src/FerroUI.Controls/selection/index_range.rs": [
+      "IndexRange"
+    ],
     "bindings/avalonia/native/src/managed_search.rs": [],
     "bindings/avalonia/native/src/managed_culture.rs": [],
     "bindings/avalonia/native/src/managed_made.rs": [],
@@ -2225,6 +2353,7 @@
     "bindings/avalonia/native/src/managed_pages.rs": [],
     "bindings/avalonia/native/src/managed_paths.rs": [],
     "bindings/avalonia/native/src/managed_elements.rs": [],
+    "bindings/avalonia/native/src/managed_collected.rs": [],
     "bindings/avalonia/native/src/managed_mixins.rs": [],
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_automation.rs": [],
@@ -2276,7 +2405,7 @@
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/api_table.rs": [
-      "ferro_avalonia_api_table"
+      "ferro_avalonia_api_table", "ferro_avalonia_linked"
     ],
     "bindings/avalonia/native/src/bound.rs": [],
     "bindings/avalonia/native/src/ring.rs": [
@@ -2328,6 +2457,9 @@
     "application_variant": "",
     "canvas_render": "",
     "classes_set": "",
+    "clear_container": "numbers",
+    "by_event": "",
+    "container_step": "numbers",
     "data_templates": "",
     "dictionary_ask": "",
     "dictionary_put": "status",
@@ -2337,6 +2469,8 @@
     "hit_test": "",
     "initialized": "",
     "list_change": "operation",
+    "member_template": "numbers",
+    "prepare_container": "numbers",
     "peer_base": "",
     "peer_new": "",
     "peer_raise": "",
@@ -2346,6 +2480,11 @@
     "resources_notify": "",
     "resources_set": "operation",
     "resources_watch": "",
+    "select": "",
+    "selection_do": "",
+    "selection_event": "",
+    "selection_give": "",
+    "selection_take": "",
     "style_attach": "",
     "styled_element_apply_styling": "",
     "style_selector": "operation",
@@ -2673,13 +2812,6 @@
       "doc": "Makes the automation peer of a control whose class says which it has."
     },
     {
-      "name": "build_panel",
-      "returns": "handle",
-      "to": "BuildPanel",
-      "object": true,
-      "doc": "Builds the panel of an items control: the object is its .NET template (0 for none)."
-    },
-    {
       "name": "needs_container",
       "args": [
         "index i32",
@@ -2773,6 +2905,16 @@
       "doc": "The window is closed."
     },
     {
+      "name": "panel",
+      "args": [
+        "member i32",
+        "values in_out f64",
+        "target element"
+      ],
+      "returns": "i64",
+      "doc": "A member of a panel of an application that makes the containers it shows (`managed_panels`), with the number it takes and the element."
+    },
+    {
       "name": "scroll",
       "args": [
         "member i32",
@@ -2799,14 +2941,6 @@
       ],
       "returns": "handle",
       "doc": "The element item `index` is, 0 where it is none."
-    },
-    {
-      "name": "build_item",
-      "args": [
-        "index i32"
-      ],
-      "returns": "handle",
-      "doc": "Builds the item template of an items control for item `index` (0 for none)."
     },
     {
       "name": "value_of",
@@ -2916,7 +3050,18 @@
         "left_ranges i32",
         "flags i32"
       ],
-      "doc": "Something happened to the selection of an items control (`managed_selection`): the first and the last index of each range that joined it, and the same of those that left."
+      "doc": "Something happened to a selection (`managed_selection`): the first and the last index of each range that joined it, and the same of those that left."
+    },
+    {
+      "name": "by_event",
+      "args": [
+        "what i32",
+        "of memory",
+        "told input"
+      ],
+      "returns": "bool",
+      "doc": "Asks a class that overrides a member what to do by an event (`by_event`) that came to an element.",
+      "does": "Input.InputElement.Route(this, ref told, (FerroByEvent)what, At(of) as Visual)"
     },
     {
       "name": "selection_call",
@@ -2926,7 +3071,7 @@
         "last i32"
       ],
       "returns": "i32",
-      "doc": "Asks the model an application gave a control something, or changes it, by the numbers of `managed_selection`."
+      "doc": "Asks a model of .NET something, or changes it, by the numbers of `managed_selection`."
     },
     {
       "name": "tree_selection_changed",
@@ -3077,6 +3222,22 @@
       "doc": "What a box that completes the text asks or tells .NET (`managed_search.rs`)."
     },
     {
+      "name": "FerroContainer",
+      "of": [
+        "bindings/avalonia/native/src/managed_content.rs"
+      ],
+      "prefix": "CONTAINER_",
+      "doc": "What a panel has done with a container (`managed_content.rs`)."
+    },
+    {
+      "name": "FerroByEvent",
+      "of": [
+        "bindings/avalonia/native/src/by_event.rs"
+      ],
+      "prefix": "BY_EVENT_",
+      "doc": "What is decided by an event (`by_event.rs`)."
+    },
+    {
       "name": "FerroTree",
       "of": [
         "bindings/avalonia/native/src/managed_trees.rs"
@@ -3094,10 +3255,10 @@
       ],
       "from": [
         "LOGICAL_CHILDREN",
-        "MODAL_PAGES"
+        "TABLE_COLUMNS"
       ],
       "without": "_CHILDREN|_COMMANDS|OPENED_|_PAGES",
-      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, and the pages of a navigation page and those over all."
+      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table."
     },
     {
       "name": "FerroWalk",
@@ -3239,6 +3400,26 @@
       "items_changed"
     ],
     [
+      "AskSelection",
+      "selection_of",
+      "reads",
+      "as int"
+    ],
+    [
+      "SelectedRanges",
+      "selection_ranges",
+      "reads"
+    ],
+    [
+      "OwnPanel",
+      "panel_own",
+      "reads"
+    ],
+    [
+      "NextControl",
+      "next_control"
+    ],
+    [
       "CloseWindow",
       "window_close",
       "ignore"
@@ -3246,11 +3427,6 @@
     [
       "ScrollInvalidated",
       "scroll_invalidated",
-      "ignore"
-    ],
-    [
-      "SetItemsTemplated",
-      "items_templated",
       "ignore"
     ],
     [
@@ -3353,10 +3529,6 @@
       "BaseArrange",
       "base_arrange",
       "pair"
-    ],
-    [
-      "SetTemplate",
-      "set_template"
     ],
     [
       "HeadlessKey",

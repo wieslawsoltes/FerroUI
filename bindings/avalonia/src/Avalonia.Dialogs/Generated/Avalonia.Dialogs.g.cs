@@ -9,8 +9,18 @@ namespace Avalonia.Dialogs
     public partial class AboutAvaloniaDialog : global::Avalonia.Controls.Window
     {
     }
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_QuickLinks", typeof(global::Avalonia.Controls.Control), IsRequired = true)]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_Files", typeof(global::Avalonia.Controls.ListBox), IsRequired = true)]
+    public partial class ManagedFileChooser : global::Avalonia.Controls.Primitives.TemplatedControl
+    {
+    }
+    public partial class ManagedFileChooserOverwritePrompt : global::Avalonia.Controls.Primitives.TemplatedControl
+    {
+        public ManagedFileChooserOverwritePrompt() { }
+    }
     public static unsafe partial class ManagedFileDialogExtensions
     {
+        public static global::Avalonia.AppBuilder UseManagedSystemDialogs(this global::Avalonia.AppBuilder builder) => global::Avalonia.Dialogs.ManagedFileDialogExtensions.UseManagedSystemDialogs(builder, null);
     }
     public partial record class ManagedFileDialogOptions : global::System.IEquatable<global::Avalonia.Dialogs.ManagedFileDialogOptions>
     {
@@ -23,11 +33,36 @@ namespace Avalonia.Dialogs
 
 namespace Avalonia.Dialogs.Internal
 {
+    public partial class AvaloniaDialogsInternalViewModelBase : global::System.ComponentModel.INotifyPropertyChanged
+    {
+        public AvaloniaDialogsInternalViewModelBase() { }
+    }
+    internal partial class BclMountedVolumeInfoProvider : global::Avalonia.Controls.Platform.IMountedVolumeInfoProvider
+    {
+        public BclMountedVolumeInfoProvider() { }
+    }
+    public partial class ChildFitter : global::Avalonia.Controls.Decorator
+    {
+        public ChildFitter() { }
+    }
+    public partial class FileSizeStringConverter : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public FileSizeStringConverter() { }
+    }
+    public partial class ManagedFileChooserFilterViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
+    {
+        public ManagedFileChooserFilterViewModel(global::Avalonia.Platform.Storage.FilePickerFileType filter) : this(filter, 0) { }
+        public override string ToString() => this.Name;
+    }
     public enum ManagedFileChooserItemType : int
     {
         File = unchecked((int)0),
         Folder = unchecked((int)1),
         Volume = unchecked((int)2),
+    }
+    public partial class ManagedFileChooserItemViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
+    {
+        public ManagedFileChooserItemViewModel(global::Avalonia.Dialogs.Internal.ManagedFileChooserNavigationItem item) : base() { this.ItemType = item.ItemType; this.Path = item.Path; this.DisplayName = item.DisplayName; }
     }
     public partial class ManagedFileChooserNavigationItem
     {
@@ -35,6 +70,14 @@ namespace Avalonia.Dialogs.Internal
         public string? DisplayName { get; set; }
         public global::Avalonia.Dialogs.Internal.ManagedFileChooserItemType ItemType { get; set; }
         public string? Path { get; set; }
+    }
+    public partial class ManagedFileChooserViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
+    {
+        public void Refresh() { this.Navigate(this.Location, null); }
+    }
+    public partial class ResourceSelectorConverter : global::Avalonia.Controls.ResourceDictionary, global::Avalonia.Data.Converters.IValueConverter
+    {
+        public ResourceSelectorConverter() { }
     }
 }
 

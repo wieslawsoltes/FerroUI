@@ -26,10 +26,6 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}private protected override void HearOwner() => Owner.PropertyChanged += OwnerPropertyChanged;");
     }
 
-    /// <summary>Whether a member does what a pattern asks for: it may refuse.</summary>
-    private static bool IsOfPattern(Type owner, MethodInfo m)
-        => AbiBinder.IsPeer(owner) && m.ReturnType.FullName == "System.Void" && (m.DeclaringType!.Namespace == Patterns || owner.GetInterfaces().Any(i => i.Namespace == Patterns && i.GetMethod(m.Name) != null));
-
     /// <summary>The body of a member of a peer that FerroUI has under a number (<c>PeerMember</c>): a member of the peer has its own name there, one of a
     /// pattern that of the pattern before it.</summary>
     private string? OfPeer(Type owner, MemberInfo member, Type returned, ParameterInfo[] taken)

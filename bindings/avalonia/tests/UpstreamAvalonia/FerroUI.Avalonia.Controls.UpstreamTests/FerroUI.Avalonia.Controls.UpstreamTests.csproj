@@ -84,6 +84,7 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TopLevelTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TrayIconTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TreeViewTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/AncestorFinderTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/BindingEvaluatorTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/HotKeyManagerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/SafeEnumerableHashSetTests.cs" />

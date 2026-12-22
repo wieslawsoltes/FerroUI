@@ -4,10 +4,11 @@
 rustc exports every function of the C ABI from a `cdylib`, so that the linker keeps all of them and
 what they reach: some 18,000, of which the packages call about a thousand. This is the linker of
 that one crate (`-C linker=scripts/avalonia_linker.py`, `scripts/native_build.py`): it takes the
-list of exports rustc made, leaves in it what the C# sources name, and calls the linker of the
-platform, which drops the rest.
+list of exports rustc made, leaves in it what the C# sources import by name, and calls the linker of the
+platform, which drops the rest. The functions of the table (`bound.rs`) need no
+export: the C# gets their addresses from `ferro_avalonia_bound`.
 
-    python3 scripts/avalonia_linker.py --list      the functions the C# sources name
+    python3 scripts/avalonia_linker.py --list      the functions the C# sources import
     FERROUI_LINKER=<linker>                        the linker that is called; `cc` without it
 
 A list without functions of FerroUI (a build script, a macro) is left alone.
@@ -20,19 +21,22 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = ROOT / "bindings" / "avalonia" / "src"
-NAME = re.compile(r"\bferro_[a-z0-9_]+\b")
+# With the binding of Skia, which finds its table in this library where the application has both.
+SOURCES = (ROOT / "bindings" / "avalonia" / "src", ROOT / "bindings" / "skia" / "src")
+# An entry point is a text; a name in a comment is none.
+NAME = re.compile(r'"(ferro_[a-z0-9_]+)"')
 LIST = re.compile(r"^-Wl,(?:-exported_symbols_list,|--version-script=)(.+)$")
 
 
 def called():
-    """The functions of the library that a C# source names, generated or not."""
+    """The functions of the library that a C# source imports, generated or not."""
     names = set()
-    for path in sorted(SOURCES.rglob("*.cs")):
-        if not {"obj", "bin"} & set(path.relative_to(SOURCES).parts):
-            names.update(NAME.findall(path.read_text(encoding="utf-8")))
-    if not names:
-        raise SystemExit(f"no function of the library is named in {SOURCES}")
+    for sources in SOURCES:
+        for path in sorted(sources.rglob("*.cs")):
+            if not {"obj", "bin"} & set(path.relative_to(sources).parts):
+                names.update(NAME.findall(path.read_text(encoding="utf-8")))
+    if "ferro_avalonia_api_table" not in names:
+        raise SystemExit("the C# sources import no function of the library")
     return names
 
 

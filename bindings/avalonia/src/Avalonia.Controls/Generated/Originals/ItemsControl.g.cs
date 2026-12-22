@@ -24,8 +24,6 @@ namespace Avalonia.Controls
 {
     public partial class ItemsControl : IChildIndexProvider
     {
-        private static readonly FuncTemplate<Panel?> DefaultPanel = new(() => new StackPanel());
-        public static readonly StyledProperty<ITemplate<Panel?>> ItemsPanelProperty = AvaloniaProperty.Register<ItemsControl, ITemplate<Panel?>>(nameof(ItemsPanel), DefaultPanel);
         private protected readonly ItemCollection _items = new();
         private ItemContainerGenerator? _itemContainerGenerator;
         private EventHandler<ChildIndexChangedEventArgs>? _childIndexChanged;
@@ -53,101 +51,6 @@ namespace Avalonia.Controls
         }
 
         public void ScrollIntoView(object item) => ScrollIntoView(ItemsView.IndexOf(item));
-        protected internal virtual Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return new ContentPresenter();
-        }
-
-        protected internal virtual void PrepareContainerForItemOverride(Control container, object? item, int index)
-        {
-            if (container == item)
-                return;
-            var itemTemplate = GetEffectiveItemTemplate();
-            if (container is HeaderedContentControl hcc)
-            {
-                SetIfUnset(hcc, HeaderedContentControl.ContentProperty, item);
-                if (item is IHeadered headered)
-                    SetIfUnset(hcc, HeaderedContentControl.HeaderProperty, headered.Header);
-                else if (item is not Visual)
-                    SetIfUnset(hcc, HeaderedContentControl.HeaderProperty, item);
-                if (itemTemplate is not null)
-                    SetIfUnset(hcc, HeaderedContentControl.HeaderTemplateProperty, itemTemplate);
-            }
-            else if (container is ContentControl cc)
-            {
-                SetIfUnset(cc, ContentControl.ContentProperty, item);
-                if (itemTemplate is not null)
-                    SetIfUnset(cc, ContentControl.ContentTemplateProperty, itemTemplate);
-            }
-            else if (container is ContentPresenter p)
-            {
-                SetIfUnset(p, ContentPresenter.ContentProperty, item);
-                if (itemTemplate is not null)
-                    SetIfUnset(p, ContentPresenter.ContentTemplateProperty, itemTemplate);
-            }
-            else if (container is ItemsControl ic)
-            {
-                if (itemTemplate is not null)
-                    SetIfUnset(ic, ItemTemplateProperty, itemTemplate);
-                if (ItemContainerTheme is { } ict)
-                    SetIfUnset(ic, ItemContainerThemeProperty, ict);
-            }
-
-            if (container is HeaderedItemsControl hic)
-            {
-                SetIfUnset(hic, HeaderedItemsControl.HeaderProperty, item);
-                SetIfUnset(hic, HeaderedItemsControl.HeaderTemplateProperty, itemTemplate);
-                hic.PrepareItemContainer(this);
-            }
-            else if (container is HeaderedSelectingItemsControl hsic)
-            {
-                SetIfUnset(hsic, HeaderedSelectingItemsControl.HeaderProperty, item);
-                SetIfUnset(hsic, HeaderedSelectingItemsControl.HeaderTemplateProperty, itemTemplate);
-                hsic.PrepareItemContainer(this);
-            }
-        }
-
-        protected internal virtual void ClearContainerForItemOverride(Control container)
-        {
-            if (container is HeaderedContentControl hcc)
-            {
-                hcc.ClearValue(HeaderedContentControl.ContentProperty);
-                hcc.ClearValue(HeaderedContentControl.HeaderProperty);
-                hcc.ClearValue(HeaderedContentControl.HeaderTemplateProperty);
-            }
-            else if (container is ContentControl cc)
-            {
-                cc.ClearValue(ContentControl.ContentProperty);
-                cc.ClearValue(ContentControl.ContentTemplateProperty);
-            }
-            else if (container is ContentPresenter p)
-            {
-                p.ClearValue(ContentPresenter.ContentProperty);
-                p.ClearValue(ContentPresenter.ContentTemplateProperty);
-            }
-            else if (container is ItemsControl ic)
-            {
-                ic.ClearValue(ItemTemplateProperty);
-                ic.ClearValue(ItemContainerThemeProperty);
-            }
-
-            if (container is HeaderedItemsControl hic)
-            {
-                hic.ClearValue(HeaderedItemsControl.HeaderProperty);
-                hic.ClearValue(HeaderedItemsControl.HeaderTemplateProperty);
-            }
-            else if (container is HeaderedSelectingItemsControl hsic)
-            {
-                hsic.ClearValue(HeaderedSelectingItemsControl.HeaderProperty);
-                hsic.ClearValue(HeaderedSelectingItemsControl.HeaderTemplateProperty);
-            }
-        }
-
-        protected internal virtual bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            return NeedsContainer<Control>(item, out recycleKey);
-        }
-
         protected bool NeedsContainer<T>(object? item, out object? recycleKey)
             where T : Control
         {
@@ -163,37 +66,6 @@ namespace Avalonia.Controls
             }
         }
 
-        internal void AddLogicalChild(Control c)
-        {
-            if (!LogicalChildren.Contains(c))
-                LogicalChildren.Add(c);
-        }
-
-        internal void RemoveLogicalChild(Control c) => LogicalChildren.Remove(c);
-        internal void PrepareItemContainer(Control container, object? item, int index)
-        {
-            PreparingContainer?.Invoke(this, new(container, index));
-            if (!container.IsSet(ThemeProperty) || container.GivenTheme == container.Theme)
-            {
-                var itemContainerTheme = ItemContainerTheme;
-                if (itemContainerTheme?.TargetType?.IsAssignableFrom(container.StyleKey) == true)
-                {
-                    container.SetCurrentValue(ThemeProperty, itemContainerTheme);
-                    container.GivenTheme = itemContainerTheme;
-                }
-                else
-                {
-                    if (container.GivenTheme is not null)
-                        container.ClearValue(ThemeProperty);
-                    container.GivenTheme = null;
-                }
-            }
-
-            if (item is not Control)
-                container.DataContext = item;
-            PrepareContainerForItemOverride(container, item, index);
-        }
-
         internal void ItemContainerPrepared(Control container, object? item, int index)
         {
             ContainerForItemPreparedOverride(container, item, index);
@@ -206,18 +78,6 @@ namespace Avalonia.Controls
             ContainerIndexChangedOverride(container, oldIndex, newIndex);
             _childIndexChanged?.Invoke(this, new ChildIndexChangedEventArgs(container, newIndex));
             ContainerIndexChanged?.Invoke(this, new(container, oldIndex, newIndex));
-        }
-
-        internal void ClearItemContainer(Control container)
-        {
-            ClearContainerForItemOverride(container);
-            ContainerClearing?.Invoke(this, new(container));
-        }
-
-        private void SetIfUnset<T>(AvaloniaObject target, StyledProperty<T> property, T value)
-        {
-            if (!target.IsSet(property))
-                target.SetCurrentValue(property, value);
         }
 
         private protected IDataTemplate? GetEffectiveItemTemplate()

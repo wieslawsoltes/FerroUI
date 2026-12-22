@@ -37,11 +37,8 @@ namespace Avalonia
             if (!OwnAssemblies.Contains(OwnerType)) return _ferroId = 0;
             if (!FerroIds.TryGetProperty(OwnerType.Name, Name, out long id, out var kind) && !FerroIds.TryGetProperty([], Name, out id, out kind)) return _ferroId = FerroImports.TypeBeside(OwnerType.Name) > 0 ? FerroNative.ResolvePropertyId(Name) : 0;
             FerroKind = kind;
-            return _ferroId = id != 0 ? id : FerroImports.PropertyNumber($"{OwnerType.Name}.{Name}");
+            return _ferroId = id != 0 || kind == 0 ? id : FerroImports.PropertyNumber($"{OwnerType.Name}.{Name}");
         }
-
-        /// <summary>FerroUI is not given this property: what it is about, only .NET knows.</summary>
-        internal void KeepManaged() => _ferroId = 0;
 
         /// <summary>The property of FerroUI that has the values: the one of the same name where its values have a form both sides know, else one
         /// of its own.</summary>

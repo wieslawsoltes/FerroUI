@@ -22,7 +22,7 @@ use ferroui_base::EnumMembers;
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
-use ferroui_controls::{Control, GridLength, GridUnitType, SelectionMode};
+use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel, SelectionMode};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::{c_char, c_void};
@@ -971,14 +971,16 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     unsafe { crate::values::give_counterpart(object, own, given) }
 }
 
-/// The objects and the templates .NET gives in another way: an item is a number of FerroUI, the parameter of a command and a tag stay in
-/// .NET, and the data context goes to what is below an element by itself.
-const GIVEN_OTHERWISE: [&str; 8] =
-    ["DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag"];
+/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, the
+/// parameter of a command and a tag stay in .NET, and the data context goes to what is below an element by itself.
+const GIVEN_OTHERWISE: [&str; 9] = [
+    "DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "PageTemplate", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
+    "ValueMemberBinding",
+];
 
-/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object, 9 for
-/// templates of data, of controls and of the parts of one, 10 for an object FerroUI has or asks, 11 for a list of colors, which .NET gives as
-/// numbers, 0 for none of them.
+/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object and for
+/// bindings, 9 for templates of data, of controls, of the parts of one and of a panel, 10 for an object FerroUI has or asks, 11 for a list of
+/// colors, which .NET gives as numbers, 0 for none of them.
 ///
 /// # Safety
 /// `property` is a property of FerroUI.
@@ -993,11 +995,12 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
         3
     } else if GIVEN_OTHERWISE.contains(&property.name()) {
         0
-    } else if of == TypeId::of::<Option<BoxedValue>>() {
+    } else if of == TypeId::of::<Option<BoxedValue>>() || of == TypeId::of::<Option<AssignedBinding>>() {
         8
     } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>()
         || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>()
         || of == TypeId::of::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>()
+        || of == TypeId::of::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>()
     {
         9
     } else {

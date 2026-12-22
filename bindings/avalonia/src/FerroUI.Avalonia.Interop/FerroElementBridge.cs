@@ -77,26 +77,17 @@ public static unsafe partial class FerroElementBridge
         return handle;
     }
 
-    /// <summary>The items are those of another list, or with a count of -1 there are none to select from yet.</summary>
-    public static void ItemsReset(ulong handle, int count) => ItemsChanged(handle, 5, 0, count, 0);
-    public static void ItemsChanged(ulong handle, FerroItemsChange change) => ItemsChanged(handle, change.What, change.Index, change.Count, change.Target);
+    /// <summary>The items changed, or without arguments they are those of another list; with a count of -1 there are none to select from yet.</summary>
+    public static void ItemsChanged(ulong handle, System.Collections.Specialized.NotifyCollectionChangedEventArgs? e, int count)
+        => ItemsChanged(handle, (int?)e?.Action ?? 5, e?.NewStartingIndex ?? 0, e?.NewItems?.Count ?? -1, e?.OldStartingIndex ?? 0, e?.OldItems?.Count ?? -1, count);
 
     /// <summary>Writes a text FerroUI asks for as UTF-8, where there is room for it, and returns how many bytes it has.</summary>
     public static int Write(string? text, Span<byte> reply) => Encoding.UTF8.TryGetBytes(text, reply, out int length) ? length : Encoding.UTF8.GetByteCount(text!);
-
-    /// <summary>Builds the panel of an items control from its template.</summary>
-    public static Func<object, ulong>? PanelBuilder { get; set; }
-
-    private static ulong BuildPanel(object? template) => template is null ? 0 : PanelBuilder?.Invoke(template) ?? 0;
 
     private static readonly ConditionalWeakTable<object, FerroOwned> s_templates = new();
 
     /// <summary>What FerroUI knows a template by, one for each template object as long as it lives; 0 for none.</summary>
     public static long TemplateId(object? template) => template is null ? 0 : (long)s_templates.GetValue(template, static template => new(FerroImports.Template((void*)GCHandle.ToIntPtr(FerroWeak.For(template))))).Handle;
-
-    /// <summary>Sets a template without a control: <paramref name="kind"/> 1 makes the panel of an items control, 2 the title of a day of
-    /// a calendar, 3 what shows that an element has the focus, 4 the same for all elements of a layer.</summary>
-    public static void SetPartTemplate(ulong handle, int kind, object? template) => SetTemplate(handle, kind, template is null ? -1 : TemplateId(template));
 
     /// <summary>Routes an event .NET raises. False: FerroUI has no such event.</summary>
     public static bool RaiseInput(ulong handle, ref FerroInputEvent input, string? text, ulong root)

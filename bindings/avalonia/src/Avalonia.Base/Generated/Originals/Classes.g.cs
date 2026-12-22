@@ -14,15 +14,6 @@ namespace Avalonia.Controls
         {
         }
 
-        public Classes(IEnumerable<string> items) : base(items)
-        {
-        }
-
-        public Classes(params string[] items) : base(items)
-        {
-        }
-
-        public static Classes Parse(string s) => new Classes(s.Split(' '));
         public override void Add(string name)
         {
             ThrowIfPseudoclass(name, "added");
@@ -126,12 +117,6 @@ namespace Avalonia.Controls
             var name = this[index];
             ThrowIfPseudoclass(name, "removed");
             base.RemoveAt(index);
-            NotifyChanged();
-        }
-
-        public override void RemoveRange(int index, int count)
-        {
-            base.RemoveRange(index, count);
             NotifyChanged();
         }
 

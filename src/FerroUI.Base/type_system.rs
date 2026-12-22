@@ -104,6 +104,9 @@ pub struct TypeInfo {
     /// ([`with_first_use_properties`](Self::with_first_use_properties)).
     #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     first_use_properties: Option<fn()>,
+    /// The size of the virtual table of the class ([`with_table_size`](Self::with_table_size)).
+    #[cfg(feature = "language-binding")]
+    table_size: usize,
     handles: Option<fn() -> [TypeId; 2]>,
     #[cfg(not(ferroui_no_reflection))]
     handle_registration: Option<fn()>,
@@ -267,6 +270,8 @@ impl TypeInfo {
             constructor: None,
             #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
             first_use_properties: None,
+            #[cfg(feature = "language-binding")]
+            table_size: 0,
             handles: None,
             #[cfg(not(ferroui_no_reflection))]
             handle_registration: None,
@@ -400,6 +405,26 @@ impl TypeInfo {
     pub const fn with_first_use_properties(self, register: Option<fn()>) -> Self {
         let _ = register;
         self
+    }
+
+    /// States the size of the virtual table of the class, which a binding that makes a copy of the table with
+    /// functions of its own has to know. Only with the feature `language-binding`. Set by [`ferro_class!`] for
+    /// every class.
+    #[doc(hidden)]
+    #[cfg_attr(not(feature = "language-binding"), allow(unused_mut, unused_variables))]
+    pub const fn with_table_size(mut self, size: usize) -> Self {
+        #[cfg(feature = "language-binding")]
+        {
+            self.table_size = size;
+        }
+        self
+    }
+
+    /// The size of the virtual table of the class; none for a type that is no class, and for a class made at run
+    /// time, which has the table of the class it derives from.
+    #[cfg(feature = "language-binding")]
+    pub fn table_size(&self) -> Option<usize> {
+        (self.table_size != 0).then_some(self.table_size)
     }
 
     /// States the Rust types of the handle of the class and of its nullable
@@ -1863,6 +1888,7 @@ macro_rules! ferro_class {
                 .with_identity(<$name>::__IDENTITY)
                 .with_module_path(::std::module_path!())
                 .with_class_init(<$name as $crate::ObjectType>::register_class)
+                .with_table_size(::std::mem::size_of::<<$name as $crate::ObjectType>::VTable>())
                 .with_constructor({
                     #[allow(unused_imports)]
                     use $crate::ClassDefaults as _;

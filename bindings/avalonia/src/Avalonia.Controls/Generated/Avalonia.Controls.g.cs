@@ -6421,6 +6421,7 @@ namespace Avalonia.Controls.Primitives
         protected override void OnDataContextBeginUpdate() { base.OnDataContextBeginUpdate(); }
         protected override void OnDataContextEndUpdate() { base.OnDataContextEndUpdate(); }
         protected override void OnInitialized() { base.OnInitialized(); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     public partial class RangeBaseValueChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
@@ -6768,7 +6769,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
 {
     public partial class CustomPopupPlacement : global::System.IEquatable<global::Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement>
     {
-        internal CustomPopupPlacement(global::Avalonia.Size popupSize, global::Avalonia.Thickness deflate, global::Avalonia.Visual target) { this.PopupSize = popupSize; this.Deflate = deflate; this.Target = target; }
         protected internal CustomPopupPlacement() { }
         public global::Avalonia.Controls.Primitives.PopupPositioning.PopupAnchor Anchor { get; set; }
         public global::Avalonia.Rect AnchorRectangle { get; set; }
@@ -6889,9 +6889,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
         public override string ToString() => $"PopupPositionerParameters {{ Size = {Size}, Deflate = {Deflate}, AnchorRectangle = {AnchorRectangle}, Anchor = {Anchor}, Gravity = {Gravity}, ConstraintAdjustment = {ConstraintAdjustment}, Offset = {Offset} }}";
         public static bool operator ==(global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters left, global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters left, global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters right) => !left.Equals(right);
-    }
-    internal static unsafe partial class PopupPositioningEdgeHelper
-    {
     }
 }
 

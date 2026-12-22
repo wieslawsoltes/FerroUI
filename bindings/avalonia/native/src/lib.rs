@@ -11,6 +11,7 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+mod added_types;
 mod alive;
 #[cfg(test)]
 mod making_times;
@@ -19,6 +20,7 @@ pub mod api_table;
 pub mod backend;
 mod beside;
 pub mod bound;
+pub mod by_event;
 pub mod changes;
 pub mod custom_draw;
 pub mod described;
@@ -39,6 +41,7 @@ mod managed_designer;
 #[cfg(feature = "dialogs")]
 mod managed_dialogs;
 mod managed_drawn;
+mod managed_collected;
 mod managed_elements;
 mod managed_fonts;
 mod managed_gestures;
@@ -67,6 +70,7 @@ mod managed_typefaces;
 mod markup_nodes;
 mod markup_types;
 pub mod members;
+mod managed_panels;
 pub mod managed_popups;
 pub mod managed_registry;
 mod managed_released;
@@ -86,10 +90,10 @@ pub mod members_storage;
 pub mod members_windows;
 mod records;
 mod net_metadata;
+mod offered;
 pub mod ring;
 pub mod slots;
 pub mod store;
-mod table_sizes;
 pub mod values;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
@@ -213,6 +217,7 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
+        managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();

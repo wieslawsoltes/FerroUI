@@ -221,15 +221,34 @@ internal static class Program
             links.Declare(asmName, kernel);
             var genDir = Path.Combine(projDir, "Generated");
             var asm = mlc.LoadFromAssemblyPath(dllPath);
-            var taken = originals.Write(asmName, kernel, asm.GetTypes().Where(t => t.IsVisible || bindTable.Internals.Contains(t.FullName ?? "")));
+            var named = asm.GetTypes().Where(t => t.IsVisible || bindTable.Internals.Contains(t.FullName ?? "")).ToArray();
+            ShimEmitter Emitter(RuntimeKernelIndex of)
+            {
+                var made = new ShimEmitter(asmName, ferroModel, of, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = words, PeerNumbers = peers };
+                if (abi != null) made.Bind(new AbiBinder(abi, made.FormatType, bindTable));
+                return made;
+            }
+            // What the generator writes as it is does not come from the originals, and nobody has to write it.
+            var here = kernel;
+            originals.Write(asmName, kernel = here.Copy(), named);
+            var plain = Emitter(kernel).WrittenToo(kernel.ExplicitMembers.ToHashSet(StringComparer.Ordinal), asm);
+            foreach (var name in plain.Keys.Where(here.ExplicitMembers.Contains).Order()) Console.WriteLine($"written in Runtime/ too: {name}");
+            List<(string Name, string Code)> taken;
+            ShimEmitter emitter;
+            // Without a member another one may be a guess, or the whole type.
+            for (; ;)
+            {
+                taken = originals.Write(asmName, kernel = here.Copy(), named, plain);
+                emitter = Emitter(kernel);
+                var again = emitter.WrittenToo(kernel.LeftMembers, asm);
+                if (kernel.LeftMembers.Count(name => again.GetValueOrDefault(name) != plain[name] && plain.Remove(name)) == 0) break;
+            }
             foreach (var (name, code) in taken) WriteOrCheck(Path.Combine(genDir, "Originals", name), code, checkOnly, ref staleCount);
             foreach (var left in Directory.Exists(Path.Combine(genDir, "Originals")) ? Directory.GetFiles(Path.Combine(genDir, "Originals")) : [])
                 if (!taken.Exists(one => one.Name == Path.GetFileName(left)))
                     if (checkOnly) staleCount++; else File.Delete(left);
 
             var fwds = ReadForwardedTypes(dllPath);
-            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = words, PeerNumbers = peers };
-            if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
             var typesCode = emitter.EmitAssemblyTypes(asm);
