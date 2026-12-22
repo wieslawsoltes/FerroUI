@@ -154,6 +154,8 @@ pub struct ManagedCallbacks {
     pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
     /// FerroUI let go of objects of .NET with handles it took back (`managed_released`).
     pub let_go: unsafe extern "C" fn(*mut c_void),
+    /// Calls the member a class overrides, by its number in `members`, with a number of what it takes.
+    pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, value: i64),
 }
 
 #[cfg(test)]
@@ -246,6 +248,7 @@ impl ManagedCallbacks {
             FERRO_OK
         }
         unsafe extern "C" fn let_go(_: *mut c_void) {}
+        unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: i64) {}
         Self {
             measure,
             arrange,
@@ -292,6 +295,7 @@ impl ManagedCallbacks {
             turn,
             timer,
             let_go,
+            member_with,
         }
     }
 }

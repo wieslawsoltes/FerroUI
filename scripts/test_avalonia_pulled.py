@@ -28,6 +28,7 @@ class Pulled(unittest.TestCase):
         text = "namespace A\n{\n    internal static class Outer\n    {\n        public struct Inner { }\n        public static int Twice(this int one) => one * 2;\n    }\n}\n"
         self.assertEqual([(modifiers.strip(), name) for _, modifiers, name in pulled.TYPE.findall(text)], [("internal static", "Outer"), ("public", "Inner")])
         self.assertEqual(pulled.EXTENSION.findall(text), ["Twice"])
+        self.assertEqual(pulled.EXTENSION.findall("public static IEnumerable<T> Each<T>(this IList<T> all) => all;"), ["Each"])
         self.assertEqual(pulled.TYPE.findall(pulled.ASIDE.sub("", "#if !BUILDTASK\n    public\n#endif\n    static class Seen { } // class Aside"))[0][1].split(), ["public", "static"])
 
 

@@ -10,6 +10,63 @@ namespace Avalonia.Automation.Peers
 
 namespace Avalonia.Controls
 {
+    public enum AlphaComponentPosition : int
+    {
+        Leading = unchecked((int)0),
+        Trailing = unchecked((int)1),
+    }
+    public enum ColorComponent : int
+    {
+        Alpha = unchecked((int)0),
+        Component1 = unchecked((int)1),
+        Component2 = unchecked((int)2),
+        Component3 = unchecked((int)3),
+    }
+    public enum ColorModel : int
+    {
+        Hsva = unchecked((int)0),
+        Rgba = unchecked((int)1),
+    }
+    public enum ColorSpectrumComponents : int
+    {
+        HueValue = unchecked((int)0),
+        ValueHue = unchecked((int)1),
+        HueSaturation = unchecked((int)2),
+        SaturationHue = unchecked((int)3),
+        SaturationValue = unchecked((int)4),
+        ValueSaturation = unchecked((int)5),
+    }
+    public enum ColorSpectrumShape : int
+    {
+        Box = unchecked((int)0),
+        Ring = unchecked((int)1),
+    }
+    public enum ColorViewTab : int
+    {
+        Spectrum = unchecked((int)0),
+        Palette = unchecked((int)1),
+        Components = unchecked((int)2),
+    }
+    public enum HsvComponent : int
+    {
+        Alpha = unchecked((int)0),
+        Hue = unchecked((int)1),
+        Saturation = unchecked((int)2),
+        Value = unchecked((int)3),
+    }
+    public partial interface IColorPalette
+    {
+         int ColorCount { get; }
+         int ShadeCount { get; }
+         global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex);
+    }
+    public enum RgbComponent : int
+    {
+        Alpha = unchecked((int)0),
+        Red = unchecked((int)1),
+        Green = unchecked((int)2),
+        Blue = unchecked((int)3),
+    }
 }
 
 namespace Avalonia.Controls.Converters
@@ -18,6 +75,16 @@ namespace Avalonia.Controls.Converters
 
 namespace Avalonia.Controls.Primitives
 {
+    internal enum IncrementAmount : int
+    {
+        Small = unchecked((int)0),
+        Large = unchecked((int)1),
+    }
+    internal enum IncrementDirection : int
+    {
+        Lower = unchecked((int)0),
+        Higher = unchecked((int)1),
+    }
 }
 
 namespace Avalonia.Controls.Primitives.Converters

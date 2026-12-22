@@ -3475,6 +3475,31 @@
       "kind": "function",
       "path": "ferroui_skia::gpu::dawn::readback_shared_dawn_texture",
       "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_headless::SharedHeadlessOptions",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_headless::SharedHeadlessOptions::new",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_headless::SharedHeadlessOptions::read",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_headless::SharedHeadlessOptions::write",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_headless::SharedHeadlessOptions::used_by",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
     }
   ]
 }

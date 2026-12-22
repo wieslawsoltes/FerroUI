@@ -102,7 +102,10 @@ internal static partial class Program
         Run("55. What Is Shown Stays Without Holders", TestShownStaysWithoutHolders);
         Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
         Run("57. Keys, Gestures, Their Names & Points", TestKeysAndPoints);
-        Run("58. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
+        Run("58. OpenGL Functions & Control", TestOpenGl);
+        Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
+        Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
+        Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

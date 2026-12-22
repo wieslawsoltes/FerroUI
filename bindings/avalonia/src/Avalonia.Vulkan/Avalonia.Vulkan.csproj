@@ -7,6 +7,5 @@
   <ItemGroup>
     <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
     <ProjectReference Include="../Avalonia.Base/Avalonia.Base.csproj" />
-    <ProjectReference Include="../../tools/FerroUI.Avalonia.SourceGenerators/FerroUI.Avalonia.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 </Project>
