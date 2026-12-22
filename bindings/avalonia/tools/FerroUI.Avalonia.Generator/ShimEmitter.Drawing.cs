@@ -22,6 +22,15 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}internal sealed partial class {name} : {FormatType(t)}").AppendLine($"{indent}{{");
             foreach (var m in t.GetMethods())
                 sb.AppendLine($"{inner}public {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) => Add(global::Avalonia.Media.FerroFigure.{m.Name}, {string.Join(", ", m.GetParameters().SelectMany(static p => InNumbers(Esc(p.Name!), p.ParameterType)))});");
+            // The other way: the figures FerroUI gives as numbers, for a context of an application too.
+            sb.AppendLine($"{inner}internal static void Draw({FormatType(t)} to, global::System.ReadOnlySpan<double> numbers)").AppendLine($"{inner}{{").AppendLine($"{inner}    while (numbers.Length > 0)").AppendLine($"{inner}        switch ((global::Avalonia.Media.FerroFigure)(int)numbers[0])").AppendLine($"{inner}        {{");
+            foreach (var m in t.GetMethods())
+            {
+                int at = 1;
+                var given = m.GetParameters().Select(p => OfNumbers(p.ParameterType, ref at)).ToArray();
+                sb.AppendLine($"{inner}            case global::Avalonia.Media.FerroFigure.{m.Name}: to.{Esc(m.Name)}({string.Join(", ", given)}); numbers = numbers[{at}..]; break;");
+            }
+            sb.AppendLine($"{inner}            default: throw new global::System.ArgumentException($\"{{numbers[0]}} is no figure.\");").AppendLine($"{inner}        }}").AppendLine($"{inner}}}");
             sb.AppendLine($"{indent}}}");
             return;
         }
@@ -105,6 +114,17 @@ internal sealed partial class ShimEmitter
         { IsPrimitive: true } => [value],
         _ => type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance).SelectMany(field => InNumbers($"{value}.{char.ToUpperInvariant(field.Name[1])}{field.Name[2..]}", field.FieldType)),
     };
+
+    /// <summary>A parameter from the numbers <see cref="InNumbers"/> makes of it.</summary>
+    private string OfNumbers(Type type, ref int at)
+    {
+        if (type.FullName == "System.Boolean") return $"numbers[{at++}] != 0";
+        if (type.IsEnum) return $"({FormatType(type)})(int)numbers[{at++}]";
+        if (type.IsPrimitive) return $"numbers[{at++}]";
+        var parts = new List<string>();
+        foreach (var field in type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance)) parts.Add(OfNumbers(field.FieldType, ref at));
+        return $"new({string.Join(", ", parts)})";
+    }
 
     /// <summary>How many numbers a struct is that has nothing else, or 0.</summary>
     private static int Numbers(Type type)

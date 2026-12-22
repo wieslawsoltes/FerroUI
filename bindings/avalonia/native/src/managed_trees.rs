@@ -7,21 +7,22 @@ use crate::managed_calls::HOOK_ROOT;
 use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::interactivity::Interactive;
+use ferroui_base::language_binding::Marks;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEventSender;
-use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, Upcast, Visual, VisualTreeAttachmentEventArgs};
+use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, TypeInfo, Upcast, Visual, VisualTreeAttachmentEventArgs};
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{Control, Grid, ItemsControl, Panel, TextBlock, TopLevel};
+use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
 
-// What an element has above it (`FerroTree` in .NET).
-const PARENT: i32 = 0;
-const VISUAL_PARENT: i32 = 1;
-const TEMPLATED_PARENT: i32 = 2;
+// What an element has above it (`FerroTree` in .NET, which `enums` in `bridge.json` writes from here to the last).
+pub(crate) const PARENT: i32 = 0;
+pub(crate) const VISUAL_PARENT: i32 = 1;
+pub(crate) const TEMPLATED_PARENT: i32 = 2;
 const INHERITANCE_PARENT: i32 = 3;
 const LOGICAL_ROOT: i32 = 4;
 const VISUAL_ROOT: i32 = 5;
@@ -30,7 +31,7 @@ const INTERACTIVE_PARENT: i32 = 6;
 const ITEMS_PRESENTER: i32 = 7;
 const ITEMS_PANEL: i32 = 8;
 
-// The lists of what is below it.
+// The lists of what is below it (`FerroBelow` in .NET, to the last below).
 const LOGICAL_CHILDREN: i32 = 0;
 pub(crate) const VISUAL_CHILDREN: i32 = 1;
 const PANEL_CHILDREN: i32 = 2;
@@ -45,6 +46,7 @@ pub(crate) const OVERFLOW_COMMANDS: i32 = 9;
 pub(crate) const OPENED_POPUPS: i32 = 10;
 pub(crate) const PAGES: i32 = 11;
 pub(crate) const MODAL_PAGES: i32 = 12;
+const TABLE_COLUMNS: i32 = 13;
 
 // What happens to it (`tree` in `bridge.json`).
 const ATTACHED: i32 = 0;
@@ -63,10 +65,11 @@ ferroui_base::ferro_thread_local! {
     static HAS_ROOTS: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Where .NET reads how many elements wait for its collector.
+/// Where .NET reads how many elements wait for its collector, and behind it how many may until it asks for a collection: it writes the largest
+/// number there once it did.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_left() -> *const i32 {
-    crate::records::LEFT.as_ptr()
+pub extern "C" fn ferro_avalonia_left() -> *mut i32 {
+    crate::records::WAITING.as_ptr().cast::<i32>().cast_mut()
 }
 
 fn is_root(object: &FerroObject) -> bool {
@@ -131,6 +134,13 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
     }
 }
 
+/// [`above`] as .NET has it: of a root of .NET nothing is above but what .NET put it into.
+pub(crate) fn above_in_net(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
+    let found = above(object, what)?;
+    let is_hidden = matches!(what, PARENT | VISUAL_PARENT | INTERACTIVE_PARENT) && is_top(object) && !is_of_net(&found);
+    (!is_hidden).then_some(found)
+}
+
 /// The .NET object of an object, `UNKNOWN` without one.
 fn data_or_unknown(object: &FerroObject) -> isize {
     record_of(object).map(|record| record.data.get() as isize).filter(|data| *data != 0).unwrap_or(UNKNOWN)
@@ -145,12 +155,7 @@ fn data_or_unknown(object: &FerroObject) -> isize {
 pub unsafe extern "C" fn ferro_avalonia_above(object: *const FerroObject, what: i32) -> isize {
     let _leaf = leaf();
     // SAFETY: the caller's.
-    let object = unsafe { &*object };
-    let Some(found) = above(object, what) else { return 0 };
-    if matches!(what, PARENT | VISUAL_PARENT | INTERACTIVE_PARENT) && is_top(object) && !is_of_net(&found) {
-        return 0;
-    }
-    data_or_unknown(&found)
+    above_in_net(unsafe { &*object }, what).map_or(0, |found| data_or_unknown(&found))
 }
 
 /// The handle of what an element has above it, with one more reference. 0 for none; UI thread only.
@@ -231,8 +236,12 @@ pub struct TreeChild {
     pub place: *const c_void,
 }
 
-/// The inlines of a text block or of a span.
+/// The inlines of a text block or of a span, of which .NET knows from now on: a new text takes them away at once.
 fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
+    if let Some(record) = record_of(object).filter(|_| object.is::<TextBlock>()) {
+        crate::changes::take();
+        record.add_watch(Marks::of(TextBlock::text_property().id()));
+    }
     match object.downcast_ref::<TextBlock>() {
         Some(block) => block.inlines(),
         None => object.downcast_ref::<Span>().map(Span::inlines),
@@ -241,8 +250,8 @@ fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
 
 /// Writes `room` children of an element from `from` on, of the list `which` (0 logical, 1 visual, 2 those of a panel, 3 the columns and 4
 /// the rows of a grid, 5 the inlines of a text block or of a span, 8 the commands a command bar shows and 9 those in its overflow, 10 the
-/// popups that are open in a window, 11 the pages of a navigation page and 12 those over all), and returns how many the list has. It reads,
-/// and calls nobody; UI thread only.
+/// popups that are open in a window, 11 the pages of a navigation page and 12 those over all, 13 the columns of a table view), and returns how many
+/// the list has. It reads, and calls nobody; UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object; `children` has room for `room`.
@@ -268,8 +277,106 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
         COLUMNS => give(object.downcast_ref::<Grid>().map(|grid| grid.column_definitions().snapshot()), from, children, room),
         ROWS => give(object.downcast_ref::<Grid>().map(|grid| grid.row_definitions().snapshot()), from, children, room),
         INLINES => give(inlines_of(object).map(|inlines| inlines.snapshot()), from, children, room),
+        TABLE_COLUMNS => give(object.downcast_ref::<TableView>().map(|table| table.columns().snapshot()), from, children, room),
         _ => give(crate::managed_lists::elements_of(object, which), from, children, room),
     }
+}
+
+// The ways through the trees (`FerroWalk` in .NET).
+const WALK_LOGICAL_ANCESTORS: i32 = 0;
+const WALK_VISUAL_ANCESTORS: i32 = 1;
+#[cfg(test)]
+const WALK_LOGICAL_DESCENDANTS: i32 = 2;
+const WALK_VISUAL_DESCENDANTS: i32 = 3;
+
+/// The child of an element at a place, of one of the two trees.
+fn child_at(object: &FerroObject, is_visual: bool, at: usize) -> Option<Ref<FerroObject>> {
+    if is_visual {
+        object.downcast_ref::<Visual>()?.visual_children_snapshot()?.get(at).cloned().map(Ref::upcast)
+    } else {
+        object.downcast_ref::<StyledElement>()?.logical_children_snapshot()?.get(at).cloned().map(Ref::upcast)
+    }
+}
+
+/// The place an element has among the children of another, of one of the two trees.
+fn place_in(parent: &FerroObject, child: &FerroObject, is_visual: bool) -> Option<usize> {
+    fn find<T: ObjectType + Upcast<FerroObject>>(all: &[Ref<T>], child: &FerroObject) -> Option<usize> {
+        all.iter().position(|one| std::ptr::eq::<FerroObject>((**one).upcast(), child))
+    }
+    if is_visual {
+        find(&*parent.downcast_ref::<Visual>()?.visual_children_snapshot()?, child)
+    } else {
+        find(&*parent.downcast_ref::<StyledElement>()?.logical_children_snapshot()?, child)
+    }
+}
+
+/// What is above an element in one of the two trees for .NET: nothing above a root of it.
+fn parent_in(object: &FerroObject, is_visual: bool) -> Option<Ref<FerroObject>> {
+    above(object, if is_visual { VISUAL_PARENT } else { PARENT }).filter(|found| !is_top(object) || is_of_net(found))
+}
+
+/// The elements from one down to another that is below it, each with the place of the child that comes next; none where the other is below it
+/// no more.
+fn way_to(from: &FerroObject, to: &FerroObject, is_visual: bool) -> Option<Vec<(Ref<FerroObject>, usize)>> {
+    let mut way = vec![(to.to_ref(), 0)];
+    while let Some((at, _)) = way.last().filter(|(at, _)| !std::ptr::eq::<FerroObject>(&**at, from)) {
+        let parent = above(at, if is_visual { VISUAL_PARENT } else { PARENT })?;
+        let place = place_in(&parent, at, is_visual)?;
+        way.push((parent, place + 1));
+    }
+    way.reverse();
+    Some(way)
+}
+
+/// Writes up to `room` elements on a way through a tree from an element on, which is none of them, and returns how many there were: with
+/// `how` 0 those above it in the logical tree, with 1 those above it in the visual tree, with 2 and 3 those below it in these trees, each
+/// before what is below it. With `after`, one of the elements of the way, it goes on after that. With `class` it gives only the elements of
+/// that class. It reads, and calls nobody; UI thread only.
+///
+/// # Safety
+/// `from` is the address of an object, `after` too or null; `class` is a type this library gave, or null; `found` has room for `room`.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_tree_walk(from: *const FerroObject, after: *const FerroObject, how: i32, class: *const TypeInfo, found: *mut TreeChild, room: i32) -> i32 {
+    let _leaf = leaf();
+    // SAFETY: the caller's; a type lives as long as the process.
+    let (from, after, class) = unsafe { (&*from, after.as_ref(), class.as_ref()) };
+    let is_visual = matches!(how, WALK_VISUAL_ANCESTORS | WALK_VISUAL_DESCENDANTS);
+    let mut count = 0;
+    // False when there is no room for another.
+    let mut give = |object: &FerroObject| {
+        if class.is_none_or(|class| class.is_assignable_from(object.get_type())) {
+            // SAFETY: the caller's.
+            unsafe { found.add(count as usize).write(TreeChild { data: data_or_unknown(object), place: std::ptr::from_ref(object).cast() }) };
+            count += 1;
+        }
+        count < room
+    };
+    if room <= 0 {
+        return 0;
+    }
+    if matches!(how, WALK_LOGICAL_ANCESTORS | WALK_VISUAL_ANCESTORS) {
+        let mut at = after.unwrap_or(from).to_ref();
+        while let Some(next) = parent_in(&at, is_visual) {
+            if !give(&next) {
+                break;
+            }
+            at = next;
+        }
+        return count;
+    }
+    let Some(mut way) = after.map_or_else(|| Some(vec![(from.to_ref(), 0)]), |after| way_to(from, after, is_visual)) else { return 0 };
+    while let Some((at, next)) = way.last_mut() {
+        let Some(child) = child_at(at, is_visual, *next) else {
+            way.pop();
+            continue;
+        };
+        *next += 1;
+        if !give(&child) {
+            break;
+        }
+        way.push((child, 0));
+    }
+    count
 }
 
 /// Has FerroUI tell .NET the changes of a list of the children of an element (`children_changed`), which has the list as it is now. A
@@ -323,7 +430,7 @@ fn leave_host(child: &FerroObject) {
 
 /// Changes a list of the children of an element as .NET changed its own: at `at` the `gone` go, and then the `came` come. Where the list
 /// has others at that place, those that go are looked for. A visual child leaves where it was. One that is no child of such a list, or is
-/// the element itself or above it, is an error before anything changes. The commands of a command bar (6, and 7 the secondary ones) are
+/// the element itself or above it, is an error before anything changes. At `i32::MAX` a logical child that is one already stays where it is. The commands of a command bar (6, and 7 the secondary ones) are
 /// those that come, whatever was there. UI thread only.
 ///
 /// # Safety
@@ -383,6 +490,9 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
     let object = unsafe { (*object).to_ref() };
     let (gone, came) = (all(gone, gone_count), all(came, came_count));
     let changed = match which {
+        // One that is added without a place is there once.
+        // SAFETY: the caller's.
+        LOGICAL_CHILDREN if at == i32::MAX && came.iter().all(|child| parent_in(unsafe { &**child }, false).is_some_and(|parent| parent == object)) => Ok(FERRO_OK),
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().ok_or(FERRO_TYPE_MISMATCH).and_then(|element| change_of(&object, element.logical_children(), at, gone, came)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().ok_or(FERRO_TYPE_MISMATCH).and_then(|visual| {
             let coming = coming::<Visual>(&object, came)?;
@@ -398,6 +508,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         COLUMNS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.column_definitions(), at, gone, came)),
         ROWS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.row_definitions(), at, gone, came)),
         INLINES => inlines_of(&object).ok_or(FERRO_TYPE_MISMATCH).and_then(|inlines| change_of(&object, &inlines, at, gone, came)),
+        TABLE_COLUMNS => object.downcast_ref::<TableView>().ok_or(FERRO_TYPE_MISMATCH).and_then(|table| change_of(&object, &table.columns(), at, gone, came)),
         // SAFETY: the caller's.
         PRIMARY_COMMANDS | SECONDARY_COMMANDS => unsafe { crate::managed_lists::give_commands(&object, which, came) },
         _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| {
@@ -441,6 +552,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, wh
         COLUMNS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.column_definitions().move_range(from, count, to)),
         ROWS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.row_definitions().move_range(from, count, to)),
         INLINES => inlines_of(&object).into_iter().for_each(|inlines| inlines.move_range(from, count, to)),
+        TABLE_COLUMNS => object.downcast_ref::<TableView>().into_iter().for_each(|table| table.columns().move_range(from, count, to)),
         _ => object.downcast_ref::<Panel>().into_iter().for_each(|panel| panel.children().move_range(from, count, to)),
     })
 }

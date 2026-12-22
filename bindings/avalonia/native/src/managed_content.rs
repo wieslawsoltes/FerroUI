@@ -2,21 +2,25 @@
 //! child, as for content of its own (`ferroui_controls::language_binding::content`). .NET is called once for each child: whether the template
 //! matches the data, and what it builds for it.
 
-use crate::managed::{managed_of, template_numbered, ManagedTemplate};
+use crate::managed::{managed_of, original_table, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_resources::{application_of, write, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::ManagedProperties;
-use crate::store::{call, net_beside};
-use ferroui_base::data::core::ValueTypes;
-use ferroui_base::{BoxedValue, FerroLocator, FerroObject, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
+use crate::store::{both, call, give_untold, net_beside, tell_given};
+use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
+use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
+use ferroui_base::reactive::IDisposable;
+use ferroui_base::{BoxedValue, FerroLocator, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
 use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_TYPE_MISMATCH};
+use ferroui_controls::language_binding::{Copied, CopiedFrom};
+use ferroui_controls::documents::Inline;
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
-use ferroui_controls::templates::{IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam};
-use ferroui_controls::{Application, Control, IGlobalDataTemplates, TabControl};
+use ferroui_controls::templates::{IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
+use ferroui_controls::{Application, Control, IGlobalDataTemplates, ItemsControl, TabControl};
 use std::any::TypeId;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -26,6 +30,12 @@ use std::rc::Rc;
 const MATCHES: i32 = 1;
 /// It builds.
 const BUILDS: i32 = 2;
+/// Whether it has the items below the data too, as that of a tree.
+const HAS_BRANCHES: i32 = 4;
+/// It gives those to an items control, which has the address `before`: `kept` is what ends that.
+const BINDS: i32 = 8;
+/// That ends: it is `object`.
+const ENDS: i32 = 16;
 
 /// What a template of .NET is asked, and what it answers.
 #[repr(C)]
@@ -42,7 +52,8 @@ pub struct ShownForm {
     pub kept: Form,
     /// The data as an object of .NET, where it came in another form.
     pub object: Form,
-    /// 1 to ask whether the template matches, 2 to build, 3 for both.
+    /// 1 to ask whether the template matches, 2 to build, 3 for both. 4: whether it is one of a tree; 8: it gives the items below the data to
+    /// the element `before`; 16: it gives them no longer.
     pub steps: i32,
 }
 
@@ -55,6 +66,13 @@ pub struct ContentCalls {
     pub show: unsafe extern "C" fn(ObjectData, *mut ShownForm) -> i32,
     /// Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes it has.
     pub text: unsafe extern "C" fn(*const Form, *mut u8, i32) -> i32,
+}
+
+/// The two contents of an event, with their forms.
+struct Contents {
+    /// The forms have the texts of these.
+    _values: [Option<BoxedValue>; 2],
+    forms: Box<[ValueForm; 2]>,
 }
 
 /// What a template built for the presenter that asked it.
@@ -81,11 +99,24 @@ ferroui_base::ferro_thread_local! {
     /// What the template that matched last built with the same call.
     static BUILT: RefCell<Option<Built>> = const { RefCell::new(None) };
     static KEPT: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
+    static MEMBER: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
+    /// The item of the container .NET has prepared now.
+    static PREPARED: RefCell<ManagedObject> = RefCell::new(ManagedObject::default());
 }
 
 /// The property a presenter has the .NET object of its child in, which lives as long as that is shown.
 fn kept_property() -> &'static StyledProperty<ManagedObject> {
     KEPT.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, ManagedObject>("KeptChild", StyledPropertyOptions::new(ManagedObject::default()))))
+}
+
+/// The property an items control has the template in that .NET made to show a member of each item (`DisplayMemberBinding`).
+fn member_template_property() -> &'static StyledProperty<ManagedObject> {
+    MEMBER.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, ManagedObject>("MemberTemplate", StyledPropertyOptions::new(ManagedObject::default()))))
+}
+
+/// The property of .NET beside one of FerroUI whose values are objects of .NET.
+fn beside(own: &FerroProperty) -> Option<&'static StyledProperty<ManagedObject>> {
+    net_beside(own).and_then(FerroProperty::as_styled::<ManagedObject>)
 }
 
 /// Sets what .NET does for content. Once, before the first template. UI thread only.
@@ -139,7 +170,6 @@ fn ask(template: &ManagedTemplate, data: Option<&BoxedValue>, steps: i32, search
         object: Form::default(),
         steps,
     };
-    // An item FerroUI has a number for only is shown by the template of its items control.
     if !write(&data.cloned(), &mut form.data) {
         return None;
     }
@@ -161,7 +191,7 @@ fn ask(template: &ManagedTemplate, data: Option<&BoxedValue>, steps: i32, search
     Some(Built { template: template.data, child, made: search.map(|_| made) })
 }
 
-fn data_of_template(template: &Rc<dyn IDataTemplate>) -> Option<*mut c_void> {
+pub(crate) fn data_of_template(template: &Rc<dyn IDataTemplate>) -> Option<*mut c_void> {
     template.as_any()?.downcast_ref::<ManagedTemplate>().map(|template| template.data)
 }
 
@@ -190,8 +220,60 @@ impl IDataTemplate for ManagedTemplate {
         self.recycles.get().then_some(self as &dyn IRecyclingDataTemplate)
     }
 
+    fn as_tree_data_template(&self) -> Option<&dyn ITreeDataTemplate> {
+        let is_tree = self.has_branches.get().or_else(|| {
+            let is_tree = tell_template(self, HAS_BRANCHES, |_| ())?.0 != 0;
+            self.has_branches.set(Some(is_tree));
+            Some(is_tree)
+        });
+        (is_tree == Some(true)).then_some(self as &dyn ITreeDataTemplate)
+    }
+
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         Some(self)
+    }
+}
+
+/// Asks a template of .NET something else than to build: its answer, and the form with it.
+fn tell_template(template: &ManagedTemplate, step: i32, fill: impl FnOnce(&mut ShownForm)) -> Option<(i32, ShownForm)> {
+    let calls = CALLS.with(Cell::get)?;
+    let mut form = ShownForm {
+        data: ValueForm::none(),
+        keeper: std::ptr::null_mut(),
+        before: std::ptr::null(),
+        built: std::ptr::null(),
+        kept: Form::default(),
+        object: Form::default(),
+        steps: step,
+    };
+    fill(&mut form);
+    // SAFETY: .NET gave the function and the template, and the form lives through the call.
+    let answer = unsafe { (calls.show)(template.data, &mut form) };
+    Some((answer, form))
+}
+
+/// The items a template of .NET gives an items control, until this is disposed of.
+struct Branches {
+    template: Option<Rc<ManagedTemplate>>,
+    kept: Cell<Option<ManagedObject>>,
+}
+
+impl IDisposable for Branches {
+    fn dispose(&self) {
+        if let Some((template, kept)) = self.template.as_ref().zip(self.kept.take()) {
+            tell_template(template, ENDS, |form| form.object = kept.form());
+        }
+    }
+}
+
+impl ITreeDataTemplate for ManagedTemplate {
+    fn bind_children(&self, target: &FerroObject, _: &'static FerroProperty, item: &BoxedValue) -> Rc<dyn IDisposable> {
+        let bound = tell_template(self, BINDS, |form| {
+            form.before = std::ptr::from_ref(target).cast();
+            write(&Some(item.clone()), &mut form.data);
+        });
+        let kept = bound.map(|(_, form)| form.kept).filter(|kept| kept.number != 0).map(ManagedObject::new);
+        Rc::new(Branches { template: self.this.upgrade(), kept: Cell::new(kept) })
     }
 }
 
@@ -211,7 +293,7 @@ impl IRecyclingDataTemplate for ManagedTemplate {
 
 /// Gives a presenter the data context .NET sees, where FerroUI gives it its own: the same object.
 fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: DataOf<'_>) {
-    let Some(property) = net_beside(StyledElement::data_context_property().as_property()).and_then(FerroProperty::as_styled::<ManagedObject>) else { return };
+    let Some(property) = beside(StyledElement::data_context_property().as_property()) else { return };
     let object: &FerroObject = presenter.upcast();
     let value = match data {
         DataOf::Nothing => None,
@@ -226,8 +308,7 @@ fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: D
             .cloned()
             .or_else(|| {
                 // The object of .NET FerroUI has as a text or an element of its own.
-                let content = net_beside(ContentPresenter::content_property().as_property()).filter(|_| is_of_net(object))?;
-                Some(object.get_value(content.as_styled::<ManagedObject>()?))
+                Some(object.get_value(beside(ContentPresenter::content_property().as_property()).filter(|_| is_of_net(object))?))
             })
             .or_else(|| made.and_then(|made| made.downcast_ref::<Made>()?.data.clone())),
     };
@@ -235,6 +316,150 @@ fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: D
         Some(value) => presenter.set_value(property, value),
         None if presenter.is_set(property.as_property()) => presenter.clear_value(property),
         None => {}
+    }
+}
+
+/// Gives an element values for a control of FerroUI (`write`), and what .NET has beside them: that first, as what FerroUI shows for a value may ask
+/// for it. .NET hears of it when both sides have their values.
+pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dyn FnMut()) {
+    let mut told = Vec::new();
+    for value in values {
+        let Some(property) = net_beside(value.property) else { continue };
+        let given = match value.from {
+            CopiedFrom::Nothing => ManagedObject::default(),
+            CopiedFrom::Property(source, from) => match beside(from).map(|from| source.get_value(from)) {
+                Some(given) if given.form().number != 0 => given,
+                _ if std::ptr::eq(from, ItemsControl::item_template_property().as_property()) => source.get_value(member_template_property()),
+                _ => ManagedObject::default(),
+            },
+            CopiedFrom::Item => PREPARED.with(|prepared| prepared.borrow().clone()),
+        };
+        told.extend(give_untold(target, property, || match property.as_styled::<ManagedObject>() {
+            Some(property) if value.is_current => target.set_current_value(property, given),
+            Some(property) if given.form().number != 0 => target.set_value(property, given),
+            _ => target.clear_value_untyped(property),
+        }));
+    }
+    both(target, values.iter().map(|value| value.property), write);
+    for given in &told {
+        tell_given(target, given);
+    }
+}
+
+/// Gives a container what it shows of an item, as the class of FerroUI does: with the item as .NET has it, which is the data context of the
+/// container for number 0 here, and as FerroUI has it, an element (`element`), a text (`text`, `length` units of UTF-16) or that object. What .NET
+/// has beside the values follows. UI thread only.
+///
+/// # Safety
+/// `control`, `container` and `element` are addresses of objects, the last one null for none.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_prepare_container(
+    control: *const FerroObject,
+    container: *const FerroObject,
+    item: Form,
+    element: *const FerroObject,
+    text: *const u16,
+    length: i32,
+    index: i32,
+) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (control, container, element) = unsafe { (&*control, (*container).to_ref(), element.as_ref()) };
+    let (Some(control), Some(container)) = (control.downcast_ref::<ItemsControl>(), container.cast::<Control>()) else { return FERRO_TYPE_MISMATCH };
+    let known = if item.number != 0 {
+        ManagedObject::new(item)
+    } else {
+        beside(StyledElement::data_context_property().as_property()).map(|context| container.get_value(context)).unwrap_or_default()
+    };
+    let own: Option<BoxedValue> = match element {
+        Some(element) => element.to_ref().cast::<Control>().map(|element| Rc::new(element) as BoxedValue),
+        // SAFETY: the caller's.
+        None if !text.is_null() => Some(Rc::new(crate::values::text_of(unsafe { std::slice::from_raw_parts(text, length.max(0) as usize) }))),
+        None => (known.form().number != 0).then(|| Rc::new(known.clone()) as BoxedValue),
+    };
+    let above = PREPARED.with(|prepared| prepared.replace(known));
+    let status = call(|| (original_table(control).prepare_container_for_item_override)(control, &container, &own, index));
+    PREPARED.with(|prepared| prepared.replace(above));
+    status
+}
+
+/// Takes away from a container what it shows of an item, as the class of FerroUI does. UI thread only.
+///
+/// # Safety
+/// Both are addresses of objects.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_clear_container(control: *const FerroObject, container: *const FerroObject) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (control, container) = unsafe { (&*control, (*container).to_ref()) };
+    let (Some(control), Some(container)) = (control.downcast_ref::<ItemsControl>(), container.cast::<Control>()) else { return FERRO_TYPE_MISMATCH };
+    call(|| (original_table(control).clear_container_for_item_override)(control, &container))
+}
+
+// What a panel has done with a container (`FerroContainer` in .NET).
+/// It gets what it shows, its theme and its data.
+const CONTAINER_PREPARE: i32 = 0;
+/// It is in the panel.
+const CONTAINER_PREPARED: i32 = 1;
+/// It shows the same item at another index.
+const CONTAINER_MOVED: i32 = 2;
+/// It is let go of.
+const CONTAINER_CLEAR: i32 = 3;
+
+/// What the generator of an items control does with a container, for a panel of an application that makes its own (`CONTAINER_…`): the members the
+/// control overrides and its events come from there. UI thread only.
+///
+/// # Safety
+/// Both are addresses of objects.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_container_step(control: *const FerroObject, container: *const FerroObject, what: i32, index: i32, before: i32) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (control, container) = unsafe { (&*control, (*container).to_ref()) };
+    let (Some(control), Some(container)) = (control.downcast_ref::<ItemsControl>(), container.cast::<Control>()) else { return FERRO_TYPE_MISMATCH };
+    call(|| {
+        let (generator, items) = (control.item_container_generator(), control.items_view());
+        let item = usize::try_from(index).ok().filter(|index| *index < items.count()).and_then(|index| items.get_at(index));
+        match what {
+            CONTAINER_PREPARE => generator.prepare_item_container(&container, &item, index),
+            CONTAINER_PREPARED => generator.item_container_prepared(&container, &item, index),
+            CONTAINER_MOVED => generator.item_container_index_changed(&container, before, index),
+            _ => generator.clear_item_container(&container),
+        }
+    })
+}
+
+/// Gives an items control the template that shows a member of each item, by its handle, or none (0), with the object it is in .NET. UI thread only.
+///
+/// # Safety
+/// `control` is the address of an object.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_member_template(control: *const FerroObject, template: i64, object: Form) -> FerroStatus {
+    // SAFETY: the caller's.
+    let Some(control) = (unsafe { (*control).downcast_ref::<ItemsControl>() }) else { return FERRO_TYPE_MISMATCH };
+    call(|| {
+        control.set_value(member_template_property(), if object.number != 0 { ManagedObject::new(object) } else { ManagedObject::default() });
+        control.set_item_template(template_numbered(template).map(|template| template as Rc<dyn IDataTemplate>));
+    })
+}
+
+/// The binding of a content to the item an element shows, which is the data context .NET has: the contents of both sides follow it.
+pub(crate) struct ItemBinding;
+
+impl BindingBase for ItemBinding {
+    fn create_instance(&self, target: &FerroObject, property: Option<&'static FerroProperty>, anchor: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
+        let Some(item) = beside(StyledElement::data_context_property().as_property()) else {
+            return CompiledBinding::empty().create_instance(target, property, anchor);
+        };
+        let (content, weak) = (property.and_then(beside), target.to_weak());
+        let items = target.get_observable_with(item, move |item| {
+            if let Some((target, content)) = weak.upgrade().zip(content) {
+                target.set_value(content, item.clone());
+            }
+            item.native().or_else(|| (item.form().number != 0).then(|| Rc::new(item) as BoxedValue))
+        });
+        UntypedObservableBindingExpression::new(items, BindingPriority::LocalValue)
+    }
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 }
 
@@ -303,8 +528,8 @@ pub unsafe extern "C" fn ferro_avalonia_data_templates(owner: *const FerroObject
     })
 }
 
-/// Reads a content or a data template FerroUI gave an element: whether there is one. The kind of the form is 7 for a template of .NET, with
-/// its weak handle. UI thread only.
+/// Reads a content or a data template FerroUI gave an element, or the colors of a palette: whether there is one. The kind of the form is 7 for
+/// a template of .NET, with its weak handle, and 11 for `length` colors. UI thread only.
 ///
 /// # Safety
 /// `form` is writable.
@@ -324,6 +549,8 @@ pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64
             last.replace(value.clone());
             write(&last.borrow(), form)
         });
+    } else {
+        crate::beside::write((*value).as_any(), form);
     }
     ferroui_capi::FERRO_OK
 }
@@ -331,6 +558,45 @@ pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64
 ferroui_base::ferro_thread_local! {
     /// Keeps the text .NET reads after a call until the next one.
     static LAST: RefCell<Option<BoxedValue>> = const { RefCell::new(None) };
+    static CONTENTS: RefCell<Option<Contents>> = const { RefCell::new(None) };
+}
+
+/// Two contents of an event as .NET reads them: their forms live until the next call.
+pub(crate) fn contents_of(values: [Option<&BoxedValue>; 2]) -> *mut c_void {
+    let values = values.map(Option::<&BoxedValue>::cloned);
+    let mut forms = Box::new([ValueForm::none(); 2]);
+    for (value, form) in values.iter().zip(forms.iter_mut()) {
+        write(value, form);
+    }
+    // What the contents of before are is dropped when nobody has the place any more.
+    let before = CONTENTS.with(|contents| contents.replace(Some(Contents { _values: values, forms })));
+    drop(before);
+    CONTENTS.with(|contents| contents.borrow_mut().as_mut().map_or(std::ptr::null_mut(), |now| std::ptr::from_mut(&mut *now.forms).cast()))
+}
+
+/// Reads the text of the inlines `inlines`, one after the other, whether they are in a text block or not: none without any. It lives until the
+/// next call. UI thread only.
+///
+/// # Safety
+/// There are `count` handles, and `form` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_inlines_text(inlines: *const FerroHandle, count: i32, form: *mut ValueForm) -> FerroStatus {
+    let mut text = (count > 0).then(String::new);
+    let status = call(|| {
+        if let (Some(text), Ok(count)) = (&mut text, usize::try_from(count)) {
+            // SAFETY: the caller's.
+            let inlines = unsafe { std::slice::from_raw_parts(inlines, count) };
+            inlines.iter().filter_map(|inline| object_of(*inline)?.cast::<Inline>()).for_each(|inline| inline.append_text(text));
+        }
+    });
+    // SAFETY: the caller's.
+    let form = unsafe { &mut *form };
+    *form = ValueForm::none();
+    LAST.with(|last| {
+        last.replace(text.map(|text| -> BoxedValue { Rc::new(text) }));
+        write(&last.borrow(), form)
+    });
+    status
 }
 
 #[cfg(test)]
@@ -415,5 +681,28 @@ pub(crate) mod tests {
         CONTROLS.with(RefCell::take);
         root.release();
         CALLS.with(|calls| calls.set(before));
+    }
+
+    /// The text of inlines comes with one call, and the two contents of an event have their forms until the next one.
+    pub(crate) fn texts_come_as_forms() {
+        let text = |form: &ValueForm| {
+            assert_eq!(form.what, 3);
+            // SAFETY: the text lives until the next call.
+            String::from_utf8(unsafe { std::slice::from_raw_parts(form.text, form.length as usize) }.to_vec()).unwrap()
+        };
+        let runs = ["one ", "two"].map(|text| ferroui_capi::handle_of(ferroui_controls::documents::Run::with_text(Some(text)).upcast()).unwrap());
+        let mut form = ValueForm::none();
+        // SAFETY: the handles are there, and the form is writable.
+        assert_eq!(unsafe { ferro_avalonia_inlines_text(runs.as_ptr(), 2, &mut form) }, ferroui_capi::FERRO_OK);
+        assert_eq!(text(&form), "one two");
+        // SAFETY: as above.
+        assert_eq!(unsafe { ferro_avalonia_inlines_text(runs.as_ptr(), 0, &mut form) }, ferroui_capi::FERRO_OK);
+        assert_eq!(form.what, 0);
+        runs.map(|run| ferroui_capi::ferro_release(run));
+
+        let shown: BoxedValue = Rc::new("shown".to_string());
+        // SAFETY: the forms live until the next call.
+        let forms = unsafe { &*contents_of([None, Some(&shown)]).cast::<[ValueForm; 2]>() };
+        assert_eq!((forms[0].what, text(&forms[1]).as_str()), (0, "shown"));
     }
 }

@@ -19,7 +19,7 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
     protected static readonly object UnchangedValue = new();
     private object? _defaultValue;
     private BindingError? _error;
-    private ImmediateValueFrame? _frame;
+    private object? _frame;
     private bool _isDefaultValueInitialized;
     private bool _isPublishingValue;
     private bool _isRunning;
@@ -34,7 +34,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         IsDataValidationEnabled = isDataValidationEnabled;
     }
 
-    public abstract string Description { get; }
     public BindingErrorType ErrorType => _error?.ErrorType ?? BindingErrorType.None;
     public bool IsRunning => _isRunning;
     public Type TargetType { get; private set; }
@@ -50,7 +49,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         _sink = null;
         _frame = null;
         sink.OnCompleted(this);
-        frame?.OnEntryDisposed(this);
     }
 
     public object? GetValue()
@@ -102,7 +100,7 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
     }
 
     private protected override void Unsubscribe() => Stop();
-    internal override void Attach(IBindingExpressionSink sink, ImmediateValueFrame? frame, AvaloniaObject target, AvaloniaProperty? targetProperty, BindingPriority priority)
+    internal override void Attach(IBindingExpressionSink sink, object? frame, AvaloniaObject target, AvaloniaProperty? targetProperty, BindingPriority priority)
     {
         if (_sink is not null)
             throw new InvalidOperationException("BindingExpression was already attached.");
@@ -245,12 +243,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         }
     }
 
-    protected virtual bool ShouldLogError([NotNullWhen(true)] out AvaloniaObject? target)
-    {
-        return TryGetTarget(out target);
-    }
-
-    protected abstract void StartCore();
     protected void Stop()
     {
         if (!_isRunning)
@@ -260,7 +252,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         _value = AvaloniaProperty.UnsetValue;
     }
 
-    protected abstract void StopCore();
     protected bool TryGetTarget([NotNullWhen(true)] out AvaloniaObject? target)
     {
         if (_target is not null)

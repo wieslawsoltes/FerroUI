@@ -197,6 +197,44 @@ pub(crate) fn a_root_of_net_in_a_host_knows_nobody_above() {
     assert_eq!(up(root.at(), PARENT), 0);
 }
 
+/// The elements on a way, asked for in blocks of `room`.
+fn walk(from: &Element, how: i32, class: *const TypeInfo, room: usize) -> Vec<usize> {
+    let mut all: Vec<usize> = Vec::new();
+    loop {
+        let mut found: Vec<TreeChild> = Vec::with_capacity(room);
+        let after = all.last().map_or(std::ptr::null(), |place| *place as *const FerroObject);
+        // SAFETY: the addresses are those of objects; there is room for as many.
+        unsafe {
+            let count = ferro_avalonia_tree_walk(from.at(), after, how, class, found.as_mut_ptr(), room as i32);
+            found.set_len(count as usize);
+        }
+        all.extend(found.iter().map(|child| child.place as usize));
+        if found.len() < room {
+            return all;
+        }
+    }
+}
+
+pub(crate) fn a_way_through_a_tree_goes_on_where_it_stopped() {
+    start();
+    let (panel, border) = (class("StackPanel", 0), class("Border", 0));
+    let elements: Vec<Element> = (0..7).map(|at| make(if at == 0 || at == 2 { panel } else { border })).collect();
+    let [root, first, middle, last, inner, deep, second] = &elements[..] else { unreachable!() };
+    // root > first, middle > (inner > deep, second), last
+    assert_eq!(change(root.at(), PANEL_CHILDREN, 0, &[], &[first.at(), middle.at(), last.at()]), FERRO_OK);
+    assert_eq!(change(middle.at(), PANEL_CHILDREN, 0, &[], &[inner.at(), second.at()]), FERRO_OK);
+    assert_eq!(change(inner.at(), VISUAL_CHILDREN, 0, &[], &[deep.at()]), FERRO_OK);
+    for room in 1..8 {
+        assert_eq!(walk(root, WALK_VISUAL_DESCENDANTS, std::ptr::null(), room), places(&[first, middle, inner, deep, second, last]));
+        assert_eq!(walk(root, WALK_LOGICAL_DESCENDANTS, std::ptr::null(), room), places(&[first, middle, inner, second, last]));
+        assert_eq!(walk(middle, WALK_VISUAL_DESCENDANTS, std::ptr::null(), room), places(&[inner, deep, second]));
+        assert_eq!(walk(root, WALK_VISUAL_DESCENDANTS, panel, room), places(&[middle]));
+        assert_eq!(walk(deep, WALK_VISUAL_ANCESTORS, std::ptr::null(), room), places(&[inner, middle, root]));
+        assert_eq!(walk(deep, WALK_VISUAL_ANCESTORS, panel, room), places(&[middle, root]));
+        assert!(walk(deep, WALK_LOGICAL_ANCESTORS, std::ptr::null(), room).is_empty() && walk(deep, WALK_VISUAL_DESCENDANTS, std::ptr::null(), room).is_empty());
+    }
+}
+
 pub(crate) fn the_owner_is_the_nearest_element_of_net_around() {
     start();
     let border = class("Border", 0);

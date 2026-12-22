@@ -6,14 +6,17 @@
 //! opacity, the spread, the center, the angle, and the stops. The stops are their count, then the place and the color of each. After a brush
 //! comes 0, or 1 with the nine numbers of its transform and its origin. A blur is 10 and its radius; a shadow 11, its offset, its blur, its
 //! color and its opacity; a transform 20 and nine numbers; a relative point 21, two numbers and its unit. A point is written as a relative
-//! one, a relative length as a number and its unit.
+//! one, a relative length as a number and its unit. What the platform says of itself (`managed_platform.rs`) is written so too: its colors are
+//! 30, the theme, the contrast and three colors; a size 31 and two numbers; a time 32 and its milliseconds.
 
 use crate::managed_media::give;
+use ferroui_base::media::effects::Effect;
 use ferroui_base::media::{Color, IBrush, IEffect, ITransform};
 use ferroui_base::{Matrix, RelativePoint, RelativeUnit};
-use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED};
+use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND};
 use ferroui_capi_base::FerroSlice;
 use std::any::TypeId;
+use std::ffi::c_char;
 use std::rc::Rc;
 
 fn number(color: Color) -> f64 {
@@ -79,7 +82,8 @@ fn describe_effect(effect: &dyn IEffect) -> Option<Vec<f64>> {
     Some(vec![11.0, shadow.offset_x(), shadow.offset_y(), shadow.blur_radius(), number(shadow.color()), shadow.opacity()])
 }
 
-/// Gives the value a property of FerroUI has now as numbers: what an animation gives it, which no handle of .NET stands for. UI thread only.
+/// Gives the value a property of FerroUI has now as numbers: what an animation gives it, which no handle of .NET stands for; none for one that is
+/// not among those above. UI thread only.
 ///
 /// # Safety
 /// `out` is writable; `ferro_slice_release` gives the numbers back.
@@ -112,9 +116,22 @@ pub unsafe extern "C" fn ferro_avalonia_describe(object: FerroHandle, property: 
             out
         })
     };
-    let Some(numbers) = numbers else {
-        return FERRO_NOT_SUPPORTED;
+    // SAFETY: the caller's.
+    unsafe { give(numbers.unwrap_or_default(), out) }
+}
+
+/// The effect a text names (`blur(2)`, `drop-shadow(1 2 3 red)`), as numbers; none for a text that names no effect. It calls nobody.
+///
+/// # Safety
+/// `text` has `length` bytes of UTF-8, `out` can be written; `ferro_slice_release` gives the numbers back.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_effect_parse(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+    let (false, Ok(length)) = (text.is_null(), usize::try_from(length)) else {
+        return FERRO_INVALID_ARGUMENT;
     };
     // SAFETY: the caller's.
-    unsafe { give(numbers, out) }
+    let text = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(text.cast(), length) });
+    let numbers = Effect::parse(&text).ok().and_then(|effect| describe_effect(&*effect));
+    // SAFETY: the caller's.
+    unsafe { give(numbers.unwrap_or_default(), out) }
 }

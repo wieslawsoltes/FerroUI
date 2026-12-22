@@ -10,6 +10,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -308,6 +309,17 @@ internal static partial class Program
     /// its own class where that finds none, after values are set and cleared and elements moved at random.</summary>
     private static void TestInheritedValues()
     {
+        // With more values than there are slots, and each bit of the filter taken, FerroUI looks for the value: it has the default of the class too.
+        var (crowded, plain) = (new OtherLevelPanel(), new LevelPanel());
+        for (int i = 0; i < 64; i++)
+        {
+            var one = AvaloniaProperty.RegisterAttached<LevelPanel, Control, int>($"Crowd{i}");
+            crowded.SetValue(one, i + 1);
+            plain.SetValue(one, i + 1);
+        }
+        Assert(crowded.GetValue(LevelPanel.LevelProperty) == 2 && crowded.GetValue(LevelPanel.MarkProperty) == "two", $"The default of a class, got {crowded.GetValue(LevelPanel.LevelProperty)}");
+        Assert(plain.GetValue(LevelPanel.LevelProperty) == 1 && plain.GetValue(LevelPanel.MarkProperty) == "one", $"The default of the property, got {plain.GetValue(LevelPanel.LevelProperty)}");
+
         var random = new Random(20261222);
         var panels = Enumerable.Range(0, 24).Select(static i => i % 3 == 0 ? new OtherLevelPanel() : new LevelPanel()).ToArray();
         var levels = new Dictionary<LevelPanel, double>();
@@ -431,6 +443,122 @@ internal static partial class Program
         text.RenderTransformOrigin = new RelativePoint(3, 4, RelativeUnit.Absolute);
         Assert(text.RenderTransformOrigin == new RelativePoint(3, 4, RelativeUnit.Absolute), "a point in pixels");
         window.Close();
+
+        // Flags have the same bits on both sides, with any of them.
+        var list = new ListBox { ItemsSource = new[] { "one", "two", "three" }, SelectionMode = SelectionMode.Multiple };
+        var modes = new List<SelectionMode>();
+        list.PropertyChanged += (_, e) => { if (e.Property == ListBox.SelectionModeProperty) modes.Add((SelectionMode)e.NewValue!); };
+        list.SelectionMode = SelectionMode.Multiple | SelectionMode.Toggle;
+        list.SelectedItems!.Add("one");
+        list.SelectedItems.Add("three");
+        Assert(list.SelectedItems.Count == 2 && list.SelectionMode == (SelectionMode.Multiple | SelectionMode.Toggle), "several are selected at once with the flags .NET wrote");
+        list.ClearValue(ListBox.SelectionModeProperty);
+        Assert(modes.SequenceEqual([SelectionMode.Multiple | SelectionMode.Toggle, SelectionMode.Single]) && list.SelectionMode == SelectionMode.Single, "the default is back");
+    }
+
+    private sealed class Sided : Control
+    {
+        public static readonly StyledProperty<double> SideProperty = AvaloniaProperty.Register<Sided, double>("Side", 10);
+        public static readonly StyledProperty<Color> InkProperty = AvaloniaProperty.Register<Sided, Color>("Ink");
+        public static readonly DirectProperty<Sided, double> ExtraProperty = AvaloniaProperty.RegisterDirect<Sided, double>("Extra", static o => o.Extra, static (o, value) => o.Extra = value);
+        private double _extra;
+
+        static Sided()
+        {
+            AffectsMeasure<Sided>(SideProperty, ExtraProperty);
+            AffectsRender<Sided>(InkProperty);
+        }
+
+        public int Measured, Drawn;
+        public double Extra { get => _extra; set => SetAndRaise(ExtraProperty, ref _extra, value); }
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            Measured++;
+            return new Size(GetValue(SideProperty) + Extra, GetValue(SideProperty));
+        }
+
+        public override void Render(DrawingContext context)
+        {
+            Drawn++;
+            context.DrawRectangle(new SolidColorBrush(GetValue(InkProperty)), null, new Rect(Bounds.Size));
+        }
+    }
+
+    private sealed class Late : Control
+    {
+        public static readonly DirectProperty<Late, double> ExtraProperty = AvaloniaProperty.RegisterDirect<Late, double>("Extra", static o => o.Extra, static (o, value) => o.Extra = value);
+        private double _extra;
+
+        static Late() => AffectsMeasure<Late>(ExtraProperty, TagProperty);
+
+        public double Extra { get => _extra; set => SetAndRaise(ExtraProperty, ref _extra, value); }
+    }
+
+    /// <summary>What a class of an application says of its properties, FerroUI does: a value of one makes the measure or the drawing invalid,
+    /// whoever gives it, and that of another class does not.</summary>
+    private static void TestWhatPropertiesAffect()
+    {
+        var sided = new Sided { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var other = new Border();
+        var window = new Window { Width = 200, Height = 200, Content = new StackPanel { Children = { sided, other } } };
+        window.Show();
+        window.CaptureRenderedFrame()?.Dispose();
+        var (measured, drawn) = (sided.Measured, sided.Drawn);
+        Assert(sided.Bounds.Size == new Size(10, 10) && measured > 0 && drawn > 0, $"it is measured and drawn, {sided.Bounds}");
+        sided.SetValue(Sided.SideProperty, 20);
+        Assert(!sided.IsMeasureValid, "its measure is invalid at once");
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(sided.Bounds.Size == new Size(20, 20) && sided.Measured == measured + 1, $"it is measured again, once, {sided.Bounds}");
+        sided.Extra = 5;
+        Assert(!sided.IsMeasureValid, "a direct property does the same");
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(sided.Bounds.Size == new Size(25, 20), $"with that value too, {sided.Bounds}");
+        (measured, drawn) = (sided.Measured, sided.Drawn);
+        sided.SetValue(Sided.InkProperty, Colors.Red);
+        Assert(sided.IsMeasureValid, "a color does not change the size");
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(sided.Drawn > drawn && sided.Measured == measured, "it is drawn again and not measured");
+        other.SetValue(Sided.SideProperty, 30);
+        Assert(other.IsMeasureValid, "an object of another class is not affected");
+        window.Styles.Add(new Style(static x => x.OfType<Sided>().Class("wide")) { Setters = { new Setter(Sided.SideProperty, 40d) } });
+        sided.ClearValue(Sided.SideProperty);
+        sided.Classes.Add("wide");
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(sided.Bounds.Size == new Size(45, 40), $"a value of a style does it as well, {sided.Bounds}");
+
+        // A class may be used first on another thread: what it says there holds as well, also of a property of FerroUI.
+        System.Threading.Tasks.Task.Run(static () => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Late).TypeHandle)).Wait();
+        var late = new Late();
+        window.Content = late;
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(late.IsMeasureValid, "it is measured");
+        late.Extra = 1;
+        Assert(!late.IsMeasureValid, "the value .NET keeps makes its measure invalid");
+        window.CaptureRenderedFrame()?.Dispose();
+        late.Tag = "tag";
+        Assert(!late.IsMeasureValid, "and so does the one FerroUI has");
+        window.Close();
+    }
+
+    private sealed class Others
+    {
+        private Others() { }
+    }
+
+    /// <summary>A value FerroUI gave an element it made is found whatever else .NET gave the element: 64 properties have every bit of what says
+    /// that an object may have a value, and most of them have no slot.</summary>
+    private static void TestWhatFerroGaveIsFound()
+    {
+        var panel = new DateTimePickerPanel { MinimumValue = 1, MaximumValue = 3, ItemHeight = 20 };
+        panel.Measure(new Size(100, 100));
+        panel.Arrange(new Rect(0, 0, 100, 100));
+        var item = panel.Children.OfType<ListBoxItem>().First();
+        Assert(item.Tag is 1, $"the item has the number of its value, not {item.Tag ?? "none"}");
+        for (int i = 0; i < 64; i++) item.SetValue(AvaloniaProperty.RegisterAttached<Others, Control, int>($"Other{i}"), i + 1);
+        Assert(item.Tag is 1, $"it has it beside other values, too, not {item.Tag ?? "none"}");
+        item.Tag = null;
+        Assert(item.Tag is null, "a value .NET takes away is not there");
     }
 
     /// <summary>A window that is shown and what is open in it stay as they are when no code holds them and the collector runs.</summary>
@@ -542,6 +670,34 @@ internal static partial class Program
         Assert(Drawn() == Colors.Blue, $"The brush of the style, got {Drawn()}");
         frame.Close();
 
+        // A text waits in the same way, with those of others, until FerroUI looks.
+        var texts = Enumerable.Range(0, 40).Select(static at => new TextBlock { Text = $"first {at}" }).ToArray();
+        var lines = new StackPanel();
+        foreach (var text in texts) lines.Children.Add(text);
+        var page = new Window { Width = 400, Height = 2000, Content = lines };
+        page.Show();
+        double narrow = texts[3].Bounds.Width;
+        for (int turn = 0; turn < 3; turn++)
+        {
+            for (int at = 0; at < texts.Length; at++) texts[at].Text = $"{turn}: {new string('w', at)} \u00e9\U0001f33f";
+            texts[5].Text = "";
+            // More than wait at once.
+            texts[6].Text = new string('x', 70_000);
+            texts[6].Text = "after a long one";
+            texts[7].ClearValue(TextBlock.TextProperty);
+            texts[8].Text = null;
+            page.UpdateLayout();
+            for (int at = 9; at < texts.Length; at++) Assert(TextOf(texts[at]) == texts[at].Text && texts[at].Text!.StartsWith($"{turn}: "), $"The last text, got {TextOf(texts[at])}");
+            Assert(TextOf(texts[5]) == "" && TextOf(texts[6]) == "after a long one" && TextOf(texts[7]) == "" && TextOf(texts[8]) == "", $"No text, got {TextOf(texts[6])}");
+        }
+        Assert(texts[30].Bounds.Width > narrow && texts[3].DesiredSize.Width > 0, $"The layout is that of the last text, got {texts[30].Bounds.Width} after {narrow}");
+        // One with inlines loses them at once.
+        texts[9].Text = "before";
+        texts[9].Inlines!.Add(new Run("more"));
+        texts[9].Text = "alone";
+        Assert(texts[9].Inlines!.Count == 0 && TextOf(texts[9]) == "alone", $"A new text instead of the inlines, got {texts[9].Inlines!.Count}");
+        page.Close();
+
         Color Drawn()
         {
             Dispatcher.UIThread.RunJobs();
@@ -554,6 +710,15 @@ internal static partial class Program
             var read = (delegate* unmanaged<ulong, long, ulong*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_handle");
             // A brush that is no object has no handle, and none has the handle 0.
             return read(button.FerroHandle, FerroIds.Properties.Background, &brush) != 0 || brush != 0;
+        }
+
+        static unsafe string TextOf(TextBlock block)
+        {
+            byte* buffer = stackalloc byte[512];
+            long length = 0;
+            var read = (delegate* unmanaged<ulong, long, byte*, long, long*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_str");
+            Assert(read(block.FerroHandle, FerroIds.Properties.Text, buffer, 512, &length) == 0, "The text of FerroUI");
+            return System.Text.Encoding.UTF8.GetString(buffer, (int)Math.Min(length, 511));
         }
 
         static unsafe double MinHeight(Button button)

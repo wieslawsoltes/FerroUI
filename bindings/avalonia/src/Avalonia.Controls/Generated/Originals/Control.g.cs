@@ -19,12 +19,8 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
-    public partial class Control
+    public partial class Control : ISetterValue
     {
-        public DataTemplates DataTemplates => _dataTemplates ??= new DataTemplates();
-
-        bool IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
-
         void ISetterValue.Initialize(SetterBase setter)
         {
             if (setter is Setter s && s.Property == ContextFlyoutProperty)
@@ -33,55 +29,6 @@ namespace Avalonia.Controls
             }
 
             throw new InvalidOperationException("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
-        }
-
-        protected virtual void OnSizeChanged(SizeChangedEventArgs e)
-        {
-            RaiseEvent(e);
-        }
-
-        protected virtual AutomationPeer OnCreateAutomationPeer()
-        {
-            return new NoneAutomationPeer(this);
-        }
-
-        internal AutomationPeer? GetAutomationPeer()
-        {
-            VerifyAccess();
-            return _automationPeer;
-        }
-
-        internal AutomationPeer GetOrCreateAutomationPeer()
-        {
-            VerifyAccess();
-            if (_automationPeer is object)
-            {
-                return _automationPeer;
-            }
-
-            _automationPeer = OnCreateAutomationPeer();
-            return _automationPeer;
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == BoundsProperty)
-            {
-                var oldValue = change.GetOldValue<Rect>();
-                var newValue = change.GetNewValue<Rect>();
-                if (newValue.Size != oldValue.Size)
-                {
-                    var sizeChangedEventArgs = new SizeChangedEventArgs(SizeChangedEvent, source: this, previousSize: new Size(oldValue.Width, oldValue.Height), newSize: new Size(newValue.Width, newValue.Height));
-                    OnSizeChanged(sizeChangedEventArgs);
-                }
-            }
-        }
-
-        protected override void UpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
-        {
-            DataValidationErrors.SetError(this, error);
-            base.UpdateDataValidation(property, state, error);
         }
     }
 }

@@ -7,48 +7,34 @@ namespace Avalonia.Controls
     public partial class AutoCompleteBox
     {
         public static readonly StyledProperty<AutoCompleteFilterPredicate<string?>?> TextFilterProperty =
-            AvaloniaProperty.Register<AutoCompleteBox, AutoCompleteFilterPredicate<string?>?>(nameof(TextFilter), AutoCompleteSearch.GetFilter(AutoCompleteFilterMode.StartsWith));
+            AvaloniaProperty.Register<AutoCompleteBox, AutoCompleteFilterPredicate<string?>?>(nameof(TextFilter), FilterOf(AutoCompleteFilterMode.StartsWith));
 
         private readonly AvaloniaList<object?> _view = new();
         private ItemsSourceView? _itemsView;
-        private IList? _leaving;
+        private NotifyCollectionChangedEventArgs? _change;
         private object? _selected;
         private bool _isFollowing;
-
-        static AutoCompleteBox()
-        {
-            foreach (var property in new AvaloniaProperty[] { ItemsSourceProperty, SelectedItemProperty, ItemTemplateProperty, ValueMemberBindingProperty, TextFilterProperty, ItemFilterProperty, TextSelectorProperty, ItemSelectorProperty, AsyncPopulatorProperty })
-                property.KeepManaged();
-            TextChangedEvent.AddClassHandler<AutoCompleteBox>(static (box, e) => box.OnTextChanged(e));
-        }
-
-        protected override void OnNativeHandleCreated(ulong handle)
-        {
-            base.OnNativeHandleCreated(handle);
-            if (FerroObjects.IsTaking) return;
-            FerroImports.SearchConnect(handle);
-            ShowItems();
-        }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
             if (change.Property == ItemsSourceProperty) ShowItems();
             else if (change.Property == SelectedItemProperty) Select(change.NewValue);
-            else if (change.Property == FilterModeProperty) SetCurrentValue(TextFilterProperty, AutoCompleteSearch.GetFilter(FilterMode));
+            else if (change.Property == FilterModeProperty) SetCurrentValue(TextFilterProperty, FilterOf(FilterMode));
             // FerroUI has the filters of the modes itself.
-            else if (change.Property == TextFilterProperty) { if (TextFilter is null || TextFilter != AutoCompleteSearch.GetFilter(FilterMode)) Use(FerroSearch.TextFilter, TextFilter); }
+            else if (change.Property == TextFilterProperty) { if (TextFilter is null || TextFilter != FilterOf(FilterMode)) Use(FerroSearch.TextFilter, TextFilter); }
             else if (change.Property == ItemFilterProperty) Use(FerroSearch.ItemFilter, ItemFilter);
             else if (change.Property == TextSelectorProperty) Use(FerroSearch.TextSelector, TextSelector);
             else if (change.Property == ItemSelectorProperty) Use(FerroSearch.ItemSelector, ItemSelector);
             else if (change.Property == AsyncPopulatorProperty) Use(FerroSearch.Populate, AsyncPopulator);
-            else if (change.Property == ItemTemplateProperty)
-            {
-                OnItemTemplatePropertyChanged(change);
-                FerroElementBridge.SetItemsTemplated(FerroHandle, ItemTemplate != null);
-            }
+            else if (change.Property == ItemTemplateProperty) OnItemTemplatePropertyChanged(change);
             else if (change.Property == ValueMemberBindingProperty) OnValueMemberBindingChanged(ValueMemberBinding);
         }
+
+        /// <summary>The filters of the modes, which FerroUI has.</summary>
+        private static readonly AutoCompleteFilterPredicate<string?>?[] s_filters = new AutoCompleteFilterPredicate<string?>?[(int)AutoCompleteFilterMode.Custom];
+        private static AutoCompleteFilterPredicate<string?>? FilterOf(AutoCompleteFilterMode mode) => mode is AutoCompleteFilterMode.None or AutoCompleteFilterMode.Custom ? null
+            : s_filters[(int)mode] ??= (search, text) => search != null && text != null && FerroImports.SearchMatches((int)mode, Encoding.UTF8.GetBytes(search), Encoding.UTF8.GetBytes(text));
 
         private void Use(FerroSearch function, Delegate? value) => FerroCalls.SearchFunction(FerroHandle, (int)function, value != null);
 
@@ -57,17 +43,12 @@ namespace Avalonia.Controls
             if (_itemsView != null) _itemsView.CollectionChanged -= OnItemsChanged;
             _itemsView = ItemsSource is { } source ? ItemsSourceView.GetOrCreate(source) : null;
             if (_itemsView != null) _itemsView.CollectionChanged += OnItemsChanged;
-            FerroElementBridge.ItemsReset(FerroHandle, _itemsView?.Count ?? 0);
+            FerroElementBridge.ItemsChanged(FerroHandle, null, _itemsView?.Count ?? 0);
         }
 
-        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            _leaving = e.OldItems;
-            try { FerroElementBridge.ItemsChanged(FerroHandle, FerroItemsChange.Of(e, _itemsView!.Count)); }
-            finally { _leaving = null; }
-        }
+        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ItemsControl.Tell(this, ref _change, e, _itemsView!.Count);
 
-        private object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _leaving, place);
+        internal override object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _change, place);
 
         private void Select(object? item)
         {
@@ -89,8 +70,6 @@ namespace Avalonia.Controls
 
         /// <summary>The text of an item. The one at -1 is selected, and is not among the items.</summary>
         internal override int ElementItemText(int index, Span<byte> text) => FerroElementBridge.Write(FormatValue(index < 0 ? SelectedItem : ItemAt(index)), text);
-
-        internal override ulong ElementBuildItem(int index) => BuildItem(ItemTemplate, ItemAt(index));
 
         internal override int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply)
         {

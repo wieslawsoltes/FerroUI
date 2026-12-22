@@ -36,7 +36,7 @@ namespace Avalonia
             PropertyType = valueType;
             OwnerType = ownerType;
             Notifying = notifying;
-            Id = System.Threading.Interlocked.Increment(ref s_nextId);
+            Id = Number = TakeNumber();
             metadata.Freeze();
             _metadata.Add(hostType, metadata);
             _defaultMetadata = metadata.GenerateTypeSafeMetadata();
@@ -50,7 +50,7 @@ namespace Avalonia
             PropertyType = source.PropertyType;
             OwnerType = ownerType ?? throw new ArgumentNullException(nameof(ownerType));
             Notifying = source.Notifying;
-            Id = source.Id;
+            (Id, Number) = (source.Id, TakeNumber());
             _defaultMetadata = source._defaultMetadata;
             if (metadata != null)
             {
@@ -61,31 +61,8 @@ namespace Avalonia
         public string Name { get; }
         public Type PropertyType { get; }
         public Type OwnerType { get; }
-        public bool Inherits { get; private protected set; }
-        public bool IsAttached { get; private protected set; }
-        public bool IsDirect { get; private protected set; }
-        public bool IsReadOnly { get; private protected set; }
-        public IObservable<AvaloniaPropertyChangedEventArgs> Changed => GetChanged();
         internal Action<AvaloniaObject, bool>? Notifying { get; }
         internal int Id { get; }
-
-        public static IndexerDescriptor operator !(AvaloniaProperty property)
-        {
-            return new IndexerDescriptor
-            {
-                Priority = BindingPriority.LocalValue,
-                Property = property,
-            };
-        }
-
-        public static IndexerDescriptor operator ~(AvaloniaProperty property)
-        {
-            return new IndexerDescriptor
-            {
-                Priority = BindingPriority.Template,
-                Property = property,
-            };
-        }
 
         public static bool operator ==(AvaloniaProperty? a, AvaloniaProperty? b)
         {
@@ -169,14 +146,6 @@ namespace Avalonia
             return result;
         }
 
-        public IndexerDescriptor Bind()
-        {
-            return new IndexerDescriptor
-            {
-                Property = this,
-            };
-        }
-
         public override bool Equals(object? obj)
         {
             var p = obj as AvaloniaProperty;
@@ -186,11 +155,6 @@ namespace Avalonia
         public bool Equals(AvaloniaProperty? other)
         {
             return Id == other?.Id;
-        }
-
-        public override int GetHashCode()
-        {
-            return Id;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -222,11 +186,6 @@ namespace Avalonia
         public bool IsValidValue(object? value)
         {
             return TypeUtilities.TryConvertImplicit(PropertyType, value, out _);
-        }
-
-        public override string ToString()
-        {
-            return Name;
         }
 
         internal abstract void RouteClearValue(AvaloniaObject o);
@@ -316,14 +275,5 @@ namespace Avalonia
 
         object? IPropertyInfo.Get(object target) => ((AvaloniaObject)target).GetValue(this);
         void IPropertyInfo.Set(object target, object? value) => ((AvaloniaObject)target).SetValue(this, value);
-    }
-
-    public sealed partial class UnsetValueType
-    {
-        internal UnsetValueType()
-        {
-        }
-
-        public override string ToString() => "(unset)";
     }
 }

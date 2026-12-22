@@ -71,7 +71,7 @@ namespace Avalonia.Media.TextFormatting
                 (text.IsFirstLine, text.IsCollapsible) = (paragraph.FirstLineInParagraph ? 1 : 0, paragraph.AlwaysCollapsible ? 1 : 0);
                 (text.LineHeight, text.Indent, text.LetterSpacing) = (paragraph.LineHeight, paragraph.Indent, paragraph.LetterSpacing);
             }
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             var made = FerroImports.TextCreate(text, isLayout, shortened, CollectionsMarshal.AsSpan(_characters), CollectionsMarshal.AsSpan(_runs), CollectionsMarshal.AsSpan(_styles), CollectionsMarshal.AsSpan(_texts), CollectionsMarshal.AsSpan(_decorations));
             GC.KeepAlive(_looks);
             return made;
@@ -85,6 +85,16 @@ namespace Avalonia.Media.TextFormatting
             if (((FerroDrawingContext)context).DrawText(text, origin) == 0) return;
             foreach (var place in FerroImports.TextPlaces<Place>()) drawn[(int)place.Number].Draw(context, place.At);
         }
+    }
+
+    /// <summary>A text and the looks of its parts: FerroUI says where each of them counts.</summary>
+    internal sealed class FormattedTextSource(string text, TextRunProperties look, IReadOnlyList<ValueSpan<TextRunProperties>>? looks) : ITextSource
+    {
+        private readonly FerroTextPart[] _parts = looks is not { Count: > 0 } ? [new() { Length = text.Length }]
+            : FerroImports.TextParts<FerroTextPart>(text, looks.Select((part, i) => new FerroTextPart { Start = part.Start, Length = part.Length, Look = part.Value == look ? 0 : i + 1 }).ToArray());
+
+        public TextRun? GetTextRun(int index) => Array.Find(_parts, part => index < part.Start + part.Length) is not { Length: > 0 } part ? null
+            : new TextCharacters(text.AsMemory(index, part.Start + part.Length - index), part.Look == 0 ? look : looks![part.Look - 1].Value);
     }
 
     internal sealed class TextFormatterImpl : TextFormatter

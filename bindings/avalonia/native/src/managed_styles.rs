@@ -7,16 +7,16 @@
 
 use crate::managed::{leaf, managed_of};
 use crate::managed_animations::StyleAnimation;
-use crate::managed_binding::ManagedBinding;
+use crate::managed_binding::{ManagedBinding, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
-use crate::managed_resources::{add_following, provider_of, ResourceReference};
+use crate::managed_resources::{add_following, provider_of};
 use crate::slots::{kind_of, take};
 use crate::store::{number_of, own_beside};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::IAnimation;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::styling::{ControlTheme, IStyle, Style, Styles};
+use ferroui_base::styling::{IStyle, Style, Styles};
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, TypeInfo, Upcast};
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
@@ -40,7 +40,8 @@ pub struct StyleCalls {
 }
 
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
-/// .NET keeps the property, 4 for an animation, and 5 for a resource by its reference; the form of the object is there. `property` is null for the last two. For an object
+/// .NET keeps the property, 4 for an animation, and 5 for what the property follows without .NET, which
+/// [`crate::managed_binding::ferro_avalonia_follow`] made; the form of the object is there. `property` is null for 3 and 4. For an object
 /// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too.
 #[repr(C)]
 pub struct SetterForm {
@@ -124,7 +125,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
             };
             if given.what == 5 {
                 // SAFETY: the caller's.
-                unsafe { add_following(style, property, given.value as *mut ResourceReference) };
+                unsafe { add_following(style, property, given.value as *mut Reference) };
                 continue;
             }
             if given.what == 0 && given.kind == 13 && given.fourth == 1 {
@@ -161,7 +162,7 @@ fn native_of(own: &'static FerroProperty, handle: FerroHandle) -> Option<BoxedVa
     match object_of(handle) {
         Some(object) => ValueTypes::try_cast(&(Rc::new(object) as BoxedValue), target),
         None if handle == 0 => ValueTypes::null_value(target),
-        None => None,
+        None => crate::beside::of_handle(own.property_type(), handle),
     }
 }
 
@@ -247,37 +248,6 @@ pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, l
             (0..removed).for_each(|_| children.remove_at(from));
             added.into_iter().enumerate().for_each(|(place, child)| children.insert(to + place, child));
         }
-    })
-}
-
-/// Gives a style its selector, 0 for none, as an opaque handle. UI thread only.
-///
-/// # Safety
-/// `style` is the address of an object.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_style_selector(style: *const FerroObject, selector: u64) -> FerroStatus {
-    // SAFETY: the caller's.
-    let Some(style) = (unsafe { &*style }).downcast_ref::<Style>() else { return FERRO_BAD_HANDLE };
-    let Ok(selector) = ferroui_capi_base::opaque::optional_clone_value::<Selector>(selector) else { return FERRO_BAD_HANDLE };
-    call(|| {
-        style.set_selector(selector);
-        style.enable_selector_index();
-    })
-}
-
-/// Sets the type a theme is for, null for none, and the theme it is based on, 0 for none. UI thread only.
-///
-/// # Safety
-/// `theme` is the address of an object, and `class` a type this module gave.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_theme_set(theme: *const FerroObject, class: *const TypeInfo, based_on: FerroHandle) -> FerroStatus {
-    // SAFETY: the caller's.
-    let Some(theme) = (unsafe { &*theme }).downcast_ref::<ControlTheme>() else { return FERRO_BAD_HANDLE };
-    let based_on = object_of(based_on).and_then(|object| object.cast::<ControlTheme>());
-    call(|| {
-        // SAFETY: the caller's; a type lives as long as the process.
-        theme.set_target_type(unsafe { class.as_ref::<'static>() });
-        theme.set_based_on(based_on);
     })
 }
 
@@ -377,15 +347,10 @@ pub extern "C" fn ferro_avalonia_selector_target(selector: u64) -> *const TypeIn
     selector.and_then(|selector| selector.target_type()).map_or(std::ptr::null(), |class| class as *const TypeInfo)
 }
 
-/// Whether somebody beside .NET has an object: an element has its theme, or a frame. UI thread only.
-///
-/// # Safety
-/// `object` is the address of an object .NET holds.
+/// The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_is_used(object: *const FerroObject) -> bool {
-    let _leaf = leaf();
-    // SAFETY: the caller's.
-    let object = unsafe { &*object }.to_ref();
-    // One is the handle of .NET, and one is this.
-    object.has_more_handles_than(2)
+pub extern "C" fn ferro_avalonia_type_of(handle: u64) -> *const TypeInfo {
+    let class = ferroui_capi_base::opaque::optional_get_static::<TypeInfo>(handle).ok().flatten();
+    ferroui_capi_base::opaque::ferro_opaque_release(handle);
+    class.map_or(std::ptr::null(), |class| class)
 }

@@ -57,10 +57,12 @@ internal static class Program
         string? skiaDll = null;
         bool checkOnly = false;
         bool cratesOnly = false;
-        bool factsOnly = false;
+        bool factsOnly = Environment.GetEnvironmentVariable("FACTS") == "1";
         string? attributesOf = null;
         string? fullModel = null;
         bool reportOnly = false;
+        // For each linked file whether the generator writes all it declares, or what it would have to guess.
+        string? linkedReport = Environment.GetEnvironmentVariable("LINKED");
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -195,6 +197,8 @@ internal static class Program
         var guesses = new List<string>();
         var links = LinkedSource.Load(Path.Combine(avaloniaRoot, "links.props"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
         var originals = new OriginalSource(Path.Combine(avaloniaRoot, "originals.json"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
+        var words = links.Words(avaloniaRoot, originals.Files);
+        var linked = new List<string>();
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
         foreach (var asmName in TargetAssemblies)
@@ -214,24 +218,44 @@ internal static class Program
             links.Declare(asmName, kernel);
             var genDir = Path.Combine(projDir, "Generated");
             var asm = mlc.LoadFromAssemblyPath(dllPath);
-            var taken = originals.Write(asmName, kernel, asm.GetExportedTypes());
+            var named = asm.GetTypes().Where(t => t.IsVisible || bindTable.Internals.Contains(t.FullName ?? "")).ToArray();
+            ShimEmitter Emitter(RuntimeKernelIndex of)
+            {
+                var made = new ShimEmitter(asmName, ferroModel, of, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = words };
+                if (abi != null) made.Bind(new AbiBinder(abi, made.FormatType, bindTable));
+                return made;
+            }
+            // What the generator writes as it is does not come from the originals, and nobody has to write it.
+            var here = kernel;
+            originals.Write(asmName, kernel = here.Copy(), named);
+            var plain = Emitter(kernel).WrittenToo(kernel.ExplicitMembers.ToHashSet(StringComparer.Ordinal), asm);
+            foreach (var name in plain.Keys.Where(here.ExplicitMembers.Contains).Order()) Console.WriteLine($"written in Runtime/ too: {name}");
+            List<(string Name, string Code)> taken;
+            ShimEmitter emitter;
+            // Without a member another one may be a guess, or the whole type.
+            for (; ;)
+            {
+                taken = originals.Write(asmName, kernel = here.Copy(), named, plain);
+                emitter = Emitter(kernel);
+                var again = emitter.WrittenToo(kernel.LeftMembers, asm);
+                if (kernel.LeftMembers.Count(name => again.GetValueOrDefault(name) != plain[name] && plain.Remove(name)) == 0) break;
+            }
             foreach (var (name, code) in taken) WriteOrCheck(Path.Combine(genDir, "Originals", name), code, checkOnly, ref staleCount);
             foreach (var left in Directory.Exists(Path.Combine(genDir, "Originals")) ? Directory.GetFiles(Path.Combine(genDir, "Originals")) : [])
                 if (!taken.Exists(one => one.Name == Path.GetFileName(left)))
                     if (checkOnly) staleCount++; else File.Delete(left);
 
             var fwds = ReadForwardedTypes(dllPath);
-            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable);
-            if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
             var typesCode = emitter.EmitAssemblyTypes(asm);
-            if (asmName is "Avalonia.Base" or "Avalonia.Controls" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable);
+            if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Themes.Fluent" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable);
             else typesCode = ElementBinder.WithAccessors(typesCode);
 
             WriteOrCheck(Path.Combine(genDir, "AssemblyInfo.g.cs"), attrCode, checkOnly, ref staleCount);
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);
-            if (asmName is "Avalonia.Base" or "Avalonia.Controls" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);
+            if (links.Documents(asmName) is { } documents) WriteOrCheck(Path.Combine(genDir, "OwnDocuments.g.cs"), documents, checkOnly, ref staleCount);
+            if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);
             if (emitter.EmitDefaultOverrides() is { } overrides)
                 WriteOrCheck(Path.Combine(genDir, "DefaultOverrides.g.cs"), overrides, checkOnly, ref staleCount);
 
@@ -241,10 +265,19 @@ internal static class Program
             totalTypes += emitter.EmittedTypes;
             totalMembers += emitter.EmittedMembers;
             guesses.AddRange(emitter.Guessed);
+            if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
+            foreach (var name in emitter.Unsure.Distinct()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
+            if (linkedReport != null)
+                foreach (var (file, types) in links.Files(asmName))
+                {
+                    var missing = string.Join("; ", emitter.MissingWithout(types, asm));
+                    linked.Add($"{(missing.Length == 0 ? "whole" : "needs")}\t{asmName}\t{file}\t{missing}");
+                }
             if (emitter.PlainMembers > 0) Console.WriteLine($"{asmName}: {emitter.PlainMembers} members are plain");
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");
         }
 
+        if (linkedReport != null) File.WriteAllLines(linkedReport, linked);
         // For those who look for handwritten members the generator has by now.
         if (Environment.GetEnvironmentVariable("GUESSED") is { } guessed) File.WriteAllLines(guessed, guesses);
         if (binders.Count > 0)

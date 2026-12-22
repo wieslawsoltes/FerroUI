@@ -4,15 +4,18 @@
 //! one it has, which is the same where the change began there.
 
 use crate::managed::Addresses;
-use crate::managed::callbacks;
+use crate::managed::{callbacks, not_supported};
 use crate::managed_input::data_of;
-use crate::managed_resources::key_at;
+use crate::managed_resources::{change_of_classes, key_at};
 use ferroui_base::controls::{IPseudoClasses, ResourceKey};
+use ferroui_base::data::core::ValueTypes;
+use ferroui_base::language_binding::ClassesChange;
 use ferroui_base::media::ITransform;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
 use ferroui_capi::{
-    call, ferro_get_value, ferro_release, handle_of, known_handle, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData,
-    FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH, FERRO_NOT_SUPPORTED, FERRO_VALUE_HANDLE, FERRO_VALUE_I64, FERRO_VALUE_NULL, FERRO_VALUE_TEXT,
+    call, ferro_get_value, ferro_release, handle_of, known_handle, object_of, property_of, FerroHandle, FerroStatus, FerroStr, FerroValue, FerroValueData,
+    FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH, FERRO_NOT_SUPPORTED, FERRO_VALUE_BOOL, FERRO_VALUE_F64, FERRO_VALUE_HANDLE, FERRO_VALUE_I64,
+    FERRO_VALUE_NULL, FERRO_VALUE_TEXT,
 };
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
@@ -97,7 +100,7 @@ pub unsafe extern "C" fn ferro_avalonia_own_value(element: FerroHandle, id: i64,
             known.downcast_ref::<i32>().into_iter().for_each(|known| unsafe { value.write(number(i64::from(*known))) });
             FERRO_OK
         }
-        Some(_) => FERRO_NOT_SUPPORTED,
+        Some(_) => not_supported("the value is no number and no text"),
         // SAFETY: the caller's.
         None => unsafe { read_value(element, id, value) },
     }
@@ -169,23 +172,29 @@ pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject,
     };
     call(|| {
         let classes = element.classes();
+        // The one that changes, as most of the time, comes or goes by itself: the element, whose class .NET has already, tells it nobody.
+        let give = |has: &dyn Fn()| {
+            IS_GIVEN.set(true);
+            has();
+            IS_GIVEN.set(false);
+        };
+        match change_of_classes(&classes, names) {
+            ClassesChange::Nothing => return,
+            ClassesChange::Came(place) => return if let Some(name) = text(&names[place]) { give(&|| classes.add_pseudo(&name)) },
+            ClassesChange::Went(place) => return give(&|| classes.take_at(place)),
+            ClassesChange::Some => {}
+        }
         let (now, wanted) = (classes.snapshot(), names.iter().filter_map(text).collect::<Vec<_>>());
         let came: Vec<&str> = wanted.iter().map(|name| &**name).filter(|name| !now.iter().any(|known| known == name)).collect();
         let gone: Vec<&str> = now.iter().map(String::as_str).filter(|name| !wanted.iter().any(|known| &**known == *name)).collect();
         // Pseudo classes come and go one by one. Of the others several are one change for the styles.
-        let is_one = gone.len() + came.len() == 1;
-        for (name, has) in gone.iter().map(|name| (name, false)).chain(came.iter().map(|name| (name, true))) {
-            if is_one || name.starts_with(':') {
-                IS_GIVEN.set(true);
-                if has {
-                    classes.add_pseudo(name);
-                } else {
-                    classes.remove_pseudo(name);
-                }
-                IS_GIVEN.set(false);
-            }
+        for name in gone.iter().filter(|name| name.starts_with(':')) {
+            give(&|| { classes.remove_pseudo(name); });
         }
-        if !is_one && gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
+        for name in came.iter().filter(|name| name.starts_with(':')) {
+            give(&|| classes.add_pseudo(name));
+        }
+        if gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
             classes.replace(&wanted.iter().map(|name| &**name).filter(|name| !name.starts_with(':')).collect::<Vec<_>>());
         }
     })
@@ -211,7 +220,7 @@ unsafe fn read_transform(handle: FerroHandle, id: i64, value: *mut FerroValue) -
         None => (FERRO_VALUE_NULL, 0),
         Some(transform) => match transform.as_object().and_then(|object| handle_of(object.to_ref())) {
             Some(handle) => (FERRO_VALUE_HANDLE, handle),
-            None => return Some(FERRO_NOT_SUPPORTED),
+            None => return Some(not_supported("the transform is no object with a handle")),
         },
     };
     // SAFETY: the caller's.
@@ -232,7 +241,9 @@ unsafe fn read_value(handle: FerroHandle, id: i64, value: *mut FerroValue) -> Fe
         let property = property_of(&owner, id).and_then(|property| property.as_styled::<Option<String>>());
         property.is_some_and(|property| owner.with_value(property, Option::is_none))
     });
-    if is_no_text {
+    // What .NET reads with the property itself (`ferro_avalonia_own_object`) has no form here.
+    let is_read_there = || object_of(handle).is_some_and(|owner| property_of(&owner, id).is_some_and(|property| crate::beside::kind_of_property(property.property_type()) != 0));
+    if is_no_text || is_read_there() {
         // SAFETY: the caller's.
         unsafe { value.write(FerroValue { kind: FERRO_VALUE_NULL, reserved: 0, data: FerroValueData { integer: 0 } }) };
         return FERRO_OK;
@@ -241,6 +252,42 @@ unsafe fn read_value(handle: FerroHandle, id: i64, value: *mut FerroValue) -> Fe
     match unsafe { ferro_get_value(handle, id, FERRO_VALUE_NULL, value) } {
         FERRO_NOT_SUPPORTED => unsafe { ferro_get_value(handle, id, FERRO_VALUE_TEXT, value) },
         status => status,
+    }
+}
+
+/// Whether .NET is told the changes of a property of the elements of the class of an object.
+pub(crate) fn is_reported(object: &FerroObject, property: &FerroProperty) -> bool {
+    let key = std::ptr::from_ref(property) as usize;
+    REPORTS.with(|reports| reports.borrow().get(&key).is_some_and(|known| known.iter().any(|report| std::ptr::eq(report.class, object.get_type()))))
+}
+
+/// Tells .NET a value of FerroUI for the property `number` of an element of .NET: none, a text, a number or an element. Others it has no use for.
+pub(crate) fn tell_value(object: &FerroObject, number: i32, value: Option<&BoxedValue>) {
+    let data = data_of(object);
+    let Some(calls) = callbacks().filter(|_| !data.is_null()) else { return };
+    let (kind, held) = match value {
+        None => (FERRO_VALUE_NULL, FerroValueData { integer: 0 }),
+        Some(value) => {
+            if let Some(text) = value.downcast_ref::<String>() {
+                (FERRO_VALUE_TEXT, FerroValueData { text: FerroStr { data: text.as_ptr().cast(), length: text.len() as i64 } })
+            } else if let Some(number) = value.downcast_ref::<f64>() {
+                (FERRO_VALUE_F64, FerroValueData { number: *number })
+            } else if let Some(integer) = value.downcast_ref::<i32>() {
+                (FERRO_VALUE_I64, FerroValueData { integer: i64::from(*integer) })
+            } else if let Some(state) = value.downcast_ref::<bool>() {
+                (FERRO_VALUE_BOOL, FerroValueData { integer: i64::from(*state) })
+            } else if let Some(handle) = ValueTypes::as_object(&**value).and_then(handle_of) {
+                (FERRO_VALUE_HANDLE, FerroValueData { handle })
+            } else {
+                return;
+            }
+        }
+    };
+    // SAFETY: .NET gave the function and the data; the text lives through the call.
+    unsafe { (calls.property_changed)(data, number, &FerroValue { kind, reserved: 0, data: held }) };
+    if kind == FERRO_VALUE_HANDLE {
+        // SAFETY: the kind names the member.
+        ferro_release(unsafe { held.handle });
     }
 }
 
@@ -288,8 +335,16 @@ fn tell(id: i64, number: i32, e: &FerroPropertyChangedEventArgs<'_>) {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::managed::tests::{class, make};
+    use crate::managed_calls::ManagedCallbacks;
+    use crate::managed_object::{Form, ManagedObject};
     use crate::managed_resources::tests::name;
+    use crate::slots::{ferro_avalonia_property, Counterpart, SlotProperty};
+    use crate::store::{ferro_avalonia_store_name, ferro_avalonia_store_pair};
+    use crate::values::give_counterpart;
     use ferroui_base::Upcast;
+    use ferroui_controls::{ContentControl, TransitioningContentControl};
+    use std::ffi::c_void;
 
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
     pub(crate) fn an_element_has_the_classes_of_dotnet() {
@@ -320,5 +375,73 @@ pub(crate) mod tests {
         assert!(told.borrow().is_empty(), "what .NET changes is there already");
         border.classes().add("mine");
         assert_eq!(*told.borrow(), [("mine".to_string(), true)]);
+    }
+
+    ferroui_base::ferro_thread_local! { static TOLD: RefCell<Vec<(i32, i32)>> = const { RefCell::new(Vec::new()) }; }
+
+    /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn what_a_class_gives_an_element_reaches_dotnet() {
+        const NUMBER: i32 = 9_000;
+        unsafe extern "C" fn tell(_: *mut c_void, number: i32, value: *const FerroValue) {
+            // SAFETY: the value lives through the call.
+            TOLD.with(|told| told.borrow_mut().push((number, unsafe { (*value).kind })));
+        }
+        let told = || TOLD.with(RefCell::take);
+        let text = |text: &str| Some(Rc::new(text.to_string()) as BoxedValue);
+        assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+        let calls = ManagedCallbacks { property_changed: tell, ..ManagedCallbacks::none() };
+        // SAFETY: the table lives through the call.
+        assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+        let own = ContentControl::content_property().as_property();
+        let class = class("ContentControl", 0);
+        let element = make(class);
+        let control = element.object.downcast_ref::<ContentControl>().unwrap();
+        // .NET has not used its property: it gets the value when it does.
+        control.set_content(text("early"));
+        assert!(told().is_empty());
+        let mut net = std::mem::MaybeUninit::<SlotProperty>::uninit();
+        // SAFETY: the name has its length, the default is a form as the kind says, and there is room for the property.
+        let net = unsafe {
+            assert!(ferro_avalonia_property(c"Content".as_ptr(), 7, class, 13, std::ptr::from_ref(&Form::default()).cast(), 0, net.as_mut_ptr()));
+            net.assume_init()
+        };
+        // SAFETY: both are properties, and the answers live as long as the program.
+        unsafe {
+            ferro_avalonia_store_pair(net.address, own, false);
+            ferro_avalonia_store_name(net.address, NUMBER, net.answers);
+        }
+        assert_eq!(told(), [(NUMBER, FERRO_VALUE_TEXT)]);
+        control.set_content(text("later"));
+        control.set_content(None);
+        assert_eq!(told(), [(NUMBER, FERRO_VALUE_TEXT), (NUMBER, FERRO_VALUE_NULL)]);
+        // An object of .NET is there at once, and goes with the value.
+        // SAFETY: a property lives as long as the program.
+        let beside = unsafe { &*net.address }.as_styled::<ManagedObject>().unwrap();
+        let form = Form { number: 3 << 16 | 1, serial: 8 };
+        control.set_content(Some(Rc::new(ManagedObject::new(form)) as BoxedValue));
+        assert_eq!(element.object.with_value(beside, ManagedObject::form), form);
+        control.clear_value(ContentControl::content_property());
+        assert_eq!(element.object.with_value(beside, ManagedObject::form), Form::default());
+        // What .NET gives does not come back.
+        crate::store::taking(&element.object, own, || control.set_content(text("mine")));
+        assert!(told().is_empty());
+        element.release();
+        // SAFETY: as above.
+        assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&ManagedCallbacks::none()) }, FERRO_OK);
+    }
+
+    /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn none_is_a_value_where_the_default_is_another() {
+        let element = make(class("TransitioningContentControl", 0));
+        let control = element.object.downcast_ref::<TransitioningContentControl>().unwrap();
+        assert!(control.page_transition().is_some());
+        let own = TransitioningContentControl::page_transition_property().as_property();
+        // SAFETY: the name has its length.
+        let id = unsafe { ferroui_capi::ferro_property_id(c"PageTransition".as_ptr(), 14) };
+        let none = Counterpart { property: own, id, kind: 2, length: 0, value: 0 };
+        // SAFETY: the property is one of the class of the object.
+        assert_eq!(unsafe { give_counterpart(&element.object, &none, None) }, FERRO_OK);
+        assert!(control.page_transition().is_none());
+        element.release();
     }
 }

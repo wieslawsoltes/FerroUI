@@ -39,25 +39,17 @@ namespace Avalonia.Animation
         private static readonly Dictionary<long, Action?> s_runs = new();
         private static long s_number;
 
-        static NativeAnimations()
-        {
-            var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
-            FerroImports.AnimationCalls(&calls);
-        }
-
-        internal static void Start() { }
-
         /// <summary>Gives FerroUI what the animation is now, for an object it starts on: the handle of the animation.</summary>
         internal static ulong Prepare(Animation animation, AvaloniaObject target)
         {
             var (handle, count) = (animation.FerroHandle, animation.IterationCount);
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             FerroCalls.AnimationSet(handle, animation.Duration.Ticks, animation.Delay.Ticks, animation.DelayBetweenIterations.Ticks, count.IsInfinite ? -1 : (long)count.Value,
                 (int)animation.PlaybackDirection, (int)animation.PlaybackBehavior, (int)animation.FillMode, animation.SpeedRatio, animation.Easing?.FerroName);
             foreach (var frame in animation.Children)
             {
                 ReadOnlySpan<double> curve = frame.KeySpline is { } spline ? [spline.ControlPointX1, spline.ControlPointY1, spline.ControlPointX2, spline.ControlPointY2] : [];
-                FerroCalls.AnimationFrame(handle, frame.Cue.CueValue, frame.TimingMode == KeyFrameTimingMode.TimeSpan, frame.KeyTime.Ticks, curve);
+                FerroCalls.AnimationFrame(handle, frame.Cue.CueValue, frame._chosen == 1, frame.KeyTime.Ticks, curve);
                 foreach (var setter in frame.Setters) Give(animation, setter, target);
             }
             return handle;
@@ -100,11 +92,14 @@ namespace Avalonia.Animation
         }
 
         /// <summary>Starts an animation on an object. <paramref name="onComplete"/> is called when it is over, which may be before this returns.</summary>
-        internal static IDisposable Run(Animation animation, AvaloniaObject target, Action? onComplete)
+        internal static IDisposable Run(Animation animation, AvaloniaObject target, Action? onComplete) => Run(number => FerroCalls.AnimationRun(Prepare(animation, target), target.FerroHandle, number), onComplete);
+
+        /// <summary>Starts what FerroUI knows by a number.</summary>
+        internal static IDisposable Run(Action<long> start, Action? onComplete)
         {
             long number = ++s_number;
             s_runs[number] = onComplete;
-            try { FerroCalls.AnimationRun(Prepare(animation, target), target.FerroHandle, number); }
+            try { start(number); }
             catch { s_runs.Remove(number); throw; }
             return Reactive.Disposable.Create(number, FerroImports.AnimationCancel);
         }
@@ -124,14 +119,36 @@ namespace Avalonia.Animation
     {
         internal static byte[] Of(IPageTransition? transition) => transition is null ? [] : Encoding.UTF8.GetBytes(TextOf(transition));
 
-        internal static string TextOf(IPageTransition transition) => transition switch
+        internal static string TextOf(IPageTransition transition)
+            => OwnAssemblies.Contains(transition.GetType()) ? KindOf(transition) : $"{(transition is IProgressPageTransition ? "progress" : "own")} {OwnTransitions.NumberOf(transition)}\n";
+
+        /// <summary>What a transition is without what a class of an application adds to it, which calls it.</summary>
+        private static string KindOf(IPageTransition transition) => transition switch
         {
-            _ when !OwnAssemblies.Contains(transition.GetType()) => $"{(transition is IProgressPageTransition ? "progress" : "own")} {OwnTransitions.NumberOf(transition)}\n",
             CompositePageTransition all => string.Concat(all.PageTransitions.Select(TextOf)),
             PageSlide slide => FormattableString.Invariant($"{(slide is Rotate3DTransition ? "rotate" : "slide")} {slide.Duration.TotalMilliseconds} {(int)slide.Orientation} {slide.SlideInEasing.FerroName} {slide.SlideOutEasing.FerroName} {(int)slide.FillMode} {(slide as Rotate3DTransition)?.Depth}\n"),
             CrossFade fade => FormattableString.Invariant($"fade {fade.Duration.TotalMilliseconds} 0 {fade.FadeInEasing.FerroName} {fade.FadeOutEasing.FerroName} {(int)fade.FillMode}\n"),
             _ => "",
         };
+
+        /// <summary>The same for a call now: what was written to the elements is there first.</summary>
+        private static byte[] Sent(IPageTransition transition) { FerroSharedRing.FlushIfPending(); return Encoding.UTF8.GetBytes(KindOf(transition)); }
+
+        // The members of the transitions of these packages: a call each, for who calls them without a control that has the transition.
+        internal static async Task Start(IPageTransition transition, Visual? from, Visual? to, CancellationToken cancellationToken, bool forward = true)
+        {
+            if (cancellationToken.IsCancellationRequested) return;
+            var over = new TaskCompletionSource();
+            var run = NativeAnimations.Run(number => FerroCalls.TransitionRun(Sent(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, number), over.SetResult);
+            using var cancellation = cancellationToken.Register(run.Dispose);
+            await over.Task;
+        }
+
+        internal static void Reset(IPageTransition transition, Visual visual) => FerroCalls.TransitionUpdate(Sent(transition), visual.FerroHandle, 0, false, null, null);
+
+        internal static void Update(IPageTransition transition, double progress, Visual? from, Visual? to, bool forward, double pageLength, IReadOnlyList<PageTransitionItem> visibleItems)
+            => FerroCalls.TransitionUpdate(Sent(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, visibleItems.Select(static item => item.Visual.FerroHandle).ToArray(),
+                [progress, pageLength, .. visibleItems.SelectMany(static item => (double[])[item.Index, item.ViewportCenterOffset])]);
     }
 
     /// <summary>The transitions applications write. FerroUI says when one starts, and waits for its end.</summary>
@@ -219,7 +236,4 @@ namespace Avalonia.Animation.Animators
             of.WriteGiven(values, Interpolate(progress, values.FromForm(of, (void*)old), values.FromForm(of, (void*)next)), (void*)result);
         }
     }
-
-    /// <summary>FerroUI has its own from the start. Linked source names this one.</summary>
-    internal static class EffectAnimator { internal static void EnsureRegistered() { } }
 }

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace FerroUI.Avalonia.Generator;
 
@@ -31,6 +33,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Measured { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The collection a class of the media is made of, by the class: it is there from the start, and FerroUI gets its changes.</summary>
     public Dictionary<string, string> Parts { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The property an object of .NET reads of the one FerroUI made, by its class, with the event after which it reads it again.</summary>
+    public Dictionary<string, string> Taken { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes of the property system whose methods and computed members are calls.</summary>
     public HashSet<string> Asked { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>How the handle of an object is found that may be one of .NET, by its type: <c>Handle({0})</c>.</summary>
@@ -47,6 +51,10 @@ internal sealed class BindTable
     /// <summary>What a converter from text makes, where its name does not say it.</summary>
     public Dictionary<string, string> Converters { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Classes whose state the library of this package has, with the Rust file of the functions that are their members
+    /// (<c>ShimEmitter.Tables.cs</c>).</summary>
+    public Dictionary<string, string> Tables { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>The functions the handwritten code of an assembly calls.</summary>
     public Dictionary<string, string[]> Calls { get; private init; } = new(StringComparer.Ordinal);
 
@@ -61,8 +69,30 @@ internal sealed class BindTable
     public HashSet<string> Leaves { get; private init; } = [];
     /// <summary>Members that give one object as long as the element lives, and where it keeps it.</summary>
     public Dictionary<string, string> Kept { get; private init; } = [];
-    /// <summary>Internal members that linked source needs.</summary>
+    /// <summary>Classes whose members are the numbers of an enumeration of FerroUI, by the class (<see cref="ShimEmitter.Numbered"/>).</summary>
+    public Dictionary<string, string> Numbered { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Lists nobody changes by their interfaces of .NET, with the words of the error.</summary>
+    public Dictionary<string, string> Unchanging { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Structs that are a scope of their owner, with the two members they call of it.</summary>
+    public Dictionary<string, string> Scopes { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The names of the numbers of each enumeration of FerroUI (<c>FerroShared.g.cs</c>).</summary>
+    public Dictionary<string, HashSet<string>> Numbers { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Internal members and declarations (an interface, an enum, a class that keeps what it is given) that linked source needs.</summary>
     public HashSet<string> Internals { get; private init; } = [];
+
+    /// <summary>Classes whose work FerroUI does itself, with what they say of it: they cannot be made.</summary>
+    public Dictionary<string, string> Absent { get; private init; } = new(StringComparer.Ordinal);
+
+    /// <summary>Members of the classes of elements of which the official code says it all, as `Type.Member`.</summary>
+    public HashSet<string> Says { get; private init; } = [];
+    /// <summary>The converters FerroUI has, with the number <c>ferro_avalonia_convert</c> knows them by.</summary>
+    public Dictionary<string, string> Converting { get; private init; } = new(StringComparer.Ordinal);
+
+    /// <summary>The classes of the items of a control that need no container.</summary>
+    public Dictionary<string, string> Containers { get; private init; } = new(StringComparer.Ordinal);
+
+    /// <summary>The defaults of properties that are objects nobody can read, by the field of the property.</summary>
+    public Dictionary<string, string> Defaults { get; private init; } = new(StringComparer.Ordinal);
 
     /// <summary>Classes whose members are those of an interface of FerroUI.</summary>
     public Dictionary<string, string> Through { get; private init; } = new(StringComparer.Ordinal);
@@ -71,8 +101,46 @@ internal sealed class BindTable
     /// with bars between. A handle that is a call is one for the time of a call.</summary>
     public Dictionary<string, string> Views { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Classes that pass their members on to one object they are given or make, with the type of it.</summary>
+    public Dictionary<string, string> Keeps { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a property takes: the least and the greatest number, with bars between, and what the refusal of another one says. Without that the
+    /// constructor takes the nearest.</summary>
+    public Dictionary<string, string> Ranges { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Properties of which an object can have one, with spaces between.</summary>
+    public Dictionary<string, string> Either { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a text is that a class cannot read, where that is not an error of its format: <c>Argument</c>, or <c>Data</c> of a file.</summary>
+    public Dictionary<string, string> Refusals { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The values objects of a type are compared by where its constructors do not say it, with spaces between.</summary>
+    public Dictionary<string, string> Compared { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The class of the runtime that does the work of an interface for the classes of these packages: its methods take the object, and then
+    /// what the member takes, by the names of the parameters.</summary>
+    public Dictionary<string, string> Served { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
     public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
+
+    /// <summary>Static classes whose methods go through a tree, with the name of the tree.</summary>
+    public Dictionary<string, string> Walks { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Members that are one function of FerroUI, which takes what the arguments and the fields of the object say, by the names of its parameters: the
+    /// function, and after a bar what happens with its answer {0}.</summary>
+    public Dictionary<string, string> Fed { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Formats of FerroUI that are providers of formats in .NET.</summary>
+    public HashSet<string> Formats { get; private init; } = [];
+    /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
+    public Dictionary<string, string> Above { get; private init; } = [];
+    /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
+    public Dictionary<string, string> Heard { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Attached properties the platform of a window is told each value of, which may be one of .NET, by the class that has them: the name, the interface
+    /// of the platform and its method, with bars between.</summary>
+    public Dictionary<string, string> Told { get; private init; } = [];
+    /// <summary>Constructors that take no null, though what they do is only to keep what they are given.</summary>
+    public HashSet<string> Refused { get; private init; } = [];
+    /// <summary>Classes that keep the lists FerroUI has for what a constructor is given: the function of the library that gives them as numbers, and what
+    /// its first argument says from 1 on (a static property, <c>new</c>, <c>given</c>).</summary>
+    public Dictionary<string, string> Listed { get; private init; } = [];
+    /// <summary>The headers whose functions the library has with a feature of its own, by the name without <c>ferroui_</c>, and the feature. Without
+    /// it a call answers that there is no such thing.</summary>
+    public Dictionary<string, string> Features { get; private init; } = new(StringComparer.Ordinal);
 
     /// <summary>The methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon the name it
     /// goes by where that is another one.</summary>
@@ -84,8 +152,71 @@ internal sealed class BindTable
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Texts(JsonElement of) => of.EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
-        Dictionary<string, string> Read(string name) => Texts(doc.RootElement.GetProperty(name));
-        string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], There = [.. Names("there")], Leaves = [.. Names("leaves")], Kept = Read("kept"), Internals = [.. Names("internals")], Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests") };
+        // A table nothing reads is one a merge lost: what it says would be missing without a word.
+        var unread = doc.RootElement.EnumerateObject().Select(static p => p.Name).Where(static name => name != "about").ToHashSet(StringComparer.Ordinal);
+        JsonElement Table(string name) { unread.Remove(name); return doc.RootElement.GetProperty(name); }
+        Dictionary<string, string> Read(string name) => Texts(Table(name));
+        string[] Names(string name) => Table(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
+        var shared = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroShared.g.cs")));
+        var numbers = shared.GetCompilationUnitRoot().DescendantNodes().OfType<EnumDeclarationSyntax>().ToDictionary(static e => e.Identifier.Text, static e => e.Members.Select(static m => m.Identifier.Text).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
+        // One on a line: branches add to it at the same time.
+        var table = new BindTable
+        {
+            Above = Read("above"),
+            Absent = Read("absent"),
+            Asked = [.. Names("asked")],
+            Backed = Read("backed"),
+            Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
+            Compared = Read("compared"),
+            Containers = Read("containers"),
+            Converters = Read("converters"),
+            Converting = Read("converting"),
+            Defaults = Read("defaults"),
+            Either = Read("either"),
+            Extends = Read("extends"),
+            Features = Read("features"),
+            Formats = [.. Names("formats")],
+            Handles = Read("handles"),
+            Heard = Read("heard"),
+            Idle = [.. Names("idle")],
+            Inline = [.. Names("inline")],
+            Internals = [.. Names("internals")],
+            Keeps = Read("keeps"),
+            Kept = Read("kept"),
+            Kernel = Names("kernel"),
+            Leaves = [.. Names("leaves")],
+            Listed = Read("listed"),
+            Made = Read("made"),
+            Measured = Read("measured"),
+            Members = Read("members"),
+            Net = Read("net"),
+            Numbered = Read("numbered"),
+            Numbers = numbers,
+            Owned = [.. Names("owned")],
+            Parts = Read("parts"),
+            Ranges = Read("ranges"),
+            Recorded = Read("recorded"),
+            Refusals = Read("refusals"),
+            Refused = [.. Names("refused")],
+            Says = [.. Names("says")],
+            Scopes = Read("scopes"),
+            Served = Read("served"),
+            Tables = Read("tables"),
+            Taken = Read("taken"),
+            Temporary = Read("temporary"),
+            Tests = Names("tests"),
+            TextParts = Read("text_parts"),
+            Texts = Read("texts"),
+            There = [.. Names("there")],
+            Through = Read("through"),
+            Told = Read("told"),
+            Twins = Read("twins"),
+            Unchanging = Read("unchanging"),
+            Views = Read("views"),
+            Walks = Read("walks"),
+            Fed = Read("fed"),
+            Windowing = Table("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),
+        };
+        return unread.Count == 0 ? table : throw new InvalidDataException($"bind.json has tables nobody reads: {string.Join(", ", unread)}.");
     }
 }

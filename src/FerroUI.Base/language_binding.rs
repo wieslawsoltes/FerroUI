@@ -7,11 +7,27 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
+use crate::input::input_extensions;
 use crate::layout::Layoutable;
 use crate::type_system::ChangeHandlerLayer;
 use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
-use std::cell::Cell;
+use ferroui_system::task::{self, FirstPoll, JoinHandle};
+use std::cell::{Cell, RefCell};
+use std::future::Future;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Arc;
+
+/// What is different in the classes a host language has for an element (`Classes::change_to`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClassesChange {
+    Nothing,
+    /// One class is new, which has this place there.
+    Came(usize),
+    /// One class went, which has this place here.
+    Went(usize),
+    /// More than one.
+    Some,
+}
 
 /// A change of the property makes the measure of the element invalid.
 pub const MEASURE: u8 = 1;
@@ -19,6 +35,9 @@ pub const MEASURE: u8 = 1;
 pub const ARRANGE: u8 = 2;
 /// It makes the drawing invalid.
 pub const RENDER: u8 = 4;
+/// Beside the others: the handler looks at the value as well, to hear when that changes itself. It has to be told, but not at once: the last of
+/// several values is enough.
+pub(crate) const TOLD_LATER: u8 = 0x80;
 
 /// Properties by their numbers, as two marks each: one of 64 for the lower part of the number and one of 32 for the upper part. A property
 /// is one of them where both its marks are set, so that the listener of one property does not make another one heard. With several, one
@@ -45,6 +64,11 @@ impl Marks {
     #[must_use]
     pub const fn and(self, other: Self) -> Self {
         Self { low: self.low | other.low, high: self.high | other.high }
+    }
+
+    /// Whether a property may be both one of these and one of `other`.
+    pub const fn meet(self, other: Self) -> bool {
+        self.low & other.low != 0 && self.high & other.high != 0
     }
 
     /// Whether the property with a number may be one of these.
@@ -78,6 +102,12 @@ pub struct Hooks {
     /// Whether the binding has to be told a change of a property of an object, which nobody else hears. It is asked once for
     /// each change, before anything is done about it.
     pub hears: fn(&FerroObject, &'static FerroProperty) -> bool,
+    /// What the answers of `hears` for an object go by: a number for its class, which is another one when an answer may be, and the properties that
+    /// are heard on the object itself. `None` where `hears` has to be asked for each change.
+    pub hearer: fn(&FerroObject) -> Option<(u64, Marks)>,
+    /// [`hears`](Self::hears) for all objects with the same number, but for the properties that are heard on the object itself. An answer may only
+    /// become no while the number and [`hearing_version`] stay.
+    pub hears_on: fn(u64, &'static FerroProperty) -> bool,
     /// The bytes of an asset of the binding, by its address; with `true` the addresses of the assets in and below a folder, one on
     /// each line. None for what it does not have. It is asked for the scheme [`ASSET_SCHEME`] and for embedded resources (`resm:`),
     /// before the assets of the crates.
@@ -95,13 +125,58 @@ pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
     HOOKS.with(Cell::get).and_then(|hooks| (hooks.assets)(uri, is_folder))
 }
 
+/// A poll of a task that waits for its turn.
+type Turn = Box<dyn FnOnce() + Send>;
+
 crate::ferro_thread_local! {
     static HOOKS: Cell<Option<&'static Hooks>> = const { Cell::new(None) };
+    /// The polls of the tasks that a call of [`go_on`] woke, while it wakes.
+    static WOKEN: RefCell<Option<Vec<Turn>>> = const { RefCell::new(None) };
+}
+
+/// Runs `wake`, and then within this call the tasks of the dispatcher of this thread it woke. A binding calls it where its own scheduler
+/// has given the turn to what goes on after a task of its own (a `TaskScheduler` of .NET): a job of the dispatcher would be a second turn,
+/// after what that scheduler does next. What these tasks wake themselves has jobs, as ever.
+pub fn go_on(wake: impl FnOnce()) {
+    /// Has the wakes from before this call their place again, also when `wake` panics.
+    struct Above(Option<Vec<Turn>>);
+    impl Drop for Above {
+        fn drop(&mut self) {
+            WOKEN.with(|woken| woken.replace(self.0.take()));
+        }
+    }
+    let above = Above(WOKEN.with(|woken| woken.replace(Some(Vec::new()))));
+    wake();
+    let woken = WOKEN.with(RefCell::take);
+    drop(above);
+    woken.into_iter().flatten().for_each(|poll| poll());
+}
+
+/// Starts a task that goes on inside the call that wakes it: one that has no more to do then than to end, so that who waits for it is woken
+/// there ([`go_on`]). UI thread only.
+pub fn start_at_once<F: Future<Output: 'static> + 'static>(future: F) -> JoinHandle<F::Output> {
+    task::spawn_local_on(future, Arc::new(|poll: Turn| poll()), FirstPoll::Now)
+}
+
+/// Takes the poll of a task of this thread that is woken in a call of [`go_on`], or gives it back.
+pub(crate) fn woken(poll: Turn) -> Option<Turn> {
+    WOKEN.with(|woken| match &mut *woken.borrow_mut() {
+        Some(woken) => {
+            woken.push(poll);
+            None
+        }
+        None => Some(poll),
+    })
 }
 
 /// Sets the functions of the binding of this thread.
 pub fn set_hooks(hooks: &'static Hooks) {
     HOOKS.with(|slot| slot.set(Some(hooks)));
+}
+
+/// Whether an object is of a class of the binding.
+pub fn is_own(object: &FerroObject) -> bool {
+    HOOKS.with(Cell::get).is_some_and(|hooks| (hooks.is_own)(object.get_type()))
 }
 
 /// Does what a change of the value of a property has an effect on, where that is all there is to it: neither a class of the object
@@ -131,6 +206,77 @@ pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty)
     HOOKS.with(Cell::get).is_some_and(|hooks| property.changed().effects_on_class(object.get_type(), property, hooks.is_own) == Some(0))
         && !object.is_listened_to(property)
         && !starts_transitions(object)
+}
+
+/// The changes of an edge of the style engine (`styling::engine`) that nobody hears on the objects of a class but the layout and the drawing.
+pub(crate) struct Quiet {
+    /// The number the binding gave the class, and the version of the handlers.
+    of: (u64, u32),
+    /// What each change has an effect on, or [`LOUD`].
+    pub effects: Box<[u8]>,
+    /// All effects, where no change is loud.
+    pub all: Option<u8>,
+    /// The properties of those that are not loud.
+    marks: Marks,
+}
+
+/// A change that somebody hears.
+pub(crate) const LOUD: u8 = u8::MAX;
+
+/// The [`Quiet`] of one edge, for the class it was asked for last.
+#[derive(Default)]
+pub(crate) struct KnownQuiet {
+    known: std::cell::RefCell<Option<std::rc::Rc<Quiet>>>,
+    /// How often the binding was asked in vain: it finds out who hears a property when it is told a change.
+    tries: Cell<u8>,
+}
+
+impl KnownQuiet {
+    /// Which of the changes nobody hears on `object`, whose class is `class`: `None` for none of them, or where the object hears one itself.
+    /// `changes` gives the property of each, and whether it is another value: `None` for one that is told in another way.
+    pub fn on(&self, object: &FerroObject, class: &'static TypeInfo, changes: impl Iterator<Item = (&'static FerroProperty, Option<bool>)>) -> Option<std::rc::Rc<Quiet>> {
+        let hooks = HOOKS.with(Cell::get)?;
+        let (number, heard) = (hooks.hearer)(object)?;
+        let of = (number, HEARING.load(Ordering::Relaxed));
+        let known = self.known.borrow().as_ref().filter(|known| known.of == of).cloned();
+        let quiet = known.unwrap_or_else(|| self.find(hooks, of, class, changes));
+        let is_heard = quiet.marks.low == 0 || quiet.marks.meet(heard) || object.has_listeners() && quiet.marks.meet(object.listened_properties());
+        (!is_heard && !starts_transitions(object)).then_some(quiet)
+    }
+
+    #[cold]
+    fn find(&self, hooks: &Hooks, of: (u64, u32), class: &'static TypeInfo, changes: impl Iterator<Item = (&'static FerroProperty, Option<bool>)>) -> std::rc::Rc<Quiet> {
+        let mut is_asked_again = false;
+        let mut marks = Marks::default();
+        let effects: Box<[u8]> = changes
+            .map(|(property, is_other)| {
+                let Some(is_other) = is_other else { return LOUD };
+                // Nobody is told of a value that is the same.
+                let effects = if is_other { property.changed().effects_on_class(class, property, hooks.is_own) } else { Some(0) };
+                let Some(effects) = effects else { return LOUD };
+                if is_other && (hooks.hears_on)(of.0, property) {
+                    is_asked_again = true;
+                    return LOUD;
+                }
+                marks = marks.and(Marks::of(property.id()));
+                effects
+            })
+            .collect();
+        let all = effects.iter().try_fold(0, |all, one| (*one != LOUD).then_some(all | one));
+        let quiet = std::rc::Rc::new(Quiet { of, effects, all, marks });
+        if !is_asked_again || self.tries.replace(self.tries.get().saturating_add(1)) >= 8 {
+            *self.known.borrow_mut() = Some(quiet.clone());
+        }
+        quiet
+    }
+}
+
+impl Quiet {
+    /// Whether one of the changes that are not loud may be of the property with a number.
+    #[inline]
+    pub fn has(&self, id: u32) -> bool {
+        self.marks.have(id)
+    }
 }
 
 /// Tells the binding that an object hears more than before.
@@ -191,12 +337,22 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
     effects_of(object, property.as_property(), is_own)
 }
 
+/// Whether a change of `property` on an object of the class of `object` may be told later than it was asked for, with the last of several values: it has
+/// effects only, as for [`effects_on`], or a handler that hears when the value changes itself.
+pub fn may_wait<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> bool {
+    !property.has_any_coercion() && find_all_effects(object.get_type(), property.as_property(), is_own).is_some()
+}
+
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
     find_effects(object.get_type(), plain, is_own)
 }
 
 /// [`effects_on`] for the objects of a class, whatever the values are.
 pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
+    find_all_effects(class, plain, is_own).filter(|effects| effects & TOLD_LATER == 0)
+}
+
+fn find_all_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
     if plain.is_direct() || plain.inherits() || plain.notifying().is_some() {
         return None;
     }
@@ -319,6 +475,12 @@ pub fn apply_effects(object: &FerroObject, effects: u8) {
 
 /// Keeps the casts above honest: what is laid out is drawn.
 const _: fn(&Layoutable) -> &Visual = |element| element.upcast();
+
+/// Which elements an input hit test finds: elements that take input, are shown and in a tree, and with `enabled_only` those that are
+/// enabled too.
+pub fn input_filter(enabled_only: bool) -> fn(&Visual) -> bool {
+    input_extensions::hit_test_filter(enabled_only)
+}
 
 #[cfg(test)]
 #[path = "language_binding_tests.rs"]

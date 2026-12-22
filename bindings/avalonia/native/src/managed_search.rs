@@ -11,7 +11,7 @@ use ferroui_base::utilities::{CancelEventArgs, HandlerList};
 use ferroui_base::{BoxedValue, FerroObject, Ref, WeakRef};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use ferroui_controls::utils::ISelectionAdapter;
-use ferroui_controls::{AutoCompleteAsyncPopulator, AutoCompleteBox, AutoCompleteFilterPredicate, AutoCompleteSelector, ItemsSource, SelectionChangedEventArgs};
+use ferroui_controls::{AutoCompleteAsyncPopulator, AutoCompleteBox, AutoCompleteFilterMode, AutoCompleteFilterPredicate, AutoCompleteSelector, ItemsSource, SelectionChangedEventArgs};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -75,13 +75,8 @@ fn index_of(item: Option<&BoxedValue>) -> i32 {
     item.and_then(|item| item.downcast_ref::<ManagedItem>()).and_then(ManagedItem::index).unwrap_or(-1)
 }
 
-/// Tells .NET the events of a box. Once for each; UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_search_connect(control: FerroHandle) -> FerroStatus {
-    let Some(control) = box_of(control) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let object: Ref<FerroObject> = control.clone().upcast();
+/// Tells .NET the events of a box from when it has an object of .NET.
+pub(crate) fn connect(object: &Ref<FerroObject>, control: &AutoCompleteBox) {
     let weak = object.downgrade();
     let tell = move |what: i32, text: Option<&str>| weak.upgrade().is_some_and(|control| ask(&control, what, text, &[], &mut []) != 0);
     let cancelling = tell.clone();
@@ -95,37 +90,53 @@ pub extern "C" fn ferro_avalonia_search_connect(control: FerroHandle) -> FerroSt
     };
     let weak = object.downgrade();
     let selecting = object.downgrade();
-    status_of(|| {
-        control
-            .selection_changed(move |_, args| {
-                let Some((control, calls)) = selecting.upgrade().zip(callbacks()) else { return };
-                let joined = args.added_items().first().map(|item| place_of(item)).map(|place| [place, place]);
-                if let Some(data) = peer_data(&control) {
-                    let joined = joined.as_ref();
-                    // SAFETY: .NET gave the function and the data; the range lives through the call.
-                    unsafe { (calls.selection_changed)(data, 0, joined.map_or(std::ptr::null(), |range| range.as_ptr()), i32::from(joined.is_some()), std::ptr::null(), 0, 0) };
-                }
-            });
-        control
-            .populating(move |args| {
-                if tell(POPULATING, args.parameter()) {
-                    args.set_cancel(true);
-                }
-            })
-            .detach();
-        control
-            .populated(move |args| {
-                let Some(control) = weak.upgrade() else { return };
-                // The list of a template of .NET knows them already.
-                if !control.downcast_ref::<AutoCompleteBox>().and_then(AutoCompleteBox::selection_adapter).is_some_and(|adapter| is_managed(&adapter, &control)) {
-                    tell_view(&control, args.data());
-                }
-                ask(&control, POPULATED, None, &[], &mut []);
-            })
-            .detach();
-        control.drop_down_opening(cancelling(OPENING)).detach();
-        control.drop_down_closing(cancelling(CLOSING)).detach();
-    })
+    control
+        .selection_changed(move |_, args| {
+            let Some((control, calls)) = selecting.upgrade().zip(callbacks()) else { return };
+            let joined = args.added_items().first().map(|item| place_of(item)).map(|place| [place, place]);
+            if let Some(data) = peer_data(&control) {
+                let joined = joined.as_ref();
+                // SAFETY: .NET gave the function and the data; the range lives through the call.
+                unsafe { (calls.selection_changed)(data, 0, joined.map_or(std::ptr::null(), |range| range.as_ptr()), i32::from(joined.is_some()), std::ptr::null(), 0, 0) };
+            }
+        });
+    control
+        .populating(move |args| {
+            if tell(POPULATING, args.parameter()) {
+                args.set_cancel(true);
+            }
+        })
+        .detach();
+    control
+        .populated(move |args| {
+            let Some(control) = weak.upgrade() else { return };
+            // The list of a template of .NET knows them already.
+            if !control.downcast_ref::<AutoCompleteBox>().and_then(AutoCompleteBox::selection_adapter).is_some_and(|adapter| is_managed(&adapter, &control)) {
+                tell_view(&control, args.data());
+            }
+            ask(&control, POPULATED, None, &[], &mut []);
+        })
+        .detach();
+    control.drop_down_opening(cancelling(OPENING)).detach();
+    control.drop_down_closing(cancelling(CLOSING)).detach();
+}
+
+/// Whether a text matches what is searched for, as a mode of a box says it (`AutoCompleteFilterMode`, whose numbers begin with 0 for none).
+///
+/// # Safety
+/// `search` and `text` have as many bytes of UTF-8 as they say.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_search_matches(mode: i32, search: *const u8, search_length: i64, text: *const u8, length: i64) -> bool {
+    use AutoCompleteFilterMode::*;
+    const MODES: [AutoCompleteFilterMode; 13] = [
+        None, StartsWith, StartsWithCaseSensitive, StartsWithOrdinal, StartsWithOrdinalCaseSensitive, Contains, ContainsCaseSensitive, ContainsOrdinal,
+        ContainsOrdinalCaseSensitive, Equals, EqualsCaseSensitive, EqualsOrdinal, EqualsOrdinalCaseSensitive,
+    ];
+    let Some(filter) = usize::try_from(mode).ok().and_then(|mode| MODES.get(mode)?.filter()) else { return true };
+    // SAFETY: the caller's.
+    let read = |at: *const u8, length: i64| String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(at, length as usize) });
+    let (search, text) = (read(search, search_length), read(text, length).into_owned());
+    filter.invoke(Some(&search), &Some(text))
 }
 
 /// Has a box use a function of .NET, by its number in `search` (0 to 4), or no longer. UI thread only.

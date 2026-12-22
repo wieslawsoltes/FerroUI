@@ -104,6 +104,9 @@ pub struct TypeInfo {
     /// ([`with_first_use_properties`](Self::with_first_use_properties)).
     #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     first_use_properties: Option<fn()>,
+    /// The size of the virtual table of the class ([`with_table_size`](Self::with_table_size)).
+    #[cfg(feature = "language-binding")]
+    table_size: usize,
     handles: Option<fn() -> [TypeId; 2]>,
     #[cfg(not(ferroui_no_reflection))]
     handle_registration: Option<fn()>,
@@ -267,6 +270,8 @@ impl TypeInfo {
             constructor: None,
             #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
             first_use_properties: None,
+            #[cfg(feature = "language-binding")]
+            table_size: 0,
             handles: None,
             #[cfg(not(ferroui_no_reflection))]
             handle_registration: None,
@@ -400,6 +405,26 @@ impl TypeInfo {
     pub const fn with_first_use_properties(self, register: Option<fn()>) -> Self {
         let _ = register;
         self
+    }
+
+    /// States the size of the virtual table of the class, which a binding that makes a copy of the table with
+    /// functions of its own has to know. Only with the feature `language-binding`. Set by [`ferro_class!`] for
+    /// every class.
+    #[doc(hidden)]
+    #[cfg_attr(not(feature = "language-binding"), allow(unused_mut, unused_variables))]
+    pub const fn with_table_size(mut self, size: usize) -> Self {
+        #[cfg(feature = "language-binding")]
+        {
+            self.table_size = size;
+        }
+        self
+    }
+
+    /// The size of the virtual table of the class; none for a type that is no class, and for a class made at run
+    /// time, which has the table of the class it derives from.
+    #[cfg(feature = "language-binding")]
+    pub fn table_size(&self) -> Option<usize> {
+        (self.table_size != 0).then_some(self.table_size)
     }
 
     /// States the Rust types of the handle of the class and of its nullable
@@ -1334,6 +1359,15 @@ impl<T: ObjectType> Ref<T> {
         self.ptr
     }
 
+    /// The addresses the whole object lies at, whatever its class is.
+    #[doc(hidden)]
+    #[inline]
+    pub fn memory(&self) -> std::ops::Range<usize> {
+        let object: &dyn Any = &*self.ptr;
+        let at = std::ptr::from_ref(object).cast::<u8>() as usize;
+        at..at + std::mem::size_of_val(object)
+    }
+
     /// Re-tags an erased handle known to point to an instance of `T` (or a subclass).
     ///
     /// # Safety
@@ -1581,6 +1615,12 @@ impl<T: ObjectType> WeakRef<T> {
     #[inline]
     pub(crate) fn points_at(&self, object: &T) -> bool {
         std::ptr::addr_eq(self.ptr.as_ptr(), object as *const T)
+    }
+
+    /// Where the object is or was: no other one is there as long as the weak reference is.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn address(&self) -> *const () {
+        self.ptr.as_ptr().cast()
     }
 
     /// Whether two weak references point at the same object, alive or not.
@@ -1848,6 +1888,7 @@ macro_rules! ferro_class {
                 .with_identity(<$name>::__IDENTITY)
                 .with_module_path(::std::module_path!())
                 .with_class_init(<$name as $crate::ObjectType>::register_class)
+                .with_table_size(::std::mem::size_of::<<$name as $crate::ObjectType>::VTable>())
                 .with_constructor({
                     #[allow(unused_imports)]
                     use $crate::ClassDefaults as _;
@@ -2257,7 +2298,8 @@ macro_rules! ferro_static_type {
     };
 }
 
-/// Writes `construct` of a class, which creates its data, from that of the base class and the value of each field.
+/// Writes `construct` of a class, which creates its data, from that of the base class and the value of each field. A field of a feature has
+/// its `cfg` here, too.
 ///
 /// ```ignore
 /// ferro_construct!(Decorator { base: Control::construct(), kept_padding: Default::default() });
@@ -2268,14 +2310,14 @@ macro_rules! ferro_static_type {
 /// which `construct` makes on the stack, and which is copied from there.
 #[macro_export]
 macro_rules! ferro_construct {
-    ($(#[$inline:meta])? $class:ident { base: $base:ident::construct() $(, $field:ident: $value:expr)* $(,)? }) => {
+    ($(#[$inline:meta])? $class:ident { base: $base:ident::construct() $(, $(#[$when:meta])* $field:ident: $value:expr)* $(,)? }) => {
         /// Creates the class data; see `FerroObject::construct`.
         $(#[$inline])?
         pub fn construct() -> Self {
-            Self { base: $base::construct() $(, $field: $value)* }
+            Self { base: $base::construct() $(, $(#[$when])* $field: $value)* }
         }
 
-        $crate::__ferro_construct_in!($(#[$inline])? $class $base $($field: $value),*);
+        $crate::__ferro_construct_in!($(#[$inline])? $class $base $($(#[$when])* $field: $value),*);
     };
 }
 
@@ -2290,7 +2332,7 @@ macro_rules! __ferro_construct_in {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __ferro_construct_in {
-    ($(#[$inline:meta])? $class:ident $base:ident $($field:ident: $value:expr),*) => {
+    ($(#[$inline:meta])? $class:ident $base:ident $($(#[$when:meta])* $field:ident: $value:expr),*) => {
         /// Writes the class data to where an object stays.
         ///
         /// # Safety
@@ -2299,11 +2341,11 @@ macro_rules! __ferro_construct_in {
         $(#[$inline])?
         pub unsafe fn construct_in(place: *mut Self) {
             // A field without a value does not compile.
-            let _ = |$class { base: _ $(, $field: _)* }: &$class| ();
+            let _ = |$class { base: _ $(, $(#[$when])* $field: _)* }: &$class| ();
             // SAFETY: the caller's; each field has a place of its own there.
             unsafe {
                 $base::construct_in(::std::ptr::addr_of_mut!((*place).base));
-                $(::std::ptr::addr_of_mut!((*place).$field).write($value);)*
+                $($(#[$when])* { ::std::ptr::addr_of_mut!((*place).$field).write($value); })*
             }
         }
     };

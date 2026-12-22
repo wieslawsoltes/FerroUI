@@ -9,7 +9,7 @@ set -euo pipefail
 #   FERRO_CONFIG               Managed build configuration (default: Release)
 #   FERRO_PACKAGE_VERSION      Avalonia package version (default: 12.2.1-ferroui.1)
 #   FERRO_SKIA_PACKAGE_VERSION SkiaSharp package version (default: 3.119.4-ferroui.1)
-#   FERRO_NATIVE_PROFILE       Cargo profile ('auto', 'release-unwind', 'release', 'dist', 'debug')
+#   FERRO_NATIVE_PROFILE       Cargo profile ('auto': the one the packages ship, bindings/native-platforms.json)
 #   FERRO_NATIVE_RIDS          Comma-separated RIDs to build locally (default: host)
 #   FERRO_NATIVE_FLAVORS       Comma-separated Avalonia flavors to build (default: full; e.g. full,vello,headless)
 #   FERRO_NATIVE_STAGE         Existing pre-staged multi-platform native directory (skips local Rust build if set)
@@ -23,7 +23,7 @@ CONFIG="${FERRO_CONFIG:-Release}"
 VERSION="${FERRO_PACKAGE_VERSION:-12.2.1-ferroui.1}"
 SKIA_VERSION="${FERRO_SKIA_PACKAGE_VERSION:-3.119.4-ferroui.1}"
 OUT_DIR="${1:-$AVALONIA_ROOT/artifacts/nuget}"
-NATIVE_PROFILE="${FERRO_NATIVE_PROFILE:-release-unwind}"
+NATIVE_PROFILE="${FERRO_NATIVE_PROFILE:-auto}"
 NATIVE_RIDS="${FERRO_NATIVE_RIDS:-host}"
 NATIVE_FLAVORS="${FERRO_NATIVE_FLAVORS:-full}"
 DOTNET_BIN="${DOTNET_BIN:-dotnet}"
