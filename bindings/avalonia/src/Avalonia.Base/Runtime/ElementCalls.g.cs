@@ -9,7 +9,7 @@ using static FerroUI.Avalonia.Interop.FerroElementBridge;
 
 namespace Avalonia
 {
-    public partial class AvaloniaObject
+    public unsafe partial class AvaloniaObject
     {
         /// <summary>Measures the element for the size it is offered.</summary>
         internal virtual void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight) { measuredWidth = default; measuredHeight = default; }
@@ -113,9 +113,6 @@ namespace Avalonia
         /// <summary>A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1).</summary>
         internal virtual void ElementChildrenChanged(int which, int at, int removed, int added) { }
 
-        /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property.</summary>
-        internal void ElementPropertyChanged(int property, in FerroValue value) => AvaloniaProperty.OfNumber(property).Adopt(this, in value);
-
         /// <summary>A property of an object .NET made has another value (<c>store.rs</c>): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say so (32).</summary>
         internal void ElementValueChanged(int property, int priority, int flags, nint values) => AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values);
 
@@ -165,6 +162,9 @@ namespace Avalonia
 
         /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
         internal virtual bool ElementMemberIs(int member) { return default; }
+
+        /// <summary>FerroUI gave a property another value (<c>reports</c>), which is a <c>ValueForm</c>; the number is the one .NET gave the property.</summary>
+        internal void ElementPropertyChanged(int property, nint value) => AvaloniaProperty.OfNumber(property).Adopt(this, global::Avalonia.Controls.NativeResources.Read((ValueForm*)value));
     }
 
     /// <summary>The functions FerroUI calls for an object of .NET: the data is the weak handle it got with the object.</summary>
@@ -211,7 +211,6 @@ namespace Avalonia
             calls->PopupEvent = &OnPopupEvent;
             calls->Tree = &OnTree;
             calls->ChildrenChanged = &OnChildrenChanged;
-            calls->PropertyChanged = &OnPropertyChanged;
             calls->ValueChanged = &OnValueChanged;
             calls->Coerce = &OnCoerce;
             calls->SelectionChanged = &OnSelectionChanged;
@@ -223,6 +222,7 @@ namespace Avalonia
             calls->Made = &OnMade;
             calls->PageEvent = &OnPageEvent;
             calls->MemberIs = &OnMemberIs;
+            calls->PropertyChanged = &OnPropertyChanged;
         }
 
         private static AvaloniaObject? Of(void* data) => Unsafe.As<AvaloniaObject?>(ObjectOf(data));
@@ -429,10 +429,14 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnInput(void* data, FerroInputEvent* input)
+        private static int OnInput(void* data, FerroInputEvent* input)
         {
-            try { Of(data)?.ElementInput(ref *input); }
-            catch (Exception e) { Failed(e); }
+            try
+            {
+                Of(data)?.ElementInput(ref *input);
+                return 0;
+            }
+            catch (Exception e) { Failed(e); return -1; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -474,13 +478,6 @@ namespace Avalonia
         private static void OnChildrenChanged(void* data, int which, int at, int removed, int added)
         {
             try { Of(data)?.ElementChildrenChanged(which, at, removed, added); }
-            catch (Exception e) { Failed(e); }
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnPropertyChanged(void* data, int property, FerroValue* value)
-        {
-            try { Of(data)?.ElementPropertyChanged(property, in *value); }
             catch (Exception e) { Failed(e); }
         }
 
@@ -559,6 +556,13 @@ namespace Avalonia
         {
             try { return Of(data)?.ElementMemberIs(member) == true ? (byte)1 : (byte)0; }
             catch (Exception e) { Failed(e); return 0; }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnPropertyChanged(void* data, int property, void* value)
+        {
+            try { Of(data)?.ElementPropertyChanged(property, (nint)value); }
+            catch (Exception e) { Failed(e); }
         }
     }
 }
