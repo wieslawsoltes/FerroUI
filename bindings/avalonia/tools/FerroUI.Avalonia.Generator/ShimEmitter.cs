@@ -742,7 +742,7 @@ internal sealed partial class ShimEmitter
         }
     }
 
-    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
+    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { SetMethod: not null } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
 
     /// <summary>The class of the parts of an object: a property that says only that it is a list has points.</summary>
     private string PartsType(Type property) => property.IsInterface ? "global::Avalonia.Points" : FormatType(property);

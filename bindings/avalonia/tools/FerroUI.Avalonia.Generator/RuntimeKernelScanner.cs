@@ -16,7 +16,7 @@ namespace FerroUI.Avalonia.Generator;
 internal sealed class RuntimeKernelIndex
 {
     public HashSet<string> DeclaredTypes { get; } = new(StringComparer.Ordinal);
-    /// <summary>The types of linked upstream files: they are whole, and nothing is generated for them.</summary>
+    /// <summary>The types that are whole, in linked upstream files or as they are not partial: nothing is generated for them.</summary>
     public HashSet<string> LinkedTypes { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ExplicitMembers { get; } = new(StringComparer.Ordinal);
     public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
@@ -68,6 +68,9 @@ internal sealed class RuntimeKernelIndex
         var name = arity > 0 ? $"{tds.Identifier.Text}`{arity}" : tds.Identifier.Text;
         var full = string.IsNullOrEmpty(prefix) ? name : (tds.Parent is TypeDeclarationSyntax ? $"{prefix}+{name}" : $"{prefix}.{name}");
         idx.DeclaredTypes.Add(full);
+        if (!tds.Modifiers.Any(SyntaxKind.PartialKeyword)) idx.LinkedTypes.Add(full);
+        // The interface of functions the source generator of the original writes beside the class.
+        if (tds.Members.Any(static member => member.AttributeLists.ToString().Contains("GenerateInterface = true", StringComparison.Ordinal))) idx.DeclaredTypes.Add($"{prefix}.I{name}");
         if (tds is RecordDeclarationSyntax) idx.Records.Add(full);
         else if (tds.ParameterList is { Parameters: var first }) idx.ExplicitMembers.Add($"{full}::.ctor({string.Join(",", first.Select(static p => NormalizeType(p.Type?.ToString() ?? "")))})");
 

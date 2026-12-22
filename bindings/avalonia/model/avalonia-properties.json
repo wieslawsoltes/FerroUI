@@ -1696,7 +1696,7 @@
       "from": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty"
     },
     "Avalonia.Controls.TreeView.SelectionModeProperty": {
-      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionModeProperty"
+      "from": "Avalonia.Controls.ListBox.SelectionModeProperty"
     },
     "Avalonia.Controls.TreeViewItem.IsExpandedProperty": {
       "mode": "TwoWay"

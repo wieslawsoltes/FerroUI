@@ -236,11 +236,6 @@ namespace Avalonia.Animation
          global::Avalonia.AvaloniaProperty? Property { get; set; }
          object? Value { get; set; }
     }
-    internal partial interface IAnimator : global::System.Collections.IEnumerable
-    {
-         global::Avalonia.AvaloniaProperty? Property { get; set; }
-         global::System.IDisposable? Apply(global::Avalonia.Animation.Animation animation, global::Avalonia.Animation.Animatable control, global::Avalonia.Animation.IClock? clock, global::System.IObservable<bool> match, global::System.Action? onComplete, bool shouldPauseOnInvisible);
-    }
     internal partial interface IGlobalClock : global::Avalonia.Animation.IClock, global::System.IObservable<global::System.TimeSpan>
     {
     }

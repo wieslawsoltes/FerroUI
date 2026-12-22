@@ -1,7 +1,12 @@
 #nullable enable
+using System;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Dialogs
 {
