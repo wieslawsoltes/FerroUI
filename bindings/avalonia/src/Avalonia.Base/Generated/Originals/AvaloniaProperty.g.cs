@@ -94,11 +94,6 @@ namespace Avalonia
             }
         }
 
-        public static bool operator !=(AvaloniaProperty? a, AvaloniaProperty? b)
-        {
-            return !(a == b);
-        }
-
         public void Unregister(Type type)
         {
             _metadata.Remove(type);

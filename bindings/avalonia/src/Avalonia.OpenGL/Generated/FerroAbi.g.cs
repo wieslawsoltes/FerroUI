@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_OpenGL
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 3851650697421773551UL;
+        internal const ulong Fingerprint = 10748206657079627052UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
@@ -15,7 +15,7 @@ namespace FerroUI.Abi.Avalonia_OpenGL
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-        internal static int ferro_avalonia_compositor_try_create_compatible_gl_context_async(ulong @this, byte has_gl_profiles, void* gl_profiles, long gl_profiles_count, void* completed, void* completed_data, void* completed_release) => IsLinked ? Linked.ferro_avalonia_compositor_try_create_compatible_gl_context_async(@this, has_gl_profiles, gl_profiles, gl_profiles_count, completed, completed_data, completed_release) : ((delegate* unmanaged[Cdecl]<ulong, byte, void*, long, void*, void*, void*, int>)s_table[200])(@this, has_gl_profiles, gl_profiles, gl_profiles_count, completed, completed_data, completed_release);
+        internal static int ferro_avalonia_compositor_try_create_compatible_gl_context_async(ulong @this, byte has_gl_profiles, void* gl_profiles, long gl_profiles_count, void* completed, void* completed_data, void* completed_release) => IsLinked ? Linked.ferro_avalonia_compositor_try_create_compatible_gl_context_async(@this, has_gl_profiles, gl_profiles, gl_profiles_count, completed, completed_data, completed_release) : ((delegate* unmanaged[Cdecl]<ulong, byte, void*, long, void*, void*, void*, int>)s_table[199])(@this, has_gl_profiles, gl_profiles, gl_profiles_count, completed, completed_data, completed_release);
         internal static int ferro_avalonia_i_composition_gl_context_compositor(ulong @this, ulong* @out) => IsLinked ? Linked.ferro_avalonia_i_composition_gl_context_compositor(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[323])(@this, @out);
         internal static int ferro_avalonia_i_composition_gl_context_create_texture(ulong @this, ulong surface, global::Avalonia.PixelSize size, ulong* @out) => IsLinked ? Linked.ferro_avalonia_i_composition_gl_context_create_texture(@this, surface, size, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong, global::Avalonia.PixelSize, ulong*, int>)s_table[324])(@this, surface, size, @out);
         internal static int ferro_avalonia_i_composition_gl_context_dispose_async(ulong @this, void* completed, void* completed_data, void* completed_release) => IsLinked ? Linked.ferro_avalonia_i_composition_gl_context_dispose_async(@this, completed, completed_data, completed_release) : ((delegate* unmanaged[Cdecl]<ulong, void*, void*, void*, int>)s_table[325])(@this, completed, completed_data, completed_release);
