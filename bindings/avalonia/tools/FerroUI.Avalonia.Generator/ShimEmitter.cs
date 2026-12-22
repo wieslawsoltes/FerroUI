@@ -1295,6 +1295,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (!isIndexer && !avaloniaPropFields.ContainsKey(p.Name) && NowNamed(owner, p) is { } now)
+        {
+            sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get => {now}; " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set => {now} = value; " : "")}}}");
+            return;
+        }
+
         if (TableGetter(owner, p) is { } inTable)
         {
             sb.AppendLine($"{indent}{header} {inTable}");

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Collections;
@@ -369,6 +371,26 @@ internal static partial class Program
         var visualizer = new RefreshVisualizer { Orientation = RefreshVisualizerOrientation.Normal };
         var container = new RefreshContainer { Visualizer = visualizer };
         Assert(visualizer.Orientation == RefreshVisualizerOrientation.Normal && ReferenceEquals(container.Visualizer, visualizer), "A container has the visualizer it was given");
+    }
+
+    /// <summary>A masked text box takes what a provider of .NET says and gives one with its own text, and an old name is that of the new property.</summary>
+    private static void TestMaskOfABox()
+    {
+        var given = new MaskedTextProvider("00/00", CultureInfo.InvariantCulture, true, '#', '*', true);
+        var box = new MaskedTextBox(given);
+        Assert(box is { Mask: "00/00", PromptChar: '#', PasswordChar: '*', AsciiOnly: true } && Equals(box.Culture, CultureInfo.InvariantCulture), $"The box has the mask of the provider, got {box.Mask} with {box.PromptChar} and {box.PasswordChar}");
+        Assert(box.MaskProvider is { Mask: "00/00", PromptChar: '#', PasswordChar: '*', AsciiOnly: true, MaskCompleted: false }, $"The box gives a provider that says the same, got {box.MaskProvider?.Mask}");
+        var date = new MaskedTextBox { Mask = "00/00", Text = "1234" };
+        Assert(date.MaskProvider is { MaskCompleted: true, AssignedEditPositionCount: 4 } full && full.ToDisplayString() == date.Text && date.MaskCompleted == true, $"The provider has the text of the box, got {date.MaskProvider?.ToDisplayString()} for {date.Text}");
+        Assert(new MaskedTextBox().MaskProvider is null, "There is none without a mask");
+        Assert(Refuses<ArgumentNullException>(static () => _ = new MaskedTextBox(null!)), "Nothing refused a box without a provider");
+
+#pragma warning disable CS0618
+        var window = new Window { SystemDecorations = WindowDecorations.None };
+        Assert(window.WindowDecorations == WindowDecorations.None, $"The old name sets the new property, got {window.WindowDecorations}");
+        window.WindowDecorations = WindowDecorations.BorderOnly;
+        Assert(window.SystemDecorations == WindowDecorations.BorderOnly, $"The old name reads it, got {window.SystemDecorations}");
+#pragma warning restore CS0618
     }
 
     /// <summary>The pages .NET gives a page with several are those FerroUI shows, each change is told with what changed, and items have the pages of a template.</summary>
