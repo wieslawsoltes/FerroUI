@@ -12,12 +12,12 @@
 namespace FerroLean.Bindings.Avalonia.PicturesOfCards
 
 /-- `planes`: nothing where the application has no such list; without a number of planes there is the one of the handle itself. -/
-def planes (given : Option (List Nat)) (count : Nat) : Except Unit (Option (List Nat)) := match given with
+def planes (numbers : Option (List Nat)) (count : Nat) : Except Unit (Option (List Nat)) := match numbers with
   | none => .ok none
   | some items => if items.length < max count 1 then .error () else .ok (some items)
 
 /-- Each plane has its number, and the first always has. -/
-theorem every_plane_has_its_number (given : Option (List Nat)) (count : Nat) (items : List Nat) (is : planes given count = .ok (some items)) :
+theorem every_plane_has_its_number (numbers : Option (List Nat)) (count : Nat) (items : List Nat) (is : planes numbers count = .ok (some items)) :
     (∀ plane, plane < count → plane < items.length) ∧ 0 < items.length := by
   unfold planes at is
   split at is

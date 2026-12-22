@@ -68,6 +68,8 @@ internal sealed partial class ShimEmitter
         if (!functions.TryGetValue(AbiModel.Snake(member), out var parameters)) return null;
         // An overload that takes a number the function has no parameter for is another member.
         if (given.Any(p => p.ParameterType.IsPrimitive && parameters.All(own => own.Name != p.Name))) return null;
+        // What asks for the type by an argument of its own is written with the function that takes it.
+        if (given.Length == 0 && parameters.Any(static p => p.Name == "type_")) return null;
         string? type = null, one = null, room = null;
         foreach (var p in given)
         {
@@ -85,9 +87,10 @@ internal sealed partial class ShimEmitter
         if (room != null) passed.Add("room");
         var checks = string.Concat(given.Where(static p => !p.ParameterType.IsValueType).Select(p => $" global::System.ArgumentNullException.ThrowIfNull({Esc(p.Name!)});"));
         var call = $"global::FerroUI.Avalonia.Interop.FerroImports.{Pascal(prefix)}{Pascal(AbiModel.Snake(member))}({string.Join(", ", passed)})";
-        var item = "global::Avalonia.AvaloniaProperty";
+        var item = room != null && returned.GenericTypeArguments is [{ IsValueType: false } of] ? FormatType(of) : "global::Avalonia.AvaloniaProperty";
+        // A table that asks for the classes of a type has a function for them.
         if (room != null)
-            return $"{{{checks} var room = new int[64]; int count; while ((count = {call}) < 0 || count > room.Length) {(type is null ? "" : $"if (count < 0) Introduce({type}); else ")}room = new int[count]; return global::System.Array.ConvertAll(room[..count], {item}.OfNumber); }}";
+            return $"{{{checks} var room = new int[64]; int count; while ((count = {call}) < 0 || count > room.Length) {(type is null || !functions.ContainsKey("type") ? "" : $"if (count < 0) Introduce({type}); else ")}room = new int[count]; return global::System.Array.ConvertAll(room[..count], {item}.OfNumber); }}";
         if (returned.FullName == "System.Void") return $"{{{checks} {(StatusOf(owner, member) ? $"global::FerroUI.Avalonia.Interop.FerroNative.Check({call})" : call)}; }}";
         var answer = $"int answer; while ((answer = {call}) == int.MinValue) Introduce({type}); if (answer < 0) global::FerroUI.Avalonia.Interop.FerroNative.Check(answer);";
         if (returned.FullName == "System.Boolean") return $"{{{checks} {answer} return answer != 0; }}";

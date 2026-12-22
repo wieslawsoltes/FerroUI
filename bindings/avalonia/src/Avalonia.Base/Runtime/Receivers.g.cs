@@ -212,6 +212,28 @@ namespace Avalonia.Rendering.Composition
     }
 }
 
+namespace Avalonia.Interactivity
+{
+    unsafe partial class EventRoute
+    {
+        static EventRoute()
+        {
+            var calls = new RouteCalls { Release = &FreeCalled };
+            FerroImports.RouteCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void FreeCalled(void* p0)
+        {
+            try { GCHandle.FromIntPtr((nint)p0).Free(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
 namespace Avalonia.Media
 {
     unsafe partial class ImmediateDrawingContext

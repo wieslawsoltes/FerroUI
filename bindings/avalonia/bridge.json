@@ -1951,7 +1951,17 @@
     [
       "phase",
       "i32",
-      "0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key."
+      "0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key; 5: the way down is finished; 6: a handler added to a route. Where .NET raises the event, -1: its arguments are of another class than those of the event."
+    ],
+    [
+      "handler",
+      "data",
+      "The delegate an application added to a route, by the handle that keeps it (phase 6)."
+    ],
+    [
+      "adapter",
+      "data",
+      "What calls that delegate, by the handle that keeps it, null for none."
     ],
     [
       "place",
@@ -3089,6 +3099,12 @@
         "release": "GCHandle.Free()"
       }
     ],
+    "Avalonia.Interactivity.EventRoute": [
+      "members_routes.rs",
+      {
+        "release": "GCHandle.Free()"
+      }
+    ],
     "Avalonia.Media.ImmediateDrawingContext": [
       "custom_draw.rs",
       {
@@ -3491,6 +3507,7 @@
     "bindings/avalonia/native/src/managed_palette.rs": [],
     "bindings/avalonia/native/src/beside.rs": [],
     "bindings/avalonia/native/src/managed_registry.rs": [],
+    "bindings/avalonia/native/src/managed_routed.rs": [],
     "bindings/avalonia/native/src/managed_gestures.rs": [],
     "bindings/avalonia/native/src/managed_drawn.rs": [],
     "src/FerroUI.CApi.Base/generated.rs": [
@@ -3500,7 +3517,8 @@
       "FerroBaseThickness"
     ],
     "bindings/avalonia/native/src/errors.rs": [
-      "ferro_avalonia_error_is_range"
+      "ferro_avalonia_error_is_range",
+      "ferro_avalonia_log_text"
     ],
     "bindings/avalonia/native/src/managed_object.rs": [
       "Freed",
@@ -3508,6 +3526,10 @@
       "ferro_avalonia_freed_count"
     ],
     "bindings/avalonia/native/src/managed_media.rs": [],
+    "bindings/avalonia/native/src/members_routes.rs": [
+      "RouteCalls",
+      "ferro_avalonia_route_calls"
+    ],
     "bindings/avalonia/native/src/members_handlers.rs": [
       "CompositionCalls",
       "ferro_avalonia_composition_calls",
