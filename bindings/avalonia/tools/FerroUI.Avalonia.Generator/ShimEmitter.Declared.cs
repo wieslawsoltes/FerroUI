@@ -119,6 +119,6 @@ internal sealed partial class ShimEmitter
             _ => null,
         };
         const string Interop = "global::FerroUI.Avalonia.Interop.";
-        return what is null ? null : $"=> {Interop}FerroClasses.Declare(() => {{ foreach (var {Property} in {Esc(properties.Name!)}) {Interop}FerroNative.Check({Interop}FerroImports.Affects((void*){Interop}FerroClasses.Of(typeof({of.Name})), {Property}.Watched, {Property}.Id, {what})); }});";
+        return what is null ? null : $"=> {Interop}FerroClasses.Declare(() => {{ foreach (var {Property} in {Esc(properties.Name!)}) {Interop}FerroNative.Check({Interop}FerroImports.Affects((void*){Interop}FerroClasses.Of(typeof({of.Name})), {Property}.Watched, {Property}.Number, {what})); }});";
     }
 }
