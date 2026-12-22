@@ -55,7 +55,7 @@ pub const HOOK_MIRROR: u32 = 1 << 22;
 pub const HOOK_CONTAINERS: u32 = 1 << 23;
 /// Somebody hears when a container has its item, gets another index or is cleared.
 pub const HOOK_PREPARED: u32 = 1 << 24;
-/// The class overrides `LogicalChildrenCollectionChanged`: it hears its children from the first on.
+/// The class overrides `LogicalChildrenCollectionChanged` or `ChildrenChanged`: it hears its children from the first on.
 pub const HOOK_CHILDREN: u32 = 1 << 25;
 /// The class is one of an application, whose properties may have defaults of its own.
 pub const HOOK_DEFAULTS: u32 = 1 << 26;
@@ -65,6 +65,8 @@ pub const HOOK_CLOSING: u32 = 1 << 27;
 pub const HOOK_UPDATING: u32 = 1 << 28;
 /// The class overrides `MeasureCore`, `ArrangeCore` or, where it has no template by its class, `ApplyTemplate`.
 pub const HOOK_CORE: u32 = 1 << 29;
+/// The class implements `IFocusScope`, `ICustomKeyboardNavigation` or `ICustomHitTest`.
+pub const HOOK_INTERFACES: u32 = 1 << 30;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]

@@ -23,8 +23,9 @@ source-overlays = ["runtime", "ferroui-markup-xaml/source-overlays"]
 default = ["runtime"]
 # The run-time back end: the run-time type system, the AST interpreter (`ferroui_markup_xaml_loader::runtime`)
 # and the run-time XAML loader built on the XAML runtime library.
-# With it every class and every unit of a theme is in the program, as a document can name any.
-runtime = ["loader", "ferroui-base/full-themes"]
+# With it every class and every unit of a theme is in the program, as a document can name any, and a binding of a document whose path is
+# one plain property of a shared type is a typed one, as in a compiled document.
+runtime = ["loader", "ferroui-base/full-themes", "ferroui-base/typed-path-metadata"]
 # The run-time back end alone, over the classes and the units of the themes the program has: a document that names another class is refused.
 loader = ["dep:ferroui-markup-xaml", "ferroui-markup-xaml/runtime-populate"]
 # The compiler as a build tool (`ferroui_markup_xaml_loader::rust_emitter`): the transform of a group of

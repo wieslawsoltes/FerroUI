@@ -17,7 +17,7 @@ use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::text_input::{TextInputMethodClientRequeryRequestedEventArgs, TextInputMethodClientRequestedEventArgs};
 use ferroui_base::input::{
-    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
+    AccessKeyEventArgs, ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
     PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPoint, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerType, PointerWheelEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs,
@@ -897,6 +897,19 @@ impl Laid for ferroui_base::Point {
     }
 }
 
+impl Laid for ferroui_base::PixelPoint {
+    const NUMBERS: usize = 1;
+    /// Its two numbers lie as the struct has them.
+    fn lay(self, room: &mut [f64]) {
+        let ([a, b, c, d], [e, f, g, h]) = (self.x.to_ne_bytes(), self.y.to_ne_bytes());
+        room[0] = f64::from_ne_bytes([a, b, c, d, e, f, g, h]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        let [a, b, c, d, e, f, g, h] = room[0].to_ne_bytes();
+        Some(Self::new(i32::from_ne_bytes([a, b, c, d]), i32::from_ne_bytes([e, f, g, h])))
+    }
+}
+
 impl Laid for Size {
     const NUMBERS: usize = 2;
     fn lay(self, room: &mut [f64]) {
@@ -1385,6 +1398,9 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         Box::new(asked)
     } else if known.event_args_is::<TextInputMethodClientRequeryRequestedEventArgs>() {
         Box::new(TextInputMethodClientRequeryRequestedEventArgs::with_event())
+    } else if known.event_args_is::<AccessKeyEventArgs>() {
+        // .NET has no arguments of its own for it: the key is that of the element alone.
+        Box::new(AccessKeyEventArgs::new("", false))
     } else if known.event_args_is::<TextChangedEventArgs>() {
         Box::new(TextChangedEventArgs::with_event(&known))
     } else if known.event_args_is::<TextChangingEventArgs>() {

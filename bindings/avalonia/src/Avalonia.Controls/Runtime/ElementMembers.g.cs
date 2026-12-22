@@ -48,6 +48,15 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class Panel
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Action<object, NotifyCollectionChangedEventArgs>)ChildrenChanged) ? FerroHooks.Children : 0);
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class ContentControl
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
@@ -901,6 +910,8 @@ namespace Avalonia.Controls
                 case 129: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); bool __answer = InputPane?.State == global::Avalonia.Controls.Platform.InputPaneState.Open; *(bool*)__room = __answer; } break;
                 case 130: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); global::Avalonia.Rect __answer = InputPane?.OccludedRect ?? default; *(global::Avalonia.Rect*)__room = __answer; } break;
                 case 131: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); int __answer = PlatformImpl is global::Avalonia.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1; *(int*)__room = __answer; } break;
+                case 136: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var point = *(global::Avalonia.Point*)__room; global::Avalonia.PixelPoint __answer = PlatformImpl?.PointToScreen(point) ?? default; *(global::Avalonia.PixelPoint*)__room = __answer; } break;
+                case 137: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var point = *(global::Avalonia.PixelPoint*)__room; global::Avalonia.Point __answer = PlatformImpl?.PointToClient(point) ?? default; *(global::Avalonia.Point*)__room = __answer; } break;
                 default: base.ElementMemberWith(member, values); break;
             }
         }
