@@ -11,13 +11,13 @@ use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
 use crate::store::{number_of as number_of_property, own_beside, priority_of};
 use ferroui_base::controls::{
-    resource_answers_version, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
+    element_answers_changed, element_answers_version, resource_answers_version, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::media::IBrush;
-use ferroui_base::metadata::IServiceProvider;
+use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};
 use ferroui_base::utilities::HandlerList;
@@ -111,6 +111,10 @@ ferroui_base::ferro_thread_local! {
     static KEYS: RefCell<Vec<Option<KnownKey>>> = const { RefCell::new(Vec::new()) };
     /// Counts the changes of the application and of its resources, which no element may hear of.
     static APPLICATIONS: Cell<u64> = const { Cell::new(0) };
+    /// Counts the resources providers of applications gave.
+    static GIVEN: Cell<u32> = const { Cell::new(0) };
+    /// The answers .NET reads itself, once it asked for them.
+    static SHARED_ANSWERS: OnceCell<&'static ResourceAnswers> = const { OnceCell::new() };
 }
 
 /// Sets what .NET does for resources. Once, before the first provider. UI thread only.
@@ -177,6 +181,10 @@ struct KnownKey {
     /// The change of the resources the answers are from.
     version: u64,
     answers: Vec<Answer>,
+    /// Whether .NET may know the place of an answer ([`ResourceAnswers`]).
+    is_shared: bool,
+    /// What follows the resource for a property, a variant and a priority: every element with that takes the same.
+    followed: Vec<((*const FerroProperty, i32, BindingPriority), ResourceReference)>,
 }
 
 /// What a host has for a key and the number of a variant.
@@ -184,6 +192,8 @@ struct Answer {
     host: usize,
     variant: i32,
     found: Found,
+    /// Whether it holds until a resource changes: not for one a provider of an application gave, which it may take back.
+    is_kept: bool,
 }
 
 enum Found {
@@ -191,7 +201,9 @@ enum Found {
     /// The resource is there, and is null.
     Null,
     /// The resource, which who has it keeps, and its form where every answer has the same: a handle is one for each.
-    Value(Weak<dyn AnyValue>, Option<ValueForm>),
+    Value(Weak<dyn AnyValue>, Option<Box<ValueForm>>),
+    /// A number, which nobody has to keep.
+    Number(Box<ValueForm>),
 }
 
 impl Found {
@@ -204,7 +216,11 @@ impl Found {
                 FOUND
             }
             Found::Value(value, Some(form)) if value.strong_count() > 0 => {
-                *out = *form;
+                *out = **form;
+                FOUND
+            }
+            Found::Number(form) => {
+                *out = **form;
                 FOUND
             }
             Found::Value(value, _) => value.upgrade().map_or(UNKNOWN, |value| {
@@ -213,12 +229,81 @@ impl Found {
             }),
         }
     }
+
+    /// The form both sides may read as long as the answer holds. A text is not among them: it is in the resource itself.
+    fn form(&self) -> Option<&ValueForm> {
+        match self {
+            Found::Value(_, form) => form.as_deref().filter(|form| form.text.is_null()),
+            Found::Number(form) => Some(form),
+            Found::Nothing | Found::Null => None,
+        }
+    }
+}
+
+/// How many answers there is room for in the memory both sides read, a power of two.
+const SHARED: usize = 4096;
+
+/// What an element answered: it holds while `version` is that of [`ResourceAnswers`]. The question is `what` in the highest two bits, the number of
+/// the key in the next thirty and that of the variant in the others.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ResourceAnswer {
+    pub version: u64,
+    pub object: u64,
+    pub question: u64,
+    /// The address of the [`ValueForm`] of the resource, or for [`THEIR_VARIANT`] the number of the variant and one.
+    pub answer: u64,
+}
+
+/// What elements answered last, where .NET reads it without a call: the answer to a question is at one place only, which
+/// `(object + question * 0x9E3779B97F4A7C15) * 0xD6E8FEB86659FD93` has in its highest twelve bits.
+#[repr(C)]
+pub struct ResourceAnswers {
+    pub version: *const u64,
+    pub answers: *mut ResourceAnswer,
+}
+
+/// The question for the variant of the theme an element has.
+const THEIR_VARIANT: u64 = 1 << 62;
+
+/// The answers of the elements of this thread. It has them as long as it is there. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_resource_answers() -> *const ResourceAnswers {
+    let answers: &'static ResourceAnswers = SHARED_ANSWERS.with(|answers| {
+        *answers.get_or_init(|| {
+            // Without a write: memory nobody has used takes none.
+            let layout = std::alloc::Layout::array::<ResourceAnswer>(SHARED).expect("the room for the answers");
+            // SAFETY: the layout has a size, and an answer of zeros is one of no version.
+            let answers: *mut ResourceAnswer = unsafe { std::alloc::alloc_zeroed(layout) }.cast();
+            if answers.is_null() {
+                std::alloc::handle_alloc_error(layout);
+            }
+            &*Box::leak(Box::new(ResourceAnswers { version: element_answers_version(), answers }))
+        })
+    });
+    answers
+}
+
+/// The place of an answer among those both sides read.
+fn place_of(object: u64, question: u64) -> usize {
+    let mixed = object.wrapping_add(question.wrapping_mul(0x9E37_79B9_7F4A_7C15)).wrapping_mul(0xD6E8_FEB8_6659_FD93);
+    (mixed >> (u64::BITS - SHARED.trailing_zeros())) as usize
+}
+
+/// Writes where .NET finds what an element answered.
+fn share(object: *const FerroObject, question: u64, answer: u64) {
+    let Some(shared) = SHARED_ANSWERS.with(|answers| answers.get().copied()) else { return };
+    let object = object as usize as u64;
+    // SAFETY: both live as long as the program, the place is in the room, and only this thread uses them.
+    unsafe { shared.answers.add(place_of(object, question)).write(ResourceAnswer { version: shared.version.read(), object, question, answer }) };
 }
 
 /// The host that is the application of .NET.
 const APPLICATION: usize = 0;
 /// How many answers there are for a key: more are those of hosts that come and go.
 const ANSWERS: usize = 32;
+/// How many a key has that follow it: more are those of a program that asks for another variant each time.
+const FOLLOWED: usize = 8;
 /// What a question is answered with: there is none, there is one, or it is not known without looking.
 const NOTHING: i32 = 0;
 const FOUND: i32 = 1;
@@ -235,13 +320,20 @@ const AROUND: i32 = 3;
 pub unsafe extern "C" fn ferro_avalonia_resource_key(place: i32, key: *const KeyForm) {
     // SAFETY: the caller's.
     let key = unsafe { key_of(key) };
+    // The same text, or an object that is equal: what was answered for it holds.
+    if key_at(place).is_some_and(|known| known == key) {
+        return;
+    }
     let before = KEYS.with(|keys| {
         let (mut keys, place) = (keys.borrow_mut(), place as usize);
         if keys.len() <= place {
             keys.resize_with(place + 1, || None);
         }
-        keys[place].replace(KnownKey { key, version: 0, answers: Vec::new() })
+        keys[place].replace(KnownKey { key, version: 0, answers: Vec::new(), is_shared: false, followed: Vec::new() })
     });
+    if before.as_ref().is_some_and(|known| known.is_shared) {
+        element_answers_changed();
+    }
     // An object of .NET may be in it, and is told outside.
     drop(before);
 }
@@ -259,6 +351,7 @@ fn version() -> Option<u64> {
 /// The application answers in another way from now on.
 fn forget_answers() {
     APPLICATIONS.set(APPLICATIONS.get().wrapping_add(1));
+    element_answers_changed();
 }
 
 /// Notes what a host answered, unless a resource changed since `before`.
@@ -269,6 +362,9 @@ fn note(place: i32, key: &ResourceKey, before: Option<u64>, answer: Answer) {
         // While .NET was asked, the place may have got another key.
         let known = keys.get_mut(place as usize).and_then(Option::as_mut).filter(|known| known.key == *key)?;
         let before = (known.version != version || known.answers.len() == ANSWERS).then(|| std::mem::take(&mut known.answers));
+        if before.is_some() && std::mem::take(&mut known.is_shared) {
+            element_answers_changed();
+        }
         known.version = version;
         known.answers.push(answer);
         before
@@ -474,7 +570,11 @@ pub unsafe extern "C" fn ferro_avalonia_variant_of(object: *const FerroObject) -
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let own = application_of(object);
-    own.as_ref().map_or(object, |application| (**application).upcast()).with_value(ThemeVariant::actual_theme_variant_property(), |variant| number_of(variant.as_ref()))
+    let number = own.as_ref().map_or(object, |application| (**application).upcast()).with_value(ThemeVariant::actual_theme_variant_property(), |variant| number_of(variant.as_ref()));
+    if own.is_none() {
+        share(object, THEIR_VARIANT, number as u64 + 1);
+    }
+    number
 }
 
 fn variant_in(application: &Application) -> Option<ThemeVariant> {
@@ -609,16 +709,26 @@ pub(crate) fn adopt() {
     }
 }
 
-/// Puts the styles of the application of .NET after those of the themes of FerroUI. UI thread only.
+/// Makes the styles of an application of .NET, which come after those of a theme FerroUI is configured with: a handle of them, 0 for a
+/// failure. Once for each application. UI thread only.
+///
+/// # Safety
+/// `object` is the address of an application.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_application_styles(styles: FerroHandle) -> FerroStatus {
-    let Some(styles) = object_of(styles).and_then(|object| object.cast::<Styles>()) else { return FERRO_BAD_HANDLE };
+pub unsafe extern "C" fn ferro_avalonia_application_styles(object: *const FerroObject) -> FerroHandle {
+    // SAFETY: the caller's.
+    let object = unsafe { &*object };
+    let Some(application) = application_of(object) else { return 0 };
+    let mut handle = 0;
     call(|| {
-        OWN.with(|own| own.borrow_mut().styles = Some(styles.clone()));
-        if let Some(application) = own_application() {
-            application.styles().add(styles);
+        let styles = Styles::new();
+        if is_own(object) {
+            OWN.with(|own| own.borrow_mut().styles = Some(styles.clone()));
         }
-    })
+        application.styles().add(styles.clone());
+        handle = handle_of(styles.upcast()).unwrap_or_default();
+    });
+    handle
 }
 
 /// Gives an element, a style, a list of styles or the application its dictionary. UI thread only.
@@ -634,7 +744,14 @@ pub unsafe extern "C" fn ferro_avalonia_resources_set(owner: *const FerroObject,
         if let Some(element) = owner.downcast_ref::<StyledElement>() {
             element.set_resources(dictionary);
         } else if let Some(styles) = owner.downcast_ref::<Styles>() {
+            // What a theme of FerroUI has itself stays in it, and is asked after what a program gives it.
+            let of_theme = (!std::ptr::eq(owner.get_type(), Styles::TYPE)).then(|| styles.resources()).filter(|known| managed_of((**known).upcast()).is_none());
             styles.set_resources(dictionary);
+            if let Some(of_theme) = of_theme {
+                let own = Styles::new();
+                own.set_resources(of_theme);
+                styles.insert(0, own);
+            }
         } else if let Some(style) = owner.downcast_ref::<StyleBase>() {
             style.set_resources(dictionary);
         } else if owner.is::<Application>() {
@@ -711,10 +828,14 @@ pub(crate) fn provider_of(object: &FerroObject) -> Option<Rc<dyn IResourceProvid
     if let Some(provider) = object.cast::<ResourceProvider>() {
         return Some(provider.into());
     }
-    Some(match object.cast::<Styles>() {
-        Some(styles) => styles.into(),
-        None => object.cast::<StyleBase>()?.into(),
-    })
+    if std::ptr::eq(object.get_type(), Styles::TYPE) {
+        return object.cast::<Styles>().map(Into::into);
+    }
+    match object.cast::<StyleBase>() {
+        Some(style) => Some(style.into()),
+        // A theme has more than the resources of its list.
+        None => from_markup_value(&Some(Rc::new(object))),
+    }
 }
 
 /// The owner of a provider, a style or a list of styles. UI thread only.
@@ -813,7 +934,9 @@ impl ResourceProviderImpl for ManagedProvider {
         let ((data, calls), key) = (data_of(this.upcast())?, key_form(key)?);
         let mut found = ValueForm::none();
         // SAFETY: .NET gave the function and the data; both forms live through the call, and the text until the next one.
-        unsafe { (calls.find)(data, &key, number_of(theme), &mut found).then(|| value_of(&found)) }
+        let given = unsafe { (calls.find)(data, &key, number_of(theme), &mut found).then(|| value_of(&found)) };
+        GIVEN.set(GIVEN.get().wrapping_add(u32::from(given.is_some())));
+        given
     }
 
     fn on_add_owner(this: &Self, owner: &ResourceHostRef) {
@@ -1033,11 +1156,20 @@ pub unsafe extern "C" fn ferro_avalonia_resource_known(object: *const FerroObjec
     let (object, found) = unsafe { (&*object, &mut *found) };
     let Some(version) = version() else { return UNKNOWN };
     KEYS.with(|keys| {
-        let keys = keys.borrow();
-        let Some(known) = keys.get(key as usize).and_then(Option::as_ref).filter(|known| known.version == version) else { return UNKNOWN };
+        let mut keys = keys.borrow_mut();
+        let Some(known) = keys.get_mut(key as usize).and_then(Option::as_mut).filter(|known| known.version == version) else { return UNKNOWN };
+        let question = (what as u64) << 62 | (key as u64) << 32 | u64::from(variant as u32);
+        // The variant of the application is not among the changes that are counted.
+        let holds = variant != 0 || object.is::<StyledElement>();
+        let (answers, is_shared) = (&known.answers, &mut known.is_shared);
         let mut give = |host: usize, variant: i32| {
-            let answer = known.answers.iter().find(|answer| answer.host == host && answer.variant == variant);
-            answer.map_or(UNKNOWN, |answer| answer.found.give(found))
+            let Some(answer) = answers.iter().find(|answer| answer.host == host && answer.variant == variant) else { return UNKNOWN };
+            let known = answer.found.give(found);
+            if let Some(form) = answer.found.form().filter(|_| known == FOUND && answer.is_kept && holds) {
+                share(object, question, std::ptr::from_ref(form) as usize as u64);
+                *is_shared = true;
+            }
+            known
         };
         // SAFETY: the caller's.
         let variant = if variant != 0 { variant } else { unsafe { ferro_avalonia_variant_of(object) } };
@@ -1055,14 +1187,15 @@ pub unsafe extern "C" fn ferro_avalonia_resource_known(object: *const FerroObjec
 
 /// Asks who may have a resource, writes what it has, and notes that for [`ferro_avalonia_resource_known`].
 fn look(host: usize, place: i32, key: &ResourceKey, variant: i32, found: &mut ValueForm, ask: impl FnOnce() -> Option<ResourceValue>) -> Option<ResourceValue> {
-    let before = version();
+    let (before, given) = (version(), GIVEN.get());
     let value = ask().filter(|value| write(value, found));
     let answer = match &value {
         None => Found::Nothing,
         Some(None) => Found::Null,
-        Some(Some(value)) => Found::Value(Rc::downgrade(value), (found.what != 4).then_some(*found)),
+        Some(Some(_)) if found.what == 1 && found.object.number == 0 => Found::Number(Box::new(*found)),
+        Some(Some(value)) => Found::Value(Rc::downgrade(value), (found.what != 4).then(|| Box::new(*found))),
     };
-    note(place, key, before, Answer { host, variant, found: answer });
+    note(place, key, before, Answer { host, variant, found: answer, is_kept: GIVEN.get() == given });
     value
 }
 
@@ -1117,6 +1250,7 @@ pub unsafe extern "C" fn ferro_avalonia_resource_find(object: *const FerroObject
 // ---- properties that follow a resource ----------------------------------------------------------------------------------
 
 /// A resource a property follows, for the setter of a style.
+#[derive(Clone)]
 pub struct ResourceReference(Rc<DynamicResourceExtension>, Option<Rc<DynamicResourceExtension>>);
 
 /// The last resource of a reference and the value made of it, which all elements of its style have. Who uses them keeps them.
@@ -1163,7 +1297,32 @@ fn own_value(own: &'static FerroProperty, value: ResourceValue) -> ResourceValue
 /// What follows a resource for a property, and for the one of FerroUI beside it, with the number of its key; `place` is the handle of an
 /// object or 0.
 fn following(property: &'static FerroProperty, key: i32, variant: i32, place: FerroHandle, priority: BindingPriority) -> Option<ResourceReference> {
-    let key = key_at(key)?;
+    if place != 0 {
+        return make_following(property, key_at(key)?, variant, place, priority);
+    }
+    let wanted = (std::ptr::from_ref(property), variant, priority);
+    let known = KEYS.with(|keys| {
+        let keys = keys.borrow();
+        let known = keys.get(key as usize)?.as_ref()?;
+        Some((known.key.clone(), known.followed.iter().find(|(followed, _)| *followed == wanted).map(|(_, reference)| reference.clone())))
+    });
+    let (known, reference) = known?;
+    if reference.is_some() {
+        return reference;
+    }
+    let made = make_following(property, known, variant, 0, priority)?;
+    let before = KEYS.with(|keys| {
+        let mut keys = keys.borrow_mut();
+        let followed = &mut keys.get_mut(key as usize)?.as_mut()?.followed;
+        let before = (followed.len() == FOLLOWED).then(|| followed.remove(0));
+        followed.push((wanted, made.clone()));
+        before
+    });
+    drop(before);
+    Some(made)
+}
+
+fn make_following(property: &'static FerroProperty, key: ResourceKey, variant: i32, place: FerroHandle, priority: BindingPriority) -> Option<ResourceReference> {
     let place = object_of(place);
     let host = place.as_ref().and_then(|place| match place.cast::<StyledElement>() {
         Some(element) => Some(ResourceHostRef::Element(element)),
@@ -1345,6 +1504,18 @@ pub(crate) mod tests {
         }
     }
 
+    /// The number an element has for a key where .NET reads it, without a call.
+    fn read(element: &FerroObject, key: i32) -> Option<u64> {
+        let (object, question) = (std::ptr::from_ref(element) as usize as u64, (AROUND as u64) << 62 | (key as u64) << 32);
+        // SAFETY: the answers live as long as the thread, and the form of one as long as it holds.
+        unsafe {
+            let shared = &*ferro_avalonia_resource_answers();
+            let known = shared.answers.add(place_of(object, question)).read();
+            let holds = known.object == object && known.question == question && known.version == *shared.version;
+            holds.then(|| (*(known.answer as usize as *const ValueForm)).value)
+        }
+    }
+
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
     pub(crate) fn an_answer_is_given_again_until_a_resource_changes() {
         assert_eq!(ferroui_capi::ferro_init(), ferroui_capi::FERRO_OK);
@@ -1356,14 +1527,26 @@ pub(crate) mod tests {
         let key = name(3, "Size");
         let (known, found, value) = ask(element, key);
         assert_eq!((known, (found, value)), (UNKNOWN, number(1.0)));
+        assert_eq!(read(element, key), None);
         let (known, found, value) = ask(element, key);
         assert_eq!((known, (found, value)), (FOUND, number(1.0)));
+        // .NET reads it from here on, until the element has another place or another variant.
+        assert_eq!(read(element, key), Some(1.0_f64.to_bits()));
+        outer.set_child(None::<Ref<ferroui_controls::Control>>);
+        assert_eq!(read(element, key), None);
+        outer.set_child(Some(inner.clone().upcast()));
+        ask(element, key);
+        assert_eq!((ask(element, key).0, read(element, key)), (FOUND, Some(1.0_f64.to_bits())));
         // Another key at the place knows nothing of what the first one had.
         assert_eq!(ask(element, name(3, "Length")).0, UNKNOWN);
+        assert_eq!(read(element, 3), None);
         let key = name(3, "Size");
         assert_eq!((ask(element, key).0, ask(element, key).0), (UNKNOWN, FOUND));
+        // The same text again keeps what is known.
+        assert_eq!((read(element, name(3, "Size")), ask(element, key).0), (Some(1.0_f64.to_bits()), FOUND));
         // A nearer one, another value, and none at all.
         inner.resources().add_value("Size", 2.0);
+        assert_eq!(read(element, key), None);
         let (known, found, value) = ask(element, key);
         assert_eq!((known, (found, value)), (UNKNOWN, number(2.0)));
         inner.resources().set("Size", Some(Rc::new(3.0)));

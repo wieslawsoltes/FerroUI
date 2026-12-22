@@ -90,6 +90,8 @@ system-pickers = []
 # published binary of Skia with both for the Android targets: nothing is compiled from source
 # (docs/porting/vulkan.md, section 2). Without it the mode is passed over with a warning.
 vulkan = ["skia", "ferroui-skia?/vulkan"]
+# Skia Graphite on Vulkan for `AndroidRenderingMode::Vulkan` (#2404).
+graphite-vulkan = ["vulkan", "ferroui-skia?/graphite-vulkan"]
 live-inspector = ["dep:ferroui-mcp", "dep:serde_json"]
 inspector-example = ["skia", "live-inspector", "dep:ferroui-themes-simple", "dep:ferroui-view"]
 

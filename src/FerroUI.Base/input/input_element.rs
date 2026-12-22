@@ -165,11 +165,6 @@ crate::ferro_overrides! { impl FerroObjectImpl for InputElement {
     })
     .for_every_property();
 
-    fn constructed(this: &Self) {
-        Self::parent_constructed(this);
-        this.update_pseudo_classes(Some(this.is_focused()), Some(this.is_pointer_over()));
-    }
-
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -689,21 +684,18 @@ impl InputElement {
         ).detach();
     }
 
-    /// Creates the class data; see [`crate::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: Interactive::construct(),
-            is_effectively_enabled: Cell::new(true),
-            is_focused: Cell::new(false),
-            is_keyboard_focus_within: Cell::new(false),
-            is_focus_visible: Cell::new(false),
-            is_pointer_over: Cell::new(false),
-            is_context_menu_on_holding: Cell::new(false),
-            key_bindings: OnceCell::new(),
-            gesture_recognizers: OnceCell::new(),
-            effect_input: OptionCell::new(),
-        }
-    }
+    crate::ferro_construct!(InputElement {
+        base: Interactive::construct(),
+        is_effectively_enabled: Cell::new(true),
+        is_focused: Cell::new(false),
+        is_keyboard_focus_within: Cell::new(false),
+        is_focus_visible: Cell::new(false),
+        is_pointer_over: Cell::new(false),
+        is_context_menu_on_holding: Cell::new(false),
+        key_bindings: OnceCell::new(),
+        gesture_recognizers: OnceCell::new(),
+        effect_input: OptionCell::new(),
+    });
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())

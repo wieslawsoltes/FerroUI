@@ -294,15 +294,29 @@ mod imp {
 
         fn initialize_graphics(opts: &AndroidPlatformOptions) -> Option<Arc<dyn IPlatformGraphics>> {
             // Render backends that manage their own GPU device over the native SurfaceView
-            // window (such as ProGPU) do not use platform EGL/Skia-Vulkan graphics; skipping EGL
-            // initialization avoids attaching an unused EGL producer to the ANativeWindow.
-            if !ferroui_base::platform::render_interface_supports_open_gl() {
+            // window (such as ProGPU) support none of the platform's OpenGL/Vulkan/Dawn
+            // graphics providers; skipping initialization avoids attaching an unused EGL
+            // producer to the ANativeWindow. Each mode is gated independently (#2403).
+            let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
+            let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
+            let supports_dawn = ferroui_base::platform::render_interface_supports_dawn();
+            if !supports_open_gl && !supports_vulkan && !supports_dawn {
                 return None;
             }
             initialize_graphics_core(
                 opts,
-                &mut || AndroidEglPlatformGraphics::try_create().map(|egl| Arc::new(egl) as Arc<dyn IPlatformGraphics>),
-                &mut Self::try_create_vulkan,
+                &mut || {
+                    if !supports_open_gl {
+                        return None;
+                    }
+                    AndroidEglPlatformGraphics::try_create().map(|egl| Arc::new(egl) as Arc<dyn IPlatformGraphics>)
+                },
+                &mut || {
+                    if !supports_vulkan {
+                        return None;
+                    }
+                    Self::try_create_vulkan()
+                },
             )
         }
 
@@ -445,5 +459,31 @@ mod tests {
         );
         assert_eq!(graphics, Some(2));
         assert_eq!(*asked.borrow(), vec!["vulkan", "egl"]);
+    }
+
+    #[test]
+    fn pure_vulkan_mode_succeeds_without_egl_capability() {
+        let supports_open_gl = false;
+        let supports_vulkan = true;
+        let asked = std::cell::RefCell::new(Vec::new());
+        let graphics = initialize_graphics_core(
+            &options(vec![AndroidRenderingMode::Egl, AndroidRenderingMode::Vulkan, AndroidRenderingMode::Software]),
+            &mut || {
+                if !supports_open_gl {
+                    return None;
+                }
+                asked.borrow_mut().push("egl");
+                Some(2)
+            },
+            &mut || {
+                if !supports_vulkan {
+                    return None;
+                }
+                asked.borrow_mut().push("vulkan");
+                Some(3)
+            },
+        );
+        assert_eq!(graphics, Some(3));
+        assert_eq!(*asked.borrow(), vec!["vulkan"]);
     }
 }

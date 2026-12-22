@@ -132,19 +132,19 @@ internal static class Program
 
         // 9. Headless Render Verification across ControlCatalog pages + All 5 Themes + Light/Dark
         var standaloneDrawingPage = new ColorPickerAndDrawingPage { DataContext = vm };
-        var renderTargets = new (string Name, Control Content, ThemeVariant Variant, Action? SetTheme)[]
+        var renderTargets = new (string Name, Control Content, ThemeVariant Variant, IStyle? Theme)[]
         {
-            ("MainWindow (Fluent Light)", mainWin, ThemeVariant.Light, () => _ = new FluentTheme()),
-            ("MainWindow (Fluent Dark)", mainWin, ThemeVariant.Dark, () => _ = new FluentTheme()),
-            ("ButtonsPage (Simple Light)", new ButtonsPage { DataContext = vm }, ThemeVariant.Light, () => _ = new SimpleTheme()),
-            ("LayoutPanelsPage (WinUI)", new LayoutPanelsPage { DataContext = vm }, ThemeVariant.Light, () => _ = new WinUITheme()),
-            ("ColorPickerAndDrawingPage (Material)", standaloneDrawingPage, ThemeVariant.Light, () => _ = new MaterialTheme()),
-            ("FerroBackendsAndCratesPage (MacOS)", new FerroBackendsAndCratesPage { DataContext = vm }, ThemeVariant.Light, () => _ = new MacOSTheme()),
+            ("MainWindow (Fluent Light)", mainWin, ThemeVariant.Light, new FluentTheme()),
+            ("MainWindow (Fluent Dark)", mainWin, ThemeVariant.Dark, null),
+            ("ButtonsPage (Simple Light)", new ButtonsPage { DataContext = vm }, ThemeVariant.Light, new SimpleTheme()),
+            ("LayoutPanelsPage (WinUI)", new LayoutPanelsPage { DataContext = vm }, ThemeVariant.Light, new WinUITheme()),
+            ("ColorPickerAndDrawingPage (Material)", standaloneDrawingPage, ThemeVariant.Light, new MaterialTheme()),
+            ("FerroBackendsAndCratesPage (MacOS)", new FerroBackendsAndCratesPage { DataContext = vm }, ThemeVariant.Light, new MacOSTheme()),
         };
 
-        foreach (var (name, ctrl, variant, setTheme) in renderTargets)
+        foreach (var (name, ctrl, variant, theme) in renderTargets)
         {
-            setTheme?.Invoke();
+            if (theme != null) app.Styles[0] = theme;
             app.RequestedThemeVariant = variant;
             Window hostWin = ctrl is Window w ? w : new Window { Width = 800, Height = 520, Background = Brushes.White, Content = ctrl };
             hostWin.Show();

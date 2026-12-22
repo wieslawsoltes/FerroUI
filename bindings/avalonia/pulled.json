@@ -1,6 +1,6 @@
 {
-  "lines": 93801,
-  "unexplained": 91499,
+  "lines": 94731,
+  "unexplained": 92429,
   "kept": {
     "Avalonia.OpenGL/Egl/*.cs": "Applications derive from the display and the context of EGL, give them functions and lock them on any thread; the objects FerroUI has for them belong to the UI thread.",
     "Avalonia.OpenGL/OpenGlException.cs": "The exception .NET throws, with the name the enumeration of .NET has for the number that the functions of the application gave.",
@@ -13,5 +13,10 @@
     "Avalonia.Skia/taken/*": "Gives objects of SkiaSharp, a library that is only in .NET, what the values of .NET say.",
     "Avalonia.MicroCom/CallbackBase.cs": "The class an application derives its callbacks of COM from: it counts for the collector of .NET."
   },
-  "more": []
+  "more": [
+    {
+      "lines": 930,
+      "because": "Members of handwritten files that are the original's own, taken from it instead (part of the work that began before the limit)."
+    }
+  ]
 }

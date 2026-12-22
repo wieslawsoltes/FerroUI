@@ -30,6 +30,6 @@ namespace Avalonia.Controls
         }
 
         internal override ulong ElementBuildItem(int index)
-            => index >= -1 ? base.ElementBuildItem(index) : BuildItem(SelectionBoxItemTemplate, -2 - index);
+            => index >= -1 ? base.ElementBuildItem(index) : BuildItem(SelectionBoxItemTemplate, ItemAt(-2 - index));
     }
 }

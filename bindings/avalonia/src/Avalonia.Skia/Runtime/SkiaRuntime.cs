@@ -81,10 +81,7 @@ namespace Avalonia.Skia.Helpers
         public static Task RenderAsync(SKCanvas canvas, Visual visual, Rect clipRect, Vector dpi)
         {
             canvas.Flush();
-            FerroSharedRing.FlushIfPending();
-            FerroElementBridge.Enter();
-            try { FerroNative.Check(FerroImports.CanvasRender((void*)canvas.Handle, visual.FerroHandle, (double*)&clipRect, dpi.X, dpi.Y)); }
-            finally { FerroElementBridge.Leave(); }
+            FerroCalls.CanvasRender((void*)canvas.Handle, visual.FerroHandle, (double*)&clipRect, dpi.X, dpi.Y);
             return Task.CompletedTask;
         }
     }

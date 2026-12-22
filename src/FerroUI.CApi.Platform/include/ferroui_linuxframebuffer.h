@@ -19,6 +19,30 @@
 
 #if defined(__linux__) && !defined(__ANDROID__)
 
+/* The members of `ferroui_linuxframebuffer::output::DrmOutputBackendPreference`. */
+#define FERRO_LINUXFRAMEBUFFER_DRM_OUTPUT_BACKEND_PREFERENCE_EGL_FIRST 0
+#define FERRO_LINUXFRAMEBUFFER_DRM_OUTPUT_BACKEND_PREFERENCE_VULKAN_FIRST 1
+#define FERRO_LINUXFRAMEBUFFER_DRM_OUTPUT_BACKEND_PREFERENCE_VULKAN_ONLY 2
+#define FERRO_LINUXFRAMEBUFFER_DRM_OUTPUT_BACKEND_PREFERENCE_EGL_ONLY 3
+#define FERRO_LINUXFRAMEBUFFER_DRM_OUTPUT_BACKEND_PREFERENCE_FBDEV_ONLY 4
+
+/* The members of `ferroui_linuxframebuffer::output::OutputBackendKind`. */
+#define FERRO_LINUXFRAMEBUFFER_OUTPUT_BACKEND_KIND_VULKAN_DISPLAY_KHR 0
+#define FERRO_LINUXFRAMEBUFFER_OUTPUT_BACKEND_KIND_VULKAN_DRM_DMA_BUF 1
+#define FERRO_LINUXFRAMEBUFFER_OUTPUT_BACKEND_KIND_DRM_EGL_GBM 2
+#define FERRO_LINUXFRAMEBUFFER_OUTPUT_BACKEND_KIND_FBDEV 3
+
+/* The members of `ferroui_linuxframebuffer::output::VulkanDrmPresentationMode`. */
+#define FERRO_LINUXFRAMEBUFFER_VULKAN_DRM_PRESENTATION_MODE_AUTO 0
+#define FERRO_LINUXFRAMEBUFFER_VULKAN_DRM_PRESENTATION_MODE_DISPLAY_KHR 1
+#define FERRO_LINUXFRAMEBUFFER_VULKAN_DRM_PRESENTATION_MODE_DRM_KMS_DMA_BUF 2
+
+/* The members of `ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState`. */
+#define FERRO_LINUXFRAMEBUFFER_SCANOUT_SLOT_STATE_FREE 0
+#define FERRO_LINUXFRAMEBUFFER_SCANOUT_SLOT_STATE_RENDERING 1
+#define FERRO_LINUXFRAMEBUFFER_SCANOUT_SLOT_STATE_QUEUED_FLIP 2
+#define FERRO_LINUXFRAMEBUFFER_SCANOUT_SLOT_STATE_ON_SCREEN 3
+
 /* `ferroui_linuxframebuffer::DrmConnectorType` as a C struct. */
 typedef struct FerroLinuxframebufferDrmConnectorType {
     uint32_t field0;
@@ -190,6 +214,32 @@ typedef struct FerroLinuxframebufferDrmModeMapDumb {
     uint32_t pad;
     uint64_t offset;
 } FerroLinuxframebufferDrmModeMapDumb;
+
+/* `ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate` as a C struct. */
+typedef struct FerroLinuxframebufferDisplayModeCandidate {
+    uint32_t width;
+    uint32_t height;
+    uint32_t refresh_rate_mhz;
+    bool is_preferred;
+} FerroLinuxframebufferDisplayModeCandidate;
+
+/* `ferroui_linuxframebuffer::output::output_backend_selection::DisplayPlaneCandidate` as a C struct. */
+typedef struct FerroLinuxframebufferDisplayPlaneCandidate {
+    uint32_t plane_index;
+    uint32_t current_stack_index;
+    bool supports_target_display;
+    bool bound_to_target_display;
+    bool bound_to_other_display;
+} FerroLinuxframebufferDisplayPlaneCandidate;
+
+/* `ferroui_linuxframebuffer::output::output_backend_selection::DisplaySurfaceGeometry` as a C struct. */
+typedef struct FerroLinuxframebufferDisplaySurfaceGeometry {
+    FerroBasePixelSize physical_resolution;
+    FerroBasePixelSize scene_pixel_size;
+    FerroBaseSize logical_size;
+    double scaling;
+    int32_t orientation;
+} FerroLinuxframebufferDisplaySurfaceGeometry;
 
 #ifdef __cplusplus
 extern "C" {
@@ -938,6 +988,71 @@ FerroStatus ferro_i_output_backend_scaling(FerroHandle this, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_output_backend_set_scaling(FerroHandle this, double value);
 
+// Calls `ferroui_linuxframebuffer::output::IOutputBackend::as_platform_graphics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_output_backend_as_platform_graphics(FerroHandle this, FerroHandle* out);
+
+// `DRM_FORMAT_XRGB8888` (`XR24`): B, G, R, X in memory. Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_XRGB8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_format_xrgb8888(uint32_t* out);
+
+// `DRM_FORMAT_ARGB8888` (`AR24`): B, G, R, A in memory. Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_ARGB8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_format_argb8888(uint32_t* out);
+
+// `DRM_FORMAT_XBGR8888` (`XB24`): R, G, B, X in memory. Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_XBGR8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_format_xbgr8888(uint32_t* out);
+
+// `DRM_FORMAT_ABGR8888` (`AB24`): R, G, B, A in memory. Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_ABGR8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_format_abgr8888(uint32_t* out);
+
+// `DRM_FORMAT_MOD_LINEAR`: linear row-major pitch layout. Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_MOD_LINEAR`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_format_mod_linear(uint64_t* out);
+
+// `DRM_FORMAT_MOD_INVALID`: implicit driver-chosen layout (no explicit modifier flag). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_MOD_INVALID`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_format_mod_invalid(uint64_t* out);
+
+// `DRM_MODE_FB_MODIFIERS` flag passed to `drmModeAddFB2WithModifiers`. Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_MODE_FB_MODIFIERS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_fb_modifiers(uint32_t* out);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::resolve_output_backend_order`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_linuxframebuffer_resolve_output_backend_order(int32_t preference, int32_t presentation_mode, bool supports_vulkan, bool supports_open_gl, int32_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::select_display_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_linuxframebuffer_select_display_mode(const FerroLinuxframebufferDisplayModeCandidate* modes, int64_t modes_count, bool has_requested_video_mode, FerroBasePixelSize requested_video_mode, int64_t* out, bool* present);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::select_scanout_modifier_flags`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_linuxframebuffer_select_scanout_modifier_flags(uint64_t modifier, bool* out, uint32_t* out_);
+
+// Default number of scanout buffers in the Vulkan DRM/KMS DMA-BUF ring (triple-buffered so
+// steady-state frames avoid per-frame CPU-GPU stalls while keeping bounded memory). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DEFAULT_SCANOUT_SLOTS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_default_scanout_slots(int64_t* out);
+
 // Returns the constant `ferroui_linuxframebuffer::DrmConnectorType::NONE` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
 //
 // Calls `ferroui_linuxframebuffer::DrmConnectorType::NONE`. Returns FERRO_OK, or a negative status with the message in
@@ -1377,6 +1492,54 @@ FerroStatus ferro_fbdev_output_fix_screen_info(FerroHandle this, FerroLinuxframe
 // Calls `ferroui_linuxframebuffer::output::FbdevOutput::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_fbdev_output_dispose(FerroHandle this);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate::resolution`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_display_mode_candidate_resolution(const FerroLinuxframebufferDisplayModeCandidate* this, FerroBasePixelSize* out);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DisplaySurfaceGeometry::compute`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_display_surface_geometry_compute(FerroBasePixelSize physical_resolution, double scaling, int32_t orientation, FerroLinuxframebufferDisplaySurfaceGeometry* out);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_new(int64_t slot_count, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::slot_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_slot_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::slot_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_slot_state(FerroHandle this, int64_t index, int32_t* out, bool* present);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::on_screen_slot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_on_screen_slot(FerroHandle this, int64_t* out, bool* present);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::queued_flip_slot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_queued_flip_slot(FerroHandle this, int64_t* out, bool* present);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::try_acquire_free`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_try_acquire_free(FerroHandle this, int64_t* out, bool* present);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::mark_initial_on_screen`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_mark_initial_on_screen(FerroHandle this, int64_t index);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::mark_flip_queued`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_mark_flip_queued(FerroHandle this, int64_t index);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::release_rendering_slot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_release_rendering_slot(FerroHandle this, int64_t index);
+
+// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::complete_pending_flip`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dma_buf_scanout_ring_complete_pending_flip(FerroHandle this, int64_t* out, bool* present);
 
 // Calls `ferroui_linuxframebuffer::raw_event_grouping::ManualRawEventGrouperDispatchQueue::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -2,7 +2,7 @@
   # FerroLean.Bindings.Avalonia.TakenObjects
 
   FerroUI makes elements of its own, as the parts of a template. The object .NET has for one is made when somebody asks for it, and has what the
-  program put into it, as handlers. The nearest element around it that .NET made keeps that object (`KeepTaken` in `TreesRuntime.cs`,
+  program put into it, as handlers. The nearest element around it that .NET made keeps that object (`Around` in `TreesRuntime.cs`,
   `ferro_avalonia_owner_of`), so it lives as long as that one.
 
   Now and then an owner looks through those it keeps. It passes on those that have another element of .NET around them, and lets go of those that have

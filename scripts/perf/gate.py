@@ -301,8 +301,8 @@ BROWSER_SCRIPT = Path("scripts/browser/navigation-cost.mjs")
 #   by several percent, and the shortest operations are within reach of the timer and the loop.
 
 FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_per_frame": 1.0,
-                 # On the Metal surface (`--surface metal`): the part of the render time a frame
-                 # waited for the device to draw it.
+                 # On GPU surfaces (`--surface metal` or `--surface vulkan`): the part of the render
+                 # time a frame waited for the device to draw it.
                  "device_wait_ms_per_frame": 1.5}
 FRAME_FLOOR_MS = 0.05
 # - Over-time frame distribution metrics emitted by the Cranpose / frame gate (`tests/frame_gate.rs`):
@@ -2370,11 +2370,13 @@ def main() -> int:
     parser.add_argument("--warmup", type=int, help="GATE_WARMUP of the frame gate (its default: 60)")
     parser.add_argument(
         "--surface",
-        choices=("raster", "metal"),
+        choices=("raster", "metal", "vulkan"),
         default="raster",
         help="the surface of the frame gate's window: raster (a framebuffer in memory; a GPU backend reads every frame "
-        "back into it) or metal (macOS: a Metal texture not on screen, drawn as the window of the platform is, each "
-        "frame waiting until the device has drawn it, without a readback; both backends the same way)",
+        "back into it), metal (macOS: a Metal texture not on screen, drawn as the window of the platform is, each "
+        "frame waiting until the device has drawn it, without a readback), or vulkan (cross-platform: a "
+        "VK_EXT_headless_surface Vulkan swapchain not on screen, each frame waiting until the device has drawn it, "
+        "without a readback)",
     )
     parser.add_argument("--scratch", help="the folder of the base worktree, the target folders and the logs (default: ../ferroui-gate-scratch)")
     parser.add_argument("--copy-gate", action="store_true", help="copy the candidate's frame gate into the base even when the base has one")
@@ -2416,6 +2418,18 @@ def main() -> int:
     except GateError as error:
         print(f"gate: {error}", file=sys.stderr)
         return 2
+
+
+def surface_description(surface: str) -> str:
+    """Human-readable description of the frame gate surface for Markdown reports."""
+    if surface == "metal":
+        return "a Metal surface not on screen (each frame waits until the device has drawn it, no readback). "
+    if surface == "vulkan":
+        return (
+            "a Vulkan headless surface not on screen (`VK_EXT_headless_surface`, each frame waits "
+            "until the device has drawn it, no readback). "
+        )
+    return "a raster framebuffer (a GPU backend reads each frame back into it). "
 
 
 def gate(options: argparse.Namespace) -> int:
@@ -2487,9 +2501,9 @@ def gate(options: argparse.Namespace) -> int:
     }
     if options.tdg_filter:
         env["tdg"]["FERROUI_BENCH_FILTER"] = options.tdg_filter
-    if options.surface == "metal":
-        env["frames"]["GATE_SURFACE"] = "metal"
-        env["gauntlet"]["GATE_SURFACE"] = "metal"
+    if options.surface in ("metal", "vulkan"):
+        env["frames"]["GATE_SURFACE"] = options.surface
+        env["gauntlet"]["GATE_SURFACE"] = options.surface
     for suite in ("gauntlet", "frames"):
         if options.frames is not None:
             env[suite]["GATE_FRAMES"] = str(options.frames)
@@ -2825,11 +2839,7 @@ def gate(options: argparse.Namespace) -> int:
             + ", the two sides alternately and each first in turn, "
             f"median of the rounds; tolerance {options.tolerance * 100:.0f} % times the factor of the metric "
             "(`scripts/perf/gate.py`). Frame gate: 1280 x 820 at a scaling of 2, render-thread mode, "
-            + (
-                "a Metal surface not on screen (each frame waits until the device has drawn it, no readback). "
-                if options.surface == "metal"
-                else "a raster framebuffer (a GPU backend reads each frame back into it). "
-            )
+            + surface_description(options.surface)
             + f"Backends: base {base_backend}, candidate {options.backend}. "
             f"TreeDataGrid: median time of an operation, {options.tdg_iterations} iterations of at least "
             f"{options.tdg_min_iteration_ms} ms after {options.tdg_warmup} of warm-up"

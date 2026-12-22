@@ -1659,16 +1659,26 @@ pub fn instantiate<T: ObjectType>(value: T) -> Ref<T> {
 
 /// Makes the object of a class where it stays, with what [`instantiate`] does for it. An element is about a kilobyte, which is not
 /// copied from the stack then.
+#[inline]
 pub fn instantiate_with<T: ObjectType>(construct: impl FnOnce() -> T) -> Ref<T> {
+    // SAFETY: the closure writes a value of the class.
+    unsafe { instantiate_in(|place: *mut T| place.write(construct())) }
+}
+
+/// Makes the object of a class whose constructor writes its fields to where they stay (`construct_in` of [`ferro_construct!`]), with what
+/// [`instantiate`] does for it.
+///
+/// # Safety
+/// `construct_in` writes a value of the class to the place it is given.
+#[doc(hidden)]
+pub unsafe fn instantiate_in<T: ObjectType>(construct_in: impl FnOnce(*mut T)) -> Ref<T> {
     T::register_class();
     // The memory first, and as an address alone: with something to give back where the constructor panics, the compiler makes the value
     // on the stack and copies it. The memory is lost then.
     let place = Rc::into_raw(Rc::<T>::new_uninit()).cast::<T>().cast_mut();
+    construct_in(place);
     // SAFETY: the place has room for a value, which is there from then on, and nobody else has it.
-    let ptr: Rc<dyn Any> = unsafe {
-        place.write(construct());
-        Rc::from_raw(place)
-    };
+    let ptr: Rc<dyn Any> = unsafe { Rc::from_raw(place) };
     let result: Ref<T> = Ref { ptr, _marker: PhantomData };
     let object: &FerroObject = (*result).upcast();
     let table: *const T::VTable = T::vtable();
@@ -2244,6 +2254,77 @@ macro_rules! ferro_static_type {
             #[allow(dead_code)]
             pub const TYPE: &'static $crate::TypeInfo = <$name as $crate::StaticType>::TYPE;
         }
+    };
+}
+
+/// Writes `construct` of a class, which creates its data, from that of the base class and the value of each field.
+///
+/// ```ignore
+/// ferro_construct!(Decorator { base: Control::construct(), kept_padding: Default::default() });
+/// ```
+///
+/// With the feature `language-binding`, whose applications make their elements one by one, there is `construct_in` beside it, for
+/// [`ferro_new!`]. It writes the same values to where the object stays, those of the base class first: an element is about a kilobyte,
+/// which `construct` makes on the stack, and which is copied from there.
+#[macro_export]
+macro_rules! ferro_construct {
+    ($(#[$inline:meta])? $class:ident { base: $base:ident::construct() $(, $field:ident: $value:expr)* $(,)? }) => {
+        /// Creates the class data; see `FerroObject::construct`.
+        $(#[$inline])?
+        pub fn construct() -> Self {
+            Self { base: $base::construct() $(, $field: $value)* }
+        }
+
+        $crate::__ferro_construct_in!($(#[$inline])? $class $base $($field: $value),*);
+    };
+}
+
+#[cfg(not(feature = "language-binding"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_construct_in {
+    ($($class:tt)*) => {};
+}
+
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_construct_in {
+    ($(#[$inline:meta])? $class:ident $base:ident $($field:ident: $value:expr),*) => {
+        /// Writes the class data to where an object stays.
+        ///
+        /// # Safety
+        /// There is room for a value at `place`, and nobody reads it before.
+        #[doc(hidden)]
+        $(#[$inline])?
+        pub unsafe fn construct_in(place: *mut Self) {
+            // A field without a value does not compile.
+            let _ = |$class { base: _ $(, $field: _)* }: &$class| ();
+            // SAFETY: the caller's; each field has a place of its own there.
+            unsafe {
+                $base::construct_in(::std::ptr::addr_of_mut!((*place).base));
+                $(::std::ptr::addr_of_mut!((*place).$field).write($value);)*
+            }
+        }
+    };
+}
+
+/// Makes an object of a class that is written with [`ferro_construct!`], where it stays.
+#[cfg(feature = "language-binding")]
+#[macro_export]
+macro_rules! ferro_new {
+    ($class:ident) => {
+        // SAFETY: `construct_in` writes every field.
+        unsafe { $crate::instantiate_in(|place| $class::construct_in(place)) }
+    };
+}
+
+/// Makes an object of a class that is written with [`ferro_construct!`], where it stays.
+#[cfg(not(feature = "language-binding"))]
+#[macro_export]
+macro_rules! ferro_new {
+    ($class:ident) => {
+        $crate::instantiate_with($class::construct)
     };
 }
 
