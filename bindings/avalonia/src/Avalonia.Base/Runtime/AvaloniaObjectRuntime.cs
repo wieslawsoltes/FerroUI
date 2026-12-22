@@ -329,29 +329,26 @@ namespace Avalonia
             bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && how == 0 && record != null && !record->IsWatched(slot.Id)
                 && (property.Place.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value))
                 && GivesBeside(property, value, (FerroObjectForm*)room, record->IsHeard(slot.Id) || AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) ? told : null);
-            if (!isBoth) Answered(property, FerroImports.SlotWrite(There, slot.Address, slot.Kind, room, how, told), told);
+            if (!isBoth) WriteForm(property, room, how, told);
             if (!StyledProperty<T>.HasObjects) return;
             GC.KeepAlive(value);
             FerroFreed.Take();
             if (property.IsElement) OnElementWritten();
         }
 
+        /// <summary>Writes a value in its form. What is the same for all types of values is apart from the generic members: a program has it once.</summary>
+        private void WriteForm(AvaloniaProperty property, ulong* room, int how, ulong* told)
+            => Answered(property, FerroImports.SlotWrite(There, property.Slot.Address, property.Slot.Kind, room, how, told), told);
+
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
         internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven)
         {
-            var record = (FerroRecord*)_record;
             // FerroUI tells objects apart, .NET what they are: an equal one is no change.
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
-            // An object no class names is told in any case, unless FerroUI has it from its own property: a child has an owner to tell.
-            if (record != null && (!StyledProperty<T>.HasObjects || isGiven || !property.IsElement && !property.Inherits))
+            if (isEffective && IsForHearers(property, StyledProperty<T>.HasObjects && !isGiven))
             {
-                var answer = property.AnswerFor(this, record->Class);
-                // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
-                if (!AvaloniaProperty.IsTold(answer) && (isGiven || !StyledProperty<T>.HasObjects || !property.NeedsSync) && isEffective && !HearsAll)
-                {
-                    TellHearers(property, old, value, priority);
-                    return;
-                }
+                TellHearers(property, old, value, priority);
+                return;
             }
             if (isEffective && property.NeedsSync && !isGiven)
             {
@@ -366,6 +363,12 @@ namespace Avalonia
             }
             RaisePropertyChanged(property, old, value, priority, isEffective);
         }
+
+        /// <summary>Whether a change is for those alone who hear this property. FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
+        /// An object no class names is told in any case, unless FerroUI has it from its own property: a child has an owner to tell.</summary>
+        private bool IsForHearers(AvaloniaProperty property, bool isUntoldObject)
+            => (FerroRecord*)_record is var record && record != null && !HearsAll && !(isUntoldObject && (property.IsElement || property.Inherits || property.NeedsSync))
+                && !AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class));
 
         /// <summary>The element that is the value of a property is another one: FerroUI has it in its trees, and here somebody has its object.</summary>
         private protected virtual void ElementValueChanged(object? before, object? now) { }

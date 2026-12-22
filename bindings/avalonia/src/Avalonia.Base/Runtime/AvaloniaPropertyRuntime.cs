@@ -321,6 +321,18 @@ namespace Avalonia
 
         /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
         private bool IsHeardBy(AvaloniaObject target) => target.HearsInApplication || target.OverridesMemberFor(this) || target.ReactsTo(Name);
+
+        /// <summary>What a property gets for a value of any type: false for one that takes its value away, or none.</summary>
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "A conversion that is gone is one the value does not have.")]
+        private protected bool ShouldSet(AvaloniaObject target, object? value, out object? converted)
+        {
+            converted = null;
+            if (value == Data.BindingOperations.DoNothing) return false;
+            if (value == UnsetValue) target.ClearValue(this);
+            else if (Utilities.TypeUtilities.TryConvertImplicit(PropertyType, value, out converted)) return true;
+            else StyledPropertyNonGenericHelper.ThrowInvalidValue(Name, value, nameof(value));
+            return false;
+        }
     }
 
     public abstract partial class AvaloniaProperty<TValue>

@@ -40,15 +40,15 @@
       "replace": {
         "public void VerifyAccess() => Dispatcher.VerifyAccess();": "public void VerifyAccess() { if (!FerroNative.IsUiThread) Dispatcher.VerifyAccess(); }",
         "private void LogPropertySet<T>(": "[MethodImpl(MethodImplOptions.AggressiveInlining)]\n        private void LogPropertySet<T>(",
+        "Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(\n                this,\n                \"Set {Property}": "if (Logger.Sink is not null) LogSet(property, value, priority);\n        }\n\n        private void LogSet(AvaloniaProperty property, object? value, BindingPriority priority)\n        {\n            Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(\n                this,\n                \"Set {Property}",
         "            OnPropertyChanged(change);": "            OnOwnPropertyChanged(change);\n                OnPropertyChanged(change);",
-        "_propertyChanged?.Invoke(this, e);": "_rare?.Hearers.Of(property.Id)?.Invoke(this, e);\n                _propertyChanged?.Invoke(this, e);",
+        "_propertyChanged?.Invoke(this, e);…_inpcChanged?.Invoke(this, new PropertyChangedEventArgs(property.Name));\n            }\n        }": "TellHearers(property, e);\n            }\n        }\n\n        private void TellHearers(AvaloniaProperty property, AvaloniaPropertyChangedEventArgs e)\n        {\n            _rare?.Hearers.Of(property.Id)?.Invoke(this, e);\n            _propertyChanged?.Invoke(this, e);\n            _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));\n        }",
         "RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);": "property.TellSelectors(_address);\n            if (IsHeard(property)) RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);",
         "RaisePropertyChanged(property, old, value, BindingPriority.LocalValue, true);": "SyncPropertyToFerro(property, old, value);\n            RaisePropertyChanged(property, old, value);",
         "add { _propertyChanged += value; }": "add { HearAll(); _propertyChanged += value; }",
         "remove { _propertyChanged -= value; }": "remove { _propertyChanged -= value; LetGo(value); }",
         "add { _inpcChanged += value; }": "add { HearAll(); (_rare ??= new()).Listeners += value; }",
-        "remove { _inpcChanged -= value; }": "remove { if (_rare is { } rare) rare.Listeners -= value; }",
-        "_inpcChanged?.Invoke(this, new PropertyChangedEventArgs(property.Name));": "_rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));"
+        "remove { _inpcChanged -= value; }": "remove { if (_rare is { } rare) rare.Listeners -= value; }"
       }
     },
     "Avalonia.Base/AvaloniaProperty.cs": {
@@ -350,7 +350,8 @@
       "replace": {
         "public Func<TValue, bool>? ValidateValue { get; }": "public Func<TValue, bool>? ValidateValue { get => Unsafe.As<Func<TValue, bool>?>(_first); private init => _first = value; }",
         "GetMetadata(type).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(type).DefaultValue;",
-        "GetMetadata(owner).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(owner).DefaultValue;"
+        "GetMetadata(owner).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(owner).DefaultValue;",
+        "if (value != BindingOperations.DoNothing)…ThrowInvalidValue(Name, value, nameof(value));\n                }\n            }": "if (ShouldSet(target, value, out var v))\n            {\n                converted = (TValue)v!;\n                return true;\n            }"
       }
     },
     "Avalonia.Base/Styling/Style.cs": {
