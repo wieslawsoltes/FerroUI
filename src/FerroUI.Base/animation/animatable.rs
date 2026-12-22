@@ -347,7 +347,10 @@ impl Animatable {
                 }
             });
         let token = transitions.add_collection_changed(handler);
-        self.transition_data_or_new().collection_subscriptions.borrow_mut().push((transitions.clone(), token));
+        // One collection at a time, but for the moment in which one replaces another.
+        let mut subscriptions = self.transition_data_or_new().collection_subscriptions.borrow_mut();
+        subscriptions.reserve_exact(1);
+        subscriptions.push((transitions.clone(), token));
     }
 
     fn unsubscribe_from_collection(&self, transitions: &Transitions) {
@@ -386,7 +389,8 @@ impl Animatable {
         for t in items {
             let base_value = self.get_animation_base_value(t.property());
             let mut transition_state = data.transition_state.borrow_mut();
-            let transition_state = transition_state.get_or_insert_with(Vec::new);
+            // Most objects have the transitions of their theme, and no others.
+            let transition_state = transition_state.get_or_insert_with(|| Vec::with_capacity(items.len()));
             if transition_state.iter().any(|(key, _)| key == t) {
                 crate::refuse!(Argument, return, "An item with the same key has already been added.");
             }
