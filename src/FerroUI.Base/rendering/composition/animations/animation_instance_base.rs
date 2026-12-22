@@ -115,7 +115,7 @@ impl AnimationInstanceBase {
                 if let Some(tracked) = obj {
                     let Some(off) = tracked.get_composition_property(member) else {
                         if cfg!(debug_assertions) {
-                            panic!("Attempting to subscribe to unknown field");
+                            crate::refuse!(State, return, "Attempting to subscribe to unknown field");
                         }
                         continue;
                     };

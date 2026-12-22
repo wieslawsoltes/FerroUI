@@ -1177,6 +1177,11 @@
       "only": {
         "WindowDrawnDecorationsTemplate": "Build"
       }
+    },
+    "Markup/Avalonia.Markup.Xaml.Loader/AvaloniaRuntimeXamlLoader.cs": {
+      "replace": {
+        "using Avalonia.Markup.Xaml.XamlIl.CompilerExtensions;": "using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;\nusing XamlX = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;"
+      }
     }
   },
   "Avalonia.Dialogs": {

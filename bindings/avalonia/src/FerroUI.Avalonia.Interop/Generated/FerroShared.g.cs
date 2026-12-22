@@ -147,6 +147,65 @@ public enum FerroSearch
     Key = 15,
 }
 
+/// <summary>What a panel has done with a container (<c>managed_content.rs</c>).</summary>
+public enum FerroContainer
+{
+    /// <summary>It gets what it shows, its theme and its data.</summary>
+    Prepare = 0,
+    /// <summary>It is in the panel.</summary>
+    Prepared = 1,
+    /// <summary>It shows the same item at another index.</summary>
+    Moved = 2,
+    /// <summary>It is let go of.</summary>
+    Clear = 3,
+}
+
+/// <summary>What is decided by an event (<c>by_event.rs</c>).</summary>
+public enum FerroByEvent
+{
+    /// <summary>Selects a container if the event is one that does.</summary>
+    Selects = 0,
+    /// <summary>Whether an event is one that selects.</summary>
+    Triggers = 1,
+    /// <summary>Whether an event selects a range.</summary>
+    Range = 2,
+    /// <summary>Whether an event adds to what is selected.</summary>
+    Toggle = 3,
+}
+
+/// <summary>What an element has above it, and what an items control shows its items with.</summary>
+public enum FerroTree
+{
+    Parent = 0,
+    VisualParent = 1,
+    TemplatedParent = 2,
+    InheritanceParent = 3,
+    LogicalRoot = 4,
+    VisualRoot = 5,
+    InteractiveParent = 6,
+    ItemsPresenter = 7,
+    ItemsPanel = 8,
+}
+
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
+public enum FerroBelow
+{
+    Logical = 0,
+    Visual = 1,
+    Panel = 2,
+    Columns = 3,
+    Rows = 4,
+    Inlines = 5,
+    Primary = 6,
+    Secondary = 7,
+    Shown = 8,
+    Overflow = 9,
+    Popups = 10,
+    Pages = 11,
+    Modal = 12,
+    TableColumns = 13,
+}
+
 /// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
 public enum FerroSelect
 {
@@ -264,86 +323,6 @@ public enum FerroScrollMember
     Listen = 13,
 }
 
-/// <summary>What is asked of a service, an item or data (<c>FERRO_ASKS_*</c>).</summary>
-public enum FerroAsks
-{
-    /// <summary><c>ILauncher.LaunchUriAsync</c>: the address, or nothing for one that is not
-    /// absolute.</summary>
-    LaunchUri = 0,
-    /// <summary><c>ILauncher.LaunchFileAsync</c>: the path of the item.</summary>
-    LaunchFile = 1,
-    /// <summary><c>IStorageProvider.CanOpen</c>.</summary>
-    CanOpen = 2,
-    /// <summary><c>IStorageProvider.CanSave</c>.</summary>
-    CanSave = 3,
-    /// <summary><c>IStorageProvider.CanPickFolder</c>.</summary>
-    CanPickFolder = 4,
-    /// <summary><c>IStorageProvider.OpenFilePickerAsync</c>: the options. The number of the answer is that
-    /// of the file type somebody chose, from 1 on.</summary>
-    OpenFilePicker = 5,
-    /// <summary><c>IStorageProvider.SaveFilePickerAsync</c>, as the one that opens.</summary>
-    SaveFilePicker = 6,
-    /// <summary><c>IStorageProvider.OpenFolderPickerAsync</c>: the options.</summary>
-    OpenFolderPicker = 7,
-    /// <summary><c>IClipboard.ClearAsync</c>.</summary>
-    Clear = 8,
-    /// <summary><c>IClipboard.SetDataAsync</c>: the data as <c>Given</c> reads it, or nothing.</summary>
-    SetData = 9,
-    /// <summary><c>IClipboard.FlushAsync</c>.</summary>
-    Flush = 10,
-    /// <summary><c>IClipboard.TryGetDataAsync</c>: a number of the data, 0 for none, and the formats of each
-    /// item, with a line for each. .NET disposes it.</summary>
-    TryGetData = 11,
-    /// <summary><c>IClipboard.TryGetInProcessDataAsync</c>: the object of .NET that is on the clipboard, as
-    /// a negative number.</summary>
-    TryGetInProcessData = 12,
-    /// <summary><c>IStorageProvider.OpenFileBookmarkAsync</c>: the bookmark.</summary>
-    OpenFileBookmark = 20,
-    /// <summary><c>IStorageProvider.OpenFolderBookmarkAsync</c>: the bookmark.</summary>
-    OpenFolderBookmark = 21,
-    /// <summary><c>IStorageProvider.TryGetFileFromPathAsync</c>: the address, or nothing for one that is not
-    /// absolute.</summary>
-    TryGetFileFromPath = 22,
-    /// <summary><c>IStorageProvider.TryGetFolderFromPathAsync</c>, as the one of a file.</summary>
-    TryGetFolderFromPath = 23,
-    /// <summary><c>IStorageProvider.TryGetWellKnownFolderAsync</c>: the number of the folder.</summary>
-    TryGetWellKnownFolder = 24,
-    /// <summary>Data of a drag by its number, as <c>FERRO_ASKS_TRY_GET_DATA</c> gives that of the
-    /// clipboard.</summary>
-    Dragged = 50,
-    /// <summary><c>IAsyncDataTransferItem.TryGetRawAsync</c> of data by its number: which item, and the
-    /// format. The bytes of the value, and 1 for one that is there.</summary>
-    TryGetRaw = 51,
-    /// <summary><c>IDisposable.Dispose</c> of data by its number.</summary>
-    Dispose = 52,
-}
-
-/// <summary>The character before the path of an item (<c>FERRO_FOUND_*</c>).</summary>
-public enum FerroFound
-{
-    /// <summary>The character before the path of a file.</summary>
-    File = 1,
-    /// <summary>The character before the path of a folder.</summary>
-    Folder = 2,
-}
-
-/// <summary>What the value of a format is (<c>FERRO_GIVES_*</c>).</summary>
-public enum FerroGives
-{
-    /// <summary>The value of a format is not there.</summary>
-    Nothing = 0,
-    /// <summary>The value is these bytes.</summary>
-    Bytes = 1,
-    /// <summary>The value is this text.</summary>
-    Text = 2,
-    /// <summary>The value is the file or the folder with this path.</summary>
-    File = 3,
-    /// <summary>The value is the bitmap of the handle.</summary>
-    Picture = 4,
-    /// <summary>The application failed to make the value, and this is why.</summary>
-    Failure = 5,
-}
-
 /// <summary>What the platform says of itself (<c>FERRO_PLATFORM_*</c>).</summary>
 public enum FerroPlatform
 {
@@ -423,74 +402,6 @@ public enum FerroStatus
     Io = -101,
 }
 
-/// <summary>What a panel has done with a container (<c>managed_content.rs</c>).</summary>
-public enum FerroContainer
-{
-    /// <summary>It gets what it shows, its theme and its data.</summary>
-    Prepare = 0,
-    /// <summary>It is in the panel.</summary>
-    Prepared = 1,
-    /// <summary>It shows the same item at another index.</summary>
-    Moved = 2,
-    /// <summary>It is let go of.</summary>
-    Clear = 3,
-}
-
-/// <summary>What is decided by an event (<c>by_event.rs</c>).</summary>
-public enum FerroByEvent
-{
-    /// <summary>Selects a container if the event is one that does.</summary>
-    Selects = 0,
-    /// <summary>Whether an event is one that selects.</summary>
-    Triggers = 1,
-    /// <summary>Whether an event selects a range.</summary>
-    Range = 2,
-    /// <summary>Whether an event adds to what is selected.</summary>
-    Toggle = 3,
-}
-
-/// <summary>What an element has above it, and what an items control shows its items with.</summary>
-public enum FerroTree
-{
-    Parent = 0,
-    VisualParent = 1,
-    TemplatedParent = 2,
-    InheritanceParent = 3,
-    LogicalRoot = 4,
-    VisualRoot = 5,
-    InteractiveParent = 6,
-    ItemsPresenter = 7,
-    ItemsPanel = 8,
-}
-
-/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
-public enum FerroBelow
-{
-    Logical = 0,
-    Visual = 1,
-    Panel = 2,
-    Columns = 3,
-    Rows = 4,
-    Inlines = 5,
-    Primary = 6,
-    Secondary = 7,
-    Shown = 8,
-    Overflow = 9,
-    Popups = 10,
-    Pages = 11,
-    Modal = 12,
-    TableColumns = 13,
-}
-
-/// <summary>The ways through the trees.</summary>
-public enum FerroWalk
-{
-    LogicalAncestors = 0,
-    VisualAncestors = 1,
-    LogicalDescendants = 2,
-    VisualDescendants = 3,
-}
-
 /// <summary>What a record of a message is (<c>FERRO_BSON_*</c>).</summary>
 public enum FerroBson
 {
@@ -537,6 +448,86 @@ public enum FerroStorage
     Bookmark = 3,
     /// <summary>The first folder of the system: this and the number of a <c>WellKnownFolder</c>.</summary>
     KnownFolder = 4,
+}
+
+/// <summary>What is asked of a service, an item or data (<c>FERRO_ASKS_*</c>).</summary>
+public enum FerroAsks
+{
+    /// <summary><c>ILauncher.LaunchUriAsync</c>: the address, or nothing for one that is not
+    /// absolute.</summary>
+    LaunchUri = 0,
+    /// <summary><c>ILauncher.LaunchFileAsync</c>: the path of the item.</summary>
+    LaunchFile = 1,
+    /// <summary><c>IStorageProvider.CanOpen</c>.</summary>
+    CanOpen = 2,
+    /// <summary><c>IStorageProvider.CanSave</c>.</summary>
+    CanSave = 3,
+    /// <summary><c>IStorageProvider.CanPickFolder</c>.</summary>
+    CanPickFolder = 4,
+    /// <summary><c>IStorageProvider.OpenFilePickerAsync</c>: the options. The number of the answer is that
+    /// of the file type somebody chose, from 1 on.</summary>
+    OpenFilePicker = 5,
+    /// <summary><c>IStorageProvider.SaveFilePickerAsync</c>, as the one that opens.</summary>
+    SaveFilePicker = 6,
+    /// <summary><c>IStorageProvider.OpenFolderPickerAsync</c>: the options.</summary>
+    OpenFolderPicker = 7,
+    /// <summary><c>IClipboard.ClearAsync</c>.</summary>
+    Clear = 8,
+    /// <summary><c>IClipboard.SetDataAsync</c>: the data as <c>Given</c> reads it, or nothing.</summary>
+    SetData = 9,
+    /// <summary><c>IClipboard.FlushAsync</c>.</summary>
+    Flush = 10,
+    /// <summary><c>IClipboard.TryGetDataAsync</c>: a number of the data, 0 for none, and the formats of each
+    /// item, with a line for each. .NET disposes it.</summary>
+    TryGetData = 11,
+    /// <summary><c>IClipboard.TryGetInProcessDataAsync</c>: the object of .NET that is on the clipboard, as
+    /// a negative number.</summary>
+    TryGetInProcessData = 12,
+    /// <summary><c>IStorageProvider.OpenFileBookmarkAsync</c>: the bookmark.</summary>
+    OpenFileBookmark = 20,
+    /// <summary><c>IStorageProvider.OpenFolderBookmarkAsync</c>: the bookmark.</summary>
+    OpenFolderBookmark = 21,
+    /// <summary><c>IStorageProvider.TryGetFileFromPathAsync</c>: the address, or nothing for one that is not
+    /// absolute.</summary>
+    TryGetFileFromPath = 22,
+    /// <summary><c>IStorageProvider.TryGetFolderFromPathAsync</c>, as the one of a file.</summary>
+    TryGetFolderFromPath = 23,
+    /// <summary><c>IStorageProvider.TryGetWellKnownFolderAsync</c>: the number of the folder.</summary>
+    TryGetWellKnownFolder = 24,
+    /// <summary>Data of a drag by its number, as <c>FERRO_ASKS_TRY_GET_DATA</c> gives that of the
+    /// clipboard.</summary>
+    Dragged = 50,
+    /// <summary><c>IAsyncDataTransferItem.TryGetRawAsync</c> of data by its number: which item, and the
+    /// format. The bytes of the value, and 1 for one that is there.</summary>
+    TryGetRaw = 51,
+    /// <summary><c>IDisposable.Dispose</c> of data by its number.</summary>
+    Dispose = 52,
+}
+
+/// <summary>The character before the path of an item (<c>FERRO_FOUND_*</c>).</summary>
+public enum FerroFound
+{
+    /// <summary>The character before the path of a file.</summary>
+    File = 1,
+    /// <summary>The character before the path of a folder.</summary>
+    Folder = 2,
+}
+
+/// <summary>What the value of a format is (<c>FERRO_GIVES_*</c>).</summary>
+public enum FerroGives
+{
+    /// <summary>The value of a format is not there.</summary>
+    Nothing = 0,
+    /// <summary>The value is these bytes.</summary>
+    Bytes = 1,
+    /// <summary>The value is this text.</summary>
+    Text = 2,
+    /// <summary>The value is the file or the folder with this path.</summary>
+    File = 3,
+    /// <summary>The value is the bitmap of the handle.</summary>
+    Picture = 4,
+    /// <summary>The application failed to make the value, and this is why.</summary>
+    Failure = 5,
 }
 
 unsafe partial class FerroNative

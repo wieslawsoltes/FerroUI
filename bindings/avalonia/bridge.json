@@ -119,6 +119,21 @@
       "The class overrides `BypassFlowDirectionPolicies`."
     ]
   ],
+  "properties_of_net": [
+    "SelectingItemsControl.SelectedIndex",
+    "SelectingItemsControl.SelectedItem",
+    "SelectingItemsControl.SelectedValue",
+    "TreeView.SelectedItem",
+    "TreeView.SelectedItems",
+    "AutoCompleteBox.ItemsSource",
+    "AutoCompleteBox.SelectedItem",
+    "AutoCompleteBox.ValueMemberBinding",
+    "AutoCompleteBox.TextFilter",
+    "AutoCompleteBox.ItemFilter",
+    "AutoCompleteBox.TextSelector",
+    "AutoCompleteBox.ItemSelector",
+    "AutoCompleteBox.AsyncPopulator"
+  ],
   "classes": {
     "StyledElement": [
       "ferroui_base",
@@ -1151,19 +1166,9 @@
       "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."
     ],
     [
-      "phase",
-      "i32",
-      "0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key."
-    ],
-    [
       "sequence",
       "i64",
       "The same for all calls of one event; negative where .NET raised it."
-    ],
-    [
-      "place",
-      "i32",
-      "Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet."
     ],
     [
       "route",
@@ -1299,6 +1304,21 @@
       "contents",
       "data",
       "The content before and the one that came: two `ValueForm`, which live until the next event of the kind."
+    ],
+    [
+      "threw",
+      "i32",
+      "Whether a handler of .NET threw, which ends the route for .NET."
+    ],
+    [
+      "phase",
+      "i32",
+      "0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key."
+    ],
+    [
+      "place",
+      "i32",
+      "Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet."
     ]
   ],
   "arguments": {
@@ -1894,6 +1914,46 @@
       ]
     }
   },
+  "by_event": {
+    "SelectingItemsControl": {
+      "Selects": "UpdateSelectionFromEvent(Control,RoutedEventArgs)",
+      "Triggers": "ShouldTriggerSelection(Visual,PointerEventArgs) ShouldTriggerSelection(Visual,KeyEventArgs)"
+    },
+    "TreeView": {
+      "Selects": "UpdateSelectionFromEvent(Control,RoutedEventArgs)",
+      "Triggers": "ShouldTriggerSelection(Visual,PointerEventArgs) ShouldTriggerSelection(Visual,KeyEventArgs)"
+    }
+  },
+  "raised": {
+    "StyledElement": {
+      "OnInitialized": "Initialized",
+      "OnDataContextChanged": "DataContextChanged EventArgs"
+    },
+    "Layoutable": {
+      "ElementLayoutUpdated": "LayoutUpdated"
+    },
+    "Visual": {
+      "OnAttachedToVisualTreeCore": "AttachedToVisualTree VisualTreeAttachmentEventArgs OnAttachedToVisualTree",
+      "OnDetachedFromVisualTreeCore": "DetachedFromVisualTree VisualTreeAttachmentEventArgs OnDetachedFromVisualTree"
+    }
+  },
+  "trees": {
+    "StyledElement": {
+      "0": "OnAttachedToLogicalTree LogicalTreeAttachmentEventArgs AttachedToLogicalTree",
+      "1": "OnDetachedFromLogicalTree LogicalTreeAttachmentEventArgs DetachedFromLogicalTree",
+      "4": "OnInitialized",
+      "5": "=Parent StyledElement",
+      "7": "=TemplatedParent AvaloniaObject"
+    },
+    "Visual": {
+      "2": "OnAttachedToVisualTreeCore VisualTreeAttachmentEventArgs",
+      "3": "OnDetachedFromVisualTreeCore VisualTreeAttachmentEventArgs",
+      "6": "InvalidateMirrorTransform()+OnVisualParentChanged Visual"
+    },
+    "ContentPresenter": {
+      "8": "=Child Control"
+    }
+  },
   "reports": {
     "ScrollViewer": [
       "Offset"
@@ -2148,6 +2208,45 @@
       }
     ]
   },
+  "package_receivers": {
+    "Avalonia.Controls.ColorPicker": {
+      "Avalonia.Controls.ColorView": [
+        "managed_palette.rs",
+        {
+          "color_count": "get IColorPalette.ColorCount()",
+          "shade_count": "get IColorPalette.ShadeCount()",
+          "get_color": "IColorPalette.GetColor(int, int) to Color"
+        }
+      ]
+    },
+    "Avalonia.DesignerSupport": {
+      "Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport": [
+        "managed_designer.rs",
+        {
+          "Hear": "Hear(HtmlWebSocketTransport, bool, Guid*, byte*, int)"
+        }
+      ]
+    },
+    "Avalonia.Dialogs": {
+      "Avalonia.Dialogs.ManagedFileDialogExtensions": [
+        "managed_dialogs.rs",
+        {
+          "Root": "Root(Func<Controls.ContentControl>)"
+        }
+      ]
+    },
+    "Avalonia.Markup.Xaml": {
+      "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
+        "managed_markup.rs",
+        {
+          "resolve": "Resolve(int, int) quiet",
+          "place": "Place(int, int*)",
+          "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
+          "release": "Release(nint)"
+        }
+      ]
+    }
+  },
   "imports": {
     "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": [
@@ -2169,6 +2268,8 @@
       "ferro_avalonia_member_is"
     ],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
+    "bindings/avalonia/native/src/managed_palette.rs": [],
+    "bindings/avalonia/native/src/beside.rs": [],
     "bindings/avalonia/native/src/managed_registry.rs": [],
     "bindings/avalonia/native/src/managed_gestures.rs": [],
     "bindings/avalonia/native/src/managed_drawn.rs": [],
@@ -2192,7 +2293,6 @@
     "bindings/avalonia/native/src/managed_designer.rs": [],
     "bindings/avalonia/native/src/managed_dialogs.rs": [],
     "bindings/avalonia/native/src/managed_remote.rs": [],
-    "bindings/avalonia/native/src/managed_services.rs": [],
     "bindings/avalonia/native/src/managed_storage.rs": [],
     "bindings/avalonia/native/src/managed_content.rs": [],
     "bindings/avalonia/native/src/managed_convert.rs": [],
@@ -2218,6 +2318,11 @@
     "bindings/avalonia/native/src/managed_lists.rs": [],
     "bindings/avalonia/native/src/managed_hits.rs": [],
     "bindings/avalonia/native/src/managed_selection.rs": [],
+    "bindings/avalonia/native/src/by_event.rs": [],
+    "bindings/avalonia/native/src/managed_panels.rs": [],
+    "src/FerroUI.Controls/selection/index_range.rs": [
+      "IndexRange"
+    ],
     "bindings/avalonia/native/src/managed_search.rs": [],
     "bindings/avalonia/native/src/managed_culture.rs": [],
     "bindings/avalonia/native/src/managed_made.rs": [],
@@ -2225,6 +2330,7 @@
     "bindings/avalonia/native/src/managed_pages.rs": [],
     "bindings/avalonia/native/src/managed_paths.rs": [],
     "bindings/avalonia/native/src/managed_elements.rs": [],
+    "bindings/avalonia/native/src/managed_collected.rs": [],
     "bindings/avalonia/native/src/managed_mixins.rs": [],
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_automation.rs": [],
@@ -2241,7 +2347,9 @@
     "bindings/avalonia/native/src/store.rs": [],
     "bindings/avalonia/native/src/changes.rs": [],
     "bindings/avalonia/native/src/records.rs": [
-      "Record"
+      "Record",
+      "RecordBlocks",
+      "ferro_avalonia_record_blocks"
     ],
     "src/FerroUI.Base/property_store/value_store.rs": [
       "StoreLayout"
@@ -2266,7 +2374,8 @@
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/offered.rs": [
-      "ferro_avalonia_offer_fonts_inter", "ferro_avalonia_classes_entered"
+      "ferro_avalonia_offer_fonts_inter",
+      "ferro_avalonia_classes_entered"
     ],
     "bindings/avalonia/native/src/api_table.rs": [
       "ferro_avalonia_api_table",
@@ -2307,14 +2416,13 @@
       "ferro_buffer_lock",
       "ferro_buffer_release"
     ],
-    "bindings/avalonia/native/src/managed_palette.rs": [],
-    "bindings/avalonia/native/src/beside.rs": [],
-    "bindings/avalonia/native/src/by_event.rs": [],
-    "bindings/avalonia/native/src/managed_panels.rs": [],
-    "src/FerroUI.Controls/selection/index_range.rs": [
-      "IndexRange"
+    "src/FerroUI.Base/language_binding.rs": [
+      "TreePlaces"
     ],
-    "bindings/avalonia/native/src/managed_collected.rs": []
+    "src/FerroUI.Base/collections/ferro_list.rs": [
+      "ListView"
+    ],
+    "bindings/avalonia/native/src/managed_services.rs": []
   },
   "guarded": {
     "animation_frame": "operation",
@@ -2393,23 +2501,23 @@
   "described": {
     "1": [
       "ImmutableSolidColorBrush",
-      "opacity:Next color:Color turned:Transform",
-      "color, opacity, turned.By"
+      "opacity:Next color:Color turned:Turned?",
+      "color, opacity, turned?.By"
     ],
     "2": [
       "ImmutableLinearGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Transform",
-      "stops, opacity, turned.By, turned.Origin, spread, start, end"
+      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Turned?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, start, end"
     ],
     "3": [
       "ImmutableRadialGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Transform",
-      "stops, opacity, turned.By, turned.Origin, spread, center, origin, x, y"
+      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Turned?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y"
     ],
     "4": [
       "ImmutableConicGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Transform",
-      "stops, opacity, turned.By, turned.Origin, spread, center, angle"
+      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Turned?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, angle"
     ],
     "10": [
       "ImmutableBlurEffect",
@@ -2429,7 +2537,7 @@
     "21": [
       "",
       "point:Point",
-      "point"
+      "=point"
     ],
     "30": [
       "PlatformColorValues",
@@ -2444,7 +2552,7 @@
     "32": [
       "",
       "time:Next",
-      "TimeSpan.FromMilliseconds(time)"
+      "=TimeSpan.FromMilliseconds(time)"
     ],
     "Point": [
       "RelativePoint",
@@ -2465,6 +2573,16 @@
       "Matrix",
       "a:Next b:Next c:Next d:Next e:Next f:Next g:Next h:Next i:Next",
       "a, b, c, d, e, f, g, h, i"
+    ],
+    "Color": [
+      "Color",
+      "number:Next",
+      "=Media.Color.FromUInt32((uint)number)"
+    ],
+    "Turned": [
+      "(ImmutableTransform By, RelativePoint Origin)",
+      "by:Matrix origin:Point",
+      "=(new ImmutableTransform(by), origin)"
     ]
   },
   "path_nodes": {
@@ -2681,6 +2799,11 @@
       "doc": "A content presenter is in the template of the object: whether the content of the object is shown there."
     },
     {
+      "name": "create_peer",
+      "returns": "handle",
+      "doc": "Makes the automation peer of a control whose class says which it has."
+    },
+    {
       "name": "needs_container",
       "args": [
         "index i32",
@@ -2774,6 +2897,16 @@
       "doc": "The window is closed."
     },
     {
+      "name": "panel",
+      "args": [
+        "member i32",
+        "values in_out f64",
+        "target element"
+      ],
+      "returns": "i64",
+      "doc": "A member of a panel of an application that makes the containers it shows (`managed_panels`), with the number it takes and the element."
+    },
+    {
       "name": "scroll",
       "args": [
         "member i32",
@@ -2815,6 +2948,7 @@
       "args": [
         "input input"
       ],
+      "returns": "status",
       "doc": "An event of the input, for the handlers of the object or for the member it overrides.",
       "does": "Input.InputElement.Route(this, ref input)"
     },
@@ -2824,6 +2958,14 @@
         "member i32"
       ],
       "doc": "Calls the member a class overrides, by its number in `members`."
+    },
+    {
+      "name": "member_with",
+      "args": [
+        "member i32",
+        "values in_out f64"
+      ],
+      "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`)."
     },
     {
       "name": "command",
@@ -2862,15 +3004,6 @@
       "doc": "A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1)."
     },
     {
-      "name": "property_changed",
-      "args": [
-        "property i32",
-        "value memory"
-      ],
-      "doc": "FerroUI gave a property another value (`reports`), which is a `ValueForm`; the number is the one .NET gave the property.",
-      "does": "AvaloniaProperty.OfNumber(property).Adopt(this, global::Avalonia.Controls.NativeResources.Read((ValueForm*)value))"
-    },
-    {
       "name": "value_changed",
       "args": [
         "property i32",
@@ -2891,6 +3024,39 @@
       "returns": "bool",
       "doc": "What .NET coerces a value of a property to: whether it replaced the value.",
       "does": "AvaloniaProperty.OfNumber(property).Coerce(this, value)"
+    },
+    {
+      "name": "selection_changed",
+      "args": [
+        "what i32",
+        "joined ints(joined_ranges * 2)",
+        "joined_ranges i32",
+        "left ints(left_ranges * 2)",
+        "left_ranges i32",
+        "flags i32"
+      ],
+      "doc": "Something happened to a selection (`managed_selection`): the first and the last index of each range that joined it, and the same of those that left."
+    },
+    {
+      "name": "by_event",
+      "args": [
+        "what i32",
+        "of memory",
+        "told input"
+      ],
+      "returns": "bool",
+      "doc": "Asks a class that overrides a member what to do by an event (`by_event`) that came to an element.",
+      "does": "Input.InputElement.Route(this, ref told, (FerroByEvent)what, At(of) as Visual)"
+    },
+    {
+      "name": "selection_call",
+      "args": [
+        "what i32",
+        "first i32",
+        "last i32"
+      ],
+      "returns": "i32",
+      "doc": "Asks a model of .NET something, or changes it, by the numbers of `managed_selection`."
     },
     {
       "name": "tree_selection_changed",
@@ -2972,60 +3138,13 @@
       "doc": "Asks the member a class overrides that answers yes or no, by its number in `members` (`asks`)."
     },
     {
-      "name": "create_peer",
-      "returns": "handle",
-      "doc": "Makes the automation peer of a control whose class says which it has."
-    },
-    {
-      "name": "panel",
+      "name": "property_changed",
       "args": [
-        "member i32",
-        "values in_out f64",
-        "target element"
+        "property i32",
+        "value memory"
       ],
-      "returns": "i64",
-      "doc": "A member of a panel of an application that makes the containers it shows (`managed_panels`), with the number it takes and the element."
-    },
-    {
-      "name": "member_with",
-      "args": [
-        "member i32",
-        "values in_out f64"
-      ],
-      "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`)."
-    },
-    {
-      "name": "selection_changed",
-      "args": [
-        "what i32",
-        "joined ints(joined_ranges * 2)",
-        "joined_ranges i32",
-        "left ints(left_ranges * 2)",
-        "left_ranges i32",
-        "flags i32"
-      ],
-      "doc": "Something happened to a selection (`managed_selection`): the first and the last index of each range that joined it, and the same of those that left."
-    },
-    {
-      "name": "by_event",
-      "args": [
-        "what i32",
-        "of memory",
-        "told input"
-      ],
-      "returns": "bool",
-      "doc": "Asks a class that overrides a member what to do by an event (`by_event`) that came to an element.",
-      "does": "Input.InputElement.Route(this, ref told, (FerroByEvent)what, At(of) as Visual)"
-    },
-    {
-      "name": "selection_call",
-      "args": [
-        "what i32",
-        "first i32",
-        "last i32"
-      ],
-      "returns": "i32",
-      "doc": "Asks a model of .NET something, or changes it, by the numbers of `managed_selection`."
+      "doc": "FerroUI gave a property another value (`reports`), which is a `ValueForm`; the number is the one .NET gave the property.",
+      "does": "AvaloniaProperty.OfNumber(property).Adopt(this, global::Avalonia.Controls.NativeResources.Read((ValueForm*)value))"
     }
   ],
   "enums": [
@@ -3036,7 +3155,15 @@
       ],
       "prefix": "FERRO_WINDOWING_",
       "backend": "SetWindowing",
-      "offers": { "in": "FerroWindowings", "kind": "windowing", "as": { "HeadlessVnc": "headless", "WinUI": "headless" }, "without": [] },
+      "offers": {
+        "in": "FerroWindowings",
+        "kind": "windowing",
+        "as": {
+          "HeadlessVnc": "headless",
+          "WinUI": "headless"
+        },
+        "without": []
+      },
       "doc": "The platform the windows are of (`FERRO_WINDOWING_*`)."
     },
     {
@@ -3046,7 +3173,21 @@
       ],
       "prefix": "FERRO_RENDERER_",
       "backend": "SetRenderer",
-      "offers": { "in": "FerroRenderers", "kind": "renderer", "as": { "VelloCpu": "vello", "VelloHybrid": "vello", "VelloGpu": "vello", "Vulkan": "auto", "Metal": "auto", "OpenGL": "auto" }, "without": ["HeadlessStub"] },
+      "offers": {
+        "in": "FerroRenderers",
+        "kind": "renderer",
+        "as": {
+          "VelloCpu": "vello",
+          "VelloHybrid": "vello",
+          "VelloGpu": "vello",
+          "Vulkan": "auto",
+          "Metal": "auto",
+          "OpenGL": "auto"
+        },
+        "without": [
+          "HeadlessStub"
+        ]
+      },
       "doc": "What draws (`FERRO_RENDERER_*`)."
     },
     {
@@ -3055,7 +3196,13 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_THEME_",
-      "offers": { "in": "FerroThemes", "kind": "theme", "without": ["None"] },
+      "offers": {
+        "in": "FerroThemes",
+        "kind": "theme",
+        "without": [
+          "None"
+        ]
+      },
       "doc": "A theme of FerroUI (`FERRO_THEME_*`)."
     },
     {
@@ -3090,79 +3237,6 @@
         "bindings/avalonia/native/src/managed_search.rs"
       ],
       "doc": "What a box that completes the text asks or tells .NET (`managed_search.rs`)."
-    },
-    {
-      "name": "FerroSelect",
-      "of": [
-        "bindings/avalonia/native/src/managed_selection.rs"
-      ],
-      "prefix": "SELECTION_",
-      "doc": "What is read of a selection, and done to it (`managed_selection.rs`)."
-    },
-    {
-      "name": "FerroSelected",
-      "of": [
-        "bindings/avalonia/native/src/managed_selection.rs"
-      ],
-      "prefix": "TOLD_",
-      "doc": "What happens to a selection (`managed_selection.rs`)."
-    },
-    {
-      "name": "FerroChange",
-      "of": [
-        "bindings/avalonia/native/src/managed_selection.rs"
-      ],
-      "prefix": "CHANGE_",
-      "doc": "What is said with a change of a selection (`managed_selection.rs`)."
-    },
-    {
-      "name": "FerroScrollMember",
-      "of": [
-        "bindings/avalonia/native/src/managed_scroll.rs"
-      ],
-      "doc": "The members of `ILogicalScrollable` FerroUI asks a control of .NET for (`managed_scroll.rs`)."
-    },
-    {
-      "name": "FerroAsks",
-      "of": [
-        "bindings/avalonia/native/src/managed_services.rs"
-      ],
-      "prefix": "FERRO_ASKS_",
-      "doc": "What is asked of a service, an item or data (`FERRO_ASKS_*`)."
-    },
-    {
-      "name": "FerroFound",
-      "of": [
-        "bindings/avalonia/native/src/managed_services.rs"
-      ],
-      "prefix": "FERRO_FOUND_",
-      "doc": "The character before the path of an item (`FERRO_FOUND_*`)."
-    },
-    {
-      "name": "FerroGives",
-      "of": [
-        "bindings/avalonia/native/src/managed_services.rs"
-      ],
-      "prefix": "FERRO_GIVES_",
-      "doc": "What the value of a format is (`FERRO_GIVES_*`)."
-    },
-    {
-      "name": "FerroPlatform",
-      "of": [
-        "bindings/avalonia/native/src/managed_platform.rs"
-      ],
-      "prefix": "FERRO_PLATFORM_",
-      "doc": "What the platform says of itself (`FERRO_PLATFORM_*`)."
-    },
-    {
-      "name": "FerroStatus",
-      "of": [
-        "src/FerroUI.CApi/lib.rs",
-        "bindings/avalonia/native/src/store.rs"
-      ],
-      "prefix": "FERRO_(?:AVALONIA_)?",
-      "type": "FerroStatus",
-      "doc": "What a call of the C ABI answers: 0, or why it failed."
     },
     {
       "name": "FerroContainer",
@@ -3204,12 +3278,53 @@
       "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table."
     },
     {
-      "name": "FerroWalk",
+      "name": "FerroSelect",
       "of": [
-        "bindings/avalonia/native/src/managed_trees.rs"
+        "bindings/avalonia/native/src/managed_selection.rs"
       ],
-      "prefix": "WALK_",
-      "doc": "The ways through the trees."
+      "prefix": "SELECTION_",
+      "doc": "What is read of a selection, and done to it (`managed_selection.rs`)."
+    },
+    {
+      "name": "FerroSelected",
+      "of": [
+        "bindings/avalonia/native/src/managed_selection.rs"
+      ],
+      "prefix": "TOLD_",
+      "doc": "What happens to a selection (`managed_selection.rs`)."
+    },
+    {
+      "name": "FerroChange",
+      "of": [
+        "bindings/avalonia/native/src/managed_selection.rs"
+      ],
+      "prefix": "CHANGE_",
+      "doc": "What is said with a change of a selection (`managed_selection.rs`)."
+    },
+    {
+      "name": "FerroScrollMember",
+      "of": [
+        "bindings/avalonia/native/src/managed_scroll.rs"
+      ],
+      "doc": "The members of `ILogicalScrollable` FerroUI asks a control of .NET for (`managed_scroll.rs`)."
+    },
+    {
+      "name": "FerroPlatform",
+      "of": [
+        "bindings/avalonia/native/src/managed_platform.rs"
+      ],
+      "prefix": "FERRO_PLATFORM_",
+      "doc": "What the platform says of itself (`FERRO_PLATFORM_*`)."
+    },
+    {
+      "name": "FerroStatus",
+      "of": [
+        "src/FerroUI.CApi/lib.rs",
+        "bindings/avalonia/native/src/store.rs"
+      ],
+      "prefix": "FERRO_(?:AVALONIA_)?",
+      "type": "FerroStatus",
+      "doc": "What a call of the C ABI answers: 0, or why it failed."
     },
     {
       "name": "FerroBson",
@@ -3227,6 +3342,30 @@
       ],
       "prefix": "FERRO_STORAGE_",
       "doc": "What a file or a folder is found by (`FERRO_STORAGE_*`)."
+    },
+    {
+      "name": "FerroAsks",
+      "of": [
+        "bindings/avalonia/native/src/managed_services.rs"
+      ],
+      "prefix": "FERRO_ASKS_",
+      "doc": "What is asked of a service, an item or data (`FERRO_ASKS_*`)."
+    },
+    {
+      "name": "FerroFound",
+      "of": [
+        "bindings/avalonia/native/src/managed_services.rs"
+      ],
+      "prefix": "FERRO_FOUND_",
+      "doc": "The character before the path of an item (`FERRO_FOUND_*`)."
+    },
+    {
+      "name": "FerroGives",
+      "of": [
+        "bindings/avalonia/native/src/managed_services.rs"
+      ],
+      "prefix": "FERRO_GIVES_",
+      "doc": "What the value of a format is (`FERRO_GIVES_*`)."
     }
   ],
   "entries": [
@@ -3685,137 +3824,145 @@
       ]
     }
   ],
-  "places": {
-    "in": "FerroLayout",
-    "of": {
-      "src/FerroUI.Base/layout/layoutable.rs": "LayoutPlaces"
-    },
-    "members": [
-      [
-        "Bounds",
-        "bounds",
-        "FerroRect",
-        "still"
-      ],
-      [
-        "DesiredSize",
-        "desired_size",
-        "FerroSize"
-      ],
-      [
-        "PreviousMeasure",
-        "previous_measure",
-        "FerroSize"
-      ],
-      [
-        "PreviousArrange",
-        "previous_arrange",
-        "FerroRect"
-      ],
-      [
-        "IsMeasureValid",
-        "flags",
-        "bit measure_valid"
-      ],
-      [
-        "IsArrangeValid",
-        "flags",
-        "bit arrange_valid"
+  "places": [
+    {
+      "in": "FerroLayout",
+      "of": {
+        "src/FerroUI.Base/layout/layoutable.rs": "LayoutPlaces"
+      },
+      "members": [
+        [
+          "Bounds",
+          "bounds",
+          "FerroRect",
+          "still"
+        ],
+        [
+          "DesiredSize",
+          "desired_size",
+          "FerroSize"
+        ],
+        [
+          "PreviousMeasure",
+          "previous_measure",
+          "FerroSize"
+        ],
+        [
+          "PreviousArrange",
+          "previous_arrange",
+          "FerroRect"
+        ],
+        [
+          "IsMeasureValid",
+          "flags",
+          "bit measure_valid"
+        ],
+        [
+          "IsArrangeValid",
+          "flags",
+          "bit arrange_valid"
+        ]
       ]
-    ]
-  },
-  "properties_of_net": [
-    "SelectingItemsControl.SelectedIndex",
-    "SelectingItemsControl.SelectedItem",
-    "SelectingItemsControl.SelectedValue",
-    "TreeView.SelectedItem",
-    "TreeView.SelectedItems",
-    "AutoCompleteBox.ItemsSource",
-    "AutoCompleteBox.SelectedItem",
-    "AutoCompleteBox.ValueMemberBinding",
-    "AutoCompleteBox.TextFilter",
-    "AutoCompleteBox.ItemFilter",
-    "AutoCompleteBox.TextSelector",
-    "AutoCompleteBox.ItemSelector",
-    "AutoCompleteBox.AsyncPopulator"
-  ],
-  "by_event": {
-    "SelectingItemsControl": {
-      "Selects": "UpdateSelectionFromEvent(Control,RoutedEventArgs)",
-      "Triggers": "ShouldTriggerSelection(Visual,PointerEventArgs) ShouldTriggerSelection(Visual,KeyEventArgs)"
     },
-    "TreeView": {
-      "Selects": "UpdateSelectionFromEvent(Control,RoutedEventArgs)",
-      "Triggers": "ShouldTriggerSelection(Visual,PointerEventArgs) ShouldTriggerSelection(Visual,KeyEventArgs)"
+    {
+      "in": "FerroTrees",
+      "of": {
+        "src/FerroUI.Base/language_binding.rs": "TreePlaces"
+      },
+      "members": [
+        [
+          "Record",
+          "number",
+          "record",
+          "still"
+        ],
+        [
+          "Parent",
+          "parent",
+          "object",
+          "still"
+        ],
+        [
+          "VisualParent",
+          "visual_parent",
+          "object",
+          "still"
+        ],
+        [
+          "TemplatedParent",
+          "templated_parent",
+          "object",
+          "still"
+        ],
+        [
+          "LogicalRoot",
+          "logical_root",
+          "object",
+          "still"
+        ],
+        [
+          "LogicalChildren",
+          "logical_children",
+          "list",
+          "still"
+        ],
+        [
+          "VisualChildren",
+          "visual_children",
+          "list",
+          "still"
+        ],
+        [
+          "IsInLogicalTree",
+          "logical_root",
+          "any",
+          "still"
+        ],
+        [
+          "IsInVisualTree",
+          "presentation_source",
+          "any",
+          "still"
+        ],
+        [
+          "IsInitialized",
+          "is_initialized",
+          "bool",
+          "still"
+        ],
+        [
+          "HasMirrorTransform",
+          "has_mirror_transform",
+          "bool",
+          "still"
+        ],
+        [
+          "IsEffectivelyVisible",
+          "is_effectively_visible",
+          "bool",
+          "still"
+        ],
+        [
+          "IsEffectivelyEnabled",
+          "is_effectively_enabled",
+          "bool"
+        ],
+        [
+          "IsFocused",
+          "is_focused",
+          "bool"
+        ],
+        [
+          "IsKeyboardFocusWithin",
+          "is_keyboard_focus_within",
+          "bool"
+        ],
+        [
+          "IsPointerOver",
+          "is_pointer_over",
+          "bool"
+        ]
+      ]
     }
-  },
-  "raised": {
-    "StyledElement": {
-      "OnInitialized": "Initialized",
-      "OnDataContextChanged": "DataContextChanged EventArgs"
-    },
-    "Layoutable": {
-      "ElementLayoutUpdated": "LayoutUpdated"
-    },
-    "Visual": {
-      "OnAttachedToVisualTreeCore": "AttachedToVisualTree VisualTreeAttachmentEventArgs OnAttachedToVisualTree",
-      "OnDetachedFromVisualTreeCore": "DetachedFromVisualTree VisualTreeAttachmentEventArgs OnDetachedFromVisualTree"
-    }
-  },
-  "trees": {
-    "StyledElement": {
-      "0": "OnAttachedToLogicalTree LogicalTreeAttachmentEventArgs AttachedToLogicalTree",
-      "1": "OnDetachedFromLogicalTree LogicalTreeAttachmentEventArgs DetachedFromLogicalTree",
-      "4": "OnInitialized",
-      "5": "=Parent StyledElement",
-      "7": "=TemplatedParent AvaloniaObject"
-    },
-    "Visual": {
-      "2": "OnAttachedToVisualTreeCore VisualTreeAttachmentEventArgs",
-      "3": "OnDetachedFromVisualTreeCore VisualTreeAttachmentEventArgs",
-      "6": "InvalidateMirrorTransform()+OnVisualParentChanged Visual"
-    },
-    "ContentPresenter": {
-      "8": "=Child Control"
-    }
-  },
-  "package_receivers": {
-    "Avalonia.Controls.ColorPicker": {
-      "Avalonia.Controls.ColorView": [
-        "managed_palette.rs",
-        {
-          "color_count": "get IColorPalette.ColorCount()",
-          "shade_count": "get IColorPalette.ShadeCount()",
-          "get_color": "IColorPalette.GetColor(int, int) to Color"
-        }
-      ]
-    },
-    "Avalonia.DesignerSupport": {
-      "Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport": [
-        "managed_designer.rs",
-        {
-          "Hear": "Hear(HtmlWebSocketTransport, bool, Guid*, byte*, int)"
-        }
-      ]
-    },
-    "Avalonia.Dialogs": {
-      "Avalonia.Dialogs.ManagedFileDialogExtensions": [
-        "managed_dialogs.rs",
-        {
-          "Root": "Root(Func<Controls.ContentControl>)"
-        }
-      ]
-    },
-    "Avalonia.Markup.Xaml": {
-      "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
-        "managed_markup.rs",
-        {
-          "resolve": "Resolve(int, int) quiet",
-          "place": "Place(int, int*)",
-          "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
-          "release": "Release(nint)"
-        }
-      ]
-    }
-  }
+  ]
 }

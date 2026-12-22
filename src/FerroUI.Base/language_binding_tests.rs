@@ -655,6 +655,137 @@ fn an_element_made_where_it_stays_is_one_that_was_moved_there() {
     }
 }
 
+/// An element as a binding reads it: by its address and the places alone.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct InPlace(*const u8);
+
+impl InPlace {
+    const AT: TreePlaces = TreePlaces::ALL;
+
+    fn of(element: &InputElement) -> Self {
+        Self(std::ptr::from_ref(element).cast())
+    }
+
+    fn word(self, place: u32) -> usize {
+        // SAFETY: the element is alive, and has a word at the place.
+        unsafe { self.0.add(place as usize).cast::<usize>().read() }
+    }
+
+    fn flag(self, place: u32) -> bool {
+        // SAFETY: the element is alive, and has a flag at the place.
+        unsafe { self.0.add(place as usize).read() != 0 }
+    }
+
+    fn above(self, place: u32) -> Option<Self> {
+        let counts = self.word(place);
+        // SAFETY: a weak reference keeps the counts.
+        let is_there = counts != 0 && unsafe { *(counts as *const usize) } != 0;
+        is_there.then(|| Self((counts + Self::AT.object as usize) as *const u8))
+    }
+
+    fn view(self, place: u32) -> Option<&'static crate::collections::ListView> {
+        let list = self.word(place);
+        // SAFETY: the element is alive, and has its list as long.
+        (list != 0).then(|| unsafe { &*((list + Self::AT.object as usize) as *const crate::collections::ListView) })
+    }
+
+    fn below(self, place: u32) -> Vec<Self> {
+        let Some(view) = self.view(place) else { return Vec::new() };
+        let first = view.items.get() as usize;
+        // SAFETY: the list has `count` references from `first` on.
+        (0..view.count.get()).map(|i| Self(unsafe { *((first + (i * Self::AT.child) as usize) as *const usize) + Self::AT.object as usize } as *const u8)).collect()
+    }
+}
+
+/// What a binding reads in place is what the elements say, after every step of a random history: elements come, go, move and change their
+/// parent, lists change at once or without a word, and parents end while their children live.
+#[test]
+fn the_trees_are_read_where_they_are() {
+    let mut chance = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut next = move |below: usize| {
+        chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+        (chance >> 33) as usize % below.max(1)
+    };
+    let mut all: Vec<Ref<InputElement>> = (0..24).map(|_| InputElement::new()).collect();
+    let is_above = |one: &Ref<InputElement>, other: &Ref<InputElement>| {
+        let mut at = Some(other.clone().upcast::<Visual>());
+        std::iter::from_fn(|| at.take().inspect(|visual| at = visual.visual_parent())).any(|visual| visual == one.clone().upcast())
+    };
+    for step in 0..6000 {
+        let (parent, child) = (all[next(all.len())].clone(), all[next(all.len())].clone());
+        let list = parent.visual_children();
+        let version = list.view().version.get();
+        let before = list.snapshot();
+        match next(12) {
+            0..=4 if !is_above(&child, &parent) => {
+                if let Some(old) = child.visual_parent() {
+                    old.visual_children().remove(&child.clone().upcast());
+                }
+                if let Some(old) = child.parent() {
+                    old.logical_children().remove(&child.clone().upcast());
+                }
+                list.insert(next(list.count() + 1), child.clone().upcast());
+                parent.logical_children().add(child.clone().upcast());
+            }
+            5 if !list.is_empty() => list.remove_at(next(list.count())),
+            6 if list.count() > 1 => list.move_item(next(list.count()), next(list.count())),
+            7 if list.count() > 1 => {
+                let order: Vec<usize> = (0..list.count()).rev().collect();
+                list.reorder_without_notify(&order);
+            }
+            8 if next(6) == 0 => list.clear(),
+            9 => list.set_capacity(list.count() + next(9)),
+            10 => child.set_templated_parent((next(2) == 0).then(|| parent.clone().upcast::<FerroObject>())),
+            11 => {
+                // An element ends: those below it are in no tree, and what they have above them is gone.
+                let place = next(all.len());
+                all[place] = InputElement::new();
+            }
+            _ => child.set_is_enabled(!child.is_enabled()),
+        }
+        assert!(*before == *list.snapshot() || list.view().version.get() != version, "step {step}");
+        for element in &all {
+            let (at, is) = (InPlace::of(element), InPlace::AT);
+            let same = |one: Option<InPlace>, other: Option<*const u8>| assert_eq!(one.map(|one| one.0), other, "step {step}");
+            same(at.above(is.visual_parent), element.visual_parent().map(|above| std::ptr::from_ref(&*above).cast()));
+            same(at.above(is.parent), element.parent().map(|above| std::ptr::from_ref(&*above).cast()));
+            same(at.above(is.templated_parent), element.templated_parent().map(|above| std::ptr::from_ref(&*above).cast()));
+            let visuals: Vec<InPlace> = element.visual_children_snapshot().map_or(Vec::new(), |all| all.iter().map(|one| InPlace(std::ptr::from_ref(&**one).cast())).collect());
+            let logicals: Vec<InPlace> = element.logical_children_snapshot().map_or(Vec::new(), |all| all.iter().map(|one| InPlace(std::ptr::from_ref(&**one).cast())).collect());
+            assert_eq!((at.below(is.visual_children), at.below(is.logical_children)), (visuals, logicals), "step {step}");
+            assert_eq!(
+                (at.flag(is.is_effectively_visible), at.flag(is.is_effectively_enabled), at.flag(is.has_mirror_transform), at.flag(is.is_initialized)),
+                (element.is_effectively_visible(), element.is_effectively_enabled(), element.has_mirror_transform(), element.is_initialized())
+            );
+            assert_eq!((at.word(is.logical_root) != 0, at.word(is.presentation_source) != 0), (element.is_attached_to_logical_tree(), element.is_attached_to_visual_tree()));
+            // SAFETY: the element is alive, and has its number at the place.
+            assert_eq!(unsafe { at.0.add(is.number as usize).cast::<u32>().read() }, element.record_number());
+        }
+    }
+}
+
+/// Who goes through a list finds every change of it by the version, and no change of where the items are.
+#[test]
+fn a_list_that_changed_has_another_version() {
+    let list = crate::collections::FerroList::from_items([1, 2, 3]);
+    let changed = |change: &dyn Fn()| {
+        let before = list.view().version.get();
+        change();
+        // SAFETY: the list has `count` items from `items` on.
+        let shown = unsafe { std::slice::from_raw_parts(list.view().items.get().cast::<i32>(), list.view().count.get() as usize) };
+        assert_eq!(shown, list.snapshot().as_slice());
+        list.view().version.get() != before
+    };
+    assert!(changed(&|| list.add(4)) && changed(&|| list.move_item(0, 2)) && changed(&|| list.set(1, 9)) && changed(&|| list.remove_at(0)));
+    assert!(changed(&|| { list.reorder_without_notify(&[2, 0, 1]); }) && changed(&|| list.add_range(0..20)) && changed(&|| { list.replace_all([5, 6]); }));
+    assert!(!changed(&|| list.set_capacity(100)) && !changed(&|| { list.replace_all([5, 6]); }) && !changed(&|| list.set(0, 5)));
+    // A change that is refused, while somebody has the list as it was: the items are in another place, and nothing changed.
+    let kept = list.snapshot();
+    assert!(!changed(&|| assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| list.insert(7, 1))).is_err())));
+    drop(kept);
+    assert!(changed(&|| list.clear()) && !changed(&|| list.clear()));
+}
+
 #[test]
 fn a_class_knows_the_size_of_its_virtual_table() {
     assert_eq!(Layoutable::TYPE.table_size(), Some(std::mem::size_of::<<Layoutable as crate::ObjectType>::VTable>()));

@@ -336,7 +336,7 @@ impl Dispatcher {
     pub(crate) fn replace_implementation(&self, impl_: Option<Rc<dyn IDispatcherImpl>>) {
         if let Some(impl_) = &impl_ {
             if !impl_.current_thread_is_loop_thread() {
-                panic!("IDispatcherImpl belongs to a different thread");
+                crate::refuse!(State, return, "IDispatcherImpl belongs to a different thread");
             }
         }
         self.verify_access();

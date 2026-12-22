@@ -48,7 +48,7 @@ fn set_component_value(hsv: &mut Hsv, component: HsvComponent, value: f64) {
         HsvComponent::Hue => hsv.h = value,
         HsvComponent::Saturation => hsv.s = value,
         HsvComponent::Value => hsv.v = value,
-        HsvComponent::Alpha => panic!("Invalid HsvComponent."),
+        HsvComponent::Alpha => ferroui_base::refuse!(Argument, return, "Invalid HsvComponent."),
     }
 }
 

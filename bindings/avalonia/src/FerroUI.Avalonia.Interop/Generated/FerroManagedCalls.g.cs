@@ -102,12 +102,8 @@ public struct FerroInputEvent
 {
     /// <summary>Which event (<c>FerroInput</c>); from 64 on, 64 and the number of an event without arguments of its own.</summary>
     public int Kind;
-    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
-    public int Phase;
     /// <summary>The same for all calls of one event; negative where .NET raised it.</summary>
     public long Sequence;
-    /// <summary>Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.</summary>
-    public int Place;
     /// <summary>The strategy of this part of the route.</summary>
     public int Route;
     /// <summary>1: handled; 2: what the event announces is stopped; 4: the new focus is a handle .NET wrote. Both sides write it.</summary>
@@ -162,6 +158,12 @@ public struct FerroInputEvent
     public nint NewFocus;
     /// <summary>The content before and the one that came: two <c>ValueForm</c>, which live until the next event of the kind.</summary>
     public nint Contents;
+    /// <summary>Whether a handler of .NET threw, which ends the route for .NET.</summary>
+    public int Threw;
+    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
+    public int Phase;
+    /// <summary>Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.</summary>
+    public int Place;
 }
 
 /// <summary>What FerroUI calls of .NET (`ManagedCallbacks`).</summary>
@@ -177,6 +179,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, void*, long, ulong> BuildTemplate;
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
     public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;
+    public delegate* unmanaged[Cdecl]<void*, ulong> CreatePeer;
     public delegate* unmanaged[Cdecl]<void*, int, long*, byte> NeedsContainer;
     public delegate* unmanaged[Cdecl]<void*, int, long, ulong> CreateContainer;
     public delegate* unmanaged[Cdecl]<void*, void*, int, void> PrepareContainer;
@@ -189,19 +192,23 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, double, double, double, double, double, double, void> ScrollChanged;
     public delegate* unmanaged[Cdecl]<void*, int, byte, byte> Closing;
     public delegate* unmanaged[Cdecl]<void*, void> Closed;
+    public delegate* unmanaged[Cdecl]<void*, int, double*, ulong, long> Panel;
     public delegate* unmanaged[Cdecl]<void*, int, double*, ulong, long> Scroll;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int> ItemText;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ItemControl;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ValueOf;
-    public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, void> Input;
+    public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, int> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
+    public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
     public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
-    public delegate* unmanaged[Cdecl]<void*, int, void*, void> PropertyChanged;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
+    public delegate* unmanaged[Cdecl]<void*, int, int*, int, int*, int, int, void> SelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, FerroInputEvent*, byte> ByEvent;
+    public delegate* unmanaged[Cdecl]<void*, int, int, int, int> SelectionCall;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
@@ -211,12 +218,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
     public delegate* unmanaged[Cdecl]<void*, int, byte> MemberIs;
-    public delegate* unmanaged[Cdecl]<void*, ulong> CreatePeer;
-    public delegate* unmanaged[Cdecl]<void*, int, double*, ulong, long> Panel;
-    public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
-    public delegate* unmanaged[Cdecl]<void*, int, int*, int, int*, int, int, void> SelectionChanged;
-    public delegate* unmanaged[Cdecl]<void*, int, void*, FerroInputEvent*, byte> ByEvent;
-    public delegate* unmanaged[Cdecl]<void*, int, int, int, int> SelectionCall;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, void> PropertyChanged;
 }
 
 public static unsafe partial class FerroElementBridge
@@ -882,4 +884,78 @@ public static unsafe class FerroLayout
     public static bool IsMeasureValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.MeasureValid) != 0; }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsArrangeValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.ArrangeValid) != 0; }
+}
+
+/// <summary>Where an element has what is above it, what is below it, and what holds for it and those above
+/// it, in bytes from its start: a binding reads the trees there, with no copy of them and no call for a step
+/// (docs/avalonia-shim-architecture.md, section 3.7). Only the thread of the interface may, as only that one
+/// changes them. What is above is a weak reference: the first word is 0 for none, else the address of the
+/// counts of the other object, the first of which is 0 where the object is gone; the object is <c>object</c>
+/// bytes after them. The list of what is below is made with the first child: the word is 0 until then, and
+/// has the list <c>object</c> bytes after the address in it, as a <c>ListView</c>. The items are references
+/// of <c>child</c> bytes, each of which begins with the address of the counts of an object that is
+/// there.</summary>
+public static unsafe class FerroTrees
+{
+    private static readonly TreePlaces s_places = FerroImports.TreePlaces();
+    private static readonly nint s_number = (nint)s_places.Number;
+    private static readonly nint s_parent = (nint)s_places.Parent;
+    private static readonly nint s_visualParent = (nint)s_places.VisualParent;
+    private static readonly nint s_templatedParent = (nint)s_places.TemplatedParent;
+    private static readonly nint s_logicalRoot = (nint)s_places.LogicalRoot;
+    private static readonly nint s_logicalChildren = (nint)s_places.LogicalChildren;
+    private static readonly nint s_visualChildren = (nint)s_places.VisualChildren;
+    private static readonly nint s_presentationSource = (nint)s_places.PresentationSource;
+    private static readonly nint s_isInitialized = (nint)s_places.IsInitialized;
+    private static readonly nint s_hasMirrorTransform = (nint)s_places.HasMirrorTransform;
+    private static readonly nint s_isEffectivelyVisible = (nint)s_places.IsEffectivelyVisible;
+    private static readonly nint s_isEffectivelyEnabled = (nint)s_places.IsEffectivelyEnabled;
+    private static readonly nint s_isFocused = (nint)s_places.IsFocused;
+    private static readonly nint s_isKeyboardFocusWithin = (nint)s_places.IsKeyboardFocusWithin;
+    private static readonly nint s_isPointerOver = (nint)s_places.IsPointerOver;
+    private static readonly nint s_object = (nint)s_places.Object;
+    private static readonly nint s_child = (nint)s_places.Child;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static FerroRecord* Record(nint element) { return *(uint*)(element + s_number) is var number && number >> 10 < Blocks.All->Count ? Blocks.All->First[number >> 10] + (number & 1023) : *Blocks.All->First; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint Parent(nint element) { return *(nint*)(element + s_parent) is not 0 and var counts && *(nint*)counts != 0 ? counts + s_object : 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint VisualParent(nint element) { return *(nint*)(element + s_visualParent) is not 0 and var counts && *(nint*)counts != 0 ? counts + s_object : 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint TemplatedParent(nint element) { return *(nint*)(element + s_templatedParent) is not 0 and var counts && *(nint*)counts != 0 ? counts + s_object : 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint LogicalRoot(nint element) { return *(nint*)(element + s_logicalRoot) is not 0 and var counts && *(nint*)counts != 0 ? counts + s_object : 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ListView* LogicalChildren(nint element) { return *(nint*)(element + s_logicalChildren) is not 0 and var list ? (ListView*)(list + s_object) : null; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ListView* VisualChildren(nint element) { return *(nint*)(element + s_visualChildren) is not 0 and var list ? (ListView*)(list + s_object) : null; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsInLogicalTree(nint element) { return *(nint*)(element + s_logicalRoot) != 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsInVisualTree(nint element) { return *(nint*)(element + s_presentationSource) != 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsInitialized(nint element) { return *(bool*)(element + s_isInitialized); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool HasMirrorTransform(nint element) { return *(bool*)(element + s_hasMirrorTransform); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsEffectivelyVisible(nint element) { return *(bool*)(element + s_isEffectivelyVisible); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsEffectivelyEnabled(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isEffectivelyEnabled); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsFocused(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isFocused); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsKeyboardFocusWithin(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isKeyboardFocusWithin); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsPointerOver(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isPointerOver); }
+
+    /// <summary>The address of the object at a place of a list.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint Child(ListView* list, uint index) => *(nint*)(list->Items + index * s_child) + s_object;
+
+    /// <summary>The records of the thread of the interface, which alone asks for one, once .NET has an object.</summary>
+    private static class Blocks
+    {
+        public static readonly RecordBlocks* All = FerroImports.RecordBlocks();
+    }
 }

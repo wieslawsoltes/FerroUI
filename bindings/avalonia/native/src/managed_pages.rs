@@ -223,17 +223,11 @@ pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const u8, length: 
         let cancelled = token.clone();
         begin_run(number, Disposable::create(move || cancelled.cancel()));
         let running = transition.start(visual_of(from).as_ref(), visual_of(to).as_ref(), forward, token);
-        let failure = Rc::new(Cell::new(None));
-        let failed = failure.clone();
         drop(Dispatcher::current_dispatcher().start_local(async move {
-            failed.set(running.await.err());
+            let _ = running.await;
             drop(transition);
             end_run(number);
         }));
-        // What cannot run says so at its start: .NET throws it, as for an animation.
-        if let Some(error) = failure.take() {
-            error.resume_unwind();
-        }
     })
 }
 

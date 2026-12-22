@@ -379,13 +379,19 @@ pub(crate) fn deliver(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IR
 
 // ---- the route ----------------------------------------------------------------------------------
 
-/// The phase of an event .NET is asked about on its route, and of one it is asked about once.
+/// The phase of an event .NET is asked about on its route, that of the end of one, and of an event it is asked about once.
 const ON_ROUTE: i32 = 1;
+const FINISHED: i32 = 2;
 const ONCE: i32 = 3;
 
 fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32, phase: i32) {
     // SAFETY: .NET gave the function and the data; the event lives through the call.
-    tell(args, kind, phase, |event| unsafe { (calls.input)(data, event) });
+    tell(args, kind, phase, |event| unsafe {
+        // An exception ends the route for .NET. The controls of FerroUI finish theirs.
+        if (*event).threw == 0 || phase >= FINISHED {
+            (*event).threw |= i32::from((calls.input)(data, event) < 0);
+        }
+    });
 }
 
 /// Has `body` give .NET an event, and takes what it changed.
@@ -508,7 +514,7 @@ pub(crate) fn route_finished(args: &dyn IRoutedEventArgs, kind: i32) {
         // SAFETY: nobody has the event now (`call`).
         let source = unsafe { (*active(args, kind).get()).source };
         if !source.is_null() {
-            call(source, &calls, args, kind, 2);
+            call(source, &calls, args, kind, FINISHED);
         }
     }
     ACTIVE.with(|all| {

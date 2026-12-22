@@ -227,7 +227,7 @@ fn is_patched(object: &FerroObject) -> bool {
 }
 
 /// The tables lie in regions of their own that are never given back: where each starts, 0 for none.
-static REGIONS: [AtomicUsize; 64] = [const { AtomicUsize::new(0) }; 64];
+static REGIONS: [AtomicUsize; 1024] = [const { AtomicUsize::new(0) }; 1024];
 const REGION: usize = 1 << 20;
 
 /// Room for a table and its head in a region.

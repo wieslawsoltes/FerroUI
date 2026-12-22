@@ -350,7 +350,7 @@ impl Application {
     /// Panics when the application has already been initialized.
     pub fn set_application_lifetime(&self, value: Option<Rc<dyn IApplicationLifetime>>) {
         if self.setup_completed.get() {
-            panic!("It's not possible to change ApplicationLifetime after Application was initialized.");
+            ferroui_base::refuse!(State, return, "It's not possible to change ApplicationLifetime after Application was initialized.");
         }
 
         *self.application_lifetime.borrow_mut() = value;

@@ -130,7 +130,7 @@ impl TemplatedControlImpl for Carousel {
         let scroller = e.name_scope().find("PART_ScrollViewer").map(|found| {
             match found.cast::<InputElement>().filter(|element| element.as_scrollable().is_some()) {
                 Some(scroller) => scroller,
-                None => panic!(
+                None => ferroui_base::refuse!(State, return,
                     "Expected control 'PART_ScrollViewer' to be 'IScrollable' but it was '{}'.",
                     found.get_type().name()
                 ),

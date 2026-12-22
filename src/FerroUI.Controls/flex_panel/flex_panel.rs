@@ -656,7 +656,7 @@ impl PanelImpl for FlexPanel {
                 });
             let previous = this.child_visibility_subscriptions.borrow_mut().insert(new_item.clone(), subscription);
             if previous.is_some() {
-                panic!("An item with the same key has already been added.");
+                ferroui_base::refuse!(Argument, return, "An item with the same key has already been added.");
             }
         }
 

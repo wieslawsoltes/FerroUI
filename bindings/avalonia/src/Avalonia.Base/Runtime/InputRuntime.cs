@@ -143,7 +143,7 @@ namespace Avalonia.Input
                     routedEvent.InvokeRaised(target, e);
                     (target as Interactive)?.InvokeHandlers(e);
                     break;
-                case 2: routedEvent.InvokeRouteFinished(e); break;
+                case 2: if (input.Threw == 0) routedEvent.InvokeRouteFinished(e); break;
                 case 4: RunKeyBindings((KeyEventArgs)e); break;
                 default: target.CallInputMember((FerroInput)input.Kind, e); break;
             }

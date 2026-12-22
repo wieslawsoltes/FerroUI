@@ -14,6 +14,8 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -654,6 +656,21 @@ internal static partial class Program
             window.Close();
         }
 
+        // The expression of a setter, which FerroUI follows itself, is there while the setter gives the value.
+        var styled = new Border { Classes = { "on" } };
+        var around = new Window { Content = styled, Resources = { ["key"] = 5.0 } };
+        around.Styles.Add(new Style(static x => x.OfType<Border>().Class("on")) { Setters = { new Setter(Layoutable.MinHeightProperty, new DynamicResourceExtension("key")), new Setter(Layoutable.MinWidthProperty, new TemplateBinding(Layoutable.MinWidthProperty)) } });
+        around.Show();
+        foreach (var property in new[] { Layoutable.MinHeightProperty, Layoutable.MinWidthProperty })
+        {
+            Assert(BindingOperations.GetBindingExpressionBase(styled, property) is not null, $"The expression of {property} in a setter");
+            Assert(BindingOperations.GetBindingExpressionBase(around, property) is null, $"No expression where nothing gives {property}");
+        }
+        Assert(styled.MinHeight == 5, $"The resource, got {styled.MinHeight}");
+        styled.Classes.Clear();
+        Assert(BindingOperations.GetBindingExpressionBase(styled, Layoutable.MinHeightProperty) is null, "No expression without the style");
+        around.Close();
+
         // A brush that takes the place of another: its color waits until FerroUI looks, and goes with a value that is taken away before.
         var shown = new Border { Background = Brushes.Red };
         var frame = new Window { Width = 40, Height = 40, Content = shown };
@@ -899,6 +916,134 @@ internal static partial class Program
         private readonly List<IObserver<object?>> _observers = [];
         public IDisposable Subscribe(IObserver<object?> observer) { _observers.Add(observer); return new Constant(null); }
         public void Give(object? value) { foreach (var observer in _observers.ToArray()) observer.OnNext(value); }
+    }
+
+    private class Branch : Panel
+    {
+        public Avalonia.Collections.IAvaloniaList<ILogical> Logical => LogicalChildren;
+    }
+
+    private sealed class Fork : Branch;
+
+    /// <summary>What an application puts into the logical tree and is no element.</summary>
+    private sealed class Twig : ILogical, ISetLogicalParent
+    {
+        public ILogical? LogicalParent { get; private set; }
+        public Avalonia.Collections.IAvaloniaReadOnlyList<ILogical> LogicalChildren { get; init; } = new Avalonia.Collections.AvaloniaList<ILogical>();
+        public bool IsAttachedToLogicalTree => LogicalParent?.IsAttachedToLogicalTree == true;
+        public event EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree { add { } remove { } }
+        public event EventHandler<LogicalTreeAttachmentEventArgs>? DetachedFromLogicalTree { add { } remove { } }
+        public void NotifyAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e) { }
+        public void NotifyDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e) { }
+        public void NotifyResourcesChanged(ResourcesChangedEventArgs e) { }
+        public void SetParent(ILogical? parent) => LogicalParent = parent;
+    }
+
+    private static void TestWalksWhileTheTreeChanges()
+    {
+        // After any changes, and in windows that close, the walks find what the lists of the children have, in their order.
+        var random = new Random(57);
+        var branches = Enumerable.Range(0, 24).Select(static i => i % 3 == 2 ? new Fork() : new Branch()).ToArray();
+        var window = new Window { Width = 100, Height = 100, Content = branches[0] };
+        window.Show();
+        for (int step = 0; step < 1500; step++)
+        {
+            var (one, other) = (branches[random.Next(1, branches.Length)], branches[random.Next(branches.Length)]);
+            switch (random.Next(9))
+            {
+                case < 5 when one != other && !Below(one).Contains(other):
+                    (one.Parent as Panel)?.Children.Remove(one);
+                    other.Children.Insert(random.Next(other.Children.Count + 1), one);
+                    break;
+                case 5:
+                    other.Children.Clear();
+                    break;
+                case 6 when other.Children.Count > 1:
+                    other.Children.Move(0, other.Children.Count - 1);
+                    break;
+                case 7 when step % 20 == 0:
+                    window.Close();
+                    window.Content = null;
+                    Assert(!branches[0].GetVisualAncestors().Any() && !branches[0].GetLogicalAncestors().Any(), "Nothing is above what was in a window");
+                    window = new Window { Width = 100, Height = 100, Content = branches[0] };
+                    window.Show();
+                    break;
+                default:
+                    one.IsVisible = !one.IsVisible;
+                    break;
+            }
+            foreach (var branch in branches)
+            {
+                var below = Below(branch).ToArray();
+                Assert(branch.GetVisualDescendants().SequenceEqual(below) && branch.GetLogicalDescendants().SequenceEqual(below), $"The way down after {step} changes");
+                Assert(branch.GetVisualChildren().SequenceEqual(branch.Children), $"The children after {step} changes");
+                Assert(branch.FindDescendantOfType<Fork>() == below.OfType<Fork>().FirstOrDefault() && branch.FindLogicalDescendantOfType<Fork>() == below.OfType<Fork>().FirstOrDefault(), $"The first of a class after {step} changes");
+                Assert(below.All(found => found.GetVisualAncestors().Contains(branch) && found.GetLogicalAncestors().Contains(branch)), $"The way up after {step} changes");
+                Assert(!branch.IsAttachedToVisualTree() || branch.IsEffectivelyVisible == (branch.IsVisible && branch.GetVisualParent() is null or { IsEffectivelyVisible: true }), $"Visible with all above after {step} changes");
+            }
+        }
+        window.Close();
+
+        // Who changes the children a walk goes through hears of it, as with a list; what comes below the element it is at is found.
+        var (root, first, second, late) = (new Branch(), new Branch(), new Branch(), new Fork());
+        root.Children.AddRange([first, second]);
+        foreach (var walk in new Func<IEnumerable<object>>[] { root.GetVisualDescendants, root.GetVisualChildren, root.GetLogicalDescendants })
+        {
+            bool isHeard = false;
+            try { foreach (var _ in walk()) root.Children.Move(0, 1); }
+            catch (InvalidOperationException) { isHeard = true; }
+            Assert(isHeard, "A walk does not go on over children that changed");
+        }
+        if (root.Children[0] != first) root.Children.Move(0, 1);
+        var found = new List<Visual>();
+        foreach (var one in root.GetVisualDescendants())
+        {
+            if (one == first) first.Children.Add(late);
+            if (one == late) first.Children.Remove(late);
+            found.Add(one);
+            if (one == late) break;
+        }
+        Assert(found.SequenceEqual([first, late]) && root.GetVisualDescendants().SequenceEqual([first, second]), "What comes below an element is found when the walk goes on after it");
+
+        // One of an application that is no element has a place on the way.
+        var twig = new Twig { LogicalChildren = new Avalonia.Collections.AvaloniaList<ILogical> { new Twig() } };
+        first.Logical.Add(twig);
+        Assert(root.GetLogicalDescendants().SequenceEqual([first, twig, twig.LogicalChildren[0], second]) && twig.GetLogicalAncestors().SequenceEqual([first, root]), "What is no element is on the way too");
+        Assert(root.FindLogicalDescendantOfType<Twig>() == twig && twig.FindLogicalAncestorOfType<Branch>() == first, "And is found by its type");
+        first.Logical.Remove(twig);
+
+        // The classes are known on both sides by the same classes above them.
+        var find = typeof(VisualExtensions).GetMethods().Single(static m => m.Name == nameof(VisualExtensions.FindDescendantOfType) && m.GetParameters().Length == 2);
+        foreach (var type in typeof(Control).Assembly.GetExportedTypes().Where(static type => type.IsSubclassOf(typeof(Control)) && !type.IsAbstract && !type.IsAssignableTo(typeof(TopLevel)) && type.GetConstructor(Type.EmptyTypes) != null))
+        {
+            var one = (Control)Activator.CreateInstance(type)!;
+            var holder = new Decorator { Child = one };
+            for (var of = type; of != typeof(AvaloniaObject); of = of.BaseType!)
+                Assert(find.MakeGenericMethod(of).Invoke(null, [holder, false]) == one, $"{type.Name} is a {of.Name}");
+        }
+
+        // A parent nobody holds goes, and its child has none.
+        var orphan = new Border();
+        PutBelowAnother(orphan);
+        for (int turn = 0; turn < 20 && orphan.Parent != null; turn++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert(orphan.Parent is null && orphan.GetVisualParent() is null && !orphan.GetVisualAncestors().Any(), "A parent that is gone is above nobody");
+
+        static IEnumerable<Visual> Below(Branch branch)
+        {
+            foreach (var child in branch.Children)
+            {
+                yield return child;
+                foreach (var one in Below((Branch)child)) yield return one;
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void PutBelowAnother(Border child) => _ = new StackPanel { Children = { child } };
     }
 
     private sealed class Constant(object? value) : IObservable<object?>, IDisposable
