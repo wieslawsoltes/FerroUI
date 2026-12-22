@@ -1651,9 +1651,24 @@ impl<T: ObjectType + Upcast<U>, U: ObjectType> IntoRef<U> for &Ref<T> {
 /// its class and runs the `constructed` virtual member. The class (and its
 /// base classes) are initialised first if this is the first instance on the
 /// thread; see [`ObjectType::register_class`].
+///
+/// A class that is made often gives its constructor to [`instantiate_with`]: its value is then made where it stays.
 pub fn instantiate<T: ObjectType>(value: T) -> Ref<T> {
+    instantiate_with(|| value)
+}
+
+/// Makes the object of a class where it stays, with what [`instantiate`] does for it. An element is about a kilobyte, which is not
+/// copied from the stack then.
+pub fn instantiate_with<T: ObjectType>(construct: impl FnOnce() -> T) -> Ref<T> {
     T::register_class();
-    let ptr: Rc<dyn Any> = Rc::new(value);
+    // The memory first, and as an address alone: with something to give back where the constructor panics, the compiler makes the value
+    // on the stack and copies it. The memory is lost then.
+    let place = Rc::into_raw(Rc::<T>::new_uninit()).cast::<T>().cast_mut();
+    // SAFETY: the place has room for a value, which is there from then on, and nobody else has it.
+    let ptr: Rc<dyn Any> = unsafe {
+        place.write(construct());
+        Rc::from_raw(place)
+    };
     let result: Ref<T> = Ref { ptr, _marker: PhantomData };
     let object: &FerroObject = (*result).upcast();
     let table: *const T::VTable = T::vtable();

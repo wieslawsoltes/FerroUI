@@ -7,7 +7,7 @@ use ferroui_base::media::{BackgroundSizing, BoxShadows, DrawingContext, IBrush};
 use ferroui_base::property_store::HotValue;
 use ferroui_base::utilities::{AbsentCell, MathUtilities, OptionCell};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, CornerRadius, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, ferro_impl_classes, ferro_property, instantiate_with, CornerRadius, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl, StyledProperty,
     StyledPropertyOptions, Thickness, Visual, VisualImpl,
 };
@@ -220,7 +220,7 @@ impl Border {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate_with(Self::construct)
     }
 
     #[inline]

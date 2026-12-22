@@ -9,10 +9,13 @@ use ferroui_base::{FerroObject, Ref};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::mem::{offset_of, size_of};
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 
 /// The records of a block.
 const BLOCK: usize = 1024;
+
+/// Something is in a table by the address of the object: in a bit of `hooks` no member has.
+const HELD: u32 = 1 << 31;
 
 /// The .NET object of an object, and what the two sides tell each other of it. .NET declares the same struct (`FerroRecord`).
 #[repr(C, align(64))]
@@ -25,8 +28,8 @@ pub struct Record {
     pub(crate) watch: AtomicU64,
     /// What the values .NET wrote since the last look have an effect on.
     pub(crate) dirty: Cell<u32>,
-    /// The members the class of .NET overrides.
-    pub(crate) hooks: Cell<u32>,
+    /// The members the class of .NET overrides, and [`HELD`].
+    hooks: Cell<u32>,
     /// The events of the input the object has handlers for (`managed_input`).
     pub(crate) interest: Cell<u32>,
     /// The upper marks of those of `watch`.
@@ -35,8 +38,8 @@ pub struct Record {
     pub(crate) template_child: Cell<usize>,
     /// FerroUI tells .NET what happens to the element.
     pub(crate) is_known: Cell<bool>,
-    /// The element left the tree, and may wait for the collector of .NET, which writes this.
-    pub(crate) has_left: Cell<bool>,
+    /// The element left the tree, and may wait for the collector of .NET, which takes it back on a thread of its own ([`Record::leave`]).
+    has_left: AtomicBool,
     /// The number .NET gives the class of its object.
     class: Cell<u16>,
     /// The upper marks of those of `heard`.
@@ -69,6 +72,30 @@ impl Record {
         (!object.is_null()).then(|| unsafe { &*object }.to_ref())
     }
 
+    /// The members the class of .NET overrides.
+    #[inline]
+    pub(crate) fn hooks(&self) -> u32 {
+        self.hooks.get() & !HELD
+    }
+
+    pub(crate) fn set_hooks(&self, hooks: u32) {
+        self.hooks.set(hooks | self.hooks.get() & HELD);
+    }
+
+    /// The element is in no tree any more, and counts among those that may wait for the collector.
+    pub(crate) fn leave(&self) {
+        if !self.has_left.swap(true, Ordering::Relaxed) {
+            LEFT.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    /// The element is in a tree again, or .NET let go of it: it waits for nobody. Whoever takes the mark away counts it down, once.
+    pub(crate) fn unleave(&self) {
+        if self.has_left.load(Ordering::Relaxed) && self.has_left.swap(false, Ordering::Relaxed) {
+            LEFT.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+
     /// Somebody hears these properties from now on.
     pub(crate) fn add_watch(&self, properties: Marks) {
         self.watch.fetch_or(properties.low, Ordering::Relaxed);
@@ -86,7 +113,7 @@ impl Record {
             watch_high: AtomicU32::new(0),
             template_child: Cell::new(0),
             is_known: Cell::new(false),
-            has_left: Cell::new(false),
+            has_left: AtomicBool::new(false),
             class: Cell::new(0),
             heard_high: AtomicU32::new(0),
             heard: AtomicU64::new(0),
@@ -94,16 +121,14 @@ impl Record {
     }
 }
 
-#[derive(Default)]
-struct Records {
-    /// The records of the blocks.
-    blocks: Vec<&'static [Record]>,
-    /// The records objects have now.
-    alive: usize,
-}
+/// The records whose element left its tree (`has_left`), of all threads: .NET takes an element away where its object is gone.
+pub(crate) static LEFT: AtomicI32 = AtomicI32::new(0);
 
 ferroui_base::ferro_thread_local! {
-    static RECORDS: RefCell<Records> = RefCell::new(Records::default());
+    /// The records of the blocks.
+    static RECORDS: RefCell<Vec<&'static [Record]>> = const { RefCell::new(Vec::new()) };
+    /// The records objects have now.
+    static ALIVE: Cell<usize> = const { Cell::new(0) };
     /// Where the blocks are, for a look that borrows nothing.
     static BLOCKS: Cell<(*const &'static [Record], usize)> = const { Cell::new((std::ptr::null(), 0)) };
 }
@@ -140,21 +165,50 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
     }
     let number = object.record_number() as usize;
     assert!(number != 0, "an object of .NET has a handle");
-    let record: &'static Record = RECORDS.with(|records| {
-        let mut records = records.borrow_mut();
-        while records.blocks.len() <= number / BLOCK {
-            // Before the first object has one: what hears of the objects writes to their records.
-            crate::changes::listen();
-            ferroui_capi::on_last_release(take_record);
-            records.blocks.push(Vec::leak((0..BLOCK).map(|_| Record::new()).collect()));
-            BLOCKS.with(|blocks| blocks.set((records.blocks.as_ptr(), records.blocks.len())));
-        }
-        records.alive += 1;
-        &records.blocks[number / BLOCK][number % BLOCK]
-    });
+    let (blocks, count) = BLOCKS.with(Cell::get);
+    let record: &'static Record = if number / BLOCK < count {
+        // SAFETY: as in `numbered`.
+        unsafe { &(&*blocks.add(number / BLOCK))[number % BLOCK] }
+    } else {
+        add_block(number)
+    };
+    ALIVE.with(|alive| alive.set(alive.get() + 1));
     record.object.set(object);
     record.add_watch(watched_by(object));
     record
+}
+
+/// Makes blocks up to the one of a record.
+#[cold]
+fn add_block(number: usize) -> &'static Record {
+    RECORDS.with(|records| {
+        let mut records = records.borrow_mut();
+        while records.len() <= number / BLOCK {
+            // Before the first object has one: what hears of the objects writes to their records.
+            crate::changes::listen();
+            ferroui_capi::on_last_release(take_record);
+            records.push(Vec::leak((0..BLOCK).map(|_| Record::new()).collect()));
+            BLOCKS.with(|blocks| blocks.set((records.as_ptr(), records.len())));
+        }
+        &records[number / BLOCK][number % BLOCK]
+    })
+}
+
+/// Something is in a table by the address of an object from now on, which is looked for when .NET lets go of it (`managed::forget`). One
+/// without a record is looked for where it gets one.
+pub(crate) fn hold(object: &FerroObject) {
+    if let Some(record) = record_of(object) {
+        record.hooks.set(record.hooks.get() | HELD);
+    }
+}
+
+/// Takes the record of the object with a number back where `data` is its object of .NET. Its address where something is in a table by it.
+pub(crate) fn take_from(number: u32, data: *mut c_void) -> Option<usize> {
+    let record = numbered(number).filter(|record| !data.is_null() && record.data.get() == data)?;
+    let (object, is_held) = (record.object.get(), record.hooks.get() & HELD != 0);
+    // SAFETY: .NET holds the object until it gives its record back, which clears the address.
+    take_record(unsafe { &*object });
+    is_held.then_some(object as usize)
 }
 
 /// Takes the record of an object back: .NET released it, or it has no handle any more.
@@ -173,16 +227,16 @@ pub(crate) fn take_record(object: &FerroObject) {
     record.interest.set(0);
     record.template_child.set(0);
     record.is_known.set(false);
-    record.has_left.set(false);
+    record.unleave();
     record.class.set(0);
     record.heard.store(0, Ordering::Relaxed);
     record.heard_high.store(0, Ordering::Relaxed);
-    RECORDS.with(|records| records.borrow_mut().alive -= 1);
+    ALIVE.with(|alive| alive.set(alive.get() - 1));
 }
 
 /// The records objects have now.
 pub(crate) fn alive() -> usize {
-    RECORDS.with(|records| records.borrow().alive)
+    ALIVE.with(Cell::get)
 }
 
 #[cfg(test)]

@@ -3,9 +3,11 @@ import FerroLean.Bindings.Avalonia.BareHandles
 import FerroLean.Bindings.Avalonia.ChangeTakes
 import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.DirectWrite
+import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
+import FerroLean.Bindings.Avalonia.OneTreeLaws
 import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.Givers
@@ -13,6 +15,8 @@ import FerroLean.Bindings.Avalonia.SeenValues
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.StyleSharing
+import FerroLean.Bindings.Avalonia.TakenObjects
+import FerroLean.Bindings.Avalonia.WindowTableLaws
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Src.FerroUIBase.LanguageBinding
 import FerroLean.Src.FerroUIBase.StyleEdges
@@ -115,10 +119,16 @@ def placesOf : Area → Places
   | .tree => {
       code := [native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_children",
         native "managed_trees" "ferro_avalonia_tree_change", native "managed_trees" "ferro_avalonia_tree_watch",
-        native "managed_trees" "ferro_avalonia_tree_notify", base "Trees" "ChildrenLink"]
+        native "managed_trees" "ferro_avalonia_tree_notify", native "managed_trees" "ferro_avalonia_owner_of", native "records" "unleave",
+        base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "KeepTaken"]
       tests := ["TestVisualTreeAndPanelOps", "TestManyChildren", "TestAChildIsOneValue", "TestShownStaysWithoutHolders"]
+      laws := [``OneTreeLaws.one_tree, ``OneTreeLaws.places_alone_are_wrong, ``OneTreeLaws.two_may_be_one_too_many,
+        ``OneTreeLaws.a_change_in_between_is_missed, ``TakenObjects.kept_as_long_as_its_owner, ``TakenObjects.parts_of_what_is_not_shown_are_lost,
+        ``ElementsThatLeft.the_count_is_the_number_of_marks, ``ElementsThatLeft.a_mark_seen_is_not_a_mark_taken,
+        ``WindowTableLaws.a_walk_is_the_list_of_ferroui, ``WindowTableLaws.half_a_change_loses_the_others]
       costs := [``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
-      contracts := ["read_as_weak_handles", "changed_with_one_call", "told_to_a_list_that_follows"] }
+      contracts := ["read_as_weak_handles", "changed_with_one_call", "told_to_a_list_that_follows", "second_list", "told_by_place_if_next",
+        "read_after_more_than_given", "owner_is_asked_for", "mark_is_taken_once"] }
   | .items => {
       code := [native "managed" "needs_container_slot", native "managed" "ferro_avalonia_items_changed",
         controls "Controls" "ElementPrepareContainer"]

@@ -1,7 +1,11 @@
 use super::*;
-use crate::animation::{Animatable, Transitions};
+use crate::animation::{Animatable, DoubleTransition, Transitions};
+use crate::data::BindingPriority;
 use crate::property_store::StoreLayout;
+use crate::styling::test_support::{set_child, Class1, TestRoot};
+use crate::styling::{testing, Selectors, Setter, Style};
 use crate::Ref;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 fn element() -> Ref<Layoutable> {
@@ -124,4 +128,307 @@ fn a_foreign_property_concerns_the_transitions_alone() {
     let animated: &Animatable = (*element).upcast();
     animated.set_transitions(Some(Transitions::new()));
     assert!(concerns_classes(&element, property.as_property()));
+}
+
+/// A change as it is told: the old value, the new one and its priority.
+type Told = (f64, f64, BindingPriority);
+
+/// An element of a class with styles that give `Double` 10, and 20 with the class `on`, and what is told of the property.
+struct Styled {
+    element: Ref<Class1>,
+    told: Rc<RefCell<Vec<Told>>>,
+    root: Ref<TestRoot>,
+}
+
+impl Styled {
+    fn new() -> Self {
+        let root = TestRoot::new();
+        for (class, value) in [(None, 10.0), (Some("on"), 20.0)] {
+            let selector = Selectors::of_type_info(None, Class1::TYPE);
+            let selector = class.map_or(selector.clone(), |class| Selectors::class(Some(selector.clone()), class));
+            let style = Style::with_selector(selector);
+            style.add_setter(Setter::new(Class1::double_property(), value));
+            root.styles().add(&style);
+        }
+        let element = Class1::new();
+        set_child(&root, &element);
+        let told: Rc<RefCell<Vec<Told>>> = Rc::default();
+        let log = told.clone();
+        element
+            .property_changed_for(Class1::double_property().as_property().id(), move |change| {
+                log.borrow_mut().push((change.get_old_value::<f64>().unwrap(), change.get_new_value::<f64>(), change.priority()));
+            })
+            .detach();
+        Self { element, told, root }
+    }
+
+    /// The value, who gives it, and whether the element has an effective value for the property: a full look leaves one.
+    fn now(&self) -> (f64, BindingPriority, bool) {
+        let property = Class1::double_property();
+        let values = self.element.values();
+        (self.element.double(), values.get_priority(property.as_property()), values.get_effective_value(property.as_property()).is_some())
+    }
+
+    fn told(&self) -> Vec<Told> {
+        self.told.take()
+    }
+}
+
+#[test]
+fn a_cleared_local_value_leaves_that_of_the_style_without_a_look() {
+    let styled = Styled::new();
+    let property = Class1::double_property();
+    assert_eq!(styled.now(), (10.0, BindingPriority::Style, false));
+    let clears: [fn(&FerroObject); 2] = [
+        |element| element.clear_value(Class1::double_property()),
+        |element| element.values().clear_local_value(element, Class1::double_property().as_property()),
+    ];
+    for clear in clears {
+        styled.element.set_value(property, 5.0);
+        assert_eq!(styled.now(), (5.0, BindingPriority::LocalValue, false));
+        clear(&styled.element);
+        assert_eq!(styled.now(), (10.0, BindingPriority::Style, false));
+        assert_eq!(styled.told(), [(10.0, 5.0, BindingPriority::LocalValue), (5.0, 10.0, BindingPriority::Style)]);
+    }
+    // The same value: the giver is another one, and nothing is told.
+    styled.element.set_value(property, 10.0);
+    styled.element.clear_value(property);
+    assert_eq!((styled.now(), styled.told()), ((10.0, BindingPriority::Style, false), Vec::new()));
+}
+
+#[test]
+fn a_cleared_local_value_leaves_what_the_styles_give_by_then() {
+    let styled = Styled::new();
+    let property = Class1::double_property();
+    styled.element.set_value(property, 5.0);
+    // The local value hides what the rules do meanwhile.
+    styled.element.classes().add("on");
+    assert_eq!(styled.now(), (5.0, BindingPriority::LocalValue, false));
+    styled.told();
+    styled.element.clear_value(property);
+    assert_eq!(styled.now(), (20.0, BindingPriority::StyleTrigger, false));
+    styled.element.classes().remove("on");
+    assert_eq!(styled.now(), (10.0, BindingPriority::Style, false));
+    assert_eq!(styled.told(), [(5.0, 20.0, BindingPriority::StyleTrigger), (20.0, 10.0, BindingPriority::Style)]);
+    // Without a style the default is what is left.
+    styled.element.set_value(property, 5.0);
+    styled.root.styles().clear();
+    assert_eq!(styled.now().0, 5.0);
+    styled.element.clear_value(property);
+    assert_eq!(styled.now(), (0.0, BindingPriority::Unset, false));
+}
+
+#[test]
+fn a_frame_under_a_cleared_local_value_is_looked_at() {
+    // A value given at the priority of a template is weaker than a local one and stronger than a style without a condition.
+    let styled = Styled::new();
+    let property = Class1::double_property();
+    let given = styled.element.set_value_with_priority(property, 15.0, BindingPriority::Template);
+    styled.element.set_value(property, 5.0);
+    styled.told();
+    styled.element.clear_value(property);
+    assert_eq!((styled.now().0, styled.now().1), (15.0, BindingPriority::Template));
+    assert_eq!(styled.told(), [(5.0, 15.0, BindingPriority::Template)]);
+    // Without the frame the style gives the value again.
+    styled.element.set_value(property, 5.0);
+    given.unwrap().dispose();
+    styled.element.clear_value(property);
+    assert_eq!((styled.now().0, styled.now().1), (10.0, BindingPriority::Style));
+}
+
+#[test]
+fn a_handler_of_the_cleared_value_may_set_it_again() {
+    let styled = Styled::new();
+    let property = Class1::double_property();
+    styled.element.set_value(property, 5.0);
+    styled.told();
+    let weak = styled.element.downgrade();
+    styled
+        .element
+        .property_changed_for(property.as_property().id(), move |change| {
+            if change.get_new_value::<f64>() == 10.0 {
+                weak.upgrade().unwrap().set_value(Class1::double_property(), 7.0);
+            }
+        })
+        .detach();
+    styled.element.clear_value(property);
+    assert_eq!(styled.now(), (7.0, BindingPriority::LocalValue, false));
+    assert_eq!(styled.told(), [(5.0, 10.0, BindingPriority::Style), (10.0, 7.0, BindingPriority::LocalValue)]);
+}
+
+#[test]
+fn a_local_value_cleared_while_styles_are_applied_stays() {
+    // The look at the end of the styles keeps local values, and the one the value would be cleared with does not take place.
+    for shares in [false, true] {
+        testing::use_new_engine(shares);
+        let styled = Styled::new();
+        let property = Class1::double_property();
+        styled.element.set_value(property, 5.0);
+        styled.told();
+        testing::begin_styling(&styled.element);
+        styled.element.clear_value(property);
+        assert_eq!((styled.element.double(), styled.told()), (5.0, Vec::new()));
+        testing::end_styling(&styled.element);
+        assert_eq!((styled.now().0, styled.now().1, styled.told()), (5.0, BindingPriority::LocalValue, Vec::new()));
+        styled.element.clear_value(property);
+        assert_eq!((styled.now().0, styled.now().1), (10.0, BindingPriority::Style));
+        assert_eq!(styled.told(), [(5.0, 10.0, BindingPriority::Style)]);
+    }
+}
+
+#[test]
+fn an_inherited_value_under_a_cleared_one_is_counted_and_told_below() {
+    // What descendants inherit is held by somebody: the holder has to be known before the value may be left to a state.
+    let root = TestRoot::new();
+    let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
+    style.add_setter(Setter::new(Layoutable::use_layout_rounding_property(), false));
+    root.styles().add(&style);
+    let (above, below) = (Class1::new(), Layoutable::new());
+    set_child(&root, &above);
+    set_child(&above, &below);
+    assert!(!below.use_layout_rounding());
+    above.set_use_layout_rounding(true);
+    assert!(below.use_layout_rounding());
+    let told: Rc<RefCell<Vec<bool>>> = Rc::default();
+    let log = told.clone();
+    let _listener = below.property_changed_for(Layoutable::use_layout_rounding_property().as_property().id(), move |change| {
+        log.borrow_mut().push(change.get_new_value::<bool>());
+    });
+    above.clear_value(Layoutable::use_layout_rounding_property());
+    assert!(!above.use_layout_rounding() && !below.use_layout_rounding());
+    assert_eq!(told.take(), [false]);
+}
+
+/// Both engines tell the same and give the same where values are set and cleared over styles that come and go.
+#[test]
+fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
+    let run = |shares: bool| {
+        testing::use_new_engine(shares);
+        let styled = Styled::new();
+        let property = Class1::double_property();
+        let mut seen = Vec::new();
+        // Every order of four steps, so that each follows each.
+        for order in 0..5_usize.pow(4) {
+            for step in 0..4 {
+                match order / 5_usize.pow(step) % 5 {
+                    0 => styled.element.set_value(property, 5.0),
+                    1 => styled.element.clear_value(property),
+                    2 => styled.element.classes().add("on"),
+                    3 => {
+                        styled.element.classes().remove("on");
+                    }
+                    _ => styled.element.set_current_value(property, 30.0),
+                }
+                seen.push((styled.now().0, styled.now().1, styled.told()));
+            }
+        }
+        testing::use_new_engine(true);
+        seen
+    };
+    let (looks, shares) = (run(false), run(true));
+    let differs = looks.iter().zip(&shares).position(|(looks, shares)| looks != shares);
+    assert_eq!(differs, None, "{:?}", differs.map(|at| (&looks[at], &shares[at])));
+}
+
+/// Hooks of a binding nobody of which hears anything, that counts what it is asked.
+fn count_questions() -> impl Fn() -> u32 {
+    crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false } });
+    ASKED.with(|asked| asked.set(0));
+    || ASKED.with(|asked| asked.replace(0))
+}
+
+#[test]
+fn a_style_settles_what_it_changes() {
+    let root = TestRoot::new();
+    let style = Style::with_selector(Selectors::class(Some(Selectors::of_type_info(None, Class1::TYPE)), ":on"));
+    style.add_setter(Setter::new(Layoutable::min_width_property(), 40.0));
+    style.add_setter(Setter::new(Visual::opacity_property(), 0.5));
+    root.styles().add(&style);
+    let element = Class1::new();
+    set_child(&root, &element);
+    let questions = count_questions();
+    for (is_on, width, opacity) in [(true, 40.0, 0.5), (false, 0.0, 1.0)] {
+        element.measure(crate::Size::new(100.0, 100.0));
+        element.pseudo_classes().set(":on", is_on);
+        assert_eq!((element.min_width(), element.opacity()), (width, opacity));
+        // The effect is there, and the binding was asked once for each change that is settled.
+        assert!(!element.is_measure_valid());
+        let settled = [Layoutable::min_width_property().as_property(), Visual::opacity_property().as_property()];
+        let settled = settled.iter().filter(|property| find_effects(element.get_type(), property, |_| false).is_some()).count();
+        assert_eq!(questions(), settled as u32);
+    }
+    // A value cleared over the style is settled like any other.
+    element.pseudo_classes().set(":on", true);
+    element.set_min_width(5.0);
+    element.measure(crate::Size::new(100.0, 100.0));
+    questions();
+    element.clear_value(Layoutable::min_width_property());
+    assert_eq!((element.min_width(), element.is_measure_valid(), questions()), (40.0, false, 1));
+}
+
+#[test]
+fn what_somebody_reacts_to_is_never_settled() {
+    let element = element();
+    let questions = count_questions();
+    // A class reacts to it, or descendants inherit it: the binding is not even asked.
+    element.set_is_visible(false);
+    element.set_use_layout_rounding(false);
+    assert_eq!(questions(), 0);
+    // Transitions begin with the change, and no change is settled as long as there is one.
+    element.set_min_width(1.0);
+    assert_eq!(questions(), 1);
+    element.enable_transitions();
+    let animated: &Animatable = (*element).upcast();
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(Visual::opacity_property()));
+    animated.set_transitions(Some(Transitions::from_items([transition.into()])));
+    questions();
+    element.set_min_width(2.0);
+    assert_eq!(questions(), 0);
+    animated.set_transitions(None);
+    questions();
+    element.set_min_width(3.0);
+    assert_eq!(questions(), 1);
+}
+
+#[test]
+fn a_handler_while_a_change_is_settled_finds_the_value() {
+    // What asks for the measure of an element while its change is settled reads the new value.
+    crate::ferro_thread_local! { static SEEN: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) }; }
+    set_hooks(&Hooks {
+        watch: |_, _| {},
+        look: || {},
+        is_own: |_| false,
+        hears: |object, _| {
+            let element = object.downcast_ref::<Layoutable>().unwrap();
+            SEEN.with(|seen| seen.borrow_mut().push(element.max_width()));
+            false
+        },
+    });
+    let element = element();
+    element.set_max_width(7.0);
+    element.set_max_width(7.0);
+    element.set_max_width(9.0);
+    element.clear_value(Layoutable::max_width_property());
+    assert_eq!(SEEN.with(RefCell::take), [7.0, 9.0, f64::INFINITY]);
+}
+
+#[test]
+fn marks_of_several_properties_miss_none() {
+    let mut chance = 7_u64;
+    let mut next = || {
+        chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(1);
+        (chance >> 40) as u32 % 5000
+    };
+    for count in 0..40 {
+        let ids: Vec<u32> = (0..count).map(|_| next()).collect();
+        let marks = ids.iter().fold(Marks::default(), |all, id| all.and(Marks::of(*id)));
+        assert!(ids.iter().all(|id| marks.have(*id)), "one that hears is never left out");
+        assert_eq!(marks.and(Marks::default()), marks);
+        assert_eq!(marks.and(Marks::ALL), Marks::ALL);
+        if count == 0 {
+            assert!((0..5000).all(|id| !marks.have(id)));
+        }
+    }
 }

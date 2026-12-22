@@ -12,6 +12,7 @@ import FerroLean.Bindings.Avalonia.ChangeTakes
 import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.CostModel
 import FerroLean.Bindings.Avalonia.DirectWrite
+import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
 import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.Islands
@@ -22,6 +23,8 @@ import FerroLean.Bindings.Avalonia.ObjectPlaceInvariant
 import FerroLean.Bindings.Avalonia.ObjectPlaceLaws
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.ObjectPlaces
+import FerroLean.Bindings.Avalonia.OneTree
+import FerroLean.Bindings.Avalonia.OneTreeLaws
 import FerroLean.Bindings.Avalonia.OperationCosts
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Bindings.Avalonia.Operations
@@ -32,3 +35,6 @@ import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.StyleFrames
 import FerroLean.Bindings.Avalonia.StyleSharing
+import FerroLean.Bindings.Avalonia.TakenObjects
+import FerroLean.Bindings.Avalonia.WindowTable
+import FerroLean.Bindings.Avalonia.WindowTableLaws

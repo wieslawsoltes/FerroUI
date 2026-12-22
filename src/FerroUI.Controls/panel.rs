@@ -8,7 +8,7 @@ use ferroui_base::media::{DrawingContext, IBrush};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, ferro_impl_classes, ferro_property, instantiate_with, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, ObjectType, Rect, Ref, StyledElement, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl, VisualImplExt,
     WeakRef,
 };
@@ -215,7 +215,7 @@ impl Panel {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate_with(Self::construct)
     }
 
     /// Reorders the panel's children in place according to permutation `order`

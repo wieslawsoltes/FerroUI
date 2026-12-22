@@ -12,6 +12,9 @@
 #![allow(clippy::missing_safety_doc)]
 
 mod alive;
+#[cfg(test)]
+mod making_times;
+mod pool;
 pub mod api_table;
 pub mod backend;
 pub mod bound;
@@ -70,9 +73,10 @@ pub use ring::*;
 pub use ferroui_skia_capi::ferro_skia_api_table;
 
 use ferroui_capi::{
-    ferro_create, ferro_is_ui_thread, ferro_release, ferro_type_id, FerroHandle,
+    ferro_create, ferro_is_ui_thread, ferro_type_id, FerroHandle,
     FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_WRONG_THREAD,
 };
+use ferroui_capi_base::opaque::is_opaque;
 use std::ffi::c_char;
 
 /// Creates `count` FerroUI objects in a single C ABI call from `type_ids[0..count]`
@@ -113,8 +117,8 @@ pub unsafe extern "C" fn ferro_avalonia_batch_create(
     ok
 }
 
-/// Releases `count` FerroUI handles in a single C ABI call (draining GC-finalized
-/// handles without N individual P/Invokes) and cleans up any cached transform entries.
+/// Releases `count` FerroUI handles in a single C ABI call, in one pass over the table of the handles: the objects .NET had for them are
+/// forgotten first, and what nobody else holds is dropped after all of the handles are gone.
 /// `peers` has the weak `GCHandle` of the .NET object each handle belonged to, null for none: FerroUI forgets
 /// it unless the element has another object by now. NULL where none of the handles had one.
 /// Returns the number of handles successfully released (non-negative), or a negative
@@ -141,23 +145,20 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
     if n > max_elems {
         return i64::from(FERRO_INVALID_ARGUMENT);
     }
-    let mut ok = 0i64;
-    for i in 0..n {
-        let h = unsafe { handles.add(i).read() };
-        if ferroui_capi_base::opaque::is_opaque(h) {
-            ok += i64::from(ferroui_capi_base::ferro_opaque_release(h) == FERRO_OK);
-        } else if h != 0 {
-            if let Some(object) = ferroui_capi::object_of(h) {
-                // SAFETY: the caller's: as many as there are handles.
-                let peer = if peers.is_null() { std::ptr::null_mut() } else { unsafe { peers.add(i).read() } };
-                managed::forget(&object, peer);
-            }
-            if ferro_release(h) == FERRO_OK {
-                ok += 1;
-            }
+    // SAFETY: the caller's.
+    let handles = unsafe { std::slice::from_raw_parts(handles, n) };
+    if !peers.is_null() {
+        // SAFETY: the caller's: as many as there are handles.
+        let peers = unsafe { std::slice::from_raw_parts(peers, n) };
+        for (handle, peer) in handles.iter().zip(peers).filter(|(handle, _)| !is_opaque(**handle)) {
+            ferroui_capi::call(|| managed::forget(*handle, *peer));
         }
     }
-    ok
+    let released = handles.chunk_by(|one, next| is_opaque(*one) == is_opaque(*next)).map(|some| match is_opaque(some[0]) {
+        true => some.iter().filter(|handle| ferroui_capi_base::ferro_opaque_release(**handle) == FERRO_OK).count(),
+        false => ferroui_capi::release_all(some),
+    });
+    released.sum::<usize>() as i64
 }
 
 /// Resolves a FerroUI type by UTF-8 name (`length` bytes, negative for NUL-terminated)
@@ -190,14 +191,27 @@ mod tests {
     /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
     fn on_the_ui_thread() {
+        pool::tests::memory_keeps_what_is_in_it();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
+        {
+            use managed_trees::tests::*;
+            those_that_go_are_found_at_another_place();
+            a_child_of_another_parent_leaves_it_or_stays();
+            an_element_never_comes_below_itself();
+            a_root_of_net_in_a_host_knows_nobody_above();
+            the_owner_is_the_nearest_element_of_net_around();
+            a_list_that_follows_is_the_one_of_ferroui();
+        }
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {
             api_table_and_shared_ring();
             released_elements_are_freed();
+            managed_trees::tests::a_window_is_the_top_and_its_host_is_nobody();
+            managed_trees::tests::an_element_outlives_its_object_of_net();
+            managed_trees::tests::elements_that_left_are_counted_once();
         }
     }
 

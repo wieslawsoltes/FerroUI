@@ -322,7 +322,7 @@ pub use frame::{
     ferro_frame_event_text, ferro_frame_f64, ferro_frame_find, ferro_frame_i64, ferro_frame_key_str, ferro_frame_memo,
     ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_frame_str16,
 };
-pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, known_handle, object_of, on_last_release};
+pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, known_handle, object_of, on_last_release, release_all};
 #[cfg(feature = "lifetimes")]
 pub use lifetimes::{
     ferro_handle_count, ferro_handle_counts, ferro_release_any, ferro_release_drain, ferro_release_pending, ferro_weak_free,
@@ -381,7 +381,7 @@ pub use value_types::*;
 pub use area_types::*;
 #[cfg(feature = "drawing")]
 pub use text::*;
-pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
+pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs, on_ui_thread};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
 #[cfg(feature = "services")]
 pub use transfer::{

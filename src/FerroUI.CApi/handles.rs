@@ -158,12 +158,12 @@ pub fn on_last_release(hook: fn(&FerroObject)) {
     let _ = LAST_RELEASE.set(hook);
 }
 
-/// Counts one reference less to `handle`; the last one frees the slot. The object is dropped
-/// after the table is released (dropping it may run code that uses the table).
-pub(crate) fn release(handle: FerroHandle) -> Result<()> {
-    let freed = TABLE.with(|table| {
+impl Table {
+    /// Counts one reference less to a handle: the object where it was the last, whose slot is free then. `None` for a handle that is not
+    /// valid.
+    fn give_back(&mut self, handle: FerroHandle) -> Option<Option<Ref<FerroObject>>> {
         let (index, generation) = split(handle)?;
-        let slot = table.slots.get_mut(index).filter(|slot| slot.generation == generation && slot.object.is_some())?;
+        let slot = self.slots.get_mut(index).filter(|slot| slot.generation == generation && slot.object.is_some())?;
         slot.count -= 1;
         if slot.count > 0 {
             return Some(None);
@@ -171,7 +171,7 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
         let object = slot.object.take();
         // The highest bit marks the opaque handles of the generated areas.
         slot.generation = ((slot.generation + 1) & 0x7FFF_FFFF).max(1);
-        table.free.push(index as u32);
+        self.free.push(index as u32);
         if let Some(object) = &object {
             if let Some(hook) = LAST_RELEASE.get() {
                 hook(object);
@@ -179,14 +179,37 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
             object.set_record_number(0);
         }
         Some(object)
-    })?;
-    match freed {
+    }
+}
+
+/// Counts one reference less to `handle`; the last one frees the slot. The object is dropped
+/// after the table is released (dropping it may run code that uses the table).
+pub(crate) fn release(handle: FerroHandle) -> Result<()> {
+    match TABLE.with(|table| table.give_back(handle))? {
         Some(object) => {
             drop(object);
             Ok(())
         }
         None => Err(bad_handle(handle)),
     }
+}
+
+/// Counts one reference less to each of the handles, with one look at the thread and at the table: how many were valid, for a Rust host of
+/// the ABI. The objects are dropped in this order after all handles are gone. UI thread only.
+#[doc(hidden)]
+pub fn release_all(handles: &[FerroHandle]) -> usize {
+    let (mut freed, mut released) = (Vec::with_capacity(handles.len()), 0);
+    let _ = TABLE.with(|table| {
+        for object in handles.iter().filter_map(|handle| table.give_back(*handle)) {
+            freed.extend(object);
+            released += 1;
+        }
+    });
+    for object in freed {
+        // A panic of one keeps none of the others.
+        crate::error::call(|| drop(object));
+    }
+    released
 }
 
 /// The classes of the objects of the live handles, one per handle (the leak counts of

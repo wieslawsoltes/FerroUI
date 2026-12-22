@@ -4,16 +4,16 @@
 
 use crate::managed::{class_of, managed_of, original_table, status_of};
 use crate::managed_calls::HOOK_ROOT;
-use crate::records::record_of;
+use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
+use ferroui_base::utilities::WeakEventSender;
 use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, Upcast, Visual, VisualTreeAttachmentEventArgs};
-use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH};
+use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::{Control, Panel, TopLevel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI32, Ordering};
 
 // What an element has above it (`FerroTree` in .NET).
 const PARENT: i32 = 0;
@@ -44,17 +44,14 @@ ferroui_base::ferro_thread_local! {
     static HAS_ROOTS: Cell<bool> = const { Cell::new(false) };
 }
 
-/// The elements that left their tree and may wait for the collector of .NET, on all threads.
-static LEFT: AtomicI32 = AtomicI32::new(0);
-
 /// Where .NET reads how many elements wait for its collector.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_left() -> *const i32 {
-    LEFT.as_ptr()
+    crate::records::LEFT.as_ptr()
 }
 
 fn is_root(object: &FerroObject) -> bool {
-    record_of(object).is_some_and(|record| record.hooks.get() & HOOK_ROOT != 0)
+    record_of(object).is_some_and(|record| record.hooks() & HOOK_ROOT != 0)
 }
 
 /// Whether nothing of .NET is above an element but what .NET put it into. FerroUI has a window in a host, whose logical parent is the window.
@@ -235,7 +232,9 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
     }
 }
 
-/// Has FerroUI tell .NET the changes of a list of the children of an element (`children_changed`). Once for a list; UI thread only.
+/// Has FerroUI tell .NET the changes of a list of the children of an element (`children_changed`), which has the list as it is now. A
+/// change is told by its place where it is the only one since the last that was told. Where a handler that heard of it first changed the
+/// list again, .NET hears of that one before: both times it is told to read the whole list. Once for a list; UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object.
@@ -244,14 +243,16 @@ pub unsafe extern "C" fn ferro_avalonia_tree_watch(object: *const FerroObject, w
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     fn watch<T: ObjectType>(object: &FerroObject, list: &FerroList<Ref<T>>, which: i32) {
-        let weak = object.to_ref().downgrade();
+        let (weak, followed, seen) = (object.to_ref().downgrade(), list.downgrade_sender(), Cell::new(list.changes()));
         list.add_collection_changed(Rc::new(move |e: &NotifyCollectionChangedEventArgs<'_, Ref<T>>| {
-            let Some(object) = weak.upgrade() else { return };
+            let (Some(object), Some(list)) = (weak.upgrade(), FerroList::upgrade_sender(&followed)) else { return };
             let Some((data, calls)) = managed_of(&object) else { return };
+            let is_next = list.changes() == seen.get().wrapping_add(1);
+            seen.set(list.changes());
             let (at, removed, added) = match e.action {
-                NotifyCollectionChangedAction::Add => (e.new_starting_index, 0, e.new_items.len()),
-                NotifyCollectionChangedAction::Remove => (e.old_starting_index, e.old_items.len(), 0),
-                NotifyCollectionChangedAction::Replace => (e.new_starting_index, e.old_items.len(), e.new_items.len()),
+                NotifyCollectionChangedAction::Add if is_next => (e.new_starting_index, 0, e.new_items.len()),
+                NotifyCollectionChangedAction::Remove if is_next => (e.old_starting_index, e.old_items.len(), 0),
+                NotifyCollectionChangedAction::Replace if is_next => (e.new_starting_index, e.old_items.len(), e.new_items.len()),
                 // The whole list again.
                 _ => (-1, 0, 0),
             };
@@ -280,7 +281,8 @@ fn leave_host(child: &FerroObject) {
 }
 
 /// Changes a list of the children of an element as .NET changed its own: at `at` the `gone` go, and then the `came` come. Where the list
-/// has others at that place, those that go are looked for. A visual child leaves where it was. UI thread only.
+/// has others at that place, those that go are looked for. A visual child leaves where it was. One that is no child of such a list, or is
+/// the element itself or above it, is an error before anything changes. UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object, `gone` and `came` have `gone_count` and `came_count` of them.
@@ -290,66 +292,71 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         // SAFETY: the caller's.
         if count == 0 { &[] } else { unsafe { std::slice::from_raw_parts(first.cast(), count as usize) } }
     }
-    fn change<T: ObjectType + Upcast<FerroObject>>(object: &FerroObject, list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> FerroStatus {
-        let mut coming = Vec::with_capacity(came.len());
-        for child in came {
-            // SAFETY: the caller's.
-            let child = unsafe { &**child };
-            // One without children is above nobody.
-            if child.downcast_ref::<Visual>().is_some_and(|visual| visual.visual_children_snapshot().is_some_and(|children| !children.is_empty())) && is_in(object, child) {
-                return FERRO_INVALID_VALUE;
-            }
-            let Some(child) = child.to_ref().cast::<T>() else { return FERRO_TYPE_MISMATCH };
-            coming.push(child);
-        }
+    /// Those that come, of the class of the list.
+    fn coming<T: ObjectType>(object: &FerroObject, came: &[*const FerroObject]) -> Result<Vec<Ref<T>>, FerroStatus> {
+        came.iter()
+            .map(|child| {
+                // SAFETY: the caller's.
+                let child = unsafe { &**child };
+                let has_children = child.downcast_ref::<Visual>().is_some_and(|visual| visual.visual_children_count() > 0);
+                // One without children is above nobody.
+                if std::ptr::eq(object, child) || has_children && is_in(object, child) {
+                    return Err(FERRO_INVALID_VALUE);
+                }
+                child.to_ref().cast::<T>().ok_or(FERRO_TYPE_MISMATCH)
+            })
+            .collect()
+    }
+    fn change<T: ObjectType + Upcast<FerroObject>>(list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], mut coming: Vec<Ref<T>>) {
         let place = |child: &Ref<T>| std::ptr::from_ref::<FerroObject>((**child).upcast());
         let at = usize::try_from(at).unwrap_or(usize::MAX);
-        status_of(|| {
-            if !gone.is_empty() {
-                let known = list.snapshot();
-                let is_there = known.get(at..at.saturating_add(gone.len())).is_some_and(|there| there.iter().map(place).eq(gone.iter().copied()));
-                drop(known);
-                if is_there {
-                    list.remove_range(at, gone.len());
-                } else {
-                    for child in gone {
-                        let found = list.snapshot().iter().position(|there| std::ptr::eq(place(there), *child));
-                        found.into_iter().for_each(|at| list.remove_at(at));
-                    }
+        if !gone.is_empty() {
+            let known = list.snapshot();
+            let is_there = known.get(at..at.saturating_add(gone.len())).is_some_and(|there| there.iter().map(place).eq(gone.iter().copied()));
+            drop(known);
+            if is_there {
+                list.remove_range(at, gone.len());
+            } else {
+                for child in gone {
+                    let found = list.snapshot().iter().position(|there| std::ptr::eq(place(there), *child));
+                    found.into_iter().for_each(|at| list.remove_at(at));
                 }
             }
-            for child in &coming {
-                leave_host((**child).upcast());
-            }
-            if let Some(only) = coming.pop_if(|_| came.len() == 1) {
-                list.insert(at.min(list.count()), only);
-            } else if !coming.is_empty() {
-                list.insert_range(at.min(list.count()), coming);
-            }
-        })
+        }
+        for child in &coming {
+            leave_host((**child).upcast());
+        }
+        if coming.len() == 1 {
+            list.insert(at.min(list.count()), coming.remove(0));
+        } else if !coming.is_empty() {
+            list.insert_range(at.min(list.count()), coming);
+        }
     }
     // SAFETY: the caller's.
     let object = unsafe { (*object).to_ref() };
     let (gone, came) = (all(gone, gone_count), all(came, came_count));
-    match which {
-        LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().map_or(FERRO_TYPE_MISMATCH, |element| change(&object, element.logical_children(), at, gone, came)),
-        VISUAL_CHILDREN => object.downcast_ref::<Visual>().map_or(FERRO_TYPE_MISMATCH, |visual| {
-            for child in came {
-                // SAFETY: the caller's.
-                let Some(child) = unsafe { (**child).to_ref() }.cast::<Visual>() else { return FERRO_TYPE_MISMATCH };
-                if let Some(before) = child.visual_parent() {
-                    let status = status_of(|| {
-                        before.visual_children().remove(&child);
-                    });
-                    if status != FERRO_OK {
-                        return status;
+    let changed = match which {
+        LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().ok_or(FERRO_TYPE_MISMATCH).and_then(|element| {
+            let coming = coming(&object, came)?;
+            Ok(status_of(|| change(element.logical_children(), at, gone, coming)))
+        }),
+        VISUAL_CHILDREN => object.downcast_ref::<Visual>().ok_or(FERRO_TYPE_MISMATCH).and_then(|visual| {
+            let coming = coming::<Visual>(&object, came)?;
+            Ok(status_of(|| {
+                for child in &coming {
+                    if let Some(before) = child.visual_parent() {
+                        before.visual_children().remove(child);
                     }
                 }
-            }
-            change(&object, visual.visual_children(), at, gone, came)
+                change(visual.visual_children(), at, gone, coming)
+            }))
         }),
-        _ => object.downcast_ref::<Panel>().map_or(FERRO_TYPE_MISMATCH, |panel| change::<Control>(&object, &panel.children(), at, gone, came)),
-    }
+        _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| {
+            let coming = coming::<Control>(&object, came)?;
+            Ok(status_of(|| change(&panel.children(), at, gone, coming)))
+        }),
+    };
+    changed.unwrap_or_else(|status| status)
 }
 
 /// Whether an object is `above`, or in the tree below it.
@@ -467,27 +474,13 @@ fn initialized_slot(this: &StyledElement) {
 }
 
 /// An element that is in a tree again waits for no collector.
-fn returns(this: &Visual) {
-    if let Some(record) = record_of(this.upcast()).filter(|record| record.has_left.get()) {
-        record.has_left.set(false);
-        LEFT.fetch_sub(1, Ordering::Relaxed);
-    }
-}
-
-fn leaves(this: &Visual) {
-    if let Some(record) = record_of(this.upcast()).filter(|record| !record.has_left.get()) {
-        record.has_left.set(true);
-        LEFT.fetch_add(1, Ordering::Relaxed);
-    }
-}
-
 fn returns_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
-    returns(this);
+    record_of(this.upcast()).into_iter().for_each(Record::unleave);
     (original_table(this).on_attached_to_visual_tree)(this, e);
 }
 
 fn leaves_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
-    leaves(this);
+    record_of(this.upcast()).into_iter().for_each(Record::leave);
     (original_table(this).on_detached_from_visual_tree)(this, e);
 }
 
@@ -579,3 +572,7 @@ pub(crate) unsafe fn patch_root(table: *mut u8, object: &FerroObject) {
         unsafe { (*(table as *mut StyledTable)).is_logical_root = |_| true };
     }
 }
+
+#[cfg(test)]
+#[path = "managed_trees_tests.rs"]
+pub(crate) mod tests;

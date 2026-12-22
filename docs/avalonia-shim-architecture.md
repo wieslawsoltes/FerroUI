@@ -73,7 +73,7 @@ Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 n
 
 | Technique | Use it for | State |
 |---|---|---|
-| A table for a window: elements are rows, values that are used together are columns, addressed by a number of 32 bits; both sides load and store | Layout, look and input of elements | Being designed and measured |
+| A table for a window: elements are rows, values that are used together are columns, addressed by a number of 32 bits; FerroUI writes, both sides load | Layout, look, input and tree of elements | Designed, with its laws (section 3.6) |
 | A value is written, read and cleared in the object itself where nobody hears it: a property is heard by two exact marks, what a one-way binding gives lies in the slot of a local value, and an inherited value is read once for all objects with the same nearest holder until one of two versions changes. The default is never shared: it is that of the class | Plain values; bound numbers; bound texts with one call | In use (`SeenValues.lean`, `DirectWrite.lean`) |
 | A value that only .NET hears is written by .NET in the object, and .NET tells the change: the record of the object has marks for who hears anything and marks for what FerroUI hears itself. Which properties a class hears is generated from its handlers (`tools/hears.py` writes `Hears.g.cs`, and CI fails when it is not current) | Properties with a listener, a binding in both directions, a class that reacts | In use |
 | An object that is the only copy of a value is replaced where it lies, with a new serial number, so that who has the old form finds nothing | Brushes, fonts, data | In use |
@@ -105,6 +105,9 @@ Where this started (20 December 2026, the comparison's screens with the objects 
 | The .NET object of an element is found through a pointer the element keeps, not in a dictionary | Results that are objects | In use for the trees, events and hooks; results of generated calls partly |
 | No finalizer: after a collection there is one look over the weak handles of those it may have taken (`FerroElements`) | Every element | In use |
 | A small object owns the handle and has the finalizer, not the object of the application | Every other owner of a handle | In use |
+| An object of FerroUI is made where it stays, and not copied from the stack (`instantiate_with`) | Elements | In use |
+| A block of memory the UI thread frees goes to the next that needs one of its size; 8 MB wait at most (`pool.rs`) | Elements and what they own | In use |
+| What the collector took is released in one pass at a time without input; what is known by the address of an object is looked for only if something is (`records.rs`) | Elements | In use |
 | The thin object: no field for what FerroUI stores (section 3.5) | Every element | Partly: the fields of the trees, of layout and of styles are gone |
 | An object without state of the application is not kept, but made again when somebody asks for it | Template parts, plain elements | Next |
 | The collector hears how much native memory left the tree | Elements | In use |
@@ -331,6 +334,59 @@ A child does not keep its parent. Whoever holds a child alone may find that the 
 **Tests.** The [own tests](../bindings/avalonia/tests/FerroUI.Avalonia.Tests) hold this: 17 (changes of a panel and of the visual tree), 36 (parts live as long as their owner), 37 (many children, in linear time), 38 (elements that left), 40 (bound elements are gone), 50 (one child is one value) and 55 (what is shown stays without anybody who holds it). `managed_trees.rs` is an entry of [the map of the boundary](avalonia-boundary-map.md#tree).
 
 ---
+
+### 3.6 One Table for a Window (Design)
+
+Today .NET walks the tree of FerroUI by calls: up with one call for each step, down with one for each element and, the first time, a list in .NET for each parent that follows the one of FerroUI from then on (`ChildrenLink`). A table for each window makes these walks loads of shared memory. No code has it yet; its laws are proven first (`WindowTable.lean`, `WindowTableLaws.lean`).
+
+**A row.** Each element that is attached to the tree of a window is a row of 64 bytes, a line of the cache:
+
+| Column | Bytes | What it is |
+|---|---|---|
+| Visual parent, first visual child, next sibling | 12 | Numbers of rows, 0 for nobody |
+| Logical parent | 4 | The number of its row; 0 where it has none, or none in a table (a flag says which, and then .NET asks) |
+| Flags | 4 | Visible, enabled, hit-testable, focusable, clips, has a transform, and those that hold for all above: effectively visible, effectively enabled |
+| Bounds | 32 | In the parent, as the layout leaves them |
+| Address | 8 | The element, for what is not in the row |
+| Generation | 4 | How often the row was given back |
+
+Row 0 is nobody, so a walk ends without a test of its own. Rows lie in blocks of 1,024 that never move, like the records of the objects (`records.rs`). A block belongs to one window, and its rows have their numbers from its place among all blocks: the number alone finds the row, the rows of a window lie together, and an element that moves to another window gets another number. When a window closes its blocks go to the next one. .NET keeps the addresses of the blocks, and asks for them again only when their count is another one.
+
+An element has the number of its row in a field behind the feature `language-binding`, so nothing of it is in a program of Rust; .NET loads it as it loads the slots, at a distance from the address that the library says once. Elements that FerroUI made have rows as well: they have no record today, and an object of .NET only when somebody comes to them.
+
+**Who writes.** FerroUI alone, on the UI thread, where it changes the list of the children, arranges an element or sets one of the flags. .NET reads on the UI thread alone, so no load needs an order or a lock. Whether a read from another thread is refused stays as it is: only an application that asks for strict checks gets them.
+
+**The rules, each with its law:**
+
+1. *A change of the children writes two links and the parent, however many children there are.* FerroUI has the list, so it knows who is before a place. After every sequence of changes a walk from the first child over the siblings gives exactly that list (`a_walk_is_the_list_of_ferroui`), and each child names its parent (`a_child_names_its_parent`).
+2. *Both links are written before anybody is told of the change.* A handler that walks between the two finds the new child and loses all the others (the counterexample `half_a_change_loses_the_others`).
+3. *A name is a row and its generation.* An element that leaves the window gives its row back, and another one gets it. Who kept the old name finds nobody and not the new element (`an_old_name_finds_nobody`). What is kept over a call of a handler or a frame is a name; a walk that calls nobody needs the number alone.
+4. *A walk that calls handlers copies the numbers first*, as FerroUI does with its own lists. The links it has not come to yet may have changed.
+
+**What it saves,** measured with a window of 2,409 visuals (200 rows of texts, borders and buttons, .NET 11, Apple M3 Pro; the least of 30 turns, but for the first way down, of which there is one):
+
+| Walk | Today | With the table |
+|---|---|---|
+| One step up (`VisualParent`) | One call, 33 ns | Two loads. The .NET object of the parent costs what it costs today, and is only looked up where the caller wants the object |
+| Down the first time (`VisualChildren`) | Three calls and a list for each parent, 829 ns and 541 bytes for each visual, with the .NET objects of parts nobody asked for before | No call; the list is made only where the caller keeps it |
+| Down again | One call for each visual, which asks how many children it has, 101 ns and 23 bytes (the enumerators) | The same loads, without the list |
+| `IsEffectivelyVisible` | 244 ns, a step up for each level (7.5 in this window) | One load |
+| `TranslatePoint` to the window | One call, 98 ns; FerroUI walks up | The same call: the transforms are FerroUI's, and are not repeated in .NET |
+| `Bounds` | No call, 13 ns: a load from the element | A load from the row, also of parts that have no object of .NET |
+| Members on the way of a pointer, the parents of a route, the elements of a selector with `>` | One call for each step | Loads |
+
+What it costs: 64 bytes for each element that is attached. The still wall of the comparison has 352,000 elements, which are 22 MB beside 471 MB of .NET objects; the lists and the objects of parts that are made only to walk past them go. A change of the tree writes 20 bytes more in one or three lines of the cache, and an arranged element 32 bytes. Attaching a tree walks its elements anyway, and gives each a row then.
+
+**What it does not do.** Layout, hit testing, styles and drawing stay in FerroUI, which walks its own lists: a hit test is one call for a point today, and stays one. Values of properties stay in the slots of the element (section 2.2); the row has only what is read while walking. The table is no second owner of the tree either: it is written from the list, never read back into it.
+
+**Steps.** Each is measured on its own and stays only if it pays:
+
+1. The table, its rows and the links, behind `language-binding`; a test compares it with the lists after random changes, and the size guard of an element stays as it is without the feature.
+2. `Above` for the visual and logical parent, and `IsEffectivelyVisible`, `IsEffectivelyEnabled`: loads instead of calls.
+3. `GetVisualChildren`, `GetVisualDescendants` and what selectors walk: an enumerator over rows, a list only where somebody asks for `VisualChildren` or `LogicalChildren` as a collection.
+4. Bounds, for walks that look for what lies at a place without asking for the elements. If nothing in .NET needs that, the column goes, and a row is 32 bytes.
+
+A new budget comes with step 2, *walk the tree (1000)*: no call and no byte for each visual, up and down.
 
 ## 4. Automatic 100% API Shim Generation Pipeline
 
