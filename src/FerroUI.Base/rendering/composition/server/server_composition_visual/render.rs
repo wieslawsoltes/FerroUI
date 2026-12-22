@@ -61,7 +61,7 @@ pub(super) struct RenderContext<'a> {
     kept_scale: f64,
     kept_max_size: PixelSize,
     draws_replayed: u32,
-    kept_stack: SmallVec<[KeptTrackFrame; 16]>,
+    kept_stack: Vec<KeptTrackFrame>,
 }
 
 impl<'a> RenderContext<'a> {
@@ -137,7 +137,7 @@ impl<'a> RenderContext<'a> {
             kept_scale,
             kept_max_size,
             draws_replayed: 0,
-            kept_stack: SmallVec::new(),
+            kept_stack: Vec::new(),
             walk_context: TreeWalkContext::new(pools, matrix, clip),
             opacity: 1.0,
             opacity_stack: pools.double_stack_pool.rent(),

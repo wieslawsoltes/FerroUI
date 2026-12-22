@@ -5,7 +5,6 @@ use crate::rendering::composition::server::{
     IDirtyRectCollector, IDirtyRectTracker, ServerCompositionBitmapCache, SingleDirtyRectTracker,
 };
 use crate::{Matrix, PixelSize, Rect, Vector};
-use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -320,6 +319,7 @@ pub(crate) const KEPT_IDLE_EVICT_FRAMES: u64 = 120;
 pub(crate) const KEPT_MAX_TRACKED_CANDIDATES: usize = 128;
 
 struct KeptSurfaceEntry {
+    key: *const ServerCompositionVisual,
     visual: Weak<ServerCompositionVisual>,
     layer: Option<Rc<dyn IDrawingContextLayerImpl>>,
     layer_context: Option<Rc<dyn IPlatformRenderInterfaceContext>>,
@@ -353,7 +353,13 @@ struct KeptSurfaceState {
     hits: u64,
     invalidations: u64,
     evictions: u64,
-    entries: FxHashMap<*const ServerCompositionVisual, KeptSurfaceEntry>,
+    entries: Vec<KeptSurfaceEntry>,
+}
+
+impl KeptSurfaceState {
+    fn find_mut(&mut self, key: *const ServerCompositionVisual) -> Option<&mut KeptSurfaceEntry> {
+        self.entries.iter_mut().find(|e| e.key == key)
+    }
 }
 
 /// Per-target pool of automatic kept GPU surfaces for expensive visual subtrees whose own content
@@ -387,7 +393,7 @@ impl KeptSurfacePool {
                 hits: 0,
                 invalidations: 0,
                 evictions: 0,
-                entries: FxHashMap::default(),
+                entries: Vec::new(),
             }),
         }
     }
@@ -398,6 +404,7 @@ impl KeptSurfacePool {
     }
 
     /// Advances the frame counter once per drawn frame and evicts idle or dropped visuals.
+    #[inline(never)]
     pub(crate) fn begin_frame(&self) {
         if !self.enabled {
             return;
@@ -406,7 +413,7 @@ impl KeptSurfacePool {
         state.frame_id = state.frame_id.wrapping_add(1).max(1);
         let frame_id = state.frame_id;
         let mut freed = 0usize;
-        state.entries.retain(|_, entry| {
+        state.entries.retain_mut(|entry| {
             let Some(visual) = entry.visual.upgrade() else {
                 freed += entry.drop_layer();
                 return false;
@@ -422,12 +429,13 @@ impl KeptSurfacePool {
     }
 
     /// Clears per-frame dirty flags on tracked visuals once all bands/passes of a frame finish.
+    #[inline(never)]
     pub(crate) fn end_frame(&self) {
         if !self.enabled {
             return;
         }
         let state = self.state.borrow();
-        for entry in state.entries.values() {
+        for entry in &state.entries {
             if let Some(visual) = entry.visual.upgrade() {
                 visual.clear_kept_surface_dirty();
             }
@@ -436,10 +444,11 @@ impl KeptSurfacePool {
 
     /// Invalidates a visual's kept surface without removing its tracking slot (drops any old GPU
     /// layer immediately so in-flight pipelined reads retain their own immutable image snapshot).
+    #[inline(never)]
     pub(crate) fn invalidate_visual(&self, visual: &ServerCompositionVisual) {
         let key = visual as *const ServerCompositionVisual;
         let mut state = self.state.borrow_mut();
-        let freed = if let Some(entry) = state.entries.get_mut(&key) {
+        let freed = if let Some(entry) = state.find_mut(key) {
             entry.streak = 0;
             entry.cur_frame_draws = 0;
             entry.last_frame_draws = 0;
@@ -455,32 +464,35 @@ impl KeptSurfacePool {
     }
 
     /// Removes a detached or disposed visual from the pool and disposes its GPU layer.
+    #[inline(never)]
     pub(crate) fn remove_visual(&self, visual: &ServerCompositionVisual) {
         visual.clear_kept_surface_flags();
         let key = visual as *const ServerCompositionVisual;
         let mut state = self.state.borrow_mut();
-        if let Some(mut entry) = state.entries.remove(&key) {
+        if let Some(idx) = state.entries.iter().position(|e| e.key == key) {
+            let mut entry = state.entries.swap_remove(idx);
             let freed = entry.drop_layer();
             state.vram_bytes = state.vram_bytes.saturating_sub(freed);
         }
     }
 
     /// Disposes all kept GPU layers (device reset, target disposal, or memory trim).
+    #[inline(never)]
     pub(crate) fn clear(&self) {
         let mut state = self.state.borrow_mut();
         if self.print_stats && (state.promotions > 0 || state.hits > 0 || !state.entries.is_empty()) {
             eprintln!(
-                "KEPT_SURFACE_STATS frames={} tracked={} promotions={} hits={} invalidations={} evictions={} peak_vram_kb={:.1}",
+                "KEPT_SURFACE_STATS frames={} tracked={} promotions={} hits={} invalidations={} evictions={} peak_vram_kb={}",
                 state.frame_id,
                 state.entries.len(),
                 state.promotions,
                 state.hits,
                 state.invalidations,
                 state.evictions,
-                state.peak_vram_bytes as f64 / 1024.0,
+                state.peak_vram_bytes / 1024,
             );
         }
-        for (_, mut entry) in state.entries.drain() {
+        for mut entry in state.entries.drain(..) {
             entry.drop_layer();
             if let Some(visual) = entry.visual.upgrade() {
                 visual.clear_kept_surface_flags();
@@ -590,7 +602,7 @@ impl KeptSurfacePool {
             let mut state = self.state.borrow_mut();
             let frame_id = state.frame_id;
             let mut freed = 0usize;
-            let result = if let Some(entry) = state.entries.get_mut(&key) {
+            let result = if let Some(entry) = state.find_mut(key) {
                 entry.last_used_frame = frame_id;
                 let layer_valid = entry.layer.as_ref().is_some_and(|layer| {
                     !layer.is_corrupted()
@@ -650,20 +662,22 @@ impl KeptSurfacePool {
                 let frame_id = state.frame_id;
                 // Evict least-recently-used surfaces until `vram_bytes + bytes <= KEPT_MAX_TOTAL_VRAM_BYTES`.
                 while state.vram_bytes.saturating_add(bytes) > KEPT_MAX_TOTAL_VRAM_BYTES {
-                    let victim = state
-                        .entries
-                        .iter()
-                        .filter(|(&k, e)| k != key && e.layer.is_some())
-                        .min_by_key(|(_, e)| e.last_used_frame)
-                        .map(|(&k, _)| k);
-                    let Some(victim) = victim else { break };
-                    let freed = state.entries.get_mut(&victim).map_or(0, KeptSurfaceEntry::drop_layer);
+                    let mut victim_idx = None;
+                    let mut victim_frame = u64::MAX;
+                    for (idx, e) in state.entries.iter().enumerate() {
+                        if e.key != key && e.layer.is_some() && e.last_used_frame <= victim_frame {
+                            victim_frame = e.last_used_frame;
+                            victim_idx = Some(idx);
+                        }
+                    }
+                    let Some(victim_idx) = victim_idx else { break };
+                    let freed = state.entries[victim_idx].drop_layer();
                     state.vram_bytes = state.vram_bytes.saturating_sub(freed);
                     state.evictions = state.evictions.saturating_add(1);
                 }
                 if state.vram_bytes.saturating_add(bytes) <= KEPT_MAX_TOTAL_VRAM_BYTES {
                     let KeptSurfaceState { vram_bytes, peak_vram_bytes, promotions, entries, .. } = &mut *state;
-                    if let Some(entry) = entries.get_mut(&key) {
+                    if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
                         let old = entry.drop_layer();
                         *vram_bytes = vram_bytes.saturating_sub(old);
                         entry.layer = Some(layer.clone());
@@ -710,6 +724,7 @@ impl KeptSurfacePool {
     }
 
     /// Observes a rendered subtree at `post_subgraph` to track consecutive unchanged frames.
+    #[inline(never)]
     pub(crate) fn observe_rendered_subtree(
         &self,
         visual: &Rc<ServerCompositionVisual>,
@@ -728,7 +743,7 @@ impl KeptSurfacePool {
         if !eligible || !Self::visual_eligible(visual, scale, max_size) {
             if visual.is_kept_surface_tracked() {
                 let KeptSurfaceState { vram_bytes, entries, .. } = &mut *state;
-                if let Some(entry) = entries.get_mut(&key) {
+                if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
                     let freed = entry.drop_layer();
                     *vram_bytes = vram_bytes.saturating_sub(freed);
                     entry.streak = 0;
@@ -742,7 +757,7 @@ impl KeptSurfacePool {
         let bounds = visual.sub_tree_bounds.get().unwrap_or_default();
         {
             let KeptSurfaceState { vram_bytes, entries, .. } = &mut *state;
-            if let Some(entry) = entries.get_mut(&key) {
+            if let Some(entry) = entries.iter_mut().find(|e| e.key == key) {
                 entry.last_used_frame = frame_id;
                 if visual.is_kept_surface_dirty() {
                     let freed = entry.drop_layer();
@@ -776,45 +791,44 @@ impl KeptSurfacePool {
             return;
         }
         if state.entries.len() >= KEPT_MAX_TRACKED_CANDIDATES {
-            let cold = state
-                .entries
-                .iter()
-                .filter(|(_, e)| e.layer.is_none())
-                .min_by_key(|(_, e)| e.last_used_frame)
-                .map(|(&k, _)| k);
-            let Some(cold) = cold else { return };
-            if let Some(entry) = state.entries.remove(&cold) {
-                if let Some(v) = entry.visual.upgrade() {
-                    v.clear_kept_surface_flags();
+            let mut cold_idx = None;
+            let mut cold_frame = u64::MAX;
+            for (idx, e) in state.entries.iter().enumerate() {
+                if e.layer.is_none() && e.last_used_frame <= cold_frame {
+                    cold_frame = e.last_used_frame;
+                    cold_idx = Some(idx);
                 }
+            }
+            let Some(cold_idx) = cold_idx else { return };
+            let entry = state.entries.swap_remove(cold_idx);
+            if let Some(v) = entry.visual.upgrade() {
+                v.clear_kept_surface_flags();
             }
         }
         visual.set_kept_surface_tracked();
         visual.clear_kept_surface_dirty();
-        state.entries.insert(
+        state.entries.push(KeptSurfaceEntry {
             key,
-            KeptSurfaceEntry {
-                visual: visual.weak(),
-                layer: None,
-                layer_context: None,
-                bounds,
-                scale,
-                render_options: visual.render_options(),
-                text_options: visual.text_options(),
-                vram_bytes: 0,
-                streak: 1,
-                last_frame_draws: draws,
-                cur_frame_draws: draws,
-                last_seen_frame: frame_id,
-                last_used_frame: frame_id,
-            },
-        );
+            visual: visual.weak(),
+            layer: None,
+            layer_context: None,
+            bounds,
+            scale,
+            render_options: visual.render_options(),
+            text_options: visual.text_options(),
+            vram_bytes: 0,
+            streak: 1,
+            last_frame_draws: draws,
+            cur_frame_draws: draws,
+            last_seen_frame: frame_id,
+            last_used_frame: frame_id,
+        });
     }
 
     #[cfg(test)]
     pub(crate) fn stats_for_tests(&self) -> (usize, usize, usize) {
         let state = self.state.borrow();
-        let active = state.entries.values().filter(|e| e.layer.is_some()).count();
+        let active = state.entries.iter().filter(|e| e.layer.is_some()).count();
         (state.entries.len(), active, state.vram_bytes)
     }
 }
