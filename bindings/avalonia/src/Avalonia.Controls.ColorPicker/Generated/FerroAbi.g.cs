@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Controls_ColorPicker
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(11135266530754618630UL);
+        private static readonly nint* s_table = FerroBound.Table(14242568824285849655UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
@@ -28,10 +28,10 @@ namespace FerroUI.Abi.Avalonia_Controls_ColorPicker
         internal static int ferro_i_color_palette_color_count(ulong @this, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[604])(@this, @out);
         internal static int ferro_i_color_palette_get_color(ulong @this, int color_index, int shade_index, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, int, int, void*, int>)s_table[605])(@this, color_index, shade_index, @out);
         internal static int ferro_i_color_palette_shade_count(ulong @this, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[606])(@this, @out);
-        internal static int ferro_material_color_palette_init_color_chart(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[676])(@this);
-        internal static int ferro_material_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[677])(@out);
-        internal static int ferro_material_half_color_palette_init_color_chart(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[678])(@this);
-        internal static int ferro_material_half_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[679])(@out);
-        internal static int ferro_sixteen_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[883])(@out);
+        internal static int ferro_material_color_palette_init_color_chart(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[677])(@this);
+        internal static int ferro_material_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[678])(@out);
+        internal static int ferro_material_half_color_palette_init_color_chart(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[679])(@this);
+        internal static int ferro_material_half_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[680])(@out);
+        internal static int ferro_sixteen_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[884])(@out);
     }
 }

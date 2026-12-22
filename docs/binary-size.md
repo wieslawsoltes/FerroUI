@@ -312,6 +312,50 @@ reported beside them):
 - the root check: each per-application library exports its selection exactly (`nm`) and links no
   call of an unselected area (its link map).
 
+### 3.8 The library of FerroUI.Avalonia
+
+The .NET packages FerroUI.Avalonia carry one native library, `ferroui_avalonia` (`bindings/avalonia/native`). .NET loads it while the
+program runs and can ask it for any class, so it has the tables of types and whole themes; what an application can leave out of it is
+decided by its flavor (docs/avalonia-build-configuration.md). A program that is compiled ahead can be linked with the static library
+instead, where the linker keeps what the program uses.
+
+macOS arm64, stripped, every feature the system has (`all-macos`). These libraries were built on different days while the binding grew,
+before its exports were narrowed: they show the order of size of a profile, not the exact effect of one.
+
+| Profile | State of | Bytes |
+| --- | --- | ---: |
+| `fast-release`: no link-time optimization, unwinds; for tests | 22 December | 90,951,144 |
+| `release-unwind`: thin link-time optimization, unwinds | 19 December | 82,232,488 |
+| `dist-unwind`: whole-program optimization, unwinds; what the packages ship | 20 December | 63,220,536 |
+
+For comparison: a Rust hello world with the profile `dist` has 16.04 MB (Vello) or 9.59 MB (Quartz); the three native libraries of the
+official packages have 20,237,824 bytes for two processors each, 9,670,144 of them for arm64. The published folder of the comparison
+application has 77,639,742 bytes with FerroUI.Avalonia and 38,331,760 with the official packages.
+
+Of the `fast-release` library 61,366,128 bytes are code and 15,099,892 are tables that only unwinding needs (`__eh_frame` 8,697,540,
+`__gcc_except_tab` 4,668,952, `__unwind_info` 1,733,400). By crate, code with its tables (link map of 20 December, MB): `ferroui_base` 21.2,
+`ferroui_controls` 10.3, the generated C ABI 9.0, the three themes beside Fluent and Simple 15.4, `ferroui_themes_fluent` 2.2, the
+Inter fonts 1.9, `ferroui_themes_simple` 1.7, XAML at run time 3.5 (`ferroui_markup_xaml_loader`, `ferroui_markup_xaml`, `xamlx`), the
+colour picker 0.9.
+
+What keeps code in this library, and what decides it:
+
+- **Exports.** The library exports the functions the C# of the packages imports, 271 at present, three more the tests count with, and none of the C ABI for other languages
+  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. That is so on macOS, Linux and
+  Android, and on Windows since the module definition is narrowed too, which has not been built there yet.
+  In the link map of 20 December 10,763 functions of the C ABI, 7.18 MB of code, are there only because they are exported; what they reach
+  comes on top.
+- **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
+  themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
+  (section 3.7, "by use"; docs/c-abi.md, section 16).
+- **Renderers and themes.** The set `standard-<system>` has Skia alone and the themes Fluent and Simple: 94 crates on macOS instead of 163.
+  Its size is not measured yet.
+
+**The gate** (`scripts/avalonia_size_gate.py`): `features` checks with `cargo tree` that a loaded library has the tables, that a linked one
+has none of what keeps every class, and that the standard flavor has one renderer and two themes; it runs with the gate of the C ABI.
+`sizes <stage>` compares the libraries `scripts/native_build.py` made with `bindings/avalonia/native/sizes.json`: more than 0.5 % larger
+fails, and more than 2 % smaller fails until the size is recorded. No size is recorded yet, so it reports sizes and judges none.
+
 ## 4. The changes
 
 ### 4.1 The themes of the catalog

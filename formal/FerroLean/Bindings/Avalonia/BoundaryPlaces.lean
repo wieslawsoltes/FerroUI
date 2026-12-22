@@ -91,7 +91,8 @@ def placesOf : Area → Places
         ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined,
         ``ValuesGivenBack.both_have_one_value, ``ValuesGivenBack.a_value_of_net_does_not_come_back, ``ValuesGivenBack.a_mark_that_stays_hides_a_handler]
       contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value",
-        "given_back_unless_it_came_from_there", "marked_while_the_second_is_written", "a_text_keeps_its_object"] }
+        "given_back_unless_it_came_from_there", "marked_while_the_second_is_written", "a_text_keeps_its_object",
+        "text_has_its_time"] }
   | .directProperties => {
       code := [⟨"bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs", "SetAndRaise"⟩, base "AvaloniaObject" "Kept"]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
@@ -149,7 +150,7 @@ def placesOf : Area → Places
         controls "Controls" "ElementPrepareContainer"]
       tests := ["TestVirtualizingItemsControl"], contracts := ["containers_are_asked_for"] }
   | .selection => {
-      code := [native "managed_selection" "tell", controls "SelectionModel" "ControlSelection"]
+      code := [native "managed_selection" "tell", controls "SelectionModel" "SelectionPeer"]
       tests := ["TestNotifications"], contracts := ["told_as_indexes"] }
   | .input => {
       code := [native "managed_input" "ferro_avalonia_hears", native "managed_events" "InputEvent",

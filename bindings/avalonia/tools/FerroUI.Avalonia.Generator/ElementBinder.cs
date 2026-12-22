@@ -69,8 +69,10 @@ internal static partial class ElementBinder
         var name = (get.Success ? get : set).Groups[2].Value;
         if (name.Length == 0 || type.GetField(name + "Property", Own)?.FieldType.Name != "DirectProperty`2" || type.GetProperty(name, Own) is not { } property) return false;
         var of = property.PropertyType;
-        if (set.Success ? !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element) return false;
-        if (binder.Getter(type, property) is not { } read || (set.Success ? binder.Setter(type, property) : "") is not { } write) return false;
+        // An object only .NET knows, or a template, is read as the value FerroUI has of its property; an interface an element has is made of the element.
+        bool isObject = get.Success && of.FullName is "System.Object" or "Avalonia.Controls.Templates.IDataTemplate";
+        if (set.Success ? !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !isObject && !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element && !table.Made.ContainsKey(of.FullName!)) return false;
+        if ((isObject ? $"=> ({format(of)})global::Avalonia.Controls.NativeResources.Own(this, {name}Property.FerroPropertyId);" : binder.Getter(type, property)) is not { } read || (set.Success ? binder.Setter(type, property) : "") is not { } write) return false;
         (read, write) = Kept(type, property, read, write, table);
         for (int above = at - 1; !ClassPattern().IsMatch(lines[above]); above--)
         {

@@ -14,7 +14,7 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     crate::managed::not_supported("this library was built without it")
 }
 
-static TABLE: [Bound; 1091] = [
+static TABLE: [Bound; 1094] = [
     #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(not(feature = "color-picker"))]
@@ -1101,6 +1101,7 @@ static TABLE: [Bound; 1091] = [
     Bound(ferroui_capi_base::ferro_layout_helper_validate_scaling as *const ()),
     Bound(ferroui_capi_base::ferro_layout_information_get_previous_arrange_bounds as *const ()),
     Bound(ferroui_capi_base::ferro_layout_information_get_previous_measure_constraint as *const ()),
+    Bound(ferroui_capi_controls::ferro_list_box_scroll as *const ()),
     Bound(ferroui_capi_controls::ferro_list_box_select_all as *const ()),
     Bound(ferroui_capi_controls::ferro_list_box_unselect_all as *const ()),
     Bound(ferroui_capi_controls::ferro_list_item_automation_peer_is_selected as *const ()),
@@ -1352,6 +1353,8 @@ static TABLE: [Bound; 1091] = [
     Bound(ferroui_capi_base::ferro_styled_element_set_name as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_styles as *const ()),
     Bound(ferroui_capi_controls::ferro_tab_item_tab_strip_placement as *const ()),
+    Bound(ferroui_capi_controls::ferro_table_view_column_actual_width as *const ()),
+    Bound(ferroui_capi_controls::ferro_table_view_column_can_user_effectively_resize as *const ()),
     Bound(ferroui_capi_controls::ferro_templated_control_get_template_descendants as *const ()),
     Bound(ferroui_capi_controls::ferro_text_block_get_max_size_from_constraint as *const ()),
     Bound(ferroui_capi_controls::ferro_text_block_invalidate_text_layout as *const ()),
@@ -1546,7 +1549,7 @@ static TABLE: [Bound; 1091] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 11135266530754618630 {
+    if fingerprint == 14242568824285849655 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

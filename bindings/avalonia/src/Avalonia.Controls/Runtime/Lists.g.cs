@@ -2,6 +2,7 @@
 #nullable enable
 #pragma warning disable CS1591
 using System.Collections.Generic;
+using Avalonia.Collections;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using FerroUI.Avalonia.Interop;
@@ -66,6 +67,34 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class TableView
+    {
+        private ChildrenLink<TableViewColumn>? _columnsLink;
+
+        private AvaloniaList<TableViewColumn>? _columns;
+
+        [global::System.Diagnostics.CodeAnalysis.AllowNull]
+        public AvaloniaList<TableViewColumn> Columns
+        {
+            get
+            {
+                _columns = ChildrenLink<TableViewColumn>.Of<AvaloniaList<TableViewColumn>>(ref _columnsLink, this, FerroBelow.TableColumns);
+                _columns.ResetBehavior = ResetBehavior.Remove;
+                return _columns;
+            }
+            set
+            {
+                if (value != null) value.ResetBehavior = ResetBehavior.Remove;
+                ChildrenLink<TableViewColumn>.Put(ref _columnsLink, this, FerroBelow.TableColumns, value);
+                SetAndRaise(ColumnsProperty, ref _columns, value);
+            }
+        }
+
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class TextBlock
     {
         private ChildrenLink<Inline>? _inlinesLink;
@@ -124,6 +153,15 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Controls
+{
+    public partial class TabControl
+    {
+        internal override bool ElementRegisterPresenter(nint presenter) => RegisterContentPresenter((ContentPresenter)At(presenter)!);
+        protected virtual unsafe bool RegisterContentPresenter(ContentPresenter presenter) => FerroCalls.PresenterRegister((void*)NativeAddress, (void*)presenter.NativeAddress);
+    }
+}
+
 namespace Avalonia.Controls.Primitives
 {
     public partial class HeaderedItemsControl
@@ -139,25 +177,5 @@ namespace Avalonia.Controls.Primitives
     {
         internal override bool ElementRegisterPresenter(nint presenter) => RegisterContentPresenter((ContentPresenter)At(presenter)!);
         protected virtual unsafe bool RegisterContentPresenter(ContentPresenter presenter) => FerroCalls.PresenterRegister((void*)NativeAddress, (void*)presenter.NativeAddress);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class VirtualizingCarouselPanel
-    {
-        protected internal override Control? ContainerFromIndex(int index) => ItemsControl?.ContainerFromIndex(index);
-        protected internal override IEnumerable<Control>? GetRealizedContainers() => ItemsControl?.GetRealizedContainers();
-        protected internal override int IndexFromContainer(Control container) => ItemsControl?.IndexFromContainer(container) ?? -1;
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class VirtualizingStackPanel
-    {
-        protected internal override Control? ContainerFromIndex(int index) => ItemsControl?.ContainerFromIndex(index);
-        protected internal override IEnumerable<Control>? GetRealizedContainers() => ItemsControl?.GetRealizedContainers();
-        protected internal override int IndexFromContainer(Control container) => ItemsControl?.IndexFromContainer(container) ?? -1;
     }
 }

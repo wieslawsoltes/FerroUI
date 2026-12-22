@@ -2,7 +2,7 @@
 //! numbers. What they stand for is a matter of the type of the property.
 
 use crate::backend::cached_solid_brush;
-use crate::managed_binding::ManagedConverter;
+use crate::managed_binding::{ManagedBinding, ManagedConverter};
 use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::text_value;
@@ -13,7 +13,7 @@ use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{text_trimming_named, BoxShadows, Color, FontFamily, IBrush, ITransform, MediaCollection, Points, TextTrimming};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, PixelPoint, Point, Ref, StyledValue};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
 use ferroui_capi::images::bitmap_of_handle as bitmap_of;
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, FerroHandle,
@@ -21,7 +21,7 @@ use ferroui_capi::{
 };
 use ferroui_capi_base::opaque;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
-use ferroui_controls::{Control, TickList, WindowIcon};
+use ferroui_controls::{AssignedBinding, Control, Panel, TickList, WindowIcon};
 use std::any::TypeId;
 use std::rc::Rc;
 
@@ -100,6 +100,8 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                 let Some(known) = known else { return };
                 if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
                     object.set_value(property, Some(Rc::new(known) as BoxedValue));
+                } else if let Some(property) = property.as_styled::<Option<AssignedBinding>>() {
+                    object.set_value(property, Some(AssignedBinding::new(Rc::new(ManagedBinding(known)))));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IValueConverter>>>() {
                     object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
                 } else if let Some(value) = crate::beside::of_object(property.property_type(), known) {
@@ -117,7 +119,12 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     }
                     object.set_value(property, template.map(|template| template as Rc<dyn IControlTemplate>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>() {
-                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template)));
+                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
+                } else if let Some(property) = property.as_styled::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>() {
+                    match template {
+                        Some(template) => object.set_value(property, crate::managed::part_template(object, template)),
+                        None => object.clear_value(property),
+                    }
                 }
                 return;
             }
@@ -215,12 +222,6 @@ pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, 
         return ferro_set_handle(object, property, value);
     }
     set_made(object, property, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
-}
-
-/// A cursor with the picture of a bitmap, whose point `x, y` points. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_cursor_of(bitmap: FerroHandle, x: i32, y: i32) -> FerroHandle {
-    bitmap_of(bitmap).map_or(0, |bitmap| guarded(0, || opaque::insert_rc(Cursor::from_bitmap(&bitmap, PixelPoint::new(x, y)))))
 }
 
 /// The icon of a window with the picture of a bitmap. UI thread only.

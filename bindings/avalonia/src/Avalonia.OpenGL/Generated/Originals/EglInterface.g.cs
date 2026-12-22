@@ -9,14 +9,6 @@ namespace Avalonia.OpenGL.Egl
 {
     public unsafe partial class EglInterface
     {
-        public EglInterface(string library) : this(Load(library))
-        {
-        }
-
-        public EglInterface() : this(Load())
-        {
-        }
-
         static Func<string, IntPtr> Load()
         {
             if (OperatingSystem.IsLinux())

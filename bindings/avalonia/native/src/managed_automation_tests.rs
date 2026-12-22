@@ -129,7 +129,7 @@ pub(crate) fn a_password_box_shows_its_mask() {
         assert_eq!(unsafe { ferro_avalonia_peer_base(handle, VALUE, &mut value) }, FERRO_OK);
         Option::<String>::read(&value)
     };
-    owner.set_text(Some("a\u{1f600}".to_owned()));
+    owner.set_text(Some("a\u{1f600}"));
     assert_eq!(read().as_deref(), Some("a\u{1f600}"));
     owner.set_password_char('*');
     assert_eq!(read().as_deref(), Some("***"));

@@ -10,14 +10,6 @@ namespace Avalonia.Data.Core
     {
         private readonly Func<object, object?>? _getter;
         private readonly Action<object, object?>? _setter;
-        public ClrPropertyInfo(string name, Func<object, object?>? getter, Action<object, object?>? setter, Type propertyType)
-        {
-            _getter = getter;
-            _setter = setter;
-            PropertyType = propertyType;
-            Name = name;
-        }
-
         public object? Get(object target)
         {
             if (_getter == null)
@@ -40,8 +32,5 @@ namespace Avalonia.Data.Core
     {
         private static Action<object, object?>? CreateSetter(PropertyInfo info) => info.SetMethod is { } setMethod ? (target, value) => setMethod.Invoke(target, [value]) : null;
         private static Func<object, object?>? CreateGetter(PropertyInfo info) => info.GetMethod is { } getMethod ? target => getMethod.Invoke(target, []) : null;
-        public ReflectionClrPropertyInfo(PropertyInfo info) : base(info.Name, CreateGetter(info), CreateSetter(info), info.PropertyType)
-        {
-        }
     }
 }
