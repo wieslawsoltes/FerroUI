@@ -9592,13 +9592,6 @@ namespace Avalonia.Rendering
     {
          void EnsureInitialized();
     }
-    internal readonly partial record struct LayoutPassTiming : global::System.IEquatable<global::Avalonia.Rendering.LayoutPassTiming>
-    {
-        public LayoutPassTiming(int PassCounter, global::System.TimeSpan Elapsed) { this.PassCounter = PassCounter; this.Elapsed = Elapsed; }
-        public int PassCounter { get; init; }
-        public global::System.TimeSpan Elapsed { get; init; }
-        public void Deconstruct(out int PassCounter, out global::System.TimeSpan Elapsed) { PassCounter = this.PassCounter; Elapsed = this.Elapsed; }
-    }
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public static unsafe partial class RenderLoop
     {
@@ -9612,6 +9605,17 @@ namespace Avalonia.Rendering
         DirtyRects = unchecked((int)2),
         LayoutTimeGraph = unchecked((int)4),
         RenderTimeGraph = unchecked((int)8),
+    }
+    public unsafe partial class RendererDiagnostics : global::System.ComponentModel.INotifyPropertyChanged, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal RendererDiagnostics(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public RendererDiagnostics() { ulong __result; FerroAbi.Check(FerroAbi.ferro_renderer_diagnostics_new(&__result)); _ferro = new(__result); }
+        public global::Avalonia.Rendering.RendererDebugOverlays DebugOverlays { get { int __result; FerroAbi.Check(FerroAbi.ferro_renderer_diagnostics_debug_overlays(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return (global::Avalonia.Rendering.RendererDebugOverlays)__result; } set { if (global::System.Collections.Generic.EqualityComparer<global::Avalonia.Rendering.RendererDebugOverlays>.Default.Equals(DebugOverlays, value)) return; FerroAbi.Check(FerroAbi.ferro_renderer_diagnostics_set_debug_overlays(FerroHandle, (int)value)); global::System.GC.KeepAlive(_ferro); OnPropertyChanged(new(nameof(DebugOverlays))); } }
+        public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+        protected virtual void OnPropertyChanged(global::System.ComponentModel.PropertyChangedEventArgs args) => PropertyChanged?.Invoke(this, args);
     }
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial class SceneInvalidatedEventArgs : global::System.EventArgs

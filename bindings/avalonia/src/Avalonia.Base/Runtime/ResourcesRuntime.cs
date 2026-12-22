@@ -168,7 +168,11 @@ namespace Avalonia.Controls
 
         /// <summary>Makes a change of a list of .NET in the one FerroUI has, with how many it has now: a theme has styles of its own before those.</summary>
         internal static void Change(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count)
-            => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<object>().Select(HandleOf).ToArray());
+        {
+            var added = new ulong[e.NewItems?.Count ?? 0];
+            for (int i = 0; i < added.Length; i++) added[i] = HandleOf(e.NewItems![i]!);
+            FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, added);
+        }
 
         /// <summary>A dictionary with something for each variant, whose changes are made in FerroUI: with nothing for a variant that has none any more.</summary>
         internal static AvaloniaDictionary<ThemeVariant, T> ByVariant<T>(AvaloniaObject owner) where T : class, IResourceProvider

@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1062] = [
+static TABLE: [Bound; 1069] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -31,6 +31,7 @@ static TABLE: [Bound; 1062] = [
     Bound(ferroui_capi_controls::ferro_automation_peer_get_visual_root as *const ()),
     Bound(ferroui_capi_controls::ferro_automation_peer_raise_children_changed_event as *const ()),
     Bound(ferroui_capi_controls::ferro_automation_peer_to_screen as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_application_styles as *const ()),
     Bound(crate::members::ferro_avalonia_back_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_bounce_ease_in_ease as *const ()),
     Bound(crate::members::ferro_avalonia_bounce_ease_in_out_ease as *const ()),
@@ -126,6 +127,14 @@ static TABLE: [Bound; 1062] = [
     Bound(crate::members::ferro_avalonia_geometry_stroke_contains as *const ()),
     Bound(crate::members::ferro_avalonia_geometry_try_get_point_and_tangent_at_distance as *const ()),
     Bound(crate::members::ferro_avalonia_glyph_typeface_try_get_glyph_metrics as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(absent::ferro_avalonia_headless_window_extensions_capture_rendered_frame as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_headless_window_extensions_capture_rendered_frame as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(absent::ferro_avalonia_headless_window_extensions_get_last_rendered_frame as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_headless_window_extensions_get_last_rendered_frame as *const ()),
     #[cfg(not(feature = "headless"))]
     Bound(absent::ferro_avalonia_i_headless_touch_pointer_dispose as *const ()),
     #[cfg(feature = "headless")]
@@ -1239,6 +1248,9 @@ static TABLE: [Bound; 1062] = [
     Bound(ferroui_capi_base::ferro_render_options_set_edge_mode as *const ()),
     Bound(ferroui_capi_base::ferro_render_options_set_requires_full_opacity_handling as *const ()),
     Bound(ferroui_capi_base::ferro_render_options_set_text_rendering_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_renderer_diagnostics_debug_overlays as *const ()),
+    Bound(ferroui_capi_base::ferro_renderer_diagnostics_new as *const ()),
+    Bound(ferroui_capi_base::ferro_renderer_diagnostics_set_debug_overlays as *const ()),
     Bound(ferroui_capi_base::ferro_resource_dictionary_clear as *const ()),
     Bound(ferroui_capi_base::ferro_resource_dictionary_count as *const ()),
     Bound(ferroui_capi_base::ferro_resource_dictionary_ensure_capacity as *const ()),
@@ -1400,6 +1412,7 @@ static TABLE: [Bound; 1062] = [
     Bound(ferroui_capi_controls::ferro_top_level_client_size as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_focus_manager as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_frame_size as *const ()),
+    Bound(ferroui_capi_controls::ferro_top_level_renderer_diagnostics as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_set_client_size as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_set_frame_size as *const ()),
     Bound(ferroui_capi_base::ferro_transform_changed as *const ()),
@@ -1560,6 +1573,10 @@ mod absent {
         ferro_avalonia_ferro_headless_platform_options_use_logical_desktop_coordinates,
         #[cfg(not(feature = "headless"))]
         ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device,
+        #[cfg(not(feature = "headless"))]
+        ferro_avalonia_headless_window_extensions_capture_rendered_frame,
+        #[cfg(not(feature = "headless"))]
+        ferro_avalonia_headless_window_extensions_get_last_rendered_frame,
         #[cfg(not(feature = "headless"))]
         ferro_avalonia_i_headless_touch_pointer_dispose,
         #[cfg(target_arch = "wasm32")]
@@ -1820,7 +1837,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 2247933467053150469;
+pub const FINGERPRINT: u64 = 8912430286310494147;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

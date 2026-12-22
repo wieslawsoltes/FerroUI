@@ -22,7 +22,7 @@ namespace Avalonia
         public global::Avalonia.AppBuilder UseTextShapingSubsystem(global::System.Action initializer, string name = "") { this.TextShapingSubsystemInitializer = initializer; this.TextShapingSubsystemName = name; return this.Self; }
         public global::Avalonia.AppBuilder UseWindowingSubsystem(global::System.Action initializer, string name = "") { this.WindowingSubsystemInitializer = initializer; this.WindowingSubsystemName = name; return this.Self; }
     }
-    public partial class Application : global::Avalonia.AvaloniaObject, global::Avalonia.IDataContextProvider, global::Avalonia.Controls.IGlobalDataTemplates, global::Avalonia.Controls.Templates.IDataTemplateHost, global::Avalonia.Styling.IGlobalStyles, global::Avalonia.Styling.IStyleHost, global::Avalonia.Styling.IThemeVariantHost, global::Avalonia.Controls.IResourceHost, global::Avalonia.Controls.IResourceNode, global::Avalonia.Styling.IThemeVariantRoot, global::Avalonia.IOptionalFeatureProvider
+    public unsafe partial class Application : global::Avalonia.AvaloniaObject, global::Avalonia.IDataContextProvider, global::Avalonia.Controls.IGlobalDataTemplates, global::Avalonia.Controls.Templates.IDataTemplateHost, global::Avalonia.Styling.IGlobalStyles, global::Avalonia.Styling.IStyleHost, global::Avalonia.Styling.IThemeVariantHost, global::Avalonia.Controls.IResourceHost, global::Avalonia.Controls.IResourceNode, global::Avalonia.Styling.IThemeVariantRoot, global::Avalonia.IOptionalFeatureProvider
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ThemeVariant> ActualThemeVariantProperty = global::Avalonia.Styling.ThemeVariant.ActualThemeVariantProperty.AddOwner<global::Avalonia.Application>();
         public static readonly global::Avalonia.StyledProperty<object?> DataContextProperty = global::Avalonia.StyledElement.DataContextProperty.AddOwner<global::Avalonia.Application>();
@@ -30,16 +30,12 @@ namespace Avalonia
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ThemeVariant?> RequestedThemeVariantProperty = global::Avalonia.Styling.ThemeVariant.RequestedThemeVariantProperty.AddOwner<global::Avalonia.Application>();
         public global::Avalonia.Controls.ApplicationLifetimes.IApplicationLifetime? ApplicationLifetime { get; set; }
         public object? DataContext { get => GetValue(DataContextProperty); set => SetValue(DataContextProperty, value); }
+        unsafe public global::Avalonia.Styling.Styles Styles { get { if (_styles is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_application_styles(__object0, &__result)); return _styles = FerroObjects.Take<global::Avalonia.Styling.Styles>(__result)!; } }
         public virtual void Initialize() { }
         public virtual void OnFrameworkInitializationCompleted() { }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public virtual void RegisterServices() { }
-        public object? TryGetFeature(global::System.Type featureType) { return default!; }
         bool global::Avalonia.Styling.IThemeVariantRoot.IsThemeVariantRoot { get => true; }
-    }
-    public static unsafe partial class SystemFontAppBuilderExtension
-    {
-        public static global::Avalonia.AppBuilder WithSystemFontSource(this global::Avalonia.AppBuilder appBuilder, global::System.Uri fontSource) { return default!; }
     }
     public partial class UrlOpenedEventArgs : global::System.EventArgs
     {
@@ -4538,6 +4534,7 @@ namespace Avalonia.Controls
         unsafe public global::Avalonia.Size ClientSize { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_top_level_client_size(__object0, &__result)); return __result; } protected set { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_top_level_set_client_size(__object0, value); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } } }
         unsafe public global::Avalonia.Input.IFocusManager FocusManager { get { if (field is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_top_level_focus_manager(__object0, &__result)); return field = (__result == 0 ? null! : new global::Avalonia.Input.FocusManager(__result)); } }
         unsafe public global::System.Nullable<global::Avalonia.Size> FrameSize { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Size __result; byte __present; FerroAbi.Check(FerroAbi.ferro_top_level_frame_size(__object0, &__result, &__present)); return __present != 0 ? __result : null; } protected set { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_top_level_set_frame_size(__object0, (byte)(value.HasValue ? 1 : 0), value.GetValueOrDefault())); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } } }
+        unsafe public global::Avalonia.Rendering.RendererDiagnostics RendererDiagnostics { get { if (field is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_top_level_renderer_diagnostics(__object0, &__result)); return field = (__result == 0 ? default(global::Avalonia.Rendering.RendererDiagnostics) : new global::Avalonia.Rendering.RendererDiagnostics(__result)); } }
         public global::Avalonia.Styling.ThemeVariant? RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }
         public global::Avalonia.Media.IBrush TransparencyBackgroundFallback { get => GetValue(TransparencyBackgroundFallbackProperty); set => SetValue(TransparencyBackgroundFallbackProperty, value); }
         public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel> TransparencyLevelHint { get => GetValue(TransparencyLevelHintProperty); set => SetValue(TransparencyLevelHintProperty, value); }

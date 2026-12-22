@@ -3400,6 +3400,12 @@
   ],
   "entries": [
     {
+      "in": "FerroCulture",
+      "name": "OnAsked",
+      "type": "FerroConventionsFn",
+      "calls": "Give"
+    },
+    {
       "in": "FerroNative",
       "name": "OnTurn",
       "type": "FerroAnimFrameFn",

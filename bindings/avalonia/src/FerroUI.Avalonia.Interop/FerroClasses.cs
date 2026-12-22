@@ -4,9 +4,9 @@ namespace FerroUI.Avalonia.Interop;
 /// them. Selectors, themes and properties go by them.</summary>
 public static unsafe class FerroClasses
 {
-    private static readonly ConcurrentDictionary<Type, nint> s_types = new();
-    private static readonly ConcurrentDictionary<nint, Type> s_classes = new();
-    private static readonly ConcurrentDictionary<Type, ulong> s_handles = new();
+    // Of these the runtime has the code; for others every start would compile it.
+    private static readonly ConcurrentDictionary<Type, object> s_types = new(), s_handles = new();
+    private static readonly ConcurrentDictionary<long, Type> s_classes = new();
 
     /// <summary>Whether a class is one of this package.</summary>
     public static Func<Type, bool>? IsOwn { get; set; }
@@ -14,8 +14,8 @@ public static unsafe class FerroClasses
     /// <summary>The type of a class. A class of this package is the one of its name.</summary>
     public static nint Of(Type type)
     {
-        if (s_types.TryGetValue(type, out nint known)) return known;
-        known = s_types.GetOrAdd(type, Find);
+        if (s_types.TryGetValue(type, out var found)) return (nint)found;
+        nint known = (nint)s_types.GetOrAdd(type, static type => Find(type));
         // A class without a counterpart is the one above it, which has the name.
         if (known != 0 && s_classes.GetOrAdd(known, type) is var other && other != type && other.IsSubclassOf(type)) s_classes[known] = type;
         return known;
@@ -25,10 +25,10 @@ public static unsafe class FerroClasses
     public static nint Exactly(Type type) => type.IsInterface || IsOwn?.Invoke(type) == true && !FerroIds.TryGetType(type.Name, out _) ? 0 : Of(type);
 
     /// <summary>The class a type stands for, when .NET has used it.</summary>
-    public static Type? ClassOf(nint type) => s_classes.GetValueOrDefault(type);
+    public static Type? ClassOf(nint type) => s_classes.TryGetValue(type, out var known) ? known : null;
 
     /// <summary>A handle of the type of a class, for the calls that take one.</summary>
-    public static ulong HandleOf(Type? type) => type is null ? 0 : s_handles.GetOrAdd(type, static type => FerroImports.TypeHandle((void*)Of(type)));
+    public static ulong HandleOf(Type? type) => type is null ? 0 : (ulong)s_handles.GetOrAdd(type, static type => FerroImports.TypeHandle((void*)Of(type)));
 
     /// <summary>The class such a handle is of.</summary>
     public static Type? TypeOf(ulong handle) => ClassOf((nint)FerroImports.TypeOf(handle));

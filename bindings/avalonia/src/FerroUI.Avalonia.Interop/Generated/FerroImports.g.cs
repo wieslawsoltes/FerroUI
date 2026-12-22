@@ -2101,21 +2101,32 @@ public static unsafe partial class FerroImports
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetNumberFormat(@object, property, __text, __length);
     }
 
-    /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
-    /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,
-    /// for the Gregorian calendar, those for dates. The thread that is or will be the UI thread only, best
-    /// before it is: controls take the conventions when they are first used.</summary>
+    /// <summary>Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and
+    /// take the language of another: <c>text</c> (UTF-8) has the names of the two. <c>conventions</c> is
+    /// called when something is first written or read, which may be never.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_culture")]
-    public static partial int SetCulture(byte* text, long length);
+    public static partial int SetCulture(byte* text, long length, delegate* unmanaged[Cdecl]<void> conventions);
 
-    /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
-    /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,
-    /// for the Gregorian calendar, those for dates. The thread that is or will be the UI thread only, best
-    /// before it is: controls take the conventions when they are first used.</summary>
-    public static int SetCulture(string? text)
+    /// <summary>Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and
+    /// take the language of another: <c>text</c> (UTF-8) has the names of the two. <c>conventions</c> is
+    /// called when something is first written or read, which may be never.</summary>
+    public static int SetCulture(string? text, delegate* unmanaged[Cdecl]<void> conventions)
     {
         long __length = 0;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetCulture(__text, __length);
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetCulture(__text, __length, conventions);
+    }
+
+    /// <summary>Gives the culture this thread writes and reads with the conventions in <c>text</c> (UTF-8):
+    /// those for numbers and, for the Gregorian calendar, those for dates.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_conventions")]
+    public static partial int SetConventions(byte* text, long length);
+
+    /// <summary>Gives the culture this thread writes and reads with the conventions in <c>text</c> (UTF-8):
+    /// those for numbers and, for the Gregorian calendar, those for dates.</summary>
+    public static int SetConventions(string? text)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetConventions(__text, __length);
     }
 
     /// <summary>The handle of the culture with the name <c>name</c> (UTF-8), of the current one for NULL, 0
@@ -2634,10 +2645,6 @@ public static unsafe partial class FerroImports
     /// <summary>A handle of a type, for the functions of the C ABI that take one. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_handle")]
     public static partial ulong TypeHandle(void* @class);
-
-    /// <summary>The type a selector is for, null for none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_target")]
-    public static partial void* SelectorTarget(ulong selector);
 
     /// <summary>The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_of")]
