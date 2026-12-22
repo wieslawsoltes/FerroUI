@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::date_picker::index_of_ignore_case;
 use super::{
     DatePicker, DateTimePickerPanel, DateTimePickerPanelType, PickerPresenterBase, PickerPresenterBaseImpl,
@@ -501,7 +502,7 @@ impl DatePickerPresenter {
             (&items.day_host, if self.day_visible() { index_of_ignore_case(fmt, 'd') } else { -1 }),
         ];
 
-        columns.sort_by_key(|column| column.1);
+        columns.sort_shared_by_key(|column| column.1);
         items.picker_container.column_definitions().clear();
 
         let mut column_index = 0;

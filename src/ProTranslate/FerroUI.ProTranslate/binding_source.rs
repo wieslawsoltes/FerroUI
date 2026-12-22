@@ -17,7 +17,7 @@ use std::rc::{Rc, Weak};
 #[derive(Clone)]
 pub struct TranslationBindingSource(pub(crate) Rc<SourceInner>);
 
-ferroui_base::styled_value!(TranslationBindingSource);
+ferroui_base::styled_value!(shared TranslationBindingSource);
 
 pub(crate) struct SourceInner {
     service: RefCell<TranslationService>,

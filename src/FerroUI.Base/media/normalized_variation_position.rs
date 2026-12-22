@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use std::collections::HashMap;
 use std::fmt;
 use std::hash::{Hash, Hasher};
@@ -119,7 +120,7 @@ impl NormalizedVariationPosition {
     fn create_from_validated(
         mut builder: Vec<NormalizedVariationCoordinate>,
     ) -> Result<NormalizedVariationPosition, NormalizedVariationPositionError> {
-        builder.sort_by_key(|coordinate| coordinate.axis.value());
+        builder.sort_shared_by_key(|coordinate| coordinate.axis.value());
 
         for i in 1..builder.len() {
             if builder[i].axis == builder[i - 1].axis {

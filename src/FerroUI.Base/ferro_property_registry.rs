@@ -320,7 +320,7 @@ impl FerroPropertyRegistry {
 
     /// [`register`](Self::register) for a property of any kind (compiled
     /// once, not per property type).
-    fn register_core(
+    pub(crate) fn register_core(
         &self,
         type_: &'static TypeInfo,
         base: &'static FerroProperty,
@@ -345,7 +345,7 @@ impl FerroPropertyRegistry {
 
     /// [`register_attached`](Self::register_attached) for a property of
     /// any value type (compiled once, not per property type).
-    fn register_attached_core(&self, type_: &'static TypeInfo, base: &'static FerroProperty) {
+    pub(crate) fn register_attached_core(&self, type_: &'static TypeInfo, base: &'static FerroProperty) {
         if !base.is_attached() {
             crate::refuse!(State, return, "Cannot register a non-attached property as attached.");
         }
@@ -368,13 +368,13 @@ pub trait Registrable: 'static {
     }
 }
 
-impl<T: PropertyValue> Registrable for crate::StyledProperty<T> {
+impl<T: crate::StyledValue> Registrable for crate::StyledProperty<T> {
     fn as_registered_property(&'static self) -> &'static FerroProperty {
         self
     }
 }
 
-impl<T: PropertyValue> Registrable for crate::AttachedProperty<T> {
+impl<T: crate::StyledValue> Registrable for crate::AttachedProperty<T> {
     fn as_registered_property(&'static self) -> &'static FerroProperty {
         self
     }
