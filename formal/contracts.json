@@ -61020,7 +61020,7 @@
     {
       "id": "avalonia.values.both_before_the_event",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "crate::values::give_counterpart\\(object, own, given\\) \\};\\s*drop\\(before\\);",
+      "pattern": "second_half\\(object, property, told, \\|\\| unsafe \\{ crate::values::give_counterpart\\(object, own, given\\) \\}\\);\\s*drop\\(before\\);",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_write_makes_no_callback"
     },
     {
@@ -61062,7 +61062,7 @@
     {
       "id": "avalonia.values.write_is_a_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "if \\(!isBoth\\) Answered\\(property, FerroImports\\.SlotWrite\\(There, slot\\.Address, slot\\.Kind, room, isCurrent, told\\), told\\);",
+      "pattern": "if \\(!isBoth\\) Answered\\(property, FerroImports\\.SlotWrite\\(There, slot\\.Address, slot\\.Kind, room, how, told\\), told\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.unheard_change_never_crosses"
     },
     {
@@ -61098,7 +61098,7 @@
     {
       "id": "avalonia.sources.given_at_a_priority",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "_number = FerroImports\\.StoreSet\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, room, \\(int\\)priority\\);",
+      "pattern": "_number = number != 0 \\? number : FerroImports\\.StoreOpen\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, \\(int\\)priority\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61284,13 +61284,13 @@
     {
       "id": "avalonia.object_values.second_property",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaPropertyRuntime.cs",
-      "pattern": "NeedsSync = FerroPropertyId > 0;",
+      "pattern": "internal bool NeedsSync => _place\\.Beside != 0;",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
       "id": "avalonia.direct_properties.second_store",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "internal ref T Kept<T>\\(AvaloniaProperty property, T initial = default!\\)",
+      "file": "bindings/avalonia/tools/FerroUI.Avalonia.Generator/ElementBinder.cs",
+      "pattern": "SetAndRaise\\(\\{name\\}Property, ref field, value\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {

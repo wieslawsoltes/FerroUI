@@ -466,23 +466,6 @@ macro_rules! kinds {
             }
         }
 
-        /// Gives a property a value at a priority: what holds it there.
-        ///
-        /// # Safety
-        /// `value` is the address of a value of the type of `kind`.
-        pub(crate) unsafe fn put(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *const c_void, priority: BindingPriority) -> Option<Rc<dyn IDisposable>> {
-            match kind {
-                // SAFETY: the caller's.
-                $($number => object.set_value_with_priority(property.as_styled::<$type>()?, unsafe { taken::<$type>(value) }, priority),)*
-                ENUMERATION => {
-                    // SAFETY: the caller's.
-                    let member = property.members()?.member(unsafe { value.cast::<i64>().read() })?;
-                    object.set_value_untyped(property, member, priority)
-                }
-                _ => None,
-            }
-        }
-
         /// Opens a source of values of a property at a priority.
         ///
         /// # Safety
