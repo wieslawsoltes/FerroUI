@@ -14,8 +14,8 @@ use super::server::{ServerCompositionTarget, ServerCompositionVisual};
 use super::{CompositingRenderer, Compositor, ElementComposition, ICompositionTargetDebugEvents};
 use crate::layout::ILayoutRoot;
 use crate::media::{
-    Brushes, DrawingBrush, DrawingContext, Geometry, GeometryDrawing, IBrush, MediaContext, RectangleGeometry, Stretch,
-    VisualBrush,
+    Brushes, Colors, DrawingBrush, DrawingContext, Geometry, GeometryDrawing, IBrush, MediaContext, RectangleGeometry,
+    Stretch, VisualBrush,
 };
 use crate::platform::LtrbRect;
 use crate::rendering::testing::{ManualRenderLoop, MockPlatformRenderInterface};
@@ -1414,7 +1414,7 @@ fn a_bitmap_cache_is_rendered_again_when_its_root_changes_what_the_layer_holds()
 
 #[test]
 fn solid_color_and_acrylic_visuals_render() {
-    use crate::media::{Colors, ImmutableExperimentalAcrylicMaterial};
+    use crate::media::ImmutableExperimentalAcrylicMaterial;
     use crate::rendering::composition::CompositionExperimentalAcrylicVisual;
 
     let s = CompositorCanvas::new();
@@ -1588,6 +1588,47 @@ fn visual_brush_as_opacity_mask_is_a_server_side_scene_brush() {
     border.set_opacity_mask(None);
     s.run_jobs();
     assert!(!mask.is_on_compositor(&s.compositor));
+    assert!(s.server_visual(&border).opacity_mask_brush().is_none());
+}
+
+#[test]
+fn a_composition_brush_as_opacity_mask_stays_the_one_of_its_compositor() {
+    let s = CompositorCanvas::new();
+    let brush = s.compositor.create_solid_color_brush_with(Colors::GREEN);
+    let border = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
+    border.set_opacity_mask(Some(brush.as_brush()));
+    s.canvas.add(&border);
+    s.run_jobs();
+
+    // The mask is the server object of the brush, no copy of its values.
+    let color = || {
+        let mask = s.server_visual(&border).opacity_mask_brush().expect("the server visual has a mask");
+        mask.as_solid_color_brush().expect("a brush of one color").color()
+    };
+    assert_eq!(color(), Colors::GREEN);
+    brush.set_color(Colors::BLUE);
+    s.run_jobs();
+    assert_eq!(color(), Colors::BLUE);
+
+    // One of another compositor is refused, and the mask stays.
+    let foreign = Compositor::with_scheduler(
+        ManualRenderLoop::new(),
+        None,
+        true,
+        &MediaContext::instance().scheduler(),
+        Dispatcher::ui_thread(),
+        None,
+        None,
+    );
+    let other = foreign.create_solid_color_brush_with(Colors::RED).as_brush();
+    let visual = ElementComposition::get_element_visual(&border).expect("the visual has one on the compositor");
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| visual.set_opacity_mask(Some(other))));
+    assert!(result.is_err());
+    s.run_jobs();
+    assert_eq!(color(), Colors::BLUE);
+
+    border.set_opacity_mask(None);
+    s.run_jobs();
     assert!(s.server_visual(&border).opacity_mask_brush().is_none());
 }
 
