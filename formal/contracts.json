@@ -17007,6 +17007,12 @@
       "pattern": "frame-capture = \\[\"ferroui-base/frame-capture\", \"ferroui-skia\\?/frame-capture\"\\]"
     },
     {
+      "id": "src.ferro_ui_desktop.graphite_vulkan_feature_opt_in",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.RootFiles.lib_module_exports_contract",
+      "pattern": "graphite-vulkan = \\[\"vulkan\", \"ferroui-skia\\?/graphite-vulkan\", \"ferroui-win32/graphite-vulkan\"\\]"
+    },
+    {
       "id": "src.ferro_ui_dialogs.about_ferro_dialog_xaml_about_ferro_dialog_type_contract",
       "file": "src/FerroUI.Dialogs/about_ferro_dialog_xaml.rs",
       "law": "FerroLean.Src.FerroUIDialogs.RootFiles.about_ferro_dialog_xaml_about_ferro_dialog_type_contract",
@@ -61650,6 +61656,24 @@
       "pattern": "^system-pickers = \\[\\\"ferroui-desktop\\?/system-pickers\\\", \\\"ferroui-browser\\?/system-pickers\\\"\\]",
       "law": "FerroLean.Src.FerroUIBase.PlatformPickers.default_pick_fails_closed",
       "description": "Without the feature the controls keep their drawn flyouts."
+    },
+    {
+      "id": "src.ferro_ui.graphite_vulkan_feature_opt_in",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "^graphite-vulkan = \\[\\\"vulkan\\\", \\\"ferroui-desktop\\?/graphite-vulkan\\\", \\\"ferroui-skia\\?/graphite-vulkan\\\"\\]",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.render_interface_supports_vulkan_export",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "FerroStatus ferro_base_render_interface_supports_vulkan\\(bool\\* out\\);",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout"
+    },
+    {
+      "id": "src.ferro_ui_capi_platform.skia_gpu_backend_preference_enum",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_skia.h",
+      "pattern": "#define FERRO_SKIA_SKIA_GPU_BACKEND_PREFERENCE_GRAPHITE 1",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
     },
     {
       "id": "notifications.capi_base.app_notification_setting_enum",
