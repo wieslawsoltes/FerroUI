@@ -7,7 +7,7 @@
 //! items with each change and says what becomes of them. A control that is given one asks that object. A model of a class an application writes
 //! itself is one of .NET, which the control asks by the same numbers ([`ManagedModel`]).
 
-use crate::managed::{address_of, callbacks, items_of, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
+use crate::managed::{address_of, callbacks, items_of, leaf, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
 use crate::managed_content::{copied, ItemBinding};
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::collections::NotifyCollectionChangedAction;
@@ -288,6 +288,7 @@ fn read(model: &SelectionModel<BoxedValue>, what: i32, first: i32, last: i32) ->
 /// `object` is an object of FerroUI.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_selection_of(object: *const FerroObject, what: i32, first: i32, last: i32) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     with_model(object, |model| read(model, what, first, last)).unwrap_or_else(|| match what {
@@ -304,6 +305,7 @@ pub unsafe extern "C" fn ferro_avalonia_selection_of(object: *const FerroObject,
 /// `object` is an object of FerroUI, `count` is writable.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_selection_ranges(object: *const FerroObject, count: *mut i32) -> *const IndexRange {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let (first, length) = match with_model(unsafe { &*object }, binding::selected) {
         None | Some(Selected::One(-1)) => (std::ptr::null(), 0),

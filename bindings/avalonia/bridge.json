@@ -1940,23 +1940,6 @@
       "8": "=Child Control"
     }
   },
-  "class_handlers": {
-    "AutoCompleteBox": [
-      "TextChanged"
-    ],
-    "Expander": [
-      "Collapsing",
-      "Collapsed",
-      "Expanding",
-      "Expanded"
-    ],
-    "SplitView": [
-      "PaneClosed",
-      "PaneClosing",
-      "PaneOpened",
-      "PaneOpening"
-    ]
-  },
   "reports": {
     "ScrollViewer": [
       "Offset"
@@ -2119,29 +2102,6 @@
     "get_f64_or",
     "get_bool_or",
     "frame_reuse",
-    "capabilities",
-    "active_windowing",
-    "active_renderer",
-    "element_bounds",
-    "element_desired_size",
-    "registered_type_count",
-    "render_scaling",
-    "skia_api_table",
-    "managed_data",
-    "layout_info",
-    "scroll_info",
-    "above",
-    "data_at",
-    "owner_of",
-    "tree_state",
-    "tree_children",
-    "tree_walk",
-    "selection_of",
-    "selection_ranges",
-    "variant_of",
-    "resource_known",
-    "slot_over",
-    "unused_weak",
     "registry_find_registered_direct"
   ],
   "receivers": {
@@ -2267,12 +2227,10 @@
   },
   "imports": {
     "bindings/avalonia/native/src/graphics.rs": [],
-    "bindings/avalonia/native/src/members.rs": [
+    "bindings/avalonia/native/src/values.rs": [
       "FontFeatureForm",
       "ferro_avalonia_font_features",
-      "ferro_avalonia_points"
-    ],
-    "bindings/avalonia/native/src/values.rs": [
+      "ferro_avalonia_points",
       "ferro_avalonia_set_numbers",
       "ferro_avalonia_icon_of"
     ],
@@ -2387,9 +2345,10 @@
     ],
     "bindings/avalonia/native/src/slots.rs": [
       "Counterpart",
+      "PropertyForm",
+      "PropertyPlace",
       "SlotProperty",
       "ferro_avalonia_slot_write_both",
-      "ferro_avalonia_counterpart_kind",
       "ferro_avalonia_inherited_version",
       "ferro_avalonia_slot_over",
       "ferro_avalonia_property",
@@ -2398,12 +2357,14 @@
       "ferro_avalonia_property_coerce",
       "ferro_avalonia_store_layout",
       "ferro_avalonia_object_address",
-      "ferro_avalonia_slot_property",
       "ferro_avalonia_slot_write",
       "ferro_avalonia_slot_read",
       "ferro_avalonia_slot_clear"
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
+    "bindings/avalonia/native/src/offered.rs": [
+      "ferro_avalonia_offer_fonts_inter", "ferro_avalonia_classes_entered"
+    ],
     "bindings/avalonia/native/src/api_table.rs": [
       "ferro_avalonia_api_table", "ferro_avalonia_linked"
     ],
@@ -2463,6 +2424,7 @@
     "data_templates": "",
     "dictionary_ask": "",
     "dictionary_put": "status",
+    "document": "",
     "element_follow": "",
     "follow": "",
     "has_resources": "",
@@ -2480,6 +2442,10 @@
     "resources_notify": "",
     "resources_set": "operation",
     "resources_watch": "",
+    "search_function": "",
+    "search_list": "",
+    "search_list_event": "",
+    "search_select": "",
     "select": "",
     "selection_do": "",
     "selection_event": "",
@@ -2651,7 +2617,8 @@
     "Avalonia.Themes.Fluent/Runtime/Themes.g.cs": {
       "Avalonia.Themes.Fluent.FluentTheme": [
         true,
-        "The Fluent theme of FerroUI, with its palettes and its density."
+        "The Fluent theme of FerroUI, with its palettes and its density.",
+        "ColorPaletteResources"
       ]
     },
     "FerroUI.Avalonia.Themes.Extras/Themes.g.cs": {
@@ -3027,7 +2994,8 @@
         "flags i32",
         "values memory"
       ],
-      "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.",
+      "answers": "bindings/avalonia/native/src/store.rs",
+      "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say so (32).",
       "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"
     },
     {
@@ -3161,6 +3129,7 @@
       ],
       "prefix": "FERRO_WINDOWING_",
       "backend": "SetWindowing",
+      "offers": { "in": "FerroWindowings", "kind": "windowing", "as": { "HeadlessVnc": "headless", "WinUI": "headless" }, "without": [] },
       "doc": "The platform the windows are of (`FERRO_WINDOWING_*`)."
     },
     {
@@ -3170,6 +3139,7 @@
       ],
       "prefix": "FERRO_RENDERER_",
       "backend": "SetRenderer",
+      "offers": { "in": "FerroRenderers", "kind": "renderer", "as": { "VelloCpu": "vello", "VelloHybrid": "vello", "VelloGpu": "vello", "Vulkan": "auto", "Metal": "auto", "OpenGL": "auto" }, "without": ["HeadlessStub"] },
       "doc": "What draws (`FERRO_RENDERER_*`)."
     },
     {
@@ -3178,6 +3148,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_THEME_",
+      "offers": { "in": "FerroThemes", "kind": "theme", "without": ["None"] },
       "doc": "A theme of FerroUI (`FERRO_THEME_*`)."
     },
     {

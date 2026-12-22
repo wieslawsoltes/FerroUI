@@ -202,6 +202,7 @@ pub unsafe extern "C" fn ferro_avalonia_create_by_name(name: *const c_char, leng
 /// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_registered_type_count() -> i64 {
+    let _leaf = crate::managed::leaf();
     ferroui_base::metadata::MarkupType::registered_types().len() as i64
 }
 
@@ -219,6 +220,7 @@ mod tests {
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
+        store::tests::an_answer_is_what_a_callback_tells();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
