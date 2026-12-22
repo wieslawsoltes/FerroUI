@@ -81,19 +81,22 @@ public static unsafe partial class FerroFreed
 
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed")] private static partial List* Freed();
     [ThreadStatic] private static List* t_list;
+    /// <summary>How many there are on all threads: none most of the time, which this finds without a look at the thread.</summary>
+    private static uint* s_count;
 
     /// <summary>Empties the places of what FerroUI has no copy of any more.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Take()
     {
-        var list = t_list;
-        if (list == null || list->Count != 0) TakeAll();
+        if (s_count == null || *s_count != 0) TakeAll();
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void TakeAll()
     {
         if (t_list == null) { FerroNative.EnsureLoaded(); t_list = Freed(); }
+        if (s_count == null) s_count = FerroImports.FreedCount();
+        System.Threading.Interlocked.Add(ref *s_count, 0u - t_list->Count);
         // Emptying a place runs no code of anybody, so nothing is added meanwhile.
         for (uint i = 0; i < t_list->Count; i++)
         {

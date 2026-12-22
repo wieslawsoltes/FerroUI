@@ -23,7 +23,9 @@ namespace Avalonia.Controls
 
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
+        static Control() => RouteLoad();
+
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | OverriddenLoad() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -154,8 +156,6 @@ namespace Avalonia.Controls
     {
         static Spinner()
         {
-            InputElement.SpinArgs = static (direction, wheel) => new SpinEventArgs((SpinDirection)direction, wheel);
-            InputElement.SpinOf = static e => e is SpinEventArgs spin ? ((int)spin.Direction, spin.UsingMouseWheel ? 1 : 0) : default;
             RouteInput(FerroInput.Spin, SpinEvent);
         }
     }

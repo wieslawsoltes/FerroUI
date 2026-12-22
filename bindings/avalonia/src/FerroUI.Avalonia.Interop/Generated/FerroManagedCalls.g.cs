@@ -37,6 +37,8 @@ public enum FerroHooks : uint
     Gestures = 1 << 11,
     /// <summary>The class overrides <c>OnDataContextBeginUpdate</c> or <c>OnDataContextEndUpdate</c>.</summary>
     DataContext = 1 << 12,
+    /// <summary>The class overrides <c>OnLoaded</c> or <c>OnUnloaded</c>.</summary>
+    Load = 1 << 13,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -185,6 +187,8 @@ public enum FerroInput
     DragOver,
     DragLeave,
     Drop,
+    Loaded,
+    Unloaded,
 }
 
 /// <summary>What an event of the input carries.</summary>

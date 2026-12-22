@@ -288,9 +288,3 @@ namespace Avalonia.Media.TextFormatting
     }
 }
 
-namespace Avalonia.Media.TextFormatting
-{
-    public partial class TextCharacters
-    {
-    }
-}

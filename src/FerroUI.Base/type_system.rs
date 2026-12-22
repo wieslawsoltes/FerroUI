@@ -166,9 +166,10 @@ pub enum InheritedReaction {
     /// They react, or may.
     Always,
     /// They react for an object only while the question is `true` for it: a state of the object
-    /// (the transitions of an animatable, the listeners of an event). The question is only
-    /// asked for objects of the class that states it and of classes derived from it.
-    While(fn(&FerroObject) -> bool),
+    /// (the transitions of an animatable, the listeners of an event), which may be one for the
+    /// property the question names. It is only asked for objects of the class that states it and
+    /// of classes derived from it.
+    While(fn(&FerroObject, &'static FerroProperty) -> bool),
 }
 
 impl From<bool> for InheritedReaction {

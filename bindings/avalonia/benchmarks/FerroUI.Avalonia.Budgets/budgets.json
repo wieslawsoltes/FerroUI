@@ -1,23 +1,43 @@
 {
   "a binding to a number, updated (100)": {
-    "Calls": 1,
+    "Calls": 0,
     "Callbacks": 0,
-    "Bytes": 168
+    "Bytes": 120
   },
   "a binding to a number, updated (1000)": {
-    "Calls": 1,
+    "Calls": 0,
     "Callbacks": 0,
-    "Bytes": 168
+    "Bytes": 120
   },
   "a binding to a text, updated (100)": {
-    "Calls": 3,
-    "Callbacks": 1,
-    "Bytes": 176
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 96
   },
   "a binding to a text, updated (1000)": {
-    "Calls": 3,
-    "Callbacks": 1,
-    "Bytes": 176
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 96
+  },
+  "a brush from the variant, at another one (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0.01,
+    "Bytes": 1.7
+  },
+  "a brush from the variant, at another one (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0.001,
+    "Bytes": 0.1
+  },
+  "a brush that is a resource, replaced (100)": {
+    "Calls": 0.01,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "a brush that is a resource, replaced (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 0,
+    "Bytes": 0
   },
   "a class that turns three values on or off (100)": {
     "Calls": 1,
@@ -29,125 +49,135 @@
     "Callbacks": 0,
     "Bytes": 0
   },
+  "a window of 100,000 elements appears (100)": {
+    "Calls": 4.038,
+    "Callbacks": 0.5,
+    "Bytes": 365.1
+  },
+  "a window of 100,000 elements appears (1000)": {
+    "Calls": 4.035,
+    "Callbacks": 0.5,
+    "Bytes": 365
+  },
   "attach an element a style gives a brush, and take it away (100)": {
-    "Calls": 7,
-    "Callbacks": 2,
-    "Bytes": 1313.3
+    "Calls": 3.01,
+    "Callbacks": 0,
+    "Bytes": 305.6
   },
   "attach an element a style gives a brush, and take it away (1000)": {
-    "Calls": 7,
-    "Callbacks": 2,
-    "Bytes": 1312.1
+    "Calls": 3.001,
+    "Callbacks": 0,
+    "Bytes": 304.2
   },
   "attach an element a style gives two values, and take it away (100)": {
-    "Calls": 4,
+    "Calls": 3.01,
     "Callbacks": 0,
-    "Bytes": 1105.3
+    "Bytes": 305.6
   },
   "attach an element a style gives two values, and take it away (1000)": {
-    "Calls": 4,
+    "Calls": 3.001,
     "Callbacks": 0,
-    "Bytes": 1104.1
+    "Bytes": 304.2
   },
   "attach an element, and take it away (100)": {
-    "Calls": 4,
+    "Calls": 3.01,
     "Callbacks": 0,
-    "Bytes": 1105.3
+    "Bytes": 305.6
   },
   "attach an element, and take it away (1000)": {
-    "Calls": 4,
+    "Calls": 3.001,
     "Callbacks": 0,
-    "Bytes": 1104.1
+    "Bytes": 304.2
   },
   "attach: a page of 1,000 (100)": {
-    "Calls": 5.01,
+    "Calls": 4.01,
     "Callbacks": 0,
-    "Bytes": 336.7
+    "Bytes": 81.4
   },
   "attach: a page of 1,000 (1000)": {
-    "Calls": 5.001,
+    "Calls": 4.001,
     "Callbacks": 0,
-    "Bytes": 336.1
+    "Bytes": 80.1
   },
   "attach: Border (100)": {
     "Calls": 3.1,
     "Callbacks": 0,
-    "Bytes": 343.2
+    "Bytes": 93.6
   },
   "attach: Border (1000)": {
     "Calls": 3.01,
     "Callbacks": 0,
-    "Bytes": 336.7
+    "Bytes": 81.4
   },
   "attach: Button (100)": {
     "Calls": 3.1,
     "Callbacks": 0,
-    "Bytes": 343.2
+    "Bytes": 93.6
   },
   "attach: Button (1000)": {
     "Calls": 3.01,
     "Callbacks": 0,
-    "Bytes": 336.7
+    "Bytes": 81.4
   },
   "attach: CheckBox (100)": {
-    "Calls": 5.1,
+    "Calls": 4.1,
     "Callbacks": 0,
-    "Bytes": 343.2
+    "Bytes": 93.6
   },
   "attach: CheckBox (1000)": {
-    "Calls": 5.01,
+    "Calls": 4.01,
     "Callbacks": 0,
-    "Bytes": 336.7
+    "Bytes": 81.4
   },
   "attach: ComboBox (100)": {
     "Calls": 3.1,
     "Callbacks": 0,
-    "Bytes": 343.2
+    "Bytes": 93.6
   },
   "attach: ComboBox (1000)": {
     "Calls": 3.01,
     "Callbacks": 0,
-    "Bytes": 336.7
+    "Bytes": 81.4
   },
   "attach: Slider (100)": {
     "Calls": 3.1,
     "Callbacks": 0,
-    "Bytes": 343.2
+    "Bytes": 93.6
   },
   "attach: Slider (1000)": {
     "Calls": 3.01,
     "Callbacks": 0,
-    "Bytes": 336.7
+    "Bytes": 81.4
   },
   "attach: TextBlock (100)": {
     "Calls": 3.1,
     "Callbacks": 0,
-    "Bytes": 343.2
+    "Bytes": 93.6
   },
   "attach: TextBlock (1000)": {
     "Calls": 3.01,
     "Callbacks": 0,
-    "Bytes": 336.7
+    "Bytes": 81.4
   },
   "attach: TextBox (100)": {
     "Calls": 3.1,
     "Callbacks": 0,
-    "Bytes": 343.2
+    "Bytes": 93.6
   },
   "attach: TextBox (1000)": {
     "Calls": 3.01,
     "Callbacks": 0,
-    "Bytes": 336.7
+    "Bytes": 81.4
   },
   "bring an item of a list into view (100)": {
-    "Calls": 186,
-    "Callbacks": 56,
-    "Bytes": 3840
+    "Calls": 170,
+    "Callbacks": 64,
+    "Bytes": 3136
   },
   "bring an item of a list into view (1000)": {
-    "Calls": 186,
-    "Callbacks": 56,
-    "Bytes": 3840
+    "Calls": 170,
+    "Callbacks": 64,
+    "Bytes": 3136
   },
   "class: added (100)": {
     "Calls": 1,
@@ -170,84 +200,84 @@
     "Bytes": 0
   },
   "detach: a page of 1,000 (100)": {
-    "Calls": 3.01,
+    "Calls": 1.03,
     "Callbacks": 0,
-    "Bytes": 345
+    "Bytes": 89.6
   },
   "detach: a page of 1,000 (1000)": {
-    "Calls": 5.002,
+    "Calls": 1.003,
     "Callbacks": 0,
-    "Bytes": 344.1
+    "Bytes": 88.2
   },
   "detach: Border (100)": {
-    "Calls": 2.1,
+    "Calls": 1.2,
     "Callbacks": 0,
-    "Bytes": 353.6
+    "Bytes": 104
   },
   "detach: Border (1000)": {
-    "Calls": 2.01,
+    "Calls": 1.02,
     "Callbacks": 0,
-    "Bytes": 345
+    "Bytes": 89.6
   },
   "detach: Button (100)": {
-    "Calls": 2.1,
+    "Calls": 1.2,
     "Callbacks": 0,
-    "Bytes": 353.6
+    "Bytes": 104
   },
   "detach: Button (1000)": {
-    "Calls": 2.01,
+    "Calls": 1.02,
     "Callbacks": 0,
-    "Bytes": 345
+    "Bytes": 89.6
   },
   "detach: CheckBox (100)": {
-    "Calls": 3.1,
+    "Calls": 1.3,
     "Callbacks": 0,
-    "Bytes": 353.6
+    "Bytes": 104
   },
   "detach: CheckBox (1000)": {
-    "Calls": 3.01,
+    "Calls": 1.03,
     "Callbacks": 0,
-    "Bytes": 345
+    "Bytes": 89.6
   },
   "detach: ComboBox (100)": {
-    "Calls": 2.1,
+    "Calls": 1.2,
     "Callbacks": 0,
-    "Bytes": 353.6
+    "Bytes": 104
   },
   "detach: ComboBox (1000)": {
-    "Calls": 2.01,
+    "Calls": 1.02,
     "Callbacks": 0,
-    "Bytes": 345
+    "Bytes": 89.6
   },
   "detach: Slider (100)": {
-    "Calls": 2.1,
+    "Calls": 1.2,
     "Callbacks": 0,
-    "Bytes": 353.6
+    "Bytes": 104
   },
   "detach: Slider (1000)": {
-    "Calls": 2.01,
+    "Calls": 1.02,
     "Callbacks": 0,
-    "Bytes": 345
+    "Bytes": 89.6
   },
   "detach: TextBlock (100)": {
-    "Calls": 2.1,
+    "Calls": 1.2,
     "Callbacks": 0,
-    "Bytes": 353.6
+    "Bytes": 104
   },
   "detach: TextBlock (1000)": {
-    "Calls": 2.01,
+    "Calls": 1.02,
     "Callbacks": 0,
-    "Bytes": 345
+    "Bytes": 89.6
   },
   "detach: TextBox (100)": {
-    "Calls": 2.1,
+    "Calls": 1.2,
     "Callbacks": 0,
-    "Bytes": 353.6
+    "Bytes": 104
   },
   "detach: TextBox (1000)": {
-    "Calls": 2.01,
+    "Calls": 1.02,
     "Callbacks": 0,
-    "Bytes": 345
+    "Bytes": 89.6
   },
   "disable: a panel of 1000 (100)": {
     "Calls": 0.01,
@@ -269,6 +299,16 @@
     "Callbacks": 1.001,
     "Bytes": 64.1
   },
+  "find a resource of the window from an element (100)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "find a resource of the window from an element (1000)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
   "focus: the next text box (100)": {
     "Calls": 1,
     "Callbacks": 4,
@@ -281,13 +321,13 @@
   },
   "inherit a value (100)": {
     "Calls": 0.01,
-    "Callbacks": 0.02,
-    "Bytes": 1.6
+    "Callbacks": 0.01,
+    "Bytes": 0.8
   },
   "inherit a value (1000)": {
     "Calls": 0.001,
-    "Callbacks": 0.002,
-    "Bytes": 0.2
+    "Callbacks": 0.001,
+    "Bytes": 0.1
   },
   "lay out after all changed (100)": {
     "Calls": 0.03,
@@ -332,22 +372,22 @@
   "make an element (100)": {
     "Calls": 0.02,
     "Callbacks": 0,
-    "Bytes": 336
+    "Bytes": 216
   },
   "make an element (1000)": {
     "Calls": 0.016,
     "Callbacks": 0,
-    "Bytes": 336
+    "Bytes": 216
   },
   "make an element with five values (100)": {
-    "Calls": 2.02,
+    "Calls": 1.02,
     "Callbacks": 0,
-    "Bytes": 624
+    "Bytes": 216
   },
   "make an element with five values (1000)": {
-    "Calls": 2.017,
+    "Calls": 1.017,
     "Callbacks": 0,
-    "Bytes": 336.3
+    "Bytes": 216
   },
   "pointer: over a button (100)": {
     "Calls": 2,
@@ -370,12 +410,12 @@
     "Bytes": 176
   },
   "read a value that is inherited (100)": {
-    "Calls": 1,
+    "Calls": 0,
     "Callbacks": 0,
     "Bytes": 0
   },
   "read a value that is inherited (1000)": {
-    "Calls": 1,
+    "Calls": 0,
     "Callbacks": 0,
     "Bytes": 0
   },
@@ -400,43 +440,53 @@
     "Bytes": 0
   },
   "read the bounds (100)": {
-    "Calls": 1,
+    "Calls": 0,
     "Callbacks": 0,
     "Bytes": 0
   },
   "read the bounds (1000)": {
-    "Calls": 1,
+    "Calls": 0,
     "Callbacks": 0,
     "Bytes": 0
   },
   "recycle: a page of a list (100)": {
-    "Calls": 22.1,
-    "Callbacks": 8.3,
-    "Bytes": 500
+    "Calls": 22,
+    "Callbacks": 8.4,
+    "Bytes": 425.6
   },
   "recycle: a page of a list (1000)": {
-    "Calls": 22.34,
-    "Callbacks": 8.52,
-    "Bytes": 508.1
+    "Calls": 22.33,
+    "Callbacks": 8.62,
+    "Bytes": 432.2
+  },
+  "select an item of a list (100)": {
+    "Calls": 5,
+    "Callbacks": 4,
+    "Bytes": 832
+  },
+  "select an item of a list (1000)": {
+    "Calls": 5,
+    "Callbacks": 4,
+    "Bytes": 552.1
   },
   "select: the next item (100)": {
-    "Calls": 15,
+    "Calls": 6,
     "Callbacks": 6,
-    "Bytes": 1280
+    "Bytes": 552
   },
   "select: the next item (1000)": {
-    "Calls": 15,
+    "Calls": 6,
     "Callbacks": 6,
-    "Bytes": 1168
+    "Bytes": 552
   },
   "set a brush (100)": {
     "Calls": 1,
-    "Callbacks": 1,
+    "Callbacks": 0,
     "Bytes": 0
   },
   "set a brush (1000)": {
     "Calls": 1,
-    "Callbacks": 1,
+    "Callbacks": 0,
     "Bytes": 0
   },
   "set a value a listener hears (100)": {
@@ -462,7 +512,7 @@
   "set an enumeration (100)": {
     "Calls": 1,
     "Callbacks": 0,
-    "Bytes": 48
+    "Bytes": 0
   },
   "set an enumeration (1000)": {
     "Calls": 1,
@@ -480,14 +530,14 @@
     "Bytes": 0
   },
   "show a window and close it (100)": {
-    "Calls": 154.1,
-    "Callbacks": 11,
-    "Bytes": 17584
+    "Calls": 84.2,
+    "Callbacks": 8,
+    "Bytes": 6648
   },
   "show a window and close it (1000)": {
-    "Calls": 154.17,
-    "Callbacks": 11,
-    "Bytes": 17584
+    "Calls": 107.63,
+    "Callbacks": 8,
+    "Bytes": 6649.8
   },
   "style: added to the window (100)": {
     "Calls": 0.03,
@@ -511,58 +561,58 @@
   },
   "value: by a binding (100)": {
     "Calls": 5.01,
-    "Callbacks": 1,
-    "Bytes": 1293.5
+    "Callbacks": 0,
+    "Bytes": 942.2
   },
   "value: by a binding (1000)": {
     "Calls": 5.001,
-    "Callbacks": 1,
-    "Bytes": 1289.1
+    "Callbacks": 0,
+    "Bytes": 937.1
   },
   "value: by a brush (100)": {
     "Calls": 3.01,
-    "Callbacks": 1,
-    "Bytes": 440.7
+    "Callbacks": 0,
+    "Bytes": 81.4
   },
   "value: by a brush (1000)": {
     "Calls": 3.001,
-    "Callbacks": 1,
-    "Bytes": 440.1
+    "Callbacks": 0,
+    "Bytes": 80.1
   },
   "value: by a dynamic resource (100)": {
     "Calls": 3.01,
-    "Callbacks": 1,
-    "Bytes": 440.7
+    "Callbacks": 0,
+    "Bytes": 81.4
   },
   "value: by a dynamic resource (1000)": {
     "Calls": 3.001,
-    "Callbacks": 1,
-    "Bytes": 440.1
+    "Callbacks": 0,
+    "Bytes": 80.1
   },
   "value: by a template (100)": {
-    "Calls": 7.03,
-    "Callbacks": 3,
-    "Bytes": 1928.7
+    "Calls": 5.03,
+    "Callbacks": 1,
+    "Bytes": 593.4
   },
   "value: by a template (1000)": {
-    "Calls": 9.049,
-    "Callbacks": 3,
-    "Bytes": 1936.1
+    "Calls": 7.05,
+    "Callbacks": 1,
+    "Bytes": 597.9
   },
   "value: by two numbers (100)": {
     "Calls": 3.01,
-    "Callbacks": 1,
-    "Bytes": 440.7
+    "Callbacks": 0,
+    "Bytes": 81.4
   },
   "value: by two numbers (1000)": {
-    "Calls": 4.002,
-    "Callbacks": 1,
-    "Bytes": 446.9
+    "Calls": 3.001,
+    "Callbacks": 0,
+    "Bytes": 80.1
   },
   "variant: light to dark, 1,000 (100)": {
     "Calls": 0.03,
     "Callbacks": 0.01,
-    "Bytes": 1.9
+    "Bytes": 1.1
   },
   "variant: light to dark, 1,000 (1000)": {
     "Calls": 0.003,

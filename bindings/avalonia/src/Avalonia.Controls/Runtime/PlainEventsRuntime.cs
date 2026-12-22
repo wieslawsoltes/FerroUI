@@ -12,24 +12,17 @@ namespace Avalonia.Controls
         internal static void Register()
         {
             ValueKind<GridLength>.Number = 18;
-            RoutedEvent.AddPlainArgs(static (routedEvent, source) => new TextChangedEventArgs(routedEvent, source as Interactive));
-            RoutedEvent.AddPlainArgs(static (routedEvent, source) =>
-            {
-                // FerroUI raises it before it reports the text.
-                if (source is TextBox box) TextBox.TextProperty.ReadBack(box);
-                return new TextChangingEventArgs(routedEvent, source as Interactive);
-            });
-            RoutedEvent.AddArgs<RequestBringIntoViewEventArgs>(static (routedEvent, source, in input) => new RequestBringIntoViewEventArgs
-                { RoutedEvent = routedEvent, Source = source, TargetObject = (FerroElementBridge.ElementOfData(input.NewFocus) as Visual)! });
-            RoutedEvent.AddPlainArgs(static (routedEvent, source) => new DrawerClosingEventArgs(routedEvent) { Source = source });
         }
     }
 
-    public partial class RequestBringIntoViewEventArgs
+    public partial class TextBox
     {
-        internal override Visual? Subject => TargetObject;
-        internal override void Take(in FerroInputEvent input) => TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact);
-        internal override void Give(ref FerroInputEvent input) => input.Contact = Unsafe.BitCast<Rect, FerroRect>(TargetRect);
+        /// <summary>FerroUI raises the event before it reports the text.</summary>
+        internal static Interactive? WithText(Visual? source)
+        {
+            if (source is TextBox box) TextProperty.ReadBack(box);
+            return source as Interactive;
+        }
     }
 
     public partial class Expander

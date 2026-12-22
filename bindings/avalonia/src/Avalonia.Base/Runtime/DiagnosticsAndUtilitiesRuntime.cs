@@ -15,14 +15,6 @@ using Avalonia.Platform.Storage;
 
 namespace Avalonia.Diagnostics
 {
-}
-
-namespace Avalonia.Animation
-{
-}
-
-namespace Avalonia.Diagnostics
-{
     public static partial class AvaloniaObjectExtensions
     {
         public static AvaloniaPropertyValue GetDiagnostic(this AvaloniaObject o, AvaloniaProperty property)

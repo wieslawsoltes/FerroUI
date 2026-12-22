@@ -235,7 +235,7 @@ impl Animatable {
 
     /// Whether a change of any property of `object` may start a transition: what the change
     /// handler asks before it looks for one.
-    fn follows_changes(object: &FerroObject) -> bool {
+    fn follows_changes(object: &FerroObject, _: &'static FerroProperty) -> bool {
         // SAFETY: the question of the class is only asked for its objects
         // (`InheritedReaction::While`), which have an `Animatable` at offset zero.
         let this = unsafe { crate::cast_this::<FerroObject, Animatable>(object) };

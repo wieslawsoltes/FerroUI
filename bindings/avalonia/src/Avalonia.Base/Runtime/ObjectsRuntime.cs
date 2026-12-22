@@ -27,15 +27,22 @@ namespace Avalonia
             }
             bool isNew = FerroElementBridge.ElementOf(handle) is not T;
             T? taken;
-            IsTaking = true;
+            t_isTaking = true;
+            System.Threading.Interlocked.Increment(ref s_taking);
             try { taken = AvaloniaObject.Existing(handle, () => (T)s_classes[FerroNative.Api->TypeOf(handle)]()); }
-            finally { IsTaking = false; }
+            finally
+            {
+                t_isTaking = false;
+                System.Threading.Interlocked.Decrement(ref s_taking);
+            }
             if (isNew) taken?.Taken();
             return taken;
         }
 
         /// <summary>An object is being made for one FerroUI has: its values are there already, and FerroUI does with it what it did.</summary>
-        [ThreadStatic] public static bool IsTaking;
+        public static bool IsTaking => s_taking != 0 && t_isTaking;
+        [ThreadStatic] private static bool t_isTaking;
+        private static int s_taking;
     }
 
     public partial class AvaloniaObject

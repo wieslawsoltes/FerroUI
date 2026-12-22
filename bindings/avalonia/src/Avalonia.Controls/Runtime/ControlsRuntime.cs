@@ -19,8 +19,6 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        private bool _isLoaded;
-
         /// <summary>A container its items control uses again for another item: it stays in the panel.</summary>
         internal bool IsRecycledContainer;
 
@@ -30,7 +28,7 @@ namespace Avalonia.Controls
         /// <summary>The theme its items control gave it.</summary>
         internal Styling.ControlTheme? GivenTheme;
 
-        public bool IsLoaded => _isLoaded;
+        public bool IsLoaded => (FerroImports.InputState(FerroHandle) & 16) != 0;
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
@@ -85,7 +83,7 @@ namespace Avalonia.Controls
             }
             if (value is Control now)
             {
-                AdoptLogicalChild(now);
+                AdoptLogicalChild(now, inherits: true);
                 AttachVisualChild(now);
             }
         }
@@ -95,22 +93,6 @@ namespace Avalonia.Controls
         {
             if (change.OldValue is Control before) ReleaseLogicalChild(before);
             if (change.NewValue is Control { Parent: null } now) AdoptLogicalChild(now);
-        }
-
-        internal void MarkLoaded()
-        {
-            if (_isLoaded) return;
-            _isLoaded = true;
-            RaiseEvent(new RoutedEventArgs(LoadedEvent, this));
-        }
-
-        internal override void NotifyVisualTreeAttached() => MarkLoaded();
-
-        internal override void NotifyVisualTreeDetached()
-        {
-            if (!_isLoaded) return;
-            _isLoaded = false;
-            RaiseEvent(new RoutedEventArgs(UnloadedEvent, this));
         }
 
         /// <summary><see cref="SizeChanged"/> follows the bounds, which FerroUI tells an object somebody asked for.</summary>
@@ -247,7 +229,7 @@ namespace Avalonia.Controls
                 }
                 if (change.NewValue is Control newC)
                 {
-                    AdoptLogicalChild(newC);
+                    AdoptLogicalChild(newC, inherits: true);
                     if (Template == null) AttachVisualChild(newC);
                 }
                 BuildContent();
@@ -332,7 +314,7 @@ namespace Avalonia.Controls
             _adoptingContainers = true;
             try
             {
-                using (new AdoptionScope())
+                using (new AdoptionScope(this))
                 {
                     if (added == null)
                     {
@@ -446,14 +428,6 @@ namespace Avalonia.Controls
         internal void OnExitParentTree() { }
     }
 
-    public partial class ColumnDefinition
-    {
-    }
-
-    public partial class RowDefinition
-    {
-    }
-
     public partial class Grid
     {
         private ColumnDefinitions? _columns;
@@ -529,10 +503,6 @@ namespace Avalonia.Controls
             int rows = FerroImports.GridSizes(FerroHandle, true, sizes, units, 64);
             for (int i = 0; i < rows && i < _rows?.Count; i++) _rows[i].SetCurrentValue(RowDefinition.HeightProperty, new GridLength(sizes[i], (GridUnitType)units[i]));
         }
-    }
-
-    public partial class Button
-    {
     }
 
     /// <summary>FerroUI scrolls; its offset, extent and viewport are the values of the properties.</summary>
@@ -1004,7 +974,6 @@ namespace Avalonia.Controls
             if (owner != null) FerroNative.Check(FerroImports.WindowShowOver(FerroHandle, owner.FerroHandle, isModal));
             else if (showWindowNow) FerroElementBridge.ShowWindow(FerroHandle);
             FerroStart.Shown(FerroHandle);
-            MarkLoaded();
             // What shows the focus comes from the style of this layer.
             if (Application.Current is { Styles.Count: > 0 }) Primitives.AdornerLayer.GetAdornerLayer(this);
             RaiseEvent(new RoutedEventArgs(WindowOpenedEvent));
@@ -1135,9 +1104,6 @@ namespace Avalonia.Controls
         }
     }
 
-    public static partial class ControlExtensions
-    {
-    }
 }
 
 namespace Avalonia.Controls.Documents
@@ -1277,7 +1243,7 @@ namespace Avalonia.Controls.Primitives
             _templateChild = null;
             _templateScope = null;
             ClearTemplatedParentRecursive(child, this);
-            using (new AdoptionScope()) ((ISetLogicalParent)child).SetParent(null);
+            child.SetLogicalParent(null, isKnown: true);
             ReleaseVisualChild(child);
         }
 
@@ -1289,7 +1255,7 @@ namespace Avalonia.Controls.Primitives
             _templateChild = child;
             _templateScope = result.NameScope;
             AssignTemplatedParentRecursive(child, this);
-            using (new AdoptionScope()) ((ISetLogicalParent)child).SetParent(this);
+            child.SetLogicalParent(this, isKnown: true);
             AdoptVisualChild(child);
             foreach (var (name, element) in NameScope.NamesOf(result.NameScope))
             {

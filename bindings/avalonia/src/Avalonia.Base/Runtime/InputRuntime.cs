@@ -34,28 +34,6 @@ namespace Avalonia.Interactivity
 
         internal static RoutedEvent Plain(int kind) => s_plain[kind - PlainEvents];
 
-        /// <summary>The arguments of an event that says nothing but that it happens, by their class: what makes them of the event and its source.</summary>
-        private static readonly Dictionary<Type, PlainArgs> s_plainArgs = new()
-        {
-            [typeof(RoutedEventArgs)] = static (routedEvent, source, in _) => new RoutedEventArgs(routedEvent, source),
-            [typeof(CancelRoutedEventArgs)] = static (routedEvent, source, in _) => new CancelRoutedEventArgs(routedEvent, source),
-            [typeof(SwipeGestureEventArgs)] = static (_, source, in input) => new SwipeGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY), new Vector(input.X, input.Y)) { Source = source },
-            [typeof(PinchEventArgs)] = static (_, source, in input) => new PinchEventArgs(input.Contact.X, new Point(input.X, input.Y), input.Contact.Y, input.Contact.Width) { Source = source },
-            [typeof(PinchEndedEventArgs)] = static (routedEvent, source, in _) => new PinchEndedEventArgs { RoutedEvent = routedEvent, Source = source },
-            [typeof(PullGestureEventArgs)] = static (_, source, in input) => new PullGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY), (PullDirection)input.Button) { Source = source },
-            [typeof(PullGestureEndedEventArgs)] = static (_, source, in input) => new PullGestureEndedEventArgs(input.Count, (PullDirection)input.Button) { Source = source },
-            [typeof(ScrollGestureEventArgs)] = static (_, source, in input) => new ScrollGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY)) { Source = source },
-            [typeof(ScrollGestureEndedEventArgs)] = static (_, source, in input) => new ScrollGestureEndedEventArgs(input.Count) { Source = source },
-            [typeof(ScrollGestureInertiaStartingEventArgs)] = static (_, source, in input) => new ScrollGestureInertiaStartingEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY)) { Source = source },
-            [typeof(SwipeGestureEndedEventArgs)] = static (_, source, in input) => new SwipeGestureEndedEventArgs(input.Count, new Vector(input.X, input.Y)) { Source = source },
-        };
-
-        internal delegate RoutedEventArgs PlainArgs(RoutedEvent routedEvent, object? source, in FerroInputEvent input);
-
-        internal static void AddPlainArgs<T>(Func<RoutedEvent, object?, T> make) where T : RoutedEventArgs => s_plainArgs[typeof(T)] = (routedEvent, source, in _) => make(routedEvent, source);
-        internal static void AddArgs<T>(PlainArgs make) where T : RoutedEventArgs => s_plainArgs[typeof(T)] = make;
-        internal RoutedEventArgs MakePlainArgs(object? source, in FerroInputEvent input) => s_plainArgs[EventArgsType](this, source, in input);
-
         /// <summary>Where FerroUI has the number of its own handlers of the event; null where it has no such event.</summary>
         private unsafe uint* _listeners;
         private bool _isKnown;
@@ -88,7 +66,7 @@ namespace Avalonia.Interactivity
                 if (inClass) InputElement.AddClassInterest(_inputKind);
                 return;
             }
-            if (_inputKind < 0 && (FerroEventId <= 0 || !s_plainArgs.ContainsKey(EventArgsType) || Name is "Loaded" or "Unloaded" || !OwnAssemblies.Contains(OwnerType)))
+            if (_inputKind < 0 && (FerroEventId <= 0 || !InputArguments.Of.ContainsKey(EventArgsType) || !OwnAssemblies.Contains(OwnerType)))
             {
                 _inputKind = NotRouted;
                 return;
@@ -121,22 +99,14 @@ namespace Avalonia.Interactivity
             }));
     }
 
-    public partial class CancelRoutedEventArgs
-    {
-        internal override bool IsCanceled => Cancel;
-    }
-
     public partial class RoutedEventArgs
     {
         /// <summary>A handler stopped what the event announces.</summary>
-        internal virtual bool IsCanceled => false;
+        internal virtual bool IsCanceled { get => false; set { } }
 
         /// <summary>Reads what a handler may change, and writes it for FerroUI.</summary>
         internal virtual void Take(in FerroInputEvent input) { }
         internal virtual void Give(ref FerroInputEvent input) { }
-        /// <summary>The element an event is about that is not its source.</summary>
-        internal virtual Visual? Subject => null;
-
         /// <summary>The number FerroUI knows the event by while it routes it, 0 for an event .NET routes.</summary>
         internal long Sequence;
     }
@@ -291,12 +261,12 @@ namespace Avalonia.Input
             e.Take(in input);
             handle(target, e);
             e.Give(ref input);
-            input.Handled = (e.Handled ? 1 : 0) | (e.IsCanceled || e is ScrollGestureEventArgs { ShouldEndScrollGesture: true } ? 2 : 0);
+            input.Handled = (e.Handled ? 1 : 0) | (e.IsCanceled ? 2 : 0);
             if (isAlone && e.Sequence > 0) e.Sequence = 0;
         }
 
         /// <summary><c>base.On…(e)</c> of an override: the member of the FerroUI class.</summary>
-        private void CallElementMember(FerroInput kind, RoutedEventArgs e)
+        private protected void CallElementMember(FerroInput kind, RoutedEventArgs e)
         {
             if (e.Sequence != 0) e.Handled = FerroElementBridge.CallInputMember(FerroHandle, (int)kind, e.Sequence, e.Handled);
         }
@@ -346,100 +316,26 @@ namespace Avalonia.Input
             return e;
         }
 
-        private static Visual? ElementOf(nint data) => FerroElementBridge.ElementOfData(data) as Visual;
+        internal static Visual? ElementOf(nint data) => FerroElementBridge.ElementOfData(data) as Visual;
 
-        private static string? TextOf(in FerroInputEvent input)
+        internal static string? TextOf(in FerroInputEvent input)
         {
             unsafe { return input.Text == 0 ? null : Encoding.UTF8.GetString((byte*)input.Text, (int)input.TextLength); }
         }
 
-        private static PointerPointProperties PropertiesOf(in FerroInputEvent input) => new(
+        internal static PointerPointProperties PropertiesOf(in FerroInputEvent input) => new(
             (RawInputModifiers)input.Buttons, (PointerUpdateKind)input.UpdateKind, (float)input.Twist, (float)input.Pressure,
             (float)input.TiltX, (float)input.TiltY, new Rect(input.Contact.X, input.Contact.Y, input.Contact.Width, input.Contact.Height));
 
         private static RoutedEventArgs CreateArgs(in FerroInputEvent input, FerroInput kind)
         {
             var source = ElementOf(input.Source);
-            var modifiers = (KeyModifiers)input.Modifiers;
-            var position = new Point(input.X, input.Y);
-            RoutedEventArgs e;
-            switch (kind)
-            {
-                case FerroInput.KeyDown or FerroInput.KeyUp:
-                    e = new KeyEventArgs
-                    {
-                        Key = (Key)input.Key, PhysicalKey = (PhysicalKey)input.PhysicalKey, KeyModifiers = modifiers,
-                        KeyDeviceType = (KeyDeviceType)input.Device, KeySymbol = TextOf(in input)!,
-                    };
-                    break;
-                case FerroInput.TextInput:
-                    e = new TextInputEventArgs { Text = TextOf(in input)! };
-                    break;
-                case FerroInput.GotFocus or FerroInput.LostFocus:
-                    e = new FocusChangedEventArgs(kind == FerroInput.GotFocus ? GotFocusEvent : LostFocusEvent)
-                    {
-                        OldFocusedElement = (ElementOf(input.OldFocus) as IInputElement)!, NewFocusedElement = (ElementOf(input.NewFocus) as IInputElement)!,
-                        NavigationMethod = (NavigationMethod)input.Count, KeyModifiers = modifiers,
-                    };
-                    break;
-                case FerroInput.GettingFocus or FerroInput.LosingFocus:
-                    e = new FocusChangingEventArgs(kind == FerroInput.GettingFocus ? GettingFocusEvent : LosingFocusEvent, ElementOf(input.NewFocus) as IInputElement)
-                    {
-                        OldFocusedElement = (ElementOf(input.OldFocus) as IInputElement)!, NavigationMethod = (NavigationMethod)input.Count, KeyModifiers = modifiers,
-                    };
-                    break;
-                case FerroInput.ContextCanceled:
-                    e = new RoutedEventArgs();
-                    break;
-                case FerroInput.DragStarted or FerroInput.DragDelta or FerroInput.DragCompleted:
-                    e = new VectorEventArgs { Vector = new Vector(input.X, input.Y) };
-                    break;
-                case FerroInput.DragEnter or FerroInput.DragOver or FerroInput.DragLeave or FerroInput.Drop:
-                    e = new DragEventArgs((RoutedEvent<DragEventArgs>)s_events[(int)kind], DragDrop.Dragged ?? global::Avalonia.Platform.FerroData.Of(input.Transfer), (Interactive)source!, position, modifiers);
-                    break;
-                case FerroInput.Spin:
-                    e = SpinArgs!(input.Count, input.Button != 0);
-                    break;
-                case >= (FerroInput)RoutedEvent.PlainEvents:
-                    e = RoutedEvent.Plain(input.Kind).MakePlainArgs(source, in input);
-                    e.Sequence = input.Sequence;
-                    return e;
-                case FerroInput.ContextRequested when input.HasPosition == 0:
-                    e = new ContextRequestedEventArgs();
-                    break;
-                case FerroInput.PointerCaptureLost:
-                    e = new PointerCaptureLostEventArgs(source!, PointerOf(in input));
-                    break;
-                case FerroInput.PointerPressed:
-                    e = new PointerPressedEventArgs(source, PointerOf(in input), ElementOf(input.Root), position, input.Timestamp, PropertiesOf(in input), modifiers, input.Count);
-                    break;
-                case FerroInput.PointerReleased:
-                    e = new PointerReleasedEventArgs(source, PointerOf(in input), ElementOf(input.Root), position, input.Timestamp, PropertiesOf(in input), modifiers, (MouseButton)input.Button);
-                    break;
-                case FerroInput.PointerWheelChanged:
-                    e = new PointerWheelEventArgs(source!, PointerOf(in input), ElementOf(input.Root)!, position, input.Timestamp, PropertiesOf(in input), modifiers, new Vector(input.DeltaX, input.DeltaY));
-                    break;
-                default:
-                    var pointer = new PointerEventArgs(s_events[(int)kind], source, PointerOf(in input), ElementOf(input.Root), position, input.Timestamp, PropertiesOf(in input), modifiers) { IsFromElement = true };
-                    e = kind switch
-                    {
-                        FerroInput.Tapped or FerroInput.DoubleTapped or FerroInput.RightTapped => new TappedEventArgs(s_events[(int)kind], pointer),
-                        FerroInput.Holding => new HoldingRoutedEventArgs((HoldingState)input.Count, position, pointer.Pointer.Type),
-                        FerroInput.ContextRequested => new ContextRequestedEventArgs(pointer),
-                        _ => pointer,
-                    };
-                    break;
-            }
+            var routedEvent = input.Kind < RoutedEvent.PlainEvents ? s_events[(int)kind] : RoutedEvent.Plain(input.Kind);
+            var e = InputArguments.Of[routedEvent.EventArgsType].Make(routedEvent, source, in input);
             if (e is PointerEventArgs fromElement) fromElement.IsFromElement = true;
-            e.RoutedEvent = s_events[(int)kind];
-            e.Source = source;
-            e.Sequence = input.Sequence;
+            (e.RoutedEvent, e.Source, e.Sequence) = (routedEvent, source, input.Sequence);
             return e;
         }
-
-        /// <summary>The arguments of a spin, a class of the controls.</summary>
-        internal static Func<int, bool, RoutedEventArgs>? SpinArgs { get; set; }
-        internal static Func<RoutedEventArgs, (int Direction, int Wheel)> SpinOf { get; set; } = static _ => default;
 
         internal static IPointer PointerOf(in FerroInputEvent input) => Pointer.Of(input.Pointer, (PointerType)input.PointerType, input.IsPrimary != 0);
 
@@ -453,72 +349,10 @@ namespace Avalonia.Input
         internal static bool Raise(ulong handle, RoutedEventArgs e)
         {
             if (handle == 0 || !FerroNative.IsAvailable) return false;
-            var kind = (FerroInput)e.RoutedEvent!.InputKind;
-            var input = new FerroInputEvent { Kind = (int)kind, Handled = e.Handled ? 1 : 0 };
+            var input = new FerroInputEvent { Kind = e.RoutedEvent!.InputKind, Handled = e.Handled ? 1 : 0 };
             Visual? root = null;
             string? text = null;
-            switch (e)
-            {
-                case KeyEventArgs key:
-                    (input.Key, input.PhysicalKey, input.Modifiers, input.Device, text) = ((int)key.Key, (int)key.PhysicalKey, (int)key.KeyModifiers, (int)key.KeyDeviceType, key.KeySymbol);
-                    break;
-                case TextInputEventArgs typed:
-                    text = typed.Text;
-                    break;
-                case PointerEventArgs pointer:
-                    root = Fill(ref input, pointer);
-                    if (pointer is PointerPressedEventArgs pressed) input.Count = pressed.ClickCount;
-                    else if (pointer is PointerReleasedEventArgs released) input.Button = (int)released.InitialPressMouseButton;
-                    else if (pointer is PointerWheelEventArgs wheel) (input.DeltaX, input.DeltaY) = (wheel.Delta.X, wheel.Delta.Y);
-                    break;
-                case TappedEventArgs { LastPointerEventArgs: { } last }:
-                    root = Fill(ref input, last);
-                    break;
-                case ContextRequestedEventArgs { PointerEventArgs: { } last }:
-                    root = Fill(ref input, last);
-                    input.HasPosition = 1;
-                    break;
-                case PointerCaptureLostEventArgs lost:
-                    if (lost.Pointer is null) return false;
-                    Fill(ref input, lost.Pointer);
-                    break;
-                case ContextRequestedEventArgs:
-                    break;
-                case SwipeGestureEventArgs swipe:
-                    (input.Count, input.DeltaX, input.DeltaY, input.X, input.Y) = (swipe.Id, swipe.Delta.X, swipe.Delta.Y, swipe.Velocity.X, swipe.Velocity.Y);
-                    break;
-                case SwipeGestureEndedEventArgs swipe:
-                    (input.Count, input.X, input.Y) = (swipe.Id, swipe.Velocity.X, swipe.Velocity.Y);
-                    break;
-                case PinchEventArgs pinch:
-                    (input.X, input.Y, input.Contact) = (pinch.ScaleOrigin.X, pinch.ScaleOrigin.Y, System.Runtime.CompilerServices.Unsafe.BitCast<Rect, FerroRect>(new Rect(pinch.Scale, pinch.Angle, pinch.AngleDelta, 0)));
-                    break;
-                case PullGestureEventArgs pull:
-                    (input.Count, input.Button, input.DeltaX, input.DeltaY) = (pull.Id, (int)pull.PullDirection, pull.Delta.X, pull.Delta.Y);
-                    break;
-                case PullGestureEndedEventArgs pull:
-                    (input.Count, input.Button) = (pull.Id, (int)pull.PullDirection);
-                    break;
-                case ScrollGestureEventArgs scroll:
-                    (input.Count, input.DeltaX, input.DeltaY) = (scroll.Id, scroll.Delta.X, scroll.Delta.Y);
-                    break;
-                case ScrollGestureEndedEventArgs scroll:
-                    input.Count = scroll.Id;
-                    break;
-                case ScrollGestureInertiaStartingEventArgs scroll:
-                    (input.Count, input.DeltaX, input.DeltaY) = (scroll.Id, scroll.Inertia.X, scroll.Inertia.Y);
-                    break;
-                case VectorEventArgs vector when kind is FerroInput.DragStarted or FerroInput.DragDelta or FerroInput.DragCompleted:
-                    (input.X, input.Y) = (vector.Vector.X, vector.Vector.Y);
-                    break;
-                case not null when kind == FerroInput.Spin:
-                    (input.Count, input.Button) = SpinOf(e);
-                    break;
-                default:
-                    if (kind != FerroInput.ContextCanceled && (int)kind < RoutedEvent.PlainEvents) return false;
-                    break;
-            }
-            root = e.Subject ?? root;
+            if (!InputArguments.Of[e.RoutedEvent.EventArgsType].Read(e, ref input, ref text, ref root)) return false;
             e.Give(ref input);
             var raised = s_raised ??= new List<RoutedEventArgs?>();
             raised.Add(e);
@@ -529,8 +363,7 @@ namespace Avalonia.Input
                 if (!FerroElementBridge.RaiseInput(handle, ref input, text, root?.FerroHandle ?? 0)) return false;
                 e.Handled = (input.Handled & 1) != 0;
                 e.Take(in input);
-                if ((input.Handled & 2) != 0 && e is CancelRoutedEventArgs announced) announced.Cancel = true;
-                else if ((input.Handled & 2) != 0 && e is ScrollGestureEventArgs scrolled) scrolled.ShouldEndScrollGesture = true;
+                if ((input.Handled & 2) != 0) e.IsCanceled = true;
             }
             finally
             {
@@ -540,10 +373,10 @@ namespace Avalonia.Input
             return true;
         }
 
-        private static void Fill(ref FerroInputEvent input, IPointer pointer)
+        internal static void Fill(ref FerroInputEvent input, IPointer pointer)
             => (input.Pointer, input.PointerType, input.IsPrimary) = (pointer.Id, (int)pointer.Type, pointer.IsPrimary ? 1 : 0);
 
-        private static Visual? Fill(ref FerroInputEvent input, PointerEventArgs e)
+        internal static Visual? Fill(ref FerroInputEvent input, PointerEventArgs e)
         {
             if (e.Pointer is { } pointer) Fill(ref input, pointer);
             var position = e.GetPosition(null);
@@ -588,12 +421,6 @@ namespace Avalonia.Input
         }
     }
 
-    public partial class DragEventArgs
-    {
-        internal override void Take(in FerroInputEvent input) => DragEffects = (DragDropEffects)input.Count;
-        internal override void Give(ref FerroInputEvent input) => input.Count = (int)DragEffects;
-    }
-
     public partial class TappedEventArgs
     {
         internal PointerEventArgs? LastPointerEventArgs { get; }
@@ -628,13 +455,8 @@ namespace Avalonia.Input
         protected internal FocusChangingEventArgs() { }
 
         public bool Canceled => _canceled;
-        internal override bool IsCanceled => _canceled;
         public bool TryCancel() => _canceled = Sequence != 0;
         public bool TrySetNewFocusedElement(IInputElement inputElement) => ReferenceEquals(inputElement, NewFocusedElement);
-    }
-
-    public partial class KeyBinding
-    {
     }
 
     /// <summary>The focus is the one of FerroUI.</summary>

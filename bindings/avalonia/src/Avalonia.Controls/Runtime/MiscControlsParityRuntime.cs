@@ -13,10 +13,6 @@ namespace Avalonia.Controls
         private Avalonia.Controls.Templates.DataTemplates? _dataTemplates { get => OfControl?.DataTemplates; set => MakeOfControl().DataTemplates = value; }
     }
 
-    /// <summary>FerroUI makes room for the input pane.</summary>
-    public partial class InputPaneAwareDecorator
-    {
-    }
 }
 
 namespace Avalonia.Controls.Primitives

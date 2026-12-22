@@ -13,9 +13,11 @@
     ["Members", "The class overrides one of `members` (one with `call` is only called)."],
     ["Signals", "FerroUI raises events of the class that have no arguments (`signal` in `members`)."],
     ["Gestures", "The class overrides a member of a gesture recognizer."],
-    ["DataContext", "The class overrides `OnDataContextBeginUpdate` or `OnDataContextEndUpdate`."]
+    ["DataContext", "The class overrides `OnDataContextBeginUpdate` or `OnDataContextEndUpdate`."],
+    ["Load", "The class overrides `OnLoaded` or `OnUnloaded`."]
   ],
   "classes": {
+    "Control": ["ferroui_controls", "Avalonia.Controls"],
     "AutoCompleteBox": ["ferroui_controls", "Avalonia.Controls"],
     "DateTimePickerPanel": ["ferroui_controls::date_time_pickers", "Avalonia.Controls.Primitives"],
     "PickerPresenterBase": ["ferroui_controls::date_time_pickers", "Avalonia.Controls.Primitives"],
@@ -145,7 +147,9 @@
     {"name": "drag_enter", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_over", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_leave", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
-    {"name": "drop", "args": "DragEventArgs", "member": false, "owner": "DragDrop"}
+    {"name": "drop", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
+    {"name": "loaded", "args": "RoutedEventArgs", "owner": "Control", "hook": "Load"},
+    {"name": "unloaded", "args": "RoutedEventArgs", "owner": "Control", "hook": "Load"}
   ],
   "input_event": [
     ["kind", "i32", "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."],
@@ -183,6 +187,38 @@
     ["old_focus", "data", "The .NET object that had the focus."],
     ["new_focus", "data", "The .NET object that gets the focus."]
   ],
+  "arguments": {
+    "RoutedEventArgs": {"new": ["event", "source"]},
+    "CancelRoutedEventArgs": {"new": ["event", "source"], "cancel": "Cancel"},
+    "KeyEventArgs": {"set": ["Key Key key", "PhysicalKey PhysicalKey physical_key", "KeyModifiers KeyModifiers modifiers", "KeyDeviceType KeyDeviceType device", "KeySymbol string text"]},
+    "TextInputEventArgs": {"set": ["Text string text"]},
+    "FocusChangedEventArgs": {"new": ["event"], "set": ["OldFocusedElement IInputElement old_focus", "NewFocusedElement IInputElement new_focus", "NavigationMethod NavigationMethod count", "KeyModifiers KeyModifiers modifiers"], "raised": false},
+    "FocusChangingEventArgs": {"new": ["event", "NewFocusedElement IInputElement new_focus"], "set": ["OldFocusedElement IInputElement old_focus", "NavigationMethod NavigationMethod count", "KeyModifiers KeyModifiers modifiers"], "cancel": "_canceled", "raised": false},
+    "PointerPressedEventArgs": {"new": ["source", "pointer", "root", "position", "timestamp", "properties", "modifiers", "ClickCount int count"], "read": "root = InputElement.Fill(ref input, e);"},
+    "PointerReleasedEventArgs": {"new": ["source", "pointer", "root", "position", "timestamp", "properties", "modifiers", "InitialPressMouseButton MouseButton button"], "read": "root = InputElement.Fill(ref input, e);"},
+    "PointerWheelEventArgs": {"new": ["source", "pointer", "root", "position", "timestamp", "properties", "modifiers", "Delta Vector delta"], "read": "root = InputElement.Fill(ref input, e);"},
+    "PointerEventArgs": {"new": ["event", "source", "pointer", "root", "position", "timestamp", "properties", "modifiers"], "read": "root = InputElement.Fill(ref input, e);"},
+    "PointerCaptureLostEventArgs": {"new": ["source", "pointer"], "read": "if (e.Pointer is null) return false; InputElement.Fill(ref input, e.Pointer);"},
+    "TappedEventArgs": {"make": "new TappedEventArgs(routedEvent, new PointerEventArgs(routedEvent, source, InputElement.PointerOf(in input), InputElement.ElementOf(input.Root), new Point(input.X, input.Y), input.Timestamp, InputElement.PropertiesOf(in input), (KeyModifiers)input.Modifiers) { IsFromElement = true })", "read": "if (e.LastPointerEventArgs is not { } last) return false; root = InputElement.Fill(ref input, last);"},
+    "HoldingRoutedEventArgs": {"new": ["HoldingState HoldingState count", "Position Point position", "PointerType PointerType pointer_type"], "raised": false},
+    "ContextRequestedEventArgs": {"make": "input.HasPosition == 0 ? new ContextRequestedEventArgs() : new ContextRequestedEventArgs(new PointerEventArgs(routedEvent, source, InputElement.PointerOf(in input), InputElement.ElementOf(input.Root), new Point(input.X, input.Y), input.Timestamp, InputElement.PropertiesOf(in input), (KeyModifiers)input.Modifiers) { IsFromElement = true })", "read": "if (e.PointerEventArgs is { } last) (root, input.HasPosition) = (InputElement.Fill(ref input, last), 1);"},
+    "VectorEventArgs": {"set": ["Vector Vector position"]},
+    "DragEventArgs": {"make": "new DragEventArgs((RoutedEvent<DragEventArgs>)routedEvent, DragDrop.Dragged ?? global::Avalonia.Platform.FerroData.Of(input.Transfer), (Interactive)source!, new Point(input.X, input.Y), (KeyModifiers)input.Modifiers)", "change": ["DragEffects DragDropEffects count"], "raised": false},
+    "SwipeGestureEventArgs": {"new": ["Id int count", "Delta Vector delta", "Velocity Vector position"]},
+    "SwipeGestureEndedEventArgs": {"new": ["Id int count", "Velocity Vector position"]},
+    "PinchEventArgs": {"new": ["Scale double contact.x", "ScaleOrigin Point position", "Angle double contact.y", "AngleDelta double contact.width"]},
+    "PinchEndedEventArgs": {},
+    "PullGestureEventArgs": {"new": ["Id int count", "Delta Vector delta", "PullDirection PullDirection button"]},
+    "PullGestureEndedEventArgs": {"new": ["Id int count", "PullDirection PullDirection button"]},
+    "ScrollGestureEventArgs": {"new": ["Id int count", "Delta Vector delta"], "cancel": "ShouldEndScrollGesture"},
+    "ScrollGestureEndedEventArgs": {"new": ["Id int count"]},
+    "ScrollGestureInertiaStartingEventArgs": {"new": ["Id int count", "Inertia Vector delta"]},
+    "SpinEventArgs": {"in": "Avalonia.Controls", "new": ["Direction SpinDirection count", "UsingMouseWheel bool button"]},
+    "TextChangedEventArgs": {"in": "Avalonia.Controls", "new": ["event", "source"]},
+    "TextChangingEventArgs": {"in": "Avalonia.Controls", "make": "new TextChangingEventArgs(routedEvent, TextBox.WithText(source))"},
+    "RequestBringIntoViewEventArgs": {"in": "Avalonia.Controls", "set": ["TargetObject Visual new_focus"], "read": "root = e.TargetObject;", "change": ["TargetRect Rect contact"]},
+    "DrawerClosingEventArgs": {"in": "Avalonia.Controls", "new": ["event"], "cancel": "Cancel"}
+  },
   "reports": {
     "SelectingItemsControl": ["SelectedIndex"], "ScrollViewer": ["Extent", "Viewport", "Offset", "IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
     "ScrollContentPresenter": ["Extent", "Viewport", "Offset"],
@@ -242,6 +278,7 @@
     "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_input_state", "ferro_avalonia_event_listeners"],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_gestures.rs": [],
+    "bindings/avalonia/native/src/managed_object.rs": ["ferro_avalonia_freed_count"],
     "bindings/avalonia/native/src/managed_scroll.rs": ["ferro_avalonia_scroll_report"],
     "bindings/avalonia/native/src/managed_media.rs": [],
     "bindings/avalonia/native/src/managed_text.rs": [],

@@ -99,6 +99,3 @@ namespace Avalonia.Rendering.Composition
     }
 }
 
-namespace Avalonia.VisualTree
-{
-}

@@ -515,7 +515,7 @@ impl TopLevel {
 
         // The colour concerns a top level and the control right below one: the handler does
         // nothing for any other control, and says so.
-        let concerns = |object: &ferroui_base::FerroObject| {
+        let concerns = |object: &ferroui_base::FerroObject, _: &'static ferroui_base::FerroProperty| {
             // SAFETY: the condition of a class handler is only asked for objects of its class
             // (`add_class_handler_where`), which have a `Control` at offset zero.
             let view = unsafe { ferroui_base::cast_this::<ferroui_base::FerroObject, Control>(object) };

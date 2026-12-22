@@ -158,7 +158,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
     // variant it only passes on to the listeners of the element.
     inherited_reactions: crate::InheritedReactions::to(|property| {
         if property == ThemeVariant::actual_theme_variant_property().as_property() {
-            crate::InheritedReaction::While(|object| {
+            crate::InheritedReaction::While(|object, _| {
                 // SAFETY: the question of the class is only asked for its objects
                 // (`InheritedReaction::While`), which have a `StyledElement` at offset zero.
                 let element = unsafe { crate::cast_this::<FerroObject, StyledElement>(object) };

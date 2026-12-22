@@ -442,5 +442,4 @@ public static unsafe partial class FerroNative
         Drop(Api->Post((void*)(delegate* unmanaged[Cdecl]<long, long>)&OnPost, kept), kept);
     }
 
-
 }

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Linq;
 using System.Text;
+using System.Threading;
 
 namespace FerroUI.Avalonia.Interop;
 
@@ -66,36 +68,48 @@ public static unsafe partial class FerroClasses
         if (Of(type) is not 0 and var one && Of(key) is not 0 and var other) StyleKey(one, other);
     }
 
-    /// <summary>A class with objects of FerroUI. One of which many are made has some ready: one call makes them, in the order they are asked for.</summary>
-    private sealed class Kind(nint type, int number, bool canWait)
+    /// <summary>A class with objects of FerroUI. One of which many are made has some ready: one call makes them, in the order they are asked for,
+    /// and all that needs a lock is done for them at once.</summary>
+    private sealed class Kind(Type of, nint type, int number, bool canWait)
     {
         private const int Most = 64;
         private FerroMade[] _ready = [];
         private int _next, _asked;
 
+        public Type Of => of;
         public nint Type => type;
         public int Ready => _ready.Length - _next;
 
-        public FerroMade Take(nint data)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public ref readonly FerroMade Take(object target)
         {
             if (_next == _ready.Length) Fill();
             ref readonly var made = ref _ready[_next++];
             var record = (FerroRecord*)made.Record;
-            record->Data = data;
-            record->Class = number;
-            return made;
+            var weak = GCHandle.FromIntPtr(record->Data);
+            weak.Target = target;
+            // The look over the elements leaves one alone until then.
+            Volatile.Write(ref record->Class, number);
+            return ref made;
         }
 
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private void Fill()
         {
             // As many as there were, after the first few.
             int count = canWait && _asked >= 8 ? Math.Min(_asked, Most) : 1;
+            // Who makes many elements in one job lets none of the dispatcher run that releases those nobody has any more.
+            if (((s_count += count) & 63) < count && FerroHandleRegistry.IsPending) FerroHandleRegistry.DrainPendingReleases();
             _asked += count;
             if (_ready.Length != count) _ready = new FerroMade[count];
             int made;
             fixed (FerroMade* first = _ready) made = Make(type, count, first);
             if (made == 0) { _ready = []; _next = 0; throw new InvalidOperationException("FerroUI can not make the object of a class."); }
             if (made != count) Array.Resize(ref _ready, made);
+            Span<nint> handles = stackalloc nint[made];
+            FerroWeak.Take(handles);
+            for (int i = 0; i < made; i++) ((FerroRecord*)_ready[i].Record)->Data = handles[i];
+            FerroElements.Add(_ready);
             _next = 0;
         }
     }
@@ -104,7 +118,8 @@ public static unsafe partial class FerroClasses
     private static int s_number;
     /// <summary>The objects that are made and not asked for yet.</summary>
     public static int Ready => s_made.Values.Sum(static kind => kind.Ready);
-    [ThreadStatic] private static int s_count;
+    /// <summary>How many were made, about.</summary>
+    private static int s_count;
 
     /// <summary>The type the objects of a class are made as: one of .NET for each class, also of this package, so that FerroUI tells .NET what
     /// happens to them.</summary>
@@ -117,20 +132,25 @@ public static unsafe partial class FerroClasses
         if (IsOwn?.Invoke(type) != true)
         {
             StyleKey(known, known);
-            return new Kind(known, number, canWait);
+            return new Kind(type, known, number, canWait);
         }
         var name = Encoding.UTF8.GetBytes(type.FullName ?? type.Name);
-        fixed (byte* text = name) return new Kind(Class(text, name.Length, known), number, canWait);
+        fixed (byte* text = name) return new Kind(type, Class(text, name.Length, known), number, canWait);
     }
 
     /// <summary>Whether objects of a class may be made before somebody asks for them: not what is a window, or does something when it is made.</summary>
     public static Func<Type, bool>? CanWait { get; set; }
 
-    /// <summary>The object of FerroUI for one of .NET, whose weak handle is <paramref name="data"/>. UI thread only.</summary>
-    public static FerroMade Make(Type type, nint data)
+    /// <summary>The classes objects were made of last, each at a place its number finds: most elements are of a few.</summary>
+    private static readonly Kind?[] s_recent = new Kind?[64];
+
+    /// <summary>The object of FerroUI for one of .NET: its record has the weak handle FerroUI knows that by. UI thread only.</summary>
+    public static ref readonly FerroMade Make(object target)
     {
-        // Who makes many elements in one job lets none of the dispatcher run that releases those nobody has any more.
-        if ((++s_count & 63) == 0 && FerroHandleRegistry.IsPending) FerroHandleRegistry.DrainPendingReleases();
-        return s_made.GetOrAdd(type, MadeAs).Take(data);
+        var type = target.GetType();
+        ref var recent = ref s_recent[(type.GetHashCode() >> 4) & 63];
+        var kind = recent;
+        if (kind is null || kind.Of != type) recent = kind = s_made.GetOrAdd(type, MadeAs);
+        return ref kind.Take(target);
     }
 }

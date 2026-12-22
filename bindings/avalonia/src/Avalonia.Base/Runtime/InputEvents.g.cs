@@ -59,7 +59,7 @@ namespace Avalonia.Input
         }
 
         /// <summary>Calls the member of an event, as an override of it expects.</summary>
-        private void CallInputMember(FerroInput kind, RoutedEventArgs e)
+        private protected virtual void CallInputMember(FerroInput kind, RoutedEventArgs e)
         {
             switch (kind)
             {

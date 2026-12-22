@@ -23,10 +23,6 @@ namespace Avalonia.Controls
     }
 }
 
-namespace Avalonia.Automation
-{
-}
-
 namespace Avalonia.Automation.Peers
 {
     public partial class CalendarAutomationPeer

@@ -40,6 +40,8 @@ namespace Avalonia
         /// <summary>The weak handle FerroUI knows this object by.</summary>
         private GCHandle _weak;
         private protected GCHandle Weak => _weak;
+        /// <summary>What both sides know of this object (<see cref="FerroRecord"/>); 0 for one FerroUI has made.</summary>
+        private protected nint NativeRecord => _record;
         /// <summary>The objects that are values of this one: FerroUI has their places.</summary>
         private FerroHeld _held;
         private Rare? _rare;
@@ -84,12 +86,15 @@ namespace Avalonia
         {
             if (!FerroNative.IsAvailable) return 0;
             FerroNative.EnsureUiInitialized();
-            var made = FerroClasses.Make(GetType(), GCHandle.ToIntPtr(_weak));
+            ref readonly var made = ref FerroClasses.Make(this);
             (_address, _record) = (made.Object, made.Record);
+            _weak = FerroChanges.DataOf(_record);
             return made.Handle;
         }
 
         [ThreadStatic] private static ulong s_existing;
+        /// <summary>How many threads make an object for one of FerroUI: none most of the time, which this finds without a look at the thread.</summary>
+        private static int s_existingCount;
         /// <summary>FerroUI made the element, and gives it its look.</summary>
         private protected bool _isOfFerro;
         /// <summary>FerroUI made the element: it may have given it values.</summary>
@@ -106,6 +111,7 @@ namespace Avalonia
                 return known;
             }
             s_existing = handle;
+            System.Threading.Interlocked.Increment(ref s_existingCount);
             try
             {
                 var made = make();
@@ -114,7 +120,11 @@ namespace Avalonia
                 (made as Visual)?.EnsureElement();
                 return made;
             }
-            finally { s_existing = 0; }
+            finally
+            {
+                s_existing = 0;
+                System.Threading.Interlocked.Decrement(ref s_existingCount);
+            }
         }
 
         private void InitializeNativeHandle()
@@ -122,12 +132,17 @@ namespace Avalonia
             if (_handleInitialized) return;
             _handleInitialized = true;
             if (!FerroNative.IsAvailable) return;
-            _weak = FerroWeak.For(this);
-            ulong handle = s_existing != 0 ? System.Threading.Interlocked.Exchange(ref s_existing, 0) : CreateNativeFerroHandle();
+            ulong handle = 0;
+            if (s_existingCount != 0 && s_existing != 0) (handle, s_existing) = (s_existing, 0);
+            else handle = CreateNativeFerroHandle();
             if (handle == 0) throw new InvalidOperationException($"FerroUI has no object for {GetType()}.");
             _ferroHandle = handle;
-            FerroElements.Add(GCHandle.ToIntPtr(_weak), handle, _record);
-            if (_address == 0) _address = FerroSlots.AddressOf(handle);
+            if (_record == 0)
+            {
+                _weak = FerroWeak.For(this);
+                FerroElements.Add(GCHandle.ToIntPtr(_weak), handle, 0);
+                _address = FerroSlots.AddressOf(handle);
+            }
             OnNativeObjectCreated(handle);
             OnNativeHandleCreated(handle);
         }
@@ -161,8 +176,7 @@ namespace Avalonia
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void VerifyAccessIfStrict()
         {
-            if (Dispatcher.UIThread.HasStrictThreadAffinity)
-                VerifyAccess();
+            if (!FerroNative.IsUiThread) VerifyAccess();
         }
 
         protected internal AvaloniaObject? InheritanceParent
@@ -171,10 +185,16 @@ namespace Avalonia
             set
             {
                 if (ReferenceEquals(_inheritanceParent, value)) return;
-                _inheritanceParent = value;
                 if (_address != 0) FerroNative.Check(FerroSlots.Inherit(_address, value?._address ?? 0));
-                OnInheritanceParentChanged();
+                TakeInheritanceParent(value);
             }
+        }
+
+        /// <summary>The object inherits from another one: FerroUI knows that already, or finds it by itself.</summary>
+        private protected void TakeInheritanceParent(AvaloniaObject? value)
+        {
+            _inheritanceParent = value;
+            OnInheritanceParentChanged();
         }
 
         protected virtual void OnInheritanceParentChanged() { }
@@ -455,7 +475,7 @@ namespace Avalonia
         }
 
         private bool ClearsShared<T>(StyledProperty<T> property)
-            => FerroChanges.IsUnheard(_record, property.Slot.Id, out int type) && property.AnswerFor(this, _address, type) is >= 0 and var answer && (answer & 1L << 32) != 0
+            => FerroSlots.HasOnlySlots(_address) && FerroChanges.IsUnheard(_record, property.Slot.Id, out int type) && property.AnswerFor(this, _address, type) is >= 0 and var answer && (answer & 1L << 32) != 0
                 && FerroChanges.Clear(_address, _record, property.Slot.Id, answer, EqualityComparer<T>.Default.Equals(GetValue(property), property.GetDefaultValue(this)));
 
         /// <summary>Whether FerroUI may give the property beside one of .NET its value with that: nothing waits for it, and it does not change it itself.</summary>
@@ -466,7 +486,7 @@ namespace Avalonia
         {
             // Writes that wait in the ring come first.
             if (_record == 0 || !TakesBeside(property) || _propertyChanged != null || _rare?.Listeners != null
-                || ((FerroRecord*)_record)->Hears(property.Slot.Id) || property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return false;
+                || ((FerroRecord*)_record)->Hears(property.Slot.Id) || property.IsHeardBesidesItsOwn(this, FerroChanges.ClassOf(_record))) return false;
             var kept = form ?? property.FormOf(this, value);
             var own = new Counterpart { Property = (void*)property.Own, Id = property.FerroPropertyId };
             string? text = null;
@@ -540,14 +560,14 @@ namespace Avalonia
         internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven = false)
         {
             if ((!StyledProperty<T>.HasObjects || isGiven) && _record != 0 && (((FerroRecord*)_record)->Heard & 1UL << (int)(property.Slot.Id & 63)) == 0)
-                property.ComesUnheard(this, _address, ((FerroRecord*)_record)->Class);
+                property.ComesUnheard(this, _address, FerroChanges.ClassOf(_record));
             // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
             if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _rare?.Listeners == null
-                && property.AnswerFor(this, _address, ((FerroRecord*)_record)->Class) >= 0) return;
+                && property.AnswerFor(this, _address, FerroChanges.ClassOf(_record)) >= 0) return;
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync && !isGiven) SyncPropertyToFerro(property, old, value);
             if (property.IsElement && isEffective && ChildChanged(old, value) && _propertyChanged == null && _rare?.Listeners == null && _record != 0
-                && !((FerroRecord*)_record)->Hears(property.Slot.Id) && !property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return;
+                && !((FerroRecord*)_record)->Hears(property.Slot.Id) && !property.IsHeardBesidesItsOwn(this, FerroChanges.ClassOf(_record))) return;
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority, isEffective);
             if (isEffective) RaiseChanged(property, args);
             else OnPropertyChangedCore(args);
@@ -657,7 +677,7 @@ namespace Avalonia
 
         /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
         private protected unsafe bool IsHeard(AvaloniaProperty property)
-            => _propertyChanged != null || _rare?.Listeners != null || _record == 0 || property.IsHeardByClass(this, _address, ((FerroRecord*)_record)->Class);
+            => _propertyChanged != null || _rare?.Listeners != null || _record == 0 || property.IsHeardByClass(this, _address, FerroChanges.ClassOf(_record));
 
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
         {

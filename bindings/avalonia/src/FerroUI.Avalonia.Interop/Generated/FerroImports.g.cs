@@ -512,7 +512,8 @@ public static unsafe partial class FerroImports
     }
 
     /// <summary>The state of the input of an element for an object .NET makes of it: 1 it has the focus, 2
-    /// an element in it has, 4 the pointer is over it, 8 it is disabled. UI thread only.</summary>
+    /// an element in it has, 4 the pointer is over it, 8 it is disabled, 16 it is loaded. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_input_state")]
     public static partial int InputState(ulong element);
 
@@ -557,6 +558,11 @@ public static unsafe partial class FerroImports
     /// <summary>The recognizer that captured a pointer, <c>0</c> for none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_recognizer")]
     public static partial ulong PointerRecognizer(int pointer);
+
+    /// <summary>Where the number of the objects FerroUI has let go is, those of all threads. .NET takes
+    /// those off it that it has read.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed_count")]
+    public static partial uint* FreedCount();
 
     /// <summary>The .NET object of a scroll viewer hears <c>scroll_changed</c> from now on. UI thread
     /// only.</summary>

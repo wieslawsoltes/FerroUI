@@ -118,15 +118,54 @@ impl Sources {
 
 ferroui_base::ferro_thread_local! {
     static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
-    /// The classes of .NET that do not hear the changes of a property, by its ID: a bit for each.
-    static UNHEARD: RefCell<Vec<Vec<u64>>> = const { RefCell::new(Vec::new()) };
-    /// The numbers of the properties in .NET, by their IDs; 0 for one .NET does not know.
-    static NUMBERS: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
+    /// What is known of the properties .NET has numbers for, by their IDs.
+    static KNOWN: RefCell<Vec<Known>> = const { RefCell::new(Vec::new()) };
 }
 
-ferroui_base::ferro_thread_local! {
-    /// The property of FerroUI beside one of .NET, by the ID of that.
-    static PAIRS: RefCell<Vec<Option<&'static FerroProperty>>> = const { RefCell::new(Vec::new()) };
+/// A property as .NET knows it: a change of a value looks here once.
+#[derive(Clone, Default)]
+struct Known {
+    /// Its number in .NET, 0 for one .NET does not know.
+    number: i32,
+    /// The property of FerroUI beside it.
+    own: Option<&'static FerroProperty>,
+    /// The classes of .NET that do not hear its changes, a bit for each: the first 64, and the others.
+    unheard: u64,
+    more: Vec<u64>,
+}
+
+impl Known {
+    fn is_unheard_by(&self, class: u32) -> bool {
+        let word = match class / 64 {
+            0 => self.unheard,
+            word => self.more.get(word as usize - 1).copied().unwrap_or(0),
+        };
+        word & 1 << (class % 64) != 0
+    }
+
+    fn set_unheard_by(&mut self, class: u32) {
+        let word = match class as usize / 64 {
+            0 => &mut self.unheard,
+            word => {
+                if self.more.len() < word {
+                    self.more.resize(word, 0);
+                }
+                &mut self.more[word - 1]
+            }
+        };
+        *word |= 1 << (class % 64);
+    }
+}
+
+/// Changes what is known of the property with an ID.
+fn know(id: usize, change: impl FnOnce(&mut Known)) {
+    KNOWN.with(|known| {
+        let mut known = known.borrow_mut();
+        if known.len() <= id {
+            known.resize(id + 64, Known::default());
+        }
+        change(&mut known[id]);
+    });
 }
 
 /// Names the property `own` FerroUI has beside one of .NET with the same meaning and values of another form. A style that has a value for
@@ -138,18 +177,12 @@ ferroui_base::ferro_thread_local! {
 pub unsafe extern "C" fn ferro_avalonia_store_pair(property: *const FerroProperty, own: *const FerroProperty) {
     // SAFETY: the caller's; a property lives as long as the program.
     let (id, own): (_, &'static FerroProperty) = unsafe { ((*property).id() as usize, &*own) };
-    PAIRS.with(|pairs| {
-        let mut pairs = pairs.borrow_mut();
-        if pairs.len() <= id {
-            pairs.resize(id + 64, None);
-        }
-        pairs[id] = Some(own);
-    });
+    know(id, |known| known.own = Some(own));
 }
 
 /// The property of FerroUI beside one of .NET.
 pub(crate) fn own_beside(property: &FerroProperty) -> Option<&'static FerroProperty> {
-    PAIRS.with(|pairs| pairs.borrow().get(property.id() as usize).copied().flatten())
+    KNOWN.with(|known| known.borrow().get(property.id() as usize).and_then(|known| known.own))
 }
 
 /// Whether the property of FerroUI beside one of .NET has the value of a change already, or gets it by itself.
@@ -255,10 +288,12 @@ ferroui_base::ferro_thread_local! {
 
 /// Runs a write of a value, whose change .NET is not told when it is `untold`: whether the object has another value after it.
 pub(crate) fn written(object: &FerroObject, property: &FerroProperty, untold: bool, write: impl FnOnce() -> FerroStatus) -> (FerroStatus, bool) {
-    let above = WRITTEN.with(|written| written.replace((object, property.id(), untold, false)));
-    let status = write();
-    let (.., has_changed) = WRITTEN.with(|written| written.replace(above));
-    (status, has_changed)
+    WRITTEN.with(|written| {
+        let above = written.replace((object, property.id(), untold, false));
+        let status = write();
+        let (.., has_changed) = written.replace(above);
+        (status, has_changed)
+    })
 }
 
 /// Whether a change is that of a write .NET is not told of. The write hears of it so, whichever it is.
@@ -283,11 +318,13 @@ pub const FERRO_AVALONIA_THROWN: FerroStatus = -100;
 
 /// A write of .NET, which returns [`FERRO_AVALONIA_THROWN`] when a handler below it throws.
 pub(crate) fn call(write: impl FnOnce()) -> FerroStatus {
-    let above = WRITES.with(Cell::get);
-    WRITES.with(|writes| writes.set((above.0 + 1, false)));
-    let status = ferroui_capi::call(write);
-    let (_, has_thrown) = WRITES.with(|writes| writes.replace(above));
-    if has_thrown { FERRO_AVALONIA_THROWN } else { status }
+    WRITES.with(|writes| {
+        let above = writes.get();
+        writes.set((above.0 + 1, false));
+        let status = ferroui_capi::call(write);
+        let (_, has_thrown) = writes.replace(above);
+        if has_thrown { FERRO_AVALONIA_THROWN } else { status }
+    })
 }
 
 /// Code of .NET that FerroUI called threw: whether a write of .NET is under way, which returns that. UI thread only.
@@ -307,7 +344,7 @@ pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
 
 /// The number .NET gave a property, 0 for none.
 pub(crate) fn number_of(property: &FerroProperty) -> i32 {
-    NUMBERS.with(|numbers| numbers.borrow().get(property.id() as usize).copied().unwrap_or(0))
+    KNOWN.with(|known| known.borrow().get(property.id() as usize).map_or(0, |known| known.number))
 }
 
 /// Names a property by its number in .NET: from now on .NET is told its changes. UI thread only.
@@ -318,13 +355,7 @@ pub(crate) fn number_of(property: &FerroProperty) -> i32 {
 pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroProperty, number: i32) {
     // SAFETY: the caller's.
     let id = unsafe { (*property).id() } as usize;
-    NUMBERS.with(|numbers| {
-        let mut numbers = numbers.borrow_mut();
-        if numbers.len() <= id {
-            numbers.resize(id + 64, 0);
-        }
-        numbers[id] = number;
-    });
+    know(id, |known| known.number = number);
 }
 
 /// Gives a property a value at a priority other than the local one: the number of what holds it until
@@ -483,17 +514,7 @@ pub(crate) fn changed_slot(this: &FerroObject, change: &FerroPropertyChangedEven
 pub unsafe extern "C" fn ferro_avalonia_store_unheard(property: *const FerroProperty, class: u32) {
     // SAFETY: the caller's.
     let id = unsafe { (*property).id() } as usize;
-    UNHEARD.with(|unheard| {
-        let mut unheard = unheard.borrow_mut();
-        if unheard.len() <= id {
-            unheard.resize(id + 64, Vec::new());
-        }
-        let (classes, word) = (&mut unheard[id], class as usize / 64);
-        if classes.len() <= word {
-            classes.resize(word + 1, 0);
-        }
-        classes[word] |= 1 << (class % 64);
-    });
+    know(id, |known| known.set_unheard_by(class));
 }
 
 /// Somebody in .NET may hear the changes of a property from now on. Any thread.
@@ -519,30 +540,38 @@ static IS_HEARD: AtomicBool = AtomicBool::new(false);
 fn take_heard() {
     let mut heard = HEARD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     IS_HEARD.store(false, Ordering::Relaxed);
-    UNHEARD.with(|unheard| {
-        let mut unheard = unheard.borrow_mut();
+    KNOWN.with(|known| {
+        let mut known = known.borrow_mut();
         for id in heard.drain(..) {
-            if let Some(classes) = unheard.get_mut(id) {
-                classes.clear();
+            if let Some(known) = known.get_mut(id) {
+                known.unheard = 0;
+                known.more.clear();
             }
         }
     });
 }
 
-/// Whether neither the class of .NET of an object nor anybody who listens to the object hears a change of a property.
-fn is_unheard(this: &FerroObject, property: &FerroProperty) -> bool {
+/// The number of a property in .NET, the one of FerroUI beside it, and whether neither the class of .NET of an object nor anybody who listens
+/// to the object hears a change of it.
+fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Option<&'static FerroProperty>, bool) {
     if IS_HEARD.load(Ordering::Acquire) {
         take_heard();
     }
-    let Some(record) = record_of(this) else { return true };
-    let (id, class) = (property.id(), record.class());
-    class != 0
-        && record.heard.load(Ordering::Relaxed) & 1 << (id % 64) == 0
-        && UNHEARD.with(|unheard| {
-            let unheard = unheard.borrow();
-            let classes = unheard.get(id as usize).and_then(|classes| classes.get(class as usize / 64));
-            classes.is_some_and(|word| word & 1 << (class % 64) != 0)
-        })
+    let id = property.id();
+    // A class of 0 stands for one .NET has not told; without a record .NET has no object.
+    let class = record_of(this).map(|record| if record.heard.load(Ordering::Relaxed) & 1 << (id % 64) == 0 { record.class() } else { 0 });
+    KNOWN.with(|known| {
+        let known = known.borrow();
+        let Some(known) = known.get(id as usize) else { return (0, None, true) };
+        (known.number, known.own, class.is_none_or(|class| class != 0 && known.is_unheard_by(class)))
+    })
+}
+
+/// Whether .NET has to be told that an object inherits another value: where it hears it, and where the property of FerroUI beside the one of .NET
+/// does not get its value the same way. A question for every object below the one that has the value: it reads, and calls nobody.
+pub(crate) fn hears_inherited(this: &FerroObject, property: &'static FerroProperty) -> bool {
+    let (number, own, is_unheard) = hearing(this, property);
+    number != 0 && !(is_unheard && own.is_none_or(|own| this.value_priority(own) == BindingPriority::Inherited))
 }
 
 /// Gives the property of FerroUI beside one of .NET the text that came with the new value of that: whether one did. .NET, which would give it
@@ -562,14 +591,13 @@ fn give_text(this: &FerroObject, own: &'static FerroProperty, change: &FerroProp
 
 /// Tells .NET a change of a property it knows.
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
-    let number = number_of(change.property());
+    let (number, own, is_unheard) = hearing(this, change.property());
     if number == 0 || is_untold(this, change) {
         return;
     }
-    let own = own_beside(change.property());
     let is_given = own.is_some_and(|own| give_text(this, own, change) || change.is_effective_value_change() && has_same(this, own, change));
     // What nobody hears is told for the property of FerroUI beside it, unless that has the value.
-    if (own.is_none() || is_given) && is_unheard(this, change.property()) {
+    if (own.is_none() || is_given) && is_unheard {
         return;
     }
     let Some((data, calls)) = managed_of(this) else { return };

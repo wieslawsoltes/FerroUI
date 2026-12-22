@@ -467,8 +467,8 @@ enum Heard {
     While(u16),
 }
 
-/// A question to an object.
-type Question = fn(&FerroObject) -> bool;
+/// A question to an object about a property.
+type Question = fn(&FerroObject, &'static FerroProperty) -> bool;
 
 /// The questions kept for a class: more than these are answered with yes.
 type Questions = [Option<Question>; 3];
@@ -702,9 +702,9 @@ impl Hearing {
 
     #[cold]
     #[inline(never)]
-    fn ask(&self, questions: u16, object: &FerroObject) -> bool {
+    fn ask(&self, questions: u16, object: &FerroObject, property: &'static FerroProperty) -> bool {
         let questions = self.asked.borrow()[usize::from(questions)];
-        questions.iter().flatten().any(|question| question(object))
+        questions.iter().flatten().any(|question| question(object, property))
     }
 
     #[inline(never)]
@@ -784,8 +784,8 @@ impl PropertyChangedObservable {
         match hearing.of_class(object.get_type(), property) {
             Heard::Yes => true,
             Heard::No => false,
-            Heard::One(question) => question(object),
-            Heard::While(questions) => hearing.ask(questions, object),
+            Heard::One(question) => question(object, property),
+            Heard::While(questions) => hearing.ask(questions, object, property),
         }
     }
 
@@ -899,7 +899,7 @@ impl PropertyChangedObservable {
     /// `TTarget`.
     pub fn add_class_handler_where<TTarget: ObjectType>(
         &'static self,
-        concerns: fn(&FerroObject) -> bool,
+        concerns: fn(&FerroObject, &'static FerroProperty) -> bool,
         handler: impl Fn(&TTarget, &FerroPropertyChangedEventArgs<'_>) + 'static,
     ) -> Subscription {
         self.subscribe_for(
@@ -907,7 +907,7 @@ impl PropertyChangedObservable {
             Some(concerns),
             Rc::new(move |e: &FerroPropertyChangedEventArgs<'_>| {
                 if let Some(target) = e.sender().downcast_ref::<TTarget>() {
-                    if concerns(e.sender()) {
+                    if concerns(e.sender(), e.property()) {
                         handler(target, e);
                     }
                 }

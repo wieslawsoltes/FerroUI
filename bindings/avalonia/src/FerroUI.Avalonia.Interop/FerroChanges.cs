@@ -57,7 +57,6 @@ public static unsafe partial class FerroChanges
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_unheard")] public static partial void Unheard(nint property, uint type);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_heard")] public static partial void Heard(nint property);
 
-
     /// <summary>FerroUI has a property of its own beside one of .NET: a style gives both their values.</summary>
     public static void Pair(nint property, nint own) => FerroImports.StorePair((void*)property, (void*)own);
 
@@ -87,6 +86,10 @@ public static unsafe partial class FerroChanges
         System.Threading.Interlocked.Or(ref ((FerroRecord*)record)->Watch, low);
         System.Threading.Interlocked.Or(ref ((FerroRecord*)record)->WatchHigh, high);
     }
+
+    /// <summary>The number of the class of an object with a record, 0 without one, and what .NET holds the object by.</summary>
+    public static int ClassOf(nint record) => record != 0 ? ((FerroRecord*)record)->Class : 0;
+    public static System.Runtime.InteropServices.GCHandle DataOf(nint record) => System.Runtime.InteropServices.GCHandle.FromIntPtr(((FerroRecord*)record)->Data);
 
     /// <summary>Whether nobody hears the changes of a property on the object with a record, and the number of its class.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -176,12 +179,15 @@ public static unsafe partial class FerroSlots
         return true;
     }
 
+    /// <summary>Whether nothing but its slots gives an object values: no style, source or binding.</summary>
+    public static bool HasOnlySlots(nint target) => *(nint*)((byte*)target + s_rare) == 0;
+
     /// <summary>Empties the slot of a property on an object with nothing but slots: no styles, sources or bindings, and nothing going on.</summary>
     internal static bool Take(nint target, uint id, long answer)
     {
         var store = (byte*)target;
         ulong state = *(ulong*)(store + s_state);
-        if (*(nint*)(store + s_rare) != 0 || (state >> 16 & 0xffff) != 0) return false;
+        if (!HasOnlySlots(target) || (state >> 16 & 0xffff) != 0) return false;
         var ids = (ushort*)(store + s_ids);
         var metas = (ushort*)(store + s_meta);
         var payloads = (ulong*)(store + s_payloads);

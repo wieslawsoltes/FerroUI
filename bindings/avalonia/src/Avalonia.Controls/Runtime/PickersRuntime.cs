@@ -38,10 +38,6 @@ namespace Avalonia.Controls
         }
     }
 
-    public partial class CalendarDateChangedEventArgs
-    {
-    }
-
     [FerroHears("DisplayDate", "DisplayMode")]
     public partial class Calendar
     {

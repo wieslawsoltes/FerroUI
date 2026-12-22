@@ -41,6 +41,14 @@ public static unsafe class FerroElements
         lock (s_lock) s_young.Add(new Element { Handle = handle, Weak = weak, Record = (FerroRecord*)record });
     }
 
+    /// <summary>As the other, for objects of .NET that come later: the class in the record of one is 0 until it is there.</summary>
+    internal static void Add(ReadOnlySpan<FerroMade> all)
+    {
+        lock (s_lock)
+            foreach (ref readonly var made in all)
+                s_young.Add(new Element { Handle = made.Handle, Weak = ((FerroRecord*)made.Record)->Data, Record = (FerroRecord*)made.Record });
+    }
+
     /// <summary>Nobody refers to one, so its finalizer runs after each collection that looked at its generation.</summary>
     private sealed class AfterCollection(bool isFull)
     {
@@ -62,7 +70,9 @@ public static unsafe class FerroElements
         for (int i = 0; i < seen.Count; i++)
         {
             ref var element = ref seen.First[i];
-            if (GCHandle.FromIntPtr(element.Weak).Target is not { } target)
+            // Before the object: who takes one sets the class after it.
+            if (element.Record != null && Volatile.Read(ref element.Record->Class) == 0) seen.First[kept++] = element;
+            else if (GCHandle.FromIntPtr(element.Weak).Target is not { } target)
             {
                 if (element.Record != null && element.Record->HasLeft)
                 {

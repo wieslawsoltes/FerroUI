@@ -24,7 +24,7 @@ use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::DrawingContext;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ITemplate;
-use ferroui_base::{BoxedValue, FerroObject, FerroObjectVTable, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
+use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
 use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -492,6 +492,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if object.is::<InputElement>() && hooks & HOOK_INPUT != 0 {
             crate::managed_events::patch(&mut *(table as *mut InputTable));
         }
+        if object.is::<Control>() && hooks & HOOK_LOAD != 0 {
+            crate::managed_events::patch_load(&mut *(table as *mut <Control as ObjectType>::VTable));
+        }
         if object.is::<GestureRecognizer>() && hooks & HOOK_GESTURES != 0 {
             crate::managed_gestures::patch(&mut *(table as *mut GestureTable));
         }
@@ -628,7 +631,9 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let type_info: &'static TypeInfo = Box::leak(Box::new(
         TypeInfo::new(name, Some(parent))
             .with_identity(identity)
-            .with_module_path(MANAGED),
+            .with_module_path(MANAGED)
+            // What an object inherits is raised on it only where somebody hears it: `changed_slot` does nothing else.
+            .with_change_handler_layer(ChangeHandlerLayer::Stated(InheritedReactions::to(|_| InheritedReaction::While(crate::store::hears_inherited)))),
     ));
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
@@ -708,9 +713,11 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
     let mut ready = 0;
     let is_style = ferroui_base::styling::StyleBase::TYPE.is_assignable_from(made_as);
+    let connects = needs_connection(made_as) || managed.and_then(|class| class.hooks.get()).unwrap_or(0) & HOOK_SIGNALS != 0;
     status_of(|| {
         while ready < count {
-            let object = match managed.and_then(|class| class.maker.get()) {
+            let maker = managed.and_then(|class| class.maker.get());
+            let object = match maker {
                 Some(maker) => {
                     let object = (maker.make)();
                     // SAFETY: the table is the one of the class for what this constructor makes, as `give_table` gave it to the first;
@@ -728,13 +735,15 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             if is_style {
                 crate::managed_styles::connect(object);
             }
-            if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| class_of(object).is_some()) {
+            if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| maker.is_some() || class_of(object).is_some()) {
                 record.hooks.set(hooks);
                 record.is_known.set(true);
                 if hooks & HOOK_ITEMS != 0 {
                     crate::managed_selection::listen(object);
                 }
-                connect(&object.to_ref());
+                if connects {
+                    connect(&object.to_ref());
+                }
             }
             // SAFETY: the caller's.
             unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
@@ -819,6 +828,12 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
         connect(&object);
     }
     FERRO_OK
+}
+
+/// Whether [`connect`] does anything for the objects of a class that have no events FerroUI tells (`HOOK_SIGNALS`).
+fn needs_connection(class: &'static TypeInfo) -> bool {
+    let known: [&TypeInfo; 4] = [Window::TYPE, ferroui_controls::TabItem::TYPE, ferroui_controls::primitives::FlyoutBase::TYPE, ferroui_controls::ContextMenu::TYPE];
+    known.iter().any(|known| known.is_assignable_from(class))
 }
 
 /// What an element FerroUI tells .NET of needs beyond its table.

@@ -4,10 +4,10 @@
 use crate::managed::{original, InputTable};
 use crate::managed_input::{overridden, overridden_member, route_finished, route_step};
 use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
-use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};
+use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::input::{DragDrop};
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, WindowBase};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, WindowBase};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{TextPresenter};
 use ferroui_controls::primitives::{ScrollBar, Thumb, ToggleButton};
@@ -115,6 +115,8 @@ pub const DRAG_ENTER: i32 = 24;
 pub const DRAG_OVER: i32 = 25;
 pub const DRAG_LEAVE: i32 = 26;
 pub const DROP: i32 = 27;
+pub const LOADED: i32 = 28;
+pub const UNLOADED: i32 = 29;
 
 const ROUTES: RoutingStrategies = RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);
 
@@ -294,115 +296,139 @@ pub(crate) fn listen(kind: i32) {
             uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, DROP)).detach();
         }
+        LOADED => {
+            let event = Control::loaded_event();
+            event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, LOADED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
+            event.route_finished().subscribe(|args| route_finished(args, LOADED)).detach();
+        }
+        UNLOADED => {
+            let event = Control::unloaded_event();
+            event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, UNLOADED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
+            event.route_finished().subscribe(|args| route_finished(args, UNLOADED)).detach();
+        }
         _ => {}
     }
 }
 
 fn getting_focus_slot(this: &InputElement, e: &FocusChangingEventArgs) {
-    if !overridden(this, e, GETTING_FOCUS) {
+    if !overridden(this.upcast(), e, GETTING_FOCUS) {
         (original(this).on_getting_focus)(this, e);
     }
 }
 
 fn losing_focus_slot(this: &InputElement, e: &FocusChangingEventArgs) {
-    if !overridden(this, e, LOSING_FOCUS) {
+    if !overridden(this.upcast(), e, LOSING_FOCUS) {
         (original(this).on_losing_focus)(this, e);
     }
 }
 
 fn got_focus_slot(this: &InputElement, e: &FocusChangedEventArgs) {
-    if !overridden(this, e, GOT_FOCUS) {
+    if !overridden(this.upcast(), e, GOT_FOCUS) {
         (original(this).on_got_focus)(this, e);
     }
 }
 
 fn lost_focus_slot(this: &InputElement, e: &FocusChangedEventArgs) {
-    if !overridden(this, e, LOST_FOCUS) {
+    if !overridden(this.upcast(), e, LOST_FOCUS) {
         (original(this).on_lost_focus)(this, e);
     }
 }
 
 fn key_down_slot(this: &InputElement, e: &KeyEventArgs) {
-    if !overridden(this, e, KEY_DOWN) {
+    if !overridden(this.upcast(), e, KEY_DOWN) {
         (original(this).on_key_down)(this, e);
     }
 }
 
 fn key_up_slot(this: &InputElement, e: &KeyEventArgs) {
-    if !overridden(this, e, KEY_UP) {
+    if !overridden(this.upcast(), e, KEY_UP) {
         (original(this).on_key_up)(this, e);
     }
 }
 
 fn text_input_slot(this: &InputElement, e: &TextInputEventArgs) {
-    if !overridden(this, e, TEXT_INPUT) {
+    if !overridden(this.upcast(), e, TEXT_INPUT) {
         (original(this).on_text_input)(this, e);
     }
 }
 
 fn pointer_entered_slot(this: &InputElement, e: &PointerEventArgs) {
-    if !overridden(this, e, POINTER_ENTERED) {
+    if !overridden(this.upcast(), e, POINTER_ENTERED) {
         (original(this).on_pointer_entered)(this, e);
     }
 }
 
 fn pointer_exited_slot(this: &InputElement, e: &PointerEventArgs) {
-    if !overridden(this, e, POINTER_EXITED) {
+    if !overridden(this.upcast(), e, POINTER_EXITED) {
         (original(this).on_pointer_exited)(this, e);
     }
 }
 
 fn pointer_moved_slot(this: &InputElement, e: &PointerEventArgs) {
-    if !overridden(this, e, POINTER_MOVED) {
+    if !overridden(this.upcast(), e, POINTER_MOVED) {
         (original(this).on_pointer_moved)(this, e);
     }
 }
 
 fn pointer_pressed_slot(this: &InputElement, e: &PointerPressedEventArgs) {
-    if !overridden(this, e, POINTER_PRESSED) {
+    if !overridden(this.upcast(), e, POINTER_PRESSED) {
         (original(this).on_pointer_pressed)(this, e);
     }
 }
 
 fn pointer_released_slot(this: &InputElement, e: &PointerReleasedEventArgs) {
-    if !overridden(this, e, POINTER_RELEASED) {
+    if !overridden(this.upcast(), e, POINTER_RELEASED) {
         (original(this).on_pointer_released)(this, e);
     }
 }
 
 fn pointer_capture_lost_slot(this: &InputElement, e: &PointerCaptureLostEventArgs) {
-    if !overridden(this, e, POINTER_CAPTURE_LOST) {
+    if !overridden(this.upcast(), e, POINTER_CAPTURE_LOST) {
         (original(this).on_pointer_capture_lost)(this, e);
     }
 }
 
 fn pointer_wheel_changed_slot(this: &InputElement, e: &PointerWheelEventArgs) {
-    if !overridden(this, e, POINTER_WHEEL_CHANGED) {
+    if !overridden(this.upcast(), e, POINTER_WHEEL_CHANGED) {
         (original(this).on_pointer_wheel_changed)(this, e);
     }
 }
 
 fn tapped_slot(this: &InputElement, e: &TappedEventArgs) {
-    if !overridden(this, e, TAPPED) {
+    if !overridden(this.upcast(), e, TAPPED) {
         (original(this).on_tapped)(this, e);
     }
 }
 
 fn right_tapped_slot(this: &InputElement, e: &TappedEventArgs) {
-    if !overridden(this, e, RIGHT_TAPPED) {
+    if !overridden(this.upcast(), e, RIGHT_TAPPED) {
         (original(this).on_right_tapped)(this, e);
     }
 }
 
 fn double_tapped_slot(this: &InputElement, e: &TappedEventArgs) {
-    if !overridden(this, e, DOUBLE_TAPPED) {
+    if !overridden(this.upcast(), e, DOUBLE_TAPPED) {
         (original(this).on_double_tapped)(this, e);
     }
 }
 
 fn holding_slot(this: &InputElement, e: &HoldingRoutedEventArgs) {
-    if !overridden(this, e, HOLDING) {
+    if !overridden(this.upcast(), e, HOLDING) {
         (original(this).on_holding)(this, e);
+    }
+}
+
+fn loaded_slot(this: &Control, e: &RoutedEventArgs) {
+    if !overridden(this.upcast(), e, LOADED) {
+        (original(this).on_loaded)(this, e);
+    }
+}
+
+fn unloaded_slot(this: &Control, e: &RoutedEventArgs) {
+    if !overridden(this.upcast(), e, UNLOADED) {
+        (original(this).on_unloaded)(this, e);
     }
 }
 
@@ -426,6 +452,12 @@ pub(crate) fn patch(table: &mut InputTable) {
     table.on_right_tapped = right_tapped_slot;
     table.on_double_tapped = double_tapped_slot;
     table.on_holding = holding_slot;
+}
+
+/// Replaces the members of a table for `HOOK_LOAD`.
+pub(crate) fn patch_load(table: &mut <Control as ObjectType>::VTable) {
+    table.on_loaded = loaded_slot;
+    table.on_unloaded = unloaded_slot;
 }
 
 /// Runs the member of the FerroUI class of an element for the event `kind`.
@@ -520,6 +552,18 @@ pub(crate) fn call_original(this: &InputElement, args: &dyn IRoutedEventArgs, ki
         HOLDING => {
             if let Some(e) = args.downcast_ref::<HoldingRoutedEventArgs>() {
                 (table.on_holding)(this, e);
+            }
+        }
+        LOADED => {
+            let object: &FerroObject = this.upcast();
+            if let Some((this, e)) = object.downcast_ref::<Control>().zip(args.downcast_ref::<RoutedEventArgs>()) {
+                (original(this).on_loaded)(this, e);
+            }
+        }
+        UNLOADED => {
+            let object: &FerroObject = this.upcast();
+            if let Some((this, e)) = object.downcast_ref::<Control>().zip(args.downcast_ref::<RoutedEventArgs>()) {
+                (original(this).on_unloaded)(this, e);
             }
         }
         _ => {}

@@ -169,10 +169,6 @@ namespace Avalonia.Media
         }
     }
 
-    public partial class SolidColorBrush
-    {
-    }
-
     public abstract partial class Brush
     {
         public static IBrush Parse(string s) => new ImmutableSolidColorBrush(Color.Parse(s));
@@ -182,7 +178,6 @@ namespace Avalonia.Media
     {
         internal GradientBrush() { if (!FerroObjects.IsTaking) GradientStops = new GradientStops(); }
     }
-
 
     public partial class DashStyle
     {
@@ -322,7 +317,4 @@ namespace Avalonia.Media
     public sealed partial class BezierSegment { }
     public sealed partial class QuadraticBezierSegment { }
 
-    public sealed partial class ArcSegment
-    {
-    }
 }

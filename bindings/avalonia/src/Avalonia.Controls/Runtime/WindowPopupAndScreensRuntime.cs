@@ -108,9 +108,6 @@ namespace Avalonia.Controls
         }
     }
 
-    public partial class WindowBase
-    {
-    }
 }
 
 namespace Avalonia.Controls.Primitives
@@ -182,11 +179,8 @@ namespace Avalonia.Controls.Primitives
         internal void SetPopupParent(Control? parent)
         {
             if (ReferenceEquals(Parent, parent)) return;
-            using (new AdoptionScope())
-            {
-                ((ISetLogicalParent)this).SetParent(null);
-                if (parent != null) ((ISetLogicalParent)this).SetParent(parent);
-            }
+            SetLogicalParent(null, isKnown: true);
+            if (parent != null) SetLogicalParent(parent, isKnown: true);
         }
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

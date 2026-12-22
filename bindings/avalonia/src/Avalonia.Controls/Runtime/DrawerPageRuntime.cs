@@ -1,16 +1,10 @@
 #nullable enable
 using System;
 
-namespace Avalonia.Platform
-{
-#pragma warning disable CS8714
-}
-
 namespace Avalonia.Controls
 {
     public partial class DrawerClosingEventArgs
     {
-        internal override bool IsCanceled => Cancel;
         protected internal DrawerClosingEventArgs() { }
     }
 
@@ -23,11 +17,6 @@ namespace Avalonia.Controls
             base.OnPropertyChanged(change);
             if (change.Property == PageProperty) SetCurrentValue(ContentProperty, change.NewValue);
         }
-    }
-
-    /// <summary>FerroUI shows the two bars, and keeps them and the content within the safe area.</summary>
-    public partial class ContentPage
-    {
     }
 
     public partial class ToolTip

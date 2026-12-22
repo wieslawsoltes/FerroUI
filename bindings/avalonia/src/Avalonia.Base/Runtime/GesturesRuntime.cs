@@ -125,9 +125,3 @@ namespace Avalonia.Input.GestureRecognizers
     }
 }
 
-namespace Avalonia.Input
-{
-    public sealed partial class ScrollGestureInertiaStartingEventArgs
-    {
-    }
-}

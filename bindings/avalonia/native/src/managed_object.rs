@@ -9,6 +9,7 @@
 use ferroui_base::BoxedValue;
 use std::cell::{Cell, OnceCell};
 use std::ptr::NonNull;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// What both sides know of an object: the number is the weak GC handle of its holder, shifted by [`PLACE_BITS`], and the
 /// place in the list of the holder. The serial tells it from what has the same place later. Number 0 is no object.
@@ -151,9 +152,19 @@ ferroui_base::ferro_thread_local! {
     static FREED: &'static Freed = &*Box::leak(Box::new(Freed { forms: Cell::new(std::ptr::null_mut()), count: Cell::new(0), room: Cell::new(0) }));
 }
 
+/// How many forms wait in the lists of all threads, for a look of .NET that finds none most of the time.
+static WAITING: AtomicU32 = AtomicU32::new(0);
+
+/// Where the number of the objects FerroUI has let go is, those of all threads. .NET takes those off it that it has read.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_freed_count() -> *const AtomicU32 {
+    &WAITING
+}
+
 fn free(form: Form) {
     // At the end of the thread nobody reads the list.
     let _ = FREED.try_with(|freed| {
+        WAITING.fetch_add(1, Ordering::Relaxed);
         let (count, room) = (freed.count.get(), freed.room.get());
         if count == room {
             let more = (room * 2).max(256);

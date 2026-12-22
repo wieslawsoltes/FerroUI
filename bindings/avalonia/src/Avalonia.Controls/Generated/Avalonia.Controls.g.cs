@@ -932,12 +932,10 @@ namespace Avalonia.Controls
         protected sealed override void OnDetachedFromVisualTreeCore(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTreeCore(e); }
         protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
         protected override void OnKeyUp(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyUp(e); }
-        protected virtual void OnLoaded(global::Avalonia.Interactivity.RoutedEventArgs e) { }
         protected override void OnLostFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnLostFocus(e); }
         protected override void OnPointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { base.OnPointerReleased(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected virtual void OnSizeChanged(global::Avalonia.Controls.SizeChangedEventArgs e) { }
-        protected virtual void OnUnloaded(global::Avalonia.Interactivity.RoutedEventArgs e) { }
         void global::Avalonia.Styling.ISetterValue.Initialize(global::Avalonia.Styling.SetterBase setter) { }
     }
     public static unsafe partial class ControlExtensions

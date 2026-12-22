@@ -639,6 +639,37 @@ internal static partial class Program
         Assert(ReferenceEquals(sp.Children[0], b3), "Panel.Children.Insert order");
         sp.Children.Clear();
         Assert(detached == 1, $"Panel.Children.Clear must detach removed child, got {detached}");
+
+        // FerroUI loads the elements from its queue: the member of a class first, then who listens to the element.
+        var log = new List<string>();
+        var own = new LoadsItself(log);
+        own.Loaded += (_, e) => log.Add($"event {own.IsLoaded} {ReferenceEquals(e.Source, own)}");
+        own.Unloaded += (_, _) => log.Add("gone");
+        Assert(!own.IsLoaded, "An element in no window is not loaded");
+        sp.Children.Add(own);
+        global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert(string.Join(", ", log) == "loaded True, event True True", $"An override of OnLoaded is called once, got {string.Join(", ", log)}");
+        log.Clear();
+        sp.Children.Remove(own);
+        global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert(string.Join(", ", log) == "unloaded False, gone", $"An override of OnUnloaded is called once, got {string.Join(", ", log)}");
+        Assert(b1.IsLoaded == false && win.IsLoaded, "A window is loaded as long as it is shown");
+    }
+
+    /// <summary>A class of an application that waits until it is loaded.</summary>
+    private sealed class LoadsItself(List<string> log) : Border
+    {
+        protected override void OnLoaded(RoutedEventArgs e)
+        {
+            log.Add($"loaded {IsLoaded}");
+            base.OnLoaded(e);
+        }
+
+        protected override void OnUnloaded(RoutedEventArgs e)
+        {
+            log.Add($"unloaded {IsLoaded}");
+            base.OnUnloaded(e);
+        }
     }
 
     private static void TestMediaTransformsAndBitmaps()

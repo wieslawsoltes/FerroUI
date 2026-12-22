@@ -18,7 +18,7 @@ if [ "$command" = compare ]; then
         dotnet "$here/Official/bin/Release/net11.0/Official.dll" sample "$out/official.json" "$@"
         FERROUI_AVALONIA_LIBRARY="$library" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" sample "$out/ours.json" "$@"
     done
-    "$0" "$library" budgets --counts "$out/counts.json" > "$out/counts.txt" || tail -1 "$out/counts.txt"
+    "$here/run.sh" "$library" budgets --counts "$out/counts.json" > "$out/counts.txt" || tail -1 "$out/counts.txt"
     exec dotnet "$here/Official/bin/Release/net11.0/Official.dll" compare "$out/ours.json" "$out/official.json" "$out/counts.json"
 fi
 dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1

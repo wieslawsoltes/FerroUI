@@ -411,7 +411,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
     // variant only concerns a visual that may cast the shadow of the theme.
     inherited_reactions: crate::InheritedReactions::to(|property| {
         if property == crate::styling::ThemeVariant::actual_theme_variant_property().as_property() {
-            crate::InheritedReaction::While(|object| {
+            crate::InheritedReaction::While(|object, _| {
                 // SAFETY: the question of the class is only asked for its objects
                 // (`InheritedReaction::While`), which have a `Visual` at offset zero.
                 unsafe { crate::cast_this::<crate::FerroObject, Visual>(object) }.may_cast_theme_shadow()

@@ -8,9 +8,9 @@ namespace FerroUI.Avalonia.Interop;
 
 /// <summary>A rectangle as the layout gives it: x, y, width, height.</summary>
 [StructLayout(LayoutKind.Sequential)]
-public readonly struct FerroRect
+public struct FerroRect
 {
-    public readonly double X, Y, Width, Height;
+    public double X, Y, Width, Height;
 }
 
 /// <summary>What the layout of FerroUI knows of an element, where it is (<c>LayoutPlaces</c>): reading it takes no call.</summary>
@@ -310,6 +310,5 @@ public static unsafe partial class FerroElementBridge
         FerroValue value;
         return FerroImports.OwnValue(handle, property, &value) >= 0 ? value : default;
     }
-
 
 }

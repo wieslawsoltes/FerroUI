@@ -4,10 +4,6 @@ using Avalonia.Layout;
 namespace Avalonia.Controls
 {
 
-    public static partial class Flex
-    {
-    }
-
     public partial class LayoutTransformControl
     {
         private protected override void OnElementWritten()

@@ -24,7 +24,7 @@ namespace Avalonia.Controls.Presenters
         /// <summary>FerroUI has made the panel.</summary>
         internal override void ElementTemplateApplied()
         {
-            using (new AdoptionScope())
+            using (new AdoptionScope(this))
             {
                 if (VisualChildren.Count > 0) VisualChildren.Clear();
                 if (Panel is not { } panel) return;
@@ -58,20 +58,3 @@ namespace Avalonia.Controls.Presenters
     }
 }
 
-namespace Avalonia.Controls.Primitives
-{
-    public partial class SelectingItemsControl
-    {
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class ListBoxItem
-    {
-    }
-
-    public partial class TabItem
-    {
-    }
-}

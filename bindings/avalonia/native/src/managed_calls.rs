@@ -31,6 +31,8 @@ pub const HOOK_SIGNALS: u32 = 1 << 10;
 pub const HOOK_GESTURES: u32 = 1 << 11;
 /// The class overrides `OnDataContextBeginUpdate` or `OnDataContextEndUpdate`.
 pub const HOOK_DATA_CONTEXT: u32 = 1 << 12;
+/// The class overrides `OnLoaded` or `OnUnloaded`.
+pub const HOOK_LOAD: u32 = 1 << 13;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]

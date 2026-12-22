@@ -22,7 +22,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_controls::primitives::Thumb;
-use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SpinDirection, SpinEventArgs, Spinner, SplitButton};
+use ferroui_controls::{Button, Control, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SpinDirection, SpinEventArgs, Spinner, SplitButton};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, StyledElement, Upcast, Vector, Visual, WeakRef};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
@@ -857,6 +857,8 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
             args.vector = Vector::new(event.x, event.y);
             Some(Box::new(args))
         }
+        events::LOADED => Some(Box::new(RoutedEventArgs::with_event(Control::loaded_event()))),
+        events::UNLOADED => Some(Box::new(RoutedEventArgs::with_event(Control::unloaded_event()))),
         events::SPIN => {
             let direction = if event.count == 0 { SpinDirection::Increase } else { SpinDirection::Decrease };
             Some(Box::new(SpinEventArgs::with_event_and_mouse_wheel(Some(Spinner::spin_event()), direction, event.button != 0)))
@@ -1027,7 +1029,7 @@ pub extern "C" fn ferro_avalonia_focus(element: FerroHandle, method: i32, modifi
 }
 
 /// The state of the input of an element for an object .NET makes of it: 1 it has the focus, 2 an element in it has, 4 the pointer is
-/// over it, 8 it is disabled. UI thread only.
+/// over it, 8 it is disabled, 16 it is loaded. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_input_state(element: FerroHandle) -> i32 {
     object_of(element).and_then(|object| object.cast::<InputElement>()).map_or(0, |element| {
@@ -1035,6 +1037,7 @@ pub extern "C" fn ferro_avalonia_input_state(element: FerroHandle) -> i32 {
             | i32::from(element.is_keyboard_focus_within()) << 1
             | i32::from(element.is_pointer_over()) << 2
             | i32::from(!element.is_effectively_enabled()) << 3
+            | i32::from(element.cast::<Control>().is_some_and(|control| control.is_loaded())) << 4
     })
 }
 

@@ -30,6 +30,18 @@ public static class FerroWeak
         return weak;
     }
 
+    /// <summary>Handles for objects that come later: they stand for nothing yet.</summary>
+    internal static void Take(Span<nint> handles)
+    {
+        lock (s_unused)
+            foreach (ref var handle in handles)
+                if (!s_unused.TryPop(out handle))
+                {
+                    s_made++;
+                    handle = GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
+                }
+    }
+
     /// <summary>The object of a handle is gone.</summary>
     public static void Release(nint handle)
     {

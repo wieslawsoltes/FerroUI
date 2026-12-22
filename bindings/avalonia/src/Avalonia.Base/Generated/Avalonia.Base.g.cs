@@ -1884,7 +1884,6 @@ namespace Avalonia.Input
     public unsafe partial class ScrollGestureEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
         public ScrollGestureEventArgs(int id, global::Avalonia.Vector delta) : base(global::Avalonia.Input.InputElement.ScrollGestureEvent) { this.Id = id; this.Delta = delta; }
-        protected internal ScrollGestureEventArgs() { }
         public global::Avalonia.Vector Delta { get; }
         public int Id { get; }
         public bool ShouldEndScrollGesture { get; set; }

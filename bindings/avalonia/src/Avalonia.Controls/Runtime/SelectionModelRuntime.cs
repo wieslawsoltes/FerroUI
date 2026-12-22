@@ -34,7 +34,6 @@ namespace Avalonia.Controls
     {
         [ThreadStatic] private static IList? s_items;
 
-
         public static void Tell(IList? items, Action change)
         {
             var before = s_items;

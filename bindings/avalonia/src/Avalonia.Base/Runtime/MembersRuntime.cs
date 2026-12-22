@@ -23,13 +23,6 @@ namespace Avalonia
     }
 }
 
-namespace Avalonia.Media
-{
-    public readonly partial struct RenderOptions
-    {
-    }
-}
-
 namespace Avalonia
 {
     public static partial class AvaloniaObjectExtensions

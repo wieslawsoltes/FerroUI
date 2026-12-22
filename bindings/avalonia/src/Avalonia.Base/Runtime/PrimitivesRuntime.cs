@@ -14,10 +14,6 @@ namespace Avalonia
 
 namespace Avalonia.Media
 {
-    public sealed partial class Colors
-    {
-    }
-
     public partial class FontFamily
     {
         private string? _nativeName;

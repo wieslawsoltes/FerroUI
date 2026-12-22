@@ -59,7 +59,7 @@ tools of the comparison, the median of several second starts:
 | Scene | FerroUI.Avalonia | FerroUI in Rust | Factor |
 |---|---:|---:|---|
 | Many animated elements | 0.29 s | 0.24 s | 0.8x |
-| A wall of 352,000 elements | 1.17 s | 0.78 s | 0.7x |
+| A wall of 352,000 elements | 1.09 s | 0.78 s | 0.7x |
 | A page of pictures, text and a chat | 0.47 s | 0.36 s | 0.8x |
 
 Styles, layout and drawing take the same time in both. What .NET adds is the making of the elements: a second
@@ -124,8 +124,10 @@ A window without a screen, as in tests, does not wait.
 | The same | the first frame of the page of pictures, text and a chat, started again | 0.57 s | 0.51 s | 1.1x faster |
 | An element holds its one child itself, and a panel the list the application filled; a list of its own is made when somebody asks for one | the first frame of the wall, started again | 1.69 s | 1.44 s | 1.2x faster |
 | The same | the first frame of the page, started again | 0.51 s | 0.45 s | 1.1x faster |
+| A class of .NET says which inherited changes it hears, so FerroUI asks once instead of telling every element below | the first frame of the wall of 352,000 elements, started again | 1.17 s | 1.09 s | 1.1x faster |
+| A value is cleared without being read before, where an object has nothing but values of its own | clear a local value | 2 calls | 1 call | one call fewer |
 
-The last four are times from the start of the program to its first frame, the median of five starts, without the
+The four lines on the first frame above these are times from the start of the program to its first frame, the median of five starts, without the
 tools of the comparison above; they do not replace the figures of that table.
 
 **A fault that had made one screen look faster.** The height of a row of a grid was a value that no way took to
