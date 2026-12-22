@@ -13,7 +13,7 @@ string folder = Option("--files") ?? AppContext.BaseDirectory;
 
 long main = System.Diagnostics.Stopwatch.GetTimestamp();
 if (args is ["report", .. var files]) return Start.Report(files);
-AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont().SetupWithoutStarting();
 return (args.Length > 0 ? args[0] : "") switch
 {
 #if !OFFICIAL
