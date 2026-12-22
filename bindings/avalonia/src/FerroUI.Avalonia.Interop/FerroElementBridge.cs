@@ -80,6 +80,9 @@ public static unsafe partial class FerroElementBridge
     /// <summary>What FerroUI knows a template or a key of containers by, one for each object as long as it lives; 0 for none.</summary>
     public static long TemplateId(object? template) => template is null ? 0 : (long)Templates.Known.GetValue(template, static template => new(FerroImports.Template((void*)GCHandle.ToIntPtr(FerroWeak.For(template))))).Handle;
 
+    /// <summary>A template FerroUI made has the handle it came with.</summary>
+    public static void KnowTemplate(object template, FerroOwned handle) => Templates.Known.Add(template, handle);
+
     /// <summary>Routes an event .NET raises.</summary>
     public static void RaiseInput(ulong handle, ref FerroInputEvent input, ulong root)
     {

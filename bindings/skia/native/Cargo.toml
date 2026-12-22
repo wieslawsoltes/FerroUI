@@ -17,9 +17,9 @@ crate-type = ["rlib", "cdylib", "staticlib"]
 
 [dependencies]
 skia-safe.workspace = true
-# Optional raw skia-bindings access for Graphite Vulkan backend textures & context options
-# (enabled automatically on Apple Graphite targets or with `graphite-vulkan`, mirroring FerroUI.Skia).
-skia-bindings = { version = "=0.153.3", default-features = false, optional = true }
+# The functions of Skia that `skia-safe` has no name for: `members.rs`, and Graphite. It is the crate below
+# `skia-safe`, so it adds nothing to the library by itself.
+skia-bindings = { version = "=0.153.3", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 skia-safe = { workspace = true, features = ["gl", "vulkan"] }
@@ -29,7 +29,6 @@ skia-safe = { workspace = true, features = ["gl"] }
 
 [target.'cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))'.dependencies]
 skia-safe = { workspace = true, features = ["graphite", "metal"] }
-skia-bindings = { version = "=0.153.3", default-features = false }
 
 [target.'cfg(all(target_vendor = "apple", ferro_skia_apple_ganesh))'.dependencies]
 skia-safe = { workspace = true, features = ["gl", "metal"] }
@@ -42,10 +41,10 @@ skia-safe = { workspace = true, features = ["gl"] }
 
 [features]
 # Optional Graphite on Vulkan (compiles Skia from source with FerroUI's patched skia-bindings).
-graphite-vulkan = ["skia-safe/vulkan", "skia-safe/graphite", "dep:skia-bindings"]
+graphite-vulkan = ["skia-safe/vulkan", "skia-safe/graphite"]
 # Optional Graphite on Google Dawn / WebGPU (compiles Skia from source with FerroUI's patched
 # `skia-bindings` via `FERROUI_SKIA_DAWN=1` or `skia-bindings/dawn`).
-graphite-dawn = ["skia-safe/graphite", "dep:skia-bindings"]
+graphite-dawn = ["skia-safe/graphite"]
 # Optional Apple Ganesh OpenGL + Metal without `RUSTFLAGS="--cfg ferro_skia_apple_ganesh"` (#2423).
 ganesh-apple = ["skia-safe/ganesh", "skia-safe/gl", "skia-safe/metal"]
 # Optional native libwebp encoding/decoding via skia-safe (off by default to use prebuilt skia-bindings archives).

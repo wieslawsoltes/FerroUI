@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Diagnostics;
 using Avalonia.Headless;
@@ -12,6 +16,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace FerroUI.Avalonia.Tests;
 
@@ -259,6 +264,92 @@ internal static partial class Program
     }
 
     private static void AddOrThrow(this IResourceDictionary dictionary, string key, Func<object> make) => ((ResourceDictionary)dictionary).AddDeferred(key, _ => make());
+
+    /// <summary>A button with the theme of the class it derives from, which keeps the changes it is told.</summary>
+    private sealed class ToldButton : Button
+    {
+        public readonly List<(AvaloniaProperty Property, object? Old, object? New)> Told = [];
+        protected override Type StyleKeyOverride => typeof(Button);
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == BackgroundProperty || change.Property == TemplateProperty) Told.Add((change.Property, change.OldValue, change.NewValue));
+        }
+    }
+
+    private static void TestThemesAreHeard()
+    {
+        static string Name(object? value) => value switch { ISolidColorBrush brush => brush.Color.ToString(), null => "none", _ => value.GetType().Name };
+        var (button, block) = (new ToldButton { Content = "one" }, new TextBlock { Text = "two" });
+        var (follows, bound) = (new Border { [!Border.BackgroundProperty] = button[!TemplatedControl.BackgroundProperty] }, new Border());
+        bound.Bind(Border.BackgroundProperty, new Binding(nameof(Button.Background)) { Source = button });
+        var same = new ContentControl { Content = "three", [!TemplatedControl.TemplateProperty] = button[!TemplatedControl.TemplateProperty] };
+        var (paints, templates, below) = (new List<string>(), new List<(object? Old, object? New)>(), new List<string>());
+        button.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == TemplatedControl.BackgroundProperty) paints.Add($"{Name(change.OldValue)} to {Name(change.NewValue)}");
+            if (change.Property == TemplatedControl.TemplateProperty) templates.Add((change.OldValue, change.NewValue));
+        };
+        block.PropertyChanged += (_, change) => { if (change.Property == TextBlock.ForegroundProperty) below.Add($"{Name(change.OldValue)} to {Name(change.NewValue)}"); };
+        var window = new Window { Width = 200, Height = 200, RequestedThemeVariant = ThemeVariant.Light, Content = new StackPanel { Children = { button, block, follows, bound, same } } };
+
+        // The override, the handler and the bindings, for one change.
+        void Heard(string what, params string[] changes)
+        {
+            var overridden = button.Told.Where(static one => one.Property == TemplatedControl.BackgroundProperty).Select(static one => $"{Name(one.Old)} to {Name(one.New)}");
+            Assert(paints.SequenceEqual(changes) && overridden.SequenceEqual(changes), $"{what}: a handler hears {string.Join(", ", paints)}; the class {string.Join(", ", overridden)}; it was {string.Join(", ", changes)}");
+            Assert(Equals(follows.Background, button.Background) && Equals(bound.Background, button.Background), $"{what}: what is bound shows {Name(follows.Background)} and {Name(bound.Background)}");
+            paints.Clear();
+            button.Told.RemoveAll(static one => one.Property == TemplatedControl.BackgroundProperty);
+        }
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        string light = Name(button.Background);
+        Heard("The theme", $"none to {light}");
+        var template = button.Template;
+        Assert(template is not null && templates.Count == 1 && templates[0].Old is null && Equals(templates[0].New, template) && button.Told.Count == 1 && Equals(button.Told[0].New, template), $"The template of the theme is told once, got {templates.Count} and {button.Told.Count}");
+        Assert(Equals(same.Template, template) && same.GetVisualChildren().Single().GetType() == button.GetVisualChildren().Single().GetType(), "Another control has it by a binding, and builds it");
+        Assert(template!.Build(button) is { Result: ContentPresenter built, NameScope: var names } && ReferenceEquals(names.Find("PART_ContentPresenter"), built) && names.Find("other") is null, "An application may build it too");
+        var presenter = button.GetVisualDescendants().OfType<ContentPresenter>().First();
+        var parts = new List<string>();
+        presenter.PropertyChanged += (_, change) => { if (change.Property == ContentPresenter.BackgroundProperty) parts.Add($"{Name(change.OldValue)} to {Name(change.NewValue)}"); };
+        below.Clear();
+        string text = Name(block.Foreground);
+
+        window.RequestedThemeVariant = ThemeVariant.Dark;
+        Dispatcher.UIThread.RunJobs();
+        string dark = Name(button.Background);
+        Assert(light != dark, $"The variants differ: {light}, {dark}");
+        Heard("Another variant", $"{light} to {dark}");
+        Assert(below.SequenceEqual([$"{text} to {Name(block.Foreground)}"]) && text != Name(block.Foreground), $"The colour of a text comes from the window, got {string.Join(", ", below)}");
+        Assert(parts.SequenceEqual([$"{light} to {dark}"]), $"A part of the theme's template is told too, got {string.Join(", ", parts)}");
+        Assert(templates.Count == 1 && button.Told.Count == 1 && Equals(button.Template, template), $"The template stays, got {templates.Count} and {button.Told.Count}");
+
+        // A value of the application hides that of the theme, none does so too, and without one the theme has its say again.
+        button.Background = Brushes.Red;
+        Heard("A local value", $"{dark} to {Name(Brushes.Red)}");
+        button.ClearValue(TemplatedControl.BackgroundProperty);
+        Heard("None of its own", $"{Name(Brushes.Red)} to {dark}");
+        button.Background = null;
+        Heard("Nothing", $"{dark} to none");
+        button.ClearValue(TemplatedControl.BackgroundProperty);
+        Heard("Nothing no more", $"none to {dark}");
+        var style = new Style(static x => x.OfType<Button>()) { Setters = { new Setter(TemplatedControl.BackgroundProperty, Brushes.Blue) } };
+        window.Styles.Add(style);
+        Dispatcher.UIThread.RunJobs();
+        Heard("A style of the application", $"{dark} to {Name(Brushes.Blue)}");
+        window.Styles.Remove(style);
+        Dispatcher.UIThread.RunJobs();
+        Heard("Without the style", $"{Name(Brushes.Blue)} to {dark}");
+
+        var own = new FuncControlTemplate<Button>(static (_, _) => new Border());
+        button.Template = own;
+        button.ClearValue(TemplatedControl.TemplateProperty);
+        Assert(templates.Count == 3 && Equals(templates[1], ((object?)template, (object?)own)) && ReferenceEquals(templates[2].Old, own) && Equals(templates[2].New, template), $"A template of the application comes and goes, got {templates.Count}");
+        window.Close();
+    }
 
     /// <summary>Resources with one that is made anew each time.</summary>
     private sealed class Making(object key, Func<object> make) : ResourceProvider
