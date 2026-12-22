@@ -118,6 +118,43 @@
         "ferro_avalonia_variant_key", "ferro_avalonia_variant_of", "ferro_avalonia_variant_request"
       ]
     },
+    "composition": {
+      "what": "the visuals, the brushes and the animations of the composition, and the objects .NET has for them",
+      "functions": [
+        "ferro_avalonia_composition_animation_clear_all_parameters", "ferro_avalonia_composition_animation_clear_parameter",
+        "ferro_avalonia_composition_animation_group_add", "ferro_avalonia_composition_animation_group_new",
+        "ferro_avalonia_composition_animation_group_remove", "ferro_avalonia_composition_animation_group_remove_all",
+        "ferro_avalonia_composition_animation_set_reference_parameter", "ferro_avalonia_composition_container_visual_children",
+        "ferro_avalonia_composition_object_compositor", "ferro_avalonia_composition_object_dispose",
+        "ferro_avalonia_composition_object_implicit_animations", "ferro_avalonia_composition_object_is_disposed",
+        "ferro_avalonia_composition_object_register_for_serialization", "ferro_avalonia_composition_object_set_implicit_animations",
+        "ferro_avalonia_composition_object_start_animation", "ferro_avalonia_composition_object_start_animation_group",
+        "ferro_avalonia_composition_object_stop_animation", "ferro_avalonia_composition_object_stop_animation_group",
+        "ferro_avalonia_composition_radial_gradient_brush_radius", "ferro_avalonia_composition_surface_visual_set_surface",
+        "ferro_avalonia_composition_surface_visual_surface", "ferro_avalonia_composition_visual_collection_add",
+        "ferro_avalonia_composition_visual_collection_clear", "ferro_avalonia_composition_visual_collection_contains",
+        "ferro_avalonia_composition_visual_collection_count", "ferro_avalonia_composition_visual_collection_get",
+        "ferro_avalonia_composition_visual_collection_get_enumerator", "ferro_avalonia_composition_visual_collection_index_of",
+        "ferro_avalonia_composition_visual_collection_insert", "ferro_avalonia_composition_visual_collection_insert_above",
+        "ferro_avalonia_composition_visual_collection_insert_at_top", "ferro_avalonia_composition_visual_collection_insert_below",
+        "ferro_avalonia_composition_visual_collection_is_read_only", "ferro_avalonia_composition_visual_collection_remove",
+        "ferro_avalonia_composition_visual_collection_remove_at", "ferro_avalonia_composition_visual_collection_set",
+        "ferro_avalonia_composition_visual_disable_sub_tree_bounds_hit_test_optimization", "ferro_avalonia_composition_visual_opacity_mask",
+        "ferro_avalonia_composition_visual_render_options", "ferro_avalonia_composition_visual_set_opacity_mask",
+        "ferro_avalonia_composition_visual_set_render_options", "ferro_avalonia_compositor_create_composition_visual_snapshot",
+        "ferro_avalonia_compositor_create_drawing_surface", "ferro_avalonia_compositor_create_expression_animation_with",
+        "ferro_avalonia_compositor_create_gradient_stop_with", "ferro_avalonia_compositor_create_solid_color_brush_with",
+        "ferro_avalonia_compositor_new", "ferro_avalonia_compositor_request_composition_batch_commit_async",
+        "ferro_avalonia_compositor_request_composition_update", "ferro_avalonia_compositor_try_get_default_compositor",
+        "ferro_avalonia_element_composition_get_element_child_visual", "ferro_avalonia_element_composition_get_element_visual",
+        "ferro_avalonia_element_composition_set_element_child_visual", "ferro_avalonia_implicit_animation_collection_add",
+        "ferro_avalonia_implicit_animation_collection_clear", "ferro_avalonia_implicit_animation_collection_contains_key",
+        "ferro_avalonia_implicit_animation_collection_count", "ferro_avalonia_implicit_animation_collection_keys",
+        "ferro_avalonia_implicit_animation_collection_remove", "ferro_avalonia_implicit_animation_collection_set",
+        "ferro_avalonia_implicit_animation_collection_try_get_value", "ferro_avalonia_key_frame_animation_insert_expression_key_frame",
+        "ferro_avalonia_known_as", "ferro_avalonia_known_peer"
+      ]
+    },
     "drawing": {
       "what": "pictures in memory, cursors, geometry and text",
       "functions": [

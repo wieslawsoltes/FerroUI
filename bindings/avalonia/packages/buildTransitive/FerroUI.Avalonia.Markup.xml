@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the loader of documents asks the runtime for by name (`ask("<type>", "<member>", …)` in managed_markup.rs, markup_nodes.rs and markup_types.rs), where
+     no code of .NET says that it is in use. A trimmed program that keeps the loader has these (FerroUIChooseMarkupLoader in FerroUI.Avalonia.Deploy.targets).
+     scripts/test_native_packaging.py compares the two. -->
+<linker>
+  <assembly fullname="System.Private.CoreLib">
+    <type fullname="System.Activator"><method name="CreateInstance" /></type>
+    <type fullname="System.AggregateException"><method name=".ctor" /></type>
+    <type fullname="System.Array"><method name="get_Length" /><method name="GetValue" /></type>
+    <type fullname="System.Convert"><method name="ToInt32" /></type>
+    <type fullname="System.Delegate"><method name="CreateDelegate" /><method name="get_Target" /></type>
+    <type fullname="System.IServiceProvider"><method name="GetService" /></type>
+    <type fullname="System.Reflection.FieldInfo"><method name="SetValue" /></type>
+    <type fullname="System.Reflection.MethodBase"><method name="get_MethodHandle" /></type>
+    <type fullname="System.Reflection.MethodInfo"><method name="MakeGenericMethod" /></type>
+    <type fullname="System.Runtime.CompilerServices.RuntimeHelpers"><method name="GetObjectValue" /><method name="GetUninitializedObject" /></type>
+    <type fullname="System.Type">
+      <method name="get_BaseType" /><method name="get_TypeHandle" /><method name="GetElementType" /><method name="GetGenericArguments" /><method name="GetGenericTypeDefinition" />
+      <method name="GetInterfaces" /><method name="GetType" /><method name="IsAssignableFrom" /><method name="MakeArrayType" /><method name="MakeGenericType" />
+    </type>
+  </assembly>
+  <assembly fullname="System.Linq.Expressions">
+    <type fullname="System.Linq.Expressions.Expression"><method name="GetDelegateType" /></type>
+  </assembly>
+  <assembly fullname="System.Private.Uri">
+    <type fullname="System.Uri"><method name=".ctor" /></type>
+  </assembly>
+  <assembly fullname="System.Private.Xml">
+    <type fullname="System.Xml.XmlException"><method name=".ctor" /></type>
+  </assembly>
+</linker>

@@ -13,7 +13,7 @@ use crate::net_metadata::*;
 use ferroui_base::metadata::{MarkupInvokeError, MarkupValue, FERRO_XML_NAMESPACE};
 use std::any::Any;
 use std::borrow::Cow;
-use std::cell::{OnceCell, Ref, RefCell};
+use std::cell::{Cell, OnceCell, Ref, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use xamlx::exceptions::{XamlError, XamlResult};
@@ -57,7 +57,7 @@ pub struct ManagedTypes {
     assemblies: RefCell<Vec<Rc<Assembly>>>,
     types: RefCell<HashMap<Key, Rc<ManagedType>>>,
     /// The types .NET has a number for, by it.
-    numbers: RefCell<HashMap<i32, Rc<ManagedType>>>,
+    numbers: RefCell<HashMap<isize, Rc<ManagedType>>>,
     /// The types by their names, in one assembly or in all; `None` for a name that is none, until another assembly is there.
     names: RefCell<HashMap<(usize, String), Option<Rc<ManagedType>>>>,
     /// The types that have a code of their own in signatures, by it.
@@ -88,7 +88,7 @@ enum Key {
     Instance(u32, Vec<u32>),
     Array(u32, i32),
     Address(u32, bool),
-    Dynamic(i32),
+    Dynamic(isize),
     Missing(String),
 }
 
@@ -268,8 +268,8 @@ impl ManagedTypes {
     }
 
     /// The type of a number of .NET.
-    pub fn numbered(&self, number: i32) -> Option<Rc<ManagedType>> {
-        if number <= 0 {
+    pub fn numbered(&self, number: isize) -> Option<Rc<ManagedType>> {
+        if number == 0 {
             return None;
         }
         if let Some(known) = self.numbers.borrow().get(&number) {
@@ -545,7 +545,7 @@ struct Assembly {
     system: Weak<ManagedTypes>,
     index: usize,
     /// The number .NET has for it.
-    number: i32,
+    number: isize,
     name: String,
     image: &'static Image,
     /// The assemblies and the types it refers to, by the rows of the references.
@@ -663,7 +663,7 @@ pub struct ManagedType {
     namespace: String,
     name: String,
     full_name: String,
-    number: OnceCell<i32>,
+    number: OnceCell<isize>,
     parameters: OnceCell<Vec<Rc<ManagedType>>>,
     base: OnceCell<Option<Rc<ManagedType>>>,
     interfaces: OnceCell<Vec<Rc<ManagedType>>>,
@@ -686,7 +686,7 @@ impl ManagedType {
     }
 
     /// The number of a type of the compiler in .NET, 0 for one that is not of .NET.
-    pub(crate) fn number_of(type_: &dyn IXamlType) -> i32 {
+    pub(crate) fn number_of(type_: &dyn IXamlType) -> isize {
         Self::of(type_).map_or(0, Self::number)
     }
 
@@ -695,7 +695,7 @@ impl ManagedType {
     }
 
     /// The number .NET has for it, 0 for none.
-    pub fn number(&self) -> i32 {
+    pub fn number(&self) -> isize {
         if let Some(known) = self.number.get() {
             return *known;
         }
@@ -714,10 +714,10 @@ impl ManagedType {
         number
     }
 
-    fn keep_number(&self, system: &ManagedTypes, number: i32) {
+    fn keep_number(&self, system: &ManagedTypes, number: isize) {
         // It can have one already: the one it is asked for by now.
         let _ = self.number.set(number);
-        if let Some(this) = self.this.upgrade().filter(|_| number > 0) {
+        if let Some(this) = self.this.upgrade().filter(|_| number != 0) {
             system.numbers.borrow_mut().insert(number, this);
         }
     }
@@ -826,7 +826,7 @@ impl ManagedType {
                     generics: image.generics(METHOD, row).map(|row| system.parameter(assembly, row)).collect(),
                     definition: None,
                     made: RefCell::default(),
-                    number: OnceCell::new(),
+                    number: Cell::default(),
                     signature: OnceCell::new(),
                     attributes: OnceCell::new(),
                 })
@@ -860,7 +860,7 @@ impl ManagedType {
                     row,
                     flags: access(bits) | if bits & 0x10 != 0 { STATIC } else { 0 } | if bits & 0x40 != 0 { LITERAL } else { 0 },
                     name: own_name(is_own, image.text(FIELD, row, 1)),
-                    number: OnceCell::new(),
+                    number: Cell::default(),
                     type_: OnceCell::new(),
                     attributes: OnceCell::new(),
                 })
@@ -940,8 +940,16 @@ fn access(bits: u32) -> i32 {
     }
 }
 
+/// The number in a place, which is asked for when there is none yet.
+fn asked(place: &Cell<isize>, ask: impl FnOnce() -> isize) -> isize {
+    if place.get() == 0 {
+        place.set(ask());
+    }
+    place.get()
+}
+
 /// The numbers of types in .NET, if all have one.
-fn numbers(types: &[Rc<ManagedType>]) -> Option<Vec<i32>> {
+fn numbers(types: &[Rc<ManagedType>]) -> Option<Vec<isize>> {
     types.iter().map(|type_| Some(type_.number()).filter(|number| *number != 0)).collect()
 }
 
@@ -1248,15 +1256,15 @@ pub struct Method {
     /// The generic method it is made of, and the ones that are made of it.
     definition: Option<Rc<Method>>,
     made: RefCell<Vec<Rc<Method>>>,
-    number: OnceCell<i32>,
+    number: Cell<isize>,
     signature: OnceCell<(Rc<ManagedType>, Vec<Rc<Parameter>>)>,
     attributes: OnceCell<Attributes>,
 }
 
 impl Method {
     /// The number .NET has for it, 0 for none.
-    pub fn number(&self) -> i32 {
-        *self.number.get_or_init(|| match &self.definition {
+    pub fn number(&self) -> isize {
+        asked(&self.number, || match &self.definition {
             Some(definition) => numbers(&self.generics).map_or(0, |arguments| {
                 let arguments = [boxed(ManagedMember(definition.number())), types_of(arguments)];
                 ask_number("System.Reflection.MethodInfo", "MakeGenericMethod", &["System.Type[]"], &arguments)
@@ -1304,7 +1312,7 @@ impl Method {
             generics: arguments,
             definition: self.this.upgrade(),
             made: RefCell::default(),
-            number: OnceCell::new(),
+            number: Cell::default(),
             signature: OnceCell::new(),
             attributes: OnceCell::new(),
         });
@@ -1532,15 +1540,15 @@ pub struct Field {
     row: u32,
     flags: i32,
     name: Cow<'static, str>,
-    number: OnceCell<i32>,
+    number: Cell<isize>,
     type_: OnceCell<Rc<ManagedType>>,
     attributes: OnceCell<Attributes>,
 }
 
 impl Field {
     /// The number .NET has for it, 0 for none.
-    pub fn number(&self) -> i32 {
-        *self.number.get_or_init(|| resolve(self.declaring.number(), token(FIELD, self.row)))
+    pub fn number(&self) -> isize {
+        asked(&self.number, || resolve(self.declaring.number(), token(FIELD, self.row)))
     }
 
     /// The value of a static field.

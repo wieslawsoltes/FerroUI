@@ -236,7 +236,7 @@ impl ServerLayerVisualProps {
     }
 
     /// The composition property of `Shadow`.
-    pub fn id_of_shadow_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_shadow_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerLayerVisualProps.shadow: OptionCell<Rc<dyn IServerObject>>, "Shadow" of "ServerLayerVisual")
     }
 
@@ -267,7 +267,7 @@ impl ServerLayerVisualProps {
     }
 
     /// The composition property of `EffectBrush`.
-    pub fn id_of_effect_brush_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_effect_brush_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerLayerVisualProps.effect_brush: OptionCell<Rc<dyn IServerObject>>, "EffectBrush" of "ServerLayerVisual")
     }
 
