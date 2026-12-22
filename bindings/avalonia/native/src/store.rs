@@ -5,6 +5,7 @@
 //! number, a struct with the layout of C, or the place of an object of .NET (`managed_object.rs`). .NET is told each
 //! change of an object it made through the table of the class ([`changed_slot`]), with the value before and after.
 
+use crate::changes::Answers;
 use crate::managed::{managed_of, original};
 use crate::managed_object::ManagedObject;
 use crate::records::record_of;
@@ -17,8 +18,6 @@ use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
 
 /// What takes the values of a source.
 pub(crate) trait Takes {
@@ -129,32 +128,8 @@ struct Known {
     number: i32,
     /// The property of FerroUI beside it.
     own: Option<&'static FerroProperty>,
-    /// The classes of .NET that do not hear its changes, a bit for each: the first 64, and the others.
-    unheard: u64,
-    more: Vec<u64>,
-}
-
-impl Known {
-    fn is_unheard_by(&self, class: u32) -> bool {
-        let word = match class / 64 {
-            0 => self.unheard,
-            word => self.more.get(word as usize - 1).copied().unwrap_or(0),
-        };
-        word & 1 << (class % 64) != 0
-    }
-
-    fn set_unheard_by(&mut self, class: u32) {
-        let word = match class as usize / 64 {
-            0 => &mut self.unheard,
-            word => {
-                if self.more.len() < word {
-                    self.more.resize(word, 0);
-                }
-                &mut self.more[word - 1]
-            }
-        };
-        *word |= 1 << (class % 64);
-    }
+    /// The classes of .NET that hear its changes.
+    answers: Option<&'static Answers>,
 }
 
 /// Changes what is known of the property with an ID.
@@ -367,15 +342,15 @@ pub(crate) fn number_of(property: &FerroProperty) -> i32 {
     KNOWN.with(|known| known.borrow().get(property.id() as usize).map_or(0, |known| known.number))
 }
 
-/// Names a property by its number in .NET: from now on .NET is told its changes. UI thread only.
+/// Names a property by its number in .NET: from now on .NET is told its changes, for the classes the answers say hear them. UI thread only.
 ///
 /// # Safety
-/// `property` is the address of a property.
+/// The addresses are those of a property and of the answers for it.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroProperty, number: i32) {
-    // SAFETY: the caller's.
-    let id = unsafe { (*property).id() } as usize;
-    know(id, |known| known.number = number);
+pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroProperty, number: i32, answers: *const Answers) {
+    // SAFETY: the caller's; the answers live as long as the program.
+    let (id, answers): (_, &'static Answers) = unsafe { ((*property).id() as usize, &*answers) };
+    know(id, |known| (known.number, known.answers) = (number, Some(answers)));
 }
 
 /// Gives a property a value at a priority other than the local one: the number of what holds it until
@@ -525,65 +500,16 @@ pub(crate) fn changed_slot(this: &FerroObject, change: &FerroPropertyChangedEven
     tell(this, change);
 }
 
-/// Nobody in .NET hears the changes of a property on the objects of a class, by the number .NET gives it. The object of one may hear them
-/// still: its record says so. UI thread only.
-///
-/// # Safety
-/// `property` is the address of a property.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_unheard(property: *const FerroProperty, class: u32) {
-    // SAFETY: the caller's.
-    let id = unsafe { (*property).id() } as usize;
-    know(id, |known| known.set_unheard_by(class));
-}
-
-/// Somebody in .NET may hear the changes of a property from now on. Any thread.
-///
-/// # Safety
-/// `property` is the address of a property.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_heard(property: *const FerroProperty) {
-    // SAFETY: the caller's.
-    let id = unsafe { (*property).id() } as usize;
-    // The table belongs to the UI thread, which takes this before it looks at it again.
-    let mut heard = HEARD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    heard.push(id);
-    IS_HEARD.store(true, Ordering::Release);
-}
-
-/// The IDs of the properties somebody hears since the UI thread looked, and whether there are any.
-static HEARD: Mutex<Vec<usize>> = Mutex::new(Vec::new());
-static IS_HEARD: AtomicBool = AtomicBool::new(false);
-
-#[cold]
-#[inline(never)]
-fn take_heard() {
-    let mut heard = HEARD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    IS_HEARD.store(false, Ordering::Relaxed);
-    KNOWN.with(|known| {
-        let mut known = known.borrow_mut();
-        for id in heard.drain(..) {
-            if let Some(known) = known.get_mut(id) {
-                known.unheard = 0;
-                known.more.clear();
-            }
-        }
-    });
-}
-
 /// The number of a property in .NET, the one of FerroUI beside it, and whether neither the class of .NET of an object nor anybody who listens
 /// to the object hears a change of it.
 fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Option<&'static FerroProperty>, bool) {
-    if IS_HEARD.load(Ordering::Acquire) {
-        take_heard();
-    }
     let id = property.id();
     // A class of 0 stands for one .NET has not told; without a record .NET has no object.
     let class = record_of(this).map(|record| if record.is_heard(id) { 0 } else { record.class() });
     KNOWN.with(|known| {
         let known = known.borrow();
         let Some(known) = known.get(id as usize) else { return (0, None, true) };
-        (known.number, known.own, class.is_none_or(|class| class != 0 && known.is_unheard_by(class)))
+        (known.number, known.own, class.is_none_or(|class| class != 0 && known.answers.is_some_and(|answers| answers.is_unheard_by(class))))
     })
 }
 

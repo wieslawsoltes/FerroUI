@@ -3,8 +3,8 @@ import FerroLean.Bindings.Avalonia.SlotReading
 /-!
   # FerroLean.Bindings.Avalonia.DirectWrite
 
-  What .NET writes without a call (`FerroUI.Avalonia.Interop/FerroChanges.cs`, `Put`): a value over the one of a slot, or
-  a new slot behind the used ones. Where `Put` takes the value, the store is afterwards exactly what the write of
+  What .NET writes without a call (`FerroUI.Avalonia.Interop/FerroSlots.cs`, `Write`): a value over the one of a slot, or
+  a new slot behind the used ones. Where `Write` takes the value, the store is afterwards exactly what the write of
   FerroUI makes of it, so every law of the store holds for both. Where it does not, nothing is changed.
 
   Outside of the model, and asked by the code: nobody borrows the value (the count in the meta word), the property has
@@ -25,7 +25,7 @@ def append (s : Store) (id value : Nat) : Store :=
   { s with lanes := fun i => if i = s.len then ⟨id, false, value⟩ else s.lanes i, len := s.len + 1,
            presence := s.presence ||| bit id }
 
-/-- `Put`: the store afterwards, none where the value needs a call. `fits`: the answer has the meta word of a slot.
+/-- `Write`: the store afterwards, none where the value needs a call. `fits`: the answer has the meta word of a slot.
     `higher`: `FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES`. -/
 def put (s : Store) (id value : Nat) (fits higher : Bool) : Option Store :=
   if seen s.presence id then (hit s id).map (fun i => overwrite s i value)

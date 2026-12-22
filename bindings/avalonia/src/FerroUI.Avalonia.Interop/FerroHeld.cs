@@ -81,13 +81,9 @@ public unsafe struct FerroHeld
 }
 
 /// <summary>The objects FerroUI has let go of, in its memory.</summary>
-public static unsafe partial class FerroFreed
+public static unsafe class FerroFreed
 {
-    [StructLayout(LayoutKind.Sequential)]
-    private struct List { public FerroObjectForm* Forms; public uint Count, Room; }
-
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed")] private static partial List* Freed();
-    [ThreadStatic] private static List* t_list;
+    [ThreadStatic] private static Freed* t_list;
     /// <summary>How many there are on all threads: none most of the time, which this finds without a look at the thread.</summary>
     private static uint* s_count;
 
@@ -101,7 +97,7 @@ public static unsafe partial class FerroFreed
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void TakeAll()
     {
-        if (t_list == null) { FerroNative.EnsureLoaded(); t_list = Freed(); }
+        if (t_list == null) { FerroNative.EnsureLoaded(); t_list = FerroImports.Freed(); }
         if (s_count == null) s_count = FerroImports.FreedCount();
         System.Threading.Interlocked.Add(ref *s_count, 0u - t_list->Count);
         // Emptying a place runs no code of anybody, so nothing is added meanwhile.

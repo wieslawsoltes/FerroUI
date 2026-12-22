@@ -35,6 +35,7 @@
     <Linked Include="Avalonia.Base/Collections/Pooled/IReadOnlyPooledList.cs" />
     <Linked Include="Avalonia.Base/Collections/Pooled/PooledList.cs" />
     <Linked Include="Avalonia.Base/Collections/Pooled/ThrowHelper.cs" />
+    <Linked Include="Avalonia.Base/Controls/IClassesChangedListener.cs" />
     <Linked Include="Avalonia.Base/Controls/NameScopeExtensions.cs" />
     <Linked Include="Avalonia.Base/Controls/NameScopeLocator.cs" />
     <Linked Include="Avalonia.Base/Controls/PseudoClassesExtensions.cs" />
@@ -67,7 +68,6 @@
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/ArrayIndexerNode.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/CollectionNodeBase.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/DataContextNodeBase.cs" />
-    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/ExpressionNode.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/FuncTransformNode.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/IPropertyAccessorNode.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/ISettableNode.cs" />
@@ -75,7 +75,6 @@
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/LogicalNotNode.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/MethodCommandNode.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/NamedElementNode.cs" />
-    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/PropertyAccessorNode.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginPropertyAccessorNode.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginStreamNode.cs" />
     <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/Reflection/ExpressionTreeIndexerNode.cs" />
@@ -125,6 +124,7 @@
     <Linked Include="Avalonia.Base/Diagnostics/DebugDisplayHelper.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Activities.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Consts.cs" />
+    <Linked Include="Avalonia.Base/Diagnostics/IAvaloniaObjectDebug.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/INotifyCollectionChangedDebug.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/TrimmingMessages.cs" />
     <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
@@ -132,7 +132,9 @@
     <Linked Include="Avalonia.Base/GeneratedAttachedPropertyAttribute.cs" />
     <Linked Include="Avalonia.Base/GeneratedDirectPropertyAttribute.cs" />
     <Linked Include="Avalonia.Base/GeneratedStyledPropertyAttribute.cs" />
+    <Linked Include="Avalonia.Base/IDirectPropertyAccessor.cs" />
     <Linked Include="Avalonia.Base/IOptionalFeatureProvider.cs" />
+    <Linked Include="Avalonia.Base/IStyledPropertyAccessor.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferItemExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransfer.cs" />
@@ -276,12 +278,16 @@
     <Linked Include="Avalonia.Base/Platform/Surfaces/IPlatformRenderSurface.cs" />
     <Linked Include="Avalonia.Base/Point.cs" />
     <Linked Include="Avalonia.Base/Points.cs" />
+    <Linked Include="Avalonia.Base/PropertyStore/BindingEntryBaseNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/DirectBindingObserver.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/DirectUntypedBindingObserver.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/IValueEntry.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/IValueEntry`1.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/LocalValueBindingObserver.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/LocalValueBindingObserverBase.cs" />
+    <Linked Include="Avalonia.Base/PropertyStore/SourceUntypedBindingEntry.cs" />
+    <Linked Include="Avalonia.Base/PropertyStore/TypedBindingEntry.cs" />
+    <Linked Include="Avalonia.Base/PropertyStore/UntypedValueUtils.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserver.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/Reactive/CompositeDisposable.cs" />
@@ -317,6 +323,7 @@
     <Linked Include="Avalonia.Base/Size.cs" />
     <Linked Include="Avalonia.Base/StyledElementExtensions.cs" />
     <Linked Include="Avalonia.Base/StyledPropertyMetadata`1.cs" />
+    <Linked Include="Avalonia.Base/StyledPropertyNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/Styling/ThemeVariantTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Thickness.cs" />
     <Linked Include="Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs" />
@@ -350,6 +357,7 @@
     <Linked Include="Avalonia.Base/Utilities/ImmutableReadOnlyListStructEnumerator.cs" />
     <Linked Include="Avalonia.Base/Utilities/MathUtilities.cs" />
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
+    <Linked Include="Avalonia.Base/Utilities/SafeEnumerableHashSet.cs" />
     <Linked Include="Avalonia.Base/Utilities/SpanHelpers.cs" />
     <Linked Include="Avalonia.Base/Utilities/SpanStringTokenizer.cs" />
     <Linked Include="Avalonia.Base/Utilities/StringBuilderCache.cs" />

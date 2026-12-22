@@ -232,7 +232,7 @@ namespace Avalonia
             if (FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) is not StyledElement owner) return;
             // Those in no tree any more are of a template that is gone.
             if (owner._kept is List<object> { Count: >= 16 and var count } many && System.Numerics.BitOperations.IsPow2(count))
-                many.RemoveAll(static one => one is StyledElement { _isMadeInFerro: true, TreeState: var state } && (state & 3) == 0);
+                many.RemoveAll(static one => one is StyledElement { _isOfFerro: true, TreeState: var state } && (state & 3) == 0);
             owner.Keep(this);
         }
 

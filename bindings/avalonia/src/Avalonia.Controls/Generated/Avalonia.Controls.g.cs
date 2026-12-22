@@ -956,7 +956,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.DataValidationErrors, global::Avalonia.Controls.Control> OwnerProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.DataValidationErrors, global::Avalonia.Controls.Control>("Owner", static o => o.Owner, static (o, v) => o.Owner = v);
         public DataValidationErrors() { }
         public global::Avalonia.Controls.Templates.IDataTemplate ErrorTemplate { get => GetValue(ErrorTemplateProperty); set => SetValue(ErrorTemplateProperty, value); }
-        public global::Avalonia.Controls.Control Owner { get => TryGetDirectStoreValue<global::Avalonia.Controls.Control>(OwnerProperty, out var __value) ? __value : default!; set { var __field = Owner; SetAndRaise(OwnerProperty, ref __field, value); } }
+        public global::Avalonia.Controls.Control Owner { get => TryGetDirectStoreValue<global::Avalonia.Controls.Control>(OwnerProperty, out var __value) ? __value : default!; set => SetAndRaise(OwnerProperty, ref Kept<global::Avalonia.Controls.Control>(OwnerProperty, default!), value); }
         public static global::System.Func<object, object> GetErrorConverter(global::Avalonia.Controls.Control control) => control.GetValue(ErrorConverterProperty);
         public static global::System.Collections.Generic.IEnumerable<object> GetErrors(global::Avalonia.Controls.Control control) => control.GetValue(ErrorsProperty);
         public static bool GetHasErrors(global::Avalonia.Controls.Control control) => control.GetValue(HasErrorsProperty);
@@ -1682,7 +1682,7 @@ namespace Avalonia.Controls
         protected MenuBase() { }
         protected MenuBase(global::Avalonia.Controls.Platform.IMenuInteractionHandler interactionHandler) { }
         protected internal global::Avalonia.Controls.Platform.IMenuInteractionHandler InteractionHandler { get; }
-        public bool IsOpen { get => TryGetDirectStoreValue<bool>(IsOpenProperty, out var __value) ? __value : default!; protected set { var __field = IsOpen; SetAndRaise(IsOpenProperty, ref __field, value); } }
+        public bool IsOpen { get => TryGetDirectStoreValue<bool>(IsOpenProperty, out var __value) ? __value : default!; protected set => SetAndRaise(IsOpenProperty, ref Kept<bool>(IsOpenProperty, default!), value); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Closed { add => AddHandler(ClosedEvent, value); remove => RemoveHandler(ClosedEvent, value); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Opened { add => AddHandler(OpenedEvent, value); remove => RemoveHandler(OpenedEvent, value); }
         public abstract void Close();
@@ -2012,7 +2012,7 @@ namespace Avalonia.Controls
         public object Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
         public global::Avalonia.Controls.Templates.IDataTemplate IconTemplate { get => GetValue(IconTemplateProperty); set => SetValue(IconTemplateProperty, value); }
         public bool IsInNavigationPage { get => GetValue(IsInNavigationPageProperty); set => SetValue(IsInNavigationPageProperty, value); }
-        public global::Avalonia.Controls.INavigation Navigation { get => TryGetDirectStoreValue<global::Avalonia.Controls.INavigation>(NavigationProperty, out var __value) ? __value : default!; set { var __field = Navigation; SetAndRaise(NavigationProperty, ref __field, value); } }
+        public global::Avalonia.Controls.INavigation Navigation { get => TryGetDirectStoreValue<global::Avalonia.Controls.INavigation>(NavigationProperty, out var __value) ? __value : default!; set => SetAndRaise(NavigationProperty, ref Kept<global::Avalonia.Controls.INavigation>(NavigationProperty, default!), value); }
         public global::Avalonia.Thickness SafeAreaPadding { get => GetValue(SafeAreaPaddingProperty); set => SetValue(SafeAreaPaddingProperty, value); }
         public event global::System.EventHandler<global::Avalonia.Controls.NavigatedFromEventArgs> NavigatedFrom;
         public event global::System.EventHandler<global::Avalonia.Controls.NavigatedToEventArgs> NavigatedTo;
@@ -2155,14 +2155,14 @@ namespace Avalonia.Controls
             public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.ProgressBar.ProgressBarTemplateSettings, double> IndeterminateEndingOffsetProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.ProgressBar.ProgressBarTemplateSettings, double>("IndeterminateEndingOffset", static o => o.IndeterminateEndingOffset, static (o, v) => o.IndeterminateEndingOffset = v);
             public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.ProgressBar.ProgressBarTemplateSettings, double> IndeterminateStartingOffsetProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.ProgressBar.ProgressBarTemplateSettings, double>("IndeterminateStartingOffset", static o => o.IndeterminateStartingOffset, static (o, v) => o.IndeterminateStartingOffset = v);
             public ProgressBarTemplateSettings() { }
-            public double Container2AnimationEndPosition { get => TryGetDirectStoreValue<double>(Container2AnimationEndPositionProperty, out var __value) ? __value : default!; set { var __field = Container2AnimationEndPosition; SetAndRaise(Container2AnimationEndPositionProperty, ref __field, value); } }
-            public double Container2AnimationStartPosition { get => TryGetDirectStoreValue<double>(Container2AnimationStartPositionProperty, out var __value) ? __value : default!; set { var __field = Container2AnimationStartPosition; SetAndRaise(Container2AnimationStartPositionProperty, ref __field, value); } }
-            public double Container2Width { get => TryGetDirectStoreValue<double>(Container2WidthProperty, out var __value) ? __value : default!; set { var __field = Container2Width; SetAndRaise(Container2WidthProperty, ref __field, value); } }
-            public double ContainerAnimationEndPosition { get => TryGetDirectStoreValue<double>(ContainerAnimationEndPositionProperty, out var __value) ? __value : default!; set { var __field = ContainerAnimationEndPosition; SetAndRaise(ContainerAnimationEndPositionProperty, ref __field, value); } }
-            public double ContainerAnimationStartPosition { get => TryGetDirectStoreValue<double>(ContainerAnimationStartPositionProperty, out var __value) ? __value : default!; set { var __field = ContainerAnimationStartPosition; SetAndRaise(ContainerAnimationStartPositionProperty, ref __field, value); } }
-            public double ContainerWidth { get => TryGetDirectStoreValue<double>(ContainerWidthProperty, out var __value) ? __value : default!; set { var __field = ContainerWidth; SetAndRaise(ContainerWidthProperty, ref __field, value); } }
-            public double IndeterminateEndingOffset { get => TryGetDirectStoreValue<double>(IndeterminateEndingOffsetProperty, out var __value) ? __value : default!; set { var __field = IndeterminateEndingOffset; SetAndRaise(IndeterminateEndingOffsetProperty, ref __field, value); } }
-            public double IndeterminateStartingOffset { get => TryGetDirectStoreValue<double>(IndeterminateStartingOffsetProperty, out var __value) ? __value : default!; set { var __field = IndeterminateStartingOffset; SetAndRaise(IndeterminateStartingOffsetProperty, ref __field, value); } }
+            public double Container2AnimationEndPosition { get => TryGetDirectStoreValue<double>(Container2AnimationEndPositionProperty, out var __value) ? __value : default!; set => SetAndRaise(Container2AnimationEndPositionProperty, ref Kept<double>(Container2AnimationEndPositionProperty, default!), value); }
+            public double Container2AnimationStartPosition { get => TryGetDirectStoreValue<double>(Container2AnimationStartPositionProperty, out var __value) ? __value : default!; set => SetAndRaise(Container2AnimationStartPositionProperty, ref Kept<double>(Container2AnimationStartPositionProperty, default!), value); }
+            public double Container2Width { get => TryGetDirectStoreValue<double>(Container2WidthProperty, out var __value) ? __value : default!; set => SetAndRaise(Container2WidthProperty, ref Kept<double>(Container2WidthProperty, default!), value); }
+            public double ContainerAnimationEndPosition { get => TryGetDirectStoreValue<double>(ContainerAnimationEndPositionProperty, out var __value) ? __value : default!; set => SetAndRaise(ContainerAnimationEndPositionProperty, ref Kept<double>(ContainerAnimationEndPositionProperty, default!), value); }
+            public double ContainerAnimationStartPosition { get => TryGetDirectStoreValue<double>(ContainerAnimationStartPositionProperty, out var __value) ? __value : default!; set => SetAndRaise(ContainerAnimationStartPositionProperty, ref Kept<double>(ContainerAnimationStartPositionProperty, default!), value); }
+            public double ContainerWidth { get => TryGetDirectStoreValue<double>(ContainerWidthProperty, out var __value) ? __value : default!; set => SetAndRaise(ContainerWidthProperty, ref Kept<double>(ContainerWidthProperty, default!), value); }
+            public double IndeterminateEndingOffset { get => TryGetDirectStoreValue<double>(IndeterminateEndingOffsetProperty, out var __value) ? __value : default!; set => SetAndRaise(IndeterminateEndingOffsetProperty, ref Kept<double>(IndeterminateEndingOffsetProperty, default!), value); }
+            public double IndeterminateStartingOffset { get => TryGetDirectStoreValue<double>(IndeterminateStartingOffsetProperty, out var __value) ? __value : default!; set => SetAndRaise(IndeterminateStartingOffsetProperty, ref Kept<double>(IndeterminateStartingOffsetProperty, default!), value); }
         }
         public static readonly global::Avalonia.StyledProperty<bool> IsIndeterminateProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ProgressBar, bool>("IsIndeterminate");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.Orientation> OrientationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ProgressBar, global::Avalonia.Layout.Orientation>("Orientation");
@@ -2202,7 +2202,7 @@ namespace Avalonia.Controls
         public RefreshContainer() { }
         public bool IsMouseEnabled { get => GetValue(IsMouseEnabledProperty); set => SetValue(IsMouseEnabledProperty, value); }
         public global::Avalonia.Input.PullDirection PullDirection { get => GetValue(PullDirectionProperty); set => SetValue(PullDirectionProperty, value); }
-        public global::Avalonia.Controls.RefreshVisualizer Visualizer { get => TryGetDirectStoreValue<global::Avalonia.Controls.RefreshVisualizer>(VisualizerProperty, out var __value) ? __value : default!; set { var __field = Visualizer; SetAndRaise(VisualizerProperty, ref __field, value); } }
+        public global::Avalonia.Controls.RefreshVisualizer Visualizer { get => TryGetDirectStoreValue<global::Avalonia.Controls.RefreshVisualizer>(VisualizerProperty, out var __value) ? __value : default!; set => SetAndRaise(VisualizerProperty, ref Kept<global::Avalonia.Controls.RefreshVisualizer>(VisualizerProperty, default!), value); }
         public event global::System.EventHandler<global::Avalonia.Controls.RefreshRequestedEventArgs> RefreshRequested { add => AddHandler(RefreshRequestedEvent, value); remove => RemoveHandler(RefreshRequestedEvent, value); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
@@ -2214,7 +2214,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.Interactivity.RoutedEvent<global::Avalonia.Controls.RefreshRequestedEventArgs> RefreshRequestedEvent = global::Avalonia.Interactivity.RoutedEvent.Register<global::Avalonia.Controls.RefreshVisualizer, global::Avalonia.Controls.RefreshRequestedEventArgs>("RefreshRequested", global::Avalonia.Interactivity.RoutingStrategies.Bubble);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.RefreshVisualizer, global::Avalonia.Controls.RefreshVisualizerState> RefreshVisualizerStateProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.RefreshVisualizer, global::Avalonia.Controls.RefreshVisualizerState>("RefreshVisualizerState", static _ => default!, null);
         public RefreshVisualizer() { }
-        public global::Avalonia.Controls.RefreshVisualizerOrientation Orientation { get => TryGetDirectStoreValue<global::Avalonia.Controls.RefreshVisualizerOrientation>(OrientationProperty, out var __value) ? __value : default!; set { var __field = Orientation; SetAndRaise(OrientationProperty, ref __field, value); } }
+        public global::Avalonia.Controls.RefreshVisualizerOrientation Orientation { get => TryGetDirectStoreValue<global::Avalonia.Controls.RefreshVisualizerOrientation>(OrientationProperty, out var __value) ? __value : default!; set => SetAndRaise(OrientationProperty, ref Kept<global::Avalonia.Controls.RefreshVisualizerOrientation>(OrientationProperty, default!), value); }
         protected global::Avalonia.Controls.RefreshVisualizerState RefreshVisualizerState { get => GetValue(RefreshVisualizerStateProperty); }
         public event global::System.EventHandler<global::Avalonia.Controls.RefreshRequestedEventArgs> RefreshRequested { add => AddHandler(RefreshRequestedEvent, value); remove => RemoveHandler(RefreshRequestedEvent, value); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
@@ -2470,7 +2470,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.SelectingMultiPage, global::Avalonia.Controls.Page> SelectedPageProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.SelectingMultiPage, global::Avalonia.Controls.Page>("SelectedPage", static _ => default!, null);
         public static readonly global::Avalonia.Interactivity.RoutedEvent<global::Avalonia.Controls.PageSelectionChangedEventArgs> SelectionChangedEvent = global::Avalonia.Interactivity.RoutedEvent.Register<global::Avalonia.Controls.SelectingMultiPage, global::Avalonia.Controls.PageSelectionChangedEventArgs>("SelectionChanged", global::Avalonia.Interactivity.RoutingStrategies.Bubble);
         protected SelectingMultiPage() { }
-        public int SelectedIndex { get => TryGetDirectStoreValue<int>(SelectedIndexProperty, out var __value) ? __value : -1; set { var __field = SelectedIndex; SetAndRaise(SelectedIndexProperty, ref __field, value); } }
+        public int SelectedIndex { get => TryGetDirectStoreValue<int>(SelectedIndexProperty, out var __value) ? __value : -1; set => SetAndRaise(SelectedIndexProperty, ref Kept<int>(SelectedIndexProperty, -1), value); }
         public global::Avalonia.Controls.Page SelectedPage { get => GetValue(SelectedPageProperty); }
         public event global::System.EventHandler<global::Avalonia.Controls.PageSelectionChangedEventArgs> SelectionChanged { add => AddHandler(SelectionChangedEvent, value); remove => RemoveHandler(SelectionChangedEvent, value); }
         protected abstract void ApplySelectedIndex(int index);
@@ -3198,8 +3198,8 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>> TransparencyLevelHintProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TopLevel, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>>("TransparencyLevelHint", defaultValue: []);
         public global::Avalonia.Controls.WindowTransparencyLevel ActualTransparencyLevel { get => GetValue(ActualTransparencyLevelProperty); }
         protected override bool BypassFlowDirectionPolicies { get => base.BypassFlowDirectionPolicies; }
-        public global::Avalonia.Size ClientSize { get => TryGetDirectStoreValue<global::Avalonia.Size>(ClientSizeProperty, out var __value) ? __value : default!; protected set { var __field = ClientSize; SetAndRaise(ClientSizeProperty, ref __field, value); } }
-        public global::System.Nullable<global::Avalonia.Size> FrameSize { get => TryGetDirectStoreValue<global::System.Nullable<global::Avalonia.Size>>(FrameSizeProperty, out var __value) ? __value : default!; protected set { var __field = FrameSize; SetAndRaise(FrameSizeProperty, ref __field, value); } }
+        public global::Avalonia.Size ClientSize { get => TryGetDirectStoreValue<global::Avalonia.Size>(ClientSizeProperty, out var __value) ? __value : default!; protected set => SetAndRaise(ClientSizeProperty, ref Kept<global::Avalonia.Size>(ClientSizeProperty, default!), value); }
+        public global::System.Nullable<global::Avalonia.Size> FrameSize { get => TryGetDirectStoreValue<global::System.Nullable<global::Avalonia.Size>>(FrameSizeProperty, out var __value) ? __value : default!; protected set => SetAndRaise(FrameSizeProperty, ref Kept<global::System.Nullable<global::Avalonia.Size>>(FrameSizeProperty, default!), value); }
         public global::Avalonia.Styling.ThemeVariant RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }
         public global::Avalonia.Media.IBrush TransparencyBackgroundFallback { get => GetValue(TransparencyBackgroundFallbackProperty); set => SetValue(TransparencyBackgroundFallbackProperty, value); }
         public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel> TransparencyLevelHint { get => GetValue(TransparencyLevelHintProperty); set => SetValue(TransparencyLevelHintProperty, value); }
@@ -3254,8 +3254,8 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.SelectionMode> SelectionModeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TreeView, global::Avalonia.Controls.SelectionMode>("SelectionMode");
         public TreeView() { SelectedItems = new global::Avalonia.Collections.AvaloniaList<global::System.Object>(); }
         public bool AutoScrollToSelectedItem { get => GetValue(AutoScrollToSelectedItemProperty); set => SetValue(AutoScrollToSelectedItemProperty, value); }
-        public object SelectedItem { get => TryGetDirectStoreValue<object>(SelectedItemProperty, out var __value) ? __value : default!; set { var __field = SelectedItem; SetAndRaise(SelectedItemProperty, ref __field, value); } }
-        public global::System.Collections.IList SelectedItems { get => TryGetDirectStoreValue<global::System.Collections.IList>(SelectedItemsProperty, out var __value) ? __value : default!; set { var __field = SelectedItems; SetAndRaise(SelectedItemsProperty, ref __field, value); } }
+        public object SelectedItem { get => TryGetDirectStoreValue<object>(SelectedItemProperty, out var __value) ? __value : default!; set => SetAndRaise(SelectedItemProperty, ref Kept<object>(SelectedItemProperty, default!), value); }
+        public global::System.Collections.IList SelectedItems { get => TryGetDirectStoreValue<global::System.Collections.IList>(SelectedItemsProperty, out var __value) ? __value : default!; set => SetAndRaise(SelectedItemsProperty, ref Kept<global::System.Collections.IList>(SelectedItemsProperty, default!), value); }
         public global::Avalonia.Controls.SelectionMode SelectionMode { get => GetValue(SelectionModeProperty); set => SetValue(SelectionModeProperty, value); }
         public event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged;
         unsafe public void CollapseSubTree(global::Avalonia.Controls.TreeViewItem item) { ulong __object0 = FerroHandle; ulong __object2 = item.FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_tree_view_collapse_sub_tree(__object0, __object2)); global::System.GC.KeepAlive(item); }
@@ -3477,7 +3477,7 @@ namespace Avalonia.Controls
         public global::Avalonia.Controls.WindowDecorations WindowDecorations { get => GetValue(WindowDecorationsProperty); set => SetValue(WindowDecorationsProperty, value); }
         public global::Avalonia.Styling.ControlTheme WindowDecorationsTheme { get => GetValue(WindowDecorationsThemeProperty); set => SetValue(WindowDecorationsThemeProperty, value); }
         public global::Avalonia.Controls.WindowStartupLocation WindowStartupLocation { get => GetValue(WindowStartupLocationProperty); set => SetValue(WindowStartupLocationProperty, value); }
-        public global::Avalonia.Controls.WindowState WindowState { get => TryGetDirectStoreValue<global::Avalonia.Controls.WindowState>(WindowStateProperty, out var __value) ? __value : default!; set { var __field = WindowState; SetAndRaise(WindowStateProperty, ref __field, value); } }
+        public global::Avalonia.Controls.WindowState WindowState { get => TryGetDirectStoreValue<global::Avalonia.Controls.WindowState>(WindowStateProperty, out var __value) ? __value : default!; set => SetAndRaise(WindowStateProperty, ref Kept<global::Avalonia.Controls.WindowState>(WindowStateProperty, default!), value); }
         public event global::System.EventHandler<global::Avalonia.Controls.WindowClosingEventArgs> Closing;
         protected override void IsVisibleChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs e) { base.IsVisibleChanged(e); }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
@@ -3497,7 +3497,7 @@ namespace Avalonia.Controls
         unsafe public double DesktopScaling { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); double __result; FerroAbi.Check(FerroAbi.ferro_window_base_desktop_scaling(__object0, &__result)); return __result; } }
         unsafe protected bool IgnoreVisibilityChanges { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_window_base_ignore_visibility_changes(__object0, &__result)); return __result != 0; } }
         public bool IsActive { get => GetValue(IsActiveProperty); }
-        public global::Avalonia.Controls.WindowBase Owner { get => TryGetDirectStoreValue<global::Avalonia.Controls.WindowBase>(OwnerProperty, out var __value) ? __value : default!; protected set { var __field = Owner; SetAndRaise(OwnerProperty, ref __field, value); } }
+        public global::Avalonia.Controls.WindowBase Owner { get => TryGetDirectStoreValue<global::Avalonia.Controls.WindowBase>(OwnerProperty, out var __value) ? __value : default!; protected set => SetAndRaise(OwnerProperty, ref Kept<global::Avalonia.Controls.WindowBase>(OwnerProperty, default!), value); }
         public bool Topmost { get => GetValue(TopmostProperty); set => SetValue(TopmostProperty, value); }
         public event global::System.EventHandler Activated;
         public event global::System.EventHandler Deactivated;
@@ -4757,7 +4757,7 @@ namespace Avalonia.Controls.Primitives
         unsafe protected bool AlwaysSelected { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_selecting_items_control_always_selected(__object0, &__result)); return __result != 0; } }
         public bool AutoScrollToSelectedItem { get => GetValue(AutoScrollToSelectedItemProperty); set => SetValue(AutoScrollToSelectedItemProperty, value); }
         public bool IsTextSearchEnabled { get => GetValue(IsTextSearchEnabledProperty); set => SetValue(IsTextSearchEnabledProperty, value); }
-        public object SelectedItem { get => TryGetDirectStoreValue<object>(SelectedItemProperty, out var __value) ? __value : default!; set { var __field = SelectedItem; SetAndRaise(SelectedItemProperty, ref __field, value); } }
+        public object SelectedItem { get => TryGetDirectStoreValue<object>(SelectedItemProperty, out var __value) ? __value : default!; set => SetAndRaise(SelectedItemProperty, ref Kept<object>(SelectedItemProperty, default!), value); }
         public object SelectedValue { get => GetValue(SelectedValueProperty); set => SetValue(SelectedValueProperty, value); }
         [global::Avalonia.Data.AssignBindingAttribute()]
         [global::Avalonia.Metadata.InheritDataTypeFromItemsAttribute("ItemsSource")]

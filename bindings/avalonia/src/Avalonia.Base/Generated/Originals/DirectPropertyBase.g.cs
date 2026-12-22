@@ -9,11 +9,47 @@ using Avalonia.PropertyStore;
 
 namespace Avalonia
 {
-    public abstract partial class DirectPropertyBase<TValue>
+    public abstract partial class DirectPropertyBase<TValue> : AvaloniaProperty<TValue>
     {
+        private protected DirectPropertyBase(string name, Type ownerType, AvaloniaPropertyMetadata metadata) : base(name, ownerType, ownerType, metadata)
+        {
+            IsDirect = true;
+            Owner = ownerType;
+        }
+
+        private protected DirectPropertyBase(DirectPropertyBase<TValue> source, Type ownerType, AvaloniaPropertyMetadata metadata) : base(source, ownerType, metadata)
+        {
+            IsDirect = true;
+            Owner = ownerType;
+        }
+
+        public Type Owner { get; }
+
         internal abstract TValue InvokeGetter(AvaloniaObject instance);
+        internal abstract void InvokeSetter(AvaloniaObject instance, BindingValue<TValue> value);
         public TValue GetUnsetValue(Type type) => GetMetadata(type).UnsetValue;
         public TValue GetUnsetValue(AvaloniaObject owner) => GetMetadata(owner).UnsetValue;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public new DirectPropertyMetadata<TValue> GetMetadata(Type type) => CastMetadata(base.GetMetadata(type));
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public new DirectPropertyMetadata<TValue> GetMetadata(AvaloniaObject owner) => CastMetadata(base.GetMetadata(owner));
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static DirectPropertyMetadata<TValue> CastMetadata(AvaloniaPropertyMetadata metadata)
+        {
+            return Unsafe.As<DirectPropertyMetadata<TValue>>(metadata);
+        }
+
+        public void OverrideMetadata<T>(DirectPropertyMetadata<TValue> metadata)
+            where T : AvaloniaObject
+        {
+            base.OverrideMetadata(typeof(T), metadata);
+        }
+
+        public void OverrideMetadata(Type type, DirectPropertyMetadata<TValue> metadata)
+        {
+            base.OverrideMetadata(type, metadata);
+        }
+
         internal override void RouteClearValue(AvaloniaObject o)
         {
             o.ClearValue<TValue>(this);
@@ -24,11 +60,40 @@ namespace Avalonia
             return o.GetValue<TValue>(this);
         }
 
+        internal override object? RouteGetBaseValue(AvaloniaObject o)
+        {
+            return o.GetValue<TValue>(this);
+        }
+
+        internal override IDisposable? RouteSetValue(AvaloniaObject o, object? value, BindingPriority priority)
+        {
+            var v = TryConvert(value);
+            if (v.HasValue)
+            {
+                o.SetValue<TValue>(this, (TValue)v.Value!);
+            }
+            else if (v.Type == BindingValueType.UnsetValue)
+            {
+                o.ClearValue(this);
+            }
+            else if (v.HasError)
+            {
+                throw v.Error!;
+            }
+
+            return null;
+        }
+
         internal override void RouteSetDirectValueUnchecked(AvaloniaObject o, IValueEntry entry)
         {
             var value = GetValue(entry, o);
             var bindingValue = new BindingValue<TValue>(value);
             o.SetDirectValueUnchecked(this, bindingValue);
+        }
+
+        internal override void RouteSetCurrentValue(AvaloniaObject o, object? value)
+        {
+            RouteSetValue(o, value, BindingPriority.LocalValue);
         }
 
         internal override IDisposable RouteBind(AvaloniaObject o, IObservable<object?> source, BindingPriority priority)

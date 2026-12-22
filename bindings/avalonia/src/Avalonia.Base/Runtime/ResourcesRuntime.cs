@@ -238,7 +238,7 @@ namespace Avalonia.Controls
             finally { key.Free(); }
         }
 
-        /// <summary>Has a property follow a resource: the number of what does (<see cref="FerroSlots.End"/>).</summary>
+        /// <summary>Has a property follow a resource: the number of what does (<see cref="FerroImports.StoreEnd"/>).</summary>
         internal static long Follow(AvaloniaObject target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority)
         {
             Key key;
@@ -396,7 +396,7 @@ namespace Avalonia.Controls
         public override void Dispose()
         {
             if (System.Threading.Interlocked.Exchange(ref _number, 0) is not (not 0 and var number)) return;
-            FerroNative.Check(FerroSlots.End(number));
+            FerroNative.Check(FerroImports.StoreEnd(number));
             _sink?.OnCompleted(this);
         }
 

@@ -8,7 +8,7 @@ namespace Avalonia.Controls
         [ModuleInitializer]
         internal static void Register()
         {
-            ValueKind<GridLength>.Number = 18;
+            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;
         }
     }
 

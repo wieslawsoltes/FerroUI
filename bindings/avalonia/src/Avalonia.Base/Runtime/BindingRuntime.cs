@@ -1,11 +1,18 @@
 #nullable enable
-// The bindings are those of the original (links.props, originals.json). They write to the object itself, which is their store.
-global using ValueStore = Avalonia.AvaloniaObject;
+// The bindings are those of the original (links.props, originals.json).
 using Avalonia.Data.Converters;
 
 namespace Avalonia.PropertyStore
 {
-    /// <summary>What holds the values of one priority in the original. FerroUI has them here, by the number of their source.</summary>
+    /// <summary>What holds the values of one priority in the original: here a source of values FerroUI has.</summary>
+    internal abstract class ValueFrame
+    {
+        /// <summary>The values of the object it is for, null when that is gone.</summary>
+        public abstract ValueStore? Owner { get; }
+        public abstract void OnBindingValueChanged(IValueEntry entry);
+        public abstract void OnBindingCompleted(IValueEntry entry);
+    }
+
     internal sealed class ImmediateValueFrame
     {
         public void OnEntryDisposed(IValueEntry entry) { }

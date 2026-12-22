@@ -78,7 +78,7 @@ public static unsafe partial class FerroClasses
             if (_next == _ready.Length) Fill();
             ref readonly var made = ref _ready[_next++];
             var record = (FerroRecord*)made.Record;
-            var weak = GCHandle.FromIntPtr(record->Data);
+            var weak = GCHandle.FromIntPtr((nint)record->Data);
             weak.Target = target;
             // The look over the elements leaves one alone until then.
             Volatile.Write(ref record->Class, checked((ushort)number));
@@ -100,7 +100,7 @@ public static unsafe partial class FerroClasses
             if (made != count) Array.Resize(ref _ready, made);
             Span<nint> handles = stackalloc nint[made];
             FerroWeak.Take(handles);
-            for (int i = 0; i < made; i++) ((FerroRecord*)_ready[i].Record)->Data = handles[i];
+            for (int i = 0; i < made; i++) ((FerroRecord*)_ready[i].Record)->Data = (void*)handles[i];
             FerroElements.Add(_ready);
             _next = 0;
         }

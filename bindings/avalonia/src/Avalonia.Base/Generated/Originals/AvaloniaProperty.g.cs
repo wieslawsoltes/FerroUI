@@ -12,8 +12,63 @@ using Avalonia.Utilities;
 
 namespace Avalonia
 {
-    public abstract partial class AvaloniaProperty
+    public abstract partial class AvaloniaProperty : IEquatable<AvaloniaProperty>, IPropertyInfo
     {
+        public static readonly object UnsetValue = new UnsetValueType();
+        private static int s_nextId;
+        private readonly AvaloniaPropertyMetadata _defaultMetadata;
+        private Type? _singleHostType;
+        private AvaloniaPropertyMetadata? _singleMetadata;
+        private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadata = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadataCache = new(ReferenceEqualityComparer.Instance);
+        private protected AvaloniaProperty(string name, Type valueType, Type ownerType, Type hostType, AvaloniaPropertyMetadata metadata, Action<AvaloniaObject, bool>? notifying = null)
+        {
+            ThrowHelper.ThrowIfNull(name, nameof(name));
+            ThrowHelper.ThrowIfNull(valueType, nameof(valueType));
+            ThrowHelper.ThrowIfNull(ownerType, nameof(ownerType));
+            ThrowHelper.ThrowIfNull(metadata, nameof(metadata));
+            if (name.Contains('.'))
+            {
+                throw new ArgumentException("'name' may not contain periods.");
+            }
+
+            Name = name;
+            PropertyType = valueType;
+            OwnerType = ownerType;
+            Notifying = notifying;
+            Id = System.Threading.Interlocked.Increment(ref s_nextId);
+            metadata.Freeze();
+            _metadata.Add(hostType, metadata);
+            _defaultMetadata = metadata.GenerateTypeSafeMetadata();
+            _singleHostType = hostType;
+            _singleMetadata = HasOwnDefaults ? null : metadata;
+        }
+
+        private protected AvaloniaProperty(AvaloniaProperty source, Type ownerType, AvaloniaPropertyMetadata? metadata)
+        {
+            Name = source?.Name ?? throw new ArgumentNullException(nameof(source));
+            PropertyType = source.PropertyType;
+            OwnerType = ownerType ?? throw new ArgumentNullException(nameof(ownerType));
+            Notifying = source.Notifying;
+            Id = source.Id;
+            _defaultMetadata = source._defaultMetadata;
+            if (metadata != null)
+            {
+                _metadata.Add(ownerType, metadata);
+            }
+        }
+
+        public string Name { get; }
+        public Type PropertyType { get; }
+        public Type OwnerType { get; }
+        public bool Inherits { get; private protected set; }
+        public bool IsAttached { get; private protected set; }
+        public bool IsDirect { get; private protected set; }
+        public bool IsReadOnly { get; private protected set; }
+        public IObservable<AvaloniaPropertyChangedEventArgs> Changed => GetChanged();
+        internal Action<AvaloniaObject, bool>? Notifying { get; }
+        internal int Id { get; }
+
         public static IndexerDescriptor operator !(AvaloniaProperty property)
         {
             return new IndexerDescriptor
@@ -32,12 +87,49 @@ namespace Avalonia
             };
         }
 
+        public static bool operator ==(AvaloniaProperty? a, AvaloniaProperty? b)
+        {
+            if (object.ReferenceEquals(a, b))
+            {
+                return true;
+            }
+            else if (a is null || b is null)
+            {
+                return false;
+            }
+            else
+            {
+                return a.Equals(b);
+            }
+        }
+
+        public static bool operator !=(AvaloniaProperty? a, AvaloniaProperty? b)
+        {
+            return !(a == b);
+        }
+
+        public void Unregister(Type type)
+        {
+            _metadata.Remove(type);
+            _metadataCache.Remove(type);
+        }
+
         public static StyledProperty<TValue> Register<TOwner, TValue>(string name, TValue defaultValue = default !, bool inherits = false, BindingMode defaultBindingMode = BindingMode.OneWay, Func<TValue, bool>? validate = null, Func<AvaloniaObject, TValue, TValue>? coerce = null, bool enableDataValidation = false)
             where TOwner : AvaloniaObject
         {
             _ = name ?? throw new ArgumentNullException(nameof(name));
             var metadata = new StyledPropertyMetadata<TValue>(defaultValue, defaultBindingMode: defaultBindingMode, coerce: coerce, enableDataValidation: enableDataValidation);
             var result = new StyledProperty<TValue>(name, typeof(TOwner), typeof(TOwner), metadata, inherits, validate);
+            AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), result);
+            return result;
+        }
+
+        internal static StyledProperty<TValue> Register<TOwner, TValue>(string name, TValue defaultValue, bool inherits, BindingMode defaultBindingMode, Func<TValue, bool>? validate, Func<AvaloniaObject, TValue, TValue>? coerce, bool enableDataValidation, Action<AvaloniaObject, bool>? notifying)
+            where TOwner : AvaloniaObject
+        {
+            _ = name ?? throw new ArgumentNullException(nameof(name));
+            var metadata = new StyledPropertyMetadata<TValue>(defaultValue, defaultBindingMode: defaultBindingMode, coerce: coerce, enableDataValidation: enableDataValidation);
+            var result = new StyledProperty<TValue>(name, typeof(TOwner), typeof(TOwner), metadata, inherits, validate, notifying);
             AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), result);
             return result;
         }
@@ -66,12 +158,34 @@ namespace Avalonia
             return result;
         }
 
+        public static DirectProperty<TOwner, TValue> RegisterDirect<TOwner, TValue>(string name, Func<TOwner, TValue> getter, Action<TOwner, TValue>? setter = null, TValue unsetValue = default !, BindingMode defaultBindingMode = BindingMode.OneWay, bool enableDataValidation = false)
+            where TOwner : AvaloniaObject
+        {
+            _ = name ?? throw new ArgumentNullException(nameof(name));
+            _ = getter ?? throw new ArgumentNullException(nameof(getter));
+            var metadata = new DirectPropertyMetadata<TValue>(unsetValue: unsetValue, defaultBindingMode: defaultBindingMode, enableDataValidation: enableDataValidation);
+            var result = new DirectProperty<TOwner, TValue>(name, getter, setter, metadata);
+            AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), result);
+            return result;
+        }
+
         public IndexerDescriptor Bind()
         {
             return new IndexerDescriptor
             {
                 Property = this,
             };
+        }
+
+        public override bool Equals(object? obj)
+        {
+            var p = obj as AvaloniaProperty;
+            return p is not null && Equals(p);
+        }
+
+        public bool Equals(AvaloniaProperty? other)
+        {
+            return Id == other?.Id;
         }
 
         public override int GetHashCode()
@@ -82,16 +196,134 @@ namespace Avalonia
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AvaloniaPropertyMetadata GetMetadata<T>()
             where T : AvaloniaObject => GetMetadata(typeof(T));
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public AvaloniaPropertyMetadata GetMetadata(Type type)
+        {
+            if (_singleMetadata == _defaultMetadata)
+            {
+                return _defaultMetadata;
+            }
+
+            return GetMetadataFromCache(type);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public AvaloniaPropertyMetadata GetMetadata(AvaloniaObject owner)
+        {
+            if (_singleMetadata == _defaultMetadata)
+            {
+                return _defaultMetadata;
+            }
+
+            return GetMetadataFromCache(owner);
+        }
+
+        [RequiresUnreferencedCode(TrimmingMessages.ImplicitTypeConversionRequiresUnreferencedCodeMessage)]
+        public bool IsValidValue(object? value)
+        {
+            return TypeUtilities.TryConvertImplicit(PropertyType, value, out _);
+        }
+
+        public override string ToString()
+        {
+            return Name;
+        }
+
         internal abstract void RouteClearValue(AvaloniaObject o);
         internal abstract object? RouteGetValue(AvaloniaObject o);
+        internal abstract object? RouteGetBaseValue(AvaloniaObject o);
         internal abstract IDisposable? RouteSetValue(AvaloniaObject o, object? value, BindingPriority priority);
         internal abstract void RouteSetCurrentValue(AvaloniaObject o, object? value);
+        internal virtual void RouteSetDirectValueUnchecked(AvaloniaObject o, IValueEntry entry) => throw new NotSupportedException();
         internal abstract IDisposable RouteBind(AvaloniaObject o, IObservable<object?> source, BindingPriority priority);
+        private protected void OverrideMetadata(Type type, AvaloniaPropertyMetadata metadata)
+        {
+            _ = type ?? throw new ArgumentNullException(nameof(type));
+            _ = metadata ?? throw new ArgumentNullException(nameof(metadata));
+            if (_metadata.ContainsKey(type))
+            {
+                throw new InvalidOperationException($"Metadata is already set for {Name} on {type}.");
+            }
+
+            var baseMetadata = GetMetadata(type);
+            metadata.Merge(baseMetadata, this);
+            metadata.Freeze();
+            _metadata.Add(type, metadata);
+            _metadataCache.Clear();
+            _singleMetadata = null;
+            _singleHostType = null;
+            Overridden(type, baseMetadata);
+        }
+
+        private protected abstract IObservable<AvaloniaPropertyChangedEventArgs> GetChanged();
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private AvaloniaPropertyMetadata GetMetadataFromCache(AvaloniaObject obj)
+        {
+            if (_singleMetadata is not null)
+            {
+                return _singleHostType!.IsInstanceOfType(obj) ? _singleMetadata : _defaultMetadata;
+            }
+
+            var type = obj.GetType();
+            if (!_metadataCache.TryGetValue(type, out var result))
+            {
+                _metadataCache[type] = result = GetMetadataUncached(type);
+            }
+
+            return result;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private AvaloniaPropertyMetadata GetMetadataFromCache(Type type)
+        {
+            if (!_metadataCache.TryGetValue(type, out var result))
+            {
+                _metadataCache[type] = result = GetMetadataUncached(type);
+            }
+
+            return result;
+        }
+
+        private AvaloniaPropertyMetadata GetMetadataUncached(Type type)
+        {
+            if (_singleMetadata == _defaultMetadata)
+            {
+                return _defaultMetadata;
+            }
+
+            if (_singleMetadata is not null)
+            {
+                return _singleHostType!.IsAssignableFrom(type) ? _singleMetadata : _defaultMetadata;
+            }
+
+            var currentType = type;
+            while (currentType is not null)
+            {
+                if (FindMetadata(currentType, out var result))
+                {
+                    return result;
+                }
+
+                currentType = currentType.BaseType;
+            }
+
+            return _defaultMetadata;
+        }
+
         bool IPropertyInfo.CanGet => true;
 
         bool IPropertyInfo.CanSet => !IsReadOnly;
 
         object? IPropertyInfo.Get(object target) => ((AvaloniaObject)target).GetValue(this);
         void IPropertyInfo.Set(object target, object? value) => ((AvaloniaObject)target).SetValue(this, value);
+    }
+
+    public sealed partial class UnsetValueType
+    {
+        internal UnsetValueType()
+        {
+        }
+
+        public override string ToString() => "(unset)";
     }
 }

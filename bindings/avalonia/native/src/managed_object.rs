@@ -121,9 +121,9 @@ impl PartialEq for ManagedObject {
 /// only.
 #[repr(C)]
 pub struct Freed {
-    forms: Cell<*mut Form>,
-    count: Cell<u32>,
-    room: Cell<u32>,
+    pub forms: Cell<*mut Form>,
+    pub count: Cell<u32>,
+    pub room: Cell<u32>,
 }
 
 ferroui_base::ferro_thread_local! {

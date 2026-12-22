@@ -17,7 +17,7 @@ using Avalonia.Utilities;
 
 namespace Avalonia
 {
-    public partial class AvaloniaObject
+    public partial class AvaloniaObject : IAvaloniaObjectDebug, INotifyPropertyChanged
     {
         private EventHandler<AvaloniaPropertyChangedEventArgs>? _propertyChanged;
         public object? this[AvaloniaProperty property]
@@ -49,7 +49,19 @@ namespace Avalonia
         internal string DebugDisplay => GetDebugDisplay(true);
 
         public bool CheckAccess() => Dispatcher.CheckAccess();
-        public void VerifyAccess() => Dispatcher.VerifyAccess();
+        public void VerifyAccess()
+        {
+            if (!FerroNative.IsUiThread)
+                Dispatcher.VerifyAccess();
+        }
+
+        public void ClearValue(AvaloniaProperty property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            _values.ClearValue(property);
+        }
+
         public void ClearValue<T>(AvaloniaProperty<T> property)
         {
             ThrowHelper.ThrowIfNull(property, nameof(property));
@@ -67,8 +79,118 @@ namespace Avalonia
             }
         }
 
+        public void ClearValue<T>(StyledProperty<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            _values.ClearValue(property);
+        }
+
+        public void ClearValue<T>(DirectPropertyBase<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            var p = AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(this, property);
+            p.InvokeSetter(this, p.GetUnsetValue(this));
+        }
+
         public sealed override bool Equals(object? obj) => base.Equals(obj);
         public sealed override int GetHashCode() => base.GetHashCode();
+        public object? GetValue(AvaloniaProperty property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            if (property.IsDirect)
+                return property.RouteGetValue(this);
+            else
+                return _values.GetValue(property);
+        }
+
+        public T GetValue<T>(StyledProperty<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            return _values.GetValue(property);
+        }
+
+        public T GetValue<T>(DirectPropertyBase<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            var registered = AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(this, property);
+            return registered.InvokeGetter(this);
+        }
+
+        public Optional<T> GetBaseValue<T>(StyledProperty<T> property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            return _values.GetBaseValue(property);
+        }
+
+        public bool IsAnimating(AvaloniaProperty property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            return _values.IsAnimating(property);
+        }
+
+        public bool IsSet(AvaloniaProperty property)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            return _values.IsSet(property);
+        }
+
+        public IDisposable? SetValue(AvaloniaProperty property, object? value, BindingPriority priority = BindingPriority.LocalValue)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            return property.RouteSetValue(this, value, priority);
+        }
+
+        public IDisposable? SetValue<T>(StyledProperty<T> property, T value, BindingPriority priority = BindingPriority.LocalValue)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            ValidatePriority(priority);
+            LogPropertySet(property, value, priority);
+            if (value is UnsetValueType)
+            {
+                if (priority == BindingPriority.LocalValue)
+                    _values.ClearValue(property);
+            }
+            else if (value is not DoNothingType)
+            {
+                return _values.SetValue(property, value, priority);
+            }
+
+            return null;
+        }
+
+        public void SetValue<T>(DirectPropertyBase<T> property, T value)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            property = AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(this, property);
+            LogPropertySet(property, value, BindingPriority.LocalValue);
+            SetDirectValueUnchecked(property, value);
+        }
+
+        public void SetCurrentValue(AvaloniaProperty property, object? value) => property.RouteSetCurrentValue(this, value);
+        public void SetCurrentValue<T>(StyledProperty<T> property, T value)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            LogPropertySet(property, value, BindingPriority.LocalValue);
+            if (value is UnsetValueType)
+            {
+                _values.ClearValue(property);
+            }
+            else if (value is not DoNothingType)
+            {
+                _values.SetCurrentValue(property, value);
+            }
+        }
+
         public BindingExpressionBase Bind(AvaloniaProperty property, BindingBase binding)
         {
             return Bind(property, binding, null);
@@ -129,12 +251,51 @@ namespace Avalonia
             return _values.AddBinding(property, source);
         }
 
+        public void CoerceValue(AvaloniaProperty property) => _values.CoerceValue(property);
+        Delegate[]? IAvaloniaObjectDebug.GetPropertyChangedSubscribers()
+        {
+            return _propertyChanged?.GetInvocationList();
+        }
+
+        internal AvaloniaPropertyValue GetDiagnosticInternal(AvaloniaProperty property)
+        {
+            if (property.IsDirect)
+            {
+                return new AvaloniaPropertyValue(property, GetValue(property), BindingPriority.LocalValue, null, false);
+            }
+
+            return _values.GetDiagnostic(property);
+        }
+
+        internal ValueStore GetValueStore() => _values;
         protected virtual void UpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
         {
         }
 
+        protected virtual void OnPropertyChangedCore(AvaloniaPropertyChangedEventArgs change)
+        {
+            if (change.IsEffectiveValueChange)
+            {
+                OnOwnPropertyChanged(change);
+                OnPropertyChanged(change);
+            }
+        }
+
         protected virtual void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
+        }
+
+        internal void RaisePropertyChanged<T>(AvaloniaProperty<T> property, Optional<T> oldValue, BindingValue<T> newValue, BindingPriority priority, bool isEffectiveValue)
+        {
+            var e = new AvaloniaPropertyChangedEventArgs<T>(this, property, oldValue, newValue, priority, isEffectiveValue);
+            OnPropertyChangedCore(e);
+            if (isEffectiveValue)
+            {
+                property.NotifyChanged(e);
+                _rare?.Hearers.Of(property)?.Invoke(this, e);
+                _propertyChanged?.Invoke(this, e);
+                _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));
+            }
         }
 
         internal void SetDirectValueUnchecked<T>(DirectPropertyBase<T> property, T value)
@@ -176,6 +337,18 @@ namespace Avalonia
         internal void OnUpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
         {
             UpdateDataValidation(property, state, error);
+        }
+
+        private string GetDescription(object o)
+        {
+            var description = o as IDescription;
+            return description?.Description ?? o.ToString() ?? o.GetType().Name;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void LogPropertySet<T>(AvaloniaProperty<T> property, T value, BindingPriority priority)
+        {
+            Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(this, "Set {Property} to {$Value} with priority {Priority}", property, value, priority);
         }
 
         internal string GetDebugDisplay(bool includeContent)
