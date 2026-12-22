@@ -110,15 +110,20 @@ RESERVED = KEYWORDS | {
     "contains", "substring", "join", "split", "parseInt", "parseFloat", "toInt", "toFloat", "abs",
     "min", "max", "show", "write", "read", "open", "close", "error", "result", "success",
     # Names of the hand-written parts.
-    "key", "check", "failure", "nothing", "run", "add", "children", "render", "start", "step",
+    "key", "stringKey", "check", "failure", "nothing", "run", "add", "children", "render", "start", "step",
     "messageAt", "checkApi", "element", "attrs", "envSet", "getenv", "readResult", "report", "showWindow",
     "apiFingerprint", "abiVersion", "keyOf", "writeAttr", "writeAttrs", "writeElement", "writeChildren",
-    "eventText", "seekAttrs", "seekElement", "seekChildren", "findKey", "dispatchEvent", "dispatchStart", "textAt", "typeAt",
-    "memo", "bound", "signalsInit", "signalText", "signalNumber", "signalInteger", "signalBool", "signalSetText",
-    "signalSetNumber", "signalSetInteger", "signalSetBool", "signalReadText", "signalReadNumber", "signalReadInteger",
-    "signalReadBool", "signalVersion", "signalBind", "signalWatch", "signalsApply",
+    "eventText", "eventNumber", "clearFrame", "seekAttrs", "seekElement", "seekChildren", "findKey",
+    "dispatchEvent", "dispatchStart", "textAt", "typeAt",
+    "memo", "bound", "signalsInit", "signalText", "signalNumber", "signalInteger", "signalBool", "signalHandle",
+    "signalSetText", "signalSetNumber", "signalSetInteger", "signalSetBool", "signalSetHandle",
+    "signalSetTextIfChanged", "signalSetNumberIfChanged", "signalSetIntegerIfChanged", "signalSetBoolIfChanged",
+    "signalReadText", "signalReadNumber", "signalReadInteger", "signalReadBool", "signalVersion",
+    "signalFree", "signalBind", "signalBindId", "signalWatch", "signalWatchId", "signalUnbind",
+    "signalTakeChanged", "signalsApply",
     "baseControl", "basePanel", "baseDecorator", "baseContentControl", "affectsMeasure", "affectsArrange",
-    "affectsRender", "controlClass", "numberProperty", "textProperty", "layoutResult",
+    "affectsRender", "controlClass", "numberProperty", "textProperty", "integerProperty", "boolProperty",
+    "layoutResult", "notSupportedStatus", "notSupportedMessage", "requireAvailable", "hasSelectedSymbol",
 }
 
 # The header every function of which the full `abi.osp` declares (`--check` fails otherwise).
@@ -175,6 +180,45 @@ def read_header():
 def header_functions(header):
     """The names of the functions the header declares, in its order."""
     return re.findall(r"^(?!typedef|#|//)[^\n(;]*?\b(ferro_\w+)\(", header, re.M)
+
+
+def header_constants(header):
+    """All `#define FERRO_*` integer constants declared in `ferroui.h`, in header order:
+    `[(c_name, int_value)]`."""
+    raw = re.findall(r"^#define\s+(FERRO_[A-Z0-9_]+)\s+(.+?)(?:\s*//.*)?$", header, re.M)
+    values = {}
+    out = []
+    for name, expr in raw:
+        cleaned = expr.strip()
+        cleaned = re.sub(r"\bINT64_C\(([^)]+)\)", r"(\1)", cleaned)
+        cleaned = re.sub(r"\bUINT64_C\(([^)]+)\)", r"(\1)", cleaned)
+        cleaned = re.sub(r"\(\s*(?:int64_t|uint64_t|int32_t|uint32_t|FerroStatus)\s*\)", "", cleaned)
+        cleaned = re.sub(r"([0-9a-fA-Fx]+)[uUlL]+\b", r"\1", cleaned)
+        val = int(eval(cleaned, {"__builtins__": {}}, values))
+        values[name] = val
+        out.append((name, val))
+    return out
+
+
+def generate_constants(header):
+    """Emits `constants.osp` in namespace `ferroui` with every `#define FERRO_*` integer constant
+    from `ferroui.h` (opt-in in selections via `\"constants\": true`; always emitted for full
+    bindings)."""
+    lines = [
+        HEADER,
+        "//",
+        "// All integer `#define FERRO_*` constants from src/FerroUI.CApi/include/ferroui.h.",
+        "// Generated in a separate file so minimal per-app selections omit them unless requested.",
+        "",
+        "namespace ferroui;",
+        "",
+    ]
+    constants = header_constants(header)
+    for name, val in constants:
+        fn_name = camel(name.lower().split("_"))
+        lines.append(f"// {fn_name}() -> int: {name} = {val}")
+        lines.append(f"fn {fn_name}() = {val}")
+    return "\n".join(lines).rstrip() + "\n", len(constants)
 
 
 def callback_types(model, header):
@@ -966,6 +1010,10 @@ def outputs(manifest=None, model=None, names=None, header=None):
             raise SystemExit(f"the full abi.osp does not match {os.path.relpath(C_HEADER, ROOT)}: missing"
                              f" {missing}, not in the header {extra}")
     files = [("abi.osp", abi)]
+    if selection.full or (manifest and manifest.get("constants")):
+        constants_text, const_count = generate_constants(header)
+        files.append(("constants.osp", constants_text))
+        counts["constants"] = const_count
     provided = provided_names(abi)
     runtime = read_runtime("runtime.osp")
     # The hand-written runtime calls the C ABI of the core and of the groups of frames, signals
@@ -1041,7 +1089,7 @@ def main():
                 manifest = json.load(f)
         files, counts = outputs(manifest, model, names, header)
         wanted = {name for name, _ in files}
-        for name in LAYERS:
+        for name in LAYERS + ("constants",):
             path = os.path.join(directory, f"{name}.osp")
             if f"{name}.osp" not in wanted and os.path.exists(path):
                 if options.check:
