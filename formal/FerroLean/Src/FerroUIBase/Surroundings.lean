@@ -6,7 +6,9 @@
   becomes a host, forgets what it has, and so do those below it: the way down goes only to elements that have something,
   and only through elements that were asked (`StyledElement::forget_below`).
 
-  Whoever has something has what a walk finds now, whatever was moved, changed and asked before.
+  Whoever has something has what a walk finds now, whatever was moved, changed and asked before. So a look for a resource
+  that goes up the hosts finds the same for all that have the same record, also where one of them was asked before the others
+  were moved (`shared_lookups::Place`).
 -/
 
 namespace FerroLean.Src.FerroUIBase.Surroundings
@@ -136,5 +138,20 @@ theorem what_is_shared_is_what_a_walk_finds (t : Tree) (h : History t) (x : Nat)
     | start => exact ⟨fun _ _ h => h.elim, fun _ _ _ h => h.elim⟩
     | next _ s ih => exact step_is_kept _ _ ih s
   exact a_walk_finds_one t x r (k.right x r n) s f
+
+/-- Two elements that keep the same, one of them maybe before the tree changed, have the same hosts above them. -/
+theorem who_shares_has_the_same_above (t u : Tree) (h : History t) (g : History u) (x y : Nat) (r s v : List Nat)
+    (n : t.known x r) (m : u.known y r) (f : Finds t x s) (e : Finds u y v) : s = v :=
+  (what_is_shared_is_what_a_walk_finds t h x r s n f).symm.trans (what_is_shared_is_what_a_walk_finds u g y r v m e)
+
+/-- A look for a resource: what the element has itself, or what the nearest host above it has that has one. -/
+def look (has : Nat → Option Nat) (own : Option Nat) (above : List Nat) : Option Nat :=
+  (own.bind has).orElse fun _ => above.findSome? has
+
+/-- What is found at a place is found by all elements there, as long as no resource changed: `has` is the same for both. -/
+theorem what_is_found_at_a_place_is_the_same (t u : Tree) (h : History t) (g : History u) (x y : Nat) (r s v : List Nat)
+    (n : t.known x r) (m : u.known y r) (f : Finds t x s) (e : Finds u y v) (has : Nat → Option Nat) (own : Option Nat) :
+    look has own s = look has own v := by
+  rw [who_shares_has_the_same_above t u h g x y r s v n m f e]
 
 end FerroLean.Src.FerroUIBase.Surroundings

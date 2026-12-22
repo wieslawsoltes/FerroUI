@@ -378,7 +378,10 @@ What keeps code in this library, and what decides it:
   baseline, not built yet; the time to the first window with Inter is to be measured, as the bytes come through .NET.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
-  (section 3.7, "by use"; docs/c-abi.md, section 16).
+  (section 3.7, "by use"; docs/c-abi.md, section 16). A library that .NET loads and that is built without the feature enters the 301 classes
+  .NET has, of 491, when it is loaded, and registers their units of the Fluent theme (`added_types.rs`, written by
+  `scripts/generate_avalonia_ids.py`). No set is built that way: `FerroUI.Avalonia.Crates` makes any class by its name. For the set
+  `standard-macos` it would be 4.49 MB less, computed from the archive of the baseline and not built.
 - **The loader of XAML.** The documents of an application (`ferro_avalonia_markup_build`) and those of FerroUI without classes of .NET
   (`ferro_markup_load`, for `FerroCrates.LoadNativeMarkup` alone) are read by two forms of the loader. The second keeps 1.72 MB, the first
   0.36 MB beside it (computed from the archive of the baseline). The second is a feature of its own, `own-markup`, which every library .NET

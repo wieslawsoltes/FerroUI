@@ -38,6 +38,7 @@ the winner of its state.
 | The state of one element, going from state to state | `src/FerroUI.Base/property_store/style_part.rs` |
 | Values a setter looks up by key, kept by the element | `property_store/resource_entry.rs` |
 | The same as values of the states (feature `language-binding`) | `styling/engine/found.rs` |
+| What a template gives a part: its fixed values and one-way template bindings | `property_store/template_part.rs` |
 | A local value that ends over a style | `property_store/value_store.rs` (`clear_value`), `property_store/style_part.rs` (`style_under_local`) |
 | What a change of a property has an effect on, applied at once (feature `language-binding`) | `src/FerroUI.Base/language_binding.rs` (`settle`), `ferro_property.rs` (`effects_on_class`) |
 | Class tests by bits for activators | `styling/activators/style_class_activator.rs` (`ClassMatch`) |
@@ -53,6 +54,16 @@ parent) are its `Facts`. For each list and each kind of element the engine makes
 name or at the templated parent serves every element of the kind. It joins the lists of an element
 (`join`, cached by the facts and the lists), and keeps the
 last lists asked for in `LAST`, found with one comparison.
+
+**Lists that say nothing about an element.** A template whose root has styles of its own (`Border.Styles`
+for one part) makes a list for each instance of the control. If that list were one of those every part is
+asked with, no two instances would share anything. So a short list (at most four styles, so no
+application's and no theme's) is left out for an element whose style key none of its styles can be for
+(`Styles::speaks_to`, by the class each selector begins with; a style without such a class, with styles
+inside or inside another one is never left out). The rules are the same with it and without it: it has
+none for the element. What such a list changes later is forgotten for the lists it is in
+(`forget_last_of`), and a host that is in no tree tells nobody when it gets styles: nothing below it
+has kept who its hosts are (`StyledElement::style_scope`).
 
 **Compiling a selector** (`compile.rs`) walks it as `Selector::match_` would, for the facts: the
 result is *never*, *always*, or *sometimes* with a condition (`When`) over the classes of the element
@@ -115,6 +126,24 @@ in a frame. Such a frame has a fixed rank against the rules: where it is weaker 
 gives the value, the change is told as without it; where it is stronger, or no rule gives the property
 any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
 to a look at the property.
+
+**What a template gives a part.** Most parts have a few fixed values and a few one-way template bindings
+from their template, all at the priority of a template. They are one list of the part (`TemplatePart`):
+for each property its value in a box shared with whoever has it (the setter of the style that gave it to
+the templated parent, the constant of the template), and which property of the templated parent it
+follows. There is one handler at the templated parent for the whole list, no entry, no effective value,
+no expression and no observer. The list is read where an effective value of that priority would be read,
+and it tells what the entries would tell, in their order: the subscriptions at the templated parent have
+the tokens they would have had one by one.
+
+The list is a short form, not a second set of rules. Before anything needs more than it says, it is
+written out (`write_out_template`): entries in the frame at the places they would have, expressions that
+go on with the subscription and the value that is there, and effective values, without telling anybody.
+That is so for another value of a property of the list (a local value in a slot of the element only covers
+it), for a rule that is on, stronger than a template, and gives such a property a value, for a look at every
+property, and for whoever asks for an entry, a frame or the expression of a property. A property that
+inherits, is coerced or says that it is about to change, a value that is not valid, and a binding with a
+converter, a format or another mode never come into the list.
 
 **Values that end.** Where no rule of the state and no frame gives a property any more, a look would
 meet nothing: the value ends without one (`tell_lost_value`).
@@ -206,6 +235,15 @@ animated rules, and the values it looked up by key.
   setter is a value like any other, without an entry or an effective value of the element. A change of
   the resources or of the theme variant is an edge between two such states. A state remembers what
   elements at a place found for a theme variant, until a resource changes, so that most look up nothing.
+  A place is the element itself, where it may have resources, and the record of the hosts above it
+  (`shared_lookups::Place`), so elements that are moved, made or removed change nothing for the others.
+  A change is told in the order in which the setters first gave the element a value. That is the order of a
+  look for an element whose classes did not turn since and that has no value over one of the setters; the
+  others have the state of a set that knows the order (`History`), one for all that came the same way. The
+  way another element found (`StyleState::turn`) is only noted where no setter gives its first value on it
+  (`keeps_order`), so the first turn of an element may go the longer way, and the next ones do not. Rules
+  that give one property a resource and a binding are not shared: which of them gives the value is known by
+  the element alone.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns.
 
@@ -236,11 +274,16 @@ An element below more than five style hosts is not applied with frames; its list
   `FERROUI_STYLE_SEEDS=1..3000` runs more. Of 3,000, four differ in the order of notifications (never in
   values): one subject that feeds two setters is subscribed in another order, and two rules turned by one
   change of classes are told in another order. They are open.
+- **The list of a template against its entries** (the same tests, `Templates::Entries` and
+  `Templates::List`): the same random histories on parts whose template gives them values and template
+  bindings, once as entries and expressions, once as the list. `FERROUI_STYLE_TEMPLATES=entries` or `list`
+  with a `FERROUI_STYLE_SEED` runs one of the two.
 - **Specification vectors** (`formal/style_vectors.txt`, `formal/style_handler_vectors.txt`, run by
   `styling/spec_tests.rs`): cases written down from the original, replayed on both engines.
 - **Lean laws**: `formal/FerroLean/Src/FerroUIBase/Style*.lean` (the sets, states, edges, telling, the
   order of batches and places, handlers, current values, rules that ask for classes above, values looked
-  up by key, animations of rules, changes of one class, lists by what making them read), registered with the lines they cover and pinned by source contracts
+  up by key, animations of rules, changes of one class, lists by what making them read, the list of what a
+  template gives a part), registered with the lines they cover and pinned by source contracts
   (`formal/contracts.json`); `python3 formal/tools/verify.py`.
 - **Deviations** are rows of `docs/porting/DEVIATIONS.md` (sections Styling and Property system).
 

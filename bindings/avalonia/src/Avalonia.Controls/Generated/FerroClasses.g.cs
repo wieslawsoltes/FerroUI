@@ -129,6 +129,7 @@
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("315", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.PopupRootAutomationPeer_), typeof(global::Avalonia.Automation.Peers.PopupRootAutomationPeer))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("318", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ProgressBar_), typeof(global::Avalonia.Controls.ProgressBar))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("319", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ProgressBarAutomationPeer_), typeof(global::Avalonia.Controls.Automation.Peers.ProgressBarAutomationPeer))]
+[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("320", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ProgressBarTemplateSettings_), typeof(global::Avalonia.Controls.ProgressBar.ProgressBarTemplateSettings))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("330", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.RadioButton_), typeof(global::Avalonia.Controls.RadioButton))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("331", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.RadioButtonAutomationPeer_), typeof(global::Avalonia.Controls.Automation.Peers.RadioButtonAutomationPeer))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("335", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.RangeBase_), typeof(global::Avalonia.Controls.Primitives.RangeBase))]
@@ -358,6 +359,7 @@ namespace FerroUI.Avalonia.Generated
         internal sealed class PopupRootAutomationPeer_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_popup_root_automation_peer(); }
         internal sealed class ProgressBar_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_progress_bar(); public override object? Make() => new global::Avalonia.Controls.ProgressBar(); }
         internal sealed class ProgressBarAutomationPeer_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_progress_bar_automation_peer(); }
+        internal sealed class ProgressBarTemplateSettings_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_progress_bar_template_settings(); }
         internal sealed class RadioButton_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_radio_button(); public override object? Make() => new global::Avalonia.Controls.RadioButton(); }
         internal sealed class RadioButtonAutomationPeer_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_radio_button_automation_peer(); }
         internal sealed class RangeBase_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_range_base(); }
@@ -583,6 +585,7 @@ namespace FerroUI.Avalonia.Generated
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_popup_root_automation_peer();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_progress_bar();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_progress_bar_automation_peer();
+        [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_progress_bar_template_settings();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_radio_button();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_radio_button_automation_peer();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_range_base();

@@ -59,6 +59,8 @@ public partial class Dispatcher
                 return;
             if (job.Priority < priority.Value)
                 return;
+            if (job is FerroTurns turns && !cancellationToken.CanBeCanceled)
+                turns.Least = priority.Value.Value;
             ExecuteJob(job);
         }
     }

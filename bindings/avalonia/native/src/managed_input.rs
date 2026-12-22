@@ -28,7 +28,7 @@ use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Inter
 use ferroui_base::{FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{enums, opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
-use ferroui_controls::{DrawerClosingEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
+use ferroui_controls::{DrawerClosingEventArgs, PastingFromClipboardEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
@@ -300,6 +300,8 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     } else if let Some(request) = args.downcast_ref::<RefreshRequestedEventArgs>() {
         // The arguments .NET makes own the handle.
         event.transfer = opaque::insert_rc(request.deferral().clone()) as i64;
+    } else if let Some(pasting) = args.downcast_ref::<PastingFromClipboardEventArgs>() {
+        event.count = crate::managed_clipboard::pasted_from(pasting);
     } else if let Some(drag) = args.downcast_ref::<DragEventArgs>() {
         // The position is one in the target, which is the source.
         if let Some(target) = args.as_routed_event_args().source().and_then(|source| source.cast::<Visual>()) {
@@ -871,7 +873,7 @@ impl Laid for ferroui_controls::NavigationType {
 impl Laid for ferroui_base::Point {
     const NUMBERS: usize = 2;
     fn lay(self, room: &mut [f64]) {
-        (room[0], room[1]) = (self.x(), self.y());
+        (room[0], room[1]) = (self.x, self.y);
     }
     fn taken(room: &[f64]) -> Option<Self> {
         Some(ferroui_base::Point::new(room[0], room[1]))
