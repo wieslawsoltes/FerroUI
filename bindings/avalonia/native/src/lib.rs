@@ -17,6 +17,7 @@ mod making_times;
 mod pool;
 pub mod api_table;
 pub mod backend;
+mod beside;
 pub mod bound;
 pub mod changes;
 pub mod custom_draw;
@@ -45,6 +46,8 @@ pub mod managed_markup;
 pub mod managed_object;
 mod managed_mixins;
 mod managed_pages;
+#[cfg(feature = "color-picker")]
+mod managed_palette;
 mod managed_paths;
 mod managed_range;
 pub mod managed_hits;

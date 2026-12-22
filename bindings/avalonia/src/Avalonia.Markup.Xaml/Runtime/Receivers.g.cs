@@ -4,6 +4,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Avalonia.Media;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime

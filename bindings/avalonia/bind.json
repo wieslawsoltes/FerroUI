@@ -10,7 +10,6 @@
     "Avalonia.Media.TextFormatting.Unicode.Codepoint.BiDiClass()": "bi_di_class",
     "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
     "Avalonia.Media.Color.ToHsv(Byte,Byte,Byte,Byte)": "rgb_to_hsv",
-    "Avalonia.Media.Color.ToHsv(Double,Double,Double,Double)": "normalized_rgb_to_hsv",
     "Avalonia.Media.HslColor.ToHsv(Double,Double,Double,Double)": "hsl_to_hsv",
     "Avalonia.Media.HslColor.ToRgb(Double,Double,Double,Double)": "hsl_to_rgb",
     "Avalonia.Media.HsvColor.ToHsl(Double,Double,Double,Double)": "hsv_to_hsl",
@@ -102,6 +101,13 @@
     "Avalonia.Media.FormattedText.Trimming()": "=> _ferro.Kept(7) as global::Avalonia.Media.TextTrimming ?? global::Avalonia.Media.TextTrimming.WordEllipsis;"
   },
   "owned": [
+    "Avalonia.Controls.FlatColorPalette",
+    "Avalonia.Controls.FlatHalfColorPalette",
+    "Avalonia.Controls.FluentColorPalette",
+    "Avalonia.Controls.MaterialColorPalette",
+    "Avalonia.Controls.MaterialHalfColorPalette",
+    "Avalonia.Controls.SixteenColorPalette",
+    "Avalonia.Controls.Primitives.ColorHelper",
     "Avalonia.Input.Platform.KeyGestureFormatInfo",
     "Avalonia.Headless.AvaloniaHeadlessPlatformOptions",
     "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpServer",
@@ -345,6 +351,12 @@
     "Avalonia.Animation.IProgressPageTransition": "global::Avalonia.Animation.PageTransitions"
   },
   "views": {
+    "Avalonia.Controls.FlatColorPalette": "FlatColorPalette:FerroHandle|IColorPalette:FerroHandle",
+    "Avalonia.Controls.FlatHalfColorPalette": "FlatHalfColorPalette:FerroHandle|IColorPalette:FerroHandle",
+    "Avalonia.Controls.FluentColorPalette": "IColorPalette:FerroHandle",
+    "Avalonia.Controls.MaterialColorPalette": "MaterialColorPalette:FerroHandle|IColorPalette:FerroHandle",
+    "Avalonia.Controls.MaterialHalfColorPalette": "MaterialHalfColorPalette:FerroHandle|IColorPalette:FerroHandle",
+    "Avalonia.Controls.SixteenColorPalette": "IColorPalette:FerroHandle",
     "Avalonia.Media.FontManager": "FontManager:Native()",
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
   },
@@ -353,6 +365,7 @@
     "Avalonia.LogicalTree.LogicalExtensions": "Logical"
   },
   "features": {
+    "color_picker": "color-picker",
     "headless": "headless",
     "system_core": "headless"
   },
@@ -401,7 +414,14 @@
     "Avalonia.Controls.Converters.CornerRadiusFilterConverter": "2",
     "Avalonia.Controls.Converters.CornerRadiusToDoubleConverter": "3",
     "Avalonia.Controls.Converters.MarginMultiplierConverter": "4",
-    "Avalonia.Controls.Converters.TreeViewItemIndentConverter": "5"
+    "Avalonia.Controls.Converters.TreeViewItemIndentConverter": "5",
+    "Avalonia.Controls.Converters.ColorToDisplayNameConverter": "6",
+    "Avalonia.Controls.Converters.ColorToHexConverter": "7",
+    "Avalonia.Controls.Converters.DoNothingForNullConverter": "8",
+    "Avalonia.Controls.Converters.ToBrushConverter": "9",
+    "Avalonia.Controls.Converters.ToColorConverter": "10",
+    "Avalonia.Controls.Primitives.Converters.AccentColorConverter": "11",
+    "Avalonia.Controls.Primitives.Converters.ContrastBrushConverter": "12"
   },
   "containers": {
     "Avalonia.Controls.MenuBase": "MenuItem Separator",

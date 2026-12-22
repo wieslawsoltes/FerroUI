@@ -1780,6 +1780,7 @@ dependencies = [
  "ferroui-capi",
  "ferroui-capi-base",
  "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
  "ferroui-capi-frameworks",
  "ferroui-capi-platform",
  "ferroui-controls",

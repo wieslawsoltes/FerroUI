@@ -311,8 +311,8 @@ pub unsafe extern "C" fn ferro_avalonia_data_templates(owner: *const FerroObject
     })
 }
 
-/// Reads a content or a data template FerroUI gave an element: whether there is one. The kind of the form is 7 for a template of .NET, with
-/// its weak handle. UI thread only.
+/// Reads a content or a data template FerroUI gave an element, or the colors of a palette: whether there is one. The kind of the form is 7 for
+/// a template of .NET, with its weak handle, and 11 for `length` colors. UI thread only.
 ///
 /// # Safety
 /// `form` is writable.
@@ -332,6 +332,8 @@ pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64
             last.replace(value.clone());
             write(&last.borrow(), form)
         });
+    } else {
+        crate::beside::write((*value).as_any(), form);
     }
     ferroui_capi::FERRO_OK
 }

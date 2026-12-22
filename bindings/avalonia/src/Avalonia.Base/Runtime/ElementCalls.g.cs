@@ -120,6 +120,10 @@ namespace Avalonia
         internal virtual void ElementMember(int member) { }
         void IFerroElement.ElementMember(int member) => ElementMember(member);
 
+        /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
+        internal virtual void ElementMemberWith(int member, Span<double> values) { }
+        void IFerroElement.ElementMemberWith(int member, Span<double> values) => ElementMemberWith(member, values);
+
         /// <summary>Whether the command of the object can run, or runs it.</summary>
         internal virtual bool ElementCommand(bool execute) { return default; }
         bool IFerroElement.ElementCommand(bool execute) => ElementCommand(execute);
@@ -175,9 +179,5 @@ namespace Avalonia
         /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
         internal virtual int ElementPageEvent(nint what) { return default; }
         int IFerroElement.ElementPageEvent(nint what) => ElementPageEvent(what);
-
-        /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
-        internal virtual void ElementMemberWith(int member, long value) { }
-        void IFerroElement.ElementMemberWith(int member, long value) => ElementMemberWith(member, value);
     }
 }

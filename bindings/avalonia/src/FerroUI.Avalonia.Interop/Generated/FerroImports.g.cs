@@ -17,6 +17,17 @@ public unsafe partial struct FerroRoutedEvent
     public int Number;
 }
 
+/// <summary>What .NET does for a palette of an application.</summary>
+public unsafe partial struct PaletteCalls
+{
+    /// <summary>The number of its colors.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int> ColorCount;
+    /// <summary>The number of the shades of each color.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int> ShadeCount;
+    /// <summary>Writes the color with a number in a shade.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, int, void*, void> GetColor;
+}
+
 /// <summary>The recognizer of a class of .NET.</summary>
 public unsafe partial struct ManagedRecognizer
 {
@@ -910,15 +921,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_icon_of")]
     public static partial ulong IconOf(ulong bitmap);
 
-    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
-    /// numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as what
-    /// follows it has to know. UI thread only.</summary>
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
+    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
+    /// what follows it has to know. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
     public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
 
-    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
-    /// numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as what
-    /// follows it has to know. UI thread only.</summary>
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
+    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
+    /// what follows it has to know. UI thread only.</summary>
     public static int SetNumbers(ulong @object, long property, ReadOnlySpan<double> numbers, bool isChange)
     {
         fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
@@ -945,6 +956,11 @@ public static unsafe partial class FerroImports
     /// <summary>Says whether an element has handlers of .NET for an event. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hears")]
     public static partial int Hears(ulong element, int number, [MarshalAs(UnmanagedType.U1)] bool on);
+
+    /// <summary><c>ferro_avalonia_member</c> for a member that changes a value in its place. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_with")]
+    public static partial int MemberWith(ulong element, int member, void* value);
 
     /// <summary>Makes the options of a search for the next element to focus (<c>FindNextElementOptions</c>),
     /// for one call of the C functions of the focus manager: the element it begins at and its root, 0 for
@@ -1003,6 +1019,24 @@ public static unsafe partial class FerroImports
     public static long FontNearest(ReadOnlySpan<int> keys, ReadOnlySpan<ulong> typefaces)
     {
         fixed (int* __keys = &MemoryMarshal.GetReference(keys)) fixed (ulong* __typefaces = &MemoryMarshal.GetReference(typefaces)) return FontNearest(__keys, keys.Length, __typefaces, typefaces.Length);
+    }
+
+    /// <summary>Sets what .NET does for the palettes of applications. Once, before the first view. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_calls")]
+    public static partial void PaletteCalls(PaletteCalls* calls);
+
+    /// <summary>The number the objects of a class have that the model has not, by its name; 0 for a name
+    /// that is none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_beside")]
+    public static partial long TypeBeside(byte* name, long length);
+
+    /// <summary>The number the objects of a class have that the model has not, by its name; 0 for a name
+    /// that is none. UI thread only.</summary>
+    public static long TypeBeside(string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return TypeBeside(__name, __length);
     }
 
     /// <summary>A new registry, by its number.</summary>
@@ -1653,8 +1687,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_templates")]
     public static partial int DataTemplates(void* owner, long* templates, int count);
 
-    /// <summary>Reads a content or a data template FerroUI gave an element: whether there is one. The kind
-    /// of the form is 7 for a template of .NET, with its weak handle. UI thread only.</summary>
+    /// <summary>Reads a content or a data template FerroUI gave an element, or the colors of a palette:
+    /// whether there is one. The kind of the form is 7 for a template of .NET, with its weak handle, and 11
+    /// for <c>length</c> colors. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
     public static partial int OwnObject(ulong element, long id, ValueForm* form);
 
@@ -1667,29 +1702,33 @@ public static unsafe partial class FerroImports
     /// border with a gap, 1 for the visibility of the buttons that scroll a menu, 2 for the filter of the
     /// radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a margin
     /// times a number (whether the bottom has it, the number, and whether the left, the right and the top
-    /// have it), and 5 for the indent of an item of a tree. The numbers at <c>settings</c> are what is set
-    /// of the object, in the order of the names of its properties. The form at <c>values</c> after the last
-    /// of the <c>count</c> values is the parameter, unless that is a text, at <c>text</c>, which else is
-    /// null. A value with the kind of an enumeration is the visibility of a scroll bar, and <c>what</c> is 2
-    /// for one FerroUI has no form for. The <c>what</c> of the result is 8 for no value, and 9 for one of
-    /// those given, whose place is its <c>value</c>. UI thread only.</summary>
+    /// have it), and 5 for the indent of an item of a tree. Those after them are of a crate beside the
+    /// controls (<c>beside.rs</c>), and some of them convert back (<c>is_back</c>). The numbers at
+    /// <c>settings</c> are what is set of the object, in the order of the names of its properties. The form
+    /// at <c>values</c> after the last of the <c>count</c> values is the parameter, unless that is a text,
+    /// at <c>text</c>, which else is null. A value with the kind of an enumeration is the visibility of a
+    /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
+    /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
+    /// it has lies there until the next call. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_convert")]
-    public static partial int Convert(int converter, double* settings, int settingCount, ValueForm* values, int count, byte* text, int textLength, ValueForm* result);
+    public static partial int Convert(int converter, [MarshalAs(UnmanagedType.U1)] bool isBack, double* settings, int settingCount, ValueForm* values, int count, byte* text, int textLength, ValueForm* result);
 
     /// <summary>Converts with one of the converters FerroUI has. <c>converter</c> is 0 for the mask of a
     /// border with a gap, 1 for the visibility of the buttons that scroll a menu, 2 for the filter of the
     /// radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a margin
     /// times a number (whether the bottom has it, the number, and whether the left, the right and the top
-    /// have it), and 5 for the indent of an item of a tree. The numbers at <c>settings</c> are what is set
-    /// of the object, in the order of the names of its properties. The form at <c>values</c> after the last
-    /// of the <c>count</c> values is the parameter, unless that is a text, at <c>text</c>, which else is
-    /// null. A value with the kind of an enumeration is the visibility of a scroll bar, and <c>what</c> is 2
-    /// for one FerroUI has no form for. The <c>what</c> of the result is 8 for no value, and 9 for one of
-    /// those given, whose place is its <c>value</c>. UI thread only.</summary>
-    public static int Convert(int converter, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
+    /// have it), and 5 for the indent of an item of a tree. Those after them are of a crate beside the
+    /// controls (<c>beside.rs</c>), and some of them convert back (<c>is_back</c>). The numbers at
+    /// <c>settings</c> are what is set of the object, in the order of the names of its properties. The form
+    /// at <c>values</c> after the last of the <c>count</c> values is the parameter, unless that is a text,
+    /// at <c>text</c>, which else is null. A value with the kind of an enumeration is the visibility of a
+    /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
+    /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
+    /// it has lies there until the next call. UI thread only.</summary>
+    public static int Convert(int converter, bool isBack, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
     {
         long __textLength = 0;
-        fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, __settings, settings.Length, values, count, __text, (int)__textLength, result);
+        fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, isBack, __settings, settings.Length, values, count, __text, (int)__textLength, result);
     }
 
     /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of one element under the number
@@ -2850,7 +2889,8 @@ public static unsafe partial class FerroImports
 
     /// <summary>Whether a property of FerroUI takes what <c>ferro_avalonia_slot_write_both</c> gives it: 1
     /// for brushes, 3 for texts, 8 for any object, 9 for templates of data, of controls and of the parts of
-    /// one, 0 for none of them.</summary>
+    /// one, 10 for an object FerroUI has or asks, 11 for a list of colors, which .NET gives as numbers, 0
+    /// for none of them.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_counterpart_kind")]
     public static partial int CounterpartKind(void* property);
 
