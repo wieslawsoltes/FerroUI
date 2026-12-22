@@ -3784,7 +3784,7 @@
     ],
     "Stops": [
       "IReadOnlyList<IGradientStop>",
-      "it.Count, .. it.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
+      "it.Count, .. global::Avalonia.Among.Into(new List<double>(2 * it.Count), it, static (into, stop) => { into.Add(stop.Offset); into.Add(stop.Color.ToUInt32()); })"
     ],
     "Turned": [
       "IBrush",

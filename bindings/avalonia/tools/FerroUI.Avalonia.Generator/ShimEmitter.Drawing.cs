@@ -104,16 +104,6 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>The object of FerroUI for a value that is none of the property system: one of the class of its interface with the same properties.</summary>
-    private void EmitTwins(StringBuilder sb, Type[] kinds, string indent)
-    {
-        if (kinds.Length == 0) return;
-        string inner = indent + "    ";
-        sb.AppendLine($"{indent}internal static partial class NativeMedia").AppendLine($"{indent}{{");
-        sb.AppendLine($"{inner}private static global::Avalonia.AvaloniaObject Make(object value) => value switch").AppendLine($"{inner}{{");
-        foreach (var t in kinds) sb.AppendLine($"{inner}    {FormatType(t)} v => {Twin(t, "v")},");
-        sb.AppendLine($"{inner}    _ => null,").AppendLine($"{inner}}};").AppendLine($"{indent}}}");
-    }
-
     private string Twin(Type t, string value)
     {
         var made = t.Assembly.GetType(_table.Twins[t.FullName!])!;
@@ -121,7 +111,7 @@ internal sealed partial class ShimEmitter
         foreach (var p in t.GetInterfaces().Prepend(t).SelectMany(static own => own.GetProperties()))
             if (made.GetProperty(p.Name) is { SetMethod.IsPublic: true } own)
                 set.Add($"{Esc(p.Name)} = " + (own.PropertyType.IsAssignableFrom(p.PropertyType) ? $"{value}.{Esc(p.Name)}"
-                    : ItemOf(p.PropertyType) is { } item && _table.Twins.ContainsKey(item.FullName ?? "") ? $"[.. {value}.{Esc(p.Name)}.Select(static {value}{value} => {Twin(item, value + value)})]"
+                    : ItemOf(p.PropertyType) is { } item && _table.Twins.ContainsKey(item.FullName ?? "") ? $"global::Avalonia.Among.Into(new {FormatType(own.PropertyType)}(), {value}.{Esc(p.Name)}, static (list, one) => list.Add({Twin(item, "one")}))"
                     : $"[.. ({value}.{Esc(p.Name)} ?? [])]"));
         return $"new {FormatType(made)} {{ {string.Join(", ", set)} }}";
     }

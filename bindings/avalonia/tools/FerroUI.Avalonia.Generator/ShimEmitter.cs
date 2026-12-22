@@ -223,7 +223,6 @@ internal sealed partial class ShimEmitter
                 if (_table.Recorded.TryGetValue(t.FullName ?? "", out var recorded)) EmitRecorded(sb, t, recorded, indent);
                 if (_table.Services.TryGetValue(t.FullName ?? "", out var service)) EmitService(sb, t, service, indent);
             }
-            EmitTwins(sb, group.Where(t => _table.Twins.ContainsKey(t.FullName ?? "")).ToArray(), indent);
             if (hasNs)
             {
                 sb.AppendLine("}");
@@ -439,6 +438,8 @@ internal sealed partial class ShimEmitter
                 if (FormatType(iface) is var said && !bases.Contains(said) && RuntimeKernelIndex.NormalizeType(said) is var of && answers.Any(answer => answer.StartsWith(of + ".", StringComparison.Ordinal))) bases.Add(said);
         if (Binder!.IsOwned(t) && !AbiBinder.IsStatic(t) && Binder.FormOf(t).Form != Form.Inline) bases.Add("global::FerroUI.Avalonia.Interop.IFerroOwned");
         if (Binder.WordsBase(t) is { } words) bases.Add(words);
+        bool hasTwin = _table.Twins.ContainsKey(t.FullName ?? "");
+        if (hasTwin) bases.Add("global::FerroUI.Avalonia.Interop.IFerroTwin");
         var baseList = bases.Count > 0 ? " : " + string.Join(", ", bases) : "";
         var constraintClause = genConstraints;
 
@@ -455,6 +456,7 @@ internal sealed partial class ShimEmitter
                 sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "internal")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
 
         foreach (var member in Binder!.SentMembers(t)) sb.AppendLine(mIndent + member);
+        if (hasTwin) sb.AppendLine($"{mIndent}object global::FerroUI.Avalonia.Interop.IFerroTwin.Twin() => {Twin(t, "this")};");
 
         EmitTable(sb, t, mIndent);
         foreach (var field in FedFields(t)) sb.AppendLine($"{mIndent}private readonly {FormatType(field.FieldType)} {field.Name};");
