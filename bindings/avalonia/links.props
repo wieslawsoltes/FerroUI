@@ -64,7 +64,6 @@
     <Linked Include="Avalonia.Base/Data/Core/TargetTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Data/Core/UntypedObservableBindingExpression.cs" />
     <Linked Include="Avalonia.Base/Data/IndexerBinding.cs" />
-    <Linked Include="Avalonia.Base/Diagnostics/DebugDisplayHelper.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Activities.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Consts.cs" />
     <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
