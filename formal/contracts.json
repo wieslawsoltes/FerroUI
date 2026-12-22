@@ -61074,7 +61074,7 @@
     {
       "id": "avalonia.values.both_before_the_event",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "second_half\\(object, property, told, \\|\\| unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\);\\s*drop\\(before\\);",
+      "pattern": "let write_own = \\|\\| second_half\\(object, property, told, \\|\\| \\{\\s*unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\s*\\}\\);[\\s\\S]{0,400}?let status = if is_none && !has_changed \\{ crate::shown::alone\\(object, beside, write_own\\) \\} else \\{ write_own\\(\\) \\};\\s*drop\\(before\\);",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_write_makes_no_callback"
     },
     {
@@ -61500,7 +61500,7 @@
     {
       "id": "avalonia.bindings.shown_is_followed_first",
       "file": "bindings/avalonia/native/src/managed_binding.rs",
-      "pattern": "let own = own_beside\\(property\\)\\.zip\\(own\\)\\.map\\([^\\n]*\\n\\s*number = keep_following\\(object, own, object\\.bind_binding_with_priority\\(property,",
+      "pattern": "let own = own_beside\\(property\\)\\.zip\\(own\\)\\.map\\(\\|\\(beside, own\\)\\| \\{[\\s\\S]{0,300}?\\}\\);\\s*number = keep_following\\(object, own\\.flatten\\(\\), object\\.bind_binding_with_priority\\(property,",
       "law": "FerroLean.Bindings.Avalonia.Followed.first_followed_is_told_first"
     },
     {
@@ -61890,7 +61890,7 @@
     {
       "id": "avalonia.object_values.given_back_unless_it_came_from_there",
       "file": "bindings/avalonia/native/src/store.rs",
-      "pattern": "back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\) && !takes\\(this, own\\)\\)\\s*\\{\\s*give_to\\(this, net, own\\);",
+      "pattern": "let Some\\(net\\) = back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\)\\) else \\{ return false \\};\\s*if takes\\(this, own\\) \\{\\s*return [^;]*;\\s*\\}\\s*let is_noted = [^;]*;\\s*give_to\\(this, net, own\\);",
       "law": "FerroLean.Bindings.Avalonia.ValuesGivenBack.both_have_one_value"
     },
     {
