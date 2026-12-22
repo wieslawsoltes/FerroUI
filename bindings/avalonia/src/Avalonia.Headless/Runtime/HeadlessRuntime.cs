@@ -48,7 +48,7 @@ namespace Avalonia.Headless
             FerroSharedRing.FlushIfPending();
             if (topLevel is Window w)
             {
-                if (!w.IsShown) w.Show();
+                if (!w.IsVisible) w.Show();
                 else w.UpdateLayout();
             }
 
@@ -72,7 +72,7 @@ namespace Avalonia.Headless
         public static void SetRenderScaling(this TopLevel topLevel, double scaling)
         {
             if (topLevel is null) throw new ArgumentNullException(nameof(topLevel));
-            topLevel.SetRenderScalingInternal(scaling);
+            FerroElementBridge.SetWindowScaling(topLevel.FerroHandle, scaling);
         }
 
         public static void MouseDown(this TopLevel topLevel, Point point, MouseButton button, RawInputModifiers modifiers = RawInputModifiers.None)

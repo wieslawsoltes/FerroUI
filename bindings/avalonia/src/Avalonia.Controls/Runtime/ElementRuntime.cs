@@ -1,5 +1,6 @@
 #nullable enable
 using System.Windows.Input;
+using Avalonia.Utilities;
 
 namespace Avalonia.Controls
 {
@@ -11,12 +12,14 @@ namespace Avalonia.Controls
             public CommandLink? Command;
             public Dictionary<int, PartTemplate?>? PartTemplates;
             public Templates.DataTemplates? DataTemplates;
+            public Avalonia.Automation.Peers.AutomationPeer? AutomationPeer;
         }
 
         private ControlExtra? OfControl => _extra?.OfControl as ControlExtra;
         private ControlExtra MakeOfControl() => (ControlExtra)(Extra.OfControl ??= new ControlExtra());
 
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
+        private Avalonia.Automation.Peers.AutomationPeer? _automationPeer { get => OfControl?.AutomationPeer; set => MakeOfControl().AutomationPeer = value; }
 
         static Control() => RouteLoad();
 
@@ -25,7 +28,6 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == BoundsProperty) OnBoundsChanged(change);
             if (_command != null || change.Property.PropertyType == typeof(ICommand)) OnCommandChanged(change);
             if (change.Property == FocusAdornerProperty) SetPartTemplate(3, FocusAdorner, 1);
         }
@@ -55,14 +57,12 @@ namespace Avalonia.Controls
             if (this is not ICommandSource) return;
             if (change.Property.PropertyType == typeof(ICommand))
             {
-                _command?.Dispose();
-                _command = change.NewValue is ICommand command ? new CommandLink(this, command) : null;
-                FerroElementBridge.SetCommand(FerroHandle, _command != null);
+                if (change.OldValue is ICommand before && _command is { } link) WeakEvents.CommandCanExecuteChanged.Unsubscribe(before, link);
+                if (change.NewValue is ICommand now) WeakEvents.CommandCanExecuteChanged.Subscribe(now, _command = new CommandLink(this));
+                else _command = null;
             }
-            else if (change.Property.Name == nameof(ICommandSource.CommandParameter))
-            {
-                FerroElementBridge.SetCommand(FerroHandle, true);
-            }
+            else if (change.Property.Name != nameof(ICommandSource.CommandParameter)) return;
+            FerroElementBridge.SetCommand(FerroHandle, _command != null);
         }
 
         internal override bool ElementCommand(bool execute)
@@ -73,26 +73,14 @@ namespace Avalonia.Controls
             return true;
         }
 
-        /// <summary>Hears a command that lives longer than the control without keeping the control alive.</summary>
-        private sealed class CommandLink : IDisposable
+        /// <summary>Hears a command that lives longer than the control, which has this object.</summary>
+        private sealed class CommandLink(Control control) : IWeakEventSubscriber<EventArgs>
         {
-            private readonly WeakReference<Control> _control;
-            private readonly ICommand _command;
-
-            public CommandLink(Control control, ICommand command)
+            void IWeakEventSubscriber<EventArgs>.OnEvent(object? sender, WeakEvent ev, EventArgs e)
             {
-                (_control, _command) = (new(control), command);
-                command.CanExecuteChanged += OnCanExecuteChanged;
+                if (control.CheckAccess()) FerroElementBridge.SetCommand(control.FerroHandle, control._command != null);
+                else control.Dispatcher.Post(() => FerroElementBridge.SetCommand(control.FerroHandle, control._command != null));
             }
-
-            private void OnCanExecuteChanged(object? sender, EventArgs e)
-            {
-                if (!_control.TryGetTarget(out var control)) { Dispose(); return; }
-                if (control.CheckAccess()) FerroElementBridge.SetCommand(control.FerroHandle, true);
-                else control.Dispatcher.Post(() => { if (ReferenceEquals(control._command, this)) FerroElementBridge.SetCommand(control.FerroHandle, true); });
-            }
-
-            public void Dispose() => _command.CanExecuteChanged -= OnCanExecuteChanged;
         }
     }
 
@@ -107,6 +95,8 @@ namespace Avalonia.Controls
             fixed (ulong* elements = handles) FerroImports.Elements(handle, list, elements, handles.Length);
             return handles;
         }
+
+        private protected T[] ListOf<T>(int list) where T : AvaloniaObject => Array.ConvertAll(ElementsOf(list), static element => FerroObjects.Take<T>(element)!);
 
         private Dictionary<int, PartTemplate?>? _partTemplates { get => OfControl?.PartTemplates; set => MakeOfControl().PartTemplates = value; }
 
@@ -135,6 +125,12 @@ namespace Avalonia.Controls
         }
     }
 
+    public partial class TimePicker
+    {
+        /// <summary>The culture decides which clock it is.</summary>
+        public TimePicker() => ClockIdentifierProperty.ReadBack(this);
+    }
+
     /// <summary>FerroUI opens the menu where it belongs; <see cref="Open(Control)"/> does it from code.</summary>
     public partial class ContextMenu
     {
@@ -142,30 +138,6 @@ namespace Avalonia.Controls
         public override void Close() => FerroElementBridge.HideFlyout(FerroHandle, true);
     }
 
-    public partial class Spinner
-    {
-        static Spinner()
-        {
-            RouteInput(FerroInput.Spin, SpinEvent);
-        }
-    }
-}
-
-namespace Avalonia.Controls.Primitives
-{
-    public partial class Thumb
-    {
-        static Thumb()
-        {
-            RouteInput(FerroInput.DragStarted, DragStartedEvent);
-            RouteInput(FerroInput.DragDelta, DragDeltaEvent);
-            RouteInput(FerroInput.DragCompleted, DragCompletedEvent);
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
     public partial class WindowIcon : IFerroOwned
     {
         private readonly Media.Imaging.Bitmap _bitmap;
@@ -176,30 +148,5 @@ namespace Avalonia.Controls
         public WindowIcon(string fileName) : this(new Media.Imaging.Bitmap(fileName)) { }
         public WindowIcon(System.IO.Stream stream) : this(new Media.Imaging.Bitmap(stream)) { }
         public void Save(System.IO.Stream stream) => _bitmap.Save(stream);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class MenuFlyout
-    {
-        private Classes? _flyoutPresenterClasses;
-
-        public Classes FlyoutPresenterClasses => _flyoutPresenterClasses ??= new Classes();
-
-        [global::Avalonia.Metadata.Content]
-        public ItemCollection Items { get; } = new();
-
-        protected override void OnOpening(System.ComponentModel.CancelEventArgs args)
-        {
-            DressPresenter(_flyoutPresenterClasses, FlyoutPresenterTheme);
-            base.OnOpening(args);
-        }
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == ItemsSourceProperty) Items.SetItemsSource(ItemsSource);
-        }
     }
 }

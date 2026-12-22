@@ -73,13 +73,6 @@ public readonly unsafe struct FerroValue
 
 public delegate void FerroInputEnd(ref FerroInputEvent input);
 
-/// <summary>The members of <c>ILogicalScrollable</c> FerroUI asks a control of .NET for (<c>managed_scroll.rs</c>).</summary>
-public enum FerroScrollMember
-{
-    Extent, Viewport, Offset, SetOffset, CanScroll, SetCanHorizontally, SetCanVertically, IsEnabled, ScrollSize, PageScrollSize,
-    BringIntoView, ControlInDirection, RaiseInvalidated, Listen,
-}
-
 /// <summary>
 /// The one way between an element of FerroUI and the .NET object that owns it. The layout, the templates and
 /// the items are those of FerroUI; a class of .NET overrides members of it, and FerroUI calls them here.

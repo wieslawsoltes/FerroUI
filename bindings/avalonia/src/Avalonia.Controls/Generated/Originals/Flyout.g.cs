@@ -11,6 +11,9 @@ namespace Avalonia.Controls
 {
     public partial class Flyout
     {
+        private Classes? _classes;
+        public Classes FlyoutPresenterClasses => _classes ??= new Classes();
+
         protected override Control CreatePresenter()
         {
             return new FlyoutPresenter
@@ -18,6 +21,24 @@ namespace Avalonia.Controls
                 [!ContentControl.ContentProperty] = this[!ContentProperty],
                 [!ContentControl.ContentTemplateProperty] = this[!ContentTemplateProperty]
             };
+        }
+
+        protected override void OnOpening(CancelEventArgs args)
+        {
+            if (Popup.Child is { } presenter)
+            {
+                if (_classes != null)
+                {
+                    SetPresenterClasses(presenter, FlyoutPresenterClasses);
+                }
+
+                if (FlyoutPresenterTheme is { } theme)
+                {
+                    presenter.SetValue(Control.ThemeProperty, theme);
+                }
+            }
+
+            base.OnOpening(args);
         }
     }
 }

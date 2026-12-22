@@ -1,29 +1,16 @@
 #nullable enable
 namespace Avalonia.Controls.Primitives
 {
-    public partial class ScrollEventArgs
-    {
-        protected internal ScrollEventArgs() { }
-    }
-
-    /// <summary>FerroUI shows a flyout; what an application writes of one, it shows through a <see cref="Popup"/>.</summary>
+    /// <summary>FerroUI shows a flyout, and asks an own one of an application for what is in it.</summary>
     public abstract partial class FlyoutBase
     {
-        private protected override void OnNativeObjectCreated(ulong handle)
-            => FerroElementBridge.Attach(handle, Weak, FerroHooks.None);
-
-        public Control? Target { get; protected set; }
+        private protected override void OnNativeObjectCreated(ulong handle) => FerroElementBridge.Attach(handle, Weak, FerroHooks.Template);
 
         internal override bool ElementPopupEvent(int what)
         {
-            if (what is 1 or 3) using (Adopting(IsOpenProperty)) IsOpen = what == 1;
+            TargetProperty.ReadBack(this);
             if (what == 1) OnOpened();
-            else if (what == 3)
-            {
-                OnClosed();
-                Target = null;
-                (this as PopupFlyoutBase)?.Popup.SetPopupParent(null);
-            }
+            else if (what == 3) OnClosed();
             return false;
         }
     }
@@ -35,65 +22,23 @@ namespace Avalonia.Controls.Primitives
         /// <summary>The popup FerroUI opens for the flyout.</summary>
         public Popup Popup => _popup ??= FerroObjects.Take<Popup>(FerroImports.FlyoutPopup(FerroHandle))!;
 
-        /// <summary>The classes and the theme a flyout has for its presenter.</summary>
-        private protected void DressPresenter(Classes? classes, Styling.ControlTheme? theme)
-        {
-            if (Popup.Child is not { } presenter) return;
-            if (theme != null) presenter.Theme = theme;
-            if (classes is null) return;
-            foreach (var name in new List<string>(presenter.Classes))
-                if (!name.StartsWith(':') && !classes.Contains(name)) presenter.Classes.Remove(name);
-            foreach (var name in classes)
-                if (!presenter.Classes.Contains(name)) presenter.Classes.Add(name);
-        }
+        internal override ulong ElementBuildTemplate(object? template, long scope) => (Popup.Child = CreatePresenter()).FerroHandle;
 
-        internal override bool ElementPopupEvent(int what)
-        {
-            var args = new CancelEventArgs();
-            if (what == 0)
-            {
-                OnOpening(args);
-                Opening?.Invoke(this, EventArgs.Empty);
-            }
-            else if (what == 2)
-            {
-                OnClosing(args);
-                Closing?.Invoke(this, args);
-            }
-            return base.ElementPopupEvent(what) || args.Cancel;
-        }
+        internal override bool ElementPopupEvent(int what) => what switch { 0 => CancelOpening(), 2 => CancelClosing(), _ => base.ElementPopupEvent(what) };
 
         protected virtual bool ShowAtCore(Control placementTarget, bool showAtPointer = false)
         {
             ArgumentNullException.ThrowIfNull(placementTarget);
-            if (IsOpen) return false;
-            Target = placementTarget;
-            if (placementTarget.TemplatedParent is { } parent && this is Flyout { Content: StyledElement { TemplatedParent: null } content }) content.TemplatedParent = parent;
-            Popup.SetPopupParent(placementTarget);
-            Popup.Child ??= CreatePresenter();
+            bool isShown = IsOpen && ReferenceEquals(Target, placementTarget);
             FerroElementBridge.ShowFlyout(FerroHandle, placementTarget.FerroHandle, showAtPointer);
-            return IsOpen;
+            return !isShown && IsOpen;
         }
 
         protected virtual bool HideCore(bool canCancel = true)
         {
-            if (IsOpen) FerroElementBridge.HideFlyout(FerroHandle, canCancel);
+            if (!IsOpen) return false;
+            FerroElementBridge.HideFlyout(FerroHandle, canCancel);
             return !IsOpen;
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class Flyout
-    {
-        private Classes? _flyoutPresenterClasses;
-        public Classes FlyoutPresenterClasses => _flyoutPresenterClasses ??= new Classes();
-
-        protected override void OnOpening(CancelEventArgs args)
-        {
-            DressPresenter(_flyoutPresenterClasses, FlyoutPresenterTheme);
-            base.OnOpening(args);
         }
     }
 }

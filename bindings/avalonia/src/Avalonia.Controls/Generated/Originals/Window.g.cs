@@ -49,9 +49,37 @@ namespace Avalonia.Controls
         private object? _dialogResult;
         public new IWindowImpl? PlatformImpl => (IWindowImpl? )base.PlatformImpl;
 
+        public void Close()
+        {
+            CloseCore(WindowCloseReason.WindowClosing, true, false);
+        }
+
+        public void Close(object? dialogResult)
+        {
+            _dialogResult = dialogResult;
+            CloseCore(WindowCloseReason.WindowClosing, true, false);
+        }
+
+        public override void Show()
+        {
+            ShowCore<object>(null, false);
+        }
+
+        public void Show(Window owner)
+        {
+            if (owner is null)
+            {
+                throw new ArgumentNullException(nameof(owner), "Showing a child window requires valid parent.");
+            }
+
+            ShowCore<object>(owner, false);
+        }
+
         public Task ShowDialog(Window owner)
         {
             return ShowDialog<object>(owner);
         }
+
+        public Task<TResult> ShowDialog<TResult>(Window owner) => ShowCore<TResult>(owner, true)!;
     }
 }

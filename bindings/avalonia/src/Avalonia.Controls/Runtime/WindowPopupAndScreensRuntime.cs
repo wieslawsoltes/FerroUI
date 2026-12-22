@@ -1,25 +1,6 @@
 #nullable enable
-using FerroAbi = global::FerroUI.Abi.Avalonia_Controls.FerroAbi;
-
 namespace Avalonia.Controls
 {
-    public partial class ContentPage
-    {
-        [global::Avalonia.Metadata.Content]
-        [global::Avalonia.Metadata.DependsOn("ContentTemplate")]
-        public object? Content
-        {
-            get => GetValue(ContentProperty);
-            set
-            {
-                if (value is Page)
-                    throw new InvalidOperationException(
-                        "A Page cannot be used as the content of a ContentPage. Use a MultiPage subclass such as NavigationPage, TabbedPage, DrawerPage, or CarouselPage to host child pages.");
-                SetValue(ContentProperty, value);
-            }
-        }
-    }
-
     /// <summary>A screen as FerroUI has it now.</summary>
     internal sealed class FerroScreen : Screen
     {
@@ -37,71 +18,41 @@ namespace Avalonia.Controls
         public override int GetHashCode() => _row.GetHashCode();
     }
 
-    /// <summary>The screens of a platform of .NET, or those of FerroUI.</summary>
-    public partial class Screens
+    /// <summary>The screens of FerroUI, as a platform of .NET has them.</summary>
+    internal sealed class FerroScreens : IScreenImpl
     {
-        private readonly IScreenImpl? _impl;
-        private readonly TopLevel? _owner;
-
-        protected internal Screens() { }
-        public Screens(IScreenImpl iScreenImpl) => _impl = iScreenImpl;
-        internal Screens(TopLevel owner) => _owner = owner;
-
-        private EventHandler? _changed;
-        private bool _isWatched;
-
-        public event EventHandler? Changed
-        {
-            add
-            {
-                _changed += value;
-                if (_isWatched) return;
-                _isWatched = true;
-                if (_impl != null) _impl.Changed += RaiseChanged;
-                else if (_owner != null) FerroNative.Check(FerroImports.WatchScreens(_owner.FerroHandle));
-            }
-            remove => _changed -= value;
-        }
-
-        internal void RaiseChanged() => _changed?.Invoke(this, EventArgs.Empty);
-
         /// <summary>The screens that were read last: one that is as it was is the same object.</summary>
         private static Screen[] s_known = [];
 
-        public IReadOnlyList<Screen> All => _impl?.AllScreens ?? Read(_owner, out _);
-        public int ScreenCount => All.Count;
+        private readonly TopLevel _owner;
 
-        public Task<bool> RequestScreenDetails() => _impl?.RequestScreenDetails() ?? Task.FromResult(true);
-        public Screen? ScreenFromBounds(PixelRect bounds) => _impl is null ? ScreenHelper.ScreenFromRect(bounds, All) : _impl.ScreenFromRect(bounds);
-        public Screen? ScreenFromPoint(PixelPoint point) => _impl is null ? ScreenHelper.ScreenFromPoint(point, All) : _impl.ScreenFromPoint(point);
+        public FerroScreens(TopLevel owner) => FerroNative.Check(FerroImports.WatchScreens((_owner = owner).FerroHandle));
 
-        public Screen? ScreenFromTopLevel(TopLevel topLevel)
+        public Action? Changed { get; set; }
+        public IReadOnlyList<Screen> AllScreens => Read(_owner, out _);
+        public int ScreenCount => AllScreens.Count;
+
+        public Task<bool> RequestScreenDetails() => Task.FromResult(true);
+        public Screen? ScreenFromRect(PixelRect rect) => ScreenHelper.ScreenFromRect(rect, AllScreens);
+        public Screen? ScreenFromPoint(PixelPoint point) => ScreenHelper.ScreenFromPoint(point, AllScreens);
+        public Screen? ScreenFromWindow(IWindowBaseImpl window) => ScreenHelper.ScreenFromWindow(window, AllScreens);
+        public Screen? ScreenFromTopLevel(ITopLevelImpl topLevel) => topLevel is IWindowBaseImpl window ? ScreenFromWindow(window) : null;
+        public Screen? ScreenOf(TopLevel topLevel) => Read(topLevel, out int current) is var all && current >= 0 ? all[current] : null;
+
+        private static unsafe Screen[] Read(TopLevel window, out int current)
         {
-            ArgumentNullException.ThrowIfNull(topLevel);
-            if (_impl != null && topLevel.PlatformImpl is { } impl) return _impl.ScreenFromTopLevel(impl);
-            return Read(topLevel, out int current) is var all && current >= 0 ? all[current] : null;
-        }
-
-        public Screen? ScreenFromWindow(WindowBase window) => ScreenFromTopLevel(window);
-
-        private static unsafe Screen[] Read(TopLevel? window, out int current)
-        {
-            current = -1;
-            if (window is null || window.FerroHandle == 0 || !FerroNative.IsAvailable) return [];
             var rows = stackalloc FerroScreenRow[16];
-            int at, count = Math.Min(16, FerroImports.Screens(window.FerroHandle, rows, 16, &at));
-            var screens = new Screen[count];
-            for (int i = 0; i < count; i++)
+            int at = -1;
+            var screens = new Screen[Math.Min(16, FerroImports.Screens(window.FerroHandle, rows, 16, &at))];
+            for (int i = 0; i < screens.Length; i++)
             {
                 var screen = new FerroScreen(rows[i]);
                 screens[i] = Array.Find(s_known, screen.Equals) ?? screen;
             }
-            s_known = screens;
-            current = count > 0 ? at : -1;
-            return screens;
+            current = screens.Length > 0 ? at : -1;
+            return s_known = screens;
         }
     }
-
 }
 
 namespace Avalonia.Controls.Primitives
@@ -112,71 +63,21 @@ namespace Avalonia.Controls.Primitives
         internal PopupRoot() { }
     }
 
-    /// <summary>The layers over the content of a window, which FerroUI makes: those of its tree hold them.</summary>
     public partial class AdornerLayer
     {
-        public static AdornerLayer? GetAdornerLayer(Visual visual) => Of<AdornerLayer>(visual, 0);
-
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
             if (change.Property == DefaultFocusAdornerProperty) SetPartTemplate(4, DefaultFocusAdorner, 1);
         }
-
-        internal static T? Of<T>(Visual visual, int kind) where T : Visual
-        {
-            ArgumentNullException.ThrowIfNull(visual);
-            return FerroObjects.Take<T>(FerroImports.Layer(visual.FerroHandle, kind));
-        }
     }
 
-    public partial class VisualLayerManager
-    {
-        /// <summary>Whether popups open in a layer here.</summary>
-        internal bool EnablePopupOverlayLayer { set => FerroAbi.Check(FerroAbi.ferro_visual_layer_manager_set_enable_popup_overlay_layer(FerroHandle, value ? (byte)1 : (byte)0)); }
-    }
-
-    public partial class OverlayLayer
-    {
-        public static OverlayLayer? GetOverlayLayer(Visual visual) => AdornerLayer.Of<OverlayLayer>(visual, 1);
-    }
-
-    public partial class TextSelectorLayer
-    {
-        public static TextSelectorLayer? GetTextSelectorLayer(Visual visual) => AdornerLayer.Of<TextSelectorLayer>(visual, 2);
-    }
-
-    /// <summary>FerroUI opens, places and closes the popup.</summary>
     public partial class Popup
     {
-        private protected override unsafe void OnTaken()
+        private protected override void OnTaken()
         {
             base.OnTaken();
-            ulong child;
-            FerroAbi.Check(FerroAbi.ferro_popup_child(FerroHandle, &child));
-            using (Adopting(ChildProperty)) SetCurrentValue(ChildProperty, FerroObjects.Take<Control>(child));
-        }
-
-        /// <summary>The element whose data, resources and styles what is in the popup has.</summary>
-        internal void SetPopupParent(Control? parent)
-        {
-            if (ReferenceEquals(Parent, parent)) return;
-            SetLogicalParent(null);
-            if (parent != null) SetLogicalParent(parent);
-        }
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == IsOpenProperty)
-            {
-                bool isOpen = change.GetNewValue<bool>();
-                var opened = (TopLevel.GetTopLevel(PlacementTarget) ?? TopLevel.GetTopLevel(this))?._openedPopups;
-                if (isOpen) opened?.Add(this);
-                else opened?.Remove(this);
-                if (isOpen) Opened?.Invoke(this, EventArgs.Empty);
-                else Closed?.Invoke(this, EventArgs.Empty);
-            }
+            ChildProperty.ReadBack(this);
         }
     }
 }

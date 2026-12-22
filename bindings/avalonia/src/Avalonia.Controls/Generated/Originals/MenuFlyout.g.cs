@@ -12,6 +12,17 @@ namespace Avalonia.Controls
 {
     public partial class MenuFlyout
     {
+        public MenuFlyout()
+        {
+            Items = new ItemCollection();
+        }
+
+        public Classes FlyoutPresenterClasses => _classes ??= new Classes();
+
+        [Content]
+        public ItemCollection Items { get; }
+
+        private Classes? _classes;
         protected override Control CreatePresenter()
         {
             return new MenuFlyoutPresenter
@@ -20,6 +31,31 @@ namespace Avalonia.Controls
                 [!ItemsControl.ItemTemplateProperty] = this[!ItemTemplateProperty],
                 [!ItemsControl.ItemContainerThemeProperty] = this[!ItemContainerThemeProperty],
             };
+        }
+
+        protected override void OnOpening(CancelEventArgs args)
+        {
+            if (Popup.Child is { } presenter)
+            {
+                if (_classes != null)
+                {
+                    SetPresenterClasses(presenter, FlyoutPresenterClasses);
+                }
+
+                if (FlyoutPresenterTheme is { } theme)
+                {
+                    presenter.SetValue(Control.ThemeProperty, theme);
+                }
+            }
+
+            base.OnOpening(args);
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ItemsSourceProperty)
+                Items.SetItemsSource(change.GetNewValue<IEnumerable?>());
         }
     }
 }

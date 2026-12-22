@@ -10,14 +10,69 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Automation.Peers
 {
-    public partial class ControlAutomationPeer
+    public partial class ControlAutomationPeer : AutomationPeer
     {
+        private IReadOnlyList<AutomationPeer>? _children;
+        private bool _childrenValid;
         private AutomationPeer? _parent;
+        private bool _parentValid;
+        public ControlAutomationPeer(Control owner)
+        {
+            Owner = owner ?? throw new ArgumentNullException(nameof(owner));
+            Initialize();
+        }
+
+        public Control Owner { get; }
+
         public AutomationPeer GetOrCreate(Control element)
         {
             if (element == Owner)
                 return this;
             return CreatePeerForElement(element);
+        }
+
+        public static AutomationPeer CreatePeerForElement(Control element)
+        {
+            return element.GetOrCreateAutomationPeer();
+        }
+
+        public static AutomationPeer? FromElement(Control element) => element.GetAutomationPeer();
+        protected override void BringIntoViewCore() => Owner.BringIntoView();
+        protected override IReadOnlyList<AutomationPeer> GetOrCreateChildrenCore()
+        {
+            var children = _children ?? Array.Empty<AutomationPeer>();
+            if (_childrenValid)
+                return children;
+            var newChildren = GetChildrenCore() ?? Array.Empty<AutomationPeer>();
+            foreach (var peer in children.Except(newChildren))
+            {
+                if (peer.GetParent() == this)
+                    peer.TrySetParent(null);
+            }
+
+            foreach (var peer in newChildren)
+                peer.TrySetParent(this);
+            _childrenValid = true;
+            return _children = newChildren;
+        }
+
+        protected virtual IReadOnlyList<AutomationPeer>? GetChildrenCore()
+        {
+            var children = Owner.VisualChildren;
+            if (children.Count == 0)
+                return null;
+            var result = new List<AutomationPeer>();
+            foreach (var child in children)
+            {
+                if (child is Control c)
+                {
+                    var peer = GetOrCreate(c);
+                    if (c.IsVisible)
+                        result.Add(peer);
+                }
+            }
+
+            return result;
         }
 
         protected override AutomationPeer? GetLabeledByCore()
@@ -60,6 +115,40 @@ namespace Avalonia.Automation.Peers
             return result;
         }
 
+        protected override AutomationLandmarkType? GetLandmarkTypeCore() => AutomationProperties.GetLandmarkType(Owner);
+        protected override int GetHeadingLevelCore() => AutomationProperties.GetHeadingLevel(Owner);
+        protected override AutomationPeer? GetParentCore()
+        {
+            EnsureConnected();
+            return _parent;
+        }
+
+        private protected override AutomationPeer? GetVisualRootCore()
+        {
+            if (Owner?.VisualRoot is Control c)
+                return CreatePeerForElement(c);
+            return null;
+        }
+
+        private protected override Rect? ToScreenCore(Rect rect)
+        {
+            if (Owner?.PresentationSource?.RootVisual is not { } root)
+                return null;
+            return new PixelRect(root.PointToScreen(rect.TopLeft), root.PointToScreen(rect.BottomRight)).ToRect(1);
+        }
+
+        protected void InvalidateChildren()
+        {
+            _childrenValid = false;
+            RaiseChildrenChangedEvent();
+        }
+
+        protected void InvalidateParent()
+        {
+            _parent = null;
+            _parentValid = false;
+        }
+
         protected override bool ShowContextMenuCore()
         {
             var c = Owner;
@@ -77,13 +166,27 @@ namespace Avalonia.Automation.Peers
             return false;
         }
 
+        protected override AutomationLiveSetting GetLiveSettingCore() => AutomationProperties.GetLiveSetting(Owner);
         protected internal override bool TrySetParent(AutomationPeer? parent)
         {
             _parent = parent;
             return true;
         }
 
+        protected override string? GetAcceleratorKeyCore() => AutomationProperties.GetAcceleratorKey(Owner);
+        protected override string? GetAccessKeyCore() => AutomationProperties.GetAccessKey(Owner);
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
         protected override string? GetAutomationIdCore() => AutomationProperties.GetAutomationId(Owner) ?? Owner.Name;
+        protected override Rect GetBoundingRectangleCore() => GetBounds(Owner);
+        protected override string GetClassNameCore() => Owner.GetType().Name;
+        protected override string? GetItemStatusCore() => AutomationProperties.GetItemStatus(Owner);
+        protected override string? GetItemTypeCore() => AutomationProperties.GetItemType(Owner);
+        protected override bool HasKeyboardFocusCore() => Owner.IsFocused;
+        protected override bool IsContentElementCore() => true;
+        protected override bool IsControlElementCore() => true;
+        protected override bool IsEnabledCore() => Owner.IsEffectivelyEnabled;
+        protected override bool IsKeyboardFocusableCore() => Owner.Focusable;
+        protected override void SetFocusCore() => Owner.Focus();
         protected override AutomationControlType GetControlTypeOverrideCore()
         {
             return AutomationProperties.GetControlTypeOverride(Owner) ?? GetAutomationControlTypeCore();
@@ -106,6 +209,87 @@ namespace Avalonia.Automation.Peers
                 return isControlElement;
             var view = AutomationProperties.GetAccessibilityView(Owner);
             return view == AccessibilityView.Default ? IsControlElementCore() : view >= AccessibilityView.Control;
+        }
+
+        protected override bool IsOffscreenCore()
+        {
+            return AutomationProperties.GetIsOffscreenBehavior(Owner) switch
+            {
+                IsOffscreenBehavior.Onscreen => false,
+                IsOffscreenBehavior.Offscreen => true,
+                IsOffscreenBehavior.FromClip => Owner.GetTransformedBounds()is not { } bounds || MathUtilities.IsZero(bounds.Clip.Width) || MathUtilities.IsZero(bounds.Clip.Height),
+                _ => !Owner.IsEffectivelyVisible || !(Owner.GetVisualRoot()?.IsEffectivelyVisible ?? false),
+            };
+        }
+
+        private static Rect GetBounds(Control control)
+        {
+            var root = control.GetVisualRoot();
+            if (root is not Visual rootVisual)
+                return default;
+            var transform = control.TransformToVisual(rootVisual);
+            if (!transform.HasValue)
+                return default;
+            return new Rect(control.Bounds.Size).TransformToAABB(transform.Value);
+        }
+
+        private void Initialize()
+        {
+            Owner.PropertyChanged += OwnerPropertyChanged;
+            var visualChildren = Owner.VisualChildren;
+            visualChildren.CollectionChanged += VisualChildrenChanged;
+        }
+
+        private void VisualChildrenChanged(object? sender, EventArgs e) => InvalidateChildren();
+        private protected virtual Visual? GetVisualParent() => Owner.GetVisualParent();
+        private void OwnerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == Visual.IsVisibleProperty)
+            {
+                var parent = GetVisualParent();
+                if (parent is Control c)
+                    (GetOrCreate(c) as ControlAutomationPeer)?.InvalidateChildren();
+            }
+            else if (e.Property == Visual.BoundsProperty || e.Property == Visual.RenderTransformProperty || e.Property == Visual.RenderTransformOriginProperty)
+            {
+                RaisePropertyChangedEvent(AutomationElementIdentifiers.BoundingRectangleProperty, null, GetBounds(Owner));
+            }
+            else if (e.Property == Visual.VisualParentProperty)
+            {
+                InvalidateParent();
+            }
+            else if (e.Property == AutomationProperties.ItemStatusProperty)
+            {
+                RaisePropertyChangedEvent(AutomationElementIdentifiers.ItemStatusProperty, e.OldValue, e.NewValue);
+            }
+            else if (e.Property == AutomationProperties.AutomationIdProperty)
+            {
+                RaisePropertyChangedEvent(AutomationElementIdentifiers.AutomationIdProperty, null, GetAutomationId());
+            }
+        }
+
+        private void EnsureConnected()
+        {
+            if (!_parentValid)
+            {
+                var parent = GetVisualParent();
+                _parentValid = true;
+                while (parent is object)
+                {
+                    if (parent is Control c)
+                    {
+                        var parentPeer = GetOrCreate(c);
+                        parentPeer.GetChildren();
+                        if (parentPeer is ControlAutomationPeer controlPeer)
+                        {
+                            parent = controlPeer.GetVisualParent();
+                            continue;
+                        }
+                    }
+
+                    parent = parent.GetVisualParent();
+                }
+            }
         }
     }
 }

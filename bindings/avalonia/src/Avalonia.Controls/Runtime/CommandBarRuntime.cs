@@ -7,57 +7,35 @@ namespace Avalonia.Controls
     public partial class CommandBar
     {
         private readonly ObservableCollection<ICommandBarElement> _visible = new(), _overflow = new();
-        private readonly List<ICommandBarElement>[] _sent = [new(), new()];
 
         public CommandBar()
         {
             VisiblePrimaryCommands = new ReadOnlyObservableCollection<ICommandBarElement>(_visible);
             OverflowItems = new ReadOnlyObservableCollection<ICommandBarElement>(_overflow);
-            if (FerroHandle is not 0 and var handle && FerroNative.IsAvailable) FerroImports.WatchElements(handle);
+            FerroImports.WatchElements(FerroHandle);
             SetCurrentValue(PrimaryCommandsProperty, new ObservableCollection<ICommandBarElement>());
             SetCurrentValue(SecondaryCommandsProperty, new ObservableCollection<ICommandBarElement>());
         }
 
-        [Avalonia.Metadata.Content]
-        public IList<ICommandBarElement> PrimaryCommands { get => Commands(PrimaryCommandsProperty); set => SetValue(PrimaryCommandsProperty, value); }
-        public IList<ICommandBarElement> SecondaryCommands { get => Commands(SecondaryCommandsProperty); set => SetValue(SecondaryCommandsProperty, value); }
+        private void OnPrimaryChanged(object? commands, NotifyCollectionChangedEventArgs e) => Send(0, commands, e);
+        private void OnSecondaryChanged(object? commands, NotifyCollectionChangedEventArgs e) => Send(1, commands, e);
+        private void OnPrimaryCommandsChanged(object? before, object? now) => Follow(0, before, now, OnPrimaryChanged);
+        private void OnSecondaryCommandsChanged(object? before, object? now) => Follow(1, before, now, OnSecondaryChanged);
 
-        /// <summary>A bar always has its lists.</summary>
-        private IList<ICommandBarElement> Commands(StyledProperty<IList<ICommandBarElement>> property)
+        private void Follow(int list, object? before, object? now, NotifyCollectionChangedEventHandler changed)
         {
-            if (GetValue(property) is { } commands) return commands;
-            SetCurrentValue(property, commands = new ObservableCollection<ICommandBarElement>());
-            return commands;
+            if (before is INotifyCollectionChanged old) old.CollectionChanged -= changed;
+            if (now is INotifyCollectionChanged commands) commands.CollectionChanged += changed;
+            Send(list, now, new(NotifyCollectionChangedAction.Reset));
         }
 
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        /// <summary>Gives FerroUI a change of a list; one that moved or cleared, the whole of it.</summary>
+        private unsafe void Send(int list, object? commands, NotifyCollectionChangedEventArgs e)
         {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property != PrimaryCommandsProperty && change.Property != SecondaryCommandsProperty) return;
-            NotifyCollectionChangedEventHandler changed = change.Property == PrimaryCommandsProperty ? OnPrimaryChanged : OnSecondaryChanged;
-            if (change.OldValue is INotifyCollectionChanged before) before.CollectionChanged -= changed;
-            if (change.NewValue is INotifyCollectionChanged after) after.CollectionChanged += changed;
-            Send(change.Property == PrimaryCommandsProperty ? 0 : 1, change.NewValue as IList<ICommandBarElement>);
-        }
-
-        private void OnPrimaryChanged(object? sender, NotifyCollectionChangedEventArgs e) => Send(0, sender as IList<ICommandBarElement>);
-        private void OnSecondaryChanged(object? sender, NotifyCollectionChangedEventArgs e) => Send(1, sender as IList<ICommandBarElement>);
-
-        /// <summary>Gives FerroUI what differs from the list it has.</summary>
-        private unsafe void Send(int list, IList<ICommandBarElement>? commands)
-        {
-            var sent = _sent[list];
-            int length = commands?.Count ?? 0, start = 0, end = 0;
-            while (start < length && start < sent.Count && ReferenceEquals(commands![start], sent[start])) start++;
-            while (end < length - start && end < sent.Count - start && ReferenceEquals(commands![length - 1 - end], sent[sent.Count - 1 - end])) end++;
-            int removed = sent.Count - start - end;
-            var added = commands?.Skip(start).Take(length - start - end).ToArray() ?? [];
-            if (removed == 0 && added.Length == 0) return;
-            sent.RemoveRange(start, removed);
-            sent.InsertRange(start, added);
-            if (FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
-            var handles = Array.ConvertAll(added, static command => command is Visual { FerroHandle: not 0 and var own } visual ? own : 0);
-            fixed (ulong* elements = handles) FerroImports.ChangeElements(handle, list, start, removed, elements, handles.Length);
+            bool isPart = e.Action is not (NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move);
+            var (at, removed) = isPart ? (Math.Max(e.NewStartingIndex, e.OldStartingIndex), e.OldItems?.Count ?? 0) : (0, int.MaxValue);
+            var added = ((isPart ? e.NewItems : commands) as System.Collections.IEnumerable)?.Cast<object>().Select(static command => (command as Visual)?.FerroHandle ?? 0).ToArray() ?? [];
+            fixed (ulong* elements = added) FerroImports.ChangeElements(FerroHandle, list, at, removed, elements, added.Length);
         }
 
         internal override void ElementMade(int what)
@@ -70,17 +48,15 @@ namespace Avalonia.Controls
 
         private void Read(int list, ObservableCollection<ICommandBarElement> commands)
         {
-            var handles = ElementsOf(list);
-            int count = handles.Length;
             // Of those FerroUI has made itself, the line between the commands and the secondary ones.
-            var found = Array.ConvertAll(handles, static handle => FerroObjects.Take<Control>(handle) as ICommandBarElement);
-            for (int i = 0; i < count; i++)
+            var found = Array.ConvertAll(ElementsOf(list), static handle => FerroObjects.Take<Control>(handle) as ICommandBarElement);
+            for (int i = 0; i < found.Length; i++)
             {
                 if (found[i] is not { } command || i < commands.Count && ReferenceEquals(commands[i], command)) continue;
                 if (commands.IndexOf(command) is >= 0 and var old) commands.Move(old, i);
                 else commands.Insert(i, command);
             }
-            while (commands.Count > count) commands.RemoveAt(commands.Count - 1);
+            while (commands.Count > found.Length) commands.RemoveAt(commands.Count - 1);
         }
     }
 }

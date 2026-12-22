@@ -794,22 +794,6 @@ fn window_of(handle: FerroHandle) -> Option<Ref<Window>> {
     object_of(handle)?.cast::<Window>()
 }
 
-/// Shows a window over its owner, which takes no input until a modal one closes.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_show_over(window: FerroHandle, owner: FerroHandle, is_modal: bool) -> FerroStatus {
-    let (Some(window), Some(owner)) = (window_of(window), window_of(owner)) else {
-        return FERRO_BAD_HANDLE;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        if is_modal {
-            drop(window.show_dialog(&owner));
-        } else {
-            window.show_with_owner(&owner);
-        }
-        FERRO_OK
-    })
-}
-
 /// Lets the user move a window by the pointer that is pressed, or resize it by an edge.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_window_drag(window: FerroHandle, edge: i32) -> FerroStatus {

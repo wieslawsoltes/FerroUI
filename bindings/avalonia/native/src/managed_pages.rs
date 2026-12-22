@@ -17,7 +17,7 @@ use std::rc::Rc;
 use std::task::{Poll, Waker};
 
 /// What happens to a page of .NET. `what`: 0 it is shown, 1 it is about to be left (the answer tells whether it stays), 2 it was left, 3 its
-/// navigation is another (`kind` 1) or none, 11 `page` is its current one, 12 the element `page` is a logical child now, 13 not any more; for a page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
+/// navigation is another (`kind` 1) or none, 11 `page` is its current one; for a page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
 /// 10 popped from there. `page` and `before` are the .NET objects of other pages.
 #[repr(C)]
 pub struct FerroPageEvent {
@@ -244,13 +244,6 @@ fn watch(page: &Ref<Page>, tell: impl Fn(FerroPageEvent) -> i32 + Copy + 'static
         }
     })
     .detach();
-    page.logical_children().add_collection_changed(Rc::new(move |change| {
-        for (what, children) in [(13, change.old_items), (12, change.new_items)] {
-            for data in children.iter().filter_map(|child| peer_data((**child).upcast())) {
-                tell(FerroPageEvent { page: data, ..event(what, NavigationType::Push, None, None) });
-            }
-        }
-    }));
     let Some(owner) = page.cast_ref::<NavigationPage>() else { return };
     owner.pushed(move |args| { tell(event(4, args.navigation_type(), Some(args.page()), args.parameter())); }).detach();
     owner.popped(move |args| { tell(event(5, args.navigation_type(), Some(args.page()), args.parameter())); }).detach();
@@ -347,24 +340,4 @@ fn after<T: 'static, E: Display + 'static>(going: impl Future<Output = Result<T,
         }
     };
     drop(Dispatcher::current_dispatcher().start_local(told));
-}
-
-/// Writes the .NET objects of the pages of a stack, with `over` of those over all: how many there are; without room for them nothing is
-/// written. UI thread only.
-///
-/// # Safety
-/// `pages` has room for `capacity`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_page_stack(owner: FerroHandle, over: bool, pages: *mut *mut c_void, capacity: i32) -> i32 {
-    let Some(owner) = object_of(owner).and_then(|object| object.cast::<NavigationPage>()) else {
-        return 0;
-    };
-    let stack = if over { owner.modal_stack() } else { owner.navigation_stack() };
-    if usize::try_from(capacity).is_ok_and(|capacity| capacity >= stack.len()) {
-        for (at, page) in stack.iter().enumerate() {
-            // SAFETY: the caller's.
-            unsafe { pages.add(at).write(data_of(page)) };
-        }
-    }
-    stack.len() as i32
 }

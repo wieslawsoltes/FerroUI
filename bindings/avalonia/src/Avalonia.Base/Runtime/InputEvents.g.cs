@@ -158,8 +158,11 @@ namespace Avalonia
             "CommandBarSeparator" => ["IsCompact", "IsInOverflow"],
             "ScrollBar" => ["IsExpanded", "Visibility", "ViewportSize", "AllowAutoHide", "IsVisible"],
             "Window" => ["WindowState"],
-            "WindowBase" => ["IsActive"],
+            "WindowBase" => ["IsActive", "Owner"],
             _ => null,
         };
+
+        /// <summary>The value a property had before a change, and the one it has now.</summary>
+        internal static (T Before, T Now) ValuesOf<T>(this AvaloniaPropertyChangedEventArgs change, AvaloniaProperty<T> _) => change.GetOldAndNewValue<T>();
     }
 }

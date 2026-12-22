@@ -13,5 +13,13 @@ namespace Avalonia.Controls.Shapes
         {
             SetValue(PointsProperty, new Points(), BindingPriority.Template);
         }
+
+        protected override Geometry CreateDefiningGeometry()
+        {
+            return new PolylineGeometry(Points, isFilled: true, fillRule: FillRule)
+            {
+                Points = Points
+            };
+        }
     }
 }

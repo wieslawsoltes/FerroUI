@@ -77,9 +77,6 @@ namespace Avalonia
 
     internal static class FerroPlatform
     {
-        /// <summary>Closes a window for the end of the application.</summary>
-        public static void CloseCore(this Window window, WindowCloseReason reason, bool isProgrammatic, bool ignoreCancel) => window.Close(reason, ignoreCancel);
-
         /// <summary>FerroUI as the platform of an application, with its own drawing and text where the application names none.</summary>
         public static AppBuilder UseFerroWindowing(this AppBuilder builder, FerroWindowingBackend windowing, string name)
         {

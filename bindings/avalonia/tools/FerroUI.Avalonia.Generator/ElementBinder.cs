@@ -127,7 +127,7 @@ internal static partial class ElementBinder
             if (method is null || idle.Contains(AbiBinder.KeyOf(type, method.Name, method.GetParameters()))) return null;
             var called = binder.Method(owner, method) ?? (method.GetParameters().Length == 0 ? List(type, method.Name, method.ReturnType, binder, model, format) : null);
             if (called is null && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"why {type.Name}.{method.Name}: {binder.Why}");
-            return called is null ? null : $"{start} {Flushed(called)}";
+            return called is null ? null : $"{start} {(method.ReturnType == typeof(void) && !method.IsStatic ? Entered(called) : Flushed(called))}";
         }
         var property = type.GetProperties(Own).FirstOrDefault(p => head.EndsWith(" " + p.Name, StringComparison.Ordinal));
         bool isSet = property?.SetMethod is { } set && !set.IsAssembly && !set.IsPrivate;
@@ -142,6 +142,9 @@ internal static partial class ElementBinder
 
     /// <summary>What .NET has sent before arrives before the call.</summary>
     private static string Flushed(string body) => body.StartsWith("{ ", StringComparison.Ordinal) && !body.Contains("FlushIfPending", StringComparison.Ordinal) ? "{ " + Flush + body[2..] : body;
+
+    /// <summary>A handler that throws below the call throws to who made it.</summary>
+    private static string Entered(string body) => $"{{ global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try {body} finally {{ global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); }} }}";
 
     private static bool Takes(string head, MethodInfo m, Func<Type, string> format)
     {

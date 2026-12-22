@@ -23,40 +23,7 @@ namespace Avalonia.Controls
             if (this is ILogicalScrollable && !OwnAssemblies.Contains(GetType())) RequestHooks(handle, FerroHooks.Scroll);
         }
 
-        /// <summary>This control scrolls itself: FerroUI asks it what it would ask one of its own.</summary>
-        internal override long ElementScroll(int member, Span<double> values, Visual? target)
-        {
-            if (this is not ILogicalScrollable scrollable) return 0;
-            switch ((FerroScrollMember)member)
-            {
-                case FerroScrollMember.Extent: (values[0], values[1]) = (scrollable.Extent.Width, scrollable.Extent.Height); return 1;
-                case FerroScrollMember.Viewport: (values[0], values[1]) = (scrollable.Viewport.Width, scrollable.Viewport.Height); return 1;
-                case FerroScrollMember.Offset: (values[0], values[1]) = (scrollable.Offset.X, scrollable.Offset.Y); return 1;
-                case FerroScrollMember.SetOffset: scrollable.Offset = new Vector(values[0], values[1]); return 1;
-                case FerroScrollMember.CanScroll: return (scrollable.CanHorizontallyScroll ? 1 : 0) | (scrollable.CanVerticallyScroll ? 2 : 0);
-                case FerroScrollMember.SetCanHorizontally: scrollable.CanHorizontallyScroll = values[0] != 0; return 1;
-                case FerroScrollMember.SetCanVertically: scrollable.CanVerticallyScroll = values[0] != 0; return 1;
-                case FerroScrollMember.IsEnabled: return scrollable.IsLogicalScrollEnabled ? 1 : 0;
-                case FerroScrollMember.ScrollSize: (values[0], values[1]) = (scrollable.ScrollSize.Width, scrollable.ScrollSize.Height); return 1;
-                case FerroScrollMember.PageScrollSize: (values[0], values[1]) = (scrollable.PageScrollSize.Width, scrollable.PageScrollSize.Height); return 1;
-                case FerroScrollMember.BringIntoView: return target is Control shown && scrollable.BringIntoView(shown, new Rect(values[0], values[1], values[2], values[3])) ? 1 : 0;
-                case FerroScrollMember.ControlInDirection: return (long)(scrollable.GetControlInDirection((Avalonia.Input.NavigationDirection)(int)values[0], target as Control)?.FerroHandle ?? 0);
-                case FerroScrollMember.RaiseInvalidated: scrollable.RaiseScrollInvalidated(EventArgs.Empty); return 1;
-                case FerroScrollMember.Listen: scrollable.ScrollInvalidated += (_, _) => FerroElementBridge.ScrollInvalidated(FerroHandle); return 1;
-                default: return 0;
-            }
-        }
-
         /// <summary><see cref="SizeChanged"/> follows the bounds, which FerroUI tells an object somebody asked for.</summary>
-        private void OnBoundsChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            var (before, after) = (((Rect)change.OldValue!).Size, ((Rect)change.NewValue!).Size);
-            if (before == after) return;
-            var args = new SizeChangedEventArgs(SizeChangedEvent, this, before, after);
-            OnSizeChanged(args);
-            RaiseEvent(args);
-        }
-
         private protected override void OnHandlerAdded(RoutedEvent routedEvent)
         {
             base.OnHandlerAdded(routedEvent);
@@ -651,10 +618,9 @@ namespace Avalonia.Controls
 
     public partial class TopLevel : Avalonia.Layout.ILayoutRoot
     {
-        private readonly Avalonia.Platform.ITopLevelImpl? _platformImpl;
         private Avalonia.Layout.ILayoutManager? _layoutManager;
-        internal readonly List<Avalonia.Controls.Primitives.Popup> _openedPopups = new();
-        private Avalonia.Input.FocusManager? _focusManager;
+        private Avalonia.Input.IFocusManager? _focusManager;
+        private FerroScreens? _ownScreens;
 
         /// <summary>One in FerroUI is a root by its class.</summary>
         private protected override bool IsRootItself => false;
@@ -662,48 +628,19 @@ namespace Avalonia.Controls
         /// <summary>The styles of the application are around those of every window.</summary>
         internal override Styling.IStyleHost? GetStylingParentCore() => base.GetStylingParentCore() ?? Application.Current;
 
-        public TopLevel(Avalonia.Platform.ITopLevelImpl? impl)
-        {
-            _platformImpl = impl;
-        }
+        public TopLevel(Avalonia.Platform.ITopLevelImpl? impl) => PlatformImpl = impl;
 
-        public Avalonia.Platform.ITopLevelImpl? PlatformImpl => _platformImpl;
-        public Avalonia.Controls.Platform.IInputPane? InputPane => _platformImpl?.TryGetFeature(typeof(Avalonia.Controls.Platform.IInputPane)) as Avalonia.Controls.Platform.IInputPane;
+        public Avalonia.Platform.ITopLevelImpl? PlatformImpl { get; }
 
         double Avalonia.Layout.ILayoutRoot.LayoutScaling => RenderScaling;
         Avalonia.Layout.ILayoutManager Avalonia.Layout.ILayoutRoot.LayoutManager => LayoutManager;
         Avalonia.Layout.Layoutable? Avalonia.Layout.ILayoutRoot.RootVisual => this;
 
         public Avalonia.Input.IFocusManager FocusManager => _focusManager ??= new Avalonia.Input.FocusManager(this);
-
-        internal Avalonia.Layout.ILayoutManager LayoutManager =>
-            _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this, () =>
-            {
-                if (this is Window win && win.SizeToContent != SizeToContent.Manual)
-                {
-                    return win.SizeToContent switch
-                    {
-                        SizeToContent.WidthAndHeight => Size.Infinity,
-                        SizeToContent.Width => new Size(double.PositiveInfinity, ClientSize.Height),
-                        SizeToContent.Height => new Size(ClientSize.Width, double.PositiveInfinity),
-                        _ => ClientSize,
-                    };
-                }
-                return ClientSize;
-            });
-
-        public virtual IReadOnlyList<Avalonia.Controls.Primitives.Popup> OpenedPopups => _openedPopups;
-
-        public Screens Screens => _screens ??= _platformImpl?.TryGetFeature(typeof(Avalonia.Platform.IScreenImpl)) is Avalonia.Platform.IScreenImpl impl ? new Screens(impl) : new Screens(this);
-
-        public double RenderScaling => _platformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroHandle is not 0 and var handle && FerroNative.IsAvailable ? FerroNative.GetRenderScaling(handle) : 1;
-
-        internal void SetRenderScalingInternal(double scaling)
-        {
-            if (!(scaling > 0 && double.IsFinite(scaling)) || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
-            FerroElementBridge.SetWindowScaling(handle, scaling);
-            ScalingChanged?.Invoke(this, EventArgs.Empty);
-        }
+        internal Avalonia.Layout.ILayoutManager LayoutManager => _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this);
+        public virtual IReadOnlyList<Avalonia.Controls.Primitives.Popup> OpenedPopups => ListOf<Avalonia.Controls.Primitives.Popup>(5);
+        public Screens Screens => _screens ??= new Screens(Feature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
+        public double RenderScaling => PlatformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroNative.GetRenderScaling(FerroHandle);
 
         public void RequestAnimationFrame(Action<TimeSpan> action)
         {
@@ -716,26 +653,27 @@ namespace Avalonia.Controls
         internal override void ElementMade(int what)
         {
             base.ElementMade(what);
-            if (what == 6) _screens?.RaiseChanged();
+            if (what == 6) _ownScreens?.Changed?.Invoke();
         }
-
-        protected internal void RaiseOpened() => OnOpened(EventArgs.Empty);
-        protected internal void RaiseClosed() => OnClosed(EventArgs.Empty);
     }
 
     public partial class WindowBase
     {
         public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { }
         protected internal WindowBase() : base(null) { }
-        private protected void RaisePositionChanged(PixelPoint place) => PositionChanged?.Invoke(this, new PixelPointEventArgs(place));
     }
 
+    /// <summary>FerroUI shows, moves and closes a window, and says when.</summary>
     public partial class Window
     {
+        /// <summary>The windows that are open: one lives until it closes, whoever refers to it.</summary>
+        private static readonly HashSet<Window> s_open = new();
+
+        /// <summary>Ends the task of a dialog.</summary>
+        private Action? _ended;
+
         public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()) { }
         public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { }
-
-        public bool IsShown { get; private set; }
 
         public unsafe PixelPoint Position
         {
@@ -745,113 +683,53 @@ namespace Avalonia.Controls
                 FerroImports.WindowPlace(FerroHandle, &x, &y);
                 return new PixelPoint(x, y);
             }
-            set
-            {
-                var before = Position;
-                FerroImports.WindowMove(FerroHandle, value.X, value.Y);
-                if (Position != before) RaisePositionChanged(Position);
-            }
+            set => FerroImports.WindowMove(FerroHandle, value.X, value.Y);
         }
 
-        /// <summary>The windows that are open: one lives until it closes, whoever refers to it.</summary>
-        private static readonly HashSet<Window> s_open = new();
-
-        /// <summary>FerroUI shows the window, lays it out and says its size.</summary>
-        internal void PrepareForDisplay(bool showWindowNow, Window? owner = null, bool isModal = false)
+        private Task<TResult>? ShowCore<TResult>(Window? owner, bool modal)
         {
-            IsShown = true;
-            s_open.Add(this);
-            FerroSharedRing.FlushIfPending();
-            if (owner != null) FerroNative.Check(FerroImports.WindowShowOver(FerroHandle, owner.FerroHandle, isModal));
-            else if (showWindowNow) FerroElementBridge.ShowWindow(FerroHandle);
+            if (modal) ArgumentNullException.ThrowIfNull(owner);
+            var (before, result) = (_ended, modal ? new TaskCompletionSource<TResult>() : null);
+            if (result != null) _ended = () => result.TrySetResult((TResult)(_dialogResult ?? default(TResult)!));
+            try { FerroElementBridge.ShowWindow(FerroHandle, owner?.FerroHandle ?? 0, modal); }
+            catch
+            {
+                _ended = before;
+                throw;
+            }
+            if (IsVisible) s_open.Add(this);
             FerroStart.Shown(FerroHandle);
-            // What shows the focus comes from the style of this layer.
-            if (Application.Current is { Styles.Count: > 0 }) Primitives.AdornerLayer.GetAdornerLayer(this);
-            RaiseEvent(new RoutedEventArgs(WindowOpenedEvent));
-            RaiseOpened();
+            return result?.Task;
         }
 
-        public override void Show() => PrepareForDisplay(showWindowNow: true);
-
-        public void Show(Window owner)
+        /// <summary>FerroUI takes the owner of a dialog that hides, as with its owner, while the window is still visible: what waits for the dialog
+        /// goes on afterwards.</summary>
+        private void OnOwnerChanged(WindowBase? before, WindowBase? now)
         {
-            ArgumentNullException.ThrowIfNull(owner);
-            Owner = owner;
-            PrepareForDisplay(showWindowNow: true, owner);
+            if (now is null && _ended is { } ended) Dispatcher.Post(ended);
         }
 
-        /// <summary>Shows the window over its owner, which takes no input until the window closes.</summary>
-        public Task<TResult> ShowDialog<TResult>(Window owner)
+        public override void Hide()
         {
-            ArgumentNullException.ThrowIfNull(owner);
-            if (IsShown) throw new InvalidOperationException("The window is already being shown.");
-            var result = new TaskCompletionSource<TResult>();
-            void End(object? sender, EventArgs e)
-            {
-                Closed -= End;
-                Owner = null;
-                result.TrySetResult(_dialogResult is TResult value ? value : default!);
-            }
-            Closed += End;
-            _dialogResult = null;
-            Owner = owner;
-            PrepareForDisplay(showWindowNow: true, owner, isModal: true);
-            return result.Task;
+            FerroElementBridge.HideWindow(FerroHandle);
+            _ended?.Invoke();
         }
 
         public void BeginMoveDrag(Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, -1);
         public void BeginResizeDrag(WindowEdge edge, Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, (int)edge);
 
-        /// <summary>Closes the window of FerroUI, which asks <see cref="Closing"/> first and then tells it is closed.</summary>
-        public void Close()
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroElementBridge.CloseWindow(FerroHandle);
-        }
-
-        public void Close(object? dialogResult)
-        {
-            _dialogResult = dialogResult;
-            Close();
-        }
-
         internal override bool ElementClosing(int reason, bool isProgrammatic)
         {
-            var args = new WindowClosingEventArgs(_closeReason ?? (WindowCloseReason)reason, isProgrammatic);
+            var args = new WindowClosingEventArgs((WindowCloseReason)reason, isProgrammatic);
             OnClosing(args);
-            return args.Cancel && !_closesAnyway;
-        }
-
-        private WindowCloseReason? _closeReason;
-        private bool _closesAnyway;
-
-        /// <summary>Closes the window for the application, with <paramref name="anyway"/> also where a handler wants it to stay.</summary>
-        internal void Close(WindowCloseReason reason, bool anyway)
-        {
-            (_closeReason, _closesAnyway) = (reason, anyway);
-            try { Close(); }
-            finally { (_closeReason, _closesAnyway) = (null, false); }
-        }
-
-        static Window()
-        {
-            WindowOpenedEvent.KeepManaged();
-            WindowClosedEvent.KeepManaged();
+            return args.Cancel;
         }
 
         internal override void ElementClosed()
         {
-            IsShown = false;
             s_open.Remove(this);
-            RaiseEvent(new RoutedEventArgs(WindowClosedEvent));
-            RaiseClosed();
-        }
-
-        public override void Hide()
-        {
-            IsShown = false;
-            FerroElementBridge.HideWindow(FerroHandle);
-            SetCurrentValue(IsVisibleProperty, false);
+            OnClosed(EventArgs.Empty);
+            _ended?.Invoke();
         }
     }
 

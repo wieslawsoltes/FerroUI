@@ -11,5 +11,16 @@ namespace Avalonia.Controls
     public partial class PageNavigationHost
     {
         protected override System.Type StyleKeyOverride => typeof(ContentControl);
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == PageProperty)
+            {
+                var oldPage = change.OldValue as Page;
+                var newPage = change.NewValue as Page;
+                SetCurrentValue(ContentProperty, newPage);
+            }
+        }
     }
 }

@@ -261,7 +261,7 @@ namespace Avalonia.UnitTests
                 FerroNative.SetHandle(_host, FerroIds.Properties.Content, _layers.FerroHandle);
                 FerroNative.SetF64(_host, FerroIds.Properties.Width, 4000);
                 FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
-                FerroElementBridge.ShowWindow(_host);
+                FerroElementBridge.ShowWindow(_host, 0, false);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
                 FerroElementBridge.AddChild(_canvas, FerroHandle);
                 if (MockGlobalClock.IsUsed) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));

@@ -181,9 +181,9 @@ public unsafe struct TreeChild
 
 /// <summary>What happens to a page of .NET. <c>what</c>: 0 it is shown, 1 it is about to be left (the answer
 /// tells whether it stays), 2 it was left, 3 its navigation is another (<c>kind</c> 1) or none, 11
-/// <c>page</c> is its current one, 12 the element <c>page</c> is a logical child now, 13 not any more; for a
-/// page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
-/// 10 popped from there. <c>page</c> and <c>before</c> are the .NET objects of other pages.</summary>
+/// <c>page</c> is its current one; for a page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7
+/// inserted, 8 removed, 9 pushed over all, 10 popped from there. <c>page</c> and <c>before</c> are the .NET
+/// objects of other pages.</summary>
 public unsafe struct FerroPageEvent
 {
     public int What;
@@ -686,10 +686,6 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool GeometryPoint(ulong geometry, double distance, double* point);
 
-    /// <summary>Shows a window over its owner, which takes no input until a modal one closes.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_show_over")]
-    public static partial int WindowShowOver(ulong window, ulong owner, [MarshalAs(UnmanagedType.U1)] bool isModal);
-
     /// <summary>Lets the user move a window by the pointer that is pressed, or resize it by an
     /// edge.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_drag")]
@@ -909,14 +905,16 @@ public static unsafe partial class FerroImports
     /// <summary>Writes the elements of a list FerroUI fills as handles, each with one more reference, and
     /// returns how many there are; without room for them nothing is written. The lists by number: 2 the
     /// commands a command bar shows, 3 the ones in its overflow, 4 the containers an items control shows
-    /// items in. UI thread only.</summary>
+    /// items in, 5 the popups open in a window, 6 the pages of a navigation page and 7 those over all. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements")]
     public static partial int Elements(ulong control, int list, ulong* elements, int capacity);
 
     /// <summary>Writes the elements of a list FerroUI fills as handles, each with one more reference, and
     /// returns how many there are; without room for them nothing is written. The lists by number: 2 the
     /// commands a command bar shows, 3 the ones in its overflow, 4 the containers an items control shows
-    /// items in. UI thread only.</summary>
+    /// items in, 5 the popups open in a window, 6 the pages of a navigation page and 7 those over all. UI
+    /// thread only.</summary>
     public static int Elements(ulong control, int list, Span<ulong> elements)
     {
         fixed (ulong* __elements = &MemoryMarshal.GetReference(elements)) return Elements(control, list, __elements, elements.Length);
@@ -1217,11 +1215,6 @@ public static unsafe partial class FerroImports
     /// the navigation, 2 an argument), and the text of that. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_go")]
     public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, void* state, delegate* unmanaged[Cdecl]<void*, void*, int, byte*, long, void> done);
-
-    /// <summary>Writes the .NET objects of the pages of a stack, with <c>over</c> of those over all: how
-    /// many there are; without room for them nothing is written. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_stack")]
-    public static partial int PageStack(ulong owner, [MarshalAs(UnmanagedType.U1)] bool over, void** pages, int capacity);
 
     /// <summary>Gives FerroUI what .NET answers while a document is loaded. Once, before the first load; any
     /// thread.</summary>

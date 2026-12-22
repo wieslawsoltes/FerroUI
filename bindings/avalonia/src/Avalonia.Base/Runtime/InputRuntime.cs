@@ -555,6 +555,7 @@ namespace Avalonia
             {
                 FerroValueKind.Text => Parse(type, value.Text()),
                 FerroValueKind.Handle when type == typeof(ITransform) => FerroObjects.Take<Transform>(FerroElementBridge.Retain((ulong)value.Integer)),
+                FerroValueKind.Handle when typeof(AvaloniaObject).IsAssignableFrom(type) => FerroObjects.Take<AvaloniaObject>(FerroElementBridge.Retain((ulong)value.Integer)),
                 FerroValueKind.I64 or FerroValueKind.Enum when type.IsEnum => Enum.ToObject(type, value.Integer),
                 FerroValueKind.I64 when type == typeof(object) => (int)value.Integer,
                 _ => null,
