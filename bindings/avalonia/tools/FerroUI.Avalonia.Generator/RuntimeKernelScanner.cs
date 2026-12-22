@@ -79,9 +79,14 @@ internal sealed class RuntimeKernelIndex
         var name = arity > 0 ? $"{tds.Identifier.Text}`{arity}" : tds.Identifier.Text;
         var full = string.IsNullOrEmpty(prefix) ? name : (tds.Parent is TypeDeclarationSyntax ? $"{prefix}+{name}" : $"{prefix}.{name}");
         idx.DeclaredTypes.Add(full);
+        // The constructor a class has in its own line, and what the compiler makes of that of a record.
+        if (tds.ParameterList is { Parameters: var first })
+        {
+            var types = string.Join(",", first.Select(static p => NormalizeType(p.Type?.ToString() ?? "")));
+            idx.ExplicitMembers.Add($"{full}::.ctor({types})");
+            if (tds is RecordDeclarationSyntax) idx.ExplicitMembers.UnionWith([.. first.Select(p => $"{full}::P:{p.Identifier.Text}"), $"{full}::M:Deconstruct`0({types})", $"{full}::M_ANY:Deconstruct`0({first.Count})"]);
+        }
         if (tds is RecordDeclarationSyntax) idx.Records.Add(full);
-        // The constructor a class has in its own line.
-        else if (tds.ParameterList is { Parameters: var first }) idx.ExplicitMembers.Add($"{full}::.ctor({string.Join(",", first.Select(static p => NormalizeType(p.Type?.ToString() ?? "")))})");
         if (!tds.Modifiers.Any(SyntaxKind.PartialKeyword)) idx.LinkedTypes.Add(full);
         // The source generator of the functions of a library writes the interface of the class.
         if (tds.Members.SelectMany(static member => member.AttributeLists).SelectMany(static list => list.Attributes).Any(static one => one.ArgumentList?.Arguments.Any(static a => a.NameEquals?.Name.Identifier.Text == "GenerateInterface") == true))

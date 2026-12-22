@@ -116,7 +116,7 @@ impl std::hash::Hasher for AddressHasher {
 pub(crate) type Addresses<T> = HashMap<usize, T, std::hash::BuildHasherDefault<AddressHasher>>;
 
 ferroui_base::ferro_thread_local! {
-    static CALLBACKS: Cell<Option<ManagedCallbacks>> = const { Cell::new(None) };
+    static CALLBACKS: Cell<Option<&'static ManagedCallbacks>> = const { Cell::new(None) };
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
     /// The handlers that tell the changes of an object FerroUI made, as long as .NET has one for it.
     static TOLD: RefCell<Addresses<u64>> = RefCell::new(Addresses::default());
@@ -143,20 +143,47 @@ fn peer_of(object: &FerroObject) -> Option<Peer> {
     record_of(object).map(Peer::of)
 }
 
+/// Is there as long as a leaf runs ([`leaf`]).
+pub(crate) struct Leaf;
+
+#[cfg(test)]
+thread_local! {
+    static LEAVES: Cell<usize> = const { Cell::new(0) };
+}
+
+#[cfg(test)]
+impl Drop for Leaf {
+    fn drop(&mut self) {
+        LEAVES.with(|running| running.set(running.get() - 1));
+    }
+}
+
+/// A leaf runs: a function that reads, calls nobody and waits for nobody, so that .NET calls it without telling its collector. The generator
+/// of the imports knows a leaf by this call at its start, and a test ends where one gets at the functions of .NET.
+#[inline(always)]
+pub(crate) fn leaf() -> Leaf {
+    #[cfg(test)]
+    LEAVES.with(|running| running.set(running.get() + 1));
+    Leaf
+}
+
 #[inline]
-pub(crate) fn callbacks() -> Option<ManagedCallbacks> {
+pub(crate) fn callbacks() -> Option<&'static ManagedCallbacks> {
+    #[cfg(test)]
+    LEAVES.with(|running| assert_eq!(running.get(), 0, "a function .NET calls as a leaf calls .NET"));
     CALLBACKS.with(Cell::get)
 }
 
 /// The .NET object of an object and the functions of .NET, for what calls it.
 #[inline]
-pub(crate) fn managed_of(object: &FerroObject) -> Option<(*mut c_void, ManagedCallbacks)> {
+pub(crate) fn managed_of(object: &FerroObject) -> Option<(*mut c_void, &'static ManagedCallbacks)> {
     managed(object).map(|(peer, calls)| (peer.data, calls))
 }
 
 /// The peer and the callbacks, for a slot that calls .NET.
 #[inline]
-fn managed(object: &FerroObject) -> Option<(Peer, ManagedCallbacks)> {
+fn managed(object: &FerroObject) -> Option<(Peer, &'static ManagedCallbacks)> {
+    debug_assert!(!crate::store::is_waiting(), "a change waits, and .NET is told another one before it");
     Some((peer_of(object)?, callbacks()?))
 }
 
@@ -200,7 +227,7 @@ fn is_patched(object: &FerroObject) -> bool {
 }
 
 /// The tables lie in regions of their own that are never given back: where each starts, 0 for none.
-static REGIONS: [AtomicUsize; 64] = [const { AtomicUsize::new(0) }; 64];
+static REGIONS: [AtomicUsize; 1024] = [const { AtomicUsize::new(0) }; 1024];
 const REGION: usize = 1 << 20;
 
 /// Room for a table and its head in a region.
@@ -891,7 +918,8 @@ pub unsafe extern "C" fn ferro_avalonia_managed_callbacks(callbacks: *const Mana
     }
     // SAFETY: the caller's.
     let table = unsafe { *callbacks };
-    CALLBACKS.with(|slot| slot.set(Some(table)));
+    // Once for a program: the functions stay as long as it runs.
+    CALLBACKS.with(|slot| slot.set(Some(Box::leak(Box::new(table)))));
     FERRO_OK
 }
 
@@ -1050,6 +1078,7 @@ pub extern "C" fn ferro_avalonia_window_hide(window: FerroHandle) -> FerroStatus
 /// The `GCHandle` of the .NET object of an element, null where it has none. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_managed_data(handle: FerroHandle) -> *mut c_void {
+    let _leaf = leaf();
     object_of(handle).and_then(|object| peer_of(&object)).map_or(std::ptr::null_mut(), |peer| peer.data)
 }
 
@@ -1316,7 +1345,7 @@ impl ManagedItem {
     }
 
     /// The .NET object of the items control, and the index of the item in it now, -1 where it is not among the items.
-    fn place(&self) -> Option<(Peer, ManagedCallbacks, i32)> {
+    fn place(&self) -> Option<(Peer, &'static ManagedCallbacks, i32)> {
         Some((self.owner_peer()?, callbacks()?, self.index().unwrap_or(-1)))
     }
 
@@ -1353,6 +1382,19 @@ impl ManagedItem {
             None => self.index(),
         }
     }
+}
+
+/// The item a control is itself, among the items of the control above it: also one that is not shown yet. An item that is a control is a
+/// logical child of the control with the items, at the same place where all of them are controls, which is looked at first.
+pub(crate) fn item_that_is(control: &Ref<Control>) -> Option<BoxedValue> {
+    let owner = control.parent()?;
+    let items = items_of(address_of((*owner).upcast()))?.snapshot();
+    let (peer, calls) = managed((*owner).upcast())?;
+    let place = owner.logical_children().index_of(&control.clone().upcast());
+    // SAFETY: .NET gave the function and the data.
+    let is_here = |at: &usize| control_of(unsafe { (calls.item_control)(peer.data, *at as i32) }).is_some_and(|item| item.ptr_eq(control));
+    let at = place.into_iter().chain(0..items.len()).find(|at| *at < items.len() && is_here(at))?;
+    Some(Rc::new(items[at].clone()))
 }
 
 /// The text of the item, where FerroUI shows one itself (the box of a combo box, the search by typing).

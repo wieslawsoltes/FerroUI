@@ -9,7 +9,7 @@ use super::resource_key::ResourceKeyBuildHasher;
 use super::{ResourceKey, ResourceValue};
 use crate::data::core::{ValueType, ValueTypes};
 #[cfg(feature = "language-binding")]
-use crate::data::{BindingBase, ResourceFound};
+use super::WeakResourceHost;
 #[cfg(feature = "language-binding")]
 use crate::styling::{IStyleHost, StyleHostRef};
 use crate::styling::ThemeVariant;
@@ -40,7 +40,7 @@ crate::ferro_thread_local! {
     static ELEMENTS: Cell<u64> = const { Cell::new(1) };
     /// Counts the new parents of elements with others below them.
     static PLACES: Cell<u64> = const { Cell::new(0) };
-    static BESIDE: RefCell<Vec<Option<Beside>>> = const { RefCell::new(Vec::new()) };
+    static NEAREST: RefCell<Option<Nearest>> = const { RefCell::new(None) };
 }
 
 /// An element may have another answer than before.
@@ -64,78 +64,60 @@ pub(crate) fn places_changed() {
     PLACES.set(PLACES.get().wrapping_add(1));
 }
 
-/// What a setter of a resource gave the last element. The next ones are mostly beside it, and find the same without walking up: they have the
-/// parent, the variant of the theme and no resources of their own, and no resource and no place above has changed.
+/// The numbers of the last changes of resources and of places above elements: what elements at the same place find is the same while they are.
 #[cfg(feature = "language-binding")]
-struct Beside {
-    binding: std::rc::Weak<dyn BindingBase>,
-    property: u32,
-    /// Not its address alone: another element may get that one.
+pub(crate) fn versions() -> (u64, u64) {
+    (CHANGES.get(), PLACES.get())
+}
+
+/// Where the elements below the last parent look for resources first: most that ask are beside each other.
+#[cfg(feature = "language-binding")]
+struct Nearest {
     parent: crate::WeakRef<crate::StyledElement>,
-    theme: Option<ThemeVariant>,
-    changes: (u64, u64),
-    /// Where a look begins that knows where the resource was, by its address, and where it ended.
-    before: *const (),
-    found: ResourceFound,
-    value: Option<BoxedValue>,
+    versions: (u64, u64),
+    place: Option<WeakResourceHost>,
 }
 
-/// How many setters are remembered: those of the styles that a page uses at a time.
+/// Where a look for a resource begins to find some: at the element, or at the next host above it that may have resources. None where there is none.
+/// Two elements with the same place find the same for the same variant of the theme.
 #[cfg(feature = "language-binding")]
-const SETTERS: usize = 64;
-
-#[cfg(feature = "language-binding")]
-fn host_address(found: &ResourceFound) -> *const () {
-    use super::WeakResourceHost;
-    match &found.host {
-        None => std::ptr::null(),
-        Some(WeakResourceHost::Element(element)) => element.address(),
-        Some(WeakResourceHost::Other(host)) => host.as_ptr().cast(),
+pub(crate) fn place_of(element: &crate::StyledElement) -> Option<WeakResourceHost> {
+    if element.may_have_resources() {
+        return Some(WeakResourceHost::Element(element.to_ref().downgrade()));
     }
-}
-
-/// `BindingBase::resolve_resource` for the setter of a style, which asks for one element after the other.
-#[cfg(feature = "language-binding")]
-pub(crate) fn resolve_beside(
-    binding: &std::rc::Rc<dyn BindingBase>,
-    element: &crate::StyledElement,
-    property: &'static crate::FerroProperty,
-    found: &mut ResourceFound,
-) -> Option<Option<BoxedValue>> {
-    let alone = element.may_have_resources() || super::resource_preview::is_active();
-    let Some(StyleHostRef::Element(parent)) = (!alone).then(|| element.styling_parent()).flatten() else {
-        return (**binding).resolve_resource(element, property, found);
+    let parent = match element.styling_parent()? {
+        StyleHostRef::Element(parent) => parent,
+        host => return Some(host.to_resource_host().downgrade()),
     };
-    let place = (std::rc::Rc::as_ptr(binding).cast::<()>() as usize >> 4 ^ property.id() as usize) % SETTERS;
-    let changes = || (CHANGES.get(), PLACES.get());
-    let theme = element.actual_theme_variant();
-    let before = host_address(found);
-    let known = BESIDE.with(|all| {
-        let all = all.borrow();
-        let known = all.get(place)?.as_ref()?;
-        let is_same = known.changes == changes() && known.property == property.id() && known.before == before
-            && std::ptr::addr_eq(known.binding.as_ptr(), std::rc::Rc::as_ptr(binding)) && known.parent.points_at(&parent) && known.theme == theme;
-        is_same.then(|| (known.value.clone(), known.found.clone()))
+    let now = versions();
+    let known = NEAREST.with(|nearest| {
+        let nearest = nearest.borrow();
+        nearest.as_ref().filter(|nearest| nearest.versions == now && nearest.parent.points_at(&parent)).map(|nearest| nearest.place.clone())
     });
-    if let Some((value, at)) = known {
-        *found = at;
-        return Some(value);
-    }
-    let then = changes();
-    let value = (**binding).resolve_resource(element, property, found)?;
-    if changes() == then {
-        let now = Beside { binding: std::rc::Rc::downgrade(binding), property: property.id(), parent: parent.downgrade(), theme, changes: then, before, found: found.clone(), value: value.clone() };
-        // Dropped outside the borrow, as the answers are.
-        let last = BESIDE.with(|all| {
-            let mut all = all.borrow_mut();
-            if all.is_empty() {
-                all.resize_with(SETTERS, || None);
+    known.unwrap_or_else(|| {
+        let mut above = Some(StyleHostRef::Element(parent.clone()));
+        while let Some(StyleHostRef::Element(host)) = &above {
+            if host.may_have_resources() {
+                break;
             }
-            all[place].replace(now)
-        });
-        drop(last);
+            above = host.styling_parent();
+        }
+        let place = above.map(|host| host.to_resource_host().downgrade());
+        let nearest = Nearest { parent: parent.downgrade(), versions: now, place: place.clone() };
+        NEAREST.with(|last| *last.borrow_mut() = Some(nearest));
+        place
+    })
+}
+
+/// Whether two places are one.
+#[cfg(feature = "language-binding")]
+pub(crate) fn is_same_place(a: &Option<WeakResourceHost>, b: &Option<WeakResourceHost>) -> bool {
+    match (a, b) {
+        (Some(WeakResourceHost::Element(a)), Some(WeakResourceHost::Element(b))) => a.ptr_eq(b),
+        (Some(WeakResourceHost::Other(a)), Some(WeakResourceHost::Other(b))) => std::ptr::addr_eq(a.as_ptr(), b.as_ptr()),
+        (None, None) => true,
+        _ => false,
     }
-    Some(value)
 }
 
 /// What an element has so that its answers end with it: the next one at its address may have others.
@@ -165,7 +147,7 @@ pub(crate) fn changed() {
     let before = ANSWERS.with(|answers| answers.try_borrow_mut().map(|mut answers| if answers.is_empty() { None } else { Some(std::mem::take(&mut *answers)) }));
     drop(before);
     #[cfg(feature = "language-binding")]
-    drop(BESIDE.with(|all| all.try_borrow_mut().map(|mut all| std::mem::take(&mut *all))));
+    crate::styling::engine::found::forget_found();
 }
 
 /// The number of the last change, for a host language that keeps answers of its own: they hold as long as it is the same. `None`

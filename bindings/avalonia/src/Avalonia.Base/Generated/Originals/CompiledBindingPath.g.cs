@@ -8,6 +8,7 @@ using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.ExpressionNodes;
+using Avalonia.Data.Core.Parsers;
 using Avalonia.Data.Core.Plugins;
 using Avalonia.Styling;
 
@@ -246,19 +247,16 @@ namespace Avalonia.Data
     internal partial class TaskStreamPathElement<T> : IStronglyTypedStreamElement
     {
         public static readonly TaskStreamPathElement<T> Instance = new TaskStreamPathElement<T>();
-        public IStreamPlugin CreatePlugin() => new TaskStreamPlugin<T>();
     }
 
     internal partial class TaskStreamPathElement : IStronglyTypedStreamElement
     {
         public static readonly TaskStreamPathElement Instance = new TaskStreamPathElement();
-        public IStreamPlugin CreatePlugin() => new TaskStreamPlugin();
     }
 
     internal partial class ObservableStreamPathElement<T> : IStronglyTypedStreamElement
     {
         public static readonly ObservableStreamPathElement<T> Instance = new ObservableStreamPathElement<T>();
-        public IStreamPlugin CreatePlugin() => new ObservableStreamPlugin<T>();
     }
 
     internal partial class ObservableStreamPathElement : IStronglyTypedStreamElement

@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using Avalonia.Data;
 using Avalonia.PropertyStore;
 using Avalonia.Utilities;
+using static Avalonia.StyledPropertyNonGenericHelper;
 
 namespace Avalonia
 {
@@ -22,8 +23,7 @@ namespace Avalonia
                 ThrowInvalidDefaultValue(name, metadata.DefaultValue, name);
             }
 
-            if (!HasOwnDefaults)
-                _singleDefaultValue = metadata.DefaultValue;
+            _singleDefaultValue = metadata.DefaultValue;
         }
 
         public Func<TValue, bool>? ValidateValue { get; }

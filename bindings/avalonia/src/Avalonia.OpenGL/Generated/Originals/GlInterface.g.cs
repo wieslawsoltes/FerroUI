@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Metadata;
+using Avalonia.Platform.Interop;
 using static Avalonia.OpenGL.GlConsts;
 
 namespace Avalonia.OpenGL

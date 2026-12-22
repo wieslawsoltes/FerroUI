@@ -111,13 +111,13 @@ impl PageSlide {
 
         if let (Some(p1), Some(p2)) = (&p1, &p2) {
             if p1 != p2 {
-                panic!("Controls for PageSlide must have same parent.");
+                crate::refuse!(Argument, return p1.clone(), "Controls for PageSlide must have same parent.");
             }
         }
 
         match p1 {
             Some(p1) => p1,
-            None => panic!("Cannot determine visual parent."),
+            None => crate::refuse!(State, from.or(to).expect("a page").to_ref(), "Cannot determine visual parent."),
         }
     }
 

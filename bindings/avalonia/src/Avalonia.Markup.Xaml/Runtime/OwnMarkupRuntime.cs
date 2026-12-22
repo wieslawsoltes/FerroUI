@@ -23,16 +23,15 @@ namespace Avalonia.Markup.Xaml
             ResourceDictionary all = new();
             foreach (var (name, keys) in documents)
             {
-                ResourceDictionary? loaded = null;
-                foreach (var key in keys) all.AddDeferred(key, _ => (loaded ??= Own((ResourceDictionary)Load(assembly, name, null, all, around)))[key]);
+                Lazy<ResourceDictionary> loaded = new(() =>
+                {
+                    var made = (ResourceDictionary)Load(assembly, name, null, all, around);
+                    if (all.Owner is { } owner) ((IResourceProvider)made).AddOwner(owner);
+                    return made;
+                });
+                foreach (var key in keys) all.AddDeferred(key, _ => loaded.Value[key]);
             }
             return all;
-
-            ResourceDictionary Own(ResourceDictionary made)
-            {
-                if (all.Owner is { } owner) ((IResourceProvider)made).AddOwner(owner);
-                return made;
-            }
         }
     }
 }

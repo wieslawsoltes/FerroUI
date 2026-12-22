@@ -20,16 +20,6 @@ namespace Avalonia.Controls
 {
     public partial class TreeViewItem
     {
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return EnsureTreeView().CreateContainerForItemOverride(item, index, recycleKey);
-        }
-
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            return EnsureTreeView().NeedsContainerOverride(item, index, out recycleKey);
-        }
-
         protected internal override void PrepareContainerForItemOverride(Control container, object? item, int index)
         {
             EnsureTreeView().PrepareContainerForItemOverride(container, item, index);

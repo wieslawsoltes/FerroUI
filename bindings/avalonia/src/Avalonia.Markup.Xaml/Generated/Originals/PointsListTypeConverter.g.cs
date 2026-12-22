@@ -11,18 +11,11 @@ namespace Avalonia.Markup.Xaml.Converters
 {
     public partial class PointsListTypeConverter
     {
-        public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
+        public override unsafe object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         {
-            var points = new List<Point>();
-            using (var tokenizer = new SpanStringTokenizer((string)value, CultureInfo.InvariantCulture, exceptionMessage: "Invalid PointsList."))
-            {
-                while (tokenizer.TryReadDouble(out double x))
-                {
-                    points.Add(new Point(x, tokenizer.ReadDouble()));
-                }
-            }
-
-            return points;
+            FerroSlice points;
+            FerroBound.ThrowFormat(FerroImports.Points((string)value, &points));
+            return new List<Point>(points.Take<Point>());
         }
     }
 }

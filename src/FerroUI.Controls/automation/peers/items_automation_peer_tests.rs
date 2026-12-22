@@ -454,3 +454,53 @@ fn tree_view_item_tells_that_it_is_selected() {
     first.set_is_selected(false);
     assert_eq!(Some(false), told.get());
 }
+
+/// Adds a closed row with one row below it to a tree.
+fn add_closed_row(root: &TestRoot, target: &TreeView) -> [Ref<TreeViewItem>; 2] {
+    let rows = [TreeViewItem::new(), TreeViewItem::new()];
+    rows[0].items().add(Some(Control::boxed(rows[1].clone())));
+    target.items().add(Some(Control::boxed(rows[0].clone())));
+    root.layout_manager().execute_layout_pass();
+    rows
+}
+
+#[test]
+fn tree_view_tells_when_a_row_opens_for_the_first_time() {
+    let _scope = test_scope();
+    let (root, target, _rows, peer, raised) = tree();
+    let selection = peer.get_provider::<dyn ISelectionProvider>().expect("the selection provider");
+    let [closed, below] = add_closed_row(&root, &target);
+
+    target.set_selected_item(Some(Control::boxed(below.clone())));
+    assert_eq!(1, raised.get());
+    assert!(selection.get_selection().is_empty());
+
+    // The row below is there after the layout.
+    closed.set_is_expanded(true);
+    assert_eq!(1, raised.get());
+    root.layout_manager().execute_layout_pass();
+    assert_eq!(2, raised.get());
+    assert!(selection.get_selection()[0].ptr_eq(&create_peer(&below)));
+}
+
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_row_that_does_not_show_yet_is_selected_by_its_item() {
+    let _scope = test_scope();
+    let (root, target, [_parent, first, _second], _peer, raised) = tree();
+    let [_closed, below] = add_closed_row(&root, &target);
+    let item_of = |row: &Ref<Control>| Some(Control::boxed(row.clone()));
+    let [first, below] = [first.upcast::<Control>(), below.upcast::<Control>()];
+
+    target.select_rows(&[below.clone()], None, item_of);
+    assert_eq!((1, 1), (target.selected_items().count(), raised.get()));
+
+    // One change, with the row that goes and the one that comes.
+    target.select_rows(&[first], Some(&[below.clone()]), item_of);
+    assert_eq!((1, 2), (target.selected_items().count(), raised.get()));
+
+    // What has no item is marked.
+    target.select_rows(&[below.clone()], Some(&[]), |_| None);
+    assert_eq!((1, 2), (target.selected_items().count(), raised.get()));
+    assert!(crate::primitives::SelectingItemsControl::get_is_selected(&below));
+}

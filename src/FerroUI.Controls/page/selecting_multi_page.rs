@@ -49,7 +49,7 @@ ferro_impl_classes!(
 
 impl SelectingMultiPageImpl for SelectingMultiPage {
     fn apply_selected_index(_this: &Self, _index: i32) {
-        panic!("SelectingMultiPage is abstract.")
+        ferroui_base::refuse!(NotSupported, return, "SelectingMultiPage is abstract.")
     }
 }
 

@@ -33,14 +33,6 @@ namespace Avalonia.Input.GestureRecognizers
         private protected void CallBase(RoutedEventArgs e) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, e.RoutedEvent!.Number, e.Sequence, 0));
         private protected void CallBase(IPointer pointer) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, (int)FerroInput.PointerCaptureLost, 0, pointer.Id));
 
-        internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
-        {
-            if (e is PointerPressedEventArgs pressed) PointerPressed(pressed);
-            else if (e is PointerReleasedEventArgs released) PointerReleased(released);
-            else if (e is PointerCaptureLostEventArgs lost) PointerCaptureLost(lost.Pointer);
-            else PointerMoved((PointerEventArgs)e);
-        }
-
         /// <summary>Gives the recognizer an event of the pointer it captured.</summary>
         internal void PointerMovedInternal(PointerEventArgs e) => InputElement.Raise(FerroHandle, e);
         internal void PointerReleasedInternal(PointerReleasedEventArgs e) => InputElement.Raise(FerroHandle, e);

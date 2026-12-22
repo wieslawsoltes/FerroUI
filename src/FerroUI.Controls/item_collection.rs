@@ -71,7 +71,7 @@ impl ItemCollection {
     ///
     /// Panics if the collection is in items source mode.
     pub fn set(&self, index: usize, value: Option<BoxedValue>) {
-        self.writable_source().set(index, value)
+        ferroui_base::unless_refused!(self.writable_source(), return).set(index, value)
     }
 
     /// Whether the collection is in items source mode.
@@ -89,7 +89,7 @@ impl ItemCollection {
     /// Returns the position into which the new element was inserted.
     /// Panics if the collection is in items source mode.
     pub fn add(&self, value: Option<BoxedValue>) -> i32 {
-        let source = self.writable_source();
+        let source = ferroui_base::unless_refused!(self.writable_source(), return -1);
         source.add(value);
         source.count() as i32 - 1
     }
@@ -106,14 +106,14 @@ impl ItemCollection {
     ///
     /// Panics if the collection is in items source mode.
     pub fn insert(&self, index: usize, value: Option<BoxedValue>) {
-        self.writable_source().insert(index, value)
+        ferroui_base::unless_refused!(self.writable_source(), return).insert(index, value)
     }
 
     /// Removes the item at the specified index of the collection or view.
     ///
     /// Panics if the collection is in items source mode.
     pub fn remove_at(&self, index: usize) {
-        self.writable_source().remove_at(index)
+        ferroui_base::unless_refused!(self.writable_source(), return).remove_at(index)
     }
 
     /// Removes the specified item reference from the collection or view.
@@ -121,7 +121,7 @@ impl ItemCollection {
     ///
     /// Panics if the collection is in items source mode.
     pub fn remove(&self, value: &Option<BoxedValue>) -> bool {
-        let source = self.writable_source();
+        let source = ferroui_base::unless_refused!(self.writable_source(), return false);
         let index = self.0.view.index_of(value);
         if index >= 0 {
             source.remove_at(index as usize);
@@ -133,7 +133,7 @@ impl ItemCollection {
 
     fn writable_source(&self) -> Rc<DefaultCollection> {
         if self.is_read_only() {
-            Self::throw_is_items_source();
+            ferroui_base::unless_refused!(Self::throw_is_items_source(), return Self::create_default_collection());
         }
         if self.0.view.try_get_initialized_source().is_none() {
             self.set_source_default();
@@ -156,7 +156,7 @@ impl ItemCollection {
 
     pub(crate) fn set_items_source(&self, value: Option<ItemsSource>) {
         if self.0.mode.get() != Mode::ItemsSource && self.0.view.count() > 0 {
-            panic!("Items collection must be empty before using ItemsSource.");
+            ferroui_base::refuse!(State, return, "Items collection must be empty before using ItemsSource.");
         }
 
         match value {
@@ -205,8 +205,10 @@ impl ItemCollection {
         Rc::new(collection)
     }
 
-    fn throw_is_items_source() -> ! {
-        panic!(
+    fn throw_is_items_source() {
+        ferroui_base::refuse!(
+            State,
+            (),
             "Operation is not valid while ItemsSource is in use.\
              Access and modify elements with ItemsControl.ItemsSource instead."
         );

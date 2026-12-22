@@ -37,7 +37,7 @@ impl FerroObjectImpl for NativeMenuItem {
         if property == Self::menu_property().as_property() {
             if let Some(new_menu) = change.get_new_value::<Option<Ref<NativeMenu>>>() {
                 if new_menu.parent().is_some_and(|parent| parent != this.to_ref()) {
-                    panic!("NativeMenu already has a parent");
+                    ferroui_base::refuse!(State, return, "NativeMenu already has a parent");
                 }
                 new_menu.set_parent(Some(this.to_ref()));
             }
@@ -181,7 +181,7 @@ impl NativeMenuItem {
         if let Some(parent) = value.as_ref().and_then(|value| value.parent()) {
             let parent: &FerroObject = &parent;
             if !std::ptr::eq(parent, sender) {
-                panic!("NativeMenu already has a parent");
+                ferroui_base::refuse!(State, return None, "NativeMenu already has a parent");
             }
         }
         value

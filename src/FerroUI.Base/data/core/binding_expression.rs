@@ -132,13 +132,15 @@ impl BindingExpression {
     pub fn new(
         source: Option<BoxedValue>,
         nodes: Vec<Rc<dyn ExpressionNode>>,
-        options: BindingExpressionOptions,
+        mut options: BindingExpressionOptions,
     ) -> Rc<Self> {
         if options.mode == BindingMode::Default {
-            panic!("Binding mode cannot be Default.");
+            options.mode = BindingMode::OneWay;
+            crate::refuse!(Argument, (), "Binding mode cannot be Default.");
         }
         if options.update_source_trigger == UpdateSourceTrigger::Default {
-            panic!("UpdateSourceTrigger cannot be Default.");
+            options.update_source_trigger = UpdateSourceTrigger::PropertyChanged;
+            crate::refuse!(Argument, (), "UpdateSourceTrigger cannot be Default.");
         }
         let source = source.filter(|s| !s.is::<UnsetValueType>());
         let string_format = options.string_format.filter(|s| !s.trim().is_empty());
