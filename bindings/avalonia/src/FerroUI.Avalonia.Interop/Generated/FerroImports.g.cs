@@ -721,6 +721,12 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the element at an address the value of a setter whose property .NET keeps; the last
     /// argument says whether the style has an activator.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
+}
+
+/// <summary>What .NET answers about the objects FerroUI keeps for it, with a style of .NET or without one: a
+/// program without one has no code for <c>StyleCalls</c>.</summary>
+public unsafe partial struct KeptCalls
+{
     /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Known;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
@@ -1451,14 +1457,14 @@ public static unsafe partial class FerroImports
     }
 
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
-    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
-    /// what follows it has to know. UI thread only.</summary>
+    /// two numbers each. With <c>is_change</c> the list it has gets other numbers, as what follows it has to
+    /// know. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
     public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
 
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
-    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
-    /// what follows it has to know. UI thread only.</summary>
+    /// two numbers each. With <c>is_change</c> the list it has gets other numbers, as what follows it has to
+    /// know. UI thread only.</summary>
     public static int SetNumbers(ulong @object, long property, ReadOnlySpan<double> numbers, bool isChange)
     {
         fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
@@ -2358,6 +2364,44 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_is_range")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ErrorIsRange();
+
+    /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
+    /// the area, the template with the values in the places it has for them, and the source by the name of
+    /// its class and its own, without which there is none. The values are one text with a NUL between two of
+    /// them. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_log_text")]
+    public static partial int LogText(byte* area, long areaLength, byte* template, long templateLength, byte* values, long valuesLength, byte* @class, long classLength, byte* name, long nameLength, FerroSlice* @out);
+
+    /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
+    /// the area, the template with the values in the places it has for them, and the source by the name of
+    /// its class and its own, without which there is none. The values are one text with a NUL between two of
+    /// them. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int LogText(string? area, string? template, string? values, string? @class, string? name, FerroSlice* @out)
+    {
+        long __areaLength = 0;
+        long __templateLength = 0;
+        long __valuesLength = 0;
+        long __classLength = 0;
+        long __nameLength = 0;
+        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __@class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __@class, __classLength, __name, __nameLength, @out);
+    }
+
+    /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
+    /// the area, the template with the values in the places it has for them, and the source by the name of
+    /// its class and its own, without which there is none. The values are one text with a NUL between two of
+    /// them. Any thread.</summary>
+    public static T[] LogText<T>(string? area, string? template, string? values, string? @class, string? name) where T : unmanaged
+    {
+        long __areaLength = 0;
+        long __templateLength = 0;
+        long __valuesLength = 0;
+        long __classLength = 0;
+        long __nameLength = 0;
+        FerroSlice items;
+        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __@class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) FerroNative.Check(LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __@class, __classLength, __name, __nameLength, &items));
+        return items.Take<T>();
+    }
 
     /// <summary>Where the number of the objects FerroUI has let go is, those of all threads. .NET takes
     /// those off it that it has read.</summary>
@@ -3749,6 +3793,11 @@ public static unsafe partial class FerroImports
     /// <summary>Sets what .NET does for its styles. Once, before the first style. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_calls")]
     public static partial void StyleCalls(StyleCalls* calls);
+
+    /// <summary>Sets what .NET answers about the objects FerroUI keeps for it. Once, before the first of
+    /// them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_kept_calls")]
+    public static partial void KeptCalls(KeptCalls* calls);
 
     /// <summary>The setters of a style changed after it gave them. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_changed")]

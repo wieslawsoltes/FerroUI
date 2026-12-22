@@ -878,7 +878,19 @@
     "Avalonia.OpenGL.IGlContext.GlInterface": "field"
   },
   "brought": {
-    "Avalonia.Animation.IPageTransition": "global::Avalonia.Animation.OwnTransitions.Bring"
+    "Avalonia.Animation.IPageTransition": "global::Avalonia.Animation.OwnTransitions.Bring",
+    "System.Globalization.NumberFormatInfo": "global::Avalonia.AvaloniaObject.BringNumberFormats",
+    "Avalonia.Data.Converters.IValueConverter": "global::Avalonia.AvaloniaObject.BringConverters",
+    "Avalonia.Collections.AvaloniaList`1[System.Double]": "global::Avalonia.Media.MediaParts.Bring",
+    "System.Collections.Generic.IList`1[Avalonia.Point]": "global::Avalonia.Media.MediaParts.Bring",
+    "System.Collections.Generic.IEnumerable`1[Avalonia.Media.Color]": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Points": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.DrawingCollection": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.GeometryCollection": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.GradientStops": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.PathFigures": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.PathSegments": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.Transforms": "global::Avalonia.Media.MediaParts.Bring"
   },
   "first": {
     "Avalonia.Media.FontFamily": "global::Avalonia.Media.Fonts.FontAssets.Start"

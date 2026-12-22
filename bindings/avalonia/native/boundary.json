@@ -426,7 +426,7 @@
       "ferro_avalonia_native_menu_needs_update", "ferro_avalonia_native_menu_opening", "ferro_avalonia_native_menu_raise_closed",
       "ferro_avalonia_native_menu_raise_needs_update", "ferro_avalonia_native_menu_raise_opening", "ferro_avalonia_top_level_try_get_platform_handle",
       "ferro_avalonia_tray_icon_clicked", "ferro_avalonia_window_begin_move_drag",
-      "ferro_avalonia_window_begin_resize_drag", "ferro_avalonia_window_show"
+      "ferro_avalonia_window_begin_resize_drag", "ferro_avalonia_window_show", "ferro_avalonia_window_show_dialog"
     ],
     "builds a document, which can name an address or a file": [
       "ferro_avalonia_markup_assembly", "ferro_avalonia_markup_build", "ferro_avalonia_markup_host"
@@ -439,7 +439,7 @@
       "ferro_avalonia_command_calls", "ferro_avalonia_composition_calls", "ferro_avalonia_content_calls", "ferro_avalonia_custom_draw_calls",
       "ferro_avalonia_element_calls", "ferro_avalonia_font_calls", "ferro_avalonia_heard", "ferro_avalonia_linked", "ferro_avalonia_managed_attach",
       "ferro_avalonia_managed_callbacks", "ferro_avalonia_managed_data", "ferro_avalonia_palette_calls", "ferro_avalonia_peer_calls",
-      "ferro_avalonia_resource_calls", "ferro_avalonia_route_calls", "ferro_avalonia_ring_flush", "ferro_avalonia_ring_init", "ferro_avalonia_style_calls",
+      "ferro_avalonia_resource_calls", "ferro_avalonia_route_calls", "ferro_avalonia_ring_flush", "ferro_avalonia_ring_init", "ferro_avalonia_kept_calls", "ferro_avalonia_style_calls",
       "ferro_avalonia_template", "ferro_avalonia_input_method_calls", "ferro_avalonia_text_client_calls", "ferro_avalonia_transitions"
     ],
     "chooses what the library starts with, which the check does itself": [

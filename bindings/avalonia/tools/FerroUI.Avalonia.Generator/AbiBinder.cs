@@ -604,7 +604,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         public int Names, Results;
         public bool Text, IsOwn, OfElement;
         /// <summary>The object that keeps what the function is given of .NET, for as long as FerroUI has it.</summary>
-        public string Keeper = "global::Avalonia.Styling.NativeStyles.Values";
+        public string Keeper = "global::Avalonia.KeptValues.All";
         public string Name(string of) => $"{new string(of.TrimStart('@').TakeWhile(static c => char.IsLetterOrDigit(c) || c == '_').ToArray())}_{Names++}";
     }
 
