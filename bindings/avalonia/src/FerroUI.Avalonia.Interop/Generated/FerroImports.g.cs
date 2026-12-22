@@ -2183,6 +2183,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
 
+    /// <summary>Has <c>first</c> say with <c>tester</c> what is at a place of a window, in place of what the
+    /// window shows: for tests of the input of a platform. Without <c>first</c> it is what the window shows
+    /// again. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_top_level_hit_tester")]
+    public static partial int TopLevelHitTester(ulong window, delegate* unmanaged[Cdecl]<void*, double, double, void*, ulong> first, void* tester);
+
     /// <summary>A handle an application made, <c>object</c>, with what it is, as <c>NSView</c>, and whether
     /// its control can be destroyed: its number for the call it is given to. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hosted_handle")]

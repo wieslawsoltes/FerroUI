@@ -12,24 +12,34 @@ namespace Avalonia
         /// <summary>What shows the tree this element is in; a tree in no window, popup or other root that lays out has none.</summary>
         internal IPresentationSource? PresentationSource => VisualRoot is { } root and (ILayoutRoot or IPresentationSource) ? SourceOf(root) : null;
 
-        internal static IPresentationSource SourceOf(Visual root) => root as IPresentationSource ?? s_sources.GetValue(root, static root => new FerroPresentationSource(root));
+        internal static IPresentationSource SourceOf(Visual root) => root as IPresentationSource ?? s_sources.GetValue(root, static root => new PresentationSource(root));
     }
 }
 
-namespace Avalonia.Rendering
+namespace Avalonia.Controls
 {
-    internal sealed unsafe partial class FerroPresentationSource(Visual root) : IPresentationSource, IHitTester
+    internal sealed unsafe partial class PresentationSource(Visual root) : IPresentationSource, IHitTester, IInputRoot
     {
         public Visual? RootVisual => root;
+        public InputElement FocusRoot => root as InputElement ?? throw new NotSupportedException($"{root.GetType()} takes no input.");
         public double RenderScaling => (root as ILayoutRoot)?.LayoutScaling ?? 1;
         IPlatformSettings? IPresentationSource.PlatformSettings => DefaultPlatformSettings.Current;
-        IRenderer IPresentationSource.Renderer => throw new NotSupportedException("FerroUI renders, and has no renderer in .NET.");
+        IRenderer IPresentationSource.Renderer => throw InFerro;
         IHitTester IPresentationSource.HitTester => this;
-        IInputRoot IPresentationSource.InputRoot => root as IInputRoot ?? throw new NotSupportedException($"{root.GetType()} takes no input.");
+        IInputRoot IPresentationSource.InputRoot => root as IInputRoot ?? this;
         ILayoutRoot IPresentationSource.LayoutRoot => root as ILayoutRoot ?? throw new NotSupportedException($"{root.GetType()} lays nothing out.");
         Size IPresentationSource.ClientSize => root.Bounds.Size;
         PixelPoint? IPresentationSource.PointToScreen(Point point) => root.PointToScreen(point);
         Point? IPresentationSource.PointToClient(PixelPoint point) => root.PointToClient(point);
+        IFocusManager? IInputRoot.FocusManager => FocusManager.GetFocusManager(FocusRoot);
+        InputElement? IInputRoot.RootElement => FocusRoot;
+        Input.TextInput.ITextInputMethodImpl? IInputRoot.InputMethod => throw InFerro;
+        IInputElement? IInputRoot.CursorElement { get => throw InFerro; set => throw InFerro; }
+        IInputElement? IInputRoot.PointerOverElement { get => throw InFerro; set => throw InFerro; }
+        void IInputRoot.PointerOverInvalidated() => throw InFerro;
+
+        /// <summary>FerroUI renders, and has the state of the input: none of that is an object of .NET.</summary>
+        private static NotSupportedException InFerro => new("FerroUI has this itself.");
 
         public IEnumerable<Visual> HitTest(Point p, Visual root, Func<Visual, bool>? filter) => Test(root, p, null, isFirst: false, filter).ConvertAll(static hit => hit.VisualHit);
         public IEnumerable<GeometryHitTestResult> HitTest(Geometry geometry, Visual root, Func<Visual, bool> filter) => Test(root, default, geometry, isFirst: false, filter);

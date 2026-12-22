@@ -54,6 +54,7 @@
     "Avalonia.Input.KeyboardDevice.RaisePropertyChanged(String)": "=> _propertyChanged?.Raise(propertyName);",
     "Avalonia.Controls.TopLevel.Input()": "raw => global::Avalonia.Input.InputElement.Process(raw.Device, raw, false, this)",
     "Avalonia.Input.MouseDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
+    "Avalonia.Input.Pointer.Capture(IInputElement)": "=> Capture(control, global::Avalonia.Input.CaptureSource.Explicit);",
     "Avalonia.Input.MouseDevice.TryGetPointer(RawPointerEventArgs)": "=> InputElement.Process(this, ev, true);",
     "Avalonia.Input.PenDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
     "Avalonia.Input.PenDevice.TryGetPointer(RawPointerEventArgs)": "=> InputElement.Process(this, ev, true);",
@@ -384,6 +385,7 @@
     "Avalonia.Controls": [
       "ferro_popup_child",
       "ferro_light_dismiss_overlay_layer_get_light_dismiss_overlay_layer",
+      "ferro_popup_overlay_layer_get_popup_overlay_layer",
       "ferro_visual_layer_manager_set_enable_popup_overlay_layer",
       "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
@@ -557,6 +559,7 @@
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation",
     "Avalonia.Input.HoldingRoutedEventArgs.new(HoldingState,Point,PointerType,PointerEventArgs)",
     "Avalonia.Input.HoldingRoutedEventArgs.get_PointerEventArgs",
+    "Avalonia.Input.Pointer.Capture",
     "Avalonia.Input.Pointer.get_CapturedGestureRecognizer",
     "Avalonia.Input.PointerPointProperties.new(PointerPointProperties,RawPointerPoint)",
     "Avalonia.Input.ScrollGestureInertiaStartingEventArgs.new(Int32,Vector)",
@@ -696,7 +699,7 @@
     "Avalonia.Controls.SplitView": "PaneClosed PaneClosing PaneOpened PaneOpening"
   },
   "heard": {
-    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl FerroClipboards.Own(this)",
+    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl platform.SetInputRoot(PresentationSource); FerroClipboards.Own(this)",
     "Avalonia.Controls.Window": "Avalonia.Platform.IWindowImpl",
     "Avalonia.Controls.WindowBase": "Avalonia.Platform.IWindowBaseImpl"
   },

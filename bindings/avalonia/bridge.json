@@ -2360,7 +2360,7 @@
         "changed": "OnChanged()"
       }
     ],
-    "Avalonia.Rendering.FerroPresentationSource": [
+    "Avalonia.Controls.PresentationSource": [
       "managed_hits.rs",
       {
         "filter": "Counts(Func<Visual, bool>, Visual?)"

@@ -282,9 +282,9 @@ namespace Avalonia.Platform
     }
 }
 
-namespace Avalonia.Rendering
+namespace Avalonia.Controls
 {
-    unsafe partial class FerroPresentationSource
+    unsafe partial class PresentationSource
     {
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static byte CountsCalled(void* p0, void* p1)
