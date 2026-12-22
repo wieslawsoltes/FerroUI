@@ -15,7 +15,7 @@ use super::support::*;
 use crate::{assets, FluentTheme};
 use ferroui_base::controls::{ResourceDictionary, ResourceKey};
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::styling::{Styles, ThemeVariant};
+use ferroui_base::styling::ThemeVariant;
 use ferroui_base::Ref;
 
 /// The documents that only load as part of the group of the theme: they
@@ -39,13 +39,11 @@ fn check_document(path: &str) {
 
     let theme = FluentTheme::new();
     if GROUP_DOCUMENTS.contains(&path) {
-        // Loaded with the theme: the theme document is the theme itself, the list of the control
-        // themes is its only style.
-        assert_eq!(1, theme.count());
-        let controls = theme.get(0);
-        let controls = controls.as_object().and_then(|object| object.downcast_ref::<Styles>()).expect("styles");
+        // Loaded with the theme: the control themes are merged into the theme's own resource
+        // dictionary (`MergeResourceInclude`).
+        assert_eq!(0, theme.count());
         assert!(!theme.resources().keys().is_empty());
-        assert!(controls.resources().keys().iter().any(|key| matches!(key, ResourceKey::Type(_))));
+        assert!(theme.resources().keys().iter().any(|key| matches!(key, ResourceKey::Type(_))));
         return;
     }
 

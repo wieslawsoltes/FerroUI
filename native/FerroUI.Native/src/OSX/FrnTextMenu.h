@@ -17,7 +17,7 @@
       commands:(int)commands
   selectedText:(nullable NSString*)selectedText
       editable:(bool)editable
-        events:(nonnull IFrnTextMenuEvents*)events;
+        events:(const ComPtr<IFrnTextMenuEvents>&)events;
 -(void) moveTo:(FrnRect)anchor;
 -(void) hide;
 // The answer of the view to validRequestorForSendType:returnType: while the menu is open: this

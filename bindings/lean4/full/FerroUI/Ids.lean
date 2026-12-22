@@ -563,6 +563,7 @@ abbrev WindowDrawnDecorationsContent : ClassId := 537
 abbrev WindowNotificationManager : ClassId := 538
 abbrev XamlAmbientLight : ClassId := 540
 abbrev BitmapImage : ClassId := 544
+abbrev TableViewRowAutomationPeer : ClassId := 545
 
 /-- Single shared `by decide` tactic anchor so all typed property/event methods emit ZERO
     per-method `___auto__1` runtime syntax initializers in C codegen. -/
@@ -1114,6 +1115,7 @@ noncomputable def ancestors (c : ClassId) : List ClassId := match c with
   | 538 => [538, 452, 81, 176, 180, 202, 525, 417, 7]
   | 540 => [540, 542]
   | 544 => [544]
+  | 545 => [545, 215, 75, 82, 18]
   | _ => [c]
 
 /-- Decidable subclass predicate verified at compile time (0 bytes in binary). -/
@@ -1641,8 +1643,8 @@ abbrev horizontalScrollMode : PropDef ScrollingScrollMode [376, 377] false := �
 abbrev horizontalScrollRailMode : PropDef ScrollingRailMode [376, 377] false := ⟨Int64.ofNat 387⟩
 abbrev horizontalSpacing : PropDef Float [101] false := ⟨Int64.ofNat 388⟩
 abbrev hotKey : PropDef String [33, 232, 404] false := ⟨Int64.ofNat 389⟩
-abbrev icon : PropDef String [64, 68, 232, 269, 429] false := ⟨Int64.ofNat 391⟩
-abbrev iconObj : PropDef Handle [64, 68, 232, 269, 429] false := ⟨Int64.ofNat 391⟩
+abbrev icon : PropDef String [64, 68, 232, 269, 429, 431] false := ⟨Int64.ofNat 391⟩
+abbrev iconObj : PropDef Handle [64, 68, 232, 269, 429, 431] false := ⟨Int64.ofNat 391⟩
 abbrev iconElement : PropDef Handle [169, 173, 436, 488] false := ⟨Int64.ofNat 392⟩
 abbrev iconSource : PropDef Handle [168, 170, 421, 434, 486, 543] false := ⟨Int64.ofNat 393⟩
 abbrev id : PropDef String [72] false := ⟨Int64.ofNat 395⟩
@@ -1843,7 +1845,7 @@ abbrev maxRating : PropDef Int64 [337] false := ⟨Int64.ofNat 597⟩
 abbrev maxSideLength : PropDef Float [323] false := ⟨Int64.ofNat 598⟩
 abbrev maxSuggestionListHeight : PropDef Float [16] false := ⟨Int64.ofNat 599⟩
 abbrev maxVisiblePips : PropDef Int64 [290] false := ⟨Int64.ofNat 600⟩
-abbrev maxWidth : PropDef Float [58, 202] false := ⟨Int64.ofNat 601⟩
+abbrev maxWidth : PropDef Float [58, 202, 444] false := ⟨Int64.ofNat 601⟩
 abbrev maxYear : PropDef String [89, 91] false := ⟨Int64.ofNat 602⟩
 abbrev maxZoomFactor : PropDef Float [376, 377, 378] false := ⟨Int64.ofNat 603⟩
 abbrev maximum : PropDef Float [260, 321, 335, 480, 499] false := ⟨Int64.ofNat 604⟩
@@ -1856,7 +1858,7 @@ abbrev menuItemsSource : PropDef String [250, 252] false := ⟨Int64.ofNat 611�
 abbrev message : PropDef String [170] false := ⟨Int64.ofNat 612⟩
 abbrev minHeight : PropDef Float [202, 368] false := ⟨Int64.ofNat 613⟩
 abbrev minLines : PropDef Int64 [465] false := ⟨Int64.ofNat 614⟩
-abbrev minWidth : PropDef Float [58, 202] false := ⟨Int64.ofNat 615⟩
+abbrev minWidth : PropDef Float [58, 202, 444] false := ⟨Int64.ofNat 615⟩
 abbrev minWindowHeight : PropDef Float [3] false := ⟨Int64.ofNat 616⟩
 abbrev minWindowWidth : PropDef Float [3] false := ⟨Int64.ofNat 617⟩
 abbrev minYear : PropDef String [89, 91] false := ⟨Int64.ofNat 618⟩
@@ -2272,7 +2274,7 @@ abbrev undoLimit : PropDef Int64 [359, 465] false := ⟨Int64.ofNat 1088⟩
 abbrev unsetGlyph : PropDef String [339] false := ⟨Int64.ofNat 1089⟩
 abbrev unsetImage : PropDef String [340] false := ⟨Int64.ofNat 1090⟩
 abbrev updateTextOnSelect : PropDef Bool [16] false := ⟨Int64.ofNat 1091⟩
-abbrev useFloatingPlaceholder : PropDef Bool [40, 465] false := ⟨Int64.ofNat 1092⟩
+abbrev useFloatingPlaceholder : PropDef Bool [14, 40, 465] false := ⟨Int64.ofNat 1092⟩
 abbrev useLayoutRounding : PropDef Bool [202] false := ⟨Int64.ofNat 1093⟩
 abbrev useLightDismissOverlayMode : PropDef Bool [406] false := ⟨Int64.ofNat 1094⟩
 abbrev useRenderTransform : PropDef Bool [201] false := ⟨Int64.ofNat 1095⟩
@@ -2345,6 +2347,11 @@ abbrev decodePixelType : PropDef DecodePixelType [544] false := ⟨Int64.ofNat 1
 abbrev decodePixelWidth : PropDef Int64 [544] false := ⟨Int64.ofNat 1169⟩
 abbrev uriSource : PropDef String [544] false := ⟨Int64.ofNat 1170⟩
 abbrev topLevelAutoInputPanePadding : PropDef Bool [496] true := ⟨Int64.ofNat 1172⟩
+abbrev backdropEffect : PropDef String [525] false := ⟨Int64.ofNat 1176⟩
+abbrev backdropEffectBoundsSource : PropDef BackdropEffectBoundsSource [525] false := ⟨Int64.ofNat 1177⟩
+abbrev backdropEffectCache : PropDef BackdropEffectCache [525] false := ⟨Int64.ofNat 1178⟩
+abbrev fontVariations : PropDef String [363, 452, 463] false := ⟨Int64.ofNat 1179⟩
+abbrev textElementFontVariations : PropDef String [468] true := ⟨Int64.ofNat 1180⟩
 
 end Props
 

@@ -26,6 +26,14 @@ typedef struct FerroOpenglCompositionGlTextureInfo {
     FerroBasePixelSize size;
 } FerroOpenglCompositionGlTextureInfo;
 
+/* `ferroui_opengl::egl::EglPartialPresentationSupport` as a C struct. */
+typedef struct FerroOpenglEglPartialPresentationSupport {
+    bool buffer_age;
+    bool partial_update;
+    bool swap_buffers_with_damage_khr;
+    bool swap_buffers_with_damage_ext;
+} FerroOpenglEglPartialPresentationSupport;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -169,6 +177,24 @@ FerroStatus ferro_opengl_egl_draw(int32_t* out);
 // Calls `ferroui_opengl::egl::egl_consts::EGL_EXTENSIONS`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_opengl_egl_extensions(int32_t* out);
+
+// Returns the constant `ferroui_opengl::egl::egl_consts::EGL_SWAP_BEHAVIOR` (generated; see `include/ferroui_opengl.h`). Any thread.
+//
+// Calls `ferroui_opengl::egl::egl_consts::EGL_SWAP_BEHAVIOR`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_opengl_egl_swap_behavior(int32_t* out);
+
+// Returns the constant `ferroui_opengl::egl::egl_consts::EGL_BUFFER_DESTROYED` (generated; see `include/ferroui_opengl.h`). Any thread.
+//
+// Calls `ferroui_opengl::egl::egl_consts::EGL_BUFFER_DESTROYED`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_opengl_egl_buffer_destroyed(int32_t* out);
+
+// `EGL_EXT_buffer_age`. Any thread.
+//
+// Calls `ferroui_opengl::egl::egl_consts::EGL_BUFFER_AGE_EXT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_opengl_egl_buffer_age_ext(int32_t* out);
 
 // Returns the constant `ferroui_opengl::egl::egl_consts::EGL_FALSE` (generated; see `include/ferroui_opengl.h`). Any thread.
 //
@@ -1262,6 +1288,18 @@ FerroStatus ferro_i_gl_platform_surface_render_target_begin_draw(FerroHandle thi
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_gl_platform_surface_render_target_try_begin_draw(FerroHandle this, FerroHandle scene_info, FerroHandle* out);
 
+// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::properties`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_gl_platform_surface_render_target_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
+
+// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::supports_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_gl_platform_surface_render_target_supports_partial_presentation(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::required_rotation_for_orientation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_gl_platform_surface_render_target_required_rotation_for_orientation(FerroHandle this, int32_t* out);
+
 // Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_gl_platform_surface_render_target_dispose(FerroHandle this);
@@ -1281,6 +1319,10 @@ FerroStatus ferro_i_gl_platform_surface_rendering_session_scaling(FerroHandle th
 // Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderingSession::is_y_flipped`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_gl_platform_surface_rendering_session_is_y_flipped(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderingSession::partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_gl_platform_surface_rendering_session_partial_presentation(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderingSession::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1518,6 +1560,10 @@ FerroStatus ferro_egl_context_ensure_locked(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_context_is_current(FerroHandle this, bool* out);
 
+// Calls `ferroui_opengl::egl::EglPartialPresentationSupport::from_extensions`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_partial_presentation_support_from_extensions(const char* extensions, int64_t extensions_length, bool has_set_damage_region, bool has_swap_with_damage_khr, bool has_swap_with_damage_ext, FerroOpenglEglPartialPresentationSupport* out);
+
 // Calls `ferroui_opengl::egl::EglDisplay::new_default`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_display_new_default(FerroHandle* out);
@@ -1529,6 +1575,10 @@ FerroStatus ferro_egl_display_new_with_creation_options(FerroHandle options, Fer
 // Calls `ferroui_opengl::egl::EglDisplay::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_display_new(int64_t display, FerroHandle options, FerroHandle* out);
+
+// Calls `ferroui_opengl::egl::EglDisplay::partial_presentation_support`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_display_partial_presentation_support(FerroHandle this, FerroOpenglEglPartialPresentationSupport* out);
 
 // Calls `ferroui_opengl::egl::EglDisplay::supports_sharing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1582,9 +1632,37 @@ FerroStatus ferro_egl_platform_image_surface_render_target_base_dispose(FerroHan
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_gl_platform_surface_new(FerroHandle info, FerroHandle* out);
 
+// Calls `ferroui_opengl::egl::EglGlPlatformSurface::new_with_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_gl_platform_surface_new_with_partial_presentation(FerroHandle info, bool use_partial_presentation, FerroHandle* out);
+
 // Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_platform_surface_render_target_base_new(FerroHandle context, FerroHandle* out);
+
+// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::with_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_platform_surface_render_target_base_with_partial_presentation(FerroHandle this, bool enabled, FerroHandle* out);
+
+// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::with_on_swap_buffers_failed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_platform_surface_render_target_base_with_on_swap_buffers_failed(FerroHandle this, void (*on_swap_buffers_failed)(void*), void* on_swap_buffers_failed_data, FerroReleaseFn on_swap_buffers_failed_release, FerroHandle* out);
+
+// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::supports_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_platform_surface_render_target_base_supports_partial_presentation(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::properties`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_platform_surface_render_target_base_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
+
+// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::is_partial_presentation_corrupted`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_platform_surface_render_target_base_is_partial_presentation_corrupted(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::invalidate_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_platform_surface_render_target_base_invalidate_partial_presentation(FerroHandle this);
 
 // Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1677,6 +1755,38 @@ FerroStatus ferro_egl_interface_is_query_dma_buf_formats_ext_available(FerroHand
 // Calls `ferroui_opengl::egl::EglInterface::is_query_dma_buf_modifiers_ext_available`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_interface_is_query_dma_buf_modifiers_ext_available(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::egl::EglPartialPresentation::prefer_retained_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_partial_presentation_prefer_retained_layer(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::egl::EglPartialPresentation::invalidate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_partial_presentation_invalidate(FerroHandle this);
+
+// Calls `ferroui_opengl::egl::EglPartialSession::take`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_partial_session_take(FerroHandle this);
+
+// Calls `ferroui_opengl::egl::EglPartialSession::is_taken`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_partial_session_is_taken(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::egl::EglPartialSession::can_present`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_partial_session_can_present(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::egl::EglPartialSession::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_partial_session_cancel(FerroHandle this);
+
+// Calls `ferroui_opengl::egl::EglPartialSession::present_whole`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_partial_session_present_whole(FerroHandle this, void (*swap)(void*), void* swap_data, FerroReleaseFn swap_release);
+
+// Calls `ferroui_opengl::egl::EglPartialSession::present`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_egl_partial_session_present(FerroHandle this, bool* out);
 
 // Calls `ferroui_opengl::egl::EglPlatformGraphics::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

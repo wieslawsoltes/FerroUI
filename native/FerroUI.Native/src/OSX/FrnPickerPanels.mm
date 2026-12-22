@@ -68,7 +68,7 @@ enum class PickerPanel
     _font = nil;
 }
 
-- (void)showColor:(NSColor*)color showsAlpha:(bool)showsAlpha events:(IFrnPickerPanelEvents*)events
+- (void)showColor:(NSColor*)color showsAlpha:(bool)showsAlpha events:(const ComPtr<IFrnPickerPanelEvents>&)events
 {
     [self finish];
     NSColorPanel* panel = [NSColorPanel sharedColorPanel];
@@ -96,7 +96,7 @@ enum class PickerPanel
     _changed = true;
 }
 
-- (void)showFontFamily:(NSString*)familyName size:(double)size events:(IFrnPickerPanelEvents*)events
+- (void)showFontFamily:(NSString*)familyName size:(double)size events:(const ComPtr<IFrnPickerPanelEvents>&)events
 {
     [self finish];
     NSFontManager* manager = [NSFontManager sharedFontManager];

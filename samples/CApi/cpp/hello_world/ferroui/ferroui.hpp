@@ -241,8 +241,8 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -7582793884368408517;
-inline constexpr std::int64_t selection_fingerprint = 634352179988322223;
+inline constexpr std::int64_t api_fingerprint = -2557767658648850763;
+inline constexpr std::int64_t selection_fingerprint = 451800134412617823;
 
 namespace detail {
 
@@ -805,6 +805,23 @@ private:
     FerroHandle handle_ = 0;
 };
 
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+enum class BackdropEffectBoundsSource : std::int64_t {
+    Layout = 0,
+    Subtree = 1,
+};
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect
+/// from the tree behind the visual, on the GPU of each backend, with no read-back of the target:
+/// the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+enum class BackdropEffectCache : std::int64_t {
+    Default = 0,
+    Retained = 1,
+    Volatile = 2,
+};
+
 /// Defines how a background is drawn relative to its border.
 enum class BackgroundSizing : std::int64_t {
     InnerBorderEdge = 0,
@@ -1078,6 +1095,10 @@ inline constexpr std::int64_t window_state = 1138;
 inline constexpr std::int64_t z_index = 1151;
 inline constexpr std::int64_t is_text_scale_factor_enabled = 1162;
 inline constexpr std::int64_t top_level_auto_input_pane_padding = 1172;
+inline constexpr std::int64_t backdrop_effect = 1176;
+inline constexpr std::int64_t backdrop_effect_bounds_source = 1177;
+inline constexpr std::int64_t backdrop_effect_cache = 1178;
+inline constexpr std::int64_t font_variations = 1179;
 }  // namespace props
 
 namespace events {
@@ -1202,6 +1223,17 @@ template <class Self>
 class VisualApi : public StyledElementApi<Self> {
 public:
     using StyledElementApi<Self>::StyledElementApi;
+    /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+    /// behind the visual.
+    std::string backdrop_effect() const { return detail::get_string(this->handle(), 1176); }
+    Self& backdrop_effect(std::string_view value_) { detail::set_string(this->handle(), 1176, value_); return this->self(); }
+    Self& backdrop_effect(const char* value_) { return backdrop_effect(std::string_view(value_)); }
+    /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+    BackdropEffectBoundsSource backdrop_effect_bounds_source() const { return static_cast<BackdropEffectBoundsSource>(detail::get_i64(this->handle(), 1177)); }
+    Self& backdrop_effect_bounds_source(BackdropEffectBoundsSource value_) { detail::check(ferro_set_i64(this->handle(), 1177, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+    BackdropEffectCache backdrop_effect_cache() const { return static_cast<BackdropEffectCache>(detail::get_i64(this->handle(), 1178)); }
+    Self& backdrop_effect_cache(BackdropEffectCache value_) { detail::check(ferro_set_i64(this->handle(), 1178, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Bounds. Defines the `Bounds` property.
     std::string bounds() const { return detail::get_string(this->handle(), 96); }
     /// CacheMode. Defines the `CacheMode` property.
@@ -1659,6 +1691,11 @@ public:
     /// FontStyle. Defines the `FontStyle` property.
     FontStyle font_style() const { return static_cast<FontStyle>(detail::get_i64(this->handle(), 326)); }
     Self& font_style(FontStyle value_) { detail::check(ferro_set_i64(this->handle(), 326, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    std::string font_variations() const { return detail::get_string(this->handle(), 1179); }
+    Self& font_variations(std::string_view value_) { detail::set_string(this->handle(), 1179, value_); return this->self(); }
+    Self& font_variations(const char* value_) { return font_variations(std::string_view(value_)); }
     /// FontWeight. Defines the `FontWeight` property.
     std::string font_weight() const { return detail::get_string(this->handle(), 327); }
     Self& font_weight(std::string_view value_) { detail::set_string(this->handle(), 327, value_); return this->self(); }
@@ -1852,6 +1889,11 @@ public:
     /// FontStyle. Defines the `FontStyle` property.
     FontStyle font_style() const { return static_cast<FontStyle>(detail::get_i64(this->handle(), 326)); }
     Self& font_style(FontStyle value_) { detail::check(ferro_set_i64(this->handle(), 326, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    std::string font_variations() const { return detail::get_string(this->handle(), 1179); }
+    Self& font_variations(std::string_view value_) { detail::set_string(this->handle(), 1179, value_); return this->self(); }
+    Self& font_variations(const char* value_) { return font_variations(std::string_view(value_)); }
     /// FontWeight. Defines the `FontWeight` property.
     std::string font_weight() const { return detail::get_string(this->handle(), 327); }
     Self& font_weight(std::string_view value_) { detail::set_string(this->handle(), 327, value_); return this->self(); }

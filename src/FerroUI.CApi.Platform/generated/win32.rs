@@ -463,6 +463,30 @@ impl FerroWin32DxgiGammaControlCapabilities {
     }
 }
 
+/// `ferroui_win32::direct_x::DXGI_MATRIX_3X2_F` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32DxgiMatrix3X2F {
+    pub _11: f32,
+    pub _12: f32,
+    pub _21: f32,
+    pub _22: f32,
+    pub _31: f32,
+    pub _32: f32,
+}
+
+impl FerroWin32DxgiMatrix3X2F {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::direct_x::DXGI_MATRIX_3X2_F> {
+        Ok(::ferroui_win32::direct_x::DXGI_MATRIX_3X2_F { _11: self._11, _12: self._12, _21: self._21, _22: self._22, _31: self._31, _32: self._32 })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::direct_x::DXGI_MATRIX_3X2_F) -> Self {
+        Self { _11: value._11, _12: value._12, _21: value._21, _22: value._22, _31: value._31, _32: value._32 }
+    }
+}
+
 /// `ferroui_win32::direct_x::DXGI_MODE_ROTATION` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1359,6 +1383,30 @@ impl FerroWin32MINMAXINFO {
     pub fn from_rust(value: &::ferroui_win32::interop::unmanaged_methods::MINMAXINFO) -> Self {
         Self { pt_reserved: crate::win32::FerroWin32POINT::from_rust(&value.pt_reserved), pt_max_size: crate::win32::FerroWin32POINT::from_rust(&value.pt_max_size), pt_max_position: crate::win32::FerroWin32POINT::from_rust(&value.pt_max_position), pt_min_track_size: crate::win32::FerroWin32POINT::from_rust(&value.pt_min_track_size), pt_max_track_size: crate::win32::FerroWin32POINT::from_rust(&value.pt_max_track_size) }
     }
+}
+
+/// Calls `ferroui_win32::direct_x::SET_MATRIX_TRANSFORM_SLOT` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_set_matrix_transform_slot(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::direct_x::SET_MATRIX_TRANSFORM_SLOT;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::inverse_scale_transform` (generated; see `include/ferroui_win32.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_inverse_scale_transform(scaling: f64, out: *mut crate::win32::FerroWin32DxgiMatrix3X2F, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let result = ::ferroui_win32::direct_x::inverse_scale_transform(scaling);
+        match result { Some(result) => { present.set(true); out.set(crate::win32::FerroWin32DxgiMatrix3X2F::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
 }
 
 /// Calls `ferroui_win32::direct_x::IDirect3D11TexturePlatformSurface::create_render_target` (generated; see `include/ferroui_win32.h`). UI thread only.
@@ -3856,6 +3904,53 @@ pub unsafe extern "C" fn ferro_key_interop_virtual_key_from_key(key: i32, out: *
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_win32::input::KeyInterop::virtual_key_from_key(::ferroui_capi_base::enums::key_from(key)?);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::KeyInterop::is_control_char` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_interop_is_control_char(c: u16, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::KeyInterop::is_control_char(c);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::KeyInterop::is_printable` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_interop_is_printable(has_text: bool, text: *const c_char, text_length: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = if has_text { Some(unsafe { shim::text(text, text_length) }?) } else { None };
+        let result = ::ferroui_win32::input::KeyInterop::is_printable(text);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::KeyInterop::filter_key_symbol` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_interop_filter_key_symbol(has_text: bool, text: *const c_char, text_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let text = if has_text { Some(unsafe { shim::text(text, text_length) }?) } else { None };
+        let result = ::ferroui_win32::input::KeyInterop::filter_key_symbol(text);
+        buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::KeyInterop::native_scan_code` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_interop_native_scan_code(key_data: i32, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::KeyInterop::native_scan_code(key_data);
         out.set(result);
         Ok(())
     })
@@ -13595,11 +13690,11 @@ pub unsafe extern "C" fn ferro_angle_options_open_gl_es_profiles(this: FerroHand
 
 /// Calls `ferroui_win32::SwapChainTopLevelImpl::new` (generated; see `include/ferroui_win32.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_swap_chain_top_level_impl_new(gl_surface: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_swap_chain_top_level_impl_new(surface: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let gl_surface = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(gl_surface)?;
-        let result = ::ferroui_win32::SwapChainTopLevelImpl::new(gl_surface);
+        let surface = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(surface)?;
+        let result = ::ferroui_win32::SwapChainTopLevelImpl::new(surface);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_win32::SwapChainTopLevelImpl>(result));
         Ok(())
     })

@@ -322,7 +322,7 @@ impl Gestures {
         let Some(e) = ev.downcast_ref::<PointerEventArgs>() else { return };
         let source = Self::get_captured(ev);
 
-        let Some(target) = Self::last_press() else { return };
+        let Some(_target) = Self::last_press() else { return };
         let Some(state) = Self::gesture_state() else { return };
 
         if !std::ptr::addr_eq(Rc::as_ptr(e.pointer()), Rc::as_ptr(&state.pointer)) {

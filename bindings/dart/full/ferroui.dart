@@ -467,7 +467,7 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -7582793884368408517;
+const int _apiFingerprint = -2557767658648850763;
 const int _selectionFingerprint = 0;
 
 final _ferroEventValue =
@@ -2863,6 +2863,7 @@ abstract final class FerroTypes {
   static const int WindowNotificationManager = 538;
   static const int XamlAmbientLight = 540;
   static const int BitmapImage = 544;
+  static const int TableViewRowAutomationPeer = 545;
 }
 
 abstract final class FerroProps {
@@ -4041,6 +4042,11 @@ abstract final class FerroProps {
   static const int platformMenuUseSystemMenu = 1173;
   static const int autofillGroup = 1174;
   static const int autofillIsEnabled = 1175;
+  static const int backdropEffect = 1176;
+  static const int backdropEffectBoundsSource = 1177;
+  static const int backdropEffectCache = 1178;
+  static const int fontVariations = 1179;
+  static const int textElementFontVariations = 1180;
 }
 
 abstract final class FerroEvents {
@@ -4330,6 +4336,23 @@ extension type const AutoCompleteFilterMode(int value) {
   static const AutoCompleteFilterMode equalsOrdinal = AutoCompleteFilterMode(11);
   static const AutoCompleteFilterMode equalsOrdinalCaseSensitive = AutoCompleteFilterMode(12);
   static const AutoCompleteFilterMode custom = AutoCompleteFilterMode(13);
+}
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+extension type const BackdropEffectBoundsSource(int value) {
+  static const BackdropEffectBoundsSource layout = BackdropEffectBoundsSource(0);
+  static const BackdropEffectBoundsSource subtree = BackdropEffectBoundsSource(1);
+}
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop
+/// effect from the tree behind the visual, on the GPU of each backend, with no read-back of the
+/// target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+extension type const BackdropEffectCache(int value) {
+  static const BackdropEffectCache defaultValue = BackdropEffectCache(0);
+  static const BackdropEffectCache retained = BackdropEffectCache(1);
+  static const BackdropEffectCache volatile = BackdropEffectCache(2);
 }
 
 /// Defines how a background is drawn relative to its border.
@@ -5905,6 +5928,16 @@ extension type Visual._(int handle) implements StyledElement {
   static const int typeId = 525;
   factory Visual() => Visual._(_create(typeId));
   Visual.of(FerroObject object) : this._(object.handle);
+  /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+  /// behind the visual.
+  String get backdropEffect => _getString(handle, 1176);
+  set backdropEffect(String value) => _setString(handle, 1176, value);
+  /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+  BackdropEffectBoundsSource get backdropEffectBoundsSource => BackdropEffectBoundsSource(_getI64(handle, 1177));
+  set backdropEffectBoundsSource(BackdropEffectBoundsSource value) => _setI64(handle, 1177, value.value);
+  /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+  BackdropEffectCache get backdropEffectCache => BackdropEffectCache(_getI64(handle, 1178));
+  set backdropEffectCache(BackdropEffectCache value) => _setI64(handle, 1178, value.value);
   /// Bounds. Defines the `Bounds` property.
   String get bounds => _getString(handle, 96);
   /// CacheMode. Defines the `CacheMode` property.
@@ -6203,6 +6236,10 @@ extension type TextBlock._(int handle) implements Control {
   /// FontStyle. Defines the `FontStyle` property.
   FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
   set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of
+  /// a variable font ([`TextElement::font_variations_property`]).
+  String get fontVariations => _getString(handle, 1179);
+  set fontVariations(String value) => _setString(handle, 1179, value);
   /// FontWeight. Defines the `FontWeight` property.
   String get fontWeight => _getString(handle, 327);
   set fontWeight(String value) => _setString(handle, 327, value);
@@ -6475,6 +6512,10 @@ extension type TemplatedControl._(int handle) implements Control {
   /// FontStyle. Defines the `FontStyle` property.
   FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
   set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of
+  /// a variable font ([`TextElement::font_variations_property`]).
+  String get fontVariations => _getString(handle, 1179);
+  set fontVariations(String value) => _setString(handle, 1179, value);
   /// FontWeight. Defines the `FontWeight` property.
   String get fontWeight => _getString(handle, 327);
   set fontWeight(String value) => _setString(handle, 327, value);
@@ -6810,6 +6851,9 @@ extension type AutoCompleteBox._(int handle) implements TemplatedControl {
   /// Text. Identifies the `Text` property.
   String get text => _getString(handle, 944);
   set text(String value) => _setString(handle, 944, value);
+  /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
+  bool get useFloatingPlaceholder => _getBool(handle, 1092);
+  set useFloatingPlaceholder(bool value) => _setBool(handle, 1092, value);
   /// ValueMemberBinding.
   String get valueMemberBinding => _getString(handle, 1101);
   set valueMemberBinding(String value) => _setString(handle, 1101, value);
@@ -7018,6 +7062,15 @@ extension type TextElement._(int handle) implements StyledElement {
   /// TextElement.FontStyle (attached). Defines the `FontStyle` property.
   static FontStyle getFontStyle(FerroObject target) => FontStyle(_getI64(target.handle, 964));
   static void setFontStyle(FerroObject target, FontStyle value) => _setI64(target.handle, 964, value.value);
+  /// TextElement.FontVariations (attached). Defines the `FontVariations` property (upstream
+  /// dfee7f224b): the values of the variation axes of a variable font (`wght=650, wdth=85` in
+  /// markup), inherited like the other font properties and folded into the [`Typeface`] of the
+  /// text, so that shaping and drawing use the instance of the font at those values. Each value
+  /// is clamped to its axis and an axis the font does not have is ignored; `None` gives the
+  /// design defaults. Animations interpolate it per axis
+  /// ([`FontVariationSettings::interpolate`]).
+  static String getFontVariations(FerroObject target) => _getString(target.handle, 1180);
+  static void setFontVariations(FerroObject target, String value) => _setString(target.handle, 1180, value);
   /// TextElement.FontWeight (attached). Defines the `FontWeight` property.
   static String getFontWeight(FerroObject target) => _getString(target.handle, 965);
   static void setFontWeight(FerroObject target, String value) => _setString(target.handle, 965, value);
@@ -13239,6 +13292,9 @@ extension type RichTextBlock._(int handle) implements Control {
   /// FontStyle.
   FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
   set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  /// FontVariations.
+  String get fontVariations => _getString(handle, 1179);
+  set fontVariations(String value) => _setString(handle, 1179, value);
   /// FontWeight.
   String get fontWeight => _getString(handle, 327);
   set fontWeight(String value) => _setString(handle, 327, value);
@@ -13911,6 +13967,11 @@ extension type TabStripItem._(int handle) implements ListBoxItem {
   static const int typeId = 431;
   factory TabStripItem() => TabStripItem._(_create(typeId));
   TabStripItem.of(FerroObject object) : this._(object.handle);
+  /// Icon. Defines the `Icon` property.
+  String get icon => _getString(handle, 391);
+  set icon(String value) => _setString(handle, 391, value);
+  FerroObject get iconObject => FerroObject(_getObject(handle, 391));
+  set iconObject(FerroObject value) => _setObject(handle, 391, value.handle);
 }
 
 /// An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.
@@ -14768,6 +14829,12 @@ extension type TableViewColumn._(int handle) implements StyledElement {
   /// IsVisible. Defines the `IsVisible` property.
   bool get isVisible => _getBool(handle, 510);
   set isVisible(bool value) => _setBool(handle, 510, value);
+  /// MaxWidth. Defines the `MaxWidth` property.
+  double get maxWidth => _getF64(handle, 601);
+  set maxWidth(double value) => _setF64(handle, 601, value);
+  /// MinWidth. Defines the `MinWidth` property.
+  double get minWidth => _getF64(handle, 615);
+  set minWidth(double value) => _setF64(handle, 615, value);
   /// SortCycle. Defines the `SortCycle` property (WinUI).
   TableViewSortCycle get sortCycle => TableViewSortCycle(_getI64(handle, 883));
   set sortCycle(TableViewSortCycle value) => _setI64(handle, 883, value.value);
@@ -16008,4 +16075,11 @@ extension type BitmapImage._(int handle) implements FerroObject {
   /// UriSource. Defines the `UriSource` property.
   String get uriSource => _getString(handle, 1170);
   set uriSource(String value) => _setString(handle, 1170, value);
+}
+
+/// An automation peer of a row of a `TableView`: a data item named after the content of its
+/// visible cells, joined by spaces, where it has no name of its own (upstream c4d24e9dab).
+extension type TableViewRowAutomationPeer._(int handle) implements ListItemAutomationPeer {
+  static const int typeId = 545;
+  TableViewRowAutomationPeer.of(FerroObject object) : this._(object.handle);
 }

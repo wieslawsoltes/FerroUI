@@ -1442,6 +1442,346 @@
       "path": "ferroui_freedesktop::IPortalParentWindow::acquire_portal_parent_lease",
       "kind": "trait_method",
       "reason": "Opt-in printing platform integration item (#1881/#1890); excluded until ferroui-printing C ABI area."
+    },
+    {
+      "path": "ferroui_win32::direct_x::IDXGI_SWAP_CHAIN3_GUID",
+      "kind": "const",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: ferroui_microcom::Guid has no C struct or opaque handle yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_base::input::PlatformKeyInfo::new",
+      "kind": "constructor",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: text written as `&'static str` is not in this wave); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_base::logging::StringLogSink::with_area_verbosity",
+      "kind": "constructor",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: a closure written as `impl Fn(&str) + Send + Sync + 'static`); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_controls::automation::peers::TableViewRowAutomationPeer::construct",
+      "kind": "constructor",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: a result of the shape class:ferroui_controls::automation::peers::TableViewRowAutomationPeer is not in this wave); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_opengl::egl::EglPartialPresentation::new",
+      "kind": "constructor",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `corrupted`: no form for std::cell::Cell yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_skia::SkiaTypeface::matched",
+      "kind": "constructor",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `typeface`: no form for Typeface yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::direct_x::CompositionSwapchainSurface::new",
+      "kind": "constructor",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (result: ferroui_win32::direct_x::CompositionSwapchainSurface is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_android::interop::java::new_int_array",
+      "kind": "function",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (result: ferroui_android::interop::java::JavaLocal is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_browser::interop::stream_helper::read_into",
+      "kind": "function",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `stream`: no form for wasm_bindgen::JsValue yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::interop::unmanaged_methods::get_key_state",
+      "kind": "function",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::interop::unmanaged_methods::map_virtual_key_ex",
+      "kind": "function",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::interop::unmanaged_methods::peek_message_of",
+      "kind": "function",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_x11::xlib::xkb_lookup_key_sym_with_modifiers",
+      "kind": "function",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `display`: ferroui_x11::xlib::XDisplay is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "microcom_codegen::cpp::generate_with",
+      "kind": "function",
+      "reason": "Build-time MicroCom code generator option type; not a runtime C ABI API."
+    },
+    {
+      "path": "ferroui_base::input::KeyEventArgs::unconsumed_modifiers",
+      "kind": "method",
+      "reason": "Rust-only upstream 12.2.0 helper (result: no form for KeyModifiers yet); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_base::input::raw::RawKeyEventArgs::consumed_modifiers",
+      "kind": "method",
+      "reason": "Rust-only upstream 12.2.0 helper (result: no form for RawInputModifiers yet); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_base::input::raw::RawKeyEventArgs::set_consumed_modifiers",
+      "kind": "method",
+      "reason": "Rust-only upstream 12.2.0 helper (parameter `value`: no form for RawInputModifiers yet); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_controls::AppBuilder::log_to_delegate_with_verbosity",
+      "kind": "method",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: a closure written as `impl Fn(&str) + Send + Sync + 'static`); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_controls::AppBuilder::log_to_trace_with_verbosity",
+      "kind": "method",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: a closure written as `impl Fn(&str) -> LogEventLevel + Send + Sync + 'static`); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_controls::primitives::TabStripItem::icon_template",
+      "kind": "method",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: interface ferroui_controls::templates::IDataTemplate is not available for opaque handles); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_controls::primitives::TabStripItem::set_icon_template",
+      "kind": "method",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: interface ferroui_controls::templates::IDataTemplate is not available for opaque handles); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_opengl::egl::EglPartialPresentation::begin_draw",
+      "kind": "method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (the receiver `self: &Rc<Self>`); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_skia::SkiaTypeface::platform_simulations",
+      "kind": "method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (result: no form for FontSimulations yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_held_key_changed",
+      "kind": "method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `modifiers`: no form for RawInputModifiers yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::persistent::w_surface::WSurface::on_buffer_attach_aborted",
+      "kind": "method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::wayland_worker::WaylandWorkerState::on_buffer_attach_aborted",
+      "kind": "method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `target`: ferroui_wayland::server::transient::rendering::i_wayland_framebuffer_surface::WaylandRenderSurfaceTarget is an enumeration with data (a tagged union)); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::xkb_common_keymap::XkbCommonKeymap::consumed_modifiers",
+      "kind": "method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_base::data::model::ModelTypes::find_notify_collection_changed",
+      "kind": "static_method",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: borrowed &dyn ferroui_system::collections::specialized::INotifyCollectionChanged result cannot escape its borrow); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::id_of_backdrop_effect_bounds_source_property",
+      "kind": "static_method",
+      "reason": "Rust-only upstream 12.2.0 helper (result: no form for ferroui_base::rendering::composition::server::CompositionPropertyOf<..> yet); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::id_of_backdrop_effect_cache_property",
+      "kind": "static_method",
+      "reason": "Rust-only upstream 12.2.0 helper (result: no form for ferroui_base::rendering::composition::server::CompositionPropertyOf<..> yet); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::id_of_backdrop_effect_property",
+      "kind": "static_method",
+      "reason": "Rust-only upstream 12.2.0 helper (result: no form for ferroui_base::rendering::composition::server::CompositionPropertyOf<..> yet); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_wayland::xkb_common_keymap::XkbCommonKeymap::keysym_to_text",
+      "kind": "static_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::input::KeyInterop::end_pending_dead_key",
+      "kind": "static_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::input::KeyInterop::get_consumed_modifiers",
+      "kind": "static_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `pressed`: no form for RawInputModifiers yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::input::KeyInterop::get_key_symbol_and_text",
+      "kind": "static_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::input::KeyInterop::get_text_ignoring_control_and_alt",
+      "kind": "static_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::input::KeyInterop::is_dead_key_pending",
+      "kind": "static_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::input::KeyInterop::native_modifiers",
+      "kind": "static_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: a parameter of the shape &Fn(i32) -> i16 is not in this wave); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::input::KeyInterop::platform_key_info",
+      "kind": "static_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::input::KeyInterop::platform_key_info_with",
+      "kind": "static_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: a parameter of the shape &Fn(i32) -> i16 is not in this wave); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::direct_x::CompositionSwapchainSurface",
+      "kind": "struct",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "microcom_codegen::cpp::CppOptions",
+      "kind": "struct",
+      "reason": "Build-time MicroCom code generator option type; not a runtime C ABI API."
+    },
+    {
+      "path": "ferroui_view::prelude::TabStripItemProps",
+      "kind": "trait",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_win32::direct_x::ISwapchainVisualHost",
+      "kind": "trait",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (`set_swapchain_content`: parameter `swap_chain`: no form for ferroui_microcom::ComPtr<..> yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_base::rendering::composition::server::IDirtyRectTracker::copy_rects",
+      "kind": "trait_method",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: a parameter of the shape &mut vec<struct:ferroui_base::PixelRect> is not in this wave); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_base::rendering::composition::server::IDirtyRectTracker::copy_uninflated_rects",
+      "kind": "trait_method",
+      "reason": "Rust-only upstream 12.2.0 helper (not generated yet: a parameter of the shape &mut vec<struct:ferroui_base::platform::LtrbRect> is not in this wave); C callers use the generated property/class C ABI."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::text_element_font_variations",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::AutoCompleteBoxProps::use_floating_placeholder",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::RichTextBlockProps::font_variations",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::TabStripItemProps::icon",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::TabStripItemProps::icon_template",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::TableViewColumnProps::max_width",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::TableViewColumnProps::min_width",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::TemplatedControlProps::font_variations",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::TextBlockProps::font_variations",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::TextElementProps::font_variations",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::VisualProps::backdrop_effect",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::VisualProps::backdrop_effect_bounds_source",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_view::prelude::VisualProps::backdrop_effect_cache",
+      "kind": "trait_method",
+      "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
+    },
+    {
+      "path": "ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_held_key_changed",
+      "kind": "trait_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `modifiers`: no form for RawInputModifiers yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::i_wayland_framebuffer_surface::IWaylandFramebufferSurface::on_buffer_attach_aborted",
+      "kind": "trait_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::direct_x::ISwapchainVisualHost::apply_effects",
+      "kind": "trait_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::direct_x::ISwapchainVisualHost::begin_transaction",
+      "kind": "trait_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::direct_x::ISwapchainVisualHost::end_transaction",
+      "kind": "trait_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::direct_x::ISwapchainVisualHost::resize_if_needed",
+      "kind": "trait_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::direct_x::ISwapchainVisualHost::set_swapchain_content",
+      "kind": "trait_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `swap_chain`: no form for ferroui_microcom::ComPtr<..> yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::direct_x::ISwapchainVisualHost::window_scaling",
+      "kind": "trait_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_win32::direct_x::ISwapchainVisualHost::window_size",
+      "kind": "trait_method",
+      "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
     }
   ]
 }

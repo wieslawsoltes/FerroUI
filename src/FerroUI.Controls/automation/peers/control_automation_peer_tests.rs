@@ -619,13 +619,15 @@ mod upstream_12_2 {
     }
 
     #[test]
-    fn name_comes_from_text_block_in_content() {
+    fn name_is_not_type_name_when_content_is_a_panel_wrapping_text() {
         let _scope = test_scope();
         let text = TextBlock::new();
         text.set_text(Some("Inner"));
         let border = Border::new();
         border.set_child(&text);
-        assert_eq!("Inner", name_of_content(Some(Control::boxed(&border))));
+        // #2214: a visual subtree as untyped content does not leak its class name or walk into
+        // descendant controls; a templated TextBlock content names the control via the presenter.
+        assert_eq!("", name_of_content(Some(Control::boxed(&border))));
     }
 
     #[test]

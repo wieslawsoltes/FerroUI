@@ -51,6 +51,28 @@ impl FerroOpenglCompositionGlTextureInfo {
     }
 }
 
+/// `ferroui_opengl::egl::EglPartialPresentationSupport` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroOpenglEglPartialPresentationSupport {
+    pub buffer_age: bool,
+    pub partial_update: bool,
+    pub swap_buffers_with_damage_khr: bool,
+    pub swap_buffers_with_damage_ext: bool,
+}
+
+impl FerroOpenglEglPartialPresentationSupport {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_opengl::egl::EglPartialPresentationSupport> {
+        Ok(::ferroui_opengl::egl::EglPartialPresentationSupport { buffer_age: self.buffer_age, partial_update: self.partial_update, swap_buffers_with_damage_khr: self.swap_buffers_with_damage_khr, swap_buffers_with_damage_ext: self.swap_buffers_with_damage_ext })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_opengl::egl::EglPartialPresentationSupport) -> Self {
+        Self { buffer_age: value.buffer_age, partial_update: value.partial_update, swap_buffers_with_damage_khr: value.swap_buffers_with_damage_khr, swap_buffers_with_damage_ext: value.swap_buffers_with_damage_ext }
+    }
+}
+
 /// Calls `ferroui_opengl::composition::ICompositionGlContext::compositor` (generated; see `include/ferroui_opengl.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_composition_gl_context_compositor(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -367,6 +389,39 @@ pub unsafe extern "C" fn ferro_opengl_egl_extensions(out: *mut i32) -> FerroStat
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_opengl::egl::egl_consts::EGL_EXTENSIONS;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::egl_consts::EGL_SWAP_BEHAVIOR` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_opengl_egl_swap_behavior(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_opengl::egl::egl_consts::EGL_SWAP_BEHAVIOR;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::egl_consts::EGL_BUFFER_DESTROYED` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_opengl_egl_buffer_destroyed(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_opengl::egl::egl_consts::EGL_BUFFER_DESTROYED;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::egl_consts::EGL_BUFFER_AGE_EXT` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_opengl_egl_buffer_age_ext(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_opengl::egl::egl_consts::EGL_BUFFER_AGE_EXT;
         out.set(result);
         Ok(())
     })
@@ -2601,6 +2656,51 @@ pub unsafe extern "C" fn ferro_i_gl_platform_surface_render_target_try_begin_dra
     })
 }
 
+/// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::properties` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gl_platform_surface_render_target_properties(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRenderTargetProperties) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::properties(receiver);
+            out.set(::ferroui_capi_base::FerroBaseRenderTargetProperties::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::supports_partial_presentation` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gl_platform_surface_render_target_supports_partial_presentation(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::supports_partial_presentation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::required_rotation_for_orientation` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gl_platform_surface_render_target_required_rotation_for_orientation(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::required_rotation_for_orientation(receiver);
+            out.set(::ferroui_capi_base::enums::surface_orientation_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::dispose` (generated; see `include/ferroui_opengl.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_gl_platform_surface_render_target_dispose(this: FerroHandle) -> FerroStatus {
@@ -2668,6 +2768,21 @@ pub unsafe extern "C" fn ferro_i_gl_platform_surface_rendering_session_is_y_flip
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderingSession, _>(this, |receiver| {
             let result = ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderingSession::is_y_flipped(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderingSession::partial_presentation` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gl_platform_surface_rendering_session_partial_presentation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderingSession, _>(this, |receiver| {
+            let result = ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderingSession::partial_presentation(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPartialPresentationFeature>(result));
             Ok(())
         })?;
         Ok(())
@@ -3558,6 +3673,18 @@ pub unsafe extern "C" fn ferro_egl_context_is_current(this: FerroHandle, out: *m
     })
 }
 
+/// Calls `ferroui_opengl::egl::EglPartialPresentationSupport::from_extensions` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_partial_presentation_support_from_extensions(extensions: *const c_char, extensions_length: i64, has_set_damage_region: bool, has_swap_with_damage_khr: bool, has_swap_with_damage_ext: bool, out: *mut crate::opengl::FerroOpenglEglPartialPresentationSupport) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let extensions = unsafe { shim::text(extensions, extensions_length) }?;
+        let result = ::ferroui_opengl::egl::EglPartialPresentationSupport::from_extensions(extensions, has_set_damage_region, has_swap_with_damage_khr, has_swap_with_damage_ext);
+        out.set(crate::opengl::FerroOpenglEglPartialPresentationSupport::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::egl::EglDisplay::new_default` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_egl_display_new_default(out: *mut FerroHandle) -> FerroStatus {
@@ -3598,6 +3725,20 @@ pub unsafe extern "C" fn ferro_egl_display_new(display: i64, options: FerroHandl
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_opengl::egl::EglDisplay>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglDisplay::partial_presentation_support` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_display_partial_presentation_support(this: FerroHandle, out: *mut crate::opengl::FerroOpenglEglPartialPresentationSupport) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglDisplay, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::EglDisplay::partial_presentation_support(receiver);
+            out.set(crate::opengl::FerroOpenglEglPartialPresentationSupport::from_rust(&result));
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -3789,6 +3930,18 @@ pub unsafe extern "C" fn ferro_egl_gl_platform_surface_new(info: FerroHandle, ou
     })
 }
 
+/// Calls `ferroui_opengl::egl::EglGlPlatformSurface::new_with_partial_presentation` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_gl_platform_surface_new_with_partial_presentation(info: FerroHandle, use_partial_presentation: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let info = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_opengl::egl::IEglWindowGlPlatformSurfaceInfo>(info)?;
+        let result = ::ferroui_opengl::egl::EglGlPlatformSurface::new_with_partial_presentation(info, use_partial_presentation);
+        out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_opengl::egl::EglGlPlatformSurface>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::new` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_egl_platform_surface_render_target_base_new(context: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -3797,6 +3950,89 @@ pub unsafe extern "C" fn ferro_egl_platform_surface_render_target_base_new(conte
         let context = ::ferroui_capi_base::opaque::get_rc::<::ferroui_opengl::egl::EglContext>(context)?;
         let result = ::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::new(context);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::with_partial_presentation` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_platform_surface_render_target_base_with_partial_presentation(this: FerroHandle, enabled: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase>(this)?;
+        let result = ::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::with_partial_presentation(receiver, enabled);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::with_on_swap_buffers_failed` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_platform_surface_render_target_base_with_on_swap_buffers_failed(this: FerroHandle, on_swap_buffers_failed: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, on_swap_buffers_failed_data: *mut std::ffi::c_void, on_swap_buffers_failed_release: shim::FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let on_swap_buffers_failed = unsafe { shim::callback(on_swap_buffers_failed, on_swap_buffers_failed_data, on_swap_buffers_failed_release) }?;
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase>(this)?;
+        let on_swap_buffers_failed = move || {
+            let function = on_swap_buffers_failed.function();
+            unsafe { function(on_swap_buffers_failed.user_data()) }
+        };
+        let result = ::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::with_on_swap_buffers_failed(receiver, std::rc::Rc::new(on_swap_buffers_failed));
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::supports_partial_presentation` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_platform_surface_render_target_base_supports_partial_presentation(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::supports_partial_presentation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::properties` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_platform_surface_render_target_base_properties(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRenderTargetProperties) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::properties(receiver);
+            out.set(::ferroui_capi_base::FerroBaseRenderTargetProperties::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::is_partial_presentation_corrupted` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_platform_surface_render_target_base_is_partial_presentation_corrupted(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::is_partial_presentation_corrupted(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::invalidate_partial_presentation` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_egl_platform_surface_render_target_base_invalidate_partial_presentation(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase, _>(this, |receiver| {
+            ::ferroui_opengl::egl::EglPlatformSurfaceRenderTargetBase::invalidate_partial_presentation(receiver);
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -4118,6 +4354,118 @@ pub unsafe extern "C" fn ferro_egl_interface_is_query_dma_buf_modifiers_ext_avai
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglInterface, _>(this, |receiver| {
             let result = ::ferroui_opengl::egl::EglInterface::is_query_dma_buf_modifiers_ext_available(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPartialPresentation::prefer_retained_layer` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_partial_presentation_prefer_retained_layer(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPartialPresentation, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::EglPartialPresentation::prefer_retained_layer(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPartialPresentation::invalidate` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_egl_partial_presentation_invalidate(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPartialPresentation, _>(this, |receiver| {
+            ::ferroui_opengl::egl::EglPartialPresentation::invalidate(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPartialSession::take` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_egl_partial_session_take(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPartialSession, _>(this, |receiver| {
+            ::ferroui_opengl::egl::EglPartialSession::take(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPartialSession::is_taken` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_partial_session_is_taken(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPartialSession, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::EglPartialSession::is_taken(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPartialSession::can_present` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_partial_session_can_present(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPartialSession, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::EglPartialSession::can_present(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPartialSession::cancel` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_egl_partial_session_cancel(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPartialSession, _>(this, |receiver| {
+            ::ferroui_opengl::egl::EglPartialSession::cancel(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPartialSession::present_whole` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_partial_session_present_whole(this: FerroHandle, swap: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, swap_data: *mut std::ffi::c_void, swap_release: shim::FerroReleaseFn) -> FerroStatus {
+    shim::run(|| {
+        let swap = unsafe { shim::callback(swap, swap_data, swap_release) }?;
+        let swap = move || {
+            let function = swap.function();
+            unsafe { function(swap.user_data()) }
+        };
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPartialSession, _>(this, |receiver| {
+            ::ferroui_opengl::egl::EglPartialSession::present_whole(receiver, swap);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::EglPartialSession::present` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_partial_session_present(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglPartialSession, _>(this, |receiver| {
+            let result = match ::ferroui_opengl::egl::EglPartialSession::present(receiver) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
             out.set(result);
             Ok(())
         })?;

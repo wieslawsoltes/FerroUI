@@ -9,9 +9,9 @@
 //! without a system.
 
 use crate::interop::unmanaged_methods::{MapVirtualKeyMapTypes, VirtualKeyStates};
-use ferroui_base::input::{
-    Key, KeySymbolHelper, KnownPlatformKeyInfoFormats, PhysicalKey, PlatformKeyInfo, RawInputModifiers,
-};
+#[cfg(windows)]
+use ferroui_base::input::RawInputModifiers;
+use ferroui_base::input::{Key, KeySymbolHelper, KnownPlatformKeyInfoFormats, PhysicalKey, PlatformKeyInfo};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 

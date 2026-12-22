@@ -285,7 +285,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUISvg.AsyncSvg.svg_async_image_dispose_and_generation_gate_sound" "graphicsAndGpu" "src/FerroUI.Svg/async_svg_image.rs" "L1-L390" "AsyncSvgImage rejects stale decode completions on generation advance and blocks future commits after dispose().",
   LawEntry.mk "FerroLean.Src.FerroUISvg.AsyncSvg.svg_image_extension_blocks_file_and_unregistered_web" "graphicsAndGpu" "src/FerroUI.Svg/svg_image_extension.rs" "L1-L150" "{SvgImage} unconditionally blocks file: URIs and requires explicit IWebResourceLoader registration for remote URIs.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.wic_decoder_size_limits_and_interpolation" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/wic_decoder.rs" "L16-L60" "WIC decoder bounds decoded dimensions within [1, 16384] and maps interpolation modes to distinct WIC constants.",
-  LawEntry.mk "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_decode_at_size_interpolation_quality" "graphicsAndGpu" "src/Quartz/FerroUI.Quartz/bitmap.rs" "L229-L300" "Quartz decode_at_size clamps decode dimensions non-negative and maps 5 interpolation modes to distinct CGInterpolationQuality codes."
+  LawEntry.mk "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_decode_at_size_interpolation_quality" "graphicsAndGpu" "src/Quartz/FerroUI.Quartz/bitmap.rs" "L229-L300" "Quartz decode_at_size clamps decode dimensions non-negative and maps 5 interpolation modes to distinct CGInterpolationQuality codes.",
+  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.Upstream122.egl_partial_presentation_contract" "graphicsAndGpu" "src/FerroUI.OpenGL/egl/egl_partial_presentation.rs" "L18-L23" "egl_partial_presentation.rs: upstream 12.2.0 module bounds invariant is bounded and idempotent."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart02

@@ -7,6 +7,7 @@ use ferroui_base::input::DragDropEffects;
 use ferroui_base::Point;
 
 /// `DragEvent.ACTION_DRAG_STARTED`.
+#[cfg(test)]
 pub(crate) const ACTION_DRAG_STARTED: i32 = 1;
 /// `DragEvent.ACTION_DRAG_LOCATION`.
 pub(crate) const ACTION_DRAG_LOCATION: i32 = 2;

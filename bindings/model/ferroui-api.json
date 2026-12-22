@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -7582793884368408517,
+ "fingerprint": -2557767658648850763,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -17867,6 +17867,7 @@
     "FontSize",
     "FontStretch",
     "FontStyle",
+    "FontVariations",
     "FontWeight",
     "Foreground",
     "HasOverflowContent",
@@ -19877,6 +19878,7 @@
     "FontSize",
     "FontStretch",
     "FontStyle",
+    "FontVariations",
     "FontWeight",
     "Foreground",
     "IsTextScaleFactorEnabled",
@@ -20084,6 +20086,7 @@
     "FontSize",
     "FontStretch",
     "FontStyle",
+    "FontVariations",
     "FontWeight",
     "Foreground",
     "Inlines",
@@ -20256,6 +20259,7 @@
     "TextElement.FontSize",
     "TextElement.FontStretch",
     "TextElement.FontStyle",
+    "TextElement.FontVariations",
     "TextElement.FontWeight",
     "TextElement.Foreground",
     "TextElement.IsTextScaleFactorEnabled",
@@ -21472,6 +21476,9 @@
    "control": false,
    "children": "none",
    "properties": [
+    "BackdropEffect",
+    "BackdropEffectBoundsSource",
+    "BackdropEffectCache",
     "Bounds",
     "CacheMode",
     "Clip",
@@ -21899,6 +21906,26 @@
    ],
    "events": [],
    "doc": "An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or the decode size changes, and when the last subscription goes away (the last `Image` showing the image unloads); a later subscription loads it again. Neither the image nor the load keeps an `Image` alive. Unless [`create_options`](Self::create_options) has [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one bitmap, and their loads that run at the same time share one download and one decode. [`decode_pixel_width`](Self::decode_pixel_width) and [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one of them the aspect ratio is kept, with both the image is decoded to exactly that size. With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render scaling of the `Image` that shows the bitmap. In XAML, `<Image Source=\"https://...\"/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one."
+  },
+  {
+   "id": 545,
+   "name": "TableViewRowAutomationPeer",
+   "words": [
+    "table",
+    "view",
+    "row",
+    "automation",
+    "peer"
+   ],
+   "base": "ListItemAutomationPeer",
+   "rust_path": null,
+   "entry": null,
+   "creatable": false,
+   "control": false,
+   "children": "none",
+   "properties": [],
+   "events": [],
+   "doc": "An automation peer of a row of a `TableView`: a data item named after the content of its visible cells, joined by spaces, where it has no name of its own (upstream c4d24e9dab)."
   }
  ],
  "properties": [
@@ -57041,6 +57068,147 @@
      "doc": "Defines the `IsEnabled` attached property."
     }
    ]
+  },
+  {
+   "id": 1176,
+   "name": "BackdropEffect",
+   "words": [
+    "backdrop",
+    "effect"
+   ],
+   "declarations": [
+    {
+     "owner": "Visual",
+     "kind": "styled",
+     "value": {
+      "rust": "Option<Rc<dyn IEffect>>",
+      "nullable": true,
+      "kind": "parsed"
+     },
+     "default": "None",
+     "read_only": false,
+     "doc": "Defines the `BackdropEffect` property: the effect applied to what is drawn behind the visual."
+    }
+   ]
+  },
+  {
+   "id": 1177,
+   "name": "BackdropEffectBoundsSource",
+   "words": [
+    "backdrop",
+    "effect",
+    "bounds",
+    "source"
+   ],
+   "declarations": [
+    {
+     "owner": "Visual",
+     "kind": "styled",
+     "value": {
+      "rust": "BackdropEffectBoundsSource",
+      "nullable": false,
+      "kind": "enum",
+      "enum": "BackdropEffectBoundsSource"
+     },
+     "default": "BackdropEffectBoundsSource::Layout",
+     "read_only": false,
+     "doc": "Defines the `BackdropEffectBoundsSource` property."
+    }
+   ]
+  },
+  {
+   "id": 1178,
+   "name": "BackdropEffectCache",
+   "words": [
+    "backdrop",
+    "effect",
+    "cache"
+   ],
+   "declarations": [
+    {
+     "owner": "Visual",
+     "kind": "styled",
+     "value": {
+      "rust": "BackdropEffectCache",
+      "nullable": false,
+      "kind": "enum",
+      "enum": "BackdropEffectCache"
+     },
+     "default": "BackdropEffectCache::Default",
+     "read_only": false,
+     "doc": "Defines the `BackdropEffectCache` property."
+    }
+   ]
+  },
+  {
+   "id": 1179,
+   "name": "FontVariations",
+   "words": [
+    "font",
+    "variations"
+   ],
+   "declarations": [
+    {
+     "owner": "RichTextBlock",
+     "kind": "styled",
+     "value": {
+      "rust": "Option<FontVariationSettings>",
+      "nullable": true,
+      "kind": "parsed"
+     },
+     "default": null,
+     "read_only": false,
+     "doc": ""
+    },
+    {
+     "owner": "TemplatedControl",
+     "kind": "styled",
+     "value": {
+      "rust": "Option<FontVariationSettings>",
+      "nullable": true,
+      "kind": "parsed"
+     },
+     "default": null,
+     "read_only": false,
+     "doc": "Defines the `FontVariations` property: the values of the variation axes of a variable font ([`TextElement::font_variations_property`])."
+    },
+    {
+     "owner": "TextBlock",
+     "kind": "styled",
+     "value": {
+      "rust": "Option<FontVariationSettings>",
+      "nullable": true,
+      "kind": "parsed"
+     },
+     "default": null,
+     "read_only": false,
+     "doc": "Defines the `FontVariations` property: the values of the variation axes of a variable font ([`TextElement::font_variations_property`])."
+    }
+   ]
+  },
+  {
+   "id": 1180,
+   "name": "TextElement.FontVariations",
+   "words": [
+    "text",
+    "element",
+    "font",
+    "variations"
+   ],
+   "declarations": [
+    {
+     "owner": "TextElement",
+     "kind": "attached",
+     "value": {
+      "rust": "Option<FontVariationSettings>",
+      "nullable": true,
+      "kind": "parsed"
+     },
+     "default": "None",
+     "read_only": false,
+     "doc": "Defines the `FontVariations` property (upstream dfee7f224b): the values of the variation axes of a variable font (`wght=650, wdth=85` in markup), inherited like the other font properties and folded into the [`Typeface`] of the text, so that shaping and drawing use the instance of the font at those values. Each value is clamped to its axis and an axis the font does not have is ignored; `None` gives the design defaults. Animations interpolate it per axis ([`FontVariationSettings::interpolate`])."
+    }
+   ]
   }
  ],
  "events": [
@@ -60455,6 +60623,71 @@
     }
    ],
    "doc": "Describes the notification characteristics of a particular live region"
+  },
+  {
+   "name": "BackdropEffectBoundsSource",
+   "words": [
+    "backdrop",
+    "effect",
+    "bounds",
+    "source"
+   ],
+   "rust_path": "ferroui_base::media::BackdropEffectBoundsSource",
+   "members": [
+    {
+     "name": "Layout",
+     "words": [
+      "layout"
+     ],
+     "value": 0,
+     "doc": "The layout bounds of the visual. The backdrop effect is drawn there also where the visual has no content of its own."
+    },
+    {
+     "name": "Subtree",
+     "words": [
+      "subtree"
+     ],
+     "value": 1,
+     "doc": "The bounds of the visual's subtree."
+    }
+   ],
+   "doc": "Specifies which bounds of a visual its backdrop effect is limited to (`Visual::backdrop_effect`)."
+  },
+  {
+   "name": "BackdropEffectCache",
+   "words": [
+    "backdrop",
+    "effect",
+    "cache"
+   ],
+   "rust_path": "ferroui_base::media::BackdropEffectCache",
+   "members": [
+    {
+     "name": "Default",
+     "words": [
+      "default"
+     ],
+     "value": 0,
+     "doc": "The compositor chooses."
+    },
+    {
+     "name": "Retained",
+     "words": [
+      "retained"
+     ],
+     "value": 1,
+     "doc": "Keeps a snapshot of what is behind the visual and updates only its changed parts."
+    },
+    {
+     "name": "Volatile",
+     "words": [
+      "volatile"
+     ],
+     "value": 2,
+     "doc": "Reads what is behind the visual again on every draw."
+    }
+   ],
+   "doc": "Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect from the tree behind the visual, on the GPU of each backend, with no read-back of the target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`)."
   },
   {
    "name": "BackgroundSizing",
@@ -64922,7 +65155,7 @@
       "processed"
      ],
      "value": 172,
-     "doc": "The key is used with another key to create a single combined character."
+     "doc": "The key is used with another key to create a single combined character. Reported for the key down that completes a dead key sequence. The matching key up reports the real key. Use `KeyEventArgs::physical_key` to identify the key."
     },
     {
      "name": "FnLeftArrow",
@@ -71408,7 +71641,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -8909809232625549931,
+ "model_fingerprint": -2117790290769831440,
  "generated_areas": [
   {
    "name": "base",
@@ -72243,7 +72476,13 @@
     "ferro_i_platform_threading_interface_signal",
     "ferro_i_platform_threading_interface_signal_handle",
     "ferro_i_platform_threading_interface_current_thread_is_loop_thread",
+    "ferro_i_partial_presentation_buffer_is_valid",
+    "ferro_i_partial_presentation_feature_buffer",
+    "ferro_i_partial_presentation_feature_set_dirty_rects",
+    "ferro_i_partial_presentation_feature_succeeded",
     "ferro_i_render_target_properties",
+    "ferro_i_render_target_supports_partial_presentation",
+    "ferro_i_render_target_required_rotation_for_orientation",
     "ferro_i_render_target_create_drawing_context",
     "ferro_i_render_target_try_create_drawing_context",
     "ferro_i_render_target_platform_render_target_state",
@@ -73049,6 +73288,15 @@
     "ferro_composition_visual_hooks_validate_effect_change",
     "ferro_composition_visual_hooks_on_effect_changed",
     "ferro_composition_visual_hooks_on_effect_changing",
+    "ferro_composition_visual_hooks_validate_backdrop_effect_change",
+    "ferro_composition_visual_hooks_on_backdrop_effect_changed",
+    "ferro_composition_visual_hooks_on_backdrop_effect_changing",
+    "ferro_composition_visual_hooks_validate_backdrop_effect_bounds_source_change",
+    "ferro_composition_visual_hooks_on_backdrop_effect_bounds_source_changed",
+    "ferro_composition_visual_hooks_on_backdrop_effect_bounds_source_changing",
+    "ferro_composition_visual_hooks_validate_backdrop_effect_cache_change",
+    "ferro_composition_visual_hooks_on_backdrop_effect_cache_changed",
+    "ferro_composition_visual_hooks_on_backdrop_effect_cache_changing",
     "ferro_composition_visual_hooks_validate_render_options_change",
     "ferro_composition_visual_hooks_on_render_options_changed",
     "ferro_composition_visual_hooks_on_render_options_changing",
@@ -73102,6 +73350,12 @@
     "ferro_server_composition_visual_hooks_on_opacity_mask_brush_changing",
     "ferro_server_composition_visual_hooks_on_effect_changed",
     "ferro_server_composition_visual_hooks_on_effect_changing",
+    "ferro_server_composition_visual_hooks_on_backdrop_effect_changed",
+    "ferro_server_composition_visual_hooks_on_backdrop_effect_changing",
+    "ferro_server_composition_visual_hooks_on_backdrop_effect_bounds_source_changed",
+    "ferro_server_composition_visual_hooks_on_backdrop_effect_bounds_source_changing",
+    "ferro_server_composition_visual_hooks_on_backdrop_effect_cache_changed",
+    "ferro_server_composition_visual_hooks_on_backdrop_effect_cache_changing",
     "ferro_server_composition_visual_hooks_on_render_options_changed",
     "ferro_server_composition_visual_hooks_on_render_options_changing",
     "ferro_server_composition_visual_hooks_on_text_options_changed",
@@ -73602,6 +73856,7 @@
     "ferro_drop_shadow_effect_animator_interpolate_drop_shadow",
     "ferro_custom_effect_animator_new",
     "ferro_float_animator_new",
+    "ferro_font_variation_settings_animator_new",
     "ferro_gradient_brush_animator_new",
     "ferro_gradient_brush_animator_interpolate_core",
     "ferro_int16_animator_new",
@@ -74230,6 +74485,7 @@
     "ferro_swipe_gesture_recognizer_set_is_enabled",
     "ferro_xy_focus_helpers_is_allowed_xy_navigation_mode",
     "ferro_xy_focus_helpers_find_xy_search_root",
+    "ferro_key_gesture_format_info_apple",
     "ferro_key_gesture_format_info_invariant",
     "ferro_key_gesture_format_info_meta",
     "ferro_key_gesture_format_info_ctrl",
@@ -74288,6 +74544,12 @@
     "ferro_raw_key_event_args_set_key_device_type",
     "ferro_raw_key_event_args_key_symbol",
     "ferro_raw_key_event_args_set_key_symbol",
+    "ferro_raw_key_event_args_key_text",
+    "ferro_raw_key_event_args_set_key_text",
+    "ferro_raw_key_event_args_alternate_key_text",
+    "ferro_raw_key_event_args_set_alternate_key_text",
+    "ferro_raw_key_event_args_platform_key_info",
+    "ferro_raw_key_event_args_set_platform_key_info",
     "ferro_raw_mouse_wheel_event_args_delta",
     "ferro_raw_mouse_wheel_event_args_platform_delta",
     "ferro_raw_mouse_wheel_event_args_with_platform_delta",
@@ -74567,6 +74829,13 @@
     "ferro_key_binding_set_gesture",
     "ferro_key_binding_try_handle",
     "ferro_key_event_args_new",
+    "ferro_known_platform_key_info_formats_win32",
+    "ferro_known_platform_key_info_formats_x11",
+    "ferro_known_platform_key_info_formats_wayland",
+    "ferro_known_platform_key_info_formats_macos",
+    "ferro_platform_key_info_with_scan_code",
+    "ferro_platform_key_info_with_virtual_key",
+    "ferro_platform_key_info_with_modifiers",
     "ferro_key_gesture_from_key",
     "ferro_key_gesture_key",
     "ferro_key_gesture_parse",
@@ -75216,6 +75485,7 @@
     "ferro_media_context_media_context_clock",
     "ferro_media_context_has_composition_batches_in_flight",
     "ferro_media_context_immediate_render_requested",
+    "ferro_media_context_paint_with_render_pass",
     "ferro_media_context_commit_and_request_frame",
     "ferro_media_context_sync_dispose_composition_target",
     "ferro_media_context_clock_has_new_subscriptions",
@@ -75289,6 +75559,7 @@
     "ferro_effect_invalidated",
     "ferro_effect_parse",
     "ferro_effect_extensions_get_effect_output_padding",
+    "ferro_effect_extensions_get_backdrop_sampling_radius",
     "ferro_effect_extensions_to_custom_effect",
     "ferro_effect_extensions_to_immutable",
     "ferro_effect_extensions_effect_equals",
@@ -75745,6 +76016,7 @@
     "ferro_dash_style_set_offset",
     "ferro_dash_style_invalidated",
     "ferro_dash_style_to_immutable",
+    "ferro_backdrop_effect_cache_parse",
     "ferro_ellipse_geometry_new",
     "ferro_ellipse_geometry_with_rect",
     "ferro_ellipse_geometry_rect",
@@ -76736,6 +77008,7 @@
     "ferro_font_variation_settings_variations",
     "ferro_font_variation_settings_is_empty",
     "ferro_font_variation_settings_try_get_value",
+    "ferro_font_variation_settings_interpolate",
     "ferro_font_variation_settings_parse",
     "ferro_font_weight_thin",
     "ferro_font_weight_extra_light",
@@ -76851,6 +77124,8 @@
     "ferro_text_line_bounds_trims_bottom",
     "ferro_typeface_new",
     "ferro_typeface_with_style",
+    "ferro_typeface_with_font_variations",
+    "ferro_typeface_font_variations",
     "ferro_typeface_from_name",
     "ferro_typeface_from_name_with_style",
     "ferro_typeface_default_typeface",
@@ -78747,6 +79022,12 @@
     "ferro_composition_visual_props_set_adorner_is_clipped",
     "ferro_composition_visual_props_effect",
     "ferro_composition_visual_props_set_effect",
+    "ferro_composition_visual_props_backdrop_effect",
+    "ferro_composition_visual_props_set_backdrop_effect",
+    "ferro_composition_visual_props_backdrop_effect_bounds_source",
+    "ferro_composition_visual_props_set_backdrop_effect_bounds_source",
+    "ferro_composition_visual_props_backdrop_effect_cache",
+    "ferro_composition_visual_props_set_backdrop_effect_cache",
     "ferro_composition_visual_props_render_options",
     "ferro_composition_visual_props_set_render_options",
     "ferro_composition_visual_props_text_options",
@@ -78812,6 +79093,12 @@
     "ferro_server_composition_visual_props_set_adorner_is_clipped",
     "ferro_server_composition_visual_props_effect",
     "ferro_server_composition_visual_props_set_effect",
+    "ferro_server_composition_visual_props_backdrop_effect",
+    "ferro_server_composition_visual_props_set_backdrop_effect",
+    "ferro_server_composition_visual_props_backdrop_effect_bounds_source",
+    "ferro_server_composition_visual_props_set_backdrop_effect_bounds_source",
+    "ferro_server_composition_visual_props_backdrop_effect_cache",
+    "ferro_server_composition_visual_props_set_backdrop_effect_cache",
     "ferro_server_composition_visual_props_render_options",
     "ferro_server_composition_visual_props_set_render_options",
     "ferro_server_composition_visual_props_text_options",
@@ -79248,6 +79535,7 @@
     "ferro_composition_target_overlays_new",
     "ferro_composition_target_overlays_require_layer",
     "ferro_composition_target_overlays_draw",
+    "ferro_composition_target_overlays_draw_with_transform",
     "ferro_composition_target_overlays_mark_update_call_start",
     "ferro_composition_target_overlays_mark_update_call_end",
     "ferro_composition_target_overlays_record_global_compositor_update_time",
@@ -79370,6 +79658,9 @@
     "ferro_server_composition_visual_adorner_is_clipped",
     "ferro_server_composition_visual_opacity_mask_brush",
     "ferro_server_composition_visual_effect",
+    "ferro_server_composition_visual_backdrop_effect",
+    "ferro_server_composition_visual_backdrop_effect_bounds_source",
+    "ferro_server_composition_visual_backdrop_effect_cache",
     "ferro_server_composition_visual_render_options",
     "ferro_server_composition_visual_text_options",
     "ferro_server_composition_visual_on_cache_mode_state_changed",
@@ -79659,6 +79950,7 @@
     "ferro_composition_custom_visual_handler_render_clip_contains",
     "ferro_composition_custom_visual_handler_render_clip_intersectes",
     "ferro_composition_draw_list_visual_new",
+    "ferro_composition_draw_list_visual_extension",
     "ferro_composition_draw_list_visual_from_visual",
     "ferro_composition_draw_list_visual_visual",
     "ferro_composition_draw_list_visual_draw_list",
@@ -81070,6 +81362,12 @@
     "ferro_visual_cache_mode",
     "ferro_visual_effect",
     "ferro_visual_set_effect",
+    "ferro_visual_backdrop_effect",
+    "ferro_visual_set_backdrop_effect",
+    "ferro_visual_backdrop_effect_bounds_source",
+    "ferro_visual_set_backdrop_effect_bounds_source",
+    "ferro_visual_backdrop_effect_cache",
+    "ferro_visual_set_backdrop_effect_cache",
     "ferro_visual_opacity_mask",
     "ferro_visual_set_opacity_mask",
     "ferro_visual_render_transform",
@@ -82159,6 +82457,7 @@
     "ferro_list_item_automation_peer_is_selected",
     "ferro_list_item_automation_peer_selection_container",
     "ferro_list_item_automation_peer_select",
+    "ferro_table_view_row_automation_peer_new",
     "ferro_list_view_base_automation_peer_new",
     "ferro_list_view_automation_peer_new",
     "ferro_list_view_base_item_automation_peer_new",
@@ -82283,6 +82582,7 @@
     "ferro_tool_tip_automation_peer_new",
     "ferro_tool_tip_automation_peer_owner",
     "ferro_tree_view_automation_peer_new",
+    "ferro_tree_view_item_automation_peer_expand_collapse_state",
     "ferro_tree_view_item_automation_peer_new",
     "ferro_tree_view_item_automation_peer_is_selected",
     "ferro_tree_view_item_automation_peer_selection_container",
@@ -82722,6 +83022,8 @@
     "ferro_text_presenter_set_preedit_text_cursor_position",
     "ferro_text_presenter_font_family",
     "ferro_text_presenter_set_font_family",
+    "ferro_text_presenter_font_variations",
+    "ferro_text_presenter_set_font_variations",
     "ferro_text_presenter_font_size",
     "ferro_text_presenter_set_font_size",
     "ferro_text_presenter_font_style",
@@ -82909,6 +83211,8 @@
     "ferro_templated_control_set_corner_radius",
     "ferro_templated_control_font_family",
     "ferro_templated_control_set_font_family",
+    "ferro_templated_control_font_variations",
+    "ferro_templated_control_set_font_variations",
     "ferro_templated_control_font_size",
     "ferro_templated_control_set_font_size",
     "ferro_templated_control_font_style",
@@ -83148,6 +83452,8 @@
     "ferro_selecting_items_control_move_selection",
     "ferro_selecting_items_control_update_selection",
     "ferro_tab_strip_new",
+    "ferro_tab_strip_item_icon",
+    "ferro_tab_strip_item_set_icon",
     "ferro_tab_strip_item_new",
     "ferro_text_search_set_text",
     "ferro_text_search_get_text",
@@ -85098,6 +85404,8 @@
     "ferro_text_element_set_background",
     "ferro_text_element_font_family",
     "ferro_text_element_set_font_family",
+    "ferro_text_element_font_variations",
+    "ferro_text_element_set_font_variations",
     "ferro_text_element_font_size",
     "ferro_text_element_set_font_size",
     "ferro_text_element_font_style",
@@ -85114,6 +85422,8 @@
     "ferro_text_element_set_is_text_scale_factor_enabled",
     "ferro_text_element_get_font_family",
     "ferro_text_element_set_font_family_on",
+    "ferro_text_element_get_font_variations",
+    "ferro_text_element_set_font_variations_on",
     "ferro_text_element_get_letter_spacing",
     "ferro_text_element_set_letter_spacing_on",
     "ferro_text_element_get_font_size",
@@ -85339,6 +85649,8 @@
     "ferro_text_block_set_text_trimming",
     "ferro_text_block_text_alignment",
     "ferro_text_block_set_text_alignment",
+    "ferro_text_block_font_variations",
+    "ferro_text_block_set_font_variations",
     "ferro_text_block_inlines",
     "ferro_text_block_set_inlines",
     "ferro_text_block_has_complex_content",
@@ -85434,6 +85746,8 @@
     "ferro_rich_text_block_set_font_weight",
     "ferro_rich_text_block_font_stretch",
     "ferro_rich_text_block_set_font_stretch",
+    "ferro_rich_text_block_font_variations",
+    "ferro_rich_text_block_set_font_variations",
     "ferro_rich_text_block_foreground",
     "ferro_rich_text_block_set_foreground",
     "ferro_rich_text_block_letter_spacing",
@@ -86379,6 +86693,8 @@
     "ferro_auto_complete_box_set_filter_mode",
     "ferro_auto_complete_box_placeholder_text",
     "ferro_auto_complete_box_set_placeholder_text",
+    "ferro_auto_complete_box_use_floating_placeholder",
+    "ferro_auto_complete_box_set_use_floating_placeholder",
     "ferro_auto_complete_box_placeholder_foreground",
     "ferro_auto_complete_box_set_placeholder_foreground",
     "ferro_auto_complete_box_async_populator",
@@ -86960,6 +87276,10 @@
     "ferro_table_view_column_header",
     "ferro_table_view_column_set_header",
     "ferro_table_view_column_width",
+    "ferro_table_view_column_min_width",
+    "ferro_table_view_column_set_min_width",
+    "ferro_table_view_column_max_width",
+    "ferro_table_view_column_set_max_width",
     "ferro_table_view_column_set_width",
     "ferro_table_view_column_cell_theme",
     "ferro_table_view_column_binding",
@@ -102005,7 +102325,8 @@
     "render3d"
    ],
    "structs": [
-    "FerroOpenglCompositionGlTextureInfo"
+    "FerroOpenglCompositionGlTextureInfo",
+    "FerroOpenglEglPartialPresentationSupport"
    ],
    "functions": [
     "ferro_i_composition_gl_context_compositor",
@@ -102034,6 +102355,9 @@
     "ferro_opengl_egl_depth_size",
     "ferro_opengl_egl_draw",
     "ferro_opengl_egl_extensions",
+    "ferro_opengl_egl_swap_behavior",
+    "ferro_opengl_egl_buffer_destroyed",
+    "ferro_opengl_egl_buffer_age_ext",
     "ferro_opengl_egl_false",
     "ferro_opengl_egl_green_size",
     "ferro_opengl_egl_height",
@@ -102224,11 +102548,15 @@
     "ferro_opengl_try_get_gl_surface",
     "ferro_i_gl_platform_surface_render_target_begin_draw",
     "ferro_i_gl_platform_surface_render_target_try_begin_draw",
+    "ferro_i_gl_platform_surface_render_target_properties",
+    "ferro_i_gl_platform_surface_render_target_supports_partial_presentation",
+    "ferro_i_gl_platform_surface_render_target_required_rotation_for_orientation",
     "ferro_i_gl_platform_surface_render_target_dispose",
     "ferro_i_gl_platform_surface_rendering_session_context",
     "ferro_i_gl_platform_surface_rendering_session_size",
     "ferro_i_gl_platform_surface_rendering_session_scaling",
     "ferro_i_gl_platform_surface_rendering_session_is_y_flipped",
+    "ferro_i_gl_platform_surface_rendering_session_partial_presentation",
     "ferro_i_gl_platform_surface_rendering_session_dispose",
     "ferro_i_gl_context_native_egl_display",
     "ferro_i_gl_context_shared_frame_retirement_queue",
@@ -102288,9 +102616,11 @@
     "ferro_egl_context_notify_context_lost",
     "ferro_egl_context_ensure_locked",
     "ferro_egl_context_is_current",
+    "ferro_egl_partial_presentation_support_from_extensions",
     "ferro_egl_display_new_default",
     "ferro_egl_display_new_with_creation_options",
     "ferro_egl_display_new",
+    "ferro_egl_display_partial_presentation_support",
     "ferro_egl_display_supports_sharing",
     "ferro_egl_display_handle",
     "ferro_egl_display_config",
@@ -102304,7 +102634,14 @@
     "ferro_egl_platform_image_surface_render_target_base_context",
     "ferro_egl_platform_image_surface_render_target_base_dispose",
     "ferro_egl_gl_platform_surface_new",
+    "ferro_egl_gl_platform_surface_new_with_partial_presentation",
     "ferro_egl_platform_surface_render_target_base_new",
+    "ferro_egl_platform_surface_render_target_base_with_partial_presentation",
+    "ferro_egl_platform_surface_render_target_base_with_on_swap_buffers_failed",
+    "ferro_egl_platform_surface_render_target_base_supports_partial_presentation",
+    "ferro_egl_platform_surface_render_target_base_properties",
+    "ferro_egl_platform_surface_render_target_base_is_partial_presentation_corrupted",
+    "ferro_egl_platform_surface_render_target_base_invalidate_partial_presentation",
     "ferro_egl_platform_surface_render_target_base_context",
     "ferro_egl_image_new",
     "ferro_egl_image_handle",
@@ -102328,6 +102665,14 @@
     "ferro_egl_interface_is_destroy_image_khr_available",
     "ferro_egl_interface_is_query_dma_buf_formats_ext_available",
     "ferro_egl_interface_is_query_dma_buf_modifiers_ext_available",
+    "ferro_egl_partial_presentation_prefer_retained_layer",
+    "ferro_egl_partial_presentation_invalidate",
+    "ferro_egl_partial_session_take",
+    "ferro_egl_partial_session_is_taken",
+    "ferro_egl_partial_session_can_present",
+    "ferro_egl_partial_session_cancel",
+    "ferro_egl_partial_session_present_whole",
+    "ferro_egl_partial_session_present",
     "ferro_egl_platform_graphics_new",
     "ferro_egl_platform_graphics_display",
     "ferro_egl_platform_graphics_try_create_default",
@@ -102544,7 +102889,11 @@
     "ferro_i_skia_gpu_render_session_gr_context",
     "ferro_i_skia_gpu_render_session_scale_factor",
     "ferro_i_skia_gpu_render_session_surface_origin",
+    "ferro_i_skia_gpu_render_session_partial_presentation",
     "ferro_i_skia_gpu_render_session_dispose",
+    "ferro_i_skia_gpu_render_target_properties",
+    "ferro_i_skia_gpu_render_target_supports_partial_presentation",
+    "ferro_i_skia_gpu_render_target_required_rotation_for_orientation",
     "ferro_i_skia_gpu_render_target_state",
     "ferro_i_skia_gpu_render_target_dispose",
     "ferro_i_skia_gr_context_frame_context_id",
@@ -105234,6 +105583,7 @@
     "FerroWin32DxgiError",
     "FerroWin32DxgiFrameStatistics",
     "FerroWin32DxgiGammaControlCapabilities",
+    "FerroWin32DxgiMatrix3X2F",
     "FerroWin32DxgiModeRotation",
     "FerroWin32DxgiMwa",
     "FerroWin32DxgiOutputDesc",
@@ -105274,6 +105624,8 @@
     "FerroWin32Vector3"
    ],
    "functions": [
+    "ferro_win32_set_matrix_transform_slot",
+    "ferro_win32_inverse_scale_transform",
     "ferro_i_direct3_d11_texture_platform_surface_create_render_target",
     "ferro_i_direct3_d11_texture_platform_surface2_create_render_target",
     "ferro_i_direct3_d11_texture_render_target_begin_draw",
@@ -105493,6 +105845,10 @@
     "ferro_handle_invalid_value",
     "ferro_handle_null",
     "ferro_key_interop_virtual_key_from_key",
+    "ferro_key_interop_is_control_char",
+    "ferro_key_interop_is_printable",
+    "ferro_key_interop_filter_key_symbol",
+    "ferro_key_interop_native_scan_code",
     "ferro_window_pos_z_order_hwnd_bottom",
     "ferro_window_pos_z_order_hwnd_top",
     "ferro_window_pos_z_order_hwnd_topmost",
@@ -110464,6 +110820,7 @@
     "ferro_w_xdg_popup_event_sink_proxy_on_popup_configure",
     "ferro_w_xdg_popup_event_sink_proxy_on_popup_done",
     "ferro_w_surface_id_new",
+    "ferro_wayland_key_info_apply_to",
     "ferro_server_signaler_signal",
     "ferro_wayland_text_input_v3_events_proxy_new",
     "ferro_dmabuf_format_modifier_pair_new",
@@ -110522,6 +110879,7 @@
     "ferro_xkb_key_transform_physical_key_from_evdev",
     "ferro_xkb_key_transform_key_from_keysym",
     "ferro_xkb_key_transform_resolve_key_with_fallback",
+    "ferro_xkb_key_transform_resolve_key_with_text",
     "ferro_xkb_key_transform_filter_key_symbol"
    ]
   },

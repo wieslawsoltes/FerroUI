@@ -618,9 +618,10 @@ fn changed_fields_masks_follow_the_schema_order() {
     assert_eq!(CompositionVisualChangedFields::ROOT.bits(), 1);
     assert_eq!(CompositionVisualChangedFields::VISIBLE.bits(), 1 << 2);
     assert_eq!(CompositionVisualChangedFields::VISIBLE_ANIMATED.bits(), 1 << 3);
-    // 22 properties, 12 of them animated: 34 bits. The bit of the skipped
-    // text options property stays reserved.
-    assert_eq!(CompositionVisualChangedFields::CACHE_MODE.bits(), 1u64 << 33);
+    // 25 properties, 12 of them animated: 37 bits up to CacheMode (the three
+    // of the backdrop effect, upstream 12.2.0, come before it). The bit of the
+    // skipped text options property stays reserved.
+    assert_eq!(CompositionVisualChangedFields::CACHE_MODE.bits(), 1u64 << 36);
     assert_eq!(std::mem::size_of::<CompositionVisualChangedFields>(), 8);
     assert_eq!(std::mem::size_of::<CompositionTargetChangedFields>(), 1);
     assert_eq!(std::mem::size_of::<CompositionSimplePenChangedFields>(), 1);

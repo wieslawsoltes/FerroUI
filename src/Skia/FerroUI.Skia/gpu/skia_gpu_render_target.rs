@@ -118,6 +118,14 @@ impl IRenderTarget for SkiaGpuRenderTarget {
         self.render_target.properties()
     }
 
+    fn supports_partial_presentation(&self) -> bool {
+        self.render_target.supports_partial_presentation()
+    }
+
+    fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+        self.render_target.required_rotation_for_orientation()
+    }
+
     fn create_drawing_context(
         &self,
         scene_info: &RenderTargetSceneInfo,

@@ -1256,3 +1256,10 @@
 1255	assoc_const ferroui_win32::PlatformConstants::WINDOWS8_1
 1256	assoc_const ferroui_win32::PlatformConstants::WINDOWS7
 1257	constructor ferroui_win32::Win32TopLevelSceneInfo::new
+1258	const ferroui_win32::direct_x::SET_MATRIX_TRANSFORM_SLOT
+1259	struct ferroui_win32::direct_x::DXGI_MATRIX_3X2_F
+1260	function ferroui_win32::direct_x::inverse_scale_transform
+1261	static_method ferroui_win32::input::KeyInterop::is_control_char
+1262	static_method ferroui_win32::input::KeyInterop::is_printable
+1263	static_method ferroui_win32::input::KeyInterop::filter_key_symbol
+1264	static_method ferroui_win32::input::KeyInterop::native_scan_code

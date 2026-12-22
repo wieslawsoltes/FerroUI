@@ -135,6 +135,39 @@ def AutoCompleteFilterMode.ofInt64? (v : Int64) : Option AutoCompleteFilterMode 
   | 13 => some .custom
   | _ => none
 
+/-- Specifies which bounds of a visual its backdrop effect is limited to (`Visual::backdrop_effect`). -/
+inductive BackdropEffectBoundsSource where
+  | layout
+  | subtree
+  deriving BEq, DecidableEq, Repr, Inhabited
+
+def BackdropEffectBoundsSource.toInt64 : BackdropEffectBoundsSource → Int64
+  | .layout => Int64.ofNat 0
+  | .subtree => Int64.ofNat 1
+
+def BackdropEffectBoundsSource.ofInt64? (v : Int64) : Option BackdropEffectBoundsSource := match v.toInt with
+  | 0 => some .layout
+  | 1 => some .subtree
+  | _ => none
+
+/-- Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect from the tree behind the visual, on the GPU of each backend, with no read-back of the target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`). -/
+inductive BackdropEffectCache where
+  | default
+  | retained
+  | volatile
+  deriving BEq, DecidableEq, Repr, Inhabited
+
+def BackdropEffectCache.toInt64 : BackdropEffectCache → Int64
+  | .default => Int64.ofNat 0
+  | .retained => Int64.ofNat 1
+  | .volatile => Int64.ofNat 2
+
+def BackdropEffectCache.ofInt64? (v : Int64) : Option BackdropEffectCache := match v.toInt with
+  | 0 => some .default
+  | 1 => some .retained
+  | 2 => some .volatile
+  | _ => none
+
 /-- Defines how a background is drawn relative to its border. -/
 inductive BackgroundSizing where
   | innerBorderEdge

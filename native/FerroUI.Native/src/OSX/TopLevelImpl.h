@@ -29,16 +29,16 @@ class TopLevelImpl : public virtual ComObject,
                      public virtual MicroComImpl<IFrnAlerts>,
 #endif
 #if FRN_HAPTICS
-                     public virtual IFrnHapticFeedback,
+                     public virtual MicroComImpl<IFrnHapticFeedback>,
 #endif
 #if FRN_SHARE
-                     public virtual IFrnSharePicker,
+                     public virtual MicroComImpl<IFrnSharePicker>,
 #endif
 #if FRN_SYSTEM_PICKERS
-                     public virtual IFrnPickerPanels,
+                     public virtual MicroComImpl<IFrnPickerPanels>,
 #endif
 #if FRN_TEXT_MENU
-                     public virtual IFrnTextMenu,
+                     public virtual MicroComImpl<IFrnTextMenu>,
 #endif
 #if FRN_PLATFORM_MENU
                      public virtual MicroComImpl<IFrnPlatformMenu>,
@@ -130,18 +130,18 @@ public:
     virtual HRESULT AddShareUrl(const char* url) override;
     virtual HRESULT AddShareFile(const char* path) override;
     virtual HRESULT AddShareImage(void* data, int length) override;
-    virtual HRESULT ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) override;
+    virtual HRESULT ShowSharePicker(FrnRect anchor, bool hasAnchor, const ComPtr<IFrnShareEvents>& events) override;
 #endif
 #if FRN_SYSTEM_PICKERS
     // IFrnPickerPanels: the color and font panels as pickers (FrnPickerPanels.mm, #1855).
-    virtual HRESULT ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) override;
-    virtual HRESULT ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) override;
+    virtual HRESULT ShowColorPanel(unsigned int argb, bool showsAlpha, const ComPtr<IFrnPickerPanelEvents>& events) override;
+    virtual HRESULT ShowFontPanel(const char* familyName, double size, const ComPtr<IFrnPickerPanelEvents>& events) override;
     virtual void ClosePickerPanel() override;
 #endif
 #if FRN_TEXT_MENU
     // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
     virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
-                                 IFrnTextMenuEvents* events) override;
+                                 const ComPtr<IFrnTextMenuEvents>& events) override;
     virtual void MoveTextMenu(FrnRect anchor) override;
     virtual void HideTextMenu() override;
 #endif

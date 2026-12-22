@@ -68,24 +68,12 @@ impl PlatformRenderTargetState {
 /// Static properties of a render target.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RenderTargetProperties {
-    /// Whether the drawing contexts of the target answer [`IPartialPresentationFeature`]
-    /// (upstream 070c3be990). It does not promise that a buffer has contents to reuse.
-    ///
-    /// [`IPartialPresentationFeature`]: super::IPartialPresentationFeature
-    pub supports_partial_presentation: bool,
     /// Whether the render target retains the contents of the previous frame
     /// when a new drawing context is created.
     pub retains_previous_frame_contents: bool,
     /// Whether it's worth to render directly to this target rather than
     /// through an intermediate surface.
     pub is_suitable_for_direct_rendering: bool,
-    /// The clockwise rotation the compositor applies when it copies the scene into the
-    /// framebuffer of the target (upstream 9b3e9c881b): a display mounted in another
-    /// orientation. A rotation other than `Rotation0` makes the compositor draw the scene into
-    /// a layer and draw that layer, and the overlays, rotated; the scene keeps its size in
-    /// scene pixels; the drawing context of the target and the rectangles of partial
-    /// presentation are in framebuffer pixels.
-    pub required_rotation_for_orientation: SurfaceOrientation,
 }
 
 /// Properties of one drawing context created from a render target.
@@ -126,6 +114,24 @@ impl RenderTargetSceneInfo {
 pub trait IRenderTarget {
     /// The properties of this render target.
     fn properties(&self) -> RenderTargetProperties;
+
+    /// Whether the drawing contexts of the target answer [`IPartialPresentationFeature`]
+    /// (upstream 070c3be990). It does not promise that a buffer has contents to reuse.
+    ///
+    /// [`IPartialPresentationFeature`]: super::IPartialPresentationFeature
+    fn supports_partial_presentation(&self) -> bool {
+        false
+    }
+
+    /// The clockwise rotation the compositor applies when it copies the scene into the
+    /// framebuffer of the target (upstream 9b3e9c881b): a display mounted in another
+    /// orientation. A rotation other than `Rotation0` makes the compositor draw the scene into
+    /// a layer and draw that layer, and the overlays, rotated; the scene keeps its size in
+    /// scene pixels; the drawing context of the target and the rectangles of partial
+    /// presentation are in framebuffer pixels.
+    fn required_rotation_for_orientation(&self) -> SurfaceOrientation {
+        SurfaceOrientation::Rotation0
+    }
 
     /// Creates a drawing context for a rendering session.
     fn create_drawing_context(

@@ -233,6 +233,14 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
         self.surface.properties()
     }
 
+    fn supports_partial_presentation(&self) -> bool {
+        self.surface.supports_partial_presentation()
+    }
+
+    fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+        self.surface.required_rotation_for_orientation()
+    }
+
     fn begin_rendering_session(
         &self,
         scene_info: &RenderTargetSceneInfo,

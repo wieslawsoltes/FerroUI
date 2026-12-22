@@ -1276,6 +1276,21 @@ pub unsafe extern "C" fn ferro_w_surface_id_new(out: *mut FerroHandle) -> FerroS
     })
 }
 
+/// Calls `ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo::apply_to` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_wayland_key_info_apply_to(this: FerroHandle, args: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(args, |args| {
+                ::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo::apply_to(receiver, args);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::server_signaler::ServerSignaler::signal` (generated; see `include/ferroui_wayland.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_server_signaler_signal(this: FerroHandle) -> FerroStatus {
@@ -2006,6 +2021,20 @@ pub unsafe extern "C" fn ferro_xkb_key_transform_resolve_key_with_fallback(keyma
             let tuple_result = result;
             { let result = tuple_result.0; out.set(::ferroui_capi_base::enums::key_to(result)); }
             { let result = tuple_result.1; buffer.set_optional(result.as_deref(), present)?; }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::xkb_key_transform::XkbKeyTransform::resolve_key_with_text` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xkb_key_transform_resolve_key_with_text(keymap: FerroHandle, evdev_keycode: u32, physical_key: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::xkb_key_transform::IXkbKeymap, _>(keymap, |keymap| {
+            let result = ::ferroui_wayland::xkb_key_transform::XkbKeyTransform::resolve_key_with_text(keymap, evdev_keycode, ::ferroui_capi_base::enums::physical_key_from(physical_key)?);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::xkb_key_transform::ResolvedKey>(result));
             Ok(())
         })?;
         Ok(())
