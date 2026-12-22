@@ -396,6 +396,9 @@ public enum FerroStatus
     /// <summary>What a write returns when a handler of .NET threw: .NET has the exception, and throws it to
     /// who wrote the value.</summary>
     Thrown = -100,
+    /// <summary>What the file system refuses, with its reason as the last error. For somebody who may not do
+    /// it, it is <c>FERRO_ACCESS_DENIED</c>.</summary>
+    Io = -101,
 }
 
 unsafe partial class FerroNative

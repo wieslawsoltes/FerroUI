@@ -30,23 +30,5 @@ namespace Avalonia.Controls
 
             throw new InvalidOperationException("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
         }
-
-        internal AutomationPeer? GetAutomationPeer()
-        {
-            VerifyAccess();
-            return _automationPeer;
-        }
-
-        internal AutomationPeer GetOrCreateAutomationPeer()
-        {
-            VerifyAccess();
-            if (_automationPeer is object)
-            {
-                return _automationPeer;
-            }
-
-            _automationPeer = OnCreateAutomationPeer();
-            return _automationPeer;
-        }
     }
 }

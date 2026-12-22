@@ -1,12 +1,15 @@
 //! Members of the controls of FerroUI the C ABI has no function for yet, by the rules of [`crate::members`]: the events that hand out their object,
 //! what a menu bar of the system says to a menu, and the lists of native menus and tray icons (`ferro_avalonia_set_parts`).
 
+use crate::managed_object::ManagedObject;
+use crate::store::net_beside;
+use ferroui_base::data::BindingPriority;
 use ferroui_base::reactive::Subscription;
-use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
+use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, ObjectType, Ref, StyledElement, Upcast};
 use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
 use ferroui_capi_base::opaque;
-use ferroui_controls::{Application, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, TrayIcon, TrayIcons};
+use ferroui_controls::{Application, Control, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, TrayIcon, TrayIcons};
 use std::ffi::c_void;
 
 /// A function that hears an event: it gets its data only.
@@ -163,6 +166,23 @@ pub extern "C" fn ferro_avalonia_design_set_is_design_mode(value: bool) -> Ferro
     shim::run(|| {
         shim::ui()?;
         Design::set_is_design_mode(value);
+        Ok(())
+    })
+}
+
+/// Applies the design-time properties of `source` to `target`, and has the data context of .NET follow too: an object of .NET is the value of a property
+/// beside the one of FerroUI ([`net_beside`]), for the control as for the design time. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_design_apply_design_mode_properties(target: FerroHandle, source: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let (target, source) = (shim::object::<Control>(target)?, shim::object::<Control>(source)?);
+        Design::apply_design_mode_properties(&target, &source);
+        let of_net = |own: &FerroProperty| net_beside(own).and_then(FerroProperty::as_styled::<ManagedObject>);
+        let (to, from) = (of_net(StyledElement::data_context_property()), of_net(Design::data_context_property()));
+        if let (Some(to), Some(from)) = (to, from.filter(|from| source.is_set(from))) {
+            target.bind(to, source.get_observable(from), BindingPriority::LocalValue);
+        }
         Ok(())
     })
 }

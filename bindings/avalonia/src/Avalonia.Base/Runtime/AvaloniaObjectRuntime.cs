@@ -459,8 +459,8 @@ namespace Avalonia
             bool isRead = property.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum;
             return (object?)value switch
             {
-                // Null is a value where the default is another one, as of a check box with three states.
-                null when property.OwnKind == 1 || Nullable.GetUnderlyingType(property.PropertyType) is not null && property.GetDefaultValueUntyped(GetType()) is not null => (2, 0, null),
+                // Null is a value where the default is another one, as of a check box with three states or the transition of a content.
+                null when property.OwnKind == 1 || property.OwnKind != 9 && property.GetDefaultValueUntyped(GetType()) is not null => (2, 0, null),
                 null or UnsetValueType => (typeof(IBrush).IsAssignableFrom(property.PropertyType) ? 2 : 0, 0, null),
                 ISolidColorBrush brush and not AvaloniaObject when property.PropertyType != typeof(object) => (1, Media.NativeMedia.Paint(brush).Argb, null),
                 bool state => (5, state ? 1UL : 0, null),
