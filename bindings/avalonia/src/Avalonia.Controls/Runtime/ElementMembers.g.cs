@@ -86,6 +86,22 @@ namespace Avalonia.Controls.Notifications
     }
 }
 
+namespace Avalonia.Controls.Presenters
+{
+    public partial class ContentPresenter
+    {
+
+        internal override void ElementTree(int what, nint one, nint other, nint source)
+        {
+            switch (what)
+            {
+                case 8: RaisePropertyChanged(ChildProperty, (At(one) as Control)!, (At(other) as Control)!); break;
+                default: base.ElementTree(what, one, other, source); break;
+            }
+        }
+    }
+}
+
 namespace Avalonia.Controls
 {
     public partial class NavigationPage

@@ -29,6 +29,8 @@ default = ["dialogs"]
 # Control themes for managed file dialogs (`ManagedFileChooser`, `ferroui-dialogs`).
 # Disable with `default-features = false` in applications that do not use managed dialogs.
 dialogs = ["dep:ferroui-dialogs"]
+# What a host language needs that keeps what elements answered for a resource: a color of a palette that changes ends it.
+language-binding = ["ferroui-base/language-binding"]
 
 [dependencies]
 # The compiled markup of the theme (`compiled_xaml.rs`) calls the typed functions of the declared

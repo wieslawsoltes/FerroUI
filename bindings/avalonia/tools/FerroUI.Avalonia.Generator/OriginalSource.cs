@@ -14,7 +14,8 @@ namespace FerroUI.Avalonia.Generator;
 /// <item><c>named</c>: members that have another name here, so that one in <c>Runtime/</c> calls them.</item>
 /// <item><c>branches</c>: by method the properties it hears here, where it tells by <c>if</c> which one changed: FerroUI does the rest.</item>
 /// <item><c>omit</c>: methods nobody calls, as FerroUI does what they do.</item>
-/// <item><c>replace</c>: texts of the source with what stands here in their place. Each is there exactly once, so that a source that changes is noticed.</item>
+/// <item><c>replace</c>: texts of the source with what stands here in their place. Each is there exactly once, so that a source that changes is noticed.
+/// With <c>…</c> in it, it is what the source has from the text before to the text after.</item>
 /// </list>
 /// </summary>
 internal sealed class OriginalSource
@@ -47,7 +48,12 @@ internal sealed class OriginalSource
         {
             var text = File.ReadAllText(Path.Combine(_root, file));
             foreach (var (from, to) in entry.Replace ?? [])
-                text = text.Split(from) is [var before, var after] ? before + to + after : throw new InvalidDataException($"originals.json: {file} does not have \"{from}\" once");
+            {
+                var ends = from.Split('…');
+                int start = text.IndexOf(ends[0], StringComparison.Ordinal), end = start < 0 ? -1 : text.IndexOf(ends[^1], start, StringComparison.Ordinal);
+                if (end < 0 || text.IndexOf(ends[0], start + 1, StringComparison.Ordinal) >= 0) throw new InvalidDataException($"originals.json: {file} does not have \"{from}\" once");
+                text = text[..start] + to + text[(end + ends[^1].Length)..];
+            }
             var unit = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(preprocessorSymbols: LinkedSource.Symbols)).GetCompilationUnitRoot();
             var taken = new Taken(entry, kernel);
             unit = (CompilationUnitSyntax)taken.Visit(unit);

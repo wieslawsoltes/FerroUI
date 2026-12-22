@@ -37,14 +37,17 @@ fn start() {
     assert_eq!(ferro_init(), FERRO_OK);
     // SAFETY: the table lives through the call.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&ManagedCallbacks::none()) }, FERRO_OK);
-    ferro_avalonia_peer_host(answer, changed);
+    // SAFETY: the table lives through the call, and its functions as long as the process.
+    unsafe { ferro_avalonia_peer_calls(&PeerCalls { answer, changed }) };
 }
 
 /// A peer of a class (`peers!`) for a new control: its handle, the peer and the control.
 fn peer_of(kind: i32, control: &str) -> (FerroHandle, Ref<AutomationPeer>, Ref<FerroObject>) {
     let control = of_ferro(control);
     let owner = handle_of(control.clone()).unwrap();
-    let handle = ferro_avalonia_peer_new(kind, owner);
+    let mut handle = 0;
+    // SAFETY: the handle lives through the call.
+    assert_eq!(unsafe { ferro_avalonia_peer_new(kind, owner, &mut handle) }, FERRO_OK);
     assert_eq!(ferro_release(owner), FERRO_OK);
     (handle, object_of(handle).unwrap().cast().unwrap(), control)
 }
@@ -75,7 +78,7 @@ pub(crate) fn a_member_of_a_refused_pattern_says_why() {
     let mut value = PeerValue::NONE;
     // SAFETY: the value lives through the call.
     assert_eq!(unsafe { ferro_avalonia_peer_base(handle, EXPAND, &mut value) }, FERRO_OK);
-    assert_eq!(value.kind, 4, "an operation that is not valid now");
+    assert_eq!(value.kind, 1, "an operation that is not valid now");
     assert_eq!(ferro_release(handle), FERRO_OK);
 }
 
@@ -84,7 +87,6 @@ pub(crate) fn a_change_of_net_is_not_told_to_it_again() {
     start();
     let (handle, peer, _control) = peer_of(11, "Border");
     assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, 0), FERRO_OK);
-    assert_eq!(ferro_avalonia_peer_listen(handle), FERRO_OK);
     let name = property_of(7).unwrap();
     let text = |text: &str| Some(Rc::new(text.to_owned()) as BoxedValue);
     peer.raise_property_changed_event(name, None, text("one"));
@@ -96,6 +98,12 @@ pub(crate) fn a_change_of_net_is_not_told_to_it_again() {
     }
     peer.raise_property_changed_event(name, None, text("three"));
     assert_eq!(TOLD.take(), [(7, Some("one".to_owned())), (7, Some("three".to_owned()))]);
+    // The object of .NET is gone, and another one comes for the same peer: it is told once.
+    crate::managed::forget(handle, 8 as *mut c_void);
+    peer.raise_property_changed_event(name, None, text("four"));
+    assert_eq!(ferro_avalonia_managed_attach(handle, 16 as *mut c_void, 0), FERRO_OK);
+    peer.raise_property_changed_event(name, None, text("five"));
+    assert_eq!(TOLD.take(), [(7, Some("five".to_owned()))]);
     assert_eq!(ferro_release(handle), FERRO_OK);
 }
 
@@ -105,4 +113,43 @@ pub(crate) fn two_texts_cross_at_once() {
     "before".to_owned().write(&mut before);
     "after".to_owned().write(&mut after);
     assert_eq!((String::read(&before), String::read(&after)), ("before".to_owned(), "after".to_owned()));
+    Decimal::from_parts(12345, 3, true).write(&mut before);
+    assert_eq!(Decimal::read(&before), Decimal::from_parts(12345, 3, true));
+}
+
+/// .NET reads and hears the text of a password box as the box shows it, and the platform gets nothing of it.
+pub(crate) fn a_password_box_shows_its_mask() {
+    start();
+    let (handle, peer, control) = peer_of(40, "TextBox");
+    let owner = control.cast::<TextBox>().unwrap();
+    assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, HOOK_PEER), FERRO_OK);
+    let read = || {
+        let mut value = PeerValue::NONE;
+        // SAFETY: the value lives through the call.
+        assert_eq!(unsafe { ferro_avalonia_peer_base(handle, VALUE, &mut value) }, FERRO_OK);
+        Option::<String>::read(&value)
+    };
+    owner.set_text(Some("a\u{1f600}".to_owned()));
+    assert_eq!(read().as_deref(), Some("a\u{1f600}"));
+    owner.set_password_char('*');
+    assert_eq!(read().as_deref(), Some("***"));
+    assert!(!ferro_avalonia_peer_refuses(handle, VALUE_PATTERN) && peer.get_provider::<dyn IValueProvider>().is_none());
+    owner.set_reveal_password(true);
+    assert_eq!(read().as_deref(), Some("a\u{1f600}"));
+    assert_eq!(TOLD.take(), ["a\u{1f600}", "***", "a\u{1f600}"].map(|text| (VALUE_PROPERTY, Some(text.to_owned()))));
+    assert_eq!(ferro_release(handle), FERRO_OK);
+}
+
+/// A control of another class has no such peer, and the refusal says so.
+pub(crate) fn a_peer_is_of_a_control_of_its_class() {
+    start();
+    let owner = handle_of(of_ferro("Border")).unwrap();
+    let mut handle = 0;
+    // SAFETY: the handle lives through the call, and the text until the next.
+    let text = unsafe {
+        assert_eq!(ferro_avalonia_peer_new(40, owner, &mut handle), FERRO_TYPE_MISMATCH);
+        std::ffi::CStr::from_ptr(crate::errors::ferro_avalonia_error_text(FERRO_TYPE_MISMATCH)).to_str().unwrap()
+    };
+    assert_eq!((handle, text), (0, "The automation peer is of a TextBox, and the control is Border."));
+    assert_eq!(ferro_release(owner), FERRO_OK);
 }

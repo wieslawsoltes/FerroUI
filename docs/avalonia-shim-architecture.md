@@ -8,6 +8,8 @@ Unlike traditional wrapper bindings (`FerroUI.Bindings`), `FerroUI.Avalonia.*` s
 
 The whole boundary on one page, with diagrams, costs, lifetimes, and links to the code and the proofs, is [the map of the boundary](avalonia-boundary-map.md). It is written from a model that the gate compares with the code: a change of a boundary changes the model, the code and that page in one commit. [The map of performance](performance-map.md) has every benchmark of the repository as a workload over the same model, with what limits it and what would change that.
 
+[The guide to build configurations](avalonia-build-configuration.md) says what to set for an application that is to be small or to start fast, and how to build the native library.
+
 ---
 
 ## 2. Mandatory Requirements Traceability Matrix
@@ -683,6 +685,8 @@ State is in FerroUI. .NET reads it with a leaf call or from shared memory, chang
 3. Memory both sides know the layout of needs no function: give its address once, as `ferro_avalonia_left` does.
 
 **A call that may run code of .NET** stands between `FerroElementBridge.Enter()` and `Leave()`, so that an exception of an override is thrown after FerroUI has returned, and its function runs in `status_of`, so that no panic crosses the boundary. A refusal of FerroUI arrives as an exception with its text.
+
+**An exported function never panics for something an application can cause.** A wrong argument, a null, a handle of an object that is gone or of another class, a value of another type, an index out of range, a call from another thread, an operation the state refuses, and an exception of .NET in a handler, an override, a converter or a template are results: the function returns a status and records its text (`shim::fault`, `shim::failed_as`), and .NET throws the exception that belongs to the status. Where the engine refuses, it does so with a `Result` or a `try_` function, and the exported function passes the error on. Do not write `panic!`, `unwrap`, `expect` or an index that is not checked for any of these, and do not rely on `catch_unwind`: a library built with `panic = "abort"` has none. A panic is left for a fault of FerroUI itself.
 
 **Before a pull request:** the own tests (`tests/FerroUI.Avalonia.Tests`), the tests of the official packages (`tests/UpstreamAvalonia`), and the scripts of the table. What differs from the original is an entry in [the deviations](porting/DEVIATIONS.md#ferrouiavalonia-bindingsavalonia).
 

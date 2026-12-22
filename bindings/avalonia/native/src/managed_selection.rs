@@ -166,6 +166,19 @@ fn tell_tree(tree: &TreeView, removed: &[Option<BoxedValue>], added: &[Option<Bo
     unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added.len() as i32, removed.len() as i32) };
 }
 
+/// Selects rows of a tree, instead of all others or beside them: one change, of which .NET is told once. A row that is not in the tree yet joins
+/// when it comes. UI thread only.
+///
+/// # Safety
+/// `rows` has `count` handles.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_tree_select(tree: FerroHandle, rows: *const FerroHandle, count: i32, is_instead: bool) -> FerroStatus {
+    let Some(tree) = object_of(tree).and_then(|object| object.cast::<TreeView>()) else { return FERRO_BAD_HANDLE };
+    // SAFETY: the caller's.
+    let rows = if count > 0 { unsafe { std::slice::from_raw_parts(rows, count as usize) } } else { &[] };
+    status_of(|| tree.select_rows(&rows.iter().filter_map(|row| object_of(*row)?.cast()).collect::<Vec<_>>(), is_instead))
+}
+
 fn control_of(object: &FerroObject) -> Option<&SelectingItemsControl> {
     object.downcast_ref::<SelectingItemsControl>()
 }

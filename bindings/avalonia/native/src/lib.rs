@@ -23,6 +23,7 @@ pub mod changes;
 pub mod custom_draw;
 pub mod described;
 mod drawing;
+mod errors;
 pub mod graphics;
 pub mod managed;
 pub mod managed_calls;
@@ -60,8 +61,6 @@ mod managed_storage;
 mod managed_text;
 pub mod managed_resources;
 pub mod managed_styles;
-#[cfg(feature = "themes-fluent")]
-mod managed_theme;
 mod managed_transfer;
 pub mod managed_trees;
 mod managed_typefaces;
@@ -82,6 +81,9 @@ pub mod members_controls;
 pub mod members_designer;
 #[cfg(feature = "headless")]
 pub mod members_headless;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod members_storage;
+pub mod members_windows;
 mod records;
 mod net_metadata;
 pub mod ring;
@@ -143,8 +145,8 @@ pub unsafe extern "C" fn ferro_avalonia_batch_create(
     ok
 }
 
-/// Releases `count` FerroUI handles in a single C ABI call, in one pass over the table of the handles: the objects .NET had for them are
-/// forgotten first, and what nobody else holds is dropped after all of the handles are gone.
+/// Releases `count` FerroUI handles in a single C ABI call, a few at a time: the objects .NET had for them are forgotten first, and what nobody
+/// else holds is dropped after the handles of those few are gone.
 /// `peers` has the weak `GCHandle` of the .NET object each handle belonged to, null for none: FerroUI forgets
 /// it unless the element has another object by now. NULL where none of the handles had one.
 /// Returns the number of handles successfully released (non-negative), or a negative
@@ -174,7 +176,7 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
     // SAFETY: the caller's, also below: as many of the second as of the first.
     let handles = unsafe { std::slice::from_raw_parts(handles, n) };
     let peers = if !peers.is_null() { unsafe { std::slice::from_raw_parts(peers, n) } } else { &[] };
-    managed_released::release(handles, peers.iter().copied()) as i64
+    managed_released::release(handles, peers) as i64
 }
 
 /// Resolves a FerroUI type by UTF-8 name (`length` bytes, negative for NUL-terminated)
@@ -228,6 +230,7 @@ mod tests {
         managed_drawn::tests::a_value_counts_from_when_it_is_the_one_to_when_another_is();
         managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
+        managed_input::tests::a_move_gives_all_its_points();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
@@ -238,6 +241,9 @@ mod tests {
         managed_automation::tests::a_member_of_a_refused_pattern_says_why();
         managed_automation::tests::a_change_of_net_is_not_told_to_it_again();
         managed_automation::tests::two_texts_cross_at_once();
+        managed_automation::tests::a_password_box_shows_its_mask();
+        managed_automation::tests::a_peer_is_of_a_control_of_its_class();
+        errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();
         #[cfg(feature = "opengl")]

@@ -30,12 +30,18 @@
 //! }
 //! ```
 
+#[cfg(feature = "previewer")]
 mod animation_codecs;
+#[cfg(feature = "previewer")]
 mod design_window_loader;
+#[cfg(feature = "previewer")]
 mod preview_fixtures;
 
 pub mod remote;
 
+#[cfg(feature = "previewer")]
 pub use animation_codecs::register_preview_animation_codec;
+#[cfg(feature = "previewer")]
 pub use design_window_loader::DesignWindowLoader;
+#[cfg(feature = "previewer")]
 pub use preview_fixtures::{PreviewFixture, register_preview_fixture};

@@ -2,7 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System.Threading.Tasks;
-using Avalonia.Platform.Storage.FileIO;
 
 namespace Avalonia.Platform.Storage;
 public static partial class StorageProviderExtensions
@@ -11,10 +10,10 @@ public static partial class StorageProviderExtensions
     {
         if (provider is BclStorageProvider)
         {
-            return Task.FromResult(BclStorageItem.Found(global::FerroUI.Avalonia.Interop.FerroStorage.Find, filePath) as IStorageFile);
+            return Task.FromResult(FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.There, filePath) as IStorageFile);
         }
 
-        if (new BclStorageFile(filePath).Path is { } uri)
+        if (FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.File, filePath)?.Path is { } uri)
         {
             return provider.TryGetFileFromPathAsync(uri);
         }
@@ -26,10 +25,10 @@ public static partial class StorageProviderExtensions
     {
         if (provider is BclStorageProvider)
         {
-            return Task.FromResult(BclStorageItem.Found(global::FerroUI.Avalonia.Interop.FerroStorage.Find, folderPath) as IStorageFolder);
+            return Task.FromResult(FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.There, folderPath) as IStorageFolder);
         }
 
-        if (new BclStorageFolder(folderPath).Path is { } uri)
+        if (FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.Folder, folderPath)?.Path is { } uri)
         {
             return provider.TryGetFolderFromPathAsync(uri);
         }
@@ -39,11 +38,11 @@ public static partial class StorageProviderExtensions
 
     public static string? TryGetLocalPath(this IStorageItem item)
     {
-        if (item is BclStorageItem storageItem)
+        if (item is global::FerroUI.Avalonia.Interop.IFerroOwned storageItem)
         {
-            return storageItem.LocalPath;
+            return FerroFiles.PathOf(storageItem);
         }
 
-        return StorageProviderHelpers.TryGetPathFromFileUri(item.Path);
+        return FileIO.StorageProviderHelpers.TryGetPathFromFileUri(item.Path);
     }
 }

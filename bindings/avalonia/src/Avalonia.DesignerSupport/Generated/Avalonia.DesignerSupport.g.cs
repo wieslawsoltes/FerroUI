@@ -23,6 +23,9 @@ namespace Avalonia.DesignerSupport.Remote
 
 namespace Avalonia.DesignerSupport.Remote.HtmlTransport
 {
+    public partial class HtmlWebSocketTransport : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
+    {
+    }
     public unsafe partial class SimpleWebSocket : global::System.IDisposable, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
         internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
