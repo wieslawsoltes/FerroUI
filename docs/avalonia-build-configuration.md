@@ -167,7 +167,7 @@ python3 scripts/native_build.py verify --stage stage
 ```
 
 The same command builds for every platform: `--rid` names it, and `--profile` takes the place of the profile of the packages. It sets
-four things a plain `cargo build` does not:
+six things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
 - the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 294 with those of the tests, so that the linker drops
@@ -180,6 +180,7 @@ four things a plain `cargo build` does not:
   load is fewer pages with pointers in them: the profile `dist` has half as many of them as `fast-release` (3.2 and 5.9 MB). The effect on the
   start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
   it applies to every crate and has Skia built again.
+- the frameworks of macOS: the library names only those it calls (`-dead_strip_dylibs`, the same script), as each is loaded with it.
 - the flags that strip the library without breaking its layout.
 - `--crate-type cdylib` as an option of Cargo. In a build of your own put it before the `--`: after it, Cargo goes by the manifest, which names
   an `rlib` too, and leaves link-time optimization out without a word. With `FERROUI_WHOLE_PROGRAM=1`, which the script sets, the linker refuses
