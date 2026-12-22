@@ -384,9 +384,9 @@
     "Avalonia.Animation.OwnTransitions": ["managed_pages.rs", {
       "start": "Start(IPageTransition, Visual?, Visual?, bool, long)", "cancel": "Cancel(long)", "update": "Update(IProgressPageTransition, FerroPageProgress*)"
     }],
-    "Avalonia.Data.Core.ExpressionNodes.ElementNode": ["managed_elements.rs", {"found": "Found(ElementNode, nint)", "is": "Is(ElementNode, nint)"}],
+    "Avalonia.Data.Core.ExpressionNodes.ElementNode": ["managed_elements.rs", {"found": "ElementNode.Take(AvaloniaObject?)", "is": "ElementNode.IsWanted(AvaloniaObject?)"}],
     "Avalonia.Data.NativeBindings": ["managed_binding.rs", {
-      "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)", "end": "End(BindingExpressionBase)", "convert": "Convert(Converters.IValueConverter, bool, ConvertedValue*, bool)"
+      "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)", "end": "BindingExpressionBase.Dispose()", "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool)"
     }],
     "Avalonia.Media.ImmediateDrawingContext": ["custom_draw.rs", {
       "FerroCustomDrawRenderFn": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)", "FerroCustomDrawHitTestFn": "HitTest(Rendering.SceneGraph.ICustomDrawOperation, double, double)", "FerroCustomDrawDisposeFn": "Drop(long)"
@@ -458,9 +458,9 @@
   },
   "guarded": {
     "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
-    "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "element_follow": "",
+    "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "element_follow": "", "follow": "",
     "has_resources": "", "hit_test": "", "initialized": "", "list_change": "operation", "palette_set": "", "presenter_register": "", "provider_own": "operation", "resource_find": "",
-    "resource_follow": "", "resources_notify": "", "resources_set": "operation", "resources_watch": "", "style_attach": "", "style_selector": "operation", "template_follow": "", "theme_density": "",
+    "resources_notify": "", "resources_set": "operation", "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_density": "",
     "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
   },
   "answers": {
@@ -470,16 +470,31 @@
   "control_answers": {
     "bindings/avalonia/native/src/managed_content.rs": {"ContentCalls": "Avalonia.Controls.Templates.NativeContent"}
   },
-  "not_plain": ["ManagedObject", "Decimal", "Option", "GridLength"],
+  "not_plain": ["ManagedObject", "Option", "GridLength"],
   "described": {
     "1": ["ImmutableSolidColorBrush", "opacity:Next color:Color turned:Transform", "color, opacity, turned.By"],
-    "2": ["ImmutableLinearGradientBrush", "opacity:Next spread:Spread start:Point end:Point stops:Stops turned:Transform", "stops, opacity, turned.By, turned.Origin, spread, start, end"],
-    "3": ["ImmutableRadialGradientBrush", "opacity:Next spread:Spread center:Point origin:Point x:Scalar y:Scalar stops:Stops turned:Transform", "stops, opacity, turned.By, turned.Origin, spread, center, origin, x, y"],
-    "4": ["ImmutableConicGradientBrush", "opacity:Next spread:Spread center:Point angle:Next stops:Stops turned:Transform", "stops, opacity, turned.By, turned.Origin, spread, center, angle"],
+    "2": ["ImmutableLinearGradientBrush", "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Transform", "stops, opacity, turned.By, turned.Origin, spread, start, end"],
+    "3": ["ImmutableRadialGradientBrush", "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Transform", "stops, opacity, turned.By, turned.Origin, spread, center, origin, x, y"],
+    "4": ["ImmutableConicGradientBrush", "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Transform", "stops, opacity, turned.By, turned.Origin, spread, center, angle"],
     "10": ["ImmutableBlurEffect", "radius:Next", "radius"],
     "11": ["ImmutableDropShadowEffect", "x:Next y:Next blur:Next color:Color opacity:Next", "x, y, blur, color, opacity"],
     "20": ["ImmutableTransform", "matrix:Matrix", "matrix"],
-    "21": ["", "point:Point", "point"]
+    "21": ["", "point:Point", "point"],
+    "Point": ["RelativePoint", "x:Next y:Next unit:#RelativeUnit", "x, y, unit"],
+    "Scalar": ["RelativeScalar", "scalar:Next unit:#RelativeUnit", "scalar, unit"],
+    "Stop": ["ImmutableGradientStop", "offset:Next color:Color", "offset, color"],
+    "Matrix": ["Matrix", "a:Next b:Next c:Next d:Next e:Next f:Next g:Next h:Next i:Next", "a, b, c, d, e, f, g, h, i"]
+  },
+  "path_nodes": {
+    "property": ["DynamicPluginPropertyAccessorNode", "acceptsNull:Flag name:Text", "name, acceptsNull"],
+    "attached": ["AvaloniaPropertyAccessorNode", "acceptsNull:Flag property:Property", "property, acceptsNull"],
+    "indexer": ["ReflectionIndexerNode", "arguments:Texts", "arguments"],
+    "cast": ["ReflectionTypeCastNode", "type:Type", "type"],
+    "name": ["NamedElementNode", "name:Text", "names, name"],
+    "parent": ["ElementNode", "type:Type level:Number", "FerroTree.Parent, type, level"],
+    "any": ["ElementNode", "level:Number", "FerroTree.Parent, null, level"],
+    "stream": ["DynamicPluginStreamNode", "", ""],
+    "not": ["LogicalNotNode", "", ""]
   },
   "themes": {
     "Avalonia.Themes.Simple/Runtime/Themes.g.cs": {"Avalonia.Themes.Simple.SimpleTheme": [true, "The Simple theme of FerroUI."]},

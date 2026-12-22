@@ -89,13 +89,13 @@ namespace Avalonia
             /// <summary>The values of direct properties that have no other place, each in a <see cref="StrongBox{T}"/>.</summary>
             public Few<object> Kept;
             /// <summary>The bindings that give properties their local values.</summary>
-            public Few<IDisposable> Bindings;
+            public Few<BindingExpressionBase> Bindings;
             /// <summary>Who hears one property each. The bindings do.</summary>
             public Few<EventHandler<AvaloniaPropertyChangedEventArgs>> Hearers;
             public PropertyChangedEventHandler? Listeners;
 
             /// <summary>Has a binding give a property its local value, in place of the one before.</summary>
-            public void Bind(AvaloniaProperty property, IDisposable binding)
+            public void Bind(AvaloniaProperty property, BindingExpressionBase binding)
             {
                 Bindings.Of(property.Id)?.Dispose();
                 Bindings.At(property.Id) = binding;
@@ -419,7 +419,7 @@ namespace Avalonia
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
                 case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); FerroCulture.Give(_ferroHandle, property.FerroPropertyId, numbers); break;
-                case Data.Converters.IValueConverter converter: FerroChanges.TakeIfPending(); Data.NativeBindings.Give(this, property.FerroPropertyId, converter); break;
+                case Data.Converters.IValueConverter: Data.NativeBindings.Start(); goto default;
                 default: GivesBeside(property, value, null); break;
             }
         }
@@ -467,6 +467,7 @@ namespace Avalonia
                 int or long => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
                 Enum when property.FerroKind is not (FerroPropKind.Enum or FerroPropKind.Parsed) => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
                 Matrix => (7, 0, null),
+                Data.Converters.IValueConverter => (8, 0, null),
                 { } other when Media.NativeMedia.HandleOf(other) is not 0 and var known => (2, known, null),
                 { } other when TextOf(other, isRead) is { } text => (3, 0, text),
                 _ => (-1, 0, null),
@@ -494,8 +495,14 @@ namespace Avalonia
         internal BindingExpressionBase Bind(AvaloniaProperty property, BindingBase binding, object? anchor)
         {
             VerifyAccess();
-            var expression = !property.IsDirect && binding is IFollowedBinding followed && followed.IsFollowed(property) ? new FollowedExpression(followed) : binding.CreateInstance(this, property, anchor);
-            var priority = property.IsDirect ? BindingPriority.LocalValue : expression.DefaultPriority;
+            FollowedForm form = default;
+            var expression = !property.IsDirect && binding is IFollowedBinding followed && followed.IsFollowed(property, &form) ? new FollowedExpression(followed) : binding.CreateInstance(this, property, anchor);
+            return Bind(property, expression, property.IsDirect ? BindingPriority.LocalValue : expression.DefaultPriority);
+        }
+
+        /// <summary>Has a property follow an expression, whose values are local ones, which this object has it for, or come at another priority.</summary>
+        internal BindingExpressionBase Bind(AvaloniaProperty property, BindingExpressionBase expression, BindingPriority priority)
+        {
             if (priority == BindingPriority.LocalValue) (_rare ??= new()).Bind(property, expression);
             else if (expression is not FollowedExpression)
             {
@@ -618,68 +625,60 @@ namespace Avalonia
             }
         }
 
-        /// <summary>Has a property follow a source of the application, whose values are its local value or, with <paramref name="to"/>, come at another priority.
-        /// They are taken on the UI thread.</summary>
-        internal sealed class ValueObserver<T, TFrom>(AvaloniaObject owner, AvaloniaProperty<T> property, ValueSource<T>? to, Action<ValueObserver<T, TFrom>, AvaloniaObject, TFrom> take) : IObserver<TFrom>, IDisposable
+        /// <summary>A source of the application as a binding, whose values a property has on the UI thread. It is none of the expressions one can ask for, so it
+        /// has no priority of its own.</summary>
+        internal sealed class Observed<T, TFrom>(AvaloniaProperty<T> property, IObservable<TFrom> source, Func<TFrom, Type, BindingValue<T>> read)
+            : BindingExpressionBase(BindingPriority.Unset), PropertyStore.IValueEntry<T>, IObserver<TFrom>
         {
-            private readonly WeakObject _owner = new(owner);
-            private readonly bool _validates = property.GetMetadata(owner).EnableDataValidation == true;
-            private Optional<T> _last;
+            private WeakObject _target;
+            private ValueSource<T>? _to;
             private IDisposable? _subscription;
+            private BindingValue<T> _value;
+            private BindingValueType _state;
 
-            public AvaloniaProperty<T> Property => property;
-            public void Start(IObservable<TFrom> source) => _subscription = source.Subscribe(this);
+            internal override void Attach(Data.Core.IBindingExpressionSink sink, PropertyStore.ImmediateValueFrame? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority)
+                => (_to, _target, TargetProperty, Priority, IsDataValidationEnabled) = (sink as ValueSource<T>, new(target), property, priority, property.GetMetadata(target).EnableDataValidation == true);
 
-            public void OnNext(TFrom value)
+            internal override void Start(bool produceValue) => _subscription = source.Subscribe(this);
+            private protected override void Unsubscribe() => Interlocked.Exchange(ref _subscription, null)?.Dispose();
+            private protected override bool HasValue() => _value.HasValue;
+            private protected override object? GetUntypedValue() => _value.Value;
+            T PropertyStore.IValueEntry<T>.GetValue() => _value.Value;
+
+            private protected override bool GetDataValidationState(out BindingValueType state, out Exception? error)
             {
-                if (!Dispatcher.UIThread.CheckAccess()) Post(value);
-                else if (_owner.TryGetTarget(out var owner)) take(this, owner, value);
-                // The object may be gone before what it follows.
-                else Dispose();
+                (state, error) = (_state, _value.Error);
+                return IsDataValidationEnabled;
             }
 
-            private void Post(TFrom value) => Dispatcher.UIThread.Post(() => OnNext(value));
+            public void OnNext(TFrom value) => Take(read(value, property.PropertyType));
+            private void Post(BindingValue<T> value) => Dispatcher.UIThread.Post(() => Take(value));
 
-            /// <summary>Gives the property a value, a styled one its default where there is none, or one it does not take.</summary>
-            public void Set(AvaloniaObject owner, BindingValue<T> value)
+            private void Take(BindingValue<T> value)
             {
                 if (value is { Type: BindingValueType.DoNothing } or { HasValue: true, Value: DoNothingType }) return;
-                if (property is DirectPropertyBase<T> direct)
-                {
-                    owner.SetDirectValueUnchecked(direct, value is { HasValue: true, Value: UnsetValueType } ? BindingValue<T>.Unset : value);
-                    return;
-                }
-                var (styled, type) = ((StyledProperty<T>)property, value.Type);
-                bool isRefused = value.HasValue && styled.ValidateValue?.Invoke(value.Value) == false;
-                if (isRefused && to != null) value = BindingValue<T>.BindingError(new InvalidCastException($"'{value.Value}' is not a valid value."));
-                if (isRefused || !value.HasValue && type != BindingValueType.DataValidationError) value = value.WithValue(styled.GetDefaultValue(owner));
-                if (to is null)
-                {
-                    if (value.HasValue) owner._values.SetLocalValue(styled, value.Value);
-                }
+                if (!Dispatcher.UIThread.CheckAccess()) Post(value);
+                // The object may be gone before what it follows.
+                else if (!_target.TryGetTarget(out var target)) Dispose();
+                else if (property is DirectPropertyBase<T> direct) target.SetDirectValueUnchecked(direct, value is { HasValue: true, Value: UnsetValueType } ? BindingValue<T>.Unset : value);
                 else
                 {
-                    if (!value.HasValue || _last.Equals(value.ToOptional())) return;
-                    _last = value.ToOptional();
-                    if (!to.Give(owner, true, value.Value)) return;
-                    type = value.Type;
+                    var (styled, type) = ((StyledProperty<T>)property, value.Type);
+                    // A local value the property does not take is its default, one of another priority an error of the binding.
+                    if (_to != null && value.HasValue && styled.ValidateValue?.Invoke(value.Value) == false) value = BindingValue<T>.BindingError(new InvalidCastException($"'{value.Value}' is not a valid value."));
+                    if (!value.HasValue && type != BindingValueType.DataValidationError) value = value.WithValue(styled.GetDefaultValue(target));
+                    (_value, _state) = (value, _to != null ? value.Type : type);
+                    if (_to is null || value.HasValue) (_to ?? (Data.Core.IBindingExpressionSink)target).OnChanged(this, value.HasValue, true);
+                    _value = default;
                 }
-                if (_validates) owner.UpdateDataValidation(property, type, value.Error);
             }
 
             public void OnError(Exception error) => OnCompleted();
+            public void OnCompleted() => (_to ?? (_target.TryGetTarget(out var target) ? (Data.Core.IBindingExpressionSink)target : null))?.OnCompleted(this);
 
-            public void OnCompleted()
+            public override void Dispose()
             {
-                to?.Dispose();
-                if (to != null || !_owner.TryGetTarget(out var owner)) return;
-                if (_validates) owner.UpdateDataValidation(property, BindingValueType.UnsetValue, null);
-                owner._values.OnLocalValueBindingCompleted(property, this);
-            }
-
-            public void Dispose()
-            {
-                Interlocked.Exchange(ref _subscription, null)?.Dispose();
+                Unsubscribe();
                 OnCompleted();
             }
         }
@@ -726,22 +725,13 @@ namespace Avalonia.PropertyStore
         // ---- Bindings ----------------------------------------------------------------------------------------------------
 
         public IDisposable AddBinding<T>(AvaloniaProperty<T> property, IObservable<T> source, BindingPriority priority = BindingPriority.LocalValue)
-            => Follow(property, source, priority, static (to, owner, value) => to.Set(owner, value));
+            => owner.Bind(property, new AvaloniaObject.Observed<T, T>(property, source, static (value, _) => value), priority);
 
         public IDisposable AddBinding<T>(AvaloniaProperty<T> property, IObservable<BindingValue<T>> source, BindingPriority priority = BindingPriority.LocalValue)
-            => Follow(property, source, priority, static (to, owner, value) => to.Set(owner, value));
+            => owner.Bind(property, new AvaloniaObject.Observed<T, BindingValue<T>>(property, source, static (value, _) => value), priority);
 
         public IDisposable AddBinding<T>(AvaloniaProperty<T> property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue)
-            => Follow(property, source, priority, static (to, owner, value) => to.Set(owner, BindingValue<T>.FromUntyped(value, to.Property.PropertyType)));
-
-        private IDisposable Follow<T, TFrom>(AvaloniaProperty<T> property, IObservable<TFrom> source, BindingPriority priority, Action<AvaloniaObject.ValueObserver<T, TFrom>, AvaloniaObject, TFrom> take)
-        {
-            bool isLocal = priority == BindingPriority.LocalValue;
-            var observer = new AvaloniaObject.ValueObserver<T, TFrom>(owner, property, isLocal ? null : new(owner, (StyledProperty<T>)property, priority, 0L), take);
-            if (isLocal) (owner._rare ??= new()).Bind(property, observer);
-            observer.Start(source);
-            return observer;
-        }
+            => owner.Bind(property, new AvaloniaObject.Observed<T, object?>(property, source, static (value, type) => BindingValue<T>.FromUntyped(value, type)), priority);
 
         /// <summary>The binding of a local value has no more values.</summary>
         public void OnLocalValueBindingCompleted(AvaloniaProperty property, IDisposable binding)
@@ -753,10 +743,10 @@ namespace Avalonia.PropertyStore
 
         internal BindingExpressionBase? GetExpression(AvaloniaProperty property)
         {
-            if (owner._rare?.Bindings.Of(property.Id) is { } bound) return bound as BindingExpressionBase;
+            if (owner._rare?.Bindings.Of(property.Id) is { } bound) return bound.DefaultPriority != BindingPriority.Unset ? bound : null;
             // Those of other priorities are kept with the object for the store.
             FerroFreed.Take();
-            return ((IFerroHolder)owner).Held.Last<BindingExpressionBase>(known => ReferenceEquals(known.TargetProperty, property));
+            return ((IFerroHolder)owner).Held.Last<BindingExpressionBase>(known => known.DefaultPriority != BindingPriority.Unset && ReferenceEquals(known.TargetProperty, property));
         }
 
         // ---- Values ------------------------------------------------------------------------------------------------------

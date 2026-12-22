@@ -12,7 +12,7 @@ use crate::managed_media::give;
 use ferroui_base::media::effects::Effect;
 use ferroui_base::media::{Color, IBrush, IEffect, ITransform};
 use ferroui_base::{Matrix, RelativePoint, RelativeUnit};
-use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED};
+use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND};
 use ferroui_capi_base::FerroSlice;
 use std::any::TypeId;
 use std::ffi::c_char;
@@ -81,7 +81,8 @@ fn describe_effect(effect: &dyn IEffect) -> Option<Vec<f64>> {
     Some(vec![11.0, shadow.offset_x(), shadow.offset_y(), shadow.blur_radius(), number(shadow.color()), shadow.opacity()])
 }
 
-/// Gives the value a property of FerroUI has now as numbers: what an animation gives it, which no handle of .NET stands for. UI thread only.
+/// Gives the value a property of FerroUI has now as numbers: what an animation gives it, which no handle of .NET stands for; none for one that is
+/// not among those above. UI thread only.
 ///
 /// # Safety
 /// `out` is writable; `ferro_slice_release` gives the numbers back.
@@ -114,14 +115,11 @@ pub unsafe extern "C" fn ferro_avalonia_describe(object: FerroHandle, property: 
             out
         })
     };
-    let Some(numbers) = numbers else {
-        return FERRO_NOT_SUPPORTED;
-    };
     // SAFETY: the caller's.
-    unsafe { give(numbers, out) }
+    unsafe { give(numbers.unwrap_or_default(), out) }
 }
 
-/// The effect a text names (`blur(2)`, `drop-shadow(1 2 3 red)`), as numbers. A text that names none is an invalid argument. It calls nobody.
+/// The effect a text names (`blur(2)`, `drop-shadow(1 2 3 red)`), as numbers; none for a text that names no effect. It calls nobody.
 ///
 /// # Safety
 /// `text` has `length` bytes of UTF-8, `out` can be written; `ferro_slice_release` gives the numbers back.
@@ -132,9 +130,7 @@ pub unsafe extern "C" fn ferro_avalonia_effect_parse(text: *const c_char, length
     };
     // SAFETY: the caller's.
     let text = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(text.cast(), length) });
-    let Some(numbers) = Effect::parse(&text).ok().and_then(|effect| describe_effect(&*effect)) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
+    let numbers = Effect::parse(&text).ok().and_then(|effect| describe_effect(&*effect));
     // SAFETY: the caller's.
-    unsafe { give(numbers, out) }
+    unsafe { give(numbers.unwrap_or_default(), out) }
 }

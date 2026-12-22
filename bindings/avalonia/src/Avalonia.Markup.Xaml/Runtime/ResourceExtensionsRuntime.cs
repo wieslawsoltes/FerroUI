@@ -10,11 +10,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     public sealed unsafe partial class DynamicResourceExtension : IFollowedBinding
     {
         BindingPriority IFollowedBinding.Priority => _priority;
-        string IFollowedBinding.Description => $"DynamicResource {ResourceKey}";
-        bool IFollowedBinding.IsFollowed(AvaloniaProperty property) => ResourceKey is not null;
-        long IFollowedBinding.Follow(AvaloniaObject target, AvaloniaProperty property, FerroObjectForm* expression)
-            => NativeResources.Follow(target, property, (ResourceKey!, _anchor, _themeVariant), _priority, expression);
-        ulong IFollowedBinding.ReferenceFor(AvaloniaProperty property) => ResourceKey is { } key ? (ulong)NativeResources.Follow(null, property, (key, _anchor, _themeVariant)) : 0;
+        bool IFollowedBinding.IsFollowed(AvaloniaProperty property, FollowedForm* form) => NativeResources.Follow(ResourceKey, _anchor, _themeVariant, form);
 
         /// <summary>The values of the resource for what is no property of the store.</summary>
         private IObservable<object?> ValuesFor(AvaloniaObject target, AvaloniaProperty? property)

@@ -2,10 +2,12 @@
 //! numbers. What they stand for is a matter of the type of the property.
 
 use crate::backend::cached_solid_brush;
+use crate::managed_binding::ManagedConverter;
 use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::slots::Counterpart;
 use ferroui_base::animation::IPageTransition;
+use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
@@ -89,8 +91,11 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                 // SAFETY: the caller's.
                 let form = unsafe { (own.value as *const Form).as_ref() };
                 let known = form.map(|form| ManagedObject::new(*form)).or_else(|| object.get_value_untyped(given?).downcast_ref::<ManagedObject>().cloned());
-                if let (Some(property), Some(known)) = (property.as_styled::<Option<BoxedValue>>(), known) {
+                let Some(known) = known else { return };
+                if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
                     object.set_value(property, Some(Rc::new(known) as BoxedValue));
+                } else if let Some(property) = property.as_styled::<Option<Rc<dyn IValueConverter>>>() {
+                    object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
                 }
                 return;
             }
