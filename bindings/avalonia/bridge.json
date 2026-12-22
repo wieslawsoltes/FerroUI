@@ -4007,6 +4007,7 @@
         "in": "FerroWindowings",
         "kind": "windowing",
         "as": {
+          "LinuxFramebuffer": "linux_framebuffer",
           "HeadlessVnc": "headless",
           "WinUI": "headless"
         },

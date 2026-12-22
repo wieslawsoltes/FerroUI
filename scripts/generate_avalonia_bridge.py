@@ -2173,12 +2173,16 @@ def constant_words(name: str) -> str:
 def csharp_offers(table: dict) -> list:
     """What an application names of an enumeration whose members are parts of FerroUI (`offers`): a program the library is linked into has those alone."""
     out = []
+    offered = set(re.findall(r"\bferro_avalonia_offer_\w+", (ROOT / "bindings/avalonia/native/src/offered.rs").read_text(encoding="utf-8")))
     for entry in table["enums"]:
         if "offers" not in entry:
             continue
         kind, offers = entry["name"], entry["offers"]
         parts = {name: None if name in offers["without"] else offers.get("as", {}).get(name, constant_words(name)) for _, name, _ in constants(entry)}
         functions = {part: f"ferro_avalonia_offer_{offers['kind']}_{part}" for part in parts.values() if part}
+        # A program the library is linked into would not link.
+        if missing := [name for name in functions.values() if name not in offered]:
+            sys.exit(f"bridge.json, {kind}: no function of the library offers {', '.join(missing)}")
         out += ["", f"/// <summary>{code(entry['doc'])} An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>",
                 f"public static class {offers['in']}", "{"]
         out += [f"    public static {kind} {name} {{ get {{ {f'if (FerroAbi.IsLinked) Linked.{functions[part]}(); ' if part else ''}return {kind}.{name}; }} }}" for name, part in parts.items()]

@@ -41,7 +41,7 @@ pub const FERRO_WINDOWING_HEADLESS_VNC: i32 = 10;
 pub const FERRO_WINDOWING_WINUI: i32 = 11;
 /// From this bit on `windowing` of [`ferro_avalonia_init_backend`] has the number, and one, of the window system that is used where the first one
 /// cannot be started; 0 for none.
-const FERRO_WINDOWING_OR_SHIFT: i32 = 16;
+const WINDOWING_OR_SHIFT: i32 = 16;
 
 // Rendering backend identifiers
 pub const FERRO_RENDERER_AUTO: i32 = 0;
@@ -409,12 +409,12 @@ pub extern "C" fn ferro_avalonia_init_backend(
     let wanted = Wanted { is_not_drawn, headless_options };
 
     let resolved = |number: i32| if number == FERRO_WINDOWING_AUTO { resolve_windowing_auto() } else { number };
-    let number = resolved(windowing & ((1 << FERRO_WINDOWING_OR_SHIFT) - 1));
+    let number = resolved(windowing & ((1 << WINDOWING_OR_SHIFT) - 1));
     let Some(system) = WINDOWING.find(|one| one.number == number).or_else(|| WINDOWING.find(|one| one.number == FERRO_WINDOWING_HEADLESS)) else {
         return not_supported("this program has no platform for this system");
     };
     // The one in its place is chosen first: it is what the builder has when the other one is chosen.
-    let or = Some((windowing >> FERRO_WINDOWING_OR_SHIFT) - 1).filter(|number| *number >= 0).map(resolved).filter(|number| *number != system.number);
+    let or = Some((windowing >> WINDOWING_OR_SHIFT) - 1).filter(|number| *number >= 0).map(resolved).filter(|number| *number != system.number);
     if let Some(or) = or.and_then(|number| WINDOWING.find(|one| one.number == number)) {
         builder = match (or.used_by)(builder, &wanted) {
             Ok(builder) => builder,
