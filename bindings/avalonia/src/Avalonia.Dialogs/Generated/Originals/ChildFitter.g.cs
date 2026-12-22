@@ -5,7 +5,7 @@ using Avalonia.Controls;
 
 namespace Avalonia.Dialogs.Internal
 {
-    public class ChildFitter : Decorator
+    public partial class ChildFitter : Decorator
     {
         protected override Size MeasureOverride(Size availableSize)
         {

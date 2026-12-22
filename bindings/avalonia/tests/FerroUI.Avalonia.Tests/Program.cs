@@ -107,6 +107,7 @@ internal static partial class Program
         Run("60. Key Bindings Before the Key, Handlers That Go, and a Captured Pointer", TestKeyBindingsAndCaptures);
         Run("61. Pointers and the Focus Are FerroUI's", TestPointersAndFocus);
         Run("62. The Devices of the Input", TestInputDevices);
+        Run("63. The Clients of Text Controls for the Input Method", TestTextInputClients);
         Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
@@ -120,6 +121,13 @@ internal static partial class Program
         Run("80. Another Data Context Changes the Items and the Selection at Once", TestSelectionAcrossDataContexts);
         Run("81. Items That Are Marked as Selected", TestMarkedItems);
         Run("82. Events Are Told from Their First Handler On", TestEventsFromTheirFirstHandler);
+        Run("83. A Measure That Holds Is None", TestAMeasureThatHolds);
+        Run("84. Text That Is Shaped Has Its Glyphs", TestShapedText);
+        Run("85. A Line Is Cut as the Application Says", TestShortenedLines);
+        Run("86. What a Drawing Names Waits with It", TestDrawingsWait);
+        Run("87. What an Operation of an Application Draws", TestOperations);
+        Run("88. Members With Values That an Application Overrides", TestMembersWithValues);
+        Run("89. Handles of Native Controls That an Application Makes", TestHandlesOfNativeControls);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -569,6 +577,18 @@ internal static partial class Program
                 o.Theme = FerroThemeKind.Fluent;
             })
             .WithInterFont()
+            // What an application says of the parts of FerroUI is taken by each, also where the platform is another.
+            .With(new FontManagerOptions
+            {
+                DefaultFamilyName = "fonts:Inter#Inter",
+                FontFallbacks = [new FontFallback { FontFamily = "Inter", UnicodeRange = new UnicodeRange(0x370, 0x3FF) }],
+                FontFamilyMappings = new Dictionary<string, FontFamily> { ["Known"] = "Inter", ["Other"] = FontFamily.Default },
+            })
+            .With(new Avalonia.Rendering.Composition.CompositionOptions { MaxDirtyRects = 8 })
+            .With(static () => new DispatcherOptions { InputStarvationTimeout = TimeSpan.FromMilliseconds(500) })
+            .With(new SkiaOptions { UseStencilBuffers = false })
+            .With(new Avalonia.Vulkan.VulkanOptions { VulkanInstanceCreationOptions = { ApplicationName = "Test", EnabledLayers = { "one", "two" } } })
+            .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Wgl], WinUICompositionBackdropCornerRadius = 8 })
             .SetupWithoutStarting();
 
         Assert(builder.Instance is TestApp, "AppBuilder created Application instance");

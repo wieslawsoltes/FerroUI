@@ -38,10 +38,13 @@ namespace Avalonia.Threading
     /// <summary>The jobs of FerroUI of the highest priority that waits, as one job of .NET: for who runs the jobs of the dispatcher.</summary>
     internal sealed class FerroTurns(Dispatcher dispatcher) : DispatcherOperation(dispatcher, DispatcherPriority.Inactive, true, false)
     {
+        /// <summary>The lowest priority of the jobs that run with it: that of this one, or a lower one that is asked for.</summary>
+        public int Least { get; set; }
+
         public FerroTurns? Next()
         {
             if (Dispatcher.HasShutdownStarted || !FerroNative.IsUiThread || FerroJobs.Next() is not (>= FerroJobs.Lowest and var priority)) return null;
-            Priority = priority;
+            Priority = Least = priority;
             Status = DispatcherOperationStatus.Pending;
             return this;
         }
@@ -49,7 +52,7 @@ namespace Avalonia.Threading
         protected override void InvokeCore()
         {
             Status = DispatcherOperationStatus.Completed;
-            FerroJobs.Run(Priority.Value);
+            FerroJobs.Run(Least);
         }
     }
 
@@ -88,9 +91,9 @@ namespace Avalonia.Threading
         {
             if (!FerroNative.IsUiThread) return;
             Media.Fonts.FontAssets.Start();
-            // Another thread that asked first after a reset of the tests gives the place back.
+            // Another thread that asked first after a reset of the tests gives the place back. A dispatcher that is made now has no other platform before.
             lock (s_globalLock)
-                if (s_uiThread is { } other && !other.CheckAccess()) s_uiThread = CurrentDispatcher;
+                if (s_uiThread?.CheckAccess() != true) s_uiThread = FromThread(Thread.CurrentThread) ?? new Dispatcher(Platform());
             var dispatcher = UIThread;
             if (!dispatcher.CheckAccess() || dispatcher._initialized && dispatcher._impl is not FerroDispatcherImpl) return;
             if (dispatcher._queue.Turns is null)
@@ -98,18 +101,22 @@ namespace Avalonia.Threading
                 dispatcher._queue.Turns = new FerroTurns(dispatcher);
                 FerroJobs.Turn = dispatcher.RunTurn;
             }
-            bool hasLoops = FerroJobs.HasLoops;
-            if (dispatcher._impl is not FerroDispatcherImpl || hasLoops != dispatcher.SupportsRunLoops)
-                dispatcher.ReplaceImplementation(hasLoops ? new FerroLoopDispatcherImpl() : new FerroDispatcherImpl());
+            if (dispatcher._impl is not FerroDispatcherImpl || FerroJobs.HasLoops != dispatcher.SupportsRunLoops) dispatcher.ReplaceImplementation(Platform());
             // The jobs from before FerroUI ran any.
             lock (dispatcher.InstanceLock) dispatcher._queue.PeekAll().ForEach(dispatcher._queue.Place);
         }
 
+        private static FerroDispatcherImpl Platform() => FerroJobs.HasLoops ? new FerroLoopDispatcherImpl() : new FerroDispatcherImpl();
+
         private void RunTurn(int priority)
         {
-            DispatcherOperation? job;
-            lock (InstanceLock) job = _queue.First(priority);
-            if (job != null) ExecuteJob(job);
+            do
+            {
+                DispatcherOperation? job;
+                lock (InstanceLock) job = _queue.First(priority);
+                if (job != null) ExecuteJob(job);
+            }
+            while (FerroJobs.GoesOn(priority));
         }
     }
 }

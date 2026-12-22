@@ -180,6 +180,9 @@ pub struct Dispatcher {
     thread: ThreadId,
     pub(crate) weak_self: Weak<Dispatcher>,
     state: Mutex<DispatcherState>,
+    /// Those of the queue.
+    #[cfg(feature = "language-binding")]
+    pub(crate) words: Arc<super::dispatcher_priority_queue::QueueWords>,
     pub(crate) exit_all_frames_requested: AtomicBool,
     pub(crate) has_shutdown_started: AtomicBool,
 }
@@ -209,6 +212,9 @@ impl Dispatcher {
         }
 
         let id = NEXT_DISPATCHER_ID.fetch_add(1, Ordering::Relaxed);
+        let queue = DispatcherPriorityQueue::new();
+        #[cfg(feature = "language-binding")]
+        let words = queue.words();
         let dispatcher = Arc::new_cyclic(|weak_self| Dispatcher {
             id,
             thread: current_thread_id(),
@@ -218,7 +224,7 @@ impl Dispatcher {
                 signal: Arc::new(DetachedDispatcherSignal),
                 supports_run_loops: false,
                 initialized: false,
-                queue: DispatcherPriorityQueue::new(),
+                queue,
                 signaled: false,
                 explicit_background_processing_requested: false,
                 maximum_input_starvation_time: Self::MAXIMUM_INPUT_STARVATION_TIME_IN_FALLBACK_MODE,
@@ -233,6 +239,8 @@ impl Dispatcher {
                 starting_shutdown: false,
                 frames: Vec::new(),
             }),
+            #[cfg(feature = "language-binding")]
+            words,
             exit_all_frames_requested: AtomicBool::new(false),
             has_shutdown_started: AtomicBool::new(false),
         });

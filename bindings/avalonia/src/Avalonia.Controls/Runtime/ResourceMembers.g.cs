@@ -23,6 +23,8 @@ namespace Avalonia
         public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
             => NativeResources.Find(this, NativeResources.Host, key, theme, out value);
 
+        public ThemeVariant ActualThemeVariant => NativeResources.VariantOf(this);
+
         public event EventHandler<ResourcesChangedEventArgs>? ResourcesChanged
         {
             add { if (_resourcesChanged == null) FerroCalls.ResourcesWatch((void*)NativeAddress, 1); _resourcesChanged += value; }

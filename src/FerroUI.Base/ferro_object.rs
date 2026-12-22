@@ -4,6 +4,7 @@ use crate::reactive::{Disposable, IDisposable, IObservable};
 use crate::threading::Dispatcher;
 use crate::type_system::{__forwards_to_parent, cast_this, parent_vtable};
 use crate::utilities::{HandlerList, OptionCell};
+use crate::styled_property::StoredProperty;
 use crate::{
     AnyValue, BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry,
     Nullable, ObjectType, PropertyValue, Ref, StaticType, StyledProperty, Subclassable, TypeIdentity, TypeInfo, Upcast, WeakRef,
@@ -77,6 +78,50 @@ impl PropertyChangedListeners {
             }
         });
         token
+    }
+
+    /// Adds `handler` for each of the properties, in their order: what [`add`](Self::add) for each would do. The token of
+    /// the first; those of the others follow it.
+    fn add_for_each(&self, property_ids: &[u32], handler: &Rc<PropertyChangedHandler>) -> u64 {
+        let first = NEXT_PROPERTY_CHANGED_TOKEN.fetch_add(property_ids.len() as u64, Ordering::Relaxed);
+        self.with(|state| {
+            let state = state.get_or_insert_with(|| {
+                Rc::new(PropertyChangedListenerState { entries: SmallVec::new(), wildcard_count: 0 })
+            });
+            let entries = &mut Self::make_mut(state).entries;
+            entries.extend(property_ids.iter().zip(first..).map(|(id, token)| (token, *id, handler.clone())));
+        });
+        first
+    }
+
+    /// Gives a listener another handler, at its place.
+    fn replace(&self, token: u64, handler: Rc<PropertyChangedHandler>) {
+        // The old one is dropped when the list is in its cell again.
+        let _old = self.with(|state| {
+            let state = state.as_mut()?;
+            let index = state.entries.binary_search_by_key(&token, |(t, _, _)| *t).ok()?;
+            Some(std::mem::replace(&mut Self::make_mut(state).entries[index].2, handler))
+        });
+    }
+
+    /// Removes the listeners with `count` tokens from `first` on.
+    fn remove_all(&self, first: u64, count: u32) {
+        let _removed: SmallVec<[Rc<PropertyChangedHandler>; 1]> = self.with(|state| {
+            let Some(rc) = state.as_mut() else { return SmallVec::new() };
+            let begin = rc.entries.partition_point(|(token, _, _)| *token < first);
+            let end = rc.entries.partition_point(|(token, _, _)| *token < first + u64::from(count));
+            if begin == end {
+                return SmallVec::new();
+            }
+            let inner = Self::make_mut(rc);
+            // All of them have one handler: it is dropped with the last hold, which goes with the result.
+            let last = inner.entries[end - 1].2.clone();
+            inner.entries.drain(begin..end);
+            if inner.entries.is_empty() {
+                *state = None;
+            }
+            smallvec::smallvec![last]
+        });
     }
 
     fn remove(&self, token: u64) -> bool {
@@ -676,7 +721,6 @@ impl FerroObject {
         #[cfg(feature = "language-binding")]
         {
             crate::controls::element_answers_changed();
-            self.place_changed();
             if let Some(element) = self.downcast_ref::<crate::StyledElement>() {
                 element.styling_parent_changed();
             }
@@ -697,14 +741,6 @@ impl FerroObject {
     #[inline]
     pub(crate) fn has_inheritance_children(&self) -> bool {
         self.inheritance_children.get().is_some_and(|children| !children.borrow().is_empty())
-    }
-
-    /// The object has another one above it than before, which matters to the elements below.
-    #[cfg(feature = "language-binding")]
-    pub(crate) fn place_changed(&self) {
-        if self.has_inheritance_children() {
-            crate::controls::shared_lookups::places_changed();
-        }
     }
 
     fn remove_inheritance_child(&self, child: &FerroObject) {
@@ -802,7 +838,7 @@ impl FerroObject {
     }
 
     /// Clears a property's local value.
-    pub fn clear_value<T: PropertyValue>(&self, property: &'static StyledProperty<T>) {
+    pub fn clear_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>) {
         self.values.clear_value(self, property);
     }
 
@@ -933,11 +969,12 @@ impl FerroObject {
     /// Sets a property value with local value priority.
     #[inline]
     pub fn set_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
+        let (property, value) = (property.stored(), value.into_storage());
         match value_marker(&value) {
-            Some(ValueMarker::Unset) => self.clear_value(property),
+            Some(ValueMarker::Unset) => self.values.clear_value(self, property.as_property()),
             Some(ValueMarker::DoNothing) => {}
             None => {
-                self.values.set_value(self, property, value, BindingPriority::LocalValue);
+                self.values.set_stored_value(self, property, value, BindingPriority::LocalValue);
             }
         }
     }
@@ -950,17 +987,58 @@ impl FerroObject {
         value: T,
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
+        self.set_stored_value_with_priority(property.stored(), value.into_storage(), priority)
+    }
+
+    /// [`set_value_with_priority`](Self::set_value_with_priority) with the value as the store
+    /// keeps it: compiled once for each storage type.
+    pub(crate) fn set_stored_value_with_priority<S: crate::StyledValue>(
+        &self,
+        property: &'static StoredProperty<S>,
+        value: S,
+        priority: BindingPriority,
+    ) -> Option<Rc<dyn IDisposable>> {
         crate::unless_refused!(Self::validate_priority(priority), return None);
         match value_marker(&value) {
             Some(ValueMarker::Unset) => {
                 if priority == BindingPriority::LocalValue {
-                    self.clear_value(property);
+                    self.values.clear_value(self, property.as_property());
                 }
                 None
             }
             Some(ValueMarker::DoNothing) => None,
-            None => self.values.set_value(self, property, value, priority),
+            None => self.values.set_stored_value(self, property, value, priority),
         }
+    }
+
+    /// Gives a styled property the value that a template has for it: what
+    /// [`set_value_with_priority`](Self::set_value_with_priority) with the priority of a template does, without a handle
+    /// that takes the value away again. For the build functions of templates.
+    #[doc(hidden)]
+    pub fn set_template_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
+        if value_marker(&value).is_none() {
+            self.values.set_template_value(self, property.as_property(), Rc::new(value));
+        }
+    }
+
+    /// Has a styled property follow the property `source` of the templated parent: what a one-way template binding
+    /// without a converter does, without an expression of its own. `false`, with nothing done, where that needs one.
+    #[doc(hidden)]
+    pub fn follow_templated_parent(&self, property: &'static FerroProperty, source: &'static FerroProperty) -> bool {
+        self.values.follow_templated_parent(self, property, source)
+    }
+
+    /// Has properties of the object follow properties of `source`, one after the other and each unless it is set already:
+    /// what a binding of each to the observable of the property says, until the result is disposed or dropped. The priority
+    /// is below that of a local value, and the properties are styled ones without data validation.
+    #[doc(hidden)]
+    pub fn follow_unset(
+        &self,
+        source: &FerroObject,
+        priority: BindingPriority,
+        rows: &[crate::property_store::FollowRow],
+    ) -> Rc<dyn IDisposable> {
+        self.values.follow_unset(self, source, priority, rows)
     }
 
     /// Sets the value of a property without changing its value source.
@@ -971,10 +1049,16 @@ impl FerroObject {
     /// bindings and styles continue to work. The new value has the
     /// property's current priority.
     pub fn set_current_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
+        self.set_current_stored_value(property.stored(), value.into_storage());
+    }
+
+    /// [`set_current_value`](Self::set_current_value) with the value as the store keeps it.
+    pub(crate) fn set_current_stored_value<S: crate::StyledValue>(&self, property: &'static StoredProperty<S>, value: S) {
+        let property = property.as_property();
         match value_marker(&value) {
-            Some(ValueMarker::Unset) => self.clear_value(property),
+            Some(ValueMarker::Unset) => self.values.clear_value(self, property),
             Some(ValueMarker::DoNothing) => {}
-            None => self.values.set_current_value(self, property, value),
+            None => self.values.set_current_stored_value(self, property, value),
         }
     }
 
@@ -1089,7 +1173,7 @@ impl FerroObject {
     }
 
     /// Binds a property to an observable of untyped values.
-    pub fn bind_untyped<T: PropertyValue>(
+    pub fn bind_untyped<T: crate::StyledValue>(
         &self,
         property: &'static StyledProperty<T>,
         source: Rc<dyn IObservable<BoxedValue>>,
@@ -1404,6 +1488,30 @@ impl FerroObject {
         self.add_listener(property_id, handler)
     }
 
+    /// Subscribes `handler` to the changes of several properties, each as
+    /// [`add_property_changed_handler_for`](Self::add_property_changed_handler_for) does. The token of the first; the
+    /// others have those that follow.
+    pub(crate) fn add_property_changed_handlers(
+        &self,
+        property_ids: &[u32],
+        handler: &Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>,
+    ) -> u64 {
+        let first = self.property_changed.add_for_each(property_ids, handler);
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::listener_added(self);
+        first
+    }
+
+    /// Gives the subscription with `token` another handler, at its place among the others.
+    pub(crate) fn replace_property_changed_handler(&self, token: u64, handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>) {
+        self.property_changed.replace(token, handler);
+    }
+
+    /// Ends the subscriptions with `count` tokens from `first` on.
+    pub(crate) fn remove_property_changed_handlers(&self, first: u64, count: u32) {
+        self.property_changed.remove_all(first, count);
+    }
+
     /// Ends a subscription of [`add_property_changed_handler`](Self::add_property_changed_handler).
     pub fn remove_property_changed_handler(&self, token: u64) -> bool {
         self.property_changed.remove(token)
@@ -1500,7 +1608,7 @@ impl FerroObject {
         if is_effective_value {
             if property.inherits() {
                 crate::property_store::inherited_value_changes();
-            } else if crate::language_binding::settle(self, property, new_value) {
+            } else if crate::language_binding::settle(self, property, old_value, new_value) {
                 return;
             }
         }

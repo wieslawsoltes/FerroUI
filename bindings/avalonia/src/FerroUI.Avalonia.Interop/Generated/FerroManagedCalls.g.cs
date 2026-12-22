@@ -65,7 +65,7 @@ public enum FerroHooks : uint
     Children = 1 << 25,
     /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
     Defaults = 1 << 26,
-    /// <summary>Somebody may keep a window from closing, or hears that it has closed: its class overrides <c>OnClosing</c> or <c>OnClosed</c>, an event has a handler, or a dialog waits.</summary>
+    /// <summary>Somebody may keep a window from closing: its class overrides <c>OnClosing</c>, or an event has a handler.</summary>
     Closing = 1 << 27,
     /// <summary>No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.</summary>
     Updating = 1 << 28,
@@ -114,6 +114,8 @@ public struct FerroInputEvent
 {
     /// <summary>Which event (<c>FerroInput</c>); from 64 on, 64 and the number of an event without arguments of its own.</summary>
     public int Kind;
+    /// <summary>The event itself in .NET, null where .NET did not ask for it yet.</summary>
+    public nint RoutedEvent;
     /// <summary>The same for all calls of one event; negative where .NET raised it.</summary>
     public long Sequence;
     /// <summary>The strategy of this part of the route.</summary>
@@ -132,6 +134,8 @@ public struct FerroInputEvent
     public ulong Timestamp;
     /// <summary>The number of the pointer.</summary>
     public int Pointer;
+    /// <summary>The weak handle of the .NET object of the pointer, null where there is none yet.</summary>
+    public nint PointerObject;
     /// <summary>Mouse, touch or pen.</summary>
     public int PointerType;
     /// <summary>The button a release began with.</summary>
@@ -190,6 +194,8 @@ public struct FerroInputEvent
     public nint NewFocus;
     /// <summary>The content before and the one that came: two <c>ValueForm</c>, which live until the next event of the kind.</summary>
     public nint Contents;
+    /// <summary>The client of a text control for the input method: an object of .NET, or with the serial 0 the handle of one of FerroUI. Both sides write it.</summary>
+    public FerroObjectForm Client;
     /// <summary>Whether a handler of .NET threw, which ends the route for .NET.</summary>
     public int Threw;
     /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
@@ -241,7 +247,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int> SelectionCall;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
-    public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
+    public delegate* unmanaged[Cdecl]<void*, int, byte*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, void*, int> PageEvent;
     public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
@@ -293,7 +299,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>Runs native <c>Layoutable::measure(Size::new(width, height))</c> on any <c>Layoutable</c>
-    /// handle. UI thread only.</summary>
+    /// handle, which refuses a size that is not a number. UI thread only.</summary>
     public static void Measure(ulong handle, double width, double height)
     {
         FerroElementBridge.Enter();
@@ -303,7 +309,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>Runs native <c>Layoutable::arrange(Rect::new(x, y, width, height))</c> on any
-    /// <c>Layoutable</c> handle. UI thread only.</summary>
+    /// <c>Layoutable</c> handle, which refuses what is no place. UI thread only.</summary>
     public static void Arrange(ulong handle, double x, double y, double width, double height)
     {
         FerroElementBridge.Enter();
@@ -355,17 +361,6 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Closes a window for the reason with a number, as its <c>close</c> does: who hears it may
-    /// cancel it, unless that is to be ignored. 1: it has closed and .NET, where nobody heard it, was not
-    /// told; 0: it was told, or the window stays; below 0: it failed. UI thread only.</summary>
-    public static long CloseWindow(ulong window, int reason, bool isProgrammatic, bool ignoreCancel)
-    {
-        FerroElementBridge.Enter();
-        long number = FerroNative.Api->WindowClose(window, reason, isProgrammatic ? (byte)1 : (byte)0, ignoreCancel ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-        if (number < 0) FerroNative.Check((int)number); return number;
-    }
-
     /// <summary>The .NET object of an element raised its <c>ScrollInvalidated</c>. UI thread only.</summary>
     public static void ScrollInvalidated(ulong handle)
     {
@@ -384,14 +379,6 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Hides a window. UI thread only.</summary>
-    public static void HideWindow(ulong window)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->WindowHide(window);
-        FerroElementBridge.Leave();
-    }
-
     /// <summary>Shows a window, over <c>owner</c> unless that is <c>0</c>; a modal one takes the input of
     /// its owner until it closes. The jobs that wait run later, as in the original: some are of the
     /// application. A window of the headless platform is active and drawn at once, as nothing runs its jobs
@@ -400,35 +387,6 @@ public static unsafe partial class FerroElementBridge
     {
         FerroElementBridge.Enter();
         int status = FerroNative.Api->WindowShow(window, owner, isModal ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-        FerroNative.Check(status);
-    }
-
-    /// <summary>Injects a headless mouse press (<c>kind=1</c>), move (<c>kind=2</c>), or release
-    /// (<c>kind=3</c>) on a <c>Window</c>/<c>TopLevel</c> handle. UI thread only.</summary>
-    public static void HeadlessMouse(ulong window, int kind, double x, double y, int button, int modifiers)
-    {
-        FerroElementBridge.Enter();
-        int status = FerroNative.Api->HeadlessMouse(window, kind, x, y, button, (uint)modifiers);
-        FerroElementBridge.Leave();
-        FerroNative.Check(status);
-    }
-
-    /// <summary>Turns the wheel over a headless window. UI thread only.</summary>
-    public static void HeadlessWheel(ulong window, double x, double y, double dx, double dy, int modifiers)
-    {
-        FerroElementBridge.Enter();
-        int status = FerroNative.Api->HeadlessWheel(window, x, y, dx, dy, (uint)modifiers);
-        FerroElementBridge.Leave();
-        FerroNative.Check(status);
-    }
-
-    /// <summary>A touch of a headless window: <c>action</c> 1 begins the contact with this number, 2 moves
-    /// it, 3 ends it, 4 cancels it. UI thread only.</summary>
-    public static void HeadlessTouch(ulong window, int action, int contact, double x, double y, int modifiers)
-    {
-        FerroElementBridge.Enter();
-        int status = FerroNative.Api->HeadlessTouch(window, action, contact, x, y, (uint)modifiers);
         FerroElementBridge.Leave();
         FerroNative.Check(status);
     }
@@ -465,23 +423,6 @@ public static unsafe partial class FerroElementBridge
     {
         FerroChanges.TakeIfPending();
         return FerroImports.MemberIs(element, member);
-    }
-
-    /// <summary>Shows a flyout at a control, or a context menu. UI thread only.</summary>
-    public static void ShowFlyout(ulong flyout, ulong target, bool atPointer)
-    {
-        FerroElementBridge.Enter();
-        int status = FerroNative.Api->FlyoutShow(flyout, target, atPointer ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-        FerroNative.Check(status);
-    }
-
-    /// <summary>Hides a flyout, which may refuse with <c>can_cancel</c>. UI thread only.</summary>
-    public static void HideFlyout(ulong flyout, bool canCancel)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->FlyoutHide(flyout, canCancel ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
     }
 
     /// <summary>Tells .NET the classes an element has, and from now on each change of its pseudo classes.
@@ -538,40 +479,6 @@ public static unsafe partial class FerroElementBridge
         int status = FerroNative.Api->BaseArrange(h, width, height, pair);
         FerroElementBridge.Leave();
         FerroNative.Check(status); return (pair[0], pair[1]);
-    }
-
-    /// <summary>Presses or releases a key in a headless window; <c>key</c> 0 with a <c>physical_key</c>: the
-    /// one a keyboard of the United States has there. UI thread only.</summary>
-    [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static void HeadlessKey(ulong window, bool down, int key, int physicalKey, int modifiers, string? symbol)
-    {
-        long __length = 0;
-        FerroElementBridge.Enter();
-        int status;
-        fixed (byte* __symbol = symbol is null ? default : FerroBound.Utf8(symbol, stackalloc byte[256], out __length)) status = FerroNative.Api->HeadlessKey(window, down ? (byte)1 : (byte)0, key, physicalKey, (uint)modifiers, __symbol, __length);
-        FerroElementBridge.Leave();
-        FerroNative.Check(status);
-    }
-
-    /// <summary>Injects headless UTF-8 text input into a <c>Window</c>/<c>TopLevel</c> handle. UI thread
-    /// only.</summary>
-    [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static void HeadlessText(ulong window, string? text)
-    {
-        long __length = 0;
-        FerroElementBridge.Enter();
-        int status;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) status = FerroNative.Api->HeadlessTextInput(window, __text, __length);
-        FerroElementBridge.Leave();
-        FerroNative.Check(status);
-    }
-
-    /// <summary>The .NET object of the element the pointer is over in the window of <c>element</c>, null for
-    /// none. UI thread only.</summary>
-    public static object? PointerOver(ulong element)
-    {
-        FerroChanges.TakeIfPending();
-        return FerroElementBridge.ObjectOf(FerroNative.Api->PointerOver(element));
     }
 
     /// <summary>Reads a boolean from <c>property</c> of <c>object</c>, as <c>ferro_get_bool</c> does, and
@@ -671,7 +578,8 @@ unsafe partial class FerroNative
     public static void SetBool(ulong @object, long property, bool value) { FerroNative.Api->SetBool(@object, property, value ? (byte)1 : (byte)0); }
 
     /// <summary><c>ferro_set_handle</c> that takes the opaque handle of a value too: shadows, the families
-    /// of a font, the operations of a transform, a cursor, an icon or a palette. UI thread only.</summary>
+    /// of a font, the operations of a transform, a cursor, an icon, the transitions of an object or a
+    /// palette. UI thread only.</summary>
     public static void SetHandle(ulong @object, long property, ulong value) { FerroNative.Api->SetHandle(@object, property, value); }
 
     /// <summary><c>ferro_set_str16</c>, where a text is the name of a trimming or the lines of a transition
@@ -724,14 +632,6 @@ unsafe partial class FerroNative
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return FerroNative.Api->MarkupLoad(__text, __length);
     }
 
-    /// <summary>Forces <c>count</c> headless render timer ticks and runs UI dispatcher jobs. UI thread
-    /// only.</summary>
-    public static void Tick(int count)
-    {
-        FerroChanges.TakeIfPending();
-        FerroNative.Check(FerroNative.Api->HeadlessTick(count));
-    }
-
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
     /// entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread
     /// only. <c>headless_options</c> are those of the platform without a screen, which reads them for as
@@ -741,16 +641,6 @@ unsafe partial class FerroNative
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread
     /// only.</summary>
     public static void SetTheme(int theme) { FerroNative.Api->SetTheme(theme); }
-
-    /// <summary>Renders a headless window using FerroUI's active rendering backend, populates <c>out</c>
-    /// with a direct pointer to the captured pixel buffer (<c>format</c>: <c>1=BGRA8888</c>,
-    /// <c>2=RGBA8888</c>), and computes non-blank + checksum stats. UI thread only.</summary>
-    public static FerroAvaloniaFramebufferNative Capture(ulong window)
-    {
-        FerroChanges.TakeIfPending();
-        FerroAvaloniaFramebufferNative value = default;
-        FerroNative.Api->WindowRenderCapture(window, &value); return value;
-    }
 
     /// <summary>Creates <c>count</c> FerroUI objects in a single C ABI call from <c>type_ids[0..count]</c>
     /// and writes the resulting reference-counted handles into <c>out_handles[0..count]</c>. Returns the
@@ -799,11 +689,6 @@ unsafe partial class FerroJobs
 {
     /// <summary>Whether the platform can run a loop inside its own. UI thread only.</summary>
     public static bool HasLoops => FerroImports.HasLoops();
-
-    /// <summary>Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs
-    /// of this priority queued before are done. Nothing is queued before there is a UI thread. Any
-    /// thread.</summary>
-    public static bool Place(int priority) { return FerroImports.PostJob(priority) >= 0; }
 
     /// <summary>Has FerroUI call .NET once after <c>milliseconds</c>, instead of what it was asked for
     /// before; negative for never. UI thread only.</summary>
@@ -859,6 +744,8 @@ public static unsafe class FerroLayout
     public static ref readonly FerroSize PreviousMeasure(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroSize*)(element + s_previousMeasure); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ref readonly FerroRect PreviousArrange(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroRect*)(element + s_previousArrange); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ref readonly byte Valid(nint element) { return ref *(byte*)(element + s_flags); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsMeasureValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.MeasureValid) != 0; }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -5,21 +5,22 @@ using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace FerroUI.Avalonia.Budgets;
 
-/// <summary>What the first window of a program takes, in a process of its own for each turn (run.sh start).</summary>
+/// <summary>What the first window of a program takes, in a process of its own for each turn (run.sh start, starts).</summary>
 internal static class Start
 {
-    /// <summary>Shows a page of common controls twice and adds the times to a file, in milliseconds.</summary>
-    public static int Once(string file, long main)
+    /// <summary>Shows a page of common controls twice and adds the times to a file, in milliseconds. A drawn page has the fonts and the pixels too.</summary>
+    public static int Once(string file, long main, bool isDrawn)
     {
         long ready = Stopwatch.GetTimestamp();
-        Show();
+        Show(isDrawn);
         long first = Stopwatch.GetTimestamp();
-        Show();
+        Show(isDrawn);
         long second = Stopwatch.GetTimestamp();
         using var process = Process.GetCurrentProcess();
         double all = (DateTime.Now - process.StartTime).TotalMilliseconds;
@@ -28,11 +29,12 @@ internal static class Start
         return 0;
     }
 
-    private static void Show()
+    private static void Show(bool isDrawn)
     {
         var window = new Window { Width = 800, Height = 600, Content = Page() };
         window.Show();
         Dispatcher.UIThread.RunJobs();
+        if (isDrawn) using (var frame = window.CaptureRenderedFrame()) if (frame is null) throw new InvalidOperationException("Nothing was drawn.");
         window.Close();
         Dispatcher.UIThread.RunJobs();
     }

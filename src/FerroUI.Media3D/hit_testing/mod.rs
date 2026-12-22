@@ -37,6 +37,7 @@ mod ray;
 pub(crate) use bvh::hierarchies_built;
 pub(crate) use bvh::MeshBvh;
 
+use ferroui_base::utilities::SharedSort;
 use crate::transform_3d::value_of;
 use crate::visual_3d::visual_parts;
 use crate::{GeometryModel3D, Matrix3D, MeshGeometry3D, Model3D, Model3DGroup, Point3D, UIElement3D, Vector3D};
@@ -514,7 +515,7 @@ impl<'a> Walk<'a> {
 
     /// Reports the hits, nearest first (in tree order at equal distances).
     fn report(mut self, result: HitTestResultCallback<'_>) {
-        self.results.sort_by(|a, b| a.distance_to_ray_origin.total_cmp(&b.distance_to_ray_origin));
+        self.results.sort_shared_by(|a, b| a.distance_to_ray_origin.total_cmp(&b.distance_to_ray_origin));
         for hit in &self.results {
             if result(hit) == HitTestResultBehavior::Stop {
                 break;

@@ -42,6 +42,7 @@ mod binding_test_support;
 mod binding_typed_expression_tests;
 mod class_registration_tests;
 mod compiled_binding_tests_create;
+mod element_property_binding_tests;
 mod direct_property_tests;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod ferro_object_tests_add_owner;
@@ -51,6 +52,7 @@ mod ferro_object_tests_binding_two_way;
 mod ferro_object_tests_coercion;
 mod ferro_object_tests_data_validation;
 mod ferro_object_tests_direct;
+mod ferro_object_tests_follow;
 mod ferro_object_tests_get_observable;
 mod ferro_object_tests_local_values;
 mod ferro_object_tests_get_value;

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Avalonia.Input;
+using Avalonia.Input.TextInput;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using FerroUI.Avalonia.Interop;
@@ -20,7 +21,8 @@ namespace Avalonia.Controls
         }
 
         /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>
-        private static InputArguments? Of(Type type) =>
+        private static InputArguments? Of(Type type, string? name = null) =>
+            name == "PastingFromClipboard" ? OfPastingFromClipboardEventArgs() :
             type == typeof(SpinEventArgs) ? OfSpinEventArgs() :
             type == typeof(TextChangedEventArgs) ? OfTextChangedEventArgs() :
             type == typeof(TextChangingEventArgs) ? OfTextChangingEventArgs() :
@@ -66,5 +68,9 @@ namespace Avalonia.Controls
         private static InputArguments OfRefreshRequestedEventArgs() => new(
             static (routedEvent, source, in input) => new RefreshRequestedEventArgs(new RefreshCompletionDeferral((ulong)input.Transfer), routedEvent),
             static (args, ref input, ref root) => { if (args is not RefreshRequestedEventArgs e) return false; input.Transfer = (long)(e._refreshCompletionDeferral?.FerroHandle ?? 0); return true; });
+
+        private static InputArguments OfPastingFromClipboardEventArgs() => new(
+            static (routedEvent, source, in input) => new PastingFromClipboardEventArgs(routedEvent, input.Count == 0 ? null : TopLevel.GetTopLevel(source)?.TryGetClipboard((global::Avalonia.Input.Platform.ClipboardType)(input.Count - 1))),
+            static (args, ref input, ref root) => args is PastingFromClipboardEventArgs);
     }
 }

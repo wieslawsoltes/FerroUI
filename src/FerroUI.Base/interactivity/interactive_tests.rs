@@ -121,6 +121,31 @@ fn direct_event_should_go_straight_to_source() {
 }
 
 #[test]
+fn an_element_says_whether_it_has_a_handler_itself() {
+    let ev = untyped_event(RoutingStrategies::DIRECT);
+    let other_event = untyped_event(RoutingStrategies::DIRECT);
+    let target = create_tree(ev, None, RoutingStrategies::DIRECT, false);
+    assert!(!target.has_handler_for(&ev));
+
+    // A handler of another element or for another event is none of this one.
+    let elsewhere = target._root.add_handler_as::<RoutedEventArgs, _>(&ev, |_, _| {}, RoutingStrategies::DIRECT, false);
+    target.add_handler_as::<RoutedEventArgs, _>(&other_event, |_, _| {}, RoutingStrategies::DIRECT, false);
+    assert!(target._root.has_handler_for(&ev));
+    assert!(!target.has_handler_for(&ev));
+
+    let first = target.add_handler_as::<RoutedEventArgs, _>(&ev, |_, _| {}, RoutingStrategies::DIRECT, false);
+    let second = target.add_handler_as::<RoutedEventArgs, _>(&ev, |_, _| {}, RoutingStrategies::DIRECT, false);
+    assert!(target.remove_handler(&ev, first));
+    assert!(target.has_handler_for(&ev));
+    assert!(target.remove_handler(&ev, second));
+    assert!(!target.has_handler_for(&ev));
+
+    assert!(target._root.remove_handler(&ev, elsewhere));
+    assert!(!target._root.has_handler_for(&ev));
+    assert!(target.has_handler_for(&other_event));
+}
+
+#[test]
 fn direct_event_should_have_route_set_to_direct() {
     let ev = untyped_event(RoutingStrategies::DIRECT);
     let called = Rc::new(Cell::new(false));

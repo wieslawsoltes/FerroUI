@@ -43,11 +43,6 @@ public partial class Dispatcher
         ExecuteJobsCore(true);
     }
 
-    public void RunJobs(DispatcherPriority? priority = null)
-    {
-        RunJobs(priority, CancellationToken.None);
-    }
-
     internal void RunJobs(DispatcherPriority? priority, CancellationToken cancellationToken)
     {
         if (DisabledProcessingCount > 0)
@@ -64,11 +59,13 @@ public partial class Dispatcher
                 return;
             if (job.Priority < priority.Value)
                 return;
+            if (job is FerroTurns turns && !cancellationToken.CanBeCanceled)
+                turns.Least = priority.Value.Value;
             ExecuteJob(job);
         }
     }
 
-    private sealed class DummyShuttingDownUnitTestDispatcherImpl : IDispatcherImpl
+    private sealed partial class DummyShuttingDownUnitTestDispatcherImpl : IDispatcherImpl
     {
         public bool CurrentThreadIsLoopThread => true;
 
@@ -103,11 +100,6 @@ public partial class Dispatcher
         public void UpdateTimer(long? dueTimeInMs)
         {
         }
-    }
-
-    internal static void ResetBeforeUnitTests()
-    {
-        ResetGlobalState();
     }
 
     internal static void ResetForUnitTests()

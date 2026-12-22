@@ -1,5 +1,6 @@
 #nullable enable
 // What the services of a window (`services` in `bind.json`) are asked with, files and folders, and the data of the clipboard and of drags.
+using System.Runtime.ExceptionServices;
 using Avalonia.Platform.Storage;
 
 namespace Avalonia.Platform.Storage
@@ -25,13 +26,27 @@ namespace Avalonia.Platform.Storage
                 var path = (value as IStorageItem)?.TryGetLocalPath();
                 Input.FerroData.Answer(question, value is byte[] ? FerroGives.Bytes : value is string ? FerroGives.Text : path != null ? FerroGives.File : value is Media.Imaging.Bitmap ? FerroGives.Picture : FerroGives.Nothing, (value as Media.Imaging.Bitmap)?.FerroHandle ?? 0, value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? path ?? ""));
             }
-            catch (Exception e) { Input.FerroData.Answer(question, FerroGives.Failure, 0, Encoding.UTF8.GetBytes(e.Message)); }
+            catch (Exception e) { Input.FerroData.Answer(question, e); }
+        }
+
+        /// <summary>Has the clipboard of an application do what FerroUI asks.</summary>
+        internal static async void Ask(Input.Platform.IClipboard of, FerroAsks asked, Input.IAsyncDataTransfer? data, long question)
+        {
+            try
+            {
+                await (asked switch { FerroAsks.Clear => of.ClearAsync(), FerroAsks.SetData => of.SetDataAsync(data), FerroAsks.Flush => of.FlushAsync(), _ => Task.CompletedTask });
+                Input.FerroData.Answer(question, asked == FerroAsks.TryGetData ? await of.TryGetDataAsync() : asked == FerroAsks.TryGetInProcessData ? await of.TryGetInProcessDataAsync() : null);
+            }
+            catch (Exception e) { Input.FerroData.Answer(question, e); }
         }
     }
 
     /// <summary>Asks FerroUI: of a window, or of data by its number.</summary>
     internal abstract unsafe class FerroAsked(Func<ulong> of)
     {
+        /// <summary>Added to what is asked, for the primary selection (<see cref="FerroAsks.OfPrimarySelection"/>).</summary>
+        internal int Among { private get; init; }
+
         /// <summary>The answer to a question once it is read, and the number of the question for FerroUI (<see cref="OnEnded"/>).</summary>
         internal static (Task<T> Answer, long Token) Question<T>(Func<FerroAnswer, T> read)
         {
@@ -49,7 +64,7 @@ namespace Avalonia.Platform.Storage
         private protected Task<T> Ask<T>(FerroAsks asked, Func<FerroAnswer, T> read, ReadOnlySpan<string?> given)
         {
             var (answer, token) = Question(read);
-            FerroImports.Ask((int)asked, of(), string.Join('\0', given.ToArray().Select(static text => text ?? "\u0001")), &OnEnded, token);
+            FerroImports.Ask((int)asked + Among, of(), string.Join('\0', given.ToArray().Select(static text => text ?? "\u0001")), &OnEnded, token);
             return answer;
         }
 
@@ -143,11 +158,28 @@ namespace Avalonia.Input
         internal static string Given(object data)
             => string.Join('\u0002', Async(data).Items.Select(static item => string.Join('\n', item.Formats.Select(NameOf))).Prepend($"{GCHandle.ToIntPtr(GCHandle.Alloc(data))}"));
 
+        private long Number => answer.Value;
         private static void Release(nint data) => GCHandle.FromIntPtr(data).Free();
 
         private static void Read(object data, int item, int format, long question) => FerroGiven.Read(Async(data).Items[item], format, question);
 
-        internal static void Answer(long question, FerroGives gives, ulong picture, byte[] bytes) => FerroImports.DataAnswer(question, (int)gives, picture, bytes);
+        internal static void Answer(long question, FerroGives gives, ulong of, byte[] bytes) => FerroImports.DataAnswer(question, (int)gives, of, bytes);
+
+        internal static void Answer(long question, IAsyncDataTransfer? data)
+        {
+            if (data is FerroData own) Answer(question, FerroGives.OwnData, (ulong)own.Number, []);
+            else Answer(question, data is null ? FerroGives.Nothing : FerroGives.Data, 0, data is null ? [] : Encoding.UTF8.GetBytes(Given(data)));
+        }
+
+        /// <summary>Answers with a failure. FerroUI keeps an exception no clipboard is known for, and has it raised when no control handles it.</summary>
+        internal static void Answer(long question, Exception e)
+        {
+            var why = e switch { TimeoutException => FerroGives.Timeout, OperationCanceledException => FerroGives.Canceled, UnauthorizedAccessException => FerroGives.AccessDenied, COMException => FerroGives.PlatformFailure, _ => FerroGives.Failure };
+            Answer(question, why, why == FerroGives.Failure ? (ulong)GCHandle.ToIntPtr(GCHandle.Alloc(e)) : 0, Encoding.UTF8.GetBytes(e.Message));
+        }
+
+        /// <summary>Raises an exception as a method without a task does: in the context FerroUI is called in.</summary>
+        private static void Raise(Exception e) => (SynchronizationContext.Current ?? new()).Post(static thrown => ((ExceptionDispatchInfo)thrown!).Throw(), ExceptionDispatchInfo.Capture(e));
 
         /// <summary>Starts a drag with the press as FerroUI has it, whether its event is still being routed or not.</summary>
         internal static Task<DragDropEffects> Drag(PointerPressedEventArgs e, IDataTransfer data, DragDropEffects effects)

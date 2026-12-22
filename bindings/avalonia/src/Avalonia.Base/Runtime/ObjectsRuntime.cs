@@ -6,7 +6,7 @@ namespace Avalonia
     /// <summary>The objects of .NET for those FerroUI gives back.</summary>
     internal static unsafe class FerroObjects
     {
-        private static readonly ConcurrentDictionary<long, Func<AvaloniaObject>?> s_classes = new();
+        private static ConcurrentDictionary<long, Func<AvaloniaObject>?> s_classes = new();
 
         private static Func<long, Func<AvaloniaObject>?>[] s_makers = [];
 
@@ -14,8 +14,7 @@ namespace Avalonia
         /// than the first object is made.</summary>
         internal static void Add(Func<long, Func<AvaloniaObject>?> maker)
         {
-            s_makers = [.. s_makers, maker];
-            s_classes.Clear();
+            (s_makers, s_classes) = ([.. s_makers, maker], new());
         }
 
         /// <summary>What makes the object of a class of FerroUI: for one .NET does not have, that of the nearest class above it.</summary>

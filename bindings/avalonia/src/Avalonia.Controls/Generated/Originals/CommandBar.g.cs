@@ -27,6 +27,8 @@ namespace Avalonia.Controls
             SetCurrentValue(PrimaryCommandsProperty, (IList<ICommandBarElement>)primaryCommands);
             var secondaryCommands = new ObservableCollection<ICommandBarElement>();
             SetCurrentValue(SecondaryCommandsProperty, (IList<ICommandBarElement>)secondaryCommands);
+            RebuildCommandVisibilitySubscriptions(PrimaryCommands, _primaryCommandVisibilitySubscriptions);
+            RebuildCommandVisibilitySubscriptions(SecondaryCommands, _secondaryCommandVisibilitySubscriptions);
         }
 
         public ReadOnlyObservableCollection<ICommandBarElement> VisiblePrimaryCommands { get; }
@@ -69,37 +71,6 @@ namespace Avalonia.Controls
             }
 
             set => SetValue(SecondaryCommandsProperty, value);
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == PrimaryCommandsProperty)
-            {
-                if (change.OldValue is INotifyCollectionChanged oldPrimary)
-                    oldPrimary.CollectionChanged -= OnPrimaryCommandsChanged;
-                if (change.NewValue is INotifyCollectionChanged newPrimary)
-                    newPrimary.CollectionChanged += OnPrimaryCommandsChanged;
-                RequestDynamicOverflowUpdate();
-            }
-            else if (change.Property == SecondaryCommandsProperty)
-            {
-                if (change.OldValue is INotifyCollectionChanged oldSecondary)
-                    oldSecondary.CollectionChanged -= OnSecondaryCommandsChanged;
-                if (change.NewValue is INotifyCollectionChanged newSecondary)
-                    newSecondary.CollectionChanged += OnSecondaryCommandsChanged;
-                RequestDynamicOverflowUpdate();
-            }
-        }
-
-        private void OnPrimaryCommandsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            RequestDynamicOverflowUpdate();
-        }
-
-        private void OnSecondaryCommandsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            RequestDynamicOverflowUpdate();
         }
     }
 }

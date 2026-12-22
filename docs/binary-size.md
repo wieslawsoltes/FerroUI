@@ -372,9 +372,20 @@ What keeps code in this library, and what decides it:
   `-Wl,<file>`. It finds both forms now, and a link of the library without a list is an error; the effect is not measured yet. 1,889 of the
   exported functions, 1,093,288 bytes of code, are named neither by the C# nor by the binding; what only they reach comes on top. On Windows
   the module definition is narrowed in the same way, which has not been built there yet.
+- **Fonts.** The six files of Inter, 1,880,323 bytes with what registers them, were in every library. They are resources of the .NET assembly
+  `Avalonia.Fonts.Inter` now, at the addresses they have in the original (`avares://Avalonia.Fonts.Inter/Assets/`), and FerroUI reads them as
+  it reads the fonts of an application. An application that references the package ships them once, any other does not. Computed from the
+  baseline, not built yet; the time to the first window with Inter is to be measured, as the bytes come through .NET.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
-  (section 3.7, "by use"; docs/c-abi.md, section 16).
+  (section 3.7, "by use"; docs/c-abi.md, section 16). A library that .NET loads and that is built without the feature enters the 301 classes
+  .NET has, of 491, when it is loaded, and registers their units of the Fluent theme (`added_types.rs`, written by
+  `scripts/generate_avalonia_ids.py`). No set is built that way: `FerroUI.Avalonia.Crates` makes any class by its name. For the set
+  `standard-macos` it would be 4.49 MB less, computed from the archive of the baseline and not built.
+- **The loader of XAML.** The documents of an application (`ferro_avalonia_markup_build`) and those of FerroUI without classes of .NET
+  (`ferro_markup_load`, for `FerroCrates.LoadNativeMarkup` alone) are read by two forms of the loader. The second keeps 1.72 MB, the first
+  0.36 MB beside it (computed from the archive of the baseline). The second is a feature of its own, `own-markup`, which every library .NET
+  loads has; the sets a program is linked with do not, as it keeps every class.
 - **Relocations.** A library for macOS 11.0 has a list of all pointers in its constants, 254,680 bytes in the library of 22 December, and all
   of them are changed when it is loaded. For macOS 12.0, which the packages need at least, the linker writes chained fixups instead. The last
   link asks for 12.0 now (`scripts/avalonia_linker.py`); the difference is not measured yet.
@@ -654,6 +665,15 @@ is left out:
   `[target.<triple>] rustflags` in `.cargo/config.toml` reach every profile, the tests and the
   build scripts too, and an application in a workspace of its own does not read the
   framework's configuration.
+
+**Why a library that unwinds has `__eh_frame` beside `__unwind_info` on macOS.** The compact record of a function on arm64 (4 bytes and a
+place in an index) says which registers its prologue saved. It cannot say how the stack looks in the middle of an epilogue. With
+unwinding the code generator writes asynchronous tables, which describe each instruction, epilogues included, so the linker finds almost
+no function whose table fits the compact form: it keeps the full record in `__eh_frame` and gives the index an entry that points to it.
+The library of FerroUI.Avalonia (`fast-release`, 22 December 2026) has 8,856,380 bytes of `__eh_frame`, 4,834,624 of `__gcc_except_tab`
+(which landing pad belongs to which call) and 1,765,224 of `__unwind_info` in 93,041,400. Tables that describe calls only would be enough
+for a panic; `-Zuse-sync-unwind` asks for them and is not in stable Rust. With `panic = "abort"` the functions of the workspace have no
+such tables at all, which is the larger part of what aborting saves: the rest is the code of the landing pads.
 
 ### 4.8 Class tables are constants (#569)
 

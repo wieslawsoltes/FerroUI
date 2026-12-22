@@ -18,9 +18,10 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, Layoutable, LayoutableImpl, LayoutableImplExt, Orientation};
 use ferroui_base::media::FlowDirection;
 use ferroui_base::reactive::{CompositeDisposable, IDisposable, ObservableExt, Subscription};
+use ferroui_base::property_store::FollowRow;
 use ferroui_base::utilities::MathUtilities;
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, BoxedValue, DirectProperty,
+    ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, BoxedValue, DirectProperty, FerroObject,
     FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Matrix,
     Rect, Ref, Size, StyledElementImpl, StyledProperty, StyledPropertyMetadata, Thickness, Vector, Visual, VisualImpl,
     VisualImplExt,
@@ -71,7 +72,7 @@ pub(super) struct ScrollPresenterState {
     vertical_snap_point: Cell<f64>,
     vertical_snap_point_offset: Cell<f64>,
     horizontal_snap_point_offset: Cell<f64>,
-    owner_subscriptions: RefCell<Option<Rc<CompositeDisposable>>>,
+    owner_subscriptions: RefCell<Option<Rc<dyn IDisposable>>>,
     owner: RefCell<Option<WeakRef<ScrollViewer>>>,
     scroll_snap_points_info: RefCell<Option<Ref<Control>>>,
     /// The snap points changed subscriptions on `scroll_snap_points_info`
@@ -87,7 +88,17 @@ ferro_class!(ScrollContentPresenter: ContentPresenter);
 ferroui_base::ferro_class_info!(ScrollContentPresenter { new: ScrollContentPresenter::new });
 ferro_impl_classes!(ScrollContentPresenter: StyledElementImpl, InteractiveImpl, ControlImpl);
 
-impl FerroObjectImpl for ScrollContentPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollContentPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Offset" | "Child" | "HorizontalSnapPointsAlignment" | "VerticalSnapPointsAlignment" | "Extent"
+                | "Viewport"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -169,7 +180,7 @@ impl FerroObjectImpl for ScrollContentPresenter {
 
         Self::parent_on_property_changed(this, change);
     }
-}
+} }
 
 impl VisualImpl for ScrollContentPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -847,67 +858,41 @@ impl ScrollContentPresenter {
         }
         *self.state.owner.borrow_mut() = Some(owner.downgrade());
 
-        fn not_disabled(v: ScrollBarVisibility) -> bool {
-            v != ScrollBarVisibility::Disabled
+        /// Whether a visibility of a scroll bar lets the content scroll.
+        fn scrolls(viewer: &FerroObject, visibility: &'static StyledProperty<ScrollBarVisibility>) -> BoxedValue {
+            Rc::new(viewer.get_value(visibility) != ScrollBarVisibility::Disabled)
         }
-
-        let mut subscription_disposables: Vec<Rc<dyn IDisposable>> = Vec::new();
-
-        if !self.is_set(Self::can_horizontally_scroll_property().as_property()) {
-            subscription_disposables.push(self.bind(
-                Self::can_horizontally_scroll_property(),
-                FerroObjectExtensions::get_observable_with(
-                    fo(&owner),
-                    ScrollViewer::horizontal_scroll_bar_visibility_property(),
-                    not_disabled,
-                ),
-                BindingPriority::Template,
-            ));
-        }
-
-        if !self.is_set(Self::can_vertically_scroll_property().as_property()) {
-            subscription_disposables.push(self.bind(
-                Self::can_vertically_scroll_property(),
-                FerroObjectExtensions::get_observable_with(
-                    fo(&owner),
-                    ScrollViewer::vertical_scroll_bar_visibility_property(),
-                    not_disabled,
-                ),
-                BindingPriority::Template,
-            ));
-        }
-
-        if !self.is_set(Self::offset_property().as_property()) {
-            subscription_disposables.push(self.bind_value(
-                Self::offset_property(),
-                FerroObjectExtensions::get_binding_observable(fo(&owner), ScrollViewer::offset_property()),
-                BindingPriority::Template,
-            ));
-        }
-
-        if !self.is_set(Self::is_scroll_chaining_enabled_property().as_property()) {
-            subscription_disposables.push(self.bind_value(
-                Self::is_scroll_chaining_enabled_property(),
-                FerroObjectExtensions::get_binding_observable(
-                    fo(&owner),
-                    ScrollViewer::is_scroll_chaining_enabled_property(),
-                ),
-                BindingPriority::Template,
-            ));
-        }
-
-        if !self.is_set(ContentPresenter::content_property().as_property()) {
-            subscription_disposables.push(self.bind_value(
-                ContentPresenter::content_property(),
-                FerroObjectExtensions::get_binding_observable(fo(&owner), ContentPresenter::content_property()),
-                BindingPriority::Template,
-            ));
-            #[cfg(feature = "language-binding")]
-            subscription_disposables.extend(crate::language_binding::bind_beside(fo(self), ContentPresenter::content_property().as_property(), fo(&owner)));
-        }
-
-        *self.state.owner_subscriptions.borrow_mut() =
-            Some(Rc::new(CompositeDisposable::from_disposables(subscription_disposables)));
+        let same = |property: &'static FerroProperty, source: &'static FerroProperty| FollowRow { property, source, read: None };
+        let rows = [
+            FollowRow {
+                property: Self::can_horizontally_scroll_property().as_property(),
+                source: ScrollViewer::horizontal_scroll_bar_visibility_property().as_property(),
+                read: Some(|_, viewer| scrolls(viewer, ScrollViewer::horizontal_scroll_bar_visibility_property())),
+            },
+            FollowRow {
+                property: Self::can_vertically_scroll_property().as_property(),
+                source: ScrollViewer::vertical_scroll_bar_visibility_property().as_property(),
+                read: Some(|_, viewer| scrolls(viewer, ScrollViewer::vertical_scroll_bar_visibility_property())),
+            },
+            same(Self::offset_property().as_property(), ScrollViewer::offset_property().as_property()),
+            same(
+                Self::is_scroll_chaining_enabled_property().as_property(),
+                ScrollViewer::is_scroll_chaining_enabled_property().as_property(),
+            ),
+            same(ContentPresenter::content_property().as_property(), ContentPresenter::content_property().as_property()),
+        ];
+        #[cfg(feature = "language-binding")]
+        let shows_content = !self.is_set(ContentPresenter::content_property().as_property());
+        let followed = self.follow_unset(fo(&owner), BindingPriority::Template, &rows);
+        #[cfg(feature = "language-binding")]
+        let followed: Rc<dyn IDisposable> = {
+            let content = ContentPresenter::content_property().as_property();
+            match shows_content.then(|| crate::language_binding::bind_beside(fo(self), content, fo(&owner))).flatten() {
+                Some(beside) => Rc::new(CompositeDisposable::from_disposables([followed, beside])),
+                None => followed,
+            }
+        };
+        *self.state.owner_subscriptions.borrow_mut() = Some(followed);
     }
 
     /// Clears the owning [`ScrollViewer`] and disposes the bindings to it.

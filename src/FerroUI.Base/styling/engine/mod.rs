@@ -25,6 +25,8 @@ mod compile;
 pub(crate) mod found;
 #[cfg(all(test, feature = "language-binding"))]
 mod found_tests;
+#[cfg(all(test, feature = "language-binding"))]
+mod known_set_tests;
 mod names;
 mod set;
 
@@ -182,6 +184,19 @@ impl Asks {
         Some(Self { facts, theme, parent_theme, count: above.len() as u32, hosts })
     }
 
+    /// Whether the list is one of those that are asked.
+    fn has(&self, list: u32) -> bool {
+        self.theme == list || self.parent_theme == list || self.hosts[..self.count as usize].contains(&list)
+    }
+
+    /// [`new`](Self::new) with the numbers of the lists of the hosts.
+    #[inline]
+    fn of_lists(facts: Facts, theme: u32, parent_theme: u32, lists: &[u32]) -> Option<Self> {
+        let mut hosts = [0; 5];
+        hosts.get_mut(..lists.len())?.copy_from_slice(lists);
+        Some(Self { facts, theme, parent_theme, count: lists.len() as u32, hosts })
+    }
+
     #[inline]
     fn place(&self) -> usize {
         let near = self.hosts[(self.count as usize).saturating_sub(1)] ^ self.theme.rotate_left(7) ^ self.parent_theme.rotate_left(13);
@@ -302,9 +317,7 @@ pub(crate) fn has_nothing_in(element: &StyledElement, scope: u32) -> Option<bool
 /// Whether an element without a theme, a templated parent and styles of its own has no rule at all, where the hosts above it have the lists with these
 /// numbers: what the last of its kind found says so. `None` where that is not known.
 pub(crate) fn has_nothing(element: &StyledElement, lists: &[u32]) -> Option<bool> {
-    let mut hosts = [0; 5];
-    hosts.get_mut(..lists.len())?.copy_from_slice(lists);
-    let list = last_found(&Asks { facts: facts(element), theme: 0, parent_theme: 0, count: lists.len() as u32, hosts })?;
+    let list = last_found(&Asks::of_lists(facts(element), 0, 0, lists)?)?;
     if list.items.is_empty() {
         return Some(true);
     }
@@ -329,6 +342,24 @@ pub(crate) fn has_nothing(element: &StyledElement, lists: &[u32]) -> Option<bool
         });
     }
     Some(nothing)
+}
+
+/// The rules of an element without styles of its own, where another one like it asked for the same lists and no style has to be matched at each element:
+/// what [`find`] gives then, in one step. `Some(None)` where they have none, `None` where that is not known.
+#[cfg(feature = "language-binding")]
+pub(crate) fn known_set(element: &StyledElement, theme: Option<&Ref<ControlTheme>>, parent_theme: Option<&Ref<ControlTheme>>, lists: &[u32]) -> Option<Option<Rc<StyleSet>>> {
+    let number = |theme: Option<&Ref<ControlTheme>>| theme.map_or(0, |theme| theme.known().number());
+    let list = last_found(&Asks::of_lists(facts(element), number(theme), number(parent_theme), lists)?)?;
+    if list.items.is_empty() {
+        return Some(None);
+    }
+    if !list.open.is_empty() {
+        return None;
+    }
+    // Without open styles there is one set, made for the first element.
+    let sets = list.sets.borrow();
+    let (_, (set, _)) = sets.first()?;
+    Some(set.clone())
 }
 
 /// What `has_nothing` resolved for an element that has rules.
@@ -413,6 +444,12 @@ crate::ferro_thread_local! {
     static ENABLED: Cell<bool> = const { Cell::new(true) };
 }
 
+#[cfg(all(test, feature = "language-binding"))]
+crate::ferro_thread_local! {
+    /// No element gets the rules of another one in one step.
+    pub(crate) static ONE_BY_ONE: Cell<bool> = const { Cell::new(false) };
+}
+
 /// Whether states are shared. Off, every style of an element has a frame: the engine of the original, which the tests
 /// and the benchmarks compare with. An application has only the shared states; a list of styles that they cannot
 /// express (`OneByOne`) is applied with frames.
@@ -495,16 +532,19 @@ impl Drop for Known {
 #[cold]
 fn touched(number: u32, list: u32) {
     let _ = CHANGES.try_with(|changes| changes.set(changes.get().wrapping_add(1)));
-    forget_last();
-    let _ = ENGINE.try_with(|engine| {
+    let told = ENGINE.try_with(|engine| {
         let mut gone = Vec::new();
+        // The lists whose sets are gone; every one while the engine can not say which.
+        let mut lists: Option<SmallVec<[u32; 4]>> = None;
         if let Ok(mut engine) = engine.try_borrow_mut() {
             if list == SEVERAL {
                 gone.push(std::mem::take(&mut *engine));
             } else {
+                let mut known = SmallVec::new();
                 let mut left: SmallVec<[u32; 4]> = [number, list].into_iter().filter(|number| *number != 0).collect();
                 let mut rest = Engine::default();
                 while let Some(number) = left.pop() {
+                    known.push(number);
                     rest.parts.extend(engine.parts.remove(&number).map(|sets| (number, sets)));
                     for key in engine.joined_of.remove(&number).unwrap_or_default() {
                         rest.joined.extend(engine.joined.remove_entry(&key));
@@ -515,15 +555,38 @@ fn touched(number: u32, list: u32) {
                     rest.linked = std::mem::take(&mut engine.linked);
                 }
                 gone.push(rest);
+                lists = Some(known);
             }
+        }
+        match lists {
+            Some(lists) => forget_last_of(&lists),
+            None => forget_last(),
         }
         gone.iter().for_each(Engine::cut);
     });
+    if told.is_err() {
+        forget_last();
+    }
 }
 
 fn forget_last() {
     let last = LAST.try_with(|last| last.try_borrow_mut().map(|mut last| std::mem::take(&mut last.places)));
     drop(last);
+}
+
+/// As [`forget_last`], for what one of these lists is in.
+fn forget_last_of(lists: &[u32]) {
+    let gone = LAST.try_with(|last| {
+        last.try_borrow_mut().map(|mut last| {
+            let mut gone: SmallVec<[Rc<RuleList>; 4]> = SmallVec::new();
+            for place in &mut last.places {
+                let is_in = place.as_ref().is_some_and(|(asks, _)| lists.iter().any(|list| asks.has(*list)));
+                gone.extend(place.take_if(|_| is_in).map(|(_, list)| list));
+            }
+            gone
+        })
+    });
+    drop(gone);
 }
 
 /// The lists for what an element asks, when they were asked for since the last change.

@@ -24,18 +24,13 @@ namespace Avalonia
         /// <summary>The element is the root of what is below it, wherever it is: FerroUI knows that of its own.</summary>
         private protected virtual bool IsRootItself => this is ILogicalRoot;
 
-        /// <summary>What somebody hears of all elements.</summary>
-        private static FerroHooks HeardOfAll
-            => !AvaloniaProperty.IsPlaceHeard ? 0 : (ParentProperty is { HasChangedObservers: true } || TemplatedParentProperty is { HasChangedObservers: true } || Visual.VisualParentProperty is { HasChangedObservers: true }
-                ? FerroHooks.Places : 0) | (Visual.BoundsProperty is { HasChangedObservers: true } ? FerroHooks.Bounds : 0);
-
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
             var hooks = IsMadeKnown ? (FerroHooks)((FerroRecord*)NativeRecord)->Hooks : s_classes.GetOrAdd(GetType(), static (type, first) => first.Introduce(type), this);
             if ((hooks & FerroHooks.Defaults) != 0) AvaloniaProperty.SendDefaults(this, GetType());
             // One of FerroUI goes on as it was: .NET only hears of it.
-            RequestHooks(HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));
+            RequestHooks(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));
             if ((hooks & FerroHooks.Children) != 0) _ = LogicalChildren;
         }
 

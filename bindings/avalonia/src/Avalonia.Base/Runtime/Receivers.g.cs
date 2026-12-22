@@ -16,7 +16,7 @@ namespace Avalonia.Animation
     {
         static NativeAnimations()
         {
-            var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
+            var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled, Begin = &BeginCalled };
             FerroImports.AnimationCalls(&calls);
             Started();
         }
@@ -45,6 +45,12 @@ namespace Avalonia.Animation
         private static void EndedCalled(long p0)
         {
             try { Ended(p0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void BeginCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is TransitionBase o0) Begin(o0, (nint)p1); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }
@@ -155,9 +161,9 @@ namespace Avalonia.Media
         /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void RenderCalled(void* p0, void* p1, double p2)
+        private static void RenderCalled(void* p0, FerroImmediateDrawing* p1)
         {
-            try { if (FerroReceivers.At((nint)p0) is Rendering.SceneGraph.ICustomDrawOperation o0) Render(o0, (nint)p1, p2); }
+            try { if (FerroReceivers.At((nint)p0) is Rendering.SceneGraph.ICustomDrawOperation o0) Render(o0, p1); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -182,7 +188,7 @@ namespace Avalonia.Input
     {
         static FerroData()
         {
-            var calls = new DataCalls { Read = &ReadCalled, Dispose = &DisposeCalled, Release = &ReleaseCalled };
+            var calls = new DataCalls { Read = &ReadCalled, Dispose = &DisposeCalled, Release = &ReleaseCalled, Raise = &RaiseCalled };
             FerroImports.DataCalls(&calls);
             Started();
         }
@@ -205,6 +211,12 @@ namespace Avalonia.Input
         private static void ReleaseCalled(void* p0)
         {
             try { Release((nint)p0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void RaiseCalled(void* p0)
+        {
+            try { if (FerroReceivers.At((nint)p0) is Exception o0) Raise(o0); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }
@@ -421,6 +433,107 @@ namespace Avalonia.Input
         private static void PlatformCaptureCalled(void* p0, void* p1)
         {
             try { if (FerroReceivers.At((nint)p0) is Pointer o0) o0.PlatformCapture(AvaloniaObject.At((nint)p1) as IInputElement); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
+namespace Avalonia.Input.TextInput
+{
+    unsafe partial class NativeTextInput
+    {
+        static NativeTextInput()
+        {
+            var calls = new TextClientCalls { View = &TextViewVisualCalled, SupportsPreedit = &SupportsPreeditCalled, SupportsSurrounding = &SupportsSurroundingTextCalled, Surrounding = &SurroundingTextCalled, Cursor = &CursorRectangleCalled, Selection = &SelectionCalled, Select = &SetSelectionCalled, Preedit = &SetPreeditTextCalled, PreeditAt = &SetPreeditTextCalled, Act = &ExecuteContextMenuActionCalled, Hear = &TextViewVisualChangedCalled };
+            FerroImports.TextClientCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static ulong TextViewVisualCalled(FerroObjectForm* p0)
+        {
+            try { return default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0 ? o0.TextViewVisual?.FerroHandle ?? 0 : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte SupportsPreeditCalled(FerroObjectForm* p0)
+        {
+            try { return default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0 ? (o0.SupportsPreedit ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte SupportsSurroundingTextCalled(FerroObjectForm* p0)
+        {
+            try { return default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0 ? (o0.SupportsSurroundingText ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SurroundingTextCalled(FerroObjectForm* p0)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0) FerroImports.TextClientText(o0.SurroundingText); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void CursorRectangleCalled(FerroObjectForm* p0, double* p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0) *(Rect*)p1 = o0.CursorRectangle; }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SelectionCalled(FerroObjectForm* p0, int* p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0) *(TextSelection*)p1 = o0.Selection; }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SetSelectionCalled(FerroObjectForm* p0, int* p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0) o0.Selection = *(TextSelection*)p1; }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SetPreeditTextCalled(FerroObjectForm* p0, byte* p1, long p2)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0) o0.SetPreeditText(p1 == null ? null : Encoding.UTF8.GetString(p1, (int)p2)); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SetPreeditTextCalled(FerroObjectForm* p0, byte* p1, long p2, int p3)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0) o0.SetPreeditText(p1 == null ? null : Encoding.UTF8.GetString(p1, (int)p2), p3 < 0 ? null : p3); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ExecuteContextMenuActionCalled(FerroObjectForm* p0, int p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is TextInputMethodClient o0) o0.ExecuteContextMenuAction((ContextMenuAction)p1); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [ThreadStatic] private static Dictionary<long, Action>? t_heard;
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void TextViewVisualChangedCalled(FerroObjectForm* p0, long p1, byte p2)
+        {
+            try
+            {
+                if (p2 == 0)
+                {
+                    if (t_heard?.Remove(p1, out var end) == true) end();
+                    return;
+                }
+                if (default(FerroHeld).Read(in *p0, 0) is not TextInputMethodClient o0) return;
+                var (of, thread) = (new WeakReference<TextInputMethodClient>(o0), global::Avalonia.Threading.Dispatcher.UIThread);
+                EventHandler Told(int what) => (_, _) => { if (thread.CheckAccess()) FerroCalls.TextClientChanged(p1, what); else thread.Post(() => FerroCalls.TextClientChanged(p1, what)); };
+                EventHandler[] heard = [Told(0), Told(1), Told(2), Told(3), Told(4), Told(5)];
+                o0.TextViewVisualChanged += heard[0];
+                o0.CursorRectangleChanged += heard[1];
+                o0.SurroundingTextChanged += heard[2];
+                o0.SelectionChanged += heard[3];
+                o0.ResetRequested += heard[4];
+                o0.InputPaneActivationRequested += heard[5];
+                (t_heard ??= [])[p1] = () => { if (of.TryGetTarget(out var known)) { known.TextViewVisualChanged -= heard[0]; known.CursorRectangleChanged -= heard[1]; known.SurroundingTextChanged -= heard[2]; known.SelectionChanged -= heard[3]; known.ResetRequested -= heard[4]; known.InputPaneActivationRequested -= heard[5]; } };
+            }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }

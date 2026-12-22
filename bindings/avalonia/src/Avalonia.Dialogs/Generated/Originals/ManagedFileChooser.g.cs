@@ -16,7 +16,7 @@ namespace Avalonia.Dialogs
 {
     [TemplatePart("PART_QuickLinks", typeof(Control), IsRequired = true)]
     [TemplatePart("PART_Files", typeof(ListBox), IsRequired = true)]
-    public class ManagedFileChooser : TemplatedControl
+    public partial class ManagedFileChooser : TemplatedControl
     {
         private Control? _quickLinksRoot;
         private ListBox? _filesView;

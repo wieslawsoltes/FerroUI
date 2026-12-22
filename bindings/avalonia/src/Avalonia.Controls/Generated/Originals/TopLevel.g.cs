@@ -36,10 +36,24 @@ namespace Avalonia.Controls
     {
         private IStorageProvider? _storageProvider;
         private Screens? _screens;
+        private readonly IClipboard? [] _clipboards = new IClipboard? [2];
         public IStorageProvider StorageProvider => _storageProvider ??= AvaloniaLocator.Current.GetService<IStorageProviderFactory>()?.CreateProvider(this) ?? PlatformImpl?.TryGetFeature<IStorageProvider>() ?? new BclStorageProvider(() => FerroHandle);
         public IInsetsManager? InsetsManager => PlatformImpl?.TryGetFeature<IInsetsManager>();
         public IInputPane? InputPane => PlatformImpl?.TryGetFeature<IInputPane>();
         public ILauncher Launcher => PlatformImpl?.TryGetFeature<ILauncher>() ?? new FerroLauncher(() => FerroHandle);
+        public IClipboard? Clipboard => TryGetClipboard(ClipboardType.Default);
+
+        public IClipboard? TryGetClipboard(ClipboardType type) => OfPlatform(type) ?? OfFerro(type);
+        private IClipboard? OfFerro(ClipboardType type) => !FerroImports.HasClipboard(FerroHandle, (int)type) ? null : _clipboards[(int)type] ??= new FerroClipboard(() => FerroHandle)
+        {
+            Among = type == ClipboardType.Default ? 0 : (int)FerroAsks.OfPrimarySelection
+        };
+        internal IClipboard? OfPlatform(ClipboardType type)
+        {
+            if (PlatformImpl?.TryGetFeature<IPlatformClipboardManagerImpl>()is { } clipboardManager)
+                return clipboardManager.TryGetClipboard(type);
+            return type == ClipboardType.Default ? PlatformImpl?.TryGetFeature<IClipboard>() : null;
+        }
 
         public async Task<IDisposable> RequestPlatformInhibition(PlatformInhibitionType type, string reason)
         {

@@ -82,61 +82,14 @@ namespace Avalonia.Automation.Peers
         ValueProviderSetValue = 72,
     }
 
-    /// <summary>The classes FerroUI makes a peer of, by their numbers. A class of the package names its own.</summary>
+    /// <summary>The classes of peers that are only bases, by their numbers. The others have a function of their own.</summary>
     internal enum PeerKind
     {
         AutomationPeer = 0,
         UnrealizedElementAutomationPeer = 1,
-        AutoCompleteBoxAutomationPeer = 2,
-        ButtonAutomationPeer = 3,
-        CalendarAutomationPeer = 4,
-        CalendarDatePickerAutomationPeer = 5,
-        CalendarDayButtonAutomationPeer = 6,
-        CarouselPageAutomationPeer = 7,
-        ComboBoxAutomationPeer = 8,
-        ContentControlAutomationPeer = 9,
-        ContentPageAutomationPeer = 10,
-        ControlAutomationPeer = 11,
-        DatePickerAutomationPeer = 12,
-        DrawerPageAutomationPeer = 13,
-        EmbeddableControlRootAutomationPeer = 14,
-        ExpanderAutomationPeer = 15,
-        ImageAutomationPeer = 16,
-        ItemsControlAutomationPeer = 17,
-        LabelAutomationPeer = 18,
-        ListBoxAutomationPeer = 19,
-        ListItemAutomationPeer = 20,
-        MenuItemAutomationPeer = 21,
-        NativeMenuBarAutomationPeer = 22,
-        NavigationPageAutomationPeer = 23,
-        NoneAutomationPeer = 24,
-        NumericUpDownAutomationPeer = 25,
-        PipsPagerAutomationPeer = 26,
-        PopupAutomationPeer = 27,
-        PopupRootAutomationPeer = 28,
-        ProgressBarAutomationPeer = 29,
-        RadioButtonAutomationPeer = 30,
-        RangeBaseAutomationPeer = 31,
-        ScrollBarAutomationPeer = 32,
-        ScrollViewerAutomationPeer = 33,
-        SelectingItemsControlAutomationPeer = 34,
-        SliderAutomationPeer = 35,
-        SplitButtonAutomationPeer = 36,
-        TabbedPageAutomationPeer = 37,
-        TableViewRowAutomationPeer = 38,
-        TextBlockAutomationPeer = 39,
-        TextBoxAutomationPeer = 40,
-        ThumbAutomationPeer = 41,
-        TimePickerAutomationPeer = 42,
-        ToggleButtonAutomationPeer = 43,
-        ToggleSplitButtonAutomationPeer = 44,
-        ToolTipAutomationPeer = 45,
-        TreeViewAutomationPeer = 46,
-        TreeViewItemAutomationPeer = 47,
-        UserControlAutomationPeer = 48,
-        WindowAutomationPeer = 49,
-        WindowBaseAutomationPeer = 50,
-        ColorSpectrumAutomationPeer = 51,
+        ContentControlAutomationPeer = 2,
+        RangeBaseAutomationPeer = 3,
+        SelectingItemsControlAutomationPeer = 4,
     }
 
     unsafe partial class AutomationPeer
@@ -203,8 +156,8 @@ namespace Avalonia.Automation.Peers
             ValuePatternIdentifiers.ValueProperty,
         ];
 
-        /// <summary>The number of the class of FerroUI an object of the class has.</summary>
-        private protected virtual PeerKind Kind => PeerKind.AutomationPeer;
+        /// <summary>Makes the peer of FerroUI an object of the class has.</summary>
+        private protected virtual int New(ulong owner, ulong* made) => FerroImports.PeerNew((int)PeerKind.AutomationPeer, owner, made);
 
         /// <summary>Whether a class has members of its own FerroUI has to ask for: one of an application, or one of the package FerroUI has no peer of.</summary>
         private protected virtual bool IsOfApplication => true;

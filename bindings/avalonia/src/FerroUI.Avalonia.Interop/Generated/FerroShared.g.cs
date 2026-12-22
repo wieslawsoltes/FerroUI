@@ -81,7 +81,6 @@ public enum FerroCapabilities : ulong
     ThemeWinUI = 1UL << 18,
     ThemeMaterial = 1UL << 19,
     ThemeMacOS = 1UL << 20,
-    FontsInter = 1UL << 21,
     ColorPicker = 1UL << 22,
     RuntimeMarkup = 1UL << 24,
     SkiaCapi = 1UL << 25,
@@ -128,7 +127,7 @@ public enum FerroSearch
     /// <summary>The same for <c>ItemSelector</c>.</summary>
     ItemSelector = 3,
     /// <summary><c>AsyncPopulator</c> starts to look for the text.</summary>
-    Populate = 4,
+    AsyncPopulator = 4,
     /// <summary>What it looks for is not needed any more.</summary>
     Cancel = 5,
     /// <summary>The events <c>Populating</c> (whether it is cancelled) and <c>Populated</c>.</summary>
@@ -303,6 +302,9 @@ public enum FerroItemList
     OfObjects = 6,
     /// <summary>The one of the control itself, which an application puts items into.</summary>
     OfControl = 7,
+    /// <summary>None of these, but the one there is: it has another count of items, and says what has
+    /// changed after this.</summary>
+    Ahead = 8,
 }
 
 /// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>
@@ -501,6 +503,9 @@ public enum FerroAsks
     /// <summary><c>IClipboard.TryGetInProcessDataAsync</c>: the object of .NET that is on the clipboard, as
     /// a negative number.</summary>
     TryGetInProcessData = 12,
+    /// <summary>This and the number of what is asked of a clipboard ask it of the primary
+    /// selection.</summary>
+    OfPrimarySelection = 64,
     /// <summary><c>IStorageProvider.OpenFileBookmarkAsync</c>: the bookmark.</summary>
     OpenFileBookmark = 20,
     /// <summary><c>IStorageProvider.OpenFolderBookmarkAsync</c>: the bookmark.</summary>
@@ -544,8 +549,21 @@ public enum FerroGives
     File = 3,
     /// <summary>The value is the bitmap of the handle.</summary>
     Picture = 4,
-    /// <summary>The application failed to make the value, and this is why.</summary>
+    /// <summary>The application failed, and this is why: the handle of the exception, which FerroUI has from
+    /// now on.</summary>
     Failure = 5,
+    /// <summary>The value is data of an application, as <c>Given</c> reads it.</summary>
+    Data = 6,
+    /// <summary>The value is data of FerroUI .NET knows by this number.</summary>
+    OwnData = 7,
+    /// <summary>The clipboard did not answer in time.</summary>
+    Timeout = 8,
+    /// <summary>It was canceled.</summary>
+    Canceled = 9,
+    /// <summary>The platform does not allow it.</summary>
+    AccessDenied = 10,
+    /// <summary>A call of the platform failed.</summary>
+    PlatformFailure = 11,
 }
 
 unsafe partial class FerroNative
@@ -716,6 +734,16 @@ public sealed unsafe partial class FerroSharedFrameBuffer
         ref long words = ref Record(OpMemo, 2);
         words = version;
         Unsafe.Add(ref words, 1) = tagBase;
+    }
+}
+
+unsafe partial class FerroCulture
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnAsked()
+    {
+        try { Give(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
     }
 }
 

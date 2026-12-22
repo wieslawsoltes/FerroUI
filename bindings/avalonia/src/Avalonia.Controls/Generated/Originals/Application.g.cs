@@ -35,6 +35,7 @@ namespace Avalonia
         IStyleHost? IStyleHost.StylingParent => null;
 
         bool IStyleHost.IsStylesInitialized => _styles != null;
+        public IPlatformSettings? PlatformSettings => this.TryGetFeature<IPlatformSettings>();
 
         event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesAdded { add => _stylesAdded += value; remove => _stylesAdded -= value; }
 
@@ -50,7 +51,19 @@ namespace Avalonia
             _stylesRemoved?.Invoke(styles);
         }
 
-        private string? _name;
-        public string? Name { get => _name; set => SetAndRaise(NameProperty, ref _name, value); }
+        public object? TryGetFeature(Type featureType)
+        {
+            if (featureType == typeof(IPlatformSettings))
+            {
+                return DefaultPlatformSettings.Current;
+            }
+
+            if (featureType == typeof(IActivatableLifetime))
+            {
+                return AvaloniaLocator.Current.GetService<IActivatableLifetime>();
+            }
+
+            return null;
+        }
     }
 }

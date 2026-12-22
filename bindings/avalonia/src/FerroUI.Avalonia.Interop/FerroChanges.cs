@@ -41,7 +41,7 @@ public static unsafe class FerroChanges
         record->Dirty = before | effects;
         if (before != 0) return;
         ((FerroRecord**)(list + 1))[list->Count++] = record;
-        if (list->Count == 1) FerroNative.Check(FerroImports.ChangesWait());
+        if (list->IsAwaited == 0) FerroNative.Check(FerroImports.ChangesWait());
     }
 
     /// <summary>Whether a text has room among those that wait; where not, FerroUI takes them, and this one goes with a call.</summary>

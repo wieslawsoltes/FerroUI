@@ -81,31 +81,35 @@ inductive Result (Object : Type) where
   | made (address : Nat)
   deriving DecidableEq
 
-def read {Object : Type} (given : List Object) : Form → Result Object
+def taken {Object : Type} (objects : List Object) : Form → Result Object
   | .unset => .unset
   | .nothing => .nothing
-  | .given place => (given[place]?).elim .unset .own
+  | .given place =>
+    match objects[place]? with
+    | some object => .own object
+    | none => .unset
   | .value address => .made address
 
 /-- A converter that gives back what it got gives .NET the same object. -/
 theorem a_value_that_comes_back_is_the_same_object {Object : Type} (given : List Object) (all : List Nat) (alone : all.Nodup)
     (place address : Nat) (object : Object) (made : all[place]? = some address) (of : given[place]? = some object) :
-    read given (tell all (.value address)) = .own object := by
-  simp [tell, place_of_the_one_there all alone place address made, read, of]
+    taken given (tell all (.value address)) = .own object := by
+  simp [tell, place_of_the_one_there all alone place address made, taken, of]
 
 /-- The parameter comes after the values, however many there are. -/
 theorem the_parameter_comes_back_as_well {Object : Type} (values : List Object) (parameter : Object) (all : List Nat) (last : Nat)
     (alone : (all ++ [last]).Nodup) (same : all.length = values.length) :
-    read (values ++ [parameter]) (tell (all ++ [last]) (.value last)) = .own parameter :=
+    taken (values ++ [parameter]) (tell (all ++ [last]) (.value last)) = .own parameter :=
   a_value_that_comes_back_is_the_same_object _ _ alone all.length last parameter (by simp) (by simp [same])
 
 /-- What a converter makes is not taken for one of the values it got. -/
 theorem a_new_value_is_none_of_them {Object : Type} (given : List Object) (all : List Nat) (address : Nat) (isNew : address ∉ all) :
-    read given (tell all (.value address)) = .made address := by
-  simp [tell, no_place_of_another all address isNew, read]
+    taken given (tell all (.value address)) = .made address := by
+  simp [tell, no_place_of_another all address isNew, taken]
 
 /-- Counterexample: found by what they are equal to, two values that are equal have one place, and .NET gets the first object for the second. -/
-theorem equal_values_would_be_one_object : read ["first", "second"] (tell [5, 5] (.value 5)) = .own "first" := by decide
+theorem equal_values_would_be_one_object : taken ["first", "second"] (tell [5, 5] (.value 5)) = .own "first" := by
+  simp [tell, placeOf, taken]
 
 /-- .NET has the class of an object by its number, however many classes become known after it was asked for the number. -/
 theorem an_object_has_its_own_class (known later : List Nat) (alone : (known ++ later).Nodup) (number name : Nat)
@@ -122,13 +126,15 @@ theorem an_object_has_its_own_class (known later : List Nat) (alone : (known ++ 
         intro one place is
         simp only [placeOf] at is
         split at is
-        · simp_all
+        · next same => subst same; cases is; simp
         · cases found : placeOf one rest with
           | none => simp [found] at is
           | some at_ =>
             simp only [found, Option.map_some, Option.some.injEq] at is
             subst is
             simpa using ih one at_ found
-    simpa [is] using found _ name number stays
+    have last := found _ name number stays
+    rw [is] at last
+    exact Option.some.inj last
 
 end FerroLean.Bindings.Avalonia.ValuesByPlace

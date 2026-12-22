@@ -36,22 +36,7 @@ impl<T: Clone + 'static> ferroui_system::StyledValue for ReadOnlyListHandle<T>
 where
     ReadOnlyListHandle<T>: PartialEq,
 {
-    type Storage = Self;
-
-    #[inline(always)]
-    fn into_storage(self) -> Self {
-        self
-    }
-
-    #[inline(always)]
-    fn from_storage(storage: Self) -> Self {
-        storage
-    }
-
-    #[inline(always)]
-    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-        read(storage)
-    }
+    ferroui_system::__shared_storage!();
 }
 impl<T: Clone + 'static> Clone for ReadOnlyListHandle<T> {
     fn clone(&self) -> Self {

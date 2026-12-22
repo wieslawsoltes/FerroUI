@@ -19,7 +19,7 @@ namespace Avalonia
         public ChildrenLink<Visual>? VisualLink;
         public GestureRecognizerCollection? GestureRecognizers;
         public List<KeyBinding>? KeyBindings;
-        /// <summary>What the classes of the controls add (<c>ControlExtra</c>).</summary>
-        public object? OfControl;
+        /// <summary>What a control has: its data templates, its automation peer, and the parts templates of .NET built last for it.</summary>
+        public object? DataTemplates, AutomationPeer, Parts;
     }
 }

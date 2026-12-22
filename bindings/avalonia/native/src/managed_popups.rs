@@ -1,12 +1,12 @@
 //! What opens beside its place in the tree: popups, flyouts and context menus. FerroUI opens, places and closes
 //! them; .NET is told when, and when an element of its own comes into a tree of FerroUI or leaves it.
 
-use crate::managed::{callbacks, peer_data, status_of};
+use crate::managed::{callbacks, peer_data};
 use ferroui_base::utilities::CancelEventArgs;
 use ferroui_base::{FerroObject, Ref, Visual};
-use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH};
+use ferroui_capi::{handle_of, object_of, FerroHandle};
 use ferroui_controls::primitives::{AdornerLayer, FlyoutBase, OverlayLayer, PopupFlyoutBase, TextSelectorLayer};
-use ferroui_controls::{ContextMenu, Control};
+use ferroui_controls::ContextMenu;
 
 const OPENING: i32 = 0;
 const OPENED: i32 = 1;
@@ -19,95 +19,42 @@ fn tell(object: &FerroObject, event: i32) -> bool {
     peer_data(object).zip(callbacks()).is_some_and(|(data, calls)| unsafe { (calls.popup_event)(data, event) })
 }
 
-/// Connects the events of an object that opens, when it gets its .NET object.
-pub(crate) fn connect(object: &Ref<FerroObject>) {
-    if !object.is::<FlyoutBase>() && !object.is::<ContextMenu>() {
-        return;
-    }
+/// Tells .NET an event that has no arguments.
+fn plain(object: &Ref<FerroObject>, event: i32) -> impl Fn() + 'static {
     let weak = object.downgrade();
-    let plain = move |event: i32| {
-        let weak = weak.clone();
-        move || {
-            if let Some(object) = weak.upgrade() {
-                tell(&object, event);
-            }
+    move || {
+        if let Some(object) = weak.upgrade() {
+            tell(&object, event);
         }
-    };
+    }
+}
+
+/// Tells .NET an event it can cancel.
+fn cancelling(object: &Ref<FerroObject>, event: i32) -> impl Fn(&CancelEventArgs) + 'static {
     let weak = object.downgrade();
-    let cancelling = move |event: i32| {
-        let weak = weak.clone();
-        move |args: &CancelEventArgs| {
-            if weak.upgrade().is_some_and(|object| tell(&object, event)) {
-                args.set_cancel(true);
-            }
+    move |args| {
+        if weak.upgrade().is_some_and(|object| tell(&object, event)) {
+            args.set_cancel(true);
         }
-    };
-    if let Some(flyout) = object.downcast_ref::<FlyoutBase>() {
-        flyout.opened(plain(OPENED)).detach();
-        flyout.closed(plain(CLOSED)).detach();
-        if let Some(flyout) = object.downcast_ref::<PopupFlyoutBase>() {
-            flyout.opening(cancelling(OPENING)).detach();
-            flyout.closing(cancelling(CLOSING)).detach();
-        }
-    } else if let Some(menu) = object.downcast_ref::<ContextMenu>() {
-        menu.opening(cancelling(OPENING)).detach();
-        menu.closing(cancelling(CLOSING)).detach();
     }
 }
 
-/// Shows a flyout at a control, or a context menu. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_flyout_show(flyout: FerroHandle, target: FerroHandle, at_pointer: bool) -> FerroStatus {
-    let Some(object) = object_of(flyout) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let target = object_of(target).and_then(|object| object.cast::<Control>());
-    status_of(|| {
-        if let Some(menu) = object.downcast_ref::<ContextMenu>() {
-            menu.open_at(target.as_ref());
-        } else if let (Some(flyout), Some(target)) = (object.downcast_ref::<PopupFlyoutBase>(), target.as_ref()) {
-            flyout.show_at_with(target, at_pointer);
-        }
-    })
+/// Connects the events of a flyout, when it gets its .NET object.
+pub(crate) fn connect_flyout(object: &Ref<FerroObject>, flyout: &FlyoutBase) {
+    flyout.opened(plain(object, OPENED)).detach();
+    flyout.closed(plain(object, CLOSED)).detach();
 }
 
-/// Sets the control a flyout is shown at (`FlyoutBase::set_target`, for derived classes). UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_flyout_target(flyout: FerroHandle, target: FerroHandle) -> FerroStatus {
-    let Some(flyout) = object_of(flyout).and_then(|object| object.cast::<FlyoutBase>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let target = object_of(target).and_then(|object| object.cast::<Control>());
-    status_of(|| flyout.set_target(target))
+/// Connects the events only a flyout in a popup has.
+pub(crate) fn connect_popup(object: &Ref<FerroObject>, flyout: &PopupFlyoutBase) {
+    flyout.opening(cancelling(object, OPENING)).detach();
+    flyout.closing(cancelling(object, CLOSING)).detach();
 }
 
-/// The popup of a flyout: its handle, or `0`. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_flyout_popup(flyout: FerroHandle) -> FerroHandle {
-    object_of(flyout)
-        .and_then(|object| object.cast::<PopupFlyoutBase>())
-        .and_then(|flyout| handle_of(flyout.popup().upcast()))
-        .unwrap_or_default()
-}
-
-/// Hides a flyout, which may refuse with `can_cancel`. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_flyout_hide(flyout: FerroHandle, can_cancel: bool) -> FerroStatus {
-    let Some(object) = object_of(flyout) else {
-        return FERRO_BAD_HANDLE;
-    };
-    if let Some(menu) = object.downcast_ref::<ContextMenu>() {
-        return status_of(|| menu.close());
-    }
-    if let Some(flyout) = object.downcast_ref::<PopupFlyoutBase>() {
-        return status_of(|| {
-            flyout.hide_core(can_cancel);
-        });
-    }
-    let Some(flyout) = object.downcast_ref::<FlyoutBase>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    status_of(|| flyout.hide())
+/// Connects the events of a context menu.
+pub(crate) fn connect_menu(object: &Ref<FerroObject>, menu: &ContextMenu) {
+    menu.opening(cancelling(object, OPENING)).detach();
+    menu.closing(cancelling(object, CLOSING)).detach();
 }
 
 /// The layer over the content around `element`: `kind` 0 of adorners, 1 of overlays, 2 of text handles. Its handle, or `0`.

@@ -1,20 +1,17 @@
 #nullable enable
-// The services of the platform a window gives out, which are those of the window of FerroUI.
+// The clipboards of a window with a platform in .NET, for the controls of FerroUI.
+using Avalonia.Input;
 using Avalonia.Input.Platform;
-using Avalonia.Rendering;
+using Avalonia.Platform.Storage;
 
-namespace Avalonia.Controls
+namespace Avalonia.Controls;
+
+internal static unsafe partial class FerroClipboards
 {
-    public partial class TopLevel
-    {
-        private IClipboard? _clipboard;
-        private RendererDiagnostics? _diagnostics;
+    internal static void Own(TopLevel window) => FerroNative.Check(FerroImports.OwnClipboards(window.FerroHandle));
 
-        private T? Feature<T>() where T : class => PlatformImpl?.TryGetFeature(typeof(T)) as T;
+    private static bool Has(TopLevel window, int type) => window.OfPlatform((ClipboardType)type) != null;
 
-        public IClipboard? Clipboard => Feature<IClipboard>() ?? (_clipboard ??= new FerroClipboard(() => FerroHandle));
-        public RendererDiagnostics RendererDiagnostics => _diagnostics ??= new RendererDiagnostics();
-
-        public IClipboard? TryGetClipboard(ClipboardType type) => type == ClipboardType.Default ? Clipboard : null;
-    }
+    private static void Ask(TopLevel window, int type, int asked, long data, byte* formats, long length, long question)
+        => FerroGiven.Ask(window.OfPlatform((ClipboardType)type)!, (FerroAsks)asked, FerroData.Of(new(data, new ReadOnlySpan<byte>(formats, (int)length).ToArray())), question);
 }

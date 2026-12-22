@@ -1,4 +1,5 @@
 //! Observational diagnostic for one property in the live value store.
+use ferroui_system::collections::SharedSort;
 use super::{FerroObjectDiagnosticExtensions, FerroPropertyValue};
 use crate::data::BindingPriority;
 use crate::property_store::{IValueEntry, entry_ptr_eq};
@@ -82,6 +83,7 @@ impl PropertyValueTrace {
         }
 
         let store = object.values();
+        store.write_out_template(object);
         let selected = store.get_effective_value(property);
         let overridden = effective.is_overridden_current_value();
         let animated = priority == Priority::Animation;
@@ -235,7 +237,7 @@ impl PropertyValueTrace {
             entry.value = value();
             contributors.push(entry);
         }
-        contributors.sort_by_key(|entry| (entry.state != State::Effective, entry.priority));
+        contributors.sort_shared_by_key(|entry| (entry.state != State::Effective, entry.priority));
         Self {
             effective,
             contributors,
