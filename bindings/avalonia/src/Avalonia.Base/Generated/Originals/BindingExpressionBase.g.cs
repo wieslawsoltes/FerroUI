@@ -14,11 +14,6 @@ public abstract partial class BindingExpressionBase : IValueEntry
         Priority = DefaultPriority = defaultPriority;
     }
 
-    public BindingPriority Priority { get; private protected set; }
-    public AvaloniaProperty? TargetProperty { get; private protected set; }
-    internal BindingPriority DefaultPriority { get; }
-    internal bool IsDataValidationEnabled { get; private protected set; }
-
     AvaloniaProperty IValueEntry.Property => TargetProperty ?? throw new InvalidOperationException("The binding expression is not attached.");
 
     bool IValueEntry.HasValue() => HasValue();

@@ -674,7 +674,10 @@ impl FerroObject {
         }
         self.inheritance_parent.set(value.map(Ref::downgrade));
         #[cfg(feature = "language-binding")]
-        crate::controls::element_answers_changed();
+        {
+            crate::controls::element_answers_changed();
+            self.place_changed();
+        }
         if let Some(new) = value {
             let mut children = new.inheritance_children.get_or_init(Default::default).borrow_mut();
             if children.len() == children.capacity() {
@@ -685,6 +688,14 @@ impl FerroObject {
             children.push_back(self.to_weak());
         }
         self.values.set_inheritance_parent(self, value);
+    }
+
+    /// The object has another one above it than before, which matters to the elements below.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn place_changed(&self) {
+        if self.inheritance_children.get().is_some_and(|children| !children.borrow().is_empty()) {
+            crate::controls::shared_lookups::places_changed();
+        }
     }
 
     fn remove_inheritance_child(&self, child: &FerroObject) {

@@ -807,6 +807,7 @@ namespace Avalonia
         protected override void LogicalChildrenCollectionChanged(object? sender, global::System.Collections.Specialized.NotifyCollectionChangedEventArgs e) { base.LogicalChildrenCollectionChanged(sender, e); }
         protected virtual void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { }
         protected virtual void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { }
+        protected virtual void OnVisualParentChanged(global::Avalonia.Visual? oldParent, global::Avalonia.Visual? newParent) { }
         public static void SetFlowDirection(global::Avalonia.Visual visual, global::Avalonia.Media.FlowDirection value) => visual.SetValue(FlowDirectionProperty, value);
     }
     public static unsafe partial class VisualExtensions
@@ -1498,6 +1499,7 @@ namespace Avalonia.Controls
         unsafe public void EnsureCapacity(int capacity) { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_resource_dictionary_ensure_capacity(__object0, (long)capacity)); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
         protected sealed override void OnAddOwner(global::Avalonia.Controls.IResourceHost owner) { base.OnAddOwner(owner); }
         protected sealed override void OnRemoveOwner(global::Avalonia.Controls.IResourceHost owner) { base.OnRemoveOwner(owner); }
+        global::Avalonia.Styling.ThemeVariant? global::Avalonia.Controls.IThemeVariantProvider.Key { get => default!; set { } }
     }
     public static unsafe partial class ResourceNodeExtensions
     {
@@ -1746,6 +1748,10 @@ namespace Avalonia.Data
     {
         public ObservableStreamPathElement() { }
     }
+    internal partial class ObservableStreamPathElement<T> : global::Avalonia.Data.IStronglyTypedStreamElement, global::Avalonia.Data.ICompiledBindingPathElement
+    {
+        public ObservableStreamPathElement() { }
+    }
     public static unsafe partial class OptionalExtensions
     {
     }
@@ -1798,6 +1804,10 @@ namespace Avalonia.Data
         public SelfPathElement() { }
     }
     internal partial class TaskStreamPathElement : global::Avalonia.Data.IStronglyTypedStreamElement, global::Avalonia.Data.ICompiledBindingPathElement
+    {
+        public TaskStreamPathElement() { }
+    }
+    internal partial class TaskStreamPathElement<T> : global::Avalonia.Data.IStronglyTypedStreamElement, global::Avalonia.Data.ICompiledBindingPathElement
     {
         public TaskStreamPathElement() { }
     }
@@ -2800,9 +2810,10 @@ namespace Avalonia.Input
     public partial class KeyboardDevice : global::Avalonia.Input.IKeyboardDevice, global::Avalonia.Input.IInputDevice, global::System.ComponentModel.INotifyPropertyChanged
     {
         public KeyboardDevice() { }
-        public global::Avalonia.Input.IFocusManager? FocusManager { get => default!; }
+        public global::Avalonia.Input.IFocusManager? FocusManager { get => global::Avalonia.LocatorExtensions.GetService<global::Avalonia.Input.IFocusManager>(global::Avalonia.AvaloniaLocator.Current); }
         public global::Avalonia.Input.IInputElement? FocusedElement { get; }
-        public global::Avalonia.Input.IInputManager? InputManager { get => default!; }
+        public global::Avalonia.Input.IInputManager? InputManager { get => global::Avalonia.LocatorExtensions.GetService<global::Avalonia.Input.IInputManager>(global::Avalonia.AvaloniaLocator.Current); }
+        internal static global::Avalonia.Input.KeyboardDevice? Instance { get => (global::Avalonia.LocatorExtensions.GetService<global::Avalonia.Input.IKeyboardDevice>(global::Avalonia.AvaloniaLocator.Current) as global::Avalonia.Input.KeyboardDevice); }
         public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
         public void ProcessRawEvent(global::Avalonia.Input.Raw.RawInputEventArgs e) { }
         protected void RaisePropertyChanged([global::System.Runtime.CompilerServices.CallerMemberNameAttribute()] string propertyName = "") { }
@@ -4027,6 +4038,7 @@ namespace Avalonia.Layout
         protected override void OnDetachedFromVisualTreeCore(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTreeCore(e); }
         protected virtual void OnMeasureInvalidated() { }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+        protected sealed override void OnVisualParentChanged(global::Avalonia.Visual? oldParent, global::Avalonia.Visual? newParent) { base.OnVisualParentChanged(oldParent, newParent); }
     }
     internal unsafe partial struct MinMax
     {
@@ -4116,17 +4128,17 @@ namespace Avalonia.LogicalTree
     }
     public static unsafe partial class LogicalExtensions
     {
-        public static T? FindLogicalAncestorOfType<T>(this global::Avalonia.LogicalTree.ILogical? logical, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(logical, global::Avalonia.FerroWalk.LogicalAncestors, includeSelf);
-        public static T? FindLogicalDescendantOfType<T>(this global::Avalonia.LogicalTree.ILogical? logical, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(logical, global::Avalonia.FerroWalk.LogicalDescendants, includeSelf);
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalAncestors(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::Avalonia.FerroWalk.LogicalAncestors, false);
+        public static T? FindLogicalAncestorOfType<T>(this global::Avalonia.LogicalTree.ILogical? logical, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(logical, global::FerroUI.Avalonia.Interop.FerroWalk.LogicalAncestors, includeSelf);
+        public static T? FindLogicalDescendantOfType<T>(this global::Avalonia.LogicalTree.ILogical? logical, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(logical, global::FerroUI.Avalonia.Interop.FerroWalk.LogicalDescendants, includeSelf);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalAncestors(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::FerroUI.Avalonia.Interop.FerroWalk.LogicalAncestors, false);
         public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalChildren(this global::Avalonia.LogicalTree.ILogical logical) => logical.LogicalChildren;
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalDescendants(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::Avalonia.FerroWalk.LogicalDescendants, false);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalDescendants(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::FerroUI.Avalonia.Interop.FerroWalk.LogicalDescendants, false);
         public static global::Avalonia.LogicalTree.ILogical? GetLogicalParent(this global::Avalonia.LogicalTree.ILogical logical) => logical.LogicalParent;
         public static T? GetLogicalParent<T>(this global::Avalonia.LogicalTree.ILogical logical) where T : class => logical.LogicalParent as T;
         public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalSiblings(this global::Avalonia.LogicalTree.ILogical logical) => logical.LogicalParent?.LogicalChildren ?? global::System.Linq.Enumerable.Empty<global::Avalonia.LogicalTree.ILogical>();
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetSelfAndLogicalAncestors(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::Avalonia.FerroWalk.LogicalAncestors, true);
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetSelfAndLogicalDescendants(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::Avalonia.FerroWalk.LogicalDescendants, true);
-        public static bool IsLogicalAncestorOf(this global::Avalonia.LogicalTree.ILogical? logical, global::Avalonia.LogicalTree.ILogical? target) => target != null && global::System.Linq.Enumerable.Contains(global::Avalonia.AvaloniaObject.Walk(target, global::Avalonia.FerroWalk.LogicalAncestors, false), logical);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetSelfAndLogicalAncestors(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::FerroUI.Avalonia.Interop.FerroWalk.LogicalAncestors, true);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetSelfAndLogicalDescendants(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::FerroUI.Avalonia.Interop.FerroWalk.LogicalDescendants, true);
+        public static bool IsLogicalAncestorOf(this global::Avalonia.LogicalTree.ILogical? logical, global::Avalonia.LogicalTree.ILogical? target) => target != null && global::System.Linq.Enumerable.Contains(global::Avalonia.AvaloniaObject.Walk(target, global::FerroUI.Avalonia.Interop.FerroWalk.LogicalAncestors, false), logical);
     }
 }
 
@@ -4320,147 +4332,147 @@ namespace Avalonia.Media
     }
     public static unsafe partial class Brushes
     {
-        public static global::Avalonia.Media.IImmutableSolidColorBrush AliceBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0F8FFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush AntiqueWhite { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFAEBD7u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Aqua { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FFFFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Aquamarine { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7FFFD4u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Azure { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0FFFFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Beige { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5F5DCu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Bisque { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFE4C4u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Black { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000000u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush BlanchedAlmond { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFEBCDu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Blue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF0000FFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush BlueViolet { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8A2BE2u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Brown { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFA52A2Au);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush BurlyWood { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDEB887u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush CadetBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF5F9EA0u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Chartreuse { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7FFF00u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Chocolate { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD2691Eu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Coral { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF7F50u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush CornflowerBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF6495EDu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Cornsilk { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFF8DCu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Crimson { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDC143Cu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Cyan { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FFFFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00008Bu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkCyan { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF008B8Bu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkGoldenrod { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB8860Bu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkGray { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFA9A9A9u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF006400u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkKhaki { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFBDB76Bu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkMagenta { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8B008Bu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkOliveGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF556B2Fu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkOrange { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF8C00u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkOrchid { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9932CCu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkRed { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8B0000u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkSalmon { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFE9967Au);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkSeaGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8FBC8Fu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkSlateBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF483D8Bu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkSlateGray { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF2F4F4Fu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkTurquoise { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00CED1u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkViolet { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9400D3u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DeepPink { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF1493u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DeepSkyBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00BFFFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DimGray { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF696969u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush DodgerBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF1E90FFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Firebrick { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB22222u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush FloralWhite { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFAF0u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush ForestGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF228B22u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Fuchsia { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF00FFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Gainsboro { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDCDCDCu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush GhostWhite { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF8F8FFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Gold { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFD700u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Goldenrod { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDAA520u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Gray { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF808080u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Green { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF008000u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush GreenYellow { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFADFF2Fu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Honeydew { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0FFF0u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush HotPink { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF69B4u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush IndianRed { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFCD5C5Cu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Indigo { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF4B0082u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Ivory { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFF0u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Khaki { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0E68Cu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Lavender { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFE6E6FAu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LavenderBlush { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFF0F5u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LawnGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7CFC00u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LemonChiffon { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFACDu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFADD8E6u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightCoral { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF08080u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightCyan { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFE0FFFFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightGoldenrodYellow { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFAFAD2u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightGray { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD3D3D3u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF90EE90u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightPink { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFB6C1u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSalmon { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFA07Au);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSeaGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF20B2AAu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSkyBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF87CEFAu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSlateGray { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF778899u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSteelBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB0C4DEu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LightYellow { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFE0u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Lime { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FF00u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush LimeGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF32CD32u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Linen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFAF0E6u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Magenta { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF00FFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Maroon { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF800000u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumAquamarine { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF66CDAAu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF0000CDu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumOrchid { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFBA55D3u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumPurple { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9370DBu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumSeaGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF3CB371u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumSlateBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7B68EEu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumSpringGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FA9Au);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumTurquoise { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF48D1CCu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumVioletRed { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFC71585u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MidnightBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF191970u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MintCream { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5FFFAu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush MistyRose { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFE4E1u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Moccasin { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFE4B5u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush NavajoWhite { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFDEADu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Navy { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000080u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush OldLace { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFDF5E6u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Olive { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF808000u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush OliveDrab { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF6B8E23u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Orange { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFA500u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush OrangeRed { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF4500u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Orchid { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDA70D6u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush PaleGoldenrod { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFEEE8AAu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush PaleGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF98FB98u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush PaleTurquoise { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFAFEEEEu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush PaleVioletRed { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDB7093u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush PapayaWhip { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFEFD5u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush PeachPuff { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFDAB9u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Peru { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFCD853Fu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Pink { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFC0CBu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Plum { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDDA0DDu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush PowderBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB0E0E6u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Purple { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF800080u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Red { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF0000u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush RosyBrown { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFBC8F8Fu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush RoyalBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF4169E1u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush SaddleBrown { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8B4513u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Salmon { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFA8072u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush SandyBrown { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF4A460u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush SeaGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF2E8B57u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush SeaShell { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFF5EEu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Sienna { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFA0522Du);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Silver { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFC0C0C0u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush SkyBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF87CEEBu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush SlateBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF6A5ACDu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush SlateGray { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF708090u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Snow { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFAFAu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush SpringGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FF7Fu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush SteelBlue { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF4682B4u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Tan { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD2B48Cu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Teal { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF008080u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Thistle { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD8BFD8u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Tomato { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF6347u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Transparent { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0x00FFFFFFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Turquoise { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF40E0D0u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Violet { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFEE82EEu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Wheat { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5DEB3u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush White { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush WhiteSmoke { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5F5F5u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush Yellow { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFF00u);
-        public static global::Avalonia.Media.IImmutableSolidColorBrush YellowGreen { get; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9ACD32u);
+        public static global::Avalonia.Media.IImmutableSolidColorBrush AliceBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0F8FFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush AntiqueWhite => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFAEBD7u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Aqua => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FFFFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Aquamarine => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7FFFD4u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Azure => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0FFFFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Beige => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5F5DCu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Bisque => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFE4C4u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Black => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000000u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush BlanchedAlmond => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFEBCDu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Blue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF0000FFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush BlueViolet => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8A2BE2u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Brown => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFA52A2Au), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush BurlyWood => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDEB887u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush CadetBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF5F9EA0u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Chartreuse => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7FFF00u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Chocolate => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD2691Eu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Coral => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF7F50u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush CornflowerBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF6495EDu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Cornsilk => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFF8DCu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Crimson => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDC143Cu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Cyan => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FFFFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00008Bu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkCyan => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF008B8Bu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkGoldenrod => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB8860Bu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkGray => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFA9A9A9u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF006400u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkKhaki => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFBDB76Bu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkMagenta => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8B008Bu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkOliveGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF556B2Fu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkOrange => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF8C00u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkOrchid => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9932CCu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkRed => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8B0000u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkSalmon => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFE9967Au), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkSeaGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8FBC8Fu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkSlateBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF483D8Bu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkSlateGray => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF2F4F4Fu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkTurquoise => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00CED1u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DarkViolet => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9400D3u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DeepPink => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF1493u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DeepSkyBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00BFFFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DimGray => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF696969u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush DodgerBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF1E90FFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Firebrick => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB22222u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush FloralWhite => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFAF0u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush ForestGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF228B22u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Fuchsia => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF00FFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Gainsboro => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDCDCDCu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush GhostWhite => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF8F8FFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Gold => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFD700u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Goldenrod => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDAA520u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Gray => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF808080u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Green => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF008000u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush GreenYellow => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFADFF2Fu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Honeydew => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0FFF0u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush HotPink => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF69B4u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush IndianRed => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFCD5C5Cu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Indigo => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF4B0082u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Ivory => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFF0u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Khaki => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0E68Cu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Lavender => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFE6E6FAu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LavenderBlush => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFF0F5u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LawnGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7CFC00u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LemonChiffon => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFACDu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFADD8E6u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightCoral => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF08080u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightCyan => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFE0FFFFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightGoldenrodYellow => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFAFAD2u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightGray => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD3D3D3u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF90EE90u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightPink => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFB6C1u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSalmon => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFA07Au), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSeaGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF20B2AAu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSkyBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF87CEFAu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSlateGray => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF778899u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightSteelBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB0C4DEu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LightYellow => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFE0u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Lime => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FF00u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush LimeGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF32CD32u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Linen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFAF0E6u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Magenta => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF00FFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Maroon => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF800000u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumAquamarine => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF66CDAAu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF0000CDu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumOrchid => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFBA55D3u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumPurple => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9370DBu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumSeaGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF3CB371u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumSlateBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7B68EEu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumSpringGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FA9Au), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumTurquoise => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF48D1CCu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MediumVioletRed => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFC71585u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MidnightBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF191970u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MintCream => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5FFFAu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush MistyRose => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFE4E1u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Moccasin => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFE4B5u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush NavajoWhite => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFDEADu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Navy => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000080u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush OldLace => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFDF5E6u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Olive => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF808000u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush OliveDrab => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF6B8E23u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Orange => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFA500u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush OrangeRed => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF4500u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Orchid => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDA70D6u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush PaleGoldenrod => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFEEE8AAu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush PaleGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF98FB98u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush PaleTurquoise => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFAFEEEEu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush PaleVioletRed => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDB7093u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush PapayaWhip => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFEFD5u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush PeachPuff => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFDAB9u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Peru => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFCD853Fu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Pink => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFC0CBu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Plum => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDDA0DDu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush PowderBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB0E0E6u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Purple => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF800080u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Red => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF0000u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush RosyBrown => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFBC8F8Fu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush RoyalBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF4169E1u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush SaddleBrown => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8B4513u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Salmon => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFA8072u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush SandyBrown => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF4A460u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush SeaGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF2E8B57u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush SeaShell => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFF5EEu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Sienna => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFA0522Du), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Silver => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFC0C0C0u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush SkyBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF87CEEBu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush SlateBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF6A5ACDu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush SlateGray => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF708090u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Snow => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFAFAu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush SpringGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FF7Fu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush SteelBlue => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF4682B4u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Tan => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD2B48Cu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Teal => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF008080u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Thistle => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD8BFD8u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Tomato => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF6347u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Transparent => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0x00FFFFFFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Turquoise => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF40E0D0u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Violet => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFEE82EEu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Wheat => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5DEB3u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush White => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush WhiteSmoke => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5F5F5u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush Yellow => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFF00u), null) ?? field;
+        public static global::Avalonia.Media.IImmutableSolidColorBrush YellowGreen => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9ACD32u), null) ?? field;
     }
     public abstract partial class CacheMode : global::Avalonia.StyledElement
     {
@@ -4504,7 +4516,7 @@ namespace Avalonia.Media
         public static global::Avalonia.Media.HslColor ToHsl(byte red, byte green, byte blue, byte alpha = 255) { global::Avalonia.Media.HslColor __result; FerroAbi.Check(FerroAbi.ferro_color_rgb_to_hsl(red, green, blue, alpha, &__result)); return __result; }
         public global::Avalonia.Media.HsvColor ToHsv() { global::Avalonia.Media.HsvColor __result; fixed (global::Avalonia.Media.Color* __self = &this) FerroAbi.Check(FerroAbi.ferro_color_to_hsv(__self, &__result)); return __result; }
         public static global::Avalonia.Media.HsvColor ToHsv(byte red, byte green, byte blue, byte alpha = 255) { global::Avalonia.Media.HsvColor __result; FerroAbi.Check(FerroAbi.ferro_color_rgb_to_hsv(red, green, blue, alpha, &__result)); return __result; }
-        internal static global::Avalonia.Media.HsvColor ToHsv(double r, double g, double b, double a = 1d) { global::Avalonia.Media.HsvColor __result; FerroAbi.Check(FerroAbi.ferro_color_normalized_rgb_to_hsv(r, g, b, a, &__result)); return __result; }
+        internal static global::Avalonia.Media.HsvColor ToHsv(double r, double g, double b, double a = 1d) { return default!; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; fixed (global::Avalonia.Media.Color* __self = &this) do __status = FerroAbi.ferro_color_to_string(__self, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
         public string ToString(string? format, global::System.IFormatProvider? formatProvider) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; fixed (global::Avalonia.Media.Color* __self = &this) fixed (byte* format_0 = FerroBound.Utf8(format, stackalloc byte[256], out long format_0_length)) do __status = FerroAbi.ferro_color_to_string_format(__self, (byte)(format != null ? 1 : 0), format_0, format_0_length, FerroBound.Culture(formatProvider), __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.CheckFormat(__status); return __text.TakeText(); }
         public uint ToUInt32() { uint __result; fixed (global::Avalonia.Media.Color* __self = &this) FerroAbi.Check(FerroAbi.ferro_color_to_uint32(__self, &__result)); return __result; }
@@ -5928,6 +5940,7 @@ namespace Avalonia.Media
         public global::Avalonia.Point EndPoint { get => GetValue(EndPointProperty); set => SetValue(EndPointProperty, value); }
         public global::Avalonia.Point StartPoint { get => GetValue(StartPointProperty); set => SetValue(StartPointProperty, value); }
         public override global::Avalonia.Media.Geometry Clone() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_geometry_clone(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
+        private protected global::Avalonia.Platform.IGeometryImpl? CreateDefiningGeometry() => global::Avalonia.LocatorExtensions.GetRequiredService<global::Avalonia.Platform.IPlatformRenderInterface>(global::Avalonia.AvaloniaLocator.Current).CreateLineGeometry(this.StartPoint, this.EndPoint);
     }
     public sealed unsafe partial class LineSegment : global::Avalonia.Media.PathSegment
     {
@@ -9580,7 +9593,7 @@ namespace Avalonia.Rendering.Composition
         public global::Avalonia.Rendering.Composition.Transport.CompositionBatch RequestCompositionBatchCommitAsync() { return default!; }
         public void RequestCompositionUpdate(global::System.Action action) { }
         public global::System.Threading.Tasks.ValueTask<global::Avalonia.Rendering.Composition.ICompositionGpuInterop?> TryGetCompositionGpuInterop() { return default!; }
-        public static global::Avalonia.Rendering.Composition.Compositor? TryGetDefaultCompositor() { return default!; }
+        public static global::Avalonia.Rendering.Composition.Compositor? TryGetDefaultCompositor() => global::Avalonia.LocatorExtensions.GetService<global::Avalonia.Rendering.Composition.Compositor>(global::Avalonia.AvaloniaLocator.Current);
         public global::System.Threading.Tasks.ValueTask<object?> TryGetRenderInterfaceFeature(global::System.Type featureType) { return default!; }
     }
     public partial class DoubleKeyFrameAnimation : global::Avalonia.Rendering.Composition.Animations.KeyFrameAnimation
@@ -10334,27 +10347,27 @@ namespace Avalonia.VisualTree
     {
         public static int CalculateDistanceFromAncestor(this global::Avalonia.Visual visual, global::Avalonia.Visual? ancestor) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; ulong __object2 = ancestor?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); long __result; byte __present; FerroAbi.Check(FerroAbi.ferro_visual_calculate_distance_from_ancestor(__object0, __object2, &__result, &__present)); global::System.GC.KeepAlive(ancestor); return __present != 0 ? (int)__result : -1; }
         public static int CalculateDistanceFromRoot(global::Avalonia.Visual visual) => global::System.Linq.Enumerable.Count(GetVisualAncestors(visual));
-        public static T? FindAncestorOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::Avalonia.FerroWalk.VisualAncestors, includeSelf);
-        public static T? FindAncestorOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf, global::System.Predicate<T>? predicate) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::Avalonia.FerroWalk.VisualAncestors, includeSelf, predicate);
+        public static T? FindAncestorOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::FerroUI.Avalonia.Interop.FerroWalk.VisualAncestors, includeSelf);
+        public static T? FindAncestorOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf, global::System.Predicate<T>? predicate) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::FerroUI.Avalonia.Interop.FerroWalk.VisualAncestors, includeSelf, predicate);
         public static global::Avalonia.Visual? FindCommonVisualAncestor(this global::Avalonia.Visual? visual, global::Avalonia.Visual? target) { if (visual is null || target is null) return default; ulong __object0 = FerroBound.NotNull(visual).FerroHandle; ulong __object2 = target.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_visual_find_common_visual_ancestor(__object0, __object2, &__result)); global::System.GC.KeepAlive(target); return global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>(__result)!; }
-        public static T? FindDescendantOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::Avalonia.FerroWalk.VisualDescendants, includeSelf);
-        public static T? FindDescendantOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf, global::System.Predicate<T>? predicate) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::Avalonia.FerroWalk.VisualDescendants, includeSelf, predicate);
+        public static T? FindDescendantOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::FerroUI.Avalonia.Interop.FerroWalk.VisualDescendants, includeSelf);
+        public static T? FindDescendantOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf, global::System.Predicate<T>? predicate) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::FerroUI.Avalonia.Interop.FerroWalk.VisualDescendants, includeSelf, predicate);
         public static global::Avalonia.Layout.ILayoutManager? GetLayoutManager(this global::Avalonia.Visual visual) => visual.PresentationSource?.LayoutRoot.LayoutManager;
         public static global::Avalonia.Platform.IPlatformSettings? GetPlatformSettings(this global::Avalonia.Visual visual) => visual.PresentationSource?.PlatformSettings;
         public static global::Avalonia.Rendering.IPresentationSource? GetPresentationSource(this global::Avalonia.Visual visual) => visual.PresentationSource;
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetSelfAndVisualAncestors(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::Avalonia.FerroWalk.VisualAncestors, true);
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetSelfAndVisualDescendants(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::Avalonia.FerroWalk.VisualDescendants, true);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetSelfAndVisualAncestors(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::FerroUI.Avalonia.Interop.FerroWalk.VisualAncestors, true);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetSelfAndVisualDescendants(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::FerroUI.Avalonia.Interop.FerroWalk.VisualDescendants, true);
         public static global::System.Nullable<global::Avalonia.VisualTree.TransformedBounds> GetTransformedBounds(this global::Avalonia.Visual visual) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.VisualTree.TransformedBounds __result; byte __present; FerroAbi.Check(FerroAbi.ferro_visual_get_transformed_bounds(__object0, &__result, &__present)); return __present != 0 ? __result : null; }
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualAncestors(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::Avalonia.FerroWalk.VisualAncestors, false);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualAncestors(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::FerroUI.Avalonia.Interop.FerroWalk.VisualAncestors, false);
         public static global::Avalonia.Visual? GetVisualAt(this global::Avalonia.Visual visual, global::Avalonia.Point p) { global::System.ArgumentNullException.ThrowIfNull(visual); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, p, null, true, null, 1) is [var hit, ..] ? hit.VisualHit : null; }
         public static global::Avalonia.Media.GeometryHitTestResult? GetVisualAt(this global::Avalonia.Visual visual, global::Avalonia.Media.Geometry geometry) { global::System.ArgumentNullException.ThrowIfNull(visual); global::System.ArgumentNullException.ThrowIfNull(geometry); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, default, geometry, true, null, 1) is [var hit, ..] ? hit : null; }
         public static global::Avalonia.Visual? GetVisualAt(this global::Avalonia.Visual visual, global::Avalonia.Point p, global::System.Func<global::Avalonia.Visual, bool> filter) { global::System.ArgumentNullException.ThrowIfNull(visual); global::System.ArgumentNullException.ThrowIfNull(filter); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, p, null, true, filter, 0) is [var hit, ..] ? hit.VisualHit : null; }
         public static global::Avalonia.Media.GeometryHitTestResult? GetVisualAt(this global::Avalonia.Visual visual, global::Avalonia.Media.Geometry geometry, global::System.Func<global::Avalonia.Visual, bool> filter) { global::System.ArgumentNullException.ThrowIfNull(visual); global::System.ArgumentNullException.ThrowIfNull(geometry); global::System.ArgumentNullException.ThrowIfNull(filter); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, default, geometry, true, filter, 0) is [var hit, ..] ? hit : null; }
         public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualChildren(this global::Avalonia.Visual visual) => visual.TypedVisualChildren;
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualDescendants(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::Avalonia.FerroWalk.VisualDescendants, false);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualDescendants(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::FerroUI.Avalonia.Interop.FerroWalk.VisualDescendants, false);
         public static global::Avalonia.Visual? GetVisualParent(this global::Avalonia.Visual visual) => visual.VisualParent;
         public static T? GetVisualParent<T>(this global::Avalonia.Visual visual) where T : class => visual.VisualParent as T;
-        internal static global::Avalonia.Visual? GetVisualRoot(this global::Avalonia.Visual visual) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_visual_get_visual_root(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>(__result)!; }
+        internal static global::Avalonia.Visual? GetVisualRoot(this global::Avalonia.Visual visual) => visual.PresentationSource?.RootVisual;
         public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualsAt(this global::Avalonia.Visual visual, global::Avalonia.Point p) { global::System.ArgumentNullException.ThrowIfNull(visual); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, p, null, false, null, 1).ConvertAll(static hit => hit.VisualHit); }
         public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.GeometryHitTestResult> GetVisualsAt(this global::Avalonia.Visual visual, global::Avalonia.Media.Geometry geometry) { global::System.ArgumentNullException.ThrowIfNull(visual); global::System.ArgumentNullException.ThrowIfNull(geometry); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, default, geometry, false, null, 1); }
         public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualsAt(this global::Avalonia.Visual visual, global::Avalonia.Point p, global::System.Func<global::Avalonia.Visual, bool> filter) { global::System.ArgumentNullException.ThrowIfNull(visual); global::System.ArgumentNullException.ThrowIfNull(filter); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, p, null, false, filter, 0).ConvertAll(static hit => hit.VisualHit); }

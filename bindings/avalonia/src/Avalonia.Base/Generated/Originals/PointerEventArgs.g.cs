@@ -37,9 +37,6 @@ namespace Avalonia.Input
         public IPointer Pointer { get; }
         public ulong Timestamp { get; }
 
-        [PrivateApi]
-        public object? PlatformInputEventCookie { get; }
-
         internal bool IsGestureRecognitionSkipped
         {
             get
@@ -78,9 +75,14 @@ namespace Avalonia.Input
         }
 
         public Point GetPosition(Visual? relativeTo) => GetPosition(_presentationSourcePosition, relativeTo);
-        public PointerPoint GetCurrentPoint(Visual? relativeTo) => new PointerPoint(Pointer, GetPosition(relativeTo), _properties);
         public IReadOnlyList<PointerPoint> GetIntermediatePoints(Visual? relativeTo)
         {
+            if (Sequence > 0)
+            {
+                FerroChanges.TakeIfPending();
+                return Array.ConvertAll(FerroImports.PointerPoints<FerroPointerPoint>(Sequence, relativeTo?.FerroHandle ?? 0), point => new PointerPoint(Pointer, new Point(point.X, point.Y), Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(point.Properties)));
+            }
+
             var previousPoints = _previousPoints?.Value;
             if (previousPoints == null || previousPoints.Count == 0)
                 return new[]
@@ -97,11 +99,6 @@ namespace Avalonia.Input
 
             points[points.Length - 1] = GetCurrentPoint(relativeTo);
             return points;
-        }
-
-        public void PreventGestureRecognition()
-        {
-            IsGestureRecognitionSkipped = true;
         }
 
         public PointerPointProperties Properties => _properties;

@@ -34,5 +34,12 @@ namespace Avalonia.Controls
         {
             EnsureTreeView().PrepareContainerForItemOverride(container, item, index);
         }
+
+        protected internal override void ContainerForItemPreparedOverride(Control container, object? item, int index)
+        {
+            EnsureTreeView().ContainerForItemPreparedOverride(container, item, index);
+        }
+
+        private TreeView EnsureTreeView() => TreeViewOwner ?? throw new InvalidOperationException("The TreeViewItem is not part of a TreeView.");
     }
 }

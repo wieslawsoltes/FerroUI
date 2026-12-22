@@ -28,10 +28,6 @@ namespace Avalonia.Platform
         private int? _screenCount;
         private bool? _screenDetailsRequestGranted;
         private DispatcherOperation? _onChangeOperation;
-        protected ScreensBase() : this(null)
-        {
-        }
-
         public int ScreenCount => _screenCount ??= GetScreenCount();
 
         public IReadOnlyList<Screen> AllScreens
@@ -43,12 +39,6 @@ namespace Avalonia.Platform
             }
         }
 
-        public Action? Changed { get; set; }
-
-        public Screen? ScreenFromWindow(IWindowBaseImpl window) => ScreenFromTopLevel(window);
-        public Screen? ScreenFromTopLevel(ITopLevelImpl topLevel) => ScreenFromTopLevelCore(topLevel);
-        public Screen? ScreenFromPoint(PixelPoint point) => ScreenFromPointCore(point);
-        public Screen? ScreenFromRect(PixelRect rect) => ScreenFromRectCore(rect);
         public void OnChanged()
         {
             _screenCount = null;
@@ -76,16 +66,6 @@ namespace Avalonia.Platform
             return _allScreensByKey.TryGetValue(key, out screen);
         }
 
-        protected virtual void ScreenAdded(TScreen screen) => ScreenChanged(screen);
-        protected virtual void ScreenChanged(TScreen screen)
-        {
-        }
-
-        protected virtual void ScreenRemoved(TScreen screen) => screen.OnRemoved();
-        protected virtual int GetScreenCount() => AllScreens.Count;
-        protected abstract IReadOnlyList<TKey> GetAllScreenKeys();
-        protected abstract TScreen CreateScreenFromKey(TKey key);
-        protected virtual Task<bool> RequestScreenDetailsCore() => Task.FromResult(true);
         protected virtual Screen? ScreenFromTopLevelCore(ITopLevelImpl topLevel)
         {
             if (topLevel is IWindowImpl window)
@@ -96,8 +76,6 @@ namespace Avalonia.Platform
             return null;
         }
 
-        protected virtual Screen? ScreenFromPointCore(PixelPoint point) => ScreenHelper.ScreenFromPoint(point, AllScreens);
-        protected virtual Screen? ScreenFromRectCore(PixelRect rect) => ScreenHelper.ScreenFromRect(rect, AllScreens);
         [MemberNotNull(nameof(_allScreens))]
         private void EnsureScreens()
         {

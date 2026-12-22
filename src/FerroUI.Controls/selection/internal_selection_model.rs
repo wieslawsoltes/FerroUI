@@ -128,6 +128,23 @@ impl InternalSelectionModel {
         false
     }
 
+    /// Whether the list of the selected items a binding has follows a change of the selection: not one that list made, nor one of another source or
+    /// of items that are all others, after which the list says what is selected.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_followed(&self) -> bool {
+        self.ignore_model_changes.get() == 0
+    }
+
+    /// Selects by the list of the selected items a binding has, which does not follow what `select` changes.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn select_listed(&self, select: impl FnOnce(&SelectionModel<BoxedValue>)) {
+        self.ignore_model_changes.set(self.ignore_model_changes.get() + 1);
+        let _finally = finally(|| self.ignore_model_changes.set(self.ignore_model_changes.get() - 1));
+        self.model.begin_batch_update();
+        select(&self.model);
+        self.model.end_batch_update();
+    }
+
     #[cfg(feature = "language-binding")]
     pub(crate) fn watch(&self, is_watched: bool) {
         self.is_watched.set(is_watched);

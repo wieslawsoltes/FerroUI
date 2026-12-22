@@ -41,12 +41,6 @@ namespace Avalonia.Controls
             }
         }
 
-        [PrivateApi]
-        public Screens(IScreenImpl iScreenImpl)
-        {
-            _iScreenImpl = iScreenImpl;
-        }
-
         public Screen? ScreenFromBounds(PixelRect bounds)
         {
             return _iScreenImpl.ScreenFromRect(bounds);

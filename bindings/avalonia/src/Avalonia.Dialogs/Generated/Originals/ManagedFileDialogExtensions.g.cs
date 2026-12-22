@@ -11,11 +11,6 @@ namespace Avalonia.Dialogs
 {
     public static partial class ManagedFileDialogExtensions
     {
-        public static AppBuilder UseManagedSystemDialogs(this AppBuilder builder)
-        {
-            return builder.UseManagedSystemDialogs(null);
-        }
-
         public static AppBuilder UseManagedSystemDialogs<TWindow>(this AppBuilder builder)
             where TWindow : Window, new()
         {

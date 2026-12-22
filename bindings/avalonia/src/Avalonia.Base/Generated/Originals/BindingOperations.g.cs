@@ -8,16 +8,5 @@ namespace Avalonia.Data
     public static partial class BindingOperations
     {
         public static readonly object DoNothing = new DoNothingType();
-        public static BindingExpressionBase? GetBindingExpressionBase(AvaloniaObject target, AvaloniaProperty property)
-        {
-            return target.GetValueStore().GetExpression(property);
-        }
-    }
-
-    public sealed partial class DoNothingType
-    {
-        internal DoNothingType()
-        {
-        }
     }
 }
