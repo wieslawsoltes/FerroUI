@@ -94,12 +94,37 @@
       "reason": "Deprecated Rust API retained only for source compatibility; new C ABI bindings expose the replacement API instead."
     },
     {
+      "id": "language-binding-interface",
+      "status": "exportable",
+      "match": {
+        "path_prefix": [
+          "ferroui_base::language_binding::",
+          "ferroui_controls::language_binding::",
+          "ferroui_base::controls::resource_answers_version"
+        ]
+      },
+      "max_items": 11,
+      "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
+    },
+    {
+      "id": "language-binding-interface-types",
+      "status": "pending",
+      "match": {
+        "path_prefix": [
+          "ferroui_base::language_binding::",
+          "ferroui_controls::language_binding::"
+        ]
+      },
+      "max_items": 11,
+      "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
+    },
+    {
       "id": "cfg-gated-item",
       "status": "exportable",
       "match": {
         "has_cfg": true
       },
-      "max_items": 2181,
+      "max_items": 2180,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {
@@ -223,7 +248,7 @@
       "match": {
         "reason_contains": "is an opaque struct: it needs a handle of its own"
       },
-      "max_items": 1356,
+      "max_items": 1355,
       "reason": "Member uses a generic, lifetime-parameterized, or `#[cfg]`-gated opaque struct that cannot be placed in the concrete `'static` handle table."
     },
     {
@@ -1695,6 +1720,376 @@
       "path": "ferroui_win32::direct_x::ISwapchainVisualHost::window_size",
       "kind": "trait_method",
       "reason": "Platform-internal upstream 12.2.0 backend helper (not generated yet: behind #[cfg(windows)]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_headless::FerroHeadlessPlatform::vulkan_graphics",
+      "kind": "static_method",
+      "reason": "Headless optional Vulkan surface extension (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanGraphics is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_headless::FerroHeadlessVulkanExtensions",
+      "kind": "trait",
+      "reason": "Headless optional Vulkan surface extension (#2412) (`use_headless_vulkan_with_options`: parameter `vulkan_options`: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_headless::FerroHeadlessVulkanExtensions::use_headless_vulkan",
+      "kind": "trait_method",
+      "reason": "Headless optional Vulkan surface extension (#2412) (not generated yet: interface ferroui_headless::FerroHeadlessVulkanExtensions is not available for opaque handles); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_headless::FerroHeadlessVulkanExtensions::use_headless_vulkan_with_options",
+      "kind": "trait_method",
+      "reason": "Headless optional Vulkan surface extension (#2412) (parameter `vulkan_options`: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::LinuxFramebufferVulkanExtensions",
+      "kind": "trait",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (`start_linux_drm_vulkan`: parameter `options`: ferroui_linuxframebuffer::output::VulkanDrmOutputOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::LinuxFramebufferVulkanExtensions::start_linux_drm_vulkan",
+      "kind": "trait_method",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (parameter `options`: ferroui_linuxframebuffer::output::VulkanDrmOutputOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::LinuxFramebufferVulkanExtensions::start_linux_drm_with_fallback",
+      "kind": "trait_method",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (parameter `options`: ferroui_linuxframebuffer::output::VulkanDrmOutputOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::VulkanDrmOutput",
+      "kind": "struct",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::VulkanDrmOutput::new",
+      "kind": "static_method",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (parameter `options`: ferroui_linuxframebuffer::output::VulkanDrmOutputOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::VulkanDrmOutput::presentation_mode",
+      "kind": "method",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (not generated yet: behind #[cfg(feature = \"vulkan\", target_os = \"linux\", all(target_os = \"linux\", feature = \"vulkan\"))]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::VulkanDrmOutput::set_orientation",
+      "kind": "method",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (not generated yet: behind #[cfg(feature = \"vulkan\", target_os = \"linux\", all(target_os = \"linux\", feature = \"vulkan\"))]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::VulkanDrmOutputOptions",
+      "kind": "struct",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::output_backend_selection::select_display_plane",
+      "kind": "function",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (not generated yet: an optional result of the shape (u32, u32) is not in this wave); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::VK_KHR_DISPLAY_EXTENSION_NAME",
+      "kind": "const",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (not generated yet: behind #[cfg(feature = \"vulkan\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::VK_STRUCTURE_TYPE_DISPLAY_SURFACE_CREATE_INFO_KHR",
+      "kind": "const",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (not generated yet: behind #[cfg(feature = \"vulkan\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::VULKAN_DRM_DMABUF_EXPORT_EXTENSIONS",
+      "kind": "const",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (not generated yet: behind #[cfg(feature = \"vulkan\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::VULKAN_LIBRARY",
+      "kind": "const",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (not generated yet: behind #[cfg(feature = \"vulkan\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::VulkanDisplaySurfaceConfig",
+      "kind": "struct",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::VulkanDisplaySurfaceConfig::build_create_info",
+      "kind": "method",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (parameter `display_mode`: no form for vk::DisplayModeKHR yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::drm_fourcc_to_vk_format",
+      "kind": "function",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (result: no form for vk::Format yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::prepare_drm_dmabuf_vulkan_options",
+      "kind": "function",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (not generated yet: behind #[cfg(feature = \"vulkan\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::required_display_khr_instance_extensions",
+      "kind": "function",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (not generated yet: behind #[cfg(feature = \"vulkan\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::select_display_alpha_mode",
+      "kind": "function",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (parameter `supported`: no form for vk::DisplayPlaneAlphaFlagsKHR yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_linuxframebuffer::output::vulkan_drm_output::select_display_surface_transform",
+      "kind": "function",
+      "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (parameter `supported`: no form for vk::SurfaceTransformFlagsKHR yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenFramePresentation",
+      "kind": "enum",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics",
+      "kind": "struct",
+      "reason": "Offscreen Vulkan harness (#2412) (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics::create_surface",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanSurface is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics::create_surface_with_presentation",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanSurface is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics::dispose",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics::from_platform_graphics",
+      "kind": "constructor",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanGraphics is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics::is_disposed",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics::platform_graphics",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics::try_create",
+      "kind": "static_method",
+      "reason": "Offscreen Vulkan harness (#2412) (parameter `options`: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics::try_new",
+      "kind": "static_method",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanGraphics is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanGraphics::try_new_with_reason",
+      "kind": "static_method",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanGraphics is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanOptions",
+      "kind": "struct",
+      "reason": "Offscreen Vulkan harness (#2412) (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanOptions::with_application_name",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanOptions::with_debug",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanOptions::with_prefer_discrete_gpu",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanOptions::with_require_headless_surface",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface",
+      "kind": "struct",
+      "reason": "Offscreen Vulkan harness (#2412) (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::dispose",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::frames",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::is_disposed",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::last_frame",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::new",
+      "kind": "constructor",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanSurface is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::presentation",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::resize",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::scaling",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::set_ready",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::set_scaling",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::set_size",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::size",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::surface_creations",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::waited",
+      "kind": "method",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurface::with_presentation",
+      "kind": "constructor",
+      "reason": "Offscreen Vulkan harness (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanSurface is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::OffscreenVulkanSurfaceFactory",
+      "kind": "struct",
+      "reason": "Offscreen Vulkan harness (#2412) (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME",
+      "kind": "const",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::create_headless_surface",
+      "kind": "function",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::load_system_vulkan_proc_addr",
+      "kind": "function",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::supports_headless_surface",
+      "kind": "function",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vulkan::offscreen::swizzle_bgra_to_rgba",
+      "kind": "function",
+      "reason": "Offscreen Vulkan harness (#2412) (not generated yet: behind #[cfg(feature = \"offscreen\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_egl_wsi_platform_graphics::WaylandEglWsiPlatformGraphics::is_current",
+      "kind": "static_method",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::VULKAN_DMABUF_DEVICE_EXTENSIONS",
+      "kind": "const",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (not generated yet: a sequence of &str is not in this wave); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanInterface::vk_create_wayland_surface_khr",
+      "kind": "method",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (parameter `create_info`: no form for ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::VkWaylandSurfaceCreateInfoKHR yet); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanPlatformGraphics",
+      "kind": "struct",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanPlatformGraphics::is_current",
+      "kind": "static_method",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanPlatformGraphics::try_create",
+      "kind": "static_method",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (parameter `connection`: ferroui_wayland::server::interop::wayland_connection::WaylandConnection is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanPlatformGraphics::vulkan_graphics",
+      "kind": "method",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::required_wayland_instance_extensions",
+      "kind": "function",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (not generated yet: a sequence of string is not in this wave); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurface",
+      "kind": "struct",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurface::metrics",
+      "kind": "method",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurface::new",
+      "kind": "constructor",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (result: ferroui_wayland::server::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurface is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_wayland::server::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurface::surface_id",
+      "kind": "method",
+      "reason": "Wayland Vulkan platform surface/graphics (#2407) (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
     }
   ]
 }

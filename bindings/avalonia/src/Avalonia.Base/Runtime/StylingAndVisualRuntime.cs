@@ -28,44 +28,43 @@ namespace Avalonia
             int number = FerroChanges.ClassOf(NativeRecord);
             var numbered = s_numbered;
             if ((uint)number < (uint)numbered.Length && numbered[number] is { } known) return known;
-            var type = GetType();
-            if (!s_classes.TryGetValue(type, out var facts))
-            {
-                bool isOwn = OwnAssemblies.Contains(type);
-                s_classes[type] = facts = new(OverriddenMembers(), IsOfApplication((System.Collections.Specialized.NotifyCollectionChangedEventHandler)LogicalChildrenCollectionChanged), isOwn);
-                ReportProperties(type);
-                if (!isOwn) FerroClasses.SetStyleKey(type, StyleKey);
-                FerroClasses.SetHooks(type, facts.Hooks);
-            }
-            if (number == 0) return facts;
+            var facts = s_classes.GetOrAdd(GetType(), static (type, first) => first.FactsOf(type), this);
             // Another thread may lose an entry here, and looks into the dictionary again.
             if (number >= numbered.Length) Array.Resize(ref numbered, number * 2);
-            numbered[number] = facts;
-            s_numbered = numbered;
+            if (number != 0) (numbered[number], s_numbered) = (facts, numbered);
             return facts;
         }
 
-        /// <summary>Asks this object, the first one of its class, what FerroUI calls it for: the members an application overrides, and what a class of this
-        /// package needs for every object.</summary>
-        private protected virtual FerroHooks OverriddenMembers()
-            => (IsOfApplication((Action)OnDataContextBeginUpdate) || IsOfApplication((Action)OnDataContextEndUpdate) ? FerroHooks.DataContext : 0)
-            | (IsOfApplication((Action<LogicalTreeAttachmentEventArgs>)OnAttachedToLogicalTree) || IsOfApplication((Action<LogicalTreeAttachmentEventArgs>)OnDetachedFromLogicalTree)
-                || IsOfApplication((Action)OnInitialized) ? FerroHooks.Trees : 0)
-            | (HearsInApplication ? FerroHooks.Places : 0) | (IsRootItself ? FerroHooks.Root : 0);
+        /// <summary>Asks this object, the first one of its class, and tells FerroUI of it.</summary>
+        private ClassFacts FactsOf(Type type)
+        {
+            var facts = new ClassFacts(OverriddenMembers(), IsOfApplication((System.Collections.Specialized.NotifyCollectionChangedEventHandler)LogicalChildrenCollectionChanged), OwnAssemblies.Contains(type));
+            ReportProperties(type);
+            if (!facts.IsOwn) FerroClasses.SetStyleKey(type, StyleKey);
+            FerroClasses.SetHooks(type, facts.Hooks & ~EachItself);
+            return facts;
+        }
+
+        /// <summary>What FerroUI has to be asked for with each object of a class: it hears the objects themselves.</summary>
+        private const FerroHooks EachItself = FerroHooks.Scroll;
 
         /// <summary>The element is the root of what is below it, wherever it is: FerroUI knows that of its own.</summary>
         private protected virtual bool IsRootItself => this is ILogicalRoot;
+
+        /// <summary>What somebody hears of all elements.</summary>
+        private FerroHooks HeardOfAll
+            => (ParentProperty is { HasChangedObservers: true } || TemplatedParentProperty is { HasChangedObservers: true } || Visual.VisualParentProperty is { HasChangedObservers: true } && this is Visual
+                ? FerroHooks.Places : 0) | (Visual.BoundsProperty is { HasChangedObservers: true } && this is Visual ? FerroHooks.Bounds : 0);
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
             var (hooks, hearsChildren, isOwn) = FactsOf();
             if (!isOwn) AvaloniaProperty.SendDefaults(this, GetType());
-            if (IsMadeKnown) (_hooks, _isElementKnown) = (hooks, true);
+            if (IsMadeKnown) (_hooks, _isElementKnown) = (hooks & ~EachItself, true);
             // One of FerroUI goes on as it was: .NET only hears of it.
-            if (FerroObjects.IsTaking) hooks &= FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places;
-            if (ParentProperty is { HasChangedObservers: true } || TemplatedParentProperty is { HasChangedObservers: true }) hooks |= FerroHooks.Places;
-            RequestHooks(handle, hooks);
+            if (_isOfFerro) hooks &= FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places;
+            RequestHooks(handle, hooks | HeardOfAll);
             if (hearsChildren) _ = LogicalChildren;
         }
 
@@ -76,7 +75,7 @@ namespace Avalonia
             {
                 if (!OwnAssemblies.Contains(owner)) continue;
                 // The properties of a class are registered when one is used first, which may be after this.
-                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(owner.TypeHandle);
+                RuntimeHelpers.RunClassConstructor(owner.TypeHandle);
                 foreach (var name in ReportedProperties.Of(owner.Name)) AvaloniaPropertyRegistry.Instance.FindRegistered(type, name)?.Report(this, owner);
             }
             foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(type)) _ = property.IsThere;
@@ -88,12 +87,8 @@ namespace Avalonia
             if (handle == 0 || (hooks & ~_hooks) == 0 && _isElementKnown) return;
             _hooks |= hooks;
             FerroElementBridge.Attach(handle, Weak, _hooks);
-            if (_isElementKnown) return;
             _isElementKnown = true;
-            OnElementKnown(handle);
         }
-
-        private protected virtual void OnElementKnown(ulong handle) { }
 
         /// <summary>The member of the FerroUI class.</summary>
         private protected void CallElementMember(int member) => FerroElementBridge.CallMember(FerroHandle, member);
@@ -103,11 +98,7 @@ namespace Avalonia
         {
             get
             {
-                if (!_classesWatched && FerroHandle is not 0 and var handle)
-                {
-                    _classesWatched = true;
-                    FerroElementBridge.WatchClasses(handle);
-                }
+                if (!_classesWatched && (_classesWatched = FerroHandle != 0)) FerroElementBridge.WatchClasses(FerroHandle);
                 return ClassList;
             }
         }
@@ -140,18 +131,9 @@ namespace Avalonia
             return FerroObjects.Take<Styles>(handle, () => new Styles(this))!;
         }
         IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
+        internal virtual IStyleHost? GetStylingParentCore() => InheritanceParent as IStyleHost ?? Parent ?? (this as Visual)?.VisualParent as IStyleHost;
+        public ThemeVariant ActualThemeVariant => NativeResources.VariantOf(this);
 
-        internal virtual IStyleHost? GetStylingParentCore()
-        {
-            return InheritanceParent as IStyleHost ?? Parent ?? (this as Visual)?.VisualParent as IStyleHost;
-        }
-        public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Default;
-
-        public event EventHandler? DataContextChanged
-        {
-            add { Hear(DataContextProperty); Extra.DataContextChanged += value; }
-            remove { if (_extra != null) _extra.DataContextChanged -= value; }
-        }
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         private protected override void OnChangedForHearers(AvaloniaProperty property)
         {
@@ -177,13 +159,6 @@ namespace Avalonia
 
     public partial class Visual
     {
-        protected override void OnNativeHandleCreated(ulong handle)
-        {
-            base.OnNativeHandleCreated(handle);
-            var hooks = (BoundsProperty is { HasChangedObservers: true } ? FerroHooks.Bounds : 0) | (VisualParentProperty is { HasChangedObservers: true } ? FerroHooks.Places : 0);
-            if (hooks != 0) RequestHooks(handle, hooks);
-        }
-
         /// <summary>FerroUI has shown or hidden the element itself, as a panel does with a container it keeps for later.</summary>
         internal void AdoptVisibility(bool value)
         {
@@ -238,12 +213,7 @@ namespace Avalonia.Controls
     public partial class NameScope
     {
         /// <summary>The names a scope has of its own.</summary>
-        internal static IReadOnlyDictionary<string, object> NamesOf(INameScope? scope) => scope switch
-        {
-            NameScope own => own._inner,
-            ChildNameScope child => NamesOf(child.Own),
-            _ => System.Collections.Immutable.ImmutableDictionary<string, object>.Empty,
-        };
+        internal static Dictionary<string, object> NamesOf(INameScope? scope) => (scope as NameScope ?? (scope as ChildNameScope)?.Own)?._inner ?? [];
     }
 
     internal partial class ChildNameScope

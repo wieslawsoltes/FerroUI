@@ -6,7 +6,7 @@ use ferroui_base::media::fonts::{FontCollectionBase, FontCollectionBaseImpl, Fon
 use ferroui_base::media::{FontFamily, FontManager, FontWeight, GlyphTypeface, Typeface};
 use ferroui_base::platform::AssetLoader;
 use ferroui_base::utilities::{Locale, UriRef};
-use ferroui_capi::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK};
+use ferroui_capi::FerroHandle;
 use ferroui_capi_base::{enums, opaque, FerroBaseFontCollectionKey};
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -85,6 +85,12 @@ pub unsafe extern "C" fn ferro_avalonia_typeface_take(typeface: FerroHandle, loo
 
 // ---- collections --------------------------------------------------------------------------------
 
+/// The fonts of the system, as the font manager has them. The handle, or `0`. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_system_fonts() -> FerroHandle {
+    guarded(0, || opaque::insert_rc_dyn::<dyn IFontCollection>(FontManager::current().system_fonts()))
+}
+
 /// Finds the typeface for a character in a collection of an application, by its weak handle: the code point, the style, the weight and the
 /// stretch, the name of the family and the culture, both null for none. The handle of the typeface, 0 for none.
 type Match = unsafe extern "C" fn(*mut c_void, i32, *const i32, *const u8, i64, *const u8, i64) -> u64;
@@ -140,46 +146,16 @@ pub unsafe extern "C" fn ferro_avalonia_font_collection(key: *const u8, length: 
     })
 }
 
-/// Adds the font of a file to a collection. The handle of its typeface, or `0` where the file has none. UI thread only.
-///
-/// # Safety
-/// `bytes` has `length` bytes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_add(collection: FerroHandle, bytes: *const u8, length: i64) -> FerroHandle {
-    // SAFETY: as the caller says.
-    let mut file = unsafe { slice(bytes, length) };
-    guarded(0, || {
-        opaque::with_dyn::<dyn IFontCollectionBase, _>(collection, |collection| {
-            let added = FontCollectionBase::try_add_glyph_typeface_from_stream(collection, &mut file);
-            Ok(opaque::optional_insert_rc::<GlyphTypeface>(added))
-        })
-        .unwrap_or(0)
-    })
-}
-
-/// Names a family among those of a collection. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_font_family_add(collection: FerroHandle, family: FerroHandle) -> FerroStatus {
-    let Ok(family) = opaque::clone_value::<FontFamily>(family) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let added = opaque::with_dyn::<dyn IFontCollectionBase, _>(collection, |collection| {
-        collection.base().add_font_family(family);
-        Ok(())
-    });
-    added.map_or(FERRO_BAD_HANDLE, |()| FERRO_OK)
-}
-
 /// Finds the typeface that is nearest to a key among some, each with the key it is known by (three numbers: its style, its weight and its
-/// stretch) and its handle, 0 for none: its place, -1 for none. UI thread only.
+/// stretch) and its handle, 0 for none: its place, -1 for none. The last key is the one that is looked for. UI thread only.
 ///
 /// # Safety
-/// `keys` has three numbers for each of the `count` typefaces, and `wanted` three.
+/// `keys` has `keys_count` numbers, and `typefaces` `typefaces_count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_nearest(keys: *const i32, typefaces: *const FerroHandle, count: i64, wanted: *const i32) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_font_nearest(keys: *const i32, keys_count: i64, typefaces: *const FerroHandle, typefaces_count: i64) -> i64 {
     // SAFETY: the caller's; a key is three numbers.
-    let (keys, typefaces, wanted) = unsafe { (slice(keys.cast::<FerroBaseFontCollectionKey>(), count), slice(typefaces, count), &*wanted.cast::<FerroBaseFontCollectionKey>()) };
-    let Ok(wanted) = wanted.into_rust() else { return -1 };
+    let (keys, typefaces) = unsafe { (slice(keys.cast::<FerroBaseFontCollectionKey>(), keys_count / 3), slice(typefaces, typefaces_count)) };
+    let Some(Ok(wanted)) = keys.last().map(|key| key.into_rust()) else { return -1 };
     let typefaces: Vec<_> = typefaces.iter().map(|typeface| opaque::get_rc::<GlyphTypeface>(*typeface).ok()).collect();
     let known = keys.iter().zip(&typefaces).filter_map(|(key, typeface)| Some((key.into_rust().ok()?, typeface.clone()))).collect();
     let found = guarded(None, || FontCollectionBase::try_get_nearest_match_in(&known, wanted));

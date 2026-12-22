@@ -25,7 +25,7 @@ use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, StyledElement, Upcast, Vector, Visual, WeakRef};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{FerroBasePointerPointProperties, FerroBaseRect};
-use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SpinDirection, SpinEventArgs, SplitButton};
+use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -899,6 +899,10 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         let mut request = RequestBringIntoViewEventArgs::with_event(&known);
         request.target_object = object_of(event.new_focus as FerroHandle).and_then(|object| object.cast::<Visual>());
         Box::new(request)
+    } else if known.event_args_is::<TextChangedEventArgs>() {
+        Box::new(TextChangedEventArgs::with_event(&known))
+    } else if known.event_args_is::<TextChangingEventArgs>() {
+        Box::new(TextChangingEventArgs::with_event(&known))
     } else if known.event_args_is::<CancelRoutedEventArgs>() {
         Box::new(CancelRoutedEventArgs::with_event(&known))
     } else {
@@ -1073,15 +1077,18 @@ pub(crate) mod tests {
     /// take them. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
     pub(crate) fn an_event_gets_the_arguments_of_its_class() {
         let button: Ref<Interactive> = ferroui_controls::Button::new().upcast();
-        let mut count = 0;
-        for kind in 0..PLAIN_EVENTS {
-            let Some(known) = event_of(kind) else { continue };
+        // Nobody but FerroUI makes the arguments of a holding: their constructor is not public. No class of FerroUI hears a drag, so one raised by
+        // .NET is only for handlers of .NET, which get the arguments it made.
+        let others = [events::HOLDING, events::DRAG_ENTER, events::DRAG_OVER, events::DRAG_LEAVE, events::DROP];
+        let gestures = ["Pinch", "PinchEnded", "PullGesture", "PullGestureEnded", "ScrollGesture", "ScrollGestureEnded", "ScrollGestureInertiaStarting", "SwipeGesture", "SwipeGestureEnded"];
+        let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click")];
+        let named = gestures.map(|name| ("InputElement", name)).into_iter().chain(named).map(|(owner, name)| plain_number(owner, name).unwrap_or_else(|| panic!("no {name}")));
+        for kind in (0..=events::UNLOADED).filter(|kind| !others.contains(kind)).chain(named) {
+            let known = event_of(kind).unwrap();
             // SAFETY: the event has no text.
             let args = unsafe { args_for(&InputEvent { kind, sequence: -1, ..empty_event() }, &button, None) }.unwrap();
             assert!(args.query_args(known.event_args_type()).is_some(), "{} has arguments of another class", known.name());
-            count += 1;
         }
-        assert!(count > 30, "{count} events");
     }
 
     #[test]

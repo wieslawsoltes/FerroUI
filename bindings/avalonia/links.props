@@ -3,6 +3,13 @@
        Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
        (docs/avalonia-shim-architecture.md, section 4.5). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
+    <Linked Include="Avalonia.Base/Animation/Animators/ByteAnimator.cs" />
+    <Linked Include="Avalonia.Base/Animation/Animators/DecimalAnimator.cs" />
+    <Linked Include="Avalonia.Base/Animation/Animators/FloatAnimator.cs" />
+    <Linked Include="Avalonia.Base/Animation/Animators/Int16Animator.cs" />
+    <Linked Include="Avalonia.Base/Animation/Animators/UInt16Animator.cs" />
+    <Linked Include="Avalonia.Base/Animation/Animators/UInt32Animator.cs" />
+    <Linked Include="Avalonia.Base/Animation/Animators/UInt64Animator.cs" />
     <Linked Include="Avalonia.Base/Animation/CompositePageTransition.cs" />
     <Linked Include="Avalonia.Base/Animation/CrossFade.cs" />
     <Linked Include="Avalonia.Base/Animation/Cue.cs" />
@@ -41,7 +48,9 @@
     <Linked Include="Avalonia.Base/Animation/Easings/SineEaseOut.cs" />
     <Linked Include="Avalonia.Base/Animation/Easings/SplineEasing.cs" />
     <Linked Include="Avalonia.Base/Animation/Easings/SpringEasing.cs" />
+    <Linked Include="Avalonia.Base/Animation/IAnimation.cs" />
     <Linked Include="Avalonia.Base/Animation/IClock.cs" />
+    <Linked Include="Avalonia.Base/Animation/ICustomAnimator.cs" />
     <Linked Include="Avalonia.Base/Animation/IterationCountTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/KeyFrame.cs" />
     <Linked Include="Avalonia.Base/Animation/KeySpline.cs" />
@@ -136,7 +145,6 @@
     <Linked Include="Avalonia.Base/Data/Core/Plugins/IPropertyAccessorPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/IStreamPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/IndeiValidationPlugin.cs" />
-    <Linked Include="Avalonia.Base/Data/Core/Plugins/InpcPropertyAccessorPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/MethodAccessorPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin`1.cs" />
@@ -155,7 +163,6 @@
     <Linked Include="Avalonia.Base/Data/IndexerDescriptor.cs" />
     <Linked Include="Avalonia.Base/Data/MultiBinding.cs" />
     <Linked Include="Avalonia.Base/Data/Optional.cs" />
-    <Linked Include="Avalonia.Base/Data/ReflectionBinding.cs" />
     <Linked Include="Avalonia.Base/Data/RelativeSource.cs" />
     <Linked Include="Avalonia.Base/Data/TemplateBinding.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/AvaloniaPropertyValue.cs" />
@@ -418,10 +425,8 @@
     <Linked Include="Avalonia.Base/Utilities/TypeUtilities.cs" />
     <Linked Include="Avalonia.Base/Utilities/UriExtensions.cs" />
     <Linked Include="Avalonia.Base/Utilities/ValueSpan.cs" />
-    <Linked Include="Avalonia.Base/Utilities/WeakEvent.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
-    <Linked Include="Avalonia.Base/Utilities/WeakHashList.cs" />
     <Linked Include="Avalonia.Base/Vector.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualExtensions.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
@@ -596,6 +601,7 @@
     <Linked Include="Avalonia.Controls/Presenters/TableViewColumnHeadersPresenter.cs" />
     <Linked Include="Avalonia.Controls/Presenters/TableViewLayoutHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/ItemSelectionEventTriggers.cs" />
+    <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositioner.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/RangeBaseValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Primitives/TemplateAppliedEventArgs.cs" />

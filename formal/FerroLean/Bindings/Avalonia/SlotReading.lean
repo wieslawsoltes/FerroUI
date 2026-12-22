@@ -3,7 +3,7 @@ import FerroLean.Src.FerroUIBase.CompactSlotWrites
 /-!
   # FerroLean.Bindings.Avalonia.SlotReading
 
-  What .NET reads without a call (`FerroUI.Avalonia.Interop/FerroSlots.cs`, `Find`): the presence bit, the compare of
+  What .NET reads without a call (`FerroUI.Avalonia.Interop/FerroSlots.cs`, `SlotOf`, `At` and `HasElsewhere`): the presence bit, the compare of
   eight numbers, the arena bit, and the pointer to the rare block for what is in no slot. For every state a store can
   be in between two of its steps, the answer is the one of FerroUI. No code of .NET runs inside a step: what calls out
   (a coercion, a notification) does so before or after it.
@@ -19,7 +19,7 @@ def hit (s : Store) (id : Nat) : Option Nat := (List.range 8).find? (fun i => (s
 /-- The address of the value: the payload, or where it points when the arena bit is set. -/
 def valueAt (s : Store) (i : Nat) : Nat := if (s.lanes i).arena then s.cells (s.lanes i).word else (s.lanes i).word
 
-/-- `FerroSlots.Find`: the value, and whether it may be elsewhere. -/
+/-- `FerroSlots.SlotOf`, `At` and `HasElsewhere`: the value, and whether it may be elsewhere. -/
 def find (s : Store) (id : Nat) : Option Nat × Bool :=
   if seen s.presence id = false then (none, false)
   else match hit s id with

@@ -143,6 +143,7 @@ public static class FerroEnums
         "Avalonia.Media.AcrylicBackgroundSource",
         "Avalonia.Media.AlignmentX",
         "Avalonia.Media.AlignmentY",
+        "Avalonia.Media.BackdropEffectBoundsSource",
         "Avalonia.Media.BackgroundSizing",
         "Avalonia.Media.BaselineAlignment",
         "Avalonia.Media.BaselinePixelAlignment",
@@ -207,6 +208,7 @@ public static class FerroEnums
         "Avalonia.Rendering.RendererDebugOverlays",
         "Avalonia.Styling.ContainerSizing",
         "Avalonia.Styling.StyleQueryComparisonOperator",
+        "Avalonia.Themes.Fluent.DensityStyle",
         "Avalonia.Threading.DispatcherOperationStatus",
     };
 

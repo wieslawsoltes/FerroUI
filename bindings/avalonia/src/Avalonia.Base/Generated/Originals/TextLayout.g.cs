@@ -22,7 +22,7 @@ namespace Avalonia.Media.TextFormatting
             MaxHeight = maxHeight;
             MaxLines = maxLines;
             _textRunCache = textRunCache;
-            _textLines = CreateTextLines();
+            CreateLayout();
         }
 
         public TextLayout(string? text, Typeface typeface, double fontSize, IBrush? foreground, TextAlignment textAlignment, TextWrapping textWrapping, TextTrimming? textTrimming, TextDecorationCollection? textDecorations, FlowDirection flowDirection, double maxWidth, double maxHeight, double lineHeight, double letterSpacing, int maxLines, FontFeatureCollection? fontFeatures, IReadOnlyList<ValueSpan<TextRunProperties>>? textStyleOverrides) : this(text, typeface, fontSize, foreground, textAlignment, textWrapping, textTrimming, textDecorations, flowDirection, maxWidth, maxHeight, lineHeight, letterSpacing, maxLines, fontFeatures, textStyleOverrides, null)
@@ -38,7 +38,7 @@ namespace Avalonia.Media.TextFormatting
             MaxHeight = maxHeight;
             MaxLines = maxLines;
             _textRunCache = textRunCache;
-            _textLines = CreateTextLines();
+            CreateLayout();
         }
 
         public TextLayout(ITextSource textSource, TextParagraphProperties paragraphProperties, TextTrimming? textTrimming, double maxWidth, double maxHeight, int maxLines) : this(textSource, paragraphProperties, textTrimming, maxWidth, maxHeight, maxLines, null)

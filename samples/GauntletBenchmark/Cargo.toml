@@ -53,6 +53,8 @@ ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 ferroui-harfbuzz = { workspace = true }
+# Cross-platform Vulkan headless surface of the frame gate (`GATE_SURFACE=vulkan`).
+ferroui-vulkan = { workspace = true, features = ["offscreen"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true }
@@ -75,8 +77,8 @@ serde_json = { workspace = true, optional = true }
 [features]
 default = ["skia"]
 skia = ["ferroui-desktop/skia", "dep:ferroui-skia"]
-vulkan = ["skia", "ferroui-skia?/vulkan"]
-graphite-vulkan = ["skia", "ferroui-skia?/graphite-vulkan"]
+vulkan = ["skia", "ferroui-desktop/vulkan", "ferroui-skia?/vulkan", "ferroui-win32/vulkan"]
+graphite-vulkan = ["vulkan", "ferroui-desktop/graphite-vulkan", "ferroui-skia?/graphite-vulkan", "ferroui-win32/graphite-vulkan"]
 direct2d = ["ferroui-desktop/direct2d", "dep:ferroui-direct2d"]
 direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
 # Backwards-compatible feature for `scripts/compare-windows-gauntlet-renderers.ps1`: fixed-frame

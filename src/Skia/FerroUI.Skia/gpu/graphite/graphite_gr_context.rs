@@ -149,6 +149,20 @@ fn check_async_work_completion(context: &mut graphite::Context) {
     }
 }
 
+/// Returns whether the Graphite context still has submitted GPU work that has not yet finished.
+#[cfg(ferro_skia_graphite_shims)]
+#[allow(dead_code)]
+pub(super) fn has_unfinished_gpu_work(context: &graphite::Context) -> bool {
+    unsafe extern "C" {
+        fn C_Context_hasUnfinishedGpuWork(context: *const skia_bindings::skgpu_graphite_Context) -> bool;
+    }
+    // SAFETY: `RefHandle` is `repr(transparent)` over the owned native `Context` pointer.
+    unsafe {
+        let context = *(context as *const graphite::Context).cast::<*const skia_bindings::skgpu_graphite_Context>();
+        C_Context_hasUnfinishedGpuWork(context)
+    }
+}
+
 /// Schedules a debounced background poll (`checkAsyncWorkCompletion` + `performDeferredCleanup(0)`)
 /// so freed Metal/Vulkan textures are reclaimed promptly even when the app goes completely idle
 /// with zero subsequent frames.
@@ -394,10 +408,15 @@ pub struct GraphiteGrContext {
     /// GPU's work ([`retire`](Self::retire)), and its disposal waits for the GPU.
     #[cfg(feature = "graphite-vulkan")]
     vulkan: bool,
-    /// What the layers let go of since the last flush and the GPU may still use: dropped after the
-    /// next flush has waited for the GPU (Vulkan only).
+    /// What the layers let go of since the last flush and the GPU may still use: moved into
+    /// `retired_in_flight` on the next flush and dropped non-blockingly once GPU work completes
+    /// (Vulkan only).
     #[cfg(feature = "graphite-vulkan")]
     retired: RefCell<Vec<Box<dyn Any>>>,
+    /// Retired Vulkan layer images whose final GPU uses have already been submitted and are
+    /// awaiting asynchronous GPU completion before being dropped.
+    #[cfg(feature = "graphite-vulkan")]
+    retired_in_flight: RefCell<Vec<Box<dyn Any>>>,
     /// The window surface the next flush leaves in a given state (Vulkan only).
     #[cfg(feature = "graphite-vulkan")]
     frame_target: RefCell<Option<FrameTarget>>,
@@ -484,6 +503,8 @@ impl GraphiteGrContext {
             #[cfg(feature = "graphite-vulkan")]
             retired: RefCell::new(Vec::new()),
             #[cfg(feature = "graphite-vulkan")]
+            retired_in_flight: RefCell::new(Vec::new()),
+            #[cfg(feature = "graphite-vulkan")]
             frame_target: RefCell::new(None),
             flushes: Cell::new(0),
         })
@@ -491,6 +512,7 @@ impl GraphiteGrContext {
 
     /// Wraps a Graphite context of a Vulkan device (#1365).
     #[cfg(feature = "graphite-vulkan")]
+    #[allow(dead_code)]
     pub(crate) fn on_vulkan(context: graphite::Context) -> Option<Self> {
         Self::on_vulkan_with_budget(context, default_graphite_gpu_budget(None))
     }
@@ -639,7 +661,10 @@ impl GraphiteGrContext {
         #[cfg(ferro_memory_diagnostics)]
         crate::memory_counters::remove_graphite(self.frame_context_id);
         #[cfg(feature = "graphite-vulkan")]
-        self.retired.borrow_mut().clear();
+        {
+            self.retired.borrow_mut().clear();
+            self.retired_in_flight.borrow_mut().clear();
+        }
     }
 
     /// Whether the context has been disposed.
@@ -658,9 +683,24 @@ impl GraphiteGrContext {
     }
 
     /// Flushes the recorder and notes when the flush ended; on Vulkan with the frame target, and
-    /// with what the layers let go of dropped once the GPU has finished with it.
+    /// with retired layer images reclaimed asynchronously once the GPU finishes earlier work
+    /// (never blocking ordinary frames or single resizes; only draining if > 8 retired images
+    /// pile up during an extreme resize burst).
     #[cfg(feature = "graphite-vulkan")]
     fn flush_now(&self, state: &mut GraphiteState) {
+        // First reclaim previously-submitted retired images if prior GPU work has completed.
+        if !self.retired_in_flight.borrow().is_empty() {
+            let mut ctx = state.context.lock();
+            check_async_work_completion(&mut ctx);
+            #[cfg(ferro_skia_graphite_shims)]
+            let done = !has_unfinished_gpu_work(&ctx);
+            #[cfg(not(ferro_skia_graphite_shims))]
+            let done = false;
+            drop(ctx);
+            if done {
+                self.retired_in_flight.borrow_mut().clear();
+            }
+        }
         let retiring = std::mem::take(&mut *self.retired.borrow_mut());
         let target = self.frame_target.borrow_mut().take();
         Self::flush_state(state, self.layer_blit.take(), target.as_ref());
@@ -668,12 +708,22 @@ impl GraphiteGrContext {
         Self::report_memory(self.frame_context_id, state);
         self.flushes.set(self.flushes.get().wrapping_add(1));
         if !retiring.is_empty() {
-            // What the layers let go of since the last flush (the images of layers on Vulkan) goes once the GPU
-            // has finished its last use, which this flush submitted: a wait of a resize or of the disposal of a
-            // layer, once, never one of an ordinary frame.
-            let _ = state.context.lock().submit_and_wait();
+            let mut in_flight = self.retired_in_flight.borrow_mut();
+            in_flight.extend(retiring);
+            // If we have portable `has_unfinished_gpu_work` shims, keep retired images alive
+            // asynchronously across frames (zero per-resize stall) unless an extreme resize burst
+            // accumulates > 8 in-flight layer images. Without shims, fall back to a bounded wait.
+            #[cfg(ferro_skia_graphite_shims)]
+            let must_drain = in_flight.len() > 8;
+            #[cfg(not(ferro_skia_graphite_shims))]
+            let must_drain = true;
+            if must_drain {
+                // Bounded backpressure wait during sustained resize bursts or unpatched bindings so
+                // retired Vulkan layer images cannot grow VRAM unboundedly; never runs on steady frames.
+                let _ = state.context.lock().submit_and_wait();
+                in_flight.clear();
+            }
         }
-        drop(retiring);
         drop(target);
         self.last_flush_end.set(Some(Instant::now()));
     }
@@ -1280,6 +1330,10 @@ impl ISkiaGrContext for GraphiteGrContext {
                 Self::evict_uploaded_images_over_budget(state, None);
                 let mut context = state.context.lock();
                 check_async_work_completion(&mut context);
+                #[cfg(all(feature = "graphite-vulkan", ferro_skia_graphite_shims))]
+                if !self.retired_in_flight.borrow().is_empty() && !has_unfinished_gpu_work(&context) {
+                    self.retired_in_flight.borrow_mut().clear();
+                }
                 perform_deferred_cleanup_ms(&mut context, &mut state.recorder, 0);
             }
             MemoryTrimLevel::Background => {

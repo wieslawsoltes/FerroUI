@@ -179,6 +179,8 @@ internal sealed partial class AbiBinder
     /// <summary>Passes a list as the address of its first item and their number; nothing is copied where the items lie in a row.</summary>
     private bool InList(Writer w, AbiParameter p, Queue<AbiParameter> c, Type t, string e)
     {
+        // What is read to its end first, as a stream.
+        if (table.Handles.TryGetValue(t.FullName ?? "", out var read)) (e, t) = (string.Format(System.Globalization.CultureInfo.InvariantCulture, read, e), typeof(byte[]));
         if (ListOf(t) is not { } list) return Fail($"list from {t.Name}");
         c.Dequeue();
         if (!p.Type.StartsWith("const ", StringComparison.Ordinal) && t.Name != "Span`1") return Fail($"a list to write from {t.Name}");
@@ -212,7 +214,7 @@ internal sealed partial class AbiBinder
         w.Text = true;
         w.Before.Add($"{of}* __room = stackalloc {of}[16]; var __text = new FerroBound.List<{of}>(__room, 16);");
         w.Arguments.Add(same == "char" ? "(ushort*)__text.Room" : "__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
-        var array = same != null ? "__text.Take()" : $"__text.Take(static handle => {Made(list.Item, "handle")})";
+        var array = same != null ? "__text.Take()" : $"__text.Take({(Made(list.Item, "handle")!.Contains(", _", StringComparison.Ordinal) ? "" : "static ")}handle => {Made(list.Item, "handle")})";
         return t.IsConstructedGenericType && t.GetGenericTypeDefinition().FullName switch
         {
             "System.Collections.Immutable.ImmutableArray`1" => $"global::System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray({array})",

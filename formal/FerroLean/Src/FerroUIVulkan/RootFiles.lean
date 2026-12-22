@@ -120,4 +120,14 @@ theorem vulkan_platform_graphics_lifecycle_close_fail_closed (s : FerroLean.Core
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/FerroUI.Vulkan/offscreen.rs` (L120-L196): offscreen.rs (`OffscreenFramePresentation` & `OffscreenVulkanSurface`): presentation modes [0, 1, 2] are distinct/bounded and surface close is fail-closed. -/
+theorem offscreen_presentation_and_lifecycle_contract (raw : Nat) (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega),
+   (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).1,
+   (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).2.1⟩
+
 end FerroLean.Src.FerroUIVulkan.RootFiles

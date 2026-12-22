@@ -61,10 +61,19 @@ namespace Avalonia
 
     public partial class AvaloniaObject
     {
+        /// <summary>What FerroUI calls the first object of its class for: the members an application overrides, and what a class of this package needs for every
+        /// object (<c>bridge.json</c>).</summary>
+        private protected virtual FerroHooks OverriddenMembers() => 0;
+
         /// <summary>The object was made for one FerroUI has: reads what it keeps beside its properties.</summary>
         private protected virtual void OnTaken() { }
 
-        internal void Taken() => OnTaken();
+        /// <summary>FerroUI knows the object from now on, and gives it again for the same handle. An element told it already, with what its class overrides.</summary>
+        internal void Taken()
+        {
+            if (this is not StyledElement) FerroElementBridge.Attach(_ferroHandle, _weak, 0);
+            OnTaken();
+        }
     }
 }
 
@@ -85,15 +94,15 @@ namespace Avalonia.Media
         /// <summary>One of FerroUI changes there, as that of an element a control turns.</summary>
         private protected override void OnTaken()
         {
-            Read();
             Changed += (_, _) => Read();
-        }
+            Read();
 
-        private unsafe void Read()
-        {
-            Matrix matrix;
-            FerroAbi.Check(FerroAbi.ferro_matrix_transform_matrix(FerroHandle, &matrix));
-            Adopt(MatrixProperty, matrix);
+            unsafe void Read()
+            {
+                Matrix matrix;
+                FerroAbi.Check(FerroAbi.ferro_matrix_transform_matrix(FerroHandle, &matrix));
+                Adopt(MatrixProperty, matrix);
+            }
         }
     }
 }

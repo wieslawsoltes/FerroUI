@@ -65,6 +65,7 @@ namespace Avalonia
         /// <summary>The property of FerroUI beside this one, and what it takes of an object in one write with it (<c>ferro_avalonia_counterpart_kind</c>).</summary>
         internal void* Own { get; private set; }
         internal int OwnKind { get; private set; }
+        internal uint OwnId { get; private set; }
         /// <summary>FerroUI knows that the two are one: what gives one a value gives it to both, and .NET need not be told.</summary>
         private bool _isPaired;
         /// <summary>The value is an element FerroUI has as the value of its property, too: there is no other one to keep in step.</summary>
@@ -88,7 +89,9 @@ namespace Avalonia
             // One added to another class is the same property, for which FerroUI may have one of its own there.
             var first = OfNumber(Id);
             bool isAdded = first != this && first.IsThere;
-            _slot = FerroSlots.Property(OwnerType.Name, Name, isDirect: true);
+            FerroSlotProperty slot = default;
+            FerroImports.SlotProperty(OwnerType.Name, Name, true, &slot);
+            _slot = slot;
             if (isAdded && _slot.Address != null) _slot.Answers = first._slot.Answers;
             else if (isAdded) _slot = first._slot;
             if (_slot.Address == null) return _isThere = false;
@@ -100,19 +103,22 @@ namespace Avalonia
         private void FindSlot()
         {
             if (IsDirect) throw new InvalidOperationException($"{OwnerType.Name}.{Name} is a direct property: its object has the value.");
-            var slot = FerroPropertyId > 0 ? FerroSlots.Property(OwnerType.Name, Name) : default;
+            FerroNative.EnsureLoaded();
+            FerroSlotProperty slot = default;
+            if (FerroPropertyId > 0) FerroImports.SlotProperty(OwnerType.Name, Name, false, &slot);
             if (slot.Kind == 0 || !IsSlotKind(slot.Kind))
             {
-                var own = slot.Address;
+                var (own, id) = ((nint)slot.Address, slot.Id);
                 slot = RegisterSlot();
                 NeedsSync = FerroPropertyId > 0;
-                if (own != null && NeedsSync && slot.Kind == FerroSlots.Object)
+                if (own != 0 && NeedsSync && slot.Kind == FerroSlots.Object)
                 {
                     // What may be an element is none FerroUI keeps for a style.
                     _isPaired = Inherits || PropertyType != typeof(object) && !typeof(Visual).IsAssignableFrom(PropertyType);
-                    FerroImports.StorePair(slot.Address, own, _isPaired);
-                    Own = own;
-                    OwnKind = FerroImports.CounterpartKind(own);
+                    Own = (void*)own;
+                    OwnId = id;
+                    FerroImports.StorePair(slot.Address, Own, _isPaired);
+                    OwnKind = FerroImports.CounterpartKind(Own);
                 }
             }
             if (slot.Address == null) throw new InvalidOperationException($"FerroUI has no place for the values of {OwnerType.Name}.{Name}.");
@@ -132,7 +138,7 @@ namespace Avalonia
         /// <summary>FerroUI gave an object another value.</summary>
         internal virtual void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values) { }
         internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
-        internal virtual FerroObjectForm Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number) => throw new InvalidOperationException($"{this} has no values in a store.");
+        internal virtual void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => throw new InvalidOperationException($"{this} has no values in a store.");
 
         /// <summary>A value that is an object in the form FerroUI has it. <paramref name="holder"/> keeps it, unless it is a child.</summary>
         internal FerroObjectForm FormOf(AvaloniaObject holder, object? value) => IsElement ? new((ulong)((value as AvaloniaObject)?.NativeAddress ?? 0), 0) : holder.KeepValue(value);
@@ -157,9 +163,10 @@ namespace Avalonia
             {
                 if (!IsDirect || IsThere) return Slot.Address;
                 int none = 0;
+                FerroSlotProperty watched;
                 TakeNumber();
                 var first = OfNumber(Id);
-                if (first._watched == null) first._watched = FerroSlots.Register(Name, 0, ValueKind<int>.Of, &none).Address;
+                if (first._watched == null && FerroImports.Property(Name, null, ValueKind<int>.Of, &none, 0, &watched)) first._watched = watched.Address;
                 return first._watched;
             }
         }
@@ -215,7 +222,7 @@ namespace Avalonia
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
-                if ((property.Slot.Kind is 0 or 1 || property.NeedsSync) && !element.IsSet(property)) element.SendDefault(property, property.GetDefaultValueUntyped(type));
+                if ((property.Slot.Kind is 0 or 1 || property.NeedsSync) && !element.IsSet(property)) property.SyncTo(element, property.GetDefaultValueUntyped(type));
         }
 
         internal object? GetDefaultValueUntyped(Type type) => this is IStyledPropertyAccessor styled ? styled.GetDefaultValue(type) : ((IDirectPropertyAccessor)this).GetUnsetValue(type);
@@ -330,7 +337,9 @@ namespace Avalonia
             if (!HasObjects) ToSlot(GetDefaultValue(OwnerType), room);
             // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
             bool isBeside = FerroPropertyId > 0;
-            return FerroSlots.Register((isBeside ? $"{OwnerType.FullName}:{Name}" : Name).Replace('.', ':'), isBeside ? 0 : FerroClasses.Of(OwnerType), ValueKind<TValue>.Of, room, Inherits, isDataContext: OwnerType == typeof(StyledElement) && Name == nameof(StyledElement.DataContext));
+            uint flags = (Inherits ? 1u : 0) | (OwnerType == typeof(StyledElement) && Name == nameof(StyledElement.DataContext) ? 2u : 0);
+            FerroSlotProperty slot;
+            return FerroImports.Property((isBeside ? $"{OwnerType.FullName}:{Name}" : Name).Replace('.', ':'), isBeside ? null : (void*)FerroClasses.Of(OwnerType), ValueKind<TValue>.Of, room, flags, &slot) ? slot : default;
         }
 
         private protected override void TellClass(Type type)
@@ -370,7 +379,7 @@ namespace Avalonia
         internal override void RouteSetDirectValueUnchecked(AvaloniaObject target, PropertyStore.IValueEntry entry)
             => target.GetValueStore().SetLocalValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
 
-        internal override FerroObjectForm Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number) => target.Follow(this, expression, priority, number);
+        internal override void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => target.Follow(this, expression, priority, number, answer);
 
         internal override uint WriteGiven(AvaloniaObject holder, object? value, void* room)
         {

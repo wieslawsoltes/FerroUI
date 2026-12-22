@@ -8,15 +8,6 @@ public partial struct FerroRecord
     public readonly bool IsHeard(uint id) => (Heard >> (int)id & HeardHigh >> (int)(id >> 6) & 1) != 0;
 }
 
-/// <summary>The object of FerroUI for one of .NET, its record and its handle.</summary>
-[StructLayout(LayoutKind.Sequential)]
-public struct FerroMade
-{
-    public nint Object;
-    public nint Record;
-    public ulong Handle;
-}
-
 /// <summary>Notes what the values .NET writes have an effect on: FerroUI takes the notes in bulk before anything looks at a layout or a drawing
 /// (<c>changes.rs</c>).</summary>
 public static unsafe class FerroChanges
@@ -33,13 +24,12 @@ public static unsafe class FerroChanges
     /// <summary>The number of the class of an object with a record, 0 without one.</summary>
     public static int ClassOf(nint record) => record != 0 ? ((FerroRecord*)record)->Class : 0;
 
-    /// <summary>Notes the effects of a write.</summary>
+    /// <summary>Notes the effects of a write, and the number of a property of FerroUI above them (<c>Record::dirty</c>).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Note(FerroRecord* record, uint effects)
     {
-        uint before = record->Dirty;
-        if (before == 0 && effects != 0) Add(record, effects);
-        else record->Dirty = before | effects;
+        if (record->Dirty == 0 && effects != 0) Add(record, effects);
+        else record->Dirty |= effects;
     }
 
     private static void Add(FerroRecord* record, uint effects)

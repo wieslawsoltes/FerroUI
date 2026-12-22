@@ -326,11 +326,11 @@ namespace Avalonia
             {
                 FerroValueKind.Null => null,
                 FerroValueKind.Text => value.Text(),
-                FerroValueKind.Handle => FerroObjects.Take<AvaloniaObject>(FerroElementBridge.Retain((ulong)value.Integer)),
-                FerroValueKind.F64 => value.X,
-                _ when typeof(T) == typeof(object) => (int)value.Integer,
-                _ when typeof(T) == typeof(Color?) => Color.FromUInt32((uint)value.Integer),
-                _ => value.Integer,
+                FerroValueKind.Handle => FerroObjects.Take<AvaloniaObject>(FerroElementBridge.Retain((ulong)value.Data.Integer)),
+                FerroValueKind.F64 => value.Data.Number,
+                _ when typeof(T) == typeof(object) => (int)value.Data.Integer,
+                _ when typeof(T) == typeof(Color?) => Color.FromUInt32((uint)value.Data.Integer),
+                _ => value.Data.Integer,
             };
             bool isRead = TypeUtilities.TryConvert(typeof(T), given, CultureInfo.InvariantCulture, out var converted);
             result = isRead ? (T)converted! : default!;

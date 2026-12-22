@@ -43,14 +43,14 @@ public unsafe struct FerroHeld
         return FerroObjectForm.Of(holder, at + 1, s_serial);
     }
 
-    /// <summary>Puts another object where the one of a form is, when that is one of these: the form has the serial of the new one then.</summary>
-    public readonly bool Replace(FerroObjectForm* form, object value, nint self)
+    /// <summary>Puts another object where the one of a form in a place of FerroUI is, when that is one of these: the form has the serial of the new one then, and the
+    /// place what waits <paramref name="beside"/> the object (<c>Place</c> in <c>managed_object.rs</c>).</summary>
+    public readonly bool Replace(FerroObjectForm* form, object value, nint self, ulong beside)
     {
-        if (form->Holder != self || _places is not { } places || form->Place > places.Length) return false;
-        ref var place = ref places[form->Place - 1];
-        if (place.Serial != form->Serial) return false;
-        place = (value, ++s_serial);
+        if (form->Holder != self || _places is not { } places || form->Place > places.Length || places[form->Place - 1].Serial != form->Serial) return false;
+        places[form->Place - 1] = (value, ++s_serial);
         *form = new(form->Number, s_serial);
+        ((ulong*)form)[3] = beside;
         return true;
     }
 

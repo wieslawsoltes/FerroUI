@@ -17,6 +17,21 @@ namespace Avalonia.Controls
 {
     public partial class CommandBar
     {
+        private readonly ObservableCollection<ICommandBarElement> _visiblePrimaryCommands = new();
+        private readonly ObservableCollection<ICommandBarElement> _overflowItems = new();
+        public CommandBar()
+        {
+            VisiblePrimaryCommands = new ReadOnlyObservableCollection<ICommandBarElement>(_visiblePrimaryCommands);
+            OverflowItems = new ReadOnlyObservableCollection<ICommandBarElement>(_overflowItems);
+            var primaryCommands = new ObservableCollection<ICommandBarElement>();
+            SetCurrentValue(PrimaryCommandsProperty, (IList<ICommandBarElement>)primaryCommands);
+            var secondaryCommands = new ObservableCollection<ICommandBarElement>();
+            SetCurrentValue(SecondaryCommandsProperty, (IList<ICommandBarElement>)secondaryCommands);
+        }
+
+        public ReadOnlyObservableCollection<ICommandBarElement> VisiblePrimaryCommands { get; }
+        public ReadOnlyObservableCollection<ICommandBarElement> OverflowItems { get; }
+
         [Content]
         [SuppressMessage("AvaloniaProperty", "AVP1030:StyledProperty accessors should not have side effects", Justification = "Necessary for now to avoid returning null.")]
         public IList<ICommandBarElement> PrimaryCommands
@@ -54,6 +69,79 @@ namespace Avalonia.Controls
             }
 
             set => SetValue(SecondaryCommandsProperty, value);
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == PrimaryCommandsProperty)
+            {
+                if (change.OldValue is INotifyCollectionChanged oldPrimary)
+                    oldPrimary.CollectionChanged -= OnPrimaryCommandsChanged;
+                if (change.NewValue is INotifyCollectionChanged newPrimary)
+                    newPrimary.CollectionChanged += OnPrimaryCommandsChanged;
+                RequestDynamicOverflowUpdate();
+            }
+            else if (change.Property == SecondaryCommandsProperty)
+            {
+                if (change.OldValue is INotifyCollectionChanged oldSecondary)
+                    oldSecondary.CollectionChanged -= OnSecondaryCommandsChanged;
+                if (change.NewValue is INotifyCollectionChanged newSecondary)
+                    newSecondary.CollectionChanged += OnSecondaryCommandsChanged;
+                RequestDynamicOverflowUpdate();
+            }
+        }
+
+        private void OnPrimaryCommandsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            RequestDynamicOverflowUpdate();
+        }
+
+        private void OnSecondaryCommandsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            RequestDynamicOverflowUpdate();
+        }
+
+        private void ApplyCommandCollections(IReadOnlyList<ICommandBarElement> visiblePrimaryCommands, IReadOnlyList<ICommandBarElement> overflowItems)
+        {
+            RemoveMissingCommands(_visiblePrimaryCommands, visiblePrimaryCommands);
+            RemoveMissingCommands(_overflowItems, overflowItems);
+            ArrangeCommands(_visiblePrimaryCommands, visiblePrimaryCommands);
+            ArrangeCommands(_overflowItems, overflowItems);
+        }
+
+        private static void RemoveMissingCommands(ObservableCollection<ICommandBarElement> commands, IReadOnlyList<ICommandBarElement> target)
+        {
+            for (var i = commands.Count - 1; i >= 0; i--)
+            {
+                if (IndexOfCommand(target, commands[i], 0) < 0)
+                    commands.RemoveAt(i);
+            }
+        }
+
+        private static void ArrangeCommands(ObservableCollection<ICommandBarElement> commands, IReadOnlyList<ICommandBarElement> target)
+        {
+            for (var i = 0; i < target.Count; i++)
+            {
+                if (i < commands.Count && ReferenceEquals(commands[i], target[i]))
+                    continue;
+                var index = IndexOfCommand(commands, target[i], i + 1);
+                if (index >= 0)
+                    commands.Move(index, i);
+                else
+                    commands.Insert(i, target[i]);
+            }
+        }
+
+        private static int IndexOfCommand(IReadOnlyList<ICommandBarElement> commands, ICommandBarElement command, int startIndex)
+        {
+            for (var i = startIndex; i < commands.Count; i++)
+            {
+                if (ReferenceEquals(commands[i], command))
+                    return i;
+            }
+
+            return -1;
         }
     }
 }

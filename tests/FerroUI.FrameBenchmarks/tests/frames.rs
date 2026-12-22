@@ -14,11 +14,12 @@
 //! for the frames numbered in `GATE_DUMP_FRAMES` (`1`, the first frame; commas between numbers):
 //! `scripts/perf/text-quality.py` compares the frames of two builds pixel by pixel (the raster
 //! surface only). `GATE_SURFACE=metal` (macOS) renders into a Metal texture that is not on screen
-//! instead of the framebuffer, as the window of the platform is drawn: a GPU backend then draws on
-//! the system's Metal device without reading the frames back, each frame waits until the device has
-//! drawn it, and the line adds the wait (`device_wait_ms_per_frame`, a part of the render time;
-//! `scripts/perf/gate.py --surface metal`). Every scene's line has the memory the process holds
-//! after its measured frames (`frames_mb`).
+//! and `GATE_SURFACE=vulkan` (cross-platform) renders into a `VK_EXT_headless_surface` Vulkan
+//! swapchain instead of the framebuffer, as the window of the platform is drawn: a GPU backend
+//! then draws on the system's GPU device without reading the frames back, each frame waits until
+//! the device has drawn it, and the line adds the wait (`device_wait_ms_per_frame`, a part of the
+//! render time; `scripts/perf/gate.py --surface metal|vulkan`). Every scene's line has the memory
+//! the process holds after its measured frames (`frames_mb`).
 //!
 //! The render loop, the surface and the clock are those of the gauntlet's frame gate
 //! (`samples/GauntletBenchmark/tests/frame_gate.rs`): a thread of the test ticks the render loop
@@ -122,16 +123,19 @@ fn variable(name: &str, fallback: i32) -> i32 {
 // --- the surface ---------------------------------------------------------------------------------
 
 /// The surface of the gate's window. `GATE_SURFACE=metal` (macOS) gives the window a Metal texture
-/// that is not on screen, drawn to as the platform's window is: the compositor is made with the
-/// graphics of the system's Metal device, so a GPU backend draws on that device and its queue
-/// (Skia with Graphite, ProGPU with its engine), and each frame waits, when it is presented, until
-/// the device has drawn it, without reading it back. The frame times then hold the work of the
-/// device the same way for every backend; the wait is reported as `device_wait_ms_per_frame`.
-/// Without it: the raster framebuffer, into which a GPU backend reads every frame back.
+/// that is not on screen, and `GATE_SURFACE=vulkan` (cross-platform) gives it a
+/// `VK_EXT_headless_surface` Vulkan swapchain, drawn to as the platform's window is: the
+/// compositor is made with the graphics of the system's GPU device, so a GPU backend draws on that
+/// device and its queue (Skia with Graphite or Ganesh, ProGPU with its engine), and each frame
+/// waits, when it is presented, until the device has drawn it, without reading it back. The frame
+/// times then hold the work of the device the same way for every backend; the wait is reported as
+/// `device_wait_ms_per_frame`. Without it: the raster framebuffer, into which a GPU backend reads
+/// every frame back.
 enum GateSurface {
     Raster(Arc<AtomicU32>),
     #[cfg(target_os = "macos")]
     Metal(Arc<ferroui_metal::offscreen::OffscreenMetalSurface>),
+    Vulkan(Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>),
 }
 
 impl GateSurface {
@@ -140,11 +144,27 @@ impl GateSurface {
         cfg!(target_os = "macos") && std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "metal")
     }
 
-    /// The graphics the compositor is made with: the Metal device's for the Metal surface.
+    /// Whether the environment asks for the cross-platform Vulkan headless surface.
+    fn vulkan() -> bool {
+        std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "vulkan")
+    }
+
+    /// Whether the selected surface waits for a GPU device and reports `device_wait_ms_per_frame`.
+    fn has_device_wait() -> bool {
+        Self::metal() || Self::vulkan()
+    }
+
+    /// The graphics the compositor is made with: the GPU device's for Metal or Vulkan surfaces.
     fn graphics() -> Option<Arc<dyn ferroui_base::platform::IPlatformGraphics>> {
         #[cfg(target_os = "macos")]
         if Self::metal() {
             let graphics = ferroui_metal::offscreen::OffscreenMetalGraphics::try_new().expect("GATE_SURFACE=metal needs a Metal device");
+            return Some(graphics);
+        }
+        if Self::vulkan() {
+            let graphics = ferroui_vulkan::offscreen::OffscreenVulkanGraphics::try_new_with_reason().unwrap_or_else(
+                |reason| panic!("GATE_SURFACE=vulkan needs a Vulkan device with VK_EXT_headless_surface: {reason}"),
+            );
             return Some(graphics);
         }
         None
@@ -161,6 +181,14 @@ impl GateSurface {
             window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
             return GateSurface::Metal(surface);
         }
+        if Self::vulkan() {
+            use ferroui_vulkan::offscreen::{OffscreenFramePresentation, OffscreenVulkanSurface};
+            let size = PixelSize::new((WIDTH * scaling()) as i32, (HEIGHT * scaling()) as i32);
+            let surface =
+                OffscreenVulkanSurface::with_presentation(size, scaling(), OffscreenFramePresentation::Drawn, None);
+            window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+            return GateSurface::Vulkan(surface);
+        }
         let frames = Arc::new(AtomicU32::new(0));
         window_impl.setup_surfaces(vec![Arc::new(RasterSurface { frames: frames.clone() }) as Arc<dyn IPlatformRenderSurface>]);
         GateSurface::Raster(frames)
@@ -172,6 +200,7 @@ impl GateSurface {
             GateSurface::Raster(frames) => frames.load(Ordering::SeqCst),
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.frames(),
+            GateSurface::Vulkan(surface) => surface.frames(),
         }
     }
 
@@ -182,6 +211,7 @@ impl GateSurface {
             GateSurface::Raster(_) => Duration::ZERO,
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.waited(),
+            GateSurface::Vulkan(surface) => surface.waited(),
         }
     }
 }
@@ -773,8 +803,12 @@ fn measure(scene: &Scene) {
 
     let per_frame = |time: Duration| time.as_secs_f64() * 1000.0 / f64::from(run.frames);
     let (ui, render, wall) = (per_frame(run.ui), per_frame(run.render), per_frame(run.wall));
-    // The device's part of the render time, on the Metal surface; the memory after the frames.
-    let device_wait = if GateSurface::metal() { format!(",\"device_wait_ms_per_frame\":{:.4}", per_frame(run.device_wait)) } else { String::new() };
+    // The device's part of the render time, on Metal or Vulkan GPU surfaces; the memory after the frames.
+    let device_wait = if GateSurface::has_device_wait() {
+        format!(",\"device_wait_ms_per_frame\":{:.4}", per_frame(run.device_wait))
+    } else {
+        String::new()
+    };
     let memory = format!(",\"frames_mb\":{:.1}", resident_megabytes());
     let milliseconds = |time: Duration| time.as_secs_f64() * 1000.0;
     let (build, show) = (milliseconds(gate.build), milliseconds(gate.show));
