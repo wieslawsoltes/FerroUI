@@ -2,6 +2,7 @@
 //! and the window without a screen (`ferroui_designer_support::remote`), so that no message and no frame passes .NET. .NET loads the application and each
 //! document, as both are its own, and says how that went.
 
+use crate::managed::for_call;
 use crate::managed_media::{give, guarded};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_capi::shim::{self, Outcome};
@@ -119,7 +120,7 @@ pub extern "C" fn ferro_avalonia_previewer_has_windows(previewer: FerroHandle) -
 pub extern "C" fn ferro_avalonia_previewer_start(previewer: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
-        let calls = *CALLS.get().ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "nobody shows the documents of the previewer"))?;
+        let calls = *for_call(CALLS.get()).ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "nobody shows the documents of the previewer"))?;
         let (transport, session_id) =
             opaque::with::<Previewer, _>(previewer, |previewer| Ok((previewer.transport.clone(), previewer.arguments.session_id.clone())))?;
         let dispatcher = Dispatcher::ui_thread();

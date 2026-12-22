@@ -48882,6 +48882,21 @@ pub unsafe extern "C" fn ferro_value_types_normalize(value: FerroHandle, out: *m
     })
 }
 
+/// Calls `ferroui_base::data::core::ValueTypes::text_of` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_value_types_text_of(value: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with_dyn::<dyn ::ferroui_base::AnyValue, _>(value, |value| {
+            let result = ::ferroui_base::data::core::ValueTypes::text_of(value);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::data::core::ValueTypes::to_display_string` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_value_types_to_display_string(value: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {

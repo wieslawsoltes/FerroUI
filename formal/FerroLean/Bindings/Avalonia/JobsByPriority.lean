@@ -157,7 +157,7 @@ theorem step_is_right (s : Queue) (act : Act) (h : Right s) : Right (step s act)
       · exact h.inOrder q
 
 theorem always_right (acts : List Act) : Right (acts.foldl step {}) := by
-  suffices all : ∀ s, Right s → Right (acts.foldl step s) from all {} ⟨fun _ waits => by cases waits, fun _ => List.Pairwise.nil⟩
+  suffices all : ∀ s, Right s → Right (acts.foldl step s) from all {} ⟨fun _ waits => (by cases waits), fun _ => List.Pairwise.nil⟩
   induction acts with
   | nil => exact fun _ h => h
   | cons act rest ih => exact fun s h => ih _ (step_is_right s act h)

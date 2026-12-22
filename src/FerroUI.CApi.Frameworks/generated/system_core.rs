@@ -232,6 +232,28 @@ pub unsafe extern "C" fn ferro_system_core_try_parse_byte(s: *const c_char, s_le
     })
 }
 
+/// Calls `ferroui_system::memory::LARGEST` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_core_largest(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_system::memory::LARGEST;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::memory::LIMIT` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_core_limit(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_system::memory::LIMIT;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_system::IDisposable::dispose` (generated; see `include/ferroui_system_core.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_disposable_dispose(this: FerroHandle) -> FerroStatus {
