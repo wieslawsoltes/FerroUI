@@ -39,7 +39,7 @@ use ferroui_controls::platform::PlatformManager;
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Application, AutoCompleteBox, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
+use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -1628,7 +1628,7 @@ const LIST_OF_CONTROL: i32 = 7;
 /// None of these, but the one there is: it has another count of items, and says what has changed after this.
 const LIST_AHEAD: i32 = 8;
 
-/// Tells an items control, a box that completes what is typed, or a selection of its own how the items of .NET changed (`ItemsChange`), of which there
+/// Tells an items control, a box that completes what is typed, a page with several, or a selection of its own how the items of .NET changed (`ItemsChange`), of which there
 /// are `count` now. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_items_changed(
@@ -1641,7 +1641,8 @@ pub extern "C" fn ferro_avalonia_items_changed(
     if let Some(selection) = object.downcast_ref::<ManagedSelection>() {
         return selection.items_changed(change);
     }
-    if !object.is::<ItemsControl>() && !object.is::<AutoCompleteBox>() {
+    let gives = crate::class_parts::items(&object);
+    if gives.is_none() && !object.is::<ItemsControl>() {
         return FERRO_TYPE_MISMATCH;
     }
     let key = owner_of(&object);
@@ -1668,8 +1669,8 @@ pub extern "C" fn ferro_avalonia_items_changed(
         }
         if let Some(control) = object.downcast_ref::<ItemsControl>() {
             control.set_items_source(source);
-        } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
-            control.set_items_source(source);
+        } else if let Some(give) = gives {
+            give(&object, source);
         }
     })
 }

@@ -2,11 +2,11 @@
 //! the ones FerroUI fills (`managed_trees.rs` has their numbers).
 
 use crate::managed::{managed_of, status_of};
-use crate::managed_trees::{give_children, ChildList, TreeChild, MODAL_PAGES, OPENED_POPUPS, OVERFLOW_COMMANDS, PAGES, PRIMARY_COMMANDS, SHOWN_COMMANDS};
+use crate::managed_trees::{change_of, coming, give_children, ChildList, TreeChild, GIVEN_PAGES, MODAL_PAGES, OPENED_POPUPS, OVERFLOW_COMMANDS, PAGES, PRIMARY_COMMANDS, SHOWN_COMMANDS};
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
-use ferroui_capi::FerroStatus;
-use ferroui_controls::{CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, NavigationPage, TopLevel};
+use ferroui_capi::{FerroStatus, FERRO_OK};
+use ferroui_controls::{CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, MultiPage, NavigationPage, Page, PageList, TopLevel};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -98,6 +98,64 @@ impl ChildList for Commands<'_> {
 pub(crate) fn lists_of_bar(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
     if let Some(bar) = object.downcast_ref::<CommandBar>().filter(|_| (PRIMARY_COMMANDS..=OVERFLOW_COMMANDS).contains(&which)) {
         with(&Commands(bar, which));
+    }
+}
+
+// Where the pages of .NET change (`ferro_avalonia_tree_change`), where that is no place in the list.
+/// The list has other pages.
+const ALL_PAGES: i32 = -1;
+/// It is another list.
+const ANOTHER_LIST: i32 = -2;
+/// There is none.
+const NO_LIST: i32 = -3;
+
+/// The pages .NET gives a page with several of them. A list of .NET has one of FerroUI, which has its changes: one each, as the page tells them.
+struct GivenPages<'a>(&'a MultiPage);
+
+impl ChildList for GivenPages<'_> {
+    unsafe fn give(&self, from: usize, children: *mut TreeChild, room: usize) -> i32 {
+        // SAFETY: the caller's.
+        unsafe { give_children(self.0.pages().map(|pages| pages.snapshot()), from, children, room) }
+    }
+
+    fn change(&self, object: &FerroObject, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
+        let Self(page) = self;
+        // A navigation page has the pages of its stack, and .NET refuses others.
+        if object.is::<NavigationPage>() {
+            return Ok(FERRO_OK);
+        }
+        let give = |pages| Ok(status_of(|| page.set_current_value(MultiPage::pages_property(), pages)));
+        match page.pages() {
+            _ if at == NO_LIST => give(None),
+            Some(pages) if at == ALL_PAGES => {
+                let came = coming::<Page>(object, came)?;
+                Ok(status_of(|| {
+                    pages.replace_all(came);
+                }))
+            }
+            Some(pages) if at != ANOTHER_LIST => match (usize::try_from(at), gone, came) {
+                // One for another is one change.
+                (Ok(place), [_], [_]) if place < pages.count() => {
+                    let came = coming::<Page>(object, came)?;
+                    Ok(status_of(|| came.into_iter().for_each(|page| pages.set(place, page))))
+                }
+                _ => change_of(object, &pages, at, gone, came),
+            },
+            _ => give(Some(PageList::from_items(coming::<Page>(object, came)?))),
+        }
+    }
+
+    fn move_children(&self, from: usize, count: usize, to: usize) {
+        if let Some(pages) = self.0.pages() {
+            pages.move_range(from, count, to);
+        }
+    }
+}
+
+/// The pages of a page with several.
+pub(crate) fn lists_of_pages(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    if let Some(page) = object.downcast_ref::<MultiPage>().filter(|_| which == GIVEN_PAGES) {
+        with(&GivenPages(page));
     }
 }
 
