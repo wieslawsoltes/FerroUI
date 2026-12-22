@@ -5,7 +5,7 @@ use crate::input::InputElement;
 use crate::property_store::StoreLayout;
 use crate::styling::test_support::{set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
-use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, Ref, StaticType, StyledElementImpl, VisualImpl};
+use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, Ref, StyledElementImpl, VisualImpl};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -709,7 +709,7 @@ fn the_trees_are_read_where_they_are() {
     let mut all: Vec<Ref<InputElement>> = (0..24).map(|_| InputElement::new()).collect();
     let is_above = |one: &Ref<InputElement>, other: &Ref<InputElement>| {
         let mut at = Some(other.clone().upcast::<Visual>());
-        std::iter::from_fn(|| at.take().inspect(|visual| at = visual.visual_parent())).any(|visual| visual == one.clone().upcast())
+        std::iter::from_fn(|| at.take().inspect(|visual| at = visual.visual_parent())).any(|visual| visual == one.clone().upcast::<Visual>())
     };
     for step in 0..6000 {
         let (parent, child) = (all[next(all.len())].clone(), all[next(all.len())].clone());
