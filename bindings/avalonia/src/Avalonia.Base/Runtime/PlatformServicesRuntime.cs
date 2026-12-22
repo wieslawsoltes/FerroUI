@@ -14,6 +14,21 @@ namespace Avalonia.Platform.Storage
         internal static IStorageItem Found(string found) => FerroFiles.Find(found[0] == (char)FerroFound.Folder ? FerroStorage.Folder : FerroStorage.File, found[1..])!;
     }
 
+    /// <summary>Waits for what an application or FerroUI gives.</summary>
+    internal static class FerroGiven
+    {
+        internal static async void Read(Input.IAsyncDataTransferItem of, int format, long question)
+        {
+            try
+            {
+                var value = await of.TryGetRawAsync(of.Formats[format]);
+                var path = (value as IStorageItem)?.TryGetLocalPath();
+                Input.FerroData.Answer(question, value is byte[] ? FerroGives.Bytes : value is string ? FerroGives.Text : path != null ? FerroGives.File : value is Media.Imaging.Bitmap ? FerroGives.Picture : FerroGives.Nothing, (value as Media.Imaging.Bitmap)?.FerroHandle ?? 0, value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? path ?? ""));
+            }
+            catch (Exception e) { Input.FerroData.Answer(question, FerroGives.Failure, 0, Encoding.UTF8.GetBytes(e.Message)); }
+        }
+    }
+
     /// <summary>Asks FerroUI: of a window, or of data by its number.</summary>
     internal abstract unsafe class FerroAsked(Func<ulong> of)
     {
@@ -83,21 +98,6 @@ namespace Avalonia.Platform.Storage
         public Task<Stream> OpenWriteAsync() => Task.FromResult<Stream>(new FileStream(FerroFiles.PathOf(this), FileMode.Create, FileAccess.Write, FileShare.Write));
     }
 }
-
-    /// <summary>Reads what an application gives, for FerroUI: whenever the application has it.</summary>
-    internal static class FerroGiven
-    {
-        internal static async void Read(IAsyncDataTransferItem of, int format, long question)
-        {
-            try
-            {
-                var value = await of.TryGetRawAsync(of.Formats[format]);
-                var path = (value as IStorageItem)?.TryGetLocalPath();
-                FerroData.Answer(question, value is byte[] ? FerroGives.Bytes : value is string ? FerroGives.Text : path != null ? FerroGives.File : value is Bitmap ? FerroGives.Picture : FerroGives.Nothing, (value as Bitmap)?.FerroHandle ?? 0, value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? path ?? ""));
-            }
-            catch (Exception e) { FerroData.Answer(question, FerroGives.Failure, 0, Encoding.UTF8.GetBytes(e.Message)); }
-        }
-    }
 
 namespace Avalonia.Input
 {

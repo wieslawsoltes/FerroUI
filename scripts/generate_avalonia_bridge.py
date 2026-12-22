@@ -771,8 +771,8 @@ def csharp_member_classes(table: dict, package: str) -> list:
         signals = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and m.get("signal")]
         called = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and m.get("call")]
         out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
-        out += [f"        protected virtual void {member}({f'{taken}? e' if taken else ''}) => CallElementMember({i});" for i, member, taken in members]
-        out += [f"        public {m['call'] + ' ' if m['call'] is not True else ''}void {m['name']}() => CallElementMember({i});" for i, m in called]
+        out += [f"        protected virtual void {member}({f'{taken}? e' if taken else ''}) => FerroElementBridge.CallMember(FerroHandle, {i});" for i, member, taken in members]
+        out += [f"        public {m['call'] + ' ' if m['call'] is not True else ''}void {m['name']}() => FerroElementBridge.CallMember(FerroHandle, {i});" for i, m in called]
         for i, m in changed:
             kind = "global::Avalonia." + KIND_TYPES[m["changes"]]
             out.append(f"        protected virtual {kind} {m['name']}({kind} value) {{ unsafe {{ FerroNative.Check(FerroImports.MemberWith(FerroHandle, {i}, &value)); }} return value; }}")

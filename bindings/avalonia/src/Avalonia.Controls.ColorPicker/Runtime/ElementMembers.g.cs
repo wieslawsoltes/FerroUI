@@ -72,7 +72,7 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class ColorSpectrum
     {
-        public void RaiseColorChanged() => CallElementMember(86);
+        public void RaiseColorChanged() => FerroElementBridge.CallMember(FerroHandle, 86);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
