@@ -13,6 +13,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
+use std::sync::{PoisonError, RwLock};
 
 // ---- assets -------------------------------------------------------------------------------------
 
@@ -20,14 +21,13 @@ use std::rc::Rc;
 /// ([`ferro_avalonia_asset_give`]) before it returns.
 type Read = unsafe extern "C" fn(address: *const u8, length: i64, is_folder: u8, into: *mut c_void);
 
-ferroui_base::ferro_thread_local! {
-    static READ: Cell<Option<Read>> = const { Cell::new(None) };
-}
+static READ: RwLock<Option<Read>> = RwLock::new(None);
 
-/// Sets the function that reads the assets of .NET, which FerroUI asks for the fonts of a family. UI thread only.
+/// Sets the function that reads the assets of .NET, which FerroUI asks for the fonts of a family from now on. Any thread: the first name of a font may be
+/// given on another one than that of the interface, which calls this when it starts.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_assets(read: unsafe extern "C" fn(*const u8, i64, u8, *mut c_void)) {
-    READ.with(|slot| slot.set(Some(read)));
+    *READ.write().unwrap_or_else(PoisonError::into_inner) = Some(read);
     crate::changes::listen();
 }
 
@@ -43,7 +43,7 @@ pub unsafe extern "C" fn ferro_avalonia_asset_give(into: *mut c_void, bytes: *co
 
 /// An asset of .NET, or the addresses of those in a folder.
 pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
-    let read = READ.with(Cell::get)?;
+    let read = (*READ.read().unwrap_or_else(PoisonError::into_inner))?;
     let mut found: Option<Vec<u8>> = None;
     // SAFETY: .NET gave the function; the address and the place for the answer live through the call.
     unsafe { read(uri.as_str().as_ptr(), uri.as_str().len() as i64, u8::from(is_folder), (&raw mut found).cast()) };

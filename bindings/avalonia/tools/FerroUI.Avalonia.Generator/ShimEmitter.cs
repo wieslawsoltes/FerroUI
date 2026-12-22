@@ -256,8 +256,14 @@ internal sealed partial class ShimEmitter
         foreach (var callback in platform.GetProperties().Where(static p => p.SetMethod != null && p.PropertyType.GetMethod("Invoke") != null))
             if (Binder!.Handler(t, callback) is { } hears) says.Append($" platform.{callback.Name} = {hears};");
             else Binder.Unbound.Add($"{by}.{callback.Name}: {Binder.Why}");
-        return $"private unsafe void Hear({FormatType(platform)} platform) {{{says}{(more.Length > 0 ? $" {more};" : "")} }}";
+        return $"internal unsafe void Hear({FormatType(platform)} platform) {{{says}{(more.Length > 0 ? $" {more};" : "")} }}";
     }
+
+    /// <summary>The members of the interface of a platform that have a window hear one. A program that has no such platform calls nobody there, and what a window
+    /// hears of one, its clipboards among it, is not in the program.</summary>
+    private IEnumerable<string> HeardOf(Type t)
+        => from known in t.IsInterface ? _table.Heard : [] where known.Value.Split(' ')[0] == t.FullName
+           select $"internal void HeardBy{known.Key.Split('.')[^1]}({FormatType(t.Assembly.GetType(known.Key)!)} window) => window.Hear(this);";
 
     /// <summary>The member of an abstract class that raises one of its events: `RaiseChanged` for `Changed`, `RequestReset` for `ResetRequested`.</summary>
     private static string? RaiserOf(Type t, string name)
@@ -270,7 +276,7 @@ internal sealed partial class ShimEmitter
     {
         if (!IsHeard(t, out var by, out _) || c.GetParameters() is not [{ } given, .. var more] || given.ParameterType.FullName != by) return null;
         var platform = Esc(given.Name!);
-        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}if ({platform} != null) Hear({platform}); }}";
+        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}{platform}?.HeardBy{t.Name}(this); }}";
     }
 
     /// <summary>The property of a window that keeps its platform; those of the classes below show it.</summary>
@@ -498,6 +504,7 @@ internal sealed partial class ShimEmitter
         }
 
         if (IsHeard(t, out var heard, out var more)) sb.AppendLine(mIndent + Hear(t, heard, more));
+        foreach (var member in HeardOf(t)) sb.AppendLine(mIndent + member);
         if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
             sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
         if (t.FullName == "Avalonia.Media.Colors")
