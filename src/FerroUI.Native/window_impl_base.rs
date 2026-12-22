@@ -147,6 +147,7 @@ impl WindowBaseImpl {
     }
 
     pub fn show(&self, activate: bool, is_dialog: bool) {
+        ferroui_base::start_time!(Show);
         if let Some(native) = self.native() {
             native.show(activate, is_dialog).check();
         }

@@ -126,6 +126,7 @@ mod offered;
 mod options;
 pub mod ring;
 pub mod slots;
+pub mod start_ahead;
 pub mod store;
 pub mod values;
 

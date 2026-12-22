@@ -54,6 +54,9 @@ vulkan = ["dep:ferroui-vulkan", "skia-safe/vulkan"]
 media3d = ["ferroui-skia-core/media3d", "dep:ferroui-render3d", "ferroui-metal?/scene3d", "ferroui-vulkan?/scene3d"]
 # Development-only independent native GPU fixtures.
 native-frame-tests = []
+# What only the binding of another language asks for: the context of the first Metal window can be made
+# by a thread while the application starts (`metal/context_ahead.rs`).
+language-binding = []
 
 [package.metadata.release]
 group = "rendering"

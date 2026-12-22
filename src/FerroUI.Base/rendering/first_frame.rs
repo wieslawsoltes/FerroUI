@@ -56,6 +56,18 @@ impl FirstFramePipelines {
         );
     }
 
+    /// Whether a host whose application still starts begins the device, the context of the renderer and the
+    /// fonts of the system before its platform does (docs/porting/desktop-performance.md, section 9.120):
+    /// unless the process waits, or the environment asks for [`Prewarm`](Self::Prewarm) by its name, which
+    /// leaves them to the platform.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn starts_ahead() -> bool {
+        let asks_for_the_platform =
+            std::env::var("FERROUI_FIRST_FRAME").is_ok_and(|text| Self::parse(&text) == Some(Self::Prewarm));
+        Self::current() == Self::Prewarm && !asks_for_the_platform
+    }
+
     /// The value `text` names (`wait`, `prewarm`; case and surrounding space do not matter).
     pub fn parse(text: &str) -> Option<Self> {
         match text.trim().to_ascii_lowercase().as_str() {
