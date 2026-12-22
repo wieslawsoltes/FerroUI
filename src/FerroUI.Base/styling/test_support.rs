@@ -289,3 +289,31 @@ pub fn record_values<T: crate::StyledValue>(
 pub fn boxed<T: PartialEq + 'static>(value: T) -> BoxedValue {
     Rc::new(value)
 }
+
+/// A binding that only looks a resource up, as `{DynamicResource key}` of a setter does.
+pub struct ResourceBinding(pub &'static str);
+
+impl crate::data::BindingBase for ResourceBinding {
+    fn create_instance(
+        &self,
+        _target: &FerroObject,
+        _target_property: Option<&'static FerroProperty>,
+        _anchor: Option<&Ref<FerroObject>>,
+    ) -> Rc<dyn crate::data::BindingExpressionBase> {
+        panic!("a style looks the resource up without an expression")
+    }
+
+    fn is_resource_reference(&self) -> bool {
+        true
+    }
+
+    fn resolve_resource(
+        &self,
+        target: &StyledElement,
+        _property: &'static FerroProperty,
+        _found: &mut crate::data::ResourceFound,
+    ) -> Option<Option<BoxedValue>> {
+        let found = target.try_find_resource(&self.0.into(), target.actual_theme_variant().as_ref());
+        Some(found.unwrap_or_else(|| Some(FerroProperty::unset_value())))
+    }
+}

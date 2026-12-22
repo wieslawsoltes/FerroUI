@@ -13,6 +13,7 @@ use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt::Display;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
 use ferroui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError};
@@ -26,14 +27,15 @@ use ferroui_base::data::core::{
 };
 use ferroui_base::data::core::plugins::PropertyAccessorFactory;
 use ferroui_base::data::{
-    BindingBase, BindingError, BindingPriority, CompiledBindingPath, CompiledBindingPathBuilder, PathBindBackInvoke,
+    BindingBase, BindingError, BindingPriority, CompiledBinding, CompiledBindingPath, CompiledBindingPathBuilder,
+    CompiledBindingPathElementKind, PathBindBackInvoke,
     PathEventHandlerInvoke, PathFunctionArgument, PathFunctionInvoke,
 };
 use ferroui_base::metadata::{MarkupInvoke, MarkupProperty, MarkupType};
 use ferroui_base::metadata::typed_path::{TypedPathGetter, TypedPathProbe, TypedPathSetter};
 use ferroui_base::AnyValue;
 use ferroui_base::styling::{Setter, SetterBase, StyleBase};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, ObjectType, Ref, StyledElement, TypeInfo, UnsetValueType};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, ObjectType, Ref, StyledElement, TypeInfo, UnsetValueType, Visual};
 
 use super::{
     DeferredContent, DeferredContentBuilder, FerroXamlIlXmlNamespaceInfo, FrameworkContextServices,
@@ -568,6 +570,10 @@ pub fn bind_template_binding(
     // binding after its expression is made, which copies what it reads from the binding. It is
     // made in place, not shared.
     let _ = (line, position);
+    // Nothing asks for the expression: an element of a template that has none follows the templated parent all the same.
+    if target.follow_templated_parent(property, source) {
+        return Ok(());
+    }
     let binding = TemplateBinding::default();
     binding.set_property(Some(source));
     let _ = target.bind_binding(property, &binding);
@@ -1643,16 +1649,18 @@ fn create_context_at(
     base_uri: Option<url::Url>,
     namespaces: XmlNamespaceTable,
 ) -> Rc<XamlIlContext> {
-    let context = XamlIlContext::new(
-        FRAMEWORK_CONTEXT,
-        Rc::new(FrameworkContextServices),
-        parent,
-        namespace_providers(namespaces),
-        base_uri,
-    );
+    framework_context(parent, base_uri.map(Rc::new), Rc::new(FrameworkContextServices), namespace_providers(namespaces))
+}
+
+fn framework_context(
+    parent: Option<Rc<dyn IServiceProvider>>,
+    base_uri: Option<Rc<url::Url>>,
+    services: Rc<dyn IXamlIlContextServices>,
+    providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
+) -> Rc<XamlIlContext> {
+    let context = XamlIlContext::with_shared_base_uri(FRAMEWORK_CONTEXT, services, parent, providers, base_uri);
     context.initialize_name_scope_field();
-    let inner = XamlIlRuntimeHelpers::create_inner_service_provider_v1(context.service_provider_below_inner());
-    context.set_inner_service_provider(Some(inner));
+    context.set_framework_service_provider();
     context
 }
 
@@ -1664,21 +1672,53 @@ pub struct DocumentInfo {
     pub namespaces: XmlNamespaceTable,
 }
 
-ferroui_base::ferro_thread_local! {
-    /// The base URI of each document a deferred build was made for, parsed:
-    /// a template is built once for every control it is applied to, and
-    /// each build has a context of its own with the URI of the document.
-    /// Keyed by the text generated code holds for the document, which lives
-    /// as long as the program: one entry for a document, never removed.
-    static DOCUMENT_BASE_URIS: RefCell<HashMap<(usize, usize), Option<url::Url>>> = RefCell::new(HashMap::new());
+/// What all contexts of a document have.
+#[derive(Clone)]
+struct DocumentParts {
+    base_uri: Option<Rc<url::Url>>,
+    services: Rc<dyn IXamlIlContextServices>,
+    providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
 }
 
-/// The parsed base URI of `document`: [`parse_base_uri`] of its text, done
-/// once for the document.
-fn document_base_uri(document: &DocumentInfo) -> Option<url::Url> {
-    let text = document.base_uri?;
-    let key = (text.as_ptr() as usize, text.len());
-    DOCUMENT_BASE_URIS.with(|uris| uris.borrow_mut().entry(key).or_insert_with(|| parse_base_uri(text)).clone())
+/// Hashes the addresses of a document.
+#[derive(Default)]
+struct AddressHasher(u64);
+
+impl Hasher for AddressHasher {
+    fn finish(&self) -> u64 {
+        self.0 ^ (self.0 >> 32)
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        bytes.iter().for_each(|byte| self.write_usize(usize::from(*byte)));
+    }
+
+    fn write_usize(&mut self, value: usize) {
+        self.0 = (self.0 ^ value as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    }
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The parts of each document a deferred build was made for: a template is built once for every
+    /// control it is applied to, and each build has a context of its own. Keyed by where generated
+    /// code holds the text of the base URI and the namespaces of the document, which live as long
+    /// as the program: one entry for a document, never removed.
+    static DOCUMENTS: RefCell<HashMap<(usize, usize), DocumentParts, BuildHasherDefault<AddressHasher>>> = RefCell::default();
+}
+
+fn document_parts(document: &DocumentInfo) -> DocumentParts {
+    let key = (document.base_uri.map_or(0, |text| text.as_ptr() as usize), document.namespaces.as_ptr() as usize);
+    let known = DOCUMENTS.with(|documents| documents.borrow().get(&key).cloned());
+    known.unwrap_or_else(|| {
+        let info = Rc::new(CompiledXmlNamespaceInfo { table: document.namespaces }) as Rc<dyn IStaticServiceProvider>;
+        let parts = DocumentParts {
+            base_uri: document.base_uri.and_then(parse_base_uri).map(Rc::new),
+            services: Rc::new(FrameworkContextServices),
+            providers: Rc::new([info]),
+        };
+        DOCUMENTS.with(|documents| documents.borrow_mut().insert(key, parts.clone()));
+        parts
+    })
 }
 
 /// The context of a build of deferred content (a template, a deferred
@@ -1687,7 +1727,8 @@ fn document_base_uri(document: &DocumentInfo) -> Option<url::Url> {
 /// `service_provider` as its root object, as the run-time loader's build of
 /// deferred content creates it.
 pub fn deferred_context(service_provider: &Rc<dyn IServiceProvider>, document: &DocumentInfo) -> Rc<XamlIlContext> {
-    let context = create_context_at(Some(service_provider.clone()), document_base_uri(document), document.namespaces);
+    let DocumentParts { base_uri, services, providers } = document_parts(document);
+    let context = framework_context(Some(service_provider.clone()), base_uri, services, providers);
     if let Some(root) = FrameworkContextServices.get_parent_root_object(service_provider) {
         context.set_root_object(root);
     }
@@ -1755,17 +1796,23 @@ pub fn populate_context(parent: Option<Rc<dyn IServiceProvider>>, document: &Doc
 
 /// `context.push_parent(rt::to_value(object.clone()))`: `object` on the parent stack of the
 /// context, as the value of the node ([`to_value`]).
-#[inline(never)]
+#[inline]
 pub fn push_parent<T: ObjectType>(context: &Rc<XamlIlContext>, object: &Ref<T>) {
-    context.push_parent(to_value(object.clone()));
+    push_object(context, object.upcast_ref::<FerroObject>());
+}
+
+/// The box is made when somebody asks for the parent (`XamlIlContext::push_element`).
+#[inline(never)]
+fn push_object(context: &Rc<XamlIlContext>, object: &Ref<FerroObject>) {
+    context.push_element(object.clone());
 }
 
 /// `context.set_intermediate_root_object(rt::to_value(object.clone()))`: `object` as the
 /// intermediate root of the context (the root of deferred content), as the value of the node
 /// ([`to_value`]).
-#[inline(never)]
+#[inline]
 pub fn set_intermediate_root<T: ObjectType>(context: &Rc<XamlIlContext>, object: &Ref<T>) {
-    context.set_intermediate_root_object(to_value(object.clone()));
+    context.set_intermediate_element(object.clone().upcast());
 }
 
 /// `rt::invoked(element.try_end_init(), line, position)?`: the end of the initialisation of a
@@ -1803,31 +1850,62 @@ pub fn name_element<T: ObjectType>(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
+    let _ = element;
     set_element_name(styled, name);
-    register_name_value(scope, name, Rc::new(element.clone()), line, position)
+    register_element(scope, name, styled.to_ref().upcast(), line, position)
+}
+
+/// [`register_name_value`] of an object, which needs no box.
+fn register_element(
+    scope: Option<&Rc<dyn INameScope>>,
+    name: &str,
+    element: Ref<FerroObject>,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    let scope = named_scope(scope, line, position)?;
+    scope.try_register(name, element).map_err(|error| name_error(error.into(), line, position))
+}
+
+fn named_scope(scope: Option<&Rc<dyn INameScope>>, line: i32, position: i32) -> Result<&Rc<dyn INameScope>, XamlLoadError> {
+    scope.ok_or_else(|| {
+        at("NullReferenceException", "The runtime context has no name scope to register a name in", line, position)
+    })
+}
+
+#[cold]
+fn name_error(error: NameScopeValueError, line: i32, position: i32) -> XamlLoadError {
+    let type_name = match error {
+        NameScopeValueError::Completed => "InvalidOperationException",
+        NameScopeValueError::DuplicateName(_) => "ArgumentException",
+        NameScopeValueError::UnsupportedValue => "NotSupportedException",
+        NameScopeValueError::NullValue => "ArgumentNullException",
+    };
+    at(type_name, error, line, position)
 }
 
 /// `{CompiledBinding path}` as the value of the registered property `property` of `target`:
-/// what the statements of generated code do, which create the extension with the path
-/// (`CompiledBindingExtension::__markup_new_1`), set the property as the provide-value target
-/// property of the context, call `ProvideValue` with the context as the service provider, clear
-/// the target property and pass the provided binding to the binding setter of the property
-/// ([`bind`]) at `line`, `position`. The same calls, in the same order.
+/// binds it to what the extension of the path provides there (`CompiledBindingExtension::provide_value`), as the statements
+/// of generated code do which create the extension, have it provide its value and pass that to the binding setter ([`bind`]).
 #[inline(never)]
 pub fn bind_compiled_binding(
     context: &Rc<XamlIlContext>,
     target: &Ref<FerroObject>,
     property: &'static FerroProperty,
     path: CompiledBindingPath,
-    line: i32,
-    position: i32,
+    _line: i32,
+    _position: i32,
 ) -> Result<(), XamlLoadError> {
-    use crate::markup_extensions::CompiledBindingExtension;
-    let extension = CompiledBindingExtension::__markup_new_1(path);
-    context.set_target_property(property_value(property));
-    let provided = CompiledBindingExtension::__markup_ProvideValue_0(&extension, Some(service_provider(context)));
-    context.set_target_property(None);
-    bind(target, property, provided, line, position)
+    // The extension would give a binding with the path and the anchor of the place, everything else as it is in a new one.
+    // The anchor is for targets that are no visual, and for paths that do not begin with a named element.
+    let is_named = path.element(0).is_some_and(|first| first.kind() == CompiledBindingPathElementKind::ElementName);
+    let binding = CompiledBinding::new(path);
+    if !is_named && !target.is::<Visual>() {
+        let anchor = service_provider(context).get_default_anchor();
+        binding.set_default_anchor(anchor.map(|anchor| anchor.downgrade()));
+    }
+    let _ = target.bind_binding(property, &*binding);
+    Ok(())
 }
 
 /// `element.Name = name`, the setter of the direct property of a styled element.
@@ -1859,18 +1937,7 @@ pub fn register_name_value(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
-    let scope = scope.ok_or_else(|| {
-        at("NullReferenceException", "The runtime context has no name scope to register a name in", line, position)
-    })?;
-    scope.try_register_value(name, value).map_err(|error: NameScopeValueError| {
-        let type_name = match error {
-            NameScopeValueError::Completed => "InvalidOperationException",
-            NameScopeValueError::DuplicateName(_) => "ArgumentException",
-            NameScopeValueError::UnsupportedValue => "NotSupportedException",
-            NameScopeValueError::NullValue => "ArgumentNullException",
-        };
-        at(type_name, error, line, position)
-    })
+    named_scope(scope, line, position)?.try_register_value(name, value).map_err(|error| name_error(error, line, position))
 }
 
 /// The handling of the scope of the root object of a document: when the
@@ -1977,6 +2044,11 @@ pub fn box_object(object: Ref<FerroObject>) -> Option<BoxedValue> {
         return Some(root);
     }
     ValueTypes::try_convert_registered(&root, ValueType::new(handle, type_info.name()))
+}
+
+/// An object in the handle of its class ([`to_value`] of it).
+pub(super) fn boxed_element(object: Ref<FerroObject>) -> BoxedValue {
+    box_object(object.clone()).unwrap_or_else(|| Rc::new(object))
 }
 
 /// `value` as the run-time loader holds the value of a node: boxed, in its

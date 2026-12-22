@@ -61290,8 +61290,32 @@
     {
       "id": "base.resources.a_shared_state_has_its_version",
       "file": "src/FerroUI.Base/styling/engine/found.rs",
-      "pattern": "asked\\.versions == now && asked\\.theme == theme && is_same_place\\(&asked\\.place, &place\\)[\\s\\S]*?if is_kept && versions\\(\\) == now",
+      "pattern": "asked\\.version == now && asked\\.theme == theme && asked\\.place == place[\\s\\S]*?if is_kept && version\\(\\) == now",
       "law": "FerroLean.Src.FerroUIBase.FoundResources.what_is_shared_is_what_a_look_finds"
+    },
+    {
+      "id": "base.resources.a_place_is_the_record_above",
+      "file": "src/FerroUI.Base/controls/shared_lookups.rs",
+      "pattern": "self\\.above\\.ptr_eq\\(&other\\.above\\)\\s*&& match \\(&self\\.own, &other\\.own\\)",
+      "law": "FerroLean.Src.FerroUIBase.Surroundings.what_is_found_at_a_place_is_the_same"
+    },
+    {
+      "id": "base.resources.a_state_knows_the_order",
+      "file": "src/FerroUI.Base/styling/engine/found.rs",
+      "pattern": "if !told\\.contains\\(&at\\) && !is_hidden\\(&to\\.set\\(\\)\\.resources\\[at as usize\\]\\) \\{\\s*told\\.push\\(at\\);",
+      "law": "FerroLean.Src.FerroUIBase.FoundResources.told_as_entries_were_made"
+    },
+    {
+      "id": "base.resources.nothing_new_is_not_written_down",
+      "file": "src/FerroUI.Base/styling/engine/found.rs",
+      "pattern": "words\\.all\\(\\|\\(\\(now, before\\), told\\)\\| now & !before & !told == 0\\)",
+      "law": "FerroLean.Src.FerroUIBase.FoundResources.nothing_new_leaves_the_order"
+    },
+    {
+      "id": "base.resources.a_known_way_keeps_the_order",
+      "file": "src/FerroUI.Base/styling/engine/set.rs",
+      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\) \\|\\| !self\\.keeps_order\\(to\\)",
+      "law": "FerroLean.Src.FerroUIBase.FoundResources.nothing_new_leaves_the_order"
     },
     {
       "id": "avalonia.object_values.last_copy_frees",
@@ -63595,6 +63619,60 @@
       "file": "src/FerroUI.Base/styling/engine/mod.rs",
       "pattern": "\\.insert\\(\\(after\\.keeping\\(read\\),\\ read,\\ role\\),\\ found\\.clone\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleReads.the_facts_alone_are_not_a_key"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_written_out",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "frame\\.base\\(\\)\\.add_at\\(&entries\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.written_out_in_the_order_it_came"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_places",
+      "file": "src/FerroUI.Base/property_store/value_frame.rs",
+      "pattern": "for \\(at, value\\) in values\\.iter\\(\\)\\.rev\\(\\) \\{\\s*own\\.insert\\(\\(\\*at\\)\\.min\\(own\\.len\\(\\)\\), value\\.clone\\(\\)\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.written_out_in_the_order_it_came"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_one_item",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "&& !store\\.has_inline_slot_id\\(property\\.id\\(\\)\\) && !store\\.is_of_template\\(property\\.id\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.one_item_for_a_property"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_tells",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "if value\\.value_eq\\(&\\*old\\) \\{\\s*self\\.put_template_value\\(index, &value\\);\\s*continue;",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.publishing_tells_what_the_items_tell"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_values",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "self\\.put_template_value\\(index, &value\\);\\s*self\\.tell_template_value\\(owner, property, &\\*old, &value\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.publishing_gives_what_the_items_have"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_covered",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "\\} else \\{\\s*self\\.put_template_value\\(index, &value\\);\\s*\\}\\s*\\}",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.a_covered_item_is_silent"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_nobody_is_told",
+      "file": "src/FerroUI.Base/property_store/template_part.rs",
+      "pattern": "self\\.insert_rare_effective_value\\(owner, item\\.property, effective, false\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.written_out_before_or_after"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_stronger_rule",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "if self\\.has_template_part\\(\\) && self\\.is_over_template\\(to\\.as_deref\\(\\)\\) \\{\\s*self\\.write_out_template\\(owner\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.a_stronger_rule_is_not_seen_by_the_list"
+    },
+    {
+      "id": "src.ferro_ui_base.style_template_list_word",
+      "file": "src/FerroUI.Base/property_store/side_cell.rs",
+      "pattern": "const MARKS: usize = IS_STATE \\| IS_TEMPLATE;",
+      "law": "FerroLean.Src.FerroUIBase.StyleWords.the_word_says_what_it_holds"
     },
     {
       "id": "src.ferro_ui_base.style_turns_above_order",

@@ -4,7 +4,7 @@
 //!
 //! **The check costs one comparison.** The UI thread is remembered as a number that tells live
 //! threads apart and that the calling thread reads without a call where the platform allows
-//! ([`thread_token`]: the thread register on Apple arm64, `pthread_self` on other Unix systems,
+//! ([`thread_token`], of `ferroui_system::memory`: the thread register on Apple arm64, `pthread_self` on other Unix systems,
 //! `GetCurrentThreadId` on Windows), so the check reads no thread-local variable (a call into the
 //! dynamic loader on macOS, a table lookup on Android). The state of the ABI that belongs to the
 //! UI thread (the handle table, the resolved IDs) lives in statics behind [`UiCell`], which checks
@@ -12,6 +12,7 @@
 
 use crate::error::{guard, status, Error, Result};
 use crate::{FerroPostDataFn, FerroPostFn, FerroStatus, FERRO_NOT_INITIALIZED, FERRO_NULL_POINTER, FERRO_WRONG_THREAD};
+pub(crate) use ferroui_base::memory::thread_token;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use std::cell::{Cell, UnsafeCell};
 use std::ffi::c_void;
@@ -29,40 +30,6 @@ static UI_THREAD: OnceLock<UiThread> = OnceLock::new();
 
 /// The [`thread_token`] of the UI thread, `0` before there is one.
 static UI_TOKEN: AtomicUsize = AtomicUsize::new(0);
-
-/// A number that tells the calling thread apart from every other live thread, never `0`.
-#[inline(always)]
-pub(crate) fn thread_token() -> usize {
-    #[cfg(all(target_arch = "aarch64", target_vendor = "apple"))]
-    {
-        // The base of the thread-specific data of the thread: one register read.
-        let token: usize;
-        // SAFETY: reads a register that user code may read; no memory, no flags.
-        unsafe { std::arch::asm!("mrs {}, tpidrro_el0", out(reg) token, options(nomem, nostack, preserves_flags)) };
-        token
-    }
-    #[cfg(all(unix, not(all(target_arch = "aarch64", target_vendor = "apple"))))]
-    {
-        extern "C" {
-            fn pthread_self() -> usize;
-        }
-        // SAFETY: `pthread_self` has no preconditions.
-        unsafe { pthread_self() }
-    }
-    #[cfg(windows)]
-    {
-        extern "system" {
-            fn GetCurrentThreadId() -> u32;
-        }
-        // SAFETY: `GetCurrentThreadId` has no preconditions.
-        unsafe { GetCurrentThreadId() as usize }
-    }
-    #[cfg(not(any(unix, windows)))]
-    {
-        // A target without threads of its own (WebAssembly without threads): one thread.
-        1
-    }
-}
 
 /// Whether the calling thread is the UI thread: one comparison, for a Rust host of the ABI also where nothing may be called.
 #[doc(hidden)]
