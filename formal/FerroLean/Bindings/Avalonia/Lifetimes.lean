@@ -12,7 +12,7 @@ namespace FerroLean.Bindings.Avalonia.Lifetimes
 open FerroLean.Bindings.Avalonia.BoundaryMap FerroLean.Bindings.Avalonia.BoundaryPlaces
 
 inductive Kind where
-  | element | netObject | weakHandle | place | source | enumSource | subscription | template | binding | styleFrame | text | bitmap
+  | element | netObject | weakHandle | place | source | subscription | template | binding | styleFrame | text | bitmap
   | drawing | island | record
   deriving DecidableEq, Repr
 
@@ -86,11 +86,6 @@ def today : List Life := [
     stages := [⟨"in the store", true⟩, ⟨"store or object dropped it", false⟩, gone]
     turns := [⟨0, 1, .asked, "ended, or its object is gone", .ui, native "store" "ferro_avalonia_store_end"⟩,
       ⟨1, 2, .atOnce, "freed; its number waits for the next sweep", .ui, native "store" "is_gone"⟩] },
-  { kind := .enumSource, title := "Source of values of an enumeration", holders := "the table of the sources", bytes := "not counted"
-    stages := [⟨"in the table", true⟩, ⟨"its object is gone, or nobody can end it", false⟩, gone]
-    turns := [⟨0, 2, .asked, "ended", .ui, native "store" "ferro_avalonia_store_end"⟩,
-      ⟨0, 1, .collector, "the .NET side is collected", .any, base "AvaloniaObject" "ValueSource"⟩,
-      ⟨1, 2, .nextOne, "swept when the table is full", .ui, native "store" "is_over"⟩] },
   { kind := .subscription, title := "Handler of an event of FerroUI", holders := "a static table of .NET", bytes := "16 in .NET"
     stages := [⟨"in the table", true⟩, ⟨"taken out, its number reserved", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, interop "FerroFrameAndDispatcher" "Unsubscribe"⟩,
