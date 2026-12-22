@@ -3199,7 +3199,8 @@ public static unsafe partial class FerroImports
     /// are looked for. A visual child leaves where it was. One that is no child of such a list, or is the
     /// element itself or above it, is an error before anything changes. At <c>i32::MAX</c> a logical child
     /// that is one already stays where it is. The commands of a command bar (6, and 7 the secondary ones)
-    /// are those that come, whatever was there. UI thread only.</summary>
+    /// are those that come, whatever was there. The pages of a page with several (14) are those that come
+    /// where <c>at</c> is -1; at -2 it has another list with them, and at -3 none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_change")]
     public static partial int TreeChange(void* @object, int which, int at, void** gone, int goneCount, void** came, int cameCount);
 
@@ -4692,7 +4693,8 @@ public static unsafe class FerroCalls
     /// are looked for. A visual child leaves where it was. One that is no child of such a list, or is the
     /// element itself or above it, is an error before anything changes. At <c>i32::MAX</c> a logical child
     /// that is one already stays where it is. The commands of a command bar (6, and 7 the secondary ones)
-    /// are those that come, whatever was there. UI thread only.</summary>
+    /// are those that come, whatever was there. The pages of a page with several (14) are those that come
+    /// where <c>at</c> is -1; at -2 it has another list with them, and at -3 none. UI thread only.</summary>
     public static void TreeChange(void* @object, int which, int at, void** gone, int goneCount, void** came, int cameCount)
     {
         FerroElementBridge.Enter();

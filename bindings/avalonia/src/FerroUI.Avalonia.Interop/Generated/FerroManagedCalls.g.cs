@@ -335,9 +335,9 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Tells an items control, a box that completes what is typed, or a selection of its own how
-    /// the items of .NET changed (<c>ItemsChange</c>), of which there are <c>count</c> now. UI thread
-    /// only.</summary>
+    /// <summary>Tells an items control, a box that completes what is typed, a page with several, or a
+    /// selection of its own how the items of .NET changed (<c>ItemsChange</c>), of which there are
+    /// <c>count</c> now. UI thread only.</summary>
     public static void ItemsChanged(ulong @object, int action, int newIndex, int newCount, int oldIndex, int oldCount, int count)
     {
         FerroElementBridge.Enter();

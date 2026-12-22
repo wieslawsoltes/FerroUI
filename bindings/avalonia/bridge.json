@@ -215,6 +215,14 @@
       "ferroui_controls",
       "Avalonia.Controls"
     ],
+    "CalendarButton": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
+    ],
+    "CalendarDayButton": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
+    ],
     "CalendarDatePicker": [
       "ferroui_controls",
       "Avalonia.Controls"
@@ -1434,6 +1442,58 @@
       "name": "PlatformDecorations",
       "told": "PlatformImpl is global::Avalonia.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1",
       "answers": "i32"
+    },
+    {
+      "class": "MultiPage",
+      "slot": "pages_changed",
+      "name": "PagesChanged",
+      "signal": true,
+      "handler": "System.EventHandler<NotifyCollectionChangedEventArgs>",
+      "value": "0",
+      "args": "_pagesChange!"
+    },
+    {
+      "class": "DateTimePickerPanel",
+      "slot": "scroll_invalidated",
+      "name": "ScrollInvalidated",
+      "signal": true,
+      "shared": "ferroui_controls::primitives::ILogicalScrollable"
+    },
+    {
+      "class": "CalendarButton",
+      "slot": "calendar_left_mouse_button_down",
+      "name": "CalendarLeftMouseButtonDown",
+      "signal": true,
+      "sender": true,
+      "args": "PointerPressedEventArgs",
+      "routed": "PointerPressedEvent"
+    },
+    {
+      "class": "CalendarButton",
+      "slot": "calendar_left_mouse_button_up",
+      "name": "CalendarLeftMouseButtonUp",
+      "signal": true,
+      "sender": true,
+      "args": "PointerReleasedEventArgs",
+      "routed": "PointerReleasedEvent"
+    },
+    {
+      "class": "CalendarDayButton",
+      "slot": "calendar_day_button_mouse_down",
+      "name": "CalendarDayButtonMouseDown",
+      "signal": true,
+      "sender": true,
+      "args": "PointerPressedEventArgs",
+      "routed": "PointerPressedEvent"
+    },
+    {
+      "class": "CalendarDayButton",
+      "slot": "calendar_day_button_mouse_up",
+      "name": "CalendarDayButtonMouseUp",
+      "signal": true,
+      "sender": true,
+      "args": "PointerReleasedEventArgs",
+      "routed": "PointerReleasedEvent"
     }
   ],
   "kept": {
@@ -2197,6 +2257,11 @@
     }
   },
   "lists": {
+    "Avalonia.Controls.AutoCompleteBox": {
+      "ItemsSource": {
+        "items": "own"
+      }
+    },
     "Avalonia.Controls.CommandBar": {
       "PrimaryCommands": {
         "gives": true,
@@ -2235,6 +2300,16 @@
         "of": "RowDefinition",
         "which": "Rows",
         "set": true
+      }
+    },
+    "Avalonia.Controls.MultiPage": {
+      "Pages": {
+        "changes": "PagesChanged",
+        "which": "Given"
+      },
+      "ItemsSource": {
+        "items": true,
+        "none": -1
       }
     },
     "Avalonia.Controls.NavigationPage": {
@@ -2475,7 +2550,7 @@
         "TemplatedParent": "(now as ItemsControl)?.OnPresenterChanged()"
       },
       "Avalonia.Controls.AutoCompleteBox": {
-        "ItemsSource": "ShowItems(now)",
+        "ItemsSource": "GiveItemsSource(now)",
         "SelectedItem": "Select(now)",
         "FilterMode": "SetCurrentValue(TextFilterProperty, FilterOf(now))",
         "TextFilter": "UseFilter(now)",
@@ -4398,10 +4473,10 @@
       ],
       "from": [
         "LOGICAL_CHILDREN",
-        "TABLE_COLUMNS"
+        "GIVEN_PAGES"
       ],
       "without": "_CHILDREN|_COMMANDS|OPENED_|_PAGES",
-      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table."
+      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, and the pages .NET gives a page with several."
     },
     {
       "name": "FerroSelect",

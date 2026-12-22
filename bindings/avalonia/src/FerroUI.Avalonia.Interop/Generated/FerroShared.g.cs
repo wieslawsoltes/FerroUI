@@ -198,7 +198,7 @@ public enum FerroTree
     Calendar = 10,
 }
 
-/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, and the pages .NET gives a page with several.</summary>
 public enum FerroBelow
 {
     Logical = 0,
@@ -215,6 +215,7 @@ public enum FerroBelow
     Pages = 11,
     Modal = 12,
     TableColumns = 13,
+    Given = 14,
 }
 
 /// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>

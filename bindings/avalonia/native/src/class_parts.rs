@@ -23,7 +23,7 @@ use ferroui_controls::documents::Span;
 use ferroui_controls::primitives::{FlyoutBase, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, NativeMenu, NavigationPage, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
+    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
     ToolTip, TrayIcon, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingPanel,
 };
 use std::any::TypeId;
@@ -31,6 +31,9 @@ use std::rc::Rc;
 
 /// Finds a list of the children of an object by its number.
 type ListsOf = fn(&FerroObject, i32, &mut dyn FnMut(&dyn ChildList));
+
+/// Gives an object its items, or none.
+type GiveItems = fn(&FerroObject, Option<ItemsSource>);
 
 /// Reads a transition between pages from its text.
 type PageTransitionOf = fn(&str) -> Option<Rc<dyn IPageTransition>>;
@@ -52,6 +55,8 @@ pub(crate) struct ClassPart {
     patch: Option<unsafe fn(*mut u8, u32)>,
     /// Calls a function with the list of children that has this number, where only this class has it (`FerroTreeList` in .NET).
     lists: Option<ListsOf>,
+    /// Gives an object the items .NET has for it (`ferro_avalonia_items_changed`), where it is no items control.
+    items: Option<GiveItems>,
     /// Calls a function with the collection of an object that has its parts (`ferro_avalonia_set_parts`).
     parts: Option<PartsOf>,
     /// The container of the selected item, for a control that shows the content of it.
@@ -68,7 +73,7 @@ pub(crate) struct ClassPart {
 
 impl ClassPart {
     const fn of(class: &'static TypeIdentity) -> Self {
-        Self { class, events: &[], connect: None, patch: None, lists: None, parts: None, selected: None, page_transition: None, stand_in: None, shown_text: None, object_value: None }
+        Self { class, events: &[], connect: None, patch: None, lists: None, items: None, parts: None, selected: None, page_transition: None, stand_in: None, shown_text: None, object_value: None }
     }
 }
 
@@ -107,6 +112,11 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject, hooks: u32) {
 /// Calls a function with the list of children of an object that only its class has, by its number. Not at all for an object without it.
 pub(crate) fn with_list(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
     PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.lists).for_each(|lists| lists(object, which, with));
+}
+
+/// What gives an object the items .NET has for it; none for an items control, and for an object without items.
+pub(crate) fn items(object: &FerroObject) -> Option<GiveItems> {
+    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).find_map(|part| part.items)
 }
 
 /// Calls a function with the collection of parts of an object; not at all for an object without one.
@@ -167,6 +177,7 @@ class_parts! {
     ferro_avalonia_class_auto_complete_box: AutoCompleteBox {
         events: &[("TextChanged", || AutoCompleteBox::text_changed_event().as_routed_event())],
         connect: Some(|object| if let Some(control) = object.downcast_ref::<AutoCompleteBox>() { crate::managed_search::connect(object, control); }),
+        items: Some(|object, items| if let Some(control) = object.downcast_ref::<AutoCompleteBox>() { control.set_items_source(items); }),
     }
     ferro_avalonia_class_calendar_date_picker: CalendarDatePicker {
         connect: Some(|object| if let Some(picker) = object.downcast_ref::<CalendarDatePicker>() { crate::managed_search::connect_picker(object, picker); }),
@@ -213,6 +224,10 @@ class_parts! {
     ferro_avalonia_class_gradient_brush: GradientBrush { parts: Some(object_parts::stops_of_gradient) }
     ferro_avalonia_class_grid: Grid { lists: Some(crate::managed_trees::lists_of_grid) }
     ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items) }
+    ferro_avalonia_class_multi_page: MultiPage {
+        lists: Some(crate::managed_lists::lists_of_pages),
+        items: Some(|object, items| if let Some(page) = object.downcast_ref::<MultiPage>() { page.set_items_source(items); }),
+    }
     ferro_avalonia_class_native_menu: NativeMenu { parts: Some(object_parts::items_of_menu) }
     ferro_avalonia_class_navigation_page: NavigationPage { page_transition: Some(transitions_of) }
     ferro_avalonia_class_notification_card: NotificationCard {
