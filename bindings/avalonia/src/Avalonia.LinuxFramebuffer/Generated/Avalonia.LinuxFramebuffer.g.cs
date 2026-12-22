@@ -4,14 +4,14 @@
 #nullable disable
 #pragma warning disable
 
-public static partial class LinuxFramebufferPlatformExtensions
+public static unsafe partial class LinuxFramebufferPlatformExtensions
 {
-    public static int StartLinuxDirect(this global::Avalonia.AppBuilder builder, string[] args, global::Avalonia.LinuxFramebuffer.Output.IOutputBackend outputBackend, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) { return default!; }
-    public static int StartLinuxDrm(this global::Avalonia.AppBuilder builder, string[] args, string card = null, double scaling = 1d, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) { return default!; }
-    public static int StartLinuxDrm(this global::Avalonia.AppBuilder builder, string[] args, string card = null, bool connectorsForceProbe = false, global::Avalonia.LinuxFramebuffer.DrmOutputOptions options = null, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) { return default!; }
-    public static int StartLinuxFbDev(this global::Avalonia.AppBuilder builder, string[] args, global::Avalonia.LinuxFramebuffer.Output.FbDevOutputOptions options, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) { return default!; }
-    public static int StartLinuxFbDev(this global::Avalonia.AppBuilder builder, string[] args, string fbdev = null, double scaling = 1d, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) { return default!; }
-    public static int StartLinuxFbDev(this global::Avalonia.AppBuilder builder, string[] args, string fbdev, global::System.Nullable<global::Avalonia.Platform.PixelFormat> format, double scaling, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) { return default!; }
+    public static int StartLinuxDirect(this global::Avalonia.AppBuilder builder, string[] args, global::Avalonia.LinuxFramebuffer.Output.IOutputBackend outputBackend, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) => 0;
+    public static int StartLinuxDrm(this global::Avalonia.AppBuilder builder, string[] args, string card = null, double scaling = 1d, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) => 0;
+    public static int StartLinuxDrm(this global::Avalonia.AppBuilder builder, string[] args, string card = null, bool connectorsForceProbe = false, global::Avalonia.LinuxFramebuffer.DrmOutputOptions options = null, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) => 0;
+    public static int StartLinuxFbDev(this global::Avalonia.AppBuilder builder, string[] args, global::Avalonia.LinuxFramebuffer.Output.FbDevOutputOptions options, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) => 0;
+    public static int StartLinuxFbDev(this global::Avalonia.AppBuilder builder, string[] args, string fbdev = null, double scaling = 1d, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) => 0;
+    public static int StartLinuxFbDev(this global::Avalonia.AppBuilder builder, string[] args, string fbdev, global::System.Nullable<global::Avalonia.Platform.PixelFormat> format, double scaling, global::Avalonia.LinuxFramebuffer.Input.IInputBackend inputBackend = null) => 0;
 }
 namespace Avalonia.LinuxFramebuffer
 {
@@ -35,25 +35,35 @@ namespace Avalonia.LinuxFramebuffer
         Virtual = unchecked((uint)15u),
         DSI = unchecked((uint)16u),
     }
+    public partial class DrmOutputOptions
+    {
+        public DrmOutputOptions() { }
+        public global::System.Nullable<global::Avalonia.LinuxFramebuffer.DrmConnectorType> ConnectorType { get; set; }
+        public global::System.Nullable<uint> ConnectorTypeId { get; set; }
+        public bool EnableInitialBufferSwapping { get; set; } = true;
+        public global::Avalonia.Media.Color InitialBufferSwappingColor { get; set; }
+        public global::Avalonia.Platform.SurfaceOrientation Orientation { get; set; }
+        public double Scaling { get; set; } = 1d;
+        public global::System.Nullable<bool> UsePartialPresentation { get; set; }
+        public global::System.Nullable<global::Avalonia.PixelSize> VideoMode { get; set; }
+    }
     public sealed partial class FbdevOutput : global::Avalonia.Platform.Surfaces.IFramebufferPlatformSurface, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface, global::System.IDisposable, global::Avalonia.LinuxFramebuffer.Output.IOutputBackend
     {
+        protected internal FbdevOutput() { }
         public FbdevOutput(string fileName = null) { }
         public FbdevOutput(global::Avalonia.LinuxFramebuffer.Output.FbDevOutputOptions options) { }
         public FbdevOutput(string fileName, global::System.Nullable<global::Avalonia.Platform.PixelFormat> format) { }
-        protected internal FbdevOutput() { }
-        public string Id { get => default!; }
+        public string Id { get => null; }
         public global::Avalonia.PixelSize PixelSize { get => default!; }
         public double Scaling { get; set; }
-        public global::Avalonia.Platform.Surfaces.IFramebufferRenderTarget CreateFramebufferRenderTarget() { return default!; }
+        public global::Avalonia.Platform.Surfaces.IFramebufferRenderTarget CreateFramebufferRenderTarget() => null;
         public void Dispose() { }
         ~FbdevOutput() { }
         public global::Avalonia.Platform.ILockedFramebuffer Lock(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo _, out global::Avalonia.Platform.Surfaces.FramebufferLockProperties properties) { properties = default!; return default!; }
-        bool global::Avalonia.Platform.Surfaces.IPlatformRenderSurface.IsReady { get => default!; }
     }
     public partial class LinuxFramebufferPlatformOptions
     {
         public LinuxFramebufferPlatformOptions() { }
-        public int Fps { get; set; }
         public bool ShouldRenderOnUIThread { get; set; }
     }
 }
@@ -75,9 +85,9 @@ namespace Avalonia.LinuxFramebuffer.Input.EvDev
 {
     public partial class EvDevBackend : global::Avalonia.LinuxFramebuffer.Input.IInputBackend
     {
-        public EvDevBackend(global::Avalonia.LinuxFramebuffer.Input.EvDev.EvDevDeviceDescription[] devices) { }
         protected internal EvDevBackend() { }
-        public static global::Avalonia.LinuxFramebuffer.Input.EvDev.EvDevBackend CreateFromEnvironment() { return default!; }
+        public EvDevBackend(global::Avalonia.LinuxFramebuffer.Input.EvDev.EvDevDeviceDescription[] devices) { }
+        public static global::Avalonia.LinuxFramebuffer.Input.EvDev.EvDevBackend CreateFromEnvironment() => null;
         public void Initialize(global::Avalonia.LinuxFramebuffer.Input.IScreenInfoProvider info, global::System.Action<global::Avalonia.Input.Raw.RawInputEventArgs> onInput) { }
         public void SetInputRoot(global::Avalonia.Input.IInputRoot root) { }
     }
@@ -106,12 +116,12 @@ namespace Avalonia.LinuxFramebuffer.Input.LibInput
     {
         public LibInputBackendOptions() { }
         public global::System.Collections.Generic.IReadOnlyList<string> Events { get; init; }
-        public override bool Equals(object obj) { return base.Equals(obj); }
-        public bool Equals(global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions other) { return default!; }
-        public override int GetHashCode() { return base.GetHashCode(); }
-        public override string ToString() { return base.ToString(); }
-        public static bool operator ==(global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions left, global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions right) { return default!; }
-        public static bool operator !=(global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions left, global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions right) { return default!; }
+        public override bool Equals(object obj) => ReferenceEquals(this, obj);
+        public bool Equals(global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions other) => ReferenceEquals(this, other);
+        public override int GetHashCode() => base.GetHashCode();
+        public override string ToString() => base.ToString();
+        public static bool operator ==(global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions left, global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions right) => object.Equals(left, right);
+        public static bool operator !=(global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions left, global::Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions right) => !object.Equals(left, right);
     }
 }
 
@@ -127,21 +137,78 @@ namespace Avalonia.LinuxFramebuffer.Input.NullInput
 
 namespace Avalonia.LinuxFramebuffer.Output
 {
+    public partial class DrmCard : global::System.IDisposable
+    {
+        public DrmCard(string path = null) { throw new global::System.NotSupportedException("FerroUI finds the card and its connectors itself."); }
+        public DrmCard(int fd) { throw new global::System.NotSupportedException("FerroUI finds the card and its connectors itself."); }
+        protected internal DrmCard() { }
+        public int Fd { get; }
+        public void Dispose() { }
+        public global::Avalonia.LinuxFramebuffer.Output.DrmResources GetResources(bool connectorsForceProbe = false) => new global::Avalonia.LinuxFramebuffer.Output.DrmResources(this.Fd, connectorsForceProbe);
+    }
+    public partial class DrmConnector
+    {
+        protected internal DrmConnector() { }
+        public global::Avalonia.LinuxFramebuffer.Output.DrmModeConnection Connection { get; }
+        public global::Avalonia.LinuxFramebuffer.DrmConnectorType ConnectorType { get; }
+        public uint ConnectorTypeId { get; }
+        public uint Id { get; }
+        public global::System.Collections.Generic.List<global::Avalonia.LinuxFramebuffer.Output.DrmModeInfo> Modes { get; }
+        public string Name { get; }
+        public global::Avalonia.Size SizeMm { get; }
+        public global::Avalonia.LinuxFramebuffer.Output.DrmModeSubPixel SubPixel { get; }
+    }
+    public enum DrmModeConnection : int
+    {
+        DRM_MODE_CONNECTED = unchecked((int)1),
+        DRM_MODE_DISCONNECTED = unchecked((int)2),
+        DRM_MODE_UNKNOWNCONNECTION = unchecked((int)3),
+    }
+    public partial class DrmModeInfo
+    {
+        protected internal DrmModeInfo() { }
+        public bool IsPreferred { get => default!; }
+        public string Name { get; }
+        public global::Avalonia.PixelSize Resolution { get => default!; }
+    }
+    public enum DrmModeSubPixel : int
+    {
+        DRM_MODE_SUBPIXEL_UNKNOWN = unchecked((int)1),
+        DRM_MODE_SUBPIXEL_HORIZONTAL_RGB = unchecked((int)2),
+        DRM_MODE_SUBPIXEL_HORIZONTAL_BGR = unchecked((int)3),
+        DRM_MODE_SUBPIXEL_VERTICAL_RGB = unchecked((int)4),
+        DRM_MODE_SUBPIXEL_VERTICAL_BGR = unchecked((int)5),
+        DRM_MODE_SUBPIXEL_NONE = unchecked((int)6),
+    }
     public partial class DrmOutput : global::Avalonia.LinuxFramebuffer.Output.IGlOutputBackend, global::Avalonia.LinuxFramebuffer.Output.IOutputBackend, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface, global::Avalonia.OpenGL.Surfaces.IGlPlatformSurface
     {
+        protected internal DrmOutput() { }
         public DrmOutput(string path = null, bool connectorsForceProbe = false, global::Avalonia.LinuxFramebuffer.DrmOutputOptions options = null) { }
         public DrmOutput(global::Avalonia.LinuxFramebuffer.Output.DrmCard card, bool connectorsForceProbe = false, global::Avalonia.LinuxFramebuffer.DrmOutputOptions options = null) { }
         public DrmOutput(global::Avalonia.LinuxFramebuffer.Output.DrmCard card, global::Avalonia.LinuxFramebuffer.Output.DrmResources resources, global::Avalonia.LinuxFramebuffer.Output.DrmConnector connector, global::Avalonia.LinuxFramebuffer.Output.DrmModeInfo modeInfo) { }
         public DrmOutput(global::Avalonia.LinuxFramebuffer.Output.DrmCard card, global::Avalonia.LinuxFramebuffer.Output.DrmResources resources, global::Avalonia.LinuxFramebuffer.Output.DrmConnector connector, global::Avalonia.LinuxFramebuffer.Output.DrmModeInfo modeInfo, global::Avalonia.LinuxFramebuffer.DrmOutputOptions options = null) { }
-        protected internal DrmOutput() { }
         public global::Avalonia.Platform.SurfaceOrientation Orientation { get; set; }
         public global::Avalonia.PixelSize PixelSize { get => default!; }
-        public global::Avalonia.Platform.IPlatformGraphics PlatformGraphics { get => default!; }
+        public global::Avalonia.Platform.IPlatformGraphics PlatformGraphics { get => null; }
         public double Scaling { get; set; }
-        public global::Avalonia.OpenGL.IGlContext CreateContext() { return default!; }
-        public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget() { return default!; }
-        public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget(global::Avalonia.OpenGL.IGlContext context) { return default!; }
-        bool global::Avalonia.Platform.Surfaces.IPlatformRenderSurface.IsReady { get => default!; }
+        public global::Avalonia.OpenGL.IGlContext CreateContext() => null;
+        public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget() => null;
+        public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget(global::Avalonia.OpenGL.IGlContext context) => null;
+    }
+    public partial class DrmResources
+    {
+        public DrmResources(int fd, bool connectorsForceProbe = false) { throw new global::System.NotSupportedException("FerroUI finds the card and its connectors itself."); }
+        protected internal DrmResources() { }
+        public global::System.Collections.Generic.List<global::Avalonia.LinuxFramebuffer.Output.DrmConnector> Connectors { get; }
+    }
+    public partial class FbDevOutputOptions
+    {
+        public FbDevOutputOptions() { }
+        public string FileName { get; set; }
+        public global::System.Nullable<global::Avalonia.Platform.PixelFormat> PixelFormat { get; set; }
+        public bool RenderDirectlyToMappedMemory { get; set; }
+        public double Scaling { get; set; } = 1d;
+        public global::System.Nullable<bool> UseAsyncFrontBufferBlit { get; set; }
     }
     public partial interface IGlOutputBackend : global::Avalonia.LinuxFramebuffer.Output.IOutputBackend, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
     {

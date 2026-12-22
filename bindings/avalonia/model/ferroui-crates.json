@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12569,
-  "total_public_functions": 72999,
+  "total_public_types": 12570,
+  "total_public_functions": 73000,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -758,9 +758,9 @@
         "ui-profiling"
       ],
       "rs_files": 1779,
-      "source_lines": 489042,
+      "source_lines": 489057,
       "public_type_count": 2493,
-      "public_fn_count": 5324,
+      "public_fn_count": 5325,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1414,9 +1414,9 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 171679,
+      "source_lines": 171667,
       "public_type_count": 207,
-      "public_fn_count": 11801,
+      "public_fn_count": 11800,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -1810,10 +1810,10 @@
       "category": "other",
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
-      "rs_files": 13,
-      "source_lines": 13812,
-      "public_type_count": 27,
-      "public_fn_count": 106,
+      "rs_files": 14,
+      "source_lines": 15124,
+      "public_type_count": 28,
+      "public_fn_count": 107,
       "sample_types": [
         "ApiItem",
         "AreaSpec",
@@ -1834,6 +1834,7 @@
         "MemberKind",
         "Module",
         "Param",
+        "PureFunction",
         "Receiver",
         "Shape",
         "Signature",
@@ -5084,7 +5085,7 @@
         "styled-value"
       ],
       "rs_files": 24,
-      "source_lines": 7471,
+      "source_lines": 7473,
       "public_type_count": 26,
       "public_fn_count": 163,
       "sample_types": [
@@ -5224,7 +5225,7 @@
         "vulkan"
       ],
       "rs_files": 15,
-      "source_lines": 5108,
+      "source_lines": 5163,
       "public_type_count": 14,
       "public_fn_count": 32,
       "sample_types": [
@@ -11627,5 +11628,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "5dcbfd92fc194523"
+  "catalog_fingerprint": "b0618033c249a727"
 }

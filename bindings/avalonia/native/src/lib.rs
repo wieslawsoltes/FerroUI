@@ -22,6 +22,7 @@ pub mod changes;
 pub mod custom_draw;
 pub mod described;
 mod drawing;
+pub mod graphics;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
@@ -63,6 +64,7 @@ mod markup_nodes;
 mod markup_types;
 pub mod members;
 pub mod managed_popups;
+pub mod managed_registry;
 mod managed_released;
 #[cfg(feature = "remote-protocol")]
 mod managed_remote;
@@ -224,6 +226,8 @@ mod tests {
         managed_reports::tests::an_element_has_the_classes_of_dotnet();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();
+        #[cfg(feature = "opengl")]
+        graphics::tests::the_members_of_the_control_are_those_of_net();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {

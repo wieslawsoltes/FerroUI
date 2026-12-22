@@ -6,7 +6,7 @@ namespace Avalonia
     /// <summary>The kind the values of a type have in the slots of FerroUI (<c>slots.rs</c>).</summary>
     internal static class ValueKind<TValue>
     {
-        internal const uint Object = 13, Element = 16, Number = 12, Length = 18;
+        internal const uint Object = 13, Element = 16, Number = 12, Length = 18, Flags = 21;
 
         /// <summary>The kind of a type another assembly has, which says what it is there.</summary>
         internal static uint Given = Object;

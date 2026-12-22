@@ -323,10 +323,12 @@ impl Rect {
     /// Union of two optional rectangles; a missing side yields the other side.
     #[inline]
     pub fn union_optional(left: Option<Rect>, right: Option<Rect>) -> Option<Rect> {
-        match (left, right) {
-            (None, right) => right,
-            (left, None) => left,
-            (Some(left), Some(right)) => Some(left.union(right)),
+        match left {
+            None => right,
+            Some(first) => match right {
+                None => left,
+                Some(second) => Some(first.union(second)),
+            },
         }
     }
 

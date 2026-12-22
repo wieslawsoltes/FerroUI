@@ -883,6 +883,16 @@ impl PropertyChangedObservable {
         added
     }
 
+    /// As [`add_class_effect`](Self::add_class_effect), for a class without a type of Rust (`language_binding::affects`).
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn add_effect(&'static self, target: &'static TypeIdentity, effects: u8) -> Subscription {
+        let added = self.subscribe_for(Some(target), None, Rc::new(move |e: &FerroPropertyChangedEventArgs<'_>| crate::language_binding::apply_effects(e.sender(), effects)));
+        if let Some(last) = self.effects.borrow_mut().last_mut() {
+            last.2 = effects;
+        }
+        added
+    }
+
     /// What the handlers of the property make invalid on an object of a class, `None` where one of them may do anything else.
     #[cfg(feature = "language-binding")]
     pub(crate) fn effects_on(&self, class: &'static TypeInfo) -> Option<u8> {
