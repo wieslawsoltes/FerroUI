@@ -32,6 +32,7 @@
 [assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo("Avalonia.Themes.Fluent, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo("Avalonia.Themes.Simple, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo("Avalonia.Fonts.Inter, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
+[assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo("Avalonia.Controls.DataGrid, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo("FerroUI.Avalonia.Backends, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo("FerroUI.Avalonia.Themes.Extras, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo("FerroUI.Avalonia.Crates, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]

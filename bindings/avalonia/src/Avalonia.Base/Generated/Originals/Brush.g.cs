@@ -18,7 +18,7 @@ namespace Avalonia.Media
             _ = s ?? throw new ArgumentNullException(nameof(s));
             if (s.Length > 0)
             {
-                var brush = (IBrush? )null;
+                var brush = KnownColors.GetKnownBrush(s);
                 if (brush != null)
                 {
                     return brush;

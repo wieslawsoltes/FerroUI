@@ -127,11 +127,11 @@ internal static partial class Program
 
         // A theme that is made for each question lives as long as FerroUI uses it, with what its setters have.
         int made = 0;
-        window.Resources = new Making(typeof(Plain), () =>
+        window.Resources.MergedDictionaries.Add(new Making(typeof(Plain), () =>
         {
             made++;
             return new ControlTheme(typeof(Plain)) { Setters = { new Setter(Control.TagProperty, new object()) }, Children = { new Style(x => x.Nesting().Class("late")) { Setters = { new Setter(Control.TagProperty, new Version(1, 2)) } } } };
-        });
+        }));
         var themed = new Plain();
         panel.Children.Add(themed);
         window.UpdateLayout();
@@ -216,8 +216,10 @@ internal static partial class Program
     private static void AddOrThrow(this IResourceDictionary dictionary, string key, Func<object> make) => ((ResourceDictionary)dictionary).AddDeferred(key, _ => make());
 
     /// <summary>Resources with one that is made anew each time.</summary>
-    private sealed class Making(object key, Func<object> make) : ResourceDictionary
+    private sealed class Making(object key, Func<object> make) : ResourceProvider
     {
+        public override bool HasResources => true;
+
         public override bool TryGetResource(object asked, ThemeVariant? theme, out object? value)
         {
             value = Equals(asked, key) ? make() : null;
