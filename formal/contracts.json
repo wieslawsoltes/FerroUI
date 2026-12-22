@@ -61168,6 +61168,24 @@
       "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
     },
     {
+      "id": "avalonia.bindings.over_is_asked",
+      "file": "bindings/avalonia/native/src/managed_elements.rs",
+      "pattern": "if self\\.is_over\\.get\\(\\) \\{\\s*return;",
+      "law": "FerroLean.Bindings.Avalonia.Followed.nobody_is_told_after_its_end"
+    },
+    {
+      "id": "avalonia.bindings.shown_is_followed_first",
+      "file": "bindings/avalonia/native/src/managed_binding.rs",
+      "pattern": "let own = own_beside\\(property\\)\\.zip\\(own\\)\\.map\\([^\\n]*\\n\\s*number = keep_following\\(object, own, object\\.bind_binding_with_priority\\(property,",
+      "law": "FerroLean.Bindings.Avalonia.Followed.first_followed_is_told_first"
+    },
+    {
+      "id": "avalonia.bindings.separator_is_refused",
+      "file": "bindings/avalonia/native/src/managed_paths.rs",
+      "pattern": "if let Some\\(at\\) = text\\.find\\(NEXT\\) \\{\\s*return Err\\(",
+      "law": "FerroLean.Bindings.Avalonia.Followed.texts_come_as_they_were_given"
+    },
+    {
       "id": "avalonia.classes.sent_as_numbers",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/CollectionsAndDataRuntime.cs",
       "pattern": "FerroCalls\\.ClassesSet\\(\\(void\\*\\)owner\\.NativeAddress, names\\);",

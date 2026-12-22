@@ -843,7 +843,27 @@ namespace Avalonia.Animation
     public sealed partial class Animation : global::Avalonia.AvaloniaObject, global::Avalonia.Animation.IAnimation
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Animation;
-        public Animation() { }
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.Animation, global::System.TimeSpan> DelayBetweenIterationsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.Animation, global::System.TimeSpan>("DelayBetweenIterations", static o => o.DelayBetweenIterations, static (o, v) => o.DelayBetweenIterations = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.Animation, global::System.TimeSpan> DelayProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.Animation, global::System.TimeSpan>("Delay", static o => o.Delay, static (o, v) => o.Delay = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.Animation, global::System.TimeSpan> DurationProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.Animation, global::System.TimeSpan>("Duration", static o => o.Duration, static (o, v) => o.Duration = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.Animation, global::Avalonia.Animation.Easings.Easing> EasingProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.Animation, global::Avalonia.Animation.Easings.Easing>("Easing", static o => o.Easing, static (o, v) => o.Easing = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.Animation, global::Avalonia.Animation.FillMode> FillModeProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.Animation, global::Avalonia.Animation.FillMode>("FillMode", static o => o.FillMode, static (o, v) => o.FillMode = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.Animation, global::Avalonia.Animation.IterationCount> IterationCountProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.Animation, global::Avalonia.Animation.IterationCount>("IterationCount", static o => o.IterationCount, static (o, v) => o.IterationCount = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.Animation, global::Avalonia.Animation.PlaybackBehavior> PlaybackBehaviorProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.Animation, global::Avalonia.Animation.PlaybackBehavior>("PlaybackBehavior", static o => o.PlaybackBehavior, static (o, v) => o.PlaybackBehavior = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.Animation, global::Avalonia.Animation.PlaybackDirection> PlaybackDirectionProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.Animation, global::Avalonia.Animation.PlaybackDirection>("PlaybackDirection", static o => o.PlaybackDirection, static (o, v) => o.PlaybackDirection = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.Animation, double> SpeedRatioProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.Animation, double>("SpeedRatio", static o => o.SpeedRatio, static (o, v) => o.SpeedRatio = v, defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public Animation() { Easing = new global::Avalonia.Animation.Easings.LinearEasing(); }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        public global::Avalonia.Animation.KeyFrames Children { get; } = new();
+        public global::System.TimeSpan Delay { get => TryGetDirectStoreValue<global::System.TimeSpan>(DelayProperty, out var __value) ? __value : default!; set => SetAndRaise(DelayProperty, ref Kept<global::System.TimeSpan>(DelayProperty, default!), value); }
+        public global::System.TimeSpan DelayBetweenIterations { get => TryGetDirectStoreValue<global::System.TimeSpan>(DelayBetweenIterationsProperty, out var __value) ? __value : default!; set => SetAndRaise(DelayBetweenIterationsProperty, ref Kept<global::System.TimeSpan>(DelayBetweenIterationsProperty, default!), value); }
+        public global::System.TimeSpan Duration { get => TryGetDirectStoreValue<global::System.TimeSpan>(DurationProperty, out var __value) ? __value : default!; set => SetAndRaise(DurationProperty, ref Kept<global::System.TimeSpan>(DurationProperty, default!), value); }
+        public global::Avalonia.Animation.Easings.Easing Easing { get => TryGetDirectStoreValue<global::Avalonia.Animation.Easings.Easing>(EasingProperty, out var __value) ? __value : default!; set => SetAndRaise(EasingProperty, ref Kept<global::Avalonia.Animation.Easings.Easing>(EasingProperty, default!), value); }
+        public global::Avalonia.Animation.FillMode FillMode { get => TryGetDirectStoreValue<global::Avalonia.Animation.FillMode>(FillModeProperty, out var __value) ? __value : default!; set => SetAndRaise(FillModeProperty, ref Kept<global::Avalonia.Animation.FillMode>(FillModeProperty, default!), value); }
+        public global::Avalonia.Animation.IterationCount IterationCount { get => TryGetDirectStoreValue<global::Avalonia.Animation.IterationCount>(IterationCountProperty, out var __value) ? __value : new global::Avalonia.Animation.IterationCount(1ul, global::Avalonia.Animation.IterationType.Many); set => SetAndRaise(IterationCountProperty, ref Kept<global::Avalonia.Animation.IterationCount>(IterationCountProperty, new global::Avalonia.Animation.IterationCount(1ul, global::Avalonia.Animation.IterationType.Many)), value); }
+        public global::Avalonia.Animation.PlaybackBehavior PlaybackBehavior { get => TryGetDirectStoreValue<global::Avalonia.Animation.PlaybackBehavior>(PlaybackBehaviorProperty, out var __value) ? __value : default!; set => SetAndRaise(PlaybackBehaviorProperty, ref Kept<global::Avalonia.Animation.PlaybackBehavior>(PlaybackBehaviorProperty, default!), value); }
+        public global::Avalonia.Animation.PlaybackDirection PlaybackDirection { get => TryGetDirectStoreValue<global::Avalonia.Animation.PlaybackDirection>(PlaybackDirectionProperty, out var __value) ? __value : default!; set => SetAndRaise(PlaybackDirectionProperty, ref Kept<global::Avalonia.Animation.PlaybackDirection>(PlaybackDirectionProperty, default!), value); }
+        public double SpeedRatio { get => TryGetDirectStoreValue<double>(SpeedRatioProperty, out var __value) ? __value : 1d; set => SetAndRaise(SpeedRatioProperty, ref Kept<double>(SpeedRatioProperty, 1d), value); }
     }
     public partial class BoolTransition : global::Avalonia.Animation.Transition<bool>
     {
@@ -861,9 +881,46 @@ namespace Avalonia.Animation
     {
         public ColorTransition() { }
     }
+    public partial class CompositePageTransition : global::Avalonia.Animation.IPageTransition, global::Avalonia.Animation.IProgressPageTransition
+    {
+        public CompositePageTransition() { }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        public global::System.Collections.Generic.List<global::Avalonia.Animation.IPageTransition> PageTransitions { get; set; } = new();
+        public void Reset(global::Avalonia.Visual visual) => global::Avalonia.Animation.PageTransitions.Reset(this, visual: visual);
+        public global::System.Threading.Tasks.Task Start(global::Avalonia.Visual? from, global::Avalonia.Visual? to, bool forward, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from: from, to: to, forward: forward, cancellationToken: cancellationToken);
+        public void Update(double progress, global::Avalonia.Visual? from, global::Avalonia.Visual? to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) => global::Avalonia.Animation.PageTransitions.Update(this, progress: progress, from: from, to: to, forward: forward, pageLength: pageLength, visibleItems: visibleItems);
+    }
     public partial class CornerRadiusTransition : global::Avalonia.Animation.Transition<global::Avalonia.CornerRadius>
     {
         public CornerRadiusTransition() { }
+    }
+    public partial class CrossFade : global::Avalonia.Animation.IPageTransition, global::Avalonia.Animation.IProgressPageTransition
+    {
+        public CrossFade() : this(global::System.TimeSpan.Zero) { }
+        public CrossFade(global::System.TimeSpan duration) { Duration = duration; }
+        public global::System.TimeSpan Duration { get; set; }
+        public global::Avalonia.Animation.Easings.Easing FadeInEasing { get; set; } = new global::Avalonia.Animation.Easings.LinearEasing();
+        public global::Avalonia.Animation.Easings.Easing FadeOutEasing { get; set; } = new global::Avalonia.Animation.Easings.LinearEasing();
+        public global::Avalonia.Animation.FillMode FillMode { get; set; } = global::Avalonia.Animation.FillMode.Forward;
+        public void Reset(global::Avalonia.Visual visual) { visual.Opacity = 1d; }
+        public global::System.Threading.Tasks.Task Start(global::Avalonia.Visual? from, global::Avalonia.Visual? to, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from: from, to: to, cancellationToken: cancellationToken);
+        public void Update(double progress, global::Avalonia.Visual? from, global::Avalonia.Visual? to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) => global::Avalonia.Animation.PageTransitions.Update(this, progress: progress, from: from, to: to, forward: forward, pageLength: pageLength, visibleItems: visibleItems);
+        global::System.Threading.Tasks.Task global::Avalonia.Animation.IPageTransition.Start(global::Avalonia.Visual? from, global::Avalonia.Visual? to, bool forward, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from: from, to: to, forward: forward, cancellationToken: cancellationToken);
+    }
+    [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Animation.CueTypeConverter))]
+    public readonly unsafe partial record struct Cue : global::System.IEquatable<global::Avalonia.Animation.Cue>, global::System.IEquatable<double>
+    {
+        internal readonly double _cue_value;
+        public Cue(double value) { this._cue_value = value; }
+        public double CueValue { get => _cue_value; }
+        public bool Equals(double other) { byte __result; fixed (global::Avalonia.Animation.Cue* __self = &this) FerroAbi.Check(FerroAbi.ferro_cue_equals_f64_by_value(__self, other, &__result)); return __result != 0; }
+        public static global::Avalonia.Animation.Cue Parse(string value, global::System.Globalization.CultureInfo? culture) { global::System.ArgumentNullException.ThrowIfNull(value); global::Avalonia.Animation.Cue __result; fixed (byte* value_0 = FerroBound.Utf8(value, stackalloc byte[256], out long value_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_avalonia_cue_parse(value_0, value_0_length, FerroBound.Culture(culture), &__result)); return __result; }
+    }
+    public partial class CueTypeConverter : global::System.ComponentModel.TypeConverter
+    {
+        public CueTypeConverter() { }
+        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
+        public override object ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Globalization.CultureInfo? culture, object value) => value is string text ? global::Avalonia.Animation.Cue.Parse(text, global::System.Globalization.CultureInfo.InvariantCulture) : null;
     }
     public partial class DoubleTransition : global::Avalonia.Animation.Transition<double>
     {
@@ -962,16 +1019,68 @@ namespace Avalonia.Animation
         Many = unchecked((int)0),
         Infinite = unchecked((int)1),
     }
+    public sealed partial class KeyFrame : global::Avalonia.AvaloniaObject
+    {
+        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.KeyFrame;
+        public KeyFrame() { }
+        public global::Avalonia.Animation.Cue Cue { get; set { if (_chosen is not (0 or 2)) throw new global::System.InvalidOperationException("You can only set either KeyTime or Cue."); _chosen = 2; field = value; } }
+        private global::Avalonia.Animation.KeySpline _keySpline;
+        public global::Avalonia.Animation.KeySpline? KeySpline { get => _keySpline; set => _keySpline = value?.IsValid() != false ? value : throw new global::System.ArgumentException("KeySpline must have X coordinates >= 0.0 and <= 1.0."); }
+        internal int _chosen;
+        public global::System.TimeSpan KeyTime { get; set { if (_chosen is not (0 or 1)) throw new global::System.InvalidOperationException("You can only set either KeyTime or Cue."); _chosen = 1; field = value; } }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        public global::Avalonia.Collections.AvaloniaList<global::Avalonia.Animation.IAnimationSetter> Setters { get; } = new();
+    }
+    internal enum KeyFrameTimingMode : int
+    {
+        TimeSpan = unchecked((int)1),
+        Cue = unchecked((int)2),
+    }
     public sealed partial class KeyFrames : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Animation.KeyFrame>
     {
         public KeyFrames() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }
         public KeyFrames(global::System.Collections.Generic.IEnumerable<global::Avalonia.Animation.KeyFrame> items) : base(items) { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }
+    }
+    [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Animation.KeySplineTypeConverter))]
+    public sealed unsafe partial class KeySpline : global::Avalonia.AvaloniaObject
+    {
+        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.KeySpline;
+        public KeySpline() { }
+        public KeySpline(double x1, double y1, double x2, double y2) { _controlPointX1 = x1; ControlPointY1 = y1; _controlPointX2 = x2; ControlPointY2 = y2; }
+        private double _controlPointX1;
+        public double ControlPointX1 { get => _controlPointX1; set => _controlPointX1 = value >= 0 && value <= 1 ? value : throw new global::System.ArgumentException("Invalid KeySpline X1 value. Must be >= 0.0 and <= 1.0."); }
+        private double _controlPointX2 = 1d;
+        public double ControlPointX2 { get => _controlPointX2; set => _controlPointX2 = value >= 0 && value <= 1 ? value : throw new global::System.ArgumentException("Invalid KeySpline X2 value. Must be >= 0.0 and <= 1.0."); }
+        public double ControlPointY1 { get; set; }
+        public double ControlPointY2 { get; set; } = 1d;
+        public double GetSplineProgress(double linearProgress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_key_spline_get_spline_progress(this.ControlPointX1, this.ControlPointY1, this.ControlPointX2, this.ControlPointY2, linearProgress, &__result)); return __result; }
+        public bool IsValid() { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_key_spline_is_valid(this.ControlPointX1, this.ControlPointX2, &__result)); return __result != 0; }
+        public static global::Avalonia.Animation.KeySpline Parse(string value, global::System.Globalization.CultureInfo? culture) { global::System.ArgumentNullException.ThrowIfNull(value); double __result; double __result2; double __result3; double __result4; fixed (byte* value_0 = FerroBound.Utf8(value, stackalloc byte[256], out long value_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_avalonia_key_spline_parse(value_0, value_0_length, FerroBound.Culture(culture), &__result, &__result2, &__result3, &__result4)); return new global::Avalonia.Animation.KeySpline(__result, __result2, __result3, __result4); }
     }
     public partial class KeySplineTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public KeySplineTypeConverter() { }
         public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
         public override object ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Globalization.CultureInfo? culture, object value) => value is string text ? global::Avalonia.Animation.KeySpline.Parse(text, global::System.Globalization.CultureInfo.InvariantCulture) : null;
+    }
+    public unsafe partial class PageSlide : global::Avalonia.Animation.IPageTransition, global::Avalonia.Animation.IProgressPageTransition
+    {
+        public enum SlideAxis : int
+        {
+            Horizontal = unchecked((int)0),
+            Vertical = unchecked((int)1),
+        }
+        public PageSlide() { this.SlideInEasing = new global::Avalonia.Animation.Easings.LinearEasing(); this.SlideOutEasing = new global::Avalonia.Animation.Easings.LinearEasing(); this.FillMode = (global::Avalonia.Animation.FillMode)1; }
+        public PageSlide(global::System.TimeSpan duration, global::Avalonia.Animation.PageSlide.SlideAxis orientation = (global::Avalonia.Animation.PageSlide.SlideAxis)0) { this.SlideInEasing = new global::Avalonia.Animation.Easings.LinearEasing(); this.SlideOutEasing = new global::Avalonia.Animation.Easings.LinearEasing(); this.FillMode = (global::Avalonia.Animation.FillMode)1; this.Duration = duration; this.Orientation = orientation; }
+        public global::System.TimeSpan Duration { get; set; }
+        public global::Avalonia.Animation.FillMode FillMode { get; set; } = global::Avalonia.Animation.FillMode.Forward;
+        public global::Avalonia.Animation.PageSlide.SlideAxis Orientation { get; set; }
+        public global::Avalonia.Animation.Easings.Easing SlideInEasing { get; set; } = new global::Avalonia.Animation.Easings.LinearEasing();
+        public global::Avalonia.Animation.Easings.Easing SlideOutEasing { get; set; } = new global::Avalonia.Animation.Easings.LinearEasing();
+        protected static global::Avalonia.Visual GetVisualParent(global::Avalonia.Visual? from, global::Avalonia.Visual? to) { ulong __object0 = from?.FerroHandle ?? 0; ulong __object2 = to?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_page_slide_get_visual_parent(__object0, __object2, &__result)); global::System.GC.KeepAlive(to); global::System.GC.KeepAlive(from); return global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>(__result)!; }
+        public virtual void Reset(global::Avalonia.Visual visual) { visual.RenderTransform = null; }
+        public virtual global::System.Threading.Tasks.Task Start(global::Avalonia.Visual? from, global::Avalonia.Visual? to, bool forward, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from: from, to: to, forward: forward, cancellationToken: cancellationToken);
+        public virtual void Update(double progress, global::Avalonia.Visual? from, global::Avalonia.Visual? to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) => global::Avalonia.Animation.PageTransitions.Update(this, progress: progress, from: from, to: to, forward: forward, pageLength: pageLength, visibleItems: visibleItems);
     }
     public readonly partial record struct PageTransitionItem : global::System.IEquatable<global::Avalonia.Animation.PageTransitionItem>
     {
@@ -1007,6 +1116,15 @@ namespace Avalonia.Animation
     public partial class RelativePointTransition : global::Avalonia.Animation.Transition<global::Avalonia.RelativePoint>
     {
         public RelativePointTransition() { }
+    }
+    public partial class Rotate3DTransition : global::Avalonia.Animation.PageSlide
+    {
+        public Rotate3DTransition() { }
+        public Rotate3DTransition(global::System.TimeSpan duration, global::Avalonia.Animation.PageSlide.SlideAxis orientation = (global::Avalonia.Animation.PageSlide.SlideAxis)0, global::System.Nullable<double> depth = default) : base(duration, orientation) { this.Depth = depth; }
+        public global::System.Nullable<double> Depth { get; set; }
+        public override void Reset(global::Avalonia.Visual visual) { visual.RenderTransform = null; visual.ZIndex = 0; }
+        public override global::System.Threading.Tasks.Task Start(global::Avalonia.Visual? from, global::Avalonia.Visual? to, bool forward, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from: from, to: to, forward: forward, cancellationToken: cancellationToken);
+        public override void Update(double progress, global::Avalonia.Visual? from, global::Avalonia.Visual? to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) => global::Avalonia.Animation.PageTransitions.Update(this, progress: progress, from: from, to: to, forward: forward, pageLength: pageLength, visibleItems: visibleItems);
     }
     public partial class SizeTransition : global::Avalonia.Animation.Transition<global::Avalonia.Size>
     {
@@ -1057,15 +1175,40 @@ namespace Avalonia.Animation.Easings
         public BackEaseIn() { }
         public override double Ease(double p) => p * ((p * p) - global::System.Math.Sin(p * 3.141592653589793d));
     }
+    public unsafe partial class BackEaseInOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public BackEaseInOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_back_ease_in_out_ease(progress, &__result)); return __result; }
+    }
     public partial class BackEaseOut : global::Avalonia.Animation.Easings.Easing
     {
         public BackEaseOut() { }
         public override double Ease(double progress) => 1d - ((1d - progress) * (((1d - progress) * (1d - progress)) - global::System.Math.Sin((1d - progress) * 3.141592653589793d)));
     }
+    public unsafe partial class BounceEaseIn : global::Avalonia.Animation.Easings.Easing
+    {
+        public BounceEaseIn() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_bounce_ease_in_ease(progress, &__result)); return __result; }
+    }
+    public unsafe partial class BounceEaseInOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public BounceEaseInOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_bounce_ease_in_out_ease(progress, &__result)); return __result; }
+    }
+    public unsafe partial class BounceEaseOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public BounceEaseOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_bounce_ease_out_ease(progress, &__result)); return __result; }
+    }
     public partial class CircularEaseIn : global::Avalonia.Animation.Easings.Easing
     {
         public CircularEaseIn() { }
         public override double Ease(double p) => 1d - global::System.Math.Sqrt(1d - (p * p));
+    }
+    public unsafe partial class CircularEaseInOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public CircularEaseInOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_circular_ease_in_out_ease(progress, &__result)); return __result; }
     }
     public partial class CircularEaseOut : global::Avalonia.Animation.Easings.Easing
     {
@@ -1076,6 +1219,11 @@ namespace Avalonia.Animation.Easings
     {
         public CubicEaseIn() { }
         public override double Ease(double progress) => (progress * progress) * progress;
+    }
+    public unsafe partial class CubicEaseInOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public CubicEaseInOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_cubic_ease_in_out_ease(progress, &__result)); return __result; }
     }
     public partial class CubicEaseOut : global::Avalonia.Animation.Easings.Easing
     {
@@ -1099,10 +1247,30 @@ namespace Avalonia.Animation.Easings
         public ElasticEaseIn() { }
         public override double Ease(double progress) => global::System.Math.Sin(20.420352248333657d * progress) * global::System.Math.Pow(2d, 10d * (progress - 1d));
     }
+    public unsafe partial class ElasticEaseInOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public ElasticEaseInOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_elastic_ease_in_out_ease(progress, &__result)); return __result; }
+    }
     public partial class ElasticEaseOut : global::Avalonia.Animation.Easings.Easing
     {
         public ElasticEaseOut() { }
         public override double Ease(double progress) => (global::System.Math.Sin(-20.420352248333657d * (progress + 1d)) * global::System.Math.Pow(2d, -10d * progress)) + 1d;
+    }
+    public unsafe partial class ExponentialEaseIn : global::Avalonia.Animation.Easings.Easing
+    {
+        public ExponentialEaseIn() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_exponential_ease_in_ease(progress, &__result)); return __result; }
+    }
+    public unsafe partial class ExponentialEaseInOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public ExponentialEaseInOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_exponential_ease_in_out_ease(progress, &__result)); return __result; }
+    }
+    public unsafe partial class ExponentialEaseOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public ExponentialEaseOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_exponential_ease_out_ease(progress, &__result)); return __result; }
     }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface IEasing
@@ -1119,6 +1287,11 @@ namespace Avalonia.Animation.Easings
         public QuadraticEaseIn() { }
         public override double Ease(double progress) => progress * progress;
     }
+    public unsafe partial class QuadraticEaseInOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public QuadraticEaseInOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_quadratic_ease_in_out_ease(progress, &__result)); return __result; }
+    }
     public partial class QuadraticEaseOut : global::Avalonia.Animation.Easings.Easing
     {
         public QuadraticEaseOut() { }
@@ -1129,6 +1302,11 @@ namespace Avalonia.Animation.Easings
         public QuarticEaseIn() { }
         public override double Ease(double progress) => (progress * progress) * (progress * progress);
     }
+    public unsafe partial class QuarticEaseInOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public QuarticEaseInOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_quartic_ease_in_out_ease(progress, &__result)); return __result; }
+    }
     public partial class QuarticEaseOut : global::Avalonia.Animation.Easings.Easing
     {
         public QuarticEaseOut() { }
@@ -1138,6 +1316,16 @@ namespace Avalonia.Animation.Easings
     {
         public QuinticEaseIn() { }
         public override double Ease(double progress) => ((progress * progress) * (progress * progress)) * progress;
+    }
+    public unsafe partial class QuinticEaseInOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public QuinticEaseInOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_quintic_ease_in_out_ease(progress, &__result)); return __result; }
+    }
+    public unsafe partial class QuinticEaseOut : global::Avalonia.Animation.Easings.Easing
+    {
+        public QuinticEaseOut() { }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_quintic_ease_out_ease(progress, &__result)); return __result; }
     }
     public partial class SineEaseIn : global::Avalonia.Animation.Easings.Easing
     {
@@ -1154,13 +1342,27 @@ namespace Avalonia.Animation.Easings
         public SineEaseOut() { }
         public override double Ease(double progress) => global::System.Math.Sin(progress * 1.5707963267948966d);
     }
-}
-
-namespace Avalonia.Animation.Utils
-{
-    internal static unsafe partial class EasingUtils
+    public unsafe partial class SplineEasing : global::Avalonia.Animation.Easings.Easing
     {
-        internal const double HALFPI = 1.5707963267948966d;
+        private global::Avalonia.Animation.KeySpline _kept = new();
+        public SplineEasing() { }
+        public SplineEasing(global::Avalonia.Animation.KeySpline keySpline) { _kept = global::FerroUI.Avalonia.Interop.FerroBound.NotNull(keySpline); }
+        public SplineEasing(double x1 = 0d, double y1 = 0d, double x2 = 1d, double y2 = 1d) { X1 = x1; Y1 = y1; X2 = x2; Y2 = y2; }
+        public double X1 { get => _kept.ControlPointX1; set => _kept.ControlPointX1 = value; }
+        public double X2 { get => _kept.ControlPointX2; set => _kept.ControlPointX2 = value; }
+        public double Y1 { get => _kept.ControlPointY1; set => _kept.ControlPointY1 = value; }
+        public double Y2 { get => _kept.ControlPointY2; set => _kept.ControlPointY2 = value; }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_spline_easing_ease(this.X1, this.Y1, this.X2, this.Y2, progress, &__result)); return __result; }
+    }
+    public unsafe partial class SpringEasing : global::Avalonia.Animation.Easings.Easing
+    {
+        public SpringEasing() { }
+        public SpringEasing(double mass = 0d, double stiffness = 0d, double damping = 0d, double initialVelocity = 0d) { Mass = mass; Stiffness = stiffness; Damping = damping; InitialVelocity = initialVelocity; }
+        public double Damping { get; set; }
+        public double InitialVelocity { get; set; }
+        public double Mass { get; set; }
+        public double Stiffness { get; set; }
+        public override double Ease(double progress) { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_spring_easing_ease(this.Mass, this.Stiffness, this.Damping, this.InitialVelocity, progress, &__result)); return __result; }
     }
 }
 
@@ -1737,9 +1939,6 @@ namespace Avalonia.Data.Core
     {
     }
     public partial class ReflectionClrPropertyInfo : global::Avalonia.Data.Core.ClrPropertyInfo
-    {
-    }
-    internal partial class TypedBindingExpression<TSource, TValue> : global::Avalonia.Data.BindingExpressionBase, global::Avalonia.IDescription, global::Avalonia.PropertyStore.IValueEntry<TValue>, global::Avalonia.Utilities.IWeakEventSubscriber<global::System.ComponentModel.PropertyChangedEventArgs> where TSource : class
     {
     }
     public abstract partial class UntypedBindingExpressionBase : global::Avalonia.Data.BindingExpressionBase, global::Avalonia.IDescription
@@ -3964,6 +4163,7 @@ namespace Avalonia.Media
         public double RotationAngle { get => GetValue(RotationAngleProperty); set => SetValue(RotationAngleProperty, value); }
         public global::Avalonia.Size Size { get => GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
         public global::Avalonia.Media.SweepDirection SweepDirection { get => GetValue(SweepDirectionProperty); set => SetValue(SweepDirectionProperty, value); }
+        public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_path_segment_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public enum BackdropEffectBoundsSource : int
     {
@@ -4008,6 +4208,7 @@ namespace Avalonia.Media
         public global::Avalonia.Point Point1 { get => GetValue(Point1Property); set => SetValue(Point1Property, value); }
         public global::Avalonia.Point Point2 { get => GetValue(Point2Property); set => SetValue(Point2Property, value); }
         public global::Avalonia.Point Point3 { get => GetValue(Point3Property); set => SetValue(Point3Property, value); }
+        public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_path_segment_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public partial class BitmapCache : global::Avalonia.Media.CacheMode
     {
@@ -4098,12 +4299,19 @@ namespace Avalonia.Media
         public global::Avalonia.RelativePoint TransformOrigin { get => GetValue(TransformOriginProperty); set => SetValue(TransformOriginProperty, value); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected virtual void OnUnreferencedFromCompositor(global::Avalonia.Rendering.Composition.Compositor c) { }
+        public static global::Avalonia.Media.IBrush Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Media.Color __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_avalonia_brush_parse(s_0, s_0_length, &__result)); return new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(__result); }
     }
     public partial class BrushConverter : global::System.ComponentModel.TypeConverter
     {
         public BrushConverter() { }
         public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
         public override object? ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Globalization.CultureInfo? culture, object? value) => value is string text ? global::Avalonia.Media.Brush.Parse(text) : null;
+    }
+    public static unsafe partial class BrushExtensions
+    {
+        public static global::Avalonia.Media.IImmutableBrush ToImmutable(this global::Avalonia.Media.IBrush brush) => brush switch { null => throw new global::System.ArgumentNullException(nameof(brush)), global::Avalonia.Media.GradientBrush known => known.ToImmutable(), global::Avalonia.Media.ImageBrush known => known.ToImmutable(), global::Avalonia.Media.SolidColorBrush known => known.ToImmutable(), _ => (global::Avalonia.Media.IImmutableBrush)brush };
+        public static global::Avalonia.Media.Immutable.ImmutableDashStyle ToImmutable(this global::Avalonia.Media.IDashStyle style) => style switch { null => throw new global::System.ArgumentNullException(nameof(style)), global::Avalonia.Media.Immutable.ImmutableDashStyle known => known, global::Avalonia.Media.DashStyle known => known.ToImmutable(), _ => (global::Avalonia.Media.Immutable.ImmutableDashStyle)style };
+        public static global::Avalonia.Media.Immutable.ImmutablePen ToImmutable(this global::Avalonia.Media.IPen pen) => pen switch { null => throw new global::System.ArgumentNullException(nameof(pen)), global::Avalonia.Media.Immutable.ImmutablePen known => known, global::Avalonia.Media.Pen known => known.ToImmutable(), _ => (global::Avalonia.Media.Immutable.ImmutablePen)pen };
     }
     public enum BrushMappingMode : int
     {
@@ -4608,7 +4816,7 @@ namespace Avalonia.Media
         public global::Avalonia.Media.Geometry? Geometry1 { get => GetValue(Geometry1Property); set => SetValue(Geometry1Property, value); }
         public global::Avalonia.Media.Geometry? Geometry2 { get => GetValue(Geometry2Property); set => SetValue(Geometry2Property, value); }
         public global::Avalonia.Media.GeometryCombineMode GeometryCombineMode { get => GetValue(GeometryCombineModeProperty); set => SetValue(GeometryCombineModeProperty, value); }
-        public override global::Avalonia.Media.Geometry Clone() => new global::Avalonia.Media.CombinedGeometry(this.GeometryCombineMode, this.Geometry1, this.Geometry2, base.Transform);
+        public override global::Avalonia.Media.Geometry Clone() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_geometry_clone(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     public sealed unsafe partial class ConicGradientBrush : global::Avalonia.Media.GradientBrush, global::Avalonia.Media.IConicGradientBrush
@@ -4729,6 +4937,7 @@ namespace Avalonia.Media
         public unsafe event global::System.EventHandler? Invalidated { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _invalidated, this, FerroHandle, &FerroAbi.ferro_drawing_image_invalidated).Raised += value; remove { if (_invalidated != null) _invalidated.Raised -= value; } }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected void RaiseInvalidated(global::System.EventArgs e) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_drawing_image_raise_invalidated(__object0)); }
+        void global::Avalonia.Media.IImage.Draw(global::Avalonia.Media.DrawingContext context, global::Avalonia.Rect sourceRect, global::Avalonia.Rect destRect) { if (global::Avalonia.Media.NativeMedia.HandleOf(this) != 0) context.DrawImage(this, sourceRect, destRect); }
     }
     public sealed unsafe partial class DropShadowDirectionEffect : global::Avalonia.Media.DropShadowEffectBase, global::Avalonia.Media.IDropShadowEffect, global::Avalonia.Media.IEffect, global::Avalonia.Media.IMutableEffect
     {
@@ -4774,7 +4983,7 @@ namespace Avalonia.Media
         internal Effect() { }
         private global::FerroUI.Avalonia.Interop.FerroEvent _invalidated;
         public unsafe event global::System.EventHandler? Invalidated { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _invalidated, this, FerroHandle, &FerroAbi.ferro_effect_invalidated).Raised += value; remove { if (_invalidated != null) _invalidated.Raised -= value; } }
-        protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Media.Effect { }
+        protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Media.Effect { var observer = new global::Avalonia.Reactive.AnonymousObserver<global::Avalonia.AvaloniaPropertyChangedEventArgs>(static e => { if (e.Sender is T known) known.RaiseInvalidated(global::System.EventArgs.Empty); }); foreach (var property in properties) property.Changed.Subscribe(observer); }
         public static global::Avalonia.Media.IEffect Parse(string s) => global::Avalonia.Media.ValueInFerro.Effect(s);
         protected void RaiseInvalidated(global::System.EventArgs e) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_effect_raise_invalidated(__object0)); }
     }
@@ -4783,6 +4992,10 @@ namespace Avalonia.Media
         public EffectConverter() { }
         public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
         public override object? ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Globalization.CultureInfo? culture, object? value) => value is string text ? global::Avalonia.Media.Effect.Parse(text) : null;
+    }
+    public static unsafe partial class EffectExtensions
+    {
+        public static global::Avalonia.Media.IImmutableEffect ToImmutable(this global::Avalonia.Media.IEffect effect) => effect switch { null => throw new global::System.ArgumentNullException(nameof(effect)), global::Avalonia.Media.BlurEffect known => known.ToImmutable(), global::Avalonia.Media.DropShadowEffect known => known.ToImmutable(), global::Avalonia.Media.DropShadowDirectionEffect known => known.ToImmutable(), _ => (global::Avalonia.Media.IImmutableEffect)effect };
     }
     public unsafe partial class EllipseGeometry : global::Avalonia.Media.Geometry
     {
@@ -4797,7 +5010,7 @@ namespace Avalonia.Media
         public double RadiusX { get => GetValue(RadiusXProperty); set => SetValue(RadiusXProperty, value); }
         public double RadiusY { get => GetValue(RadiusYProperty); set => SetValue(RadiusYProperty, value); }
         public global::Avalonia.Rect Rect { get => GetValue(RectProperty); set => SetValue(RectProperty, value); }
-        public override global::Avalonia.Media.Geometry Clone() { var made0 = new global::Avalonia.Media.EllipseGeometry(); made0.Rect = this.Rect; made0.RadiusX = this.RadiusX; made0.RadiusY = this.RadiusY; made0.Center = this.Center; return made0; }
+        public override global::Avalonia.Media.Geometry Clone() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_geometry_clone(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
     }
     public unsafe partial class ExperimentalAcrylicMaterial : global::Avalonia.AvaloniaObject, global::Avalonia.Media.IMutableExperimentalAcrylicMaterial, global::Avalonia.Media.IExperimentalAcrylicMaterial
     {
@@ -4817,10 +5030,11 @@ namespace Avalonia.Media
         public double TintOpacity { get => GetValue(TintOpacityProperty); set => SetValue(TintOpacityProperty, value); }
         private global::FerroUI.Avalonia.Interop.FerroEvent _invalidated;
         public unsafe event global::System.EventHandler? Invalidated { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _invalidated, this, FerroHandle, &FerroAbi.ferro_experimental_acrylic_material_invalidated).Raised += value; remove { if (_invalidated != null) _invalidated.Raised -= value; } }
-        protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Media.ExperimentalAcrylicMaterial { }
+        protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Media.ExperimentalAcrylicMaterial { var observer = new global::Avalonia.Reactive.AnonymousObserver<global::Avalonia.AvaloniaPropertyChangedEventArgs>(static e => { if (e.Sender is T known) known.RaiseInvalidated(global::System.EventArgs.Empty); }); foreach (var property in properties) property.Changed.Subscribe(observer); }
         protected void RaiseInvalidated(global::System.EventArgs e) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_experimental_acrylic_material_raise_invalidated(__object0)); }
         public global::Avalonia.Media.IExperimentalAcrylicMaterial ToImmutable() => new global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial(this);
-        global::Avalonia.Media.Color global::Avalonia.Media.IExperimentalAcrylicMaterial.MaterialColor { get => default!; }
+        global::Avalonia.Media.Color global::Avalonia.Media.IExperimentalAcrylicMaterial.TintColor { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_tint_color(__object0, &__result)); return __result; } }
+        global::Avalonia.Media.Color global::Avalonia.Media.IExperimentalAcrylicMaterial.MaterialColor { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_material_color(__object0, &__result)); return __result; } }
     }
     public enum FillRule : int
     {
@@ -4866,6 +5080,16 @@ namespace Avalonia.Media
         public static bool operator ==(global::Avalonia.Media.FontFamily? a, global::Avalonia.Media.FontFamily? b) => object.Equals(a, b);
         public static implicit operator global::Avalonia.Media.FontFamily(string s) => new(s);
         public static bool operator !=(global::Avalonia.Media.FontFamily? a, global::Avalonia.Media.FontFamily? b) => !object.Equals(a, b);
+    }
+    public unsafe partial record class FontFeature : global::System.IEquatable<global::Avalonia.Media.FontFeature>
+    {
+        public FontFeature() { this.Tag = string.Empty; this.Value = 1; this.Start = 0; this.End = -1; }
+        public string Tag { get; init; } = "";
+        public int Value { get; init; } = 1;
+        public int Start { get; init; }
+        public int End { get; init; } = -1;
+        public static global::Avalonia.Media.FontFeature Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __result; int __result2; int __result3; int __status; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) do __status = FerroAbi.ferro_avalonia_font_feature_parse(s_0, s_0_length, __text.Room, __text.Size, __text.Count, &__result, &__result2, &__result3); while (__text.Grow(__status)); FerroAbi.CheckFormat(__status); return new global::Avalonia.Media.FontFeature { Tag = __text.TakeText(), Value = __result, Start = __result2, End = __result3 }; }
+        public override string ToString() { global::System.ArgumentNullException.ThrowIfNull(this.Tag); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; fixed (byte* this_0 = FerroBound.Utf8(this.Tag, stackalloc byte[256], out long this_0_length)) do __status = FerroAbi.ferro_avalonia_font_feature_to_string(this_0, this_0_length, this.Value, this.Start, this.End, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public sealed unsafe partial class FontManager : global::System.IDisposable
     {
@@ -4954,6 +5178,19 @@ namespace Avalonia.Media
         public float MaximumValue { get; init; }
         public bool IsHidden { get; init; }
         public void Deconstruct(out global::Avalonia.Media.Fonts.OpenTypeTag Tag, out string Name, out float MinimumValue, out float DefaultValue, out float MaximumValue, out bool IsHidden) { Tag = this.Tag; Name = this.Name; MinimumValue = this.MinimumValue; DefaultValue = this.DefaultValue; MaximumValue = this.MaximumValue; IsHidden = this.IsHidden; }
+    }
+    public readonly partial struct FontVariationInstance : global::System.IEquatable<global::Avalonia.Media.FontVariationInstance>
+    {
+        internal FontVariationInstance(string name, int index, global::System.Collections.Generic.IReadOnlyDictionary<global::Avalonia.Media.Fonts.OpenTypeTag, float> coordinates, global::System.Nullable<int> postScriptNameId) { this = default; Name = name; Index = index; Coordinates = coordinates; PostScriptNameId = postScriptNameId; }
+        public global::System.Collections.Generic.IReadOnlyDictionary<global::Avalonia.Media.Fonts.OpenTypeTag, float> Coordinates { get => field ?? global::System.Collections.ObjectModel.ReadOnlyDictionary<global::Avalonia.Media.Fonts.OpenTypeTag, float>.Empty; }
+        public int Index { get; }
+        public string Name { get; }
+        public global::System.Nullable<int> PostScriptNameId { get; }
+        public bool Equals(global::Avalonia.Media.FontVariationInstance other) => global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(Index, other.Index) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<int>>.Default.Equals(PostScriptNameId, other.PostScriptNameId) && global::System.Collections.Generic.EqualityComparer<string>.Default.Equals(Name, other.Name);
+        public override bool Equals(object? obj) => obj is global::Avalonia.Media.FontVariationInstance known && Equals(known);
+        public override int GetHashCode() => global::System.HashCode.Combine(Index, PostScriptNameId, Name);
+        public static bool operator ==(global::Avalonia.Media.FontVariationInstance left, global::Avalonia.Media.FontVariationInstance right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.Media.FontVariationInstance left, global::Avalonia.Media.FontVariationInstance right) => !left.Equals(right);
     }
     public sealed unsafe partial class FontVariationSettings : global::System.IEquatable<global::Avalonia.Media.FontVariationSettings>, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
@@ -5060,6 +5297,7 @@ namespace Avalonia.Media
         public global::Avalonia.Media.Transform? Transform { get => GetValue(TransformProperty); set => SetValue(TransformProperty, value); }
         private global::FerroUI.Avalonia.Interop.FerroEvent _changed;
         public unsafe event global::System.EventHandler? Changed { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _changed, this, FerroHandle, &FerroAbi.ferro_geometry_changed).Raised += value; remove { if (_changed != null) _changed.Raised -= value; } }
+        protected static void AffectsGeometry(params global::Avalonia.AvaloniaProperty[] properties) { var observer = new global::Avalonia.Reactive.AnonymousObserver<global::Avalonia.AvaloniaPropertyChangedEventArgs>(static e => { if (e.Sender is global::Avalonia.Media.Geometry known) known.InvalidateGeometry(); }); foreach (var property in properties) property.Changed.Subscribe(observer); }
         public abstract global::Avalonia.Media.Geometry Clone();
         public static global::Avalonia.Media.Geometry Combine(global::Avalonia.Media.Geometry geometry1, global::Avalonia.Media.RectangleGeometry geometry2, global::Avalonia.Media.GeometryCombineMode combineMode, global::Avalonia.Media.Transform? transform = null) => new global::Avalonia.Media.CombinedGeometry(combineMode, geometry1, geometry2, transform);
         public bool FillContains(global::Avalonia.Point point) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_geometry_fill_contains(__object0, point, &__result)); return __result != 0; }
@@ -5275,12 +5513,13 @@ namespace Avalonia.Media
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, GradientStopsProperty, new global::Avalonia.Media.GradientStops()); Adopt(GradientStopsProperty, parts, isLocal: true); }
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.GradientStops> GradientStopsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.GradientBrush, global::Avalonia.Media.GradientStops>("GradientStops");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.GradientSpreadMethod> SpreadMethodProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.GradientBrush, global::Avalonia.Media.GradientSpreadMethod>("SpreadMethod");
-        internal GradientBrush() : base() { if (!global::Avalonia.FerroObjects.IsTaking) GradientStops = new(); this.GradientStops = new global::Avalonia.Media.GradientStops(); }
+        internal GradientBrush() : base() { if (!global::Avalonia.FerroObjects.IsTaking) GradientStops = new(); }
         [global::Avalonia.Metadata.ContentAttribute()]
         public global::Avalonia.Media.GradientStops GradientStops { get => GetValue(GradientStopsProperty); set => SetValue(GradientStopsProperty, value); }
         public global::Avalonia.Media.GradientSpreadMethod SpreadMethod { get => GetValue(SpreadMethodProperty); set => SetValue(SpreadMethodProperty, value); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public abstract global::Avalonia.Media.IImmutableBrush ToImmutable();
+        global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.IGradientStop> global::Avalonia.Media.IGradientBrush.GradientStops { get => GradientStops; }
     }
     public enum GradientSpreadMethod : int
     {
@@ -5297,6 +5536,11 @@ namespace Avalonia.Media
         public GradientStop(global::Avalonia.Media.Color color, double offset) : base() { this.Color = color; this.Offset = offset; }
         public global::Avalonia.Media.Color Color { get => GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
         public double Offset { get => GetValue(OffsetProperty); set => SetValue(OffsetProperty, value); }
+    }
+    public partial class GradientStops : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.GradientStop>
+    {
+        public GradientStops() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> ToImmutable() => global::System.Linq.Enumerable.ToArray(global::System.Linq.Enumerable.Select(this, static item => new global::Avalonia.Media.Immutable.ImmutableGradientStop(item.Offset, item.Color)));
     }
     public readonly unsafe partial struct HslColor : global::System.IEquatable<global::Avalonia.Media.HslColor>, global::System.IFormattable
     {
@@ -5362,6 +5606,10 @@ namespace Avalonia.Media
     {
          event global::System.EventHandler Invalidated;
     }
+    public partial interface IBlurEffect : global::Avalonia.Media.IEffect
+    {
+         double Radius { get; }
+    }
     [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Media.BrushConverter))]
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface IBrush
@@ -5382,6 +5630,14 @@ namespace Avalonia.Media
     {
          global::System.Collections.Generic.IReadOnlyList<double>? Dashes { get; }
          double Offset { get; }
+    }
+    public partial interface IDropShadowEffect : global::Avalonia.Media.IEffect
+    {
+         double BlurRadius { get; }
+         global::Avalonia.Media.Color Color { get; }
+         double OffsetX { get; }
+         double OffsetY { get; }
+         double Opacity { get; }
     }
     [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Media.EffectConverter))]
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
@@ -5551,6 +5807,7 @@ namespace Avalonia.Media
         public ImageBrush() { }
         public ImageBrush(global::Avalonia.Media.IImageBrushSource? source) { Source = source; }
         public global::Avalonia.Media.IImageBrushSource? Source { get => GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
+        public global::Avalonia.Media.IImmutableBrush ToImmutable() => new global::Avalonia.Media.Immutable.ImmutableImageBrush(this);
     }
     public sealed unsafe partial class ImageDrawing : global::Avalonia.Media.Drawing
     {
@@ -5560,7 +5817,7 @@ namespace Avalonia.Media
         public ImageDrawing() { }
         public global::Avalonia.Media.IImage? ImageSource { get => GetValue(ImageSourceProperty); set => SetValue(ImageSourceProperty, value); }
         public global::Avalonia.Rect Rect { get => GetValue(RectProperty); set => SetValue(RectProperty, value); }
-        public override global::Avalonia.Rect GetBounds() => this.Rect;
+        public override global::Avalonia.Rect GetBounds() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_avalonia_drawing_get_bounds(__object0, &__result)); return __result; }
     }
     public sealed partial class ImmediateDrawingContext : global::System.IDisposable, global::Avalonia.IOptionalFeatureProvider
     {
@@ -5584,7 +5841,7 @@ namespace Avalonia.Media
             public static bool operator ==(global::Avalonia.Media.ImmediateDrawingContext.PushedState left, global::Avalonia.Media.ImmediateDrawingContext.PushedState right) => object.Equals(left, right);
             public static bool operator !=(global::Avalonia.Media.ImmediateDrawingContext.PushedState left, global::Avalonia.Media.ImmediateDrawingContext.PushedState right) => !object.Equals(left, right);
         }
-        public global::Avalonia.Matrix CurrentTransform { get => default!; }
+        public global::Avalonia.Matrix CurrentTransform { get; }
         public global::Avalonia.Platform.IDrawingContextImpl PlatformImpl { get; }
         public void Dispose() { }
         public void DrawBitmap(global::Avalonia.Media.Imaging.Bitmap source, global::Avalonia.Rect rect) { }
@@ -5603,6 +5860,52 @@ namespace Avalonia.Media
         public global::Avalonia.Media.ImmediateDrawingContext.PushedState PushPreTransform(global::Avalonia.Matrix matrix) => this.PushSetTransform(matrix * this.CurrentTransform);
         public global::Avalonia.Media.ImmediateDrawingContext.PushedState PushSetTransform(global::Avalonia.Matrix matrix) { return default!; }
         public global::Avalonia.Media.ImmediateDrawingContext.PushedState PushTransformContainer() { return default!; }
+    }
+    public partial class ImmutableBlurEffect : global::Avalonia.Media.IBlurEffect, global::Avalonia.Media.IEffect, global::Avalonia.Media.IImmutableEffect, global::System.IEquatable<global::Avalonia.Media.IEffect>
+    {
+        public ImmutableBlurEffect(double radius) { this.Radius = radius; }
+        protected internal ImmutableBlurEffect() { }
+        public double Radius { get; }
+        public bool Equals(global::Avalonia.Media.IEffect? other) => other is global::Avalonia.Media.IBlurEffect known && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(Radius, known.Radius);
+    }
+    public partial class ImmutableDropShadowDirectionEffect : global::Avalonia.Media.IDropShadowEffect, global::Avalonia.Media.IEffect, global::Avalonia.Media.IImmutableEffect, global::System.IEquatable<global::Avalonia.Media.IEffect>
+    {
+        public ImmutableDropShadowDirectionEffect(double direction, double shadowDepth, double blurRadius, global::Avalonia.Media.Color color, double opacity) { this.Direction = direction; this.ShadowDepth = shadowDepth; this.BlurRadius = blurRadius; this.Color = color; this.Opacity = opacity; }
+        protected internal ImmutableDropShadowDirectionEffect() { }
+        public double BlurRadius { get; }
+        public global::Avalonia.Media.Color Color { get; }
+        public double Direction { get; }
+        public double OffsetX { get => global::System.Math.Cos((this.Direction * 3.141592653589793d) / 180d) * this.ShadowDepth; }
+        public double OffsetY { get => global::System.Math.Sin((this.Direction * 3.141592653589793d) / 180d) * this.ShadowDepth; }
+        public double Opacity { get; }
+        public double ShadowDepth { get; }
+        public bool Equals(global::Avalonia.Media.IEffect? other) => other is global::Avalonia.Media.IDropShadowEffect known && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(OffsetX, known.OffsetX) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(OffsetY, known.OffsetY) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(BlurRadius, known.BlurRadius) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(Color, known.Color) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(Opacity, known.Opacity);
+    }
+    public partial class ImmutableDropShadowEffect : global::Avalonia.Media.IDropShadowEffect, global::Avalonia.Media.IEffect, global::Avalonia.Media.IImmutableEffect, global::System.IEquatable<global::Avalonia.Media.IEffect>
+    {
+        public ImmutableDropShadowEffect(double offsetX, double offsetY, double blurRadius, global::Avalonia.Media.Color color, double opacity) { this.OffsetX = offsetX; this.OffsetY = offsetY; this.BlurRadius = blurRadius; this.Color = color; this.Opacity = opacity; }
+        protected internal ImmutableDropShadowEffect() { }
+        public double BlurRadius { get; }
+        public global::Avalonia.Media.Color Color { get; }
+        public double OffsetX { get; }
+        public double OffsetY { get; }
+        public double Opacity { get; }
+        public bool Equals(global::Avalonia.Media.IEffect? other) => other is global::Avalonia.Media.IDropShadowEffect known && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(OffsetX, known.OffsetX) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(OffsetY, known.OffsetY) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(BlurRadius, known.BlurRadius) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(Color, known.Color) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(Opacity, known.Opacity);
+    }
+    public readonly partial struct ImmutableExperimentalAcrylicMaterial : global::Avalonia.Media.IExperimentalAcrylicMaterial, global::System.IEquatable<global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial>
+    {
+        public ImmutableExperimentalAcrylicMaterial(global::Avalonia.Media.IExperimentalAcrylicMaterial brush) { this.BackgroundSource = brush.BackgroundSource; this.TintColor = brush.TintColor; this.TintOpacity = brush.TintOpacity; this.FallbackColor = brush.FallbackColor; this.MaterialColor = brush.MaterialColor; }
+        public global::Avalonia.Media.AcrylicBackgroundSource BackgroundSource { get; }
+        public global::Avalonia.Media.Color FallbackColor { get; }
+        public global::Avalonia.Media.Color MaterialColor { get; }
+        public global::Avalonia.Media.Color TintColor { get; }
+        public double TintOpacity { get; }
+        public bool Equals(global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.AcrylicBackgroundSource>.Default.Equals(BackgroundSource, other.BackgroundSource) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(TintColor, other.TintColor) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(MaterialColor, other.MaterialColor) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(TintOpacity, other.TintOpacity) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(FallbackColor, other.FallbackColor);
+        public override bool Equals(object? obj) => obj is global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial known && Equals(known);
+        public global::Avalonia.Media.Color GetEffectiveTintColor() => TintColor;
+        public override int GetHashCode() => global::System.HashCode.Combine(BackgroundSource, TintColor, MaterialColor, TintOpacity, FallbackColor);
+        public static bool operator ==(global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial left, global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial left, global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial right) => !left.Equals(right);
     }
     public enum IntersectionResult : int
     {
@@ -5624,7 +5927,7 @@ namespace Avalonia.Media
         public LineGeometry(global::Avalonia.Point startPoint, global::Avalonia.Point endPoint) : this() { this.StartPoint = startPoint; this.EndPoint = endPoint; }
         public global::Avalonia.Point EndPoint { get => GetValue(EndPointProperty); set => SetValue(EndPointProperty, value); }
         public global::Avalonia.Point StartPoint { get => GetValue(StartPointProperty); set => SetValue(StartPointProperty, value); }
-        public override global::Avalonia.Media.Geometry Clone() => new global::Avalonia.Media.LineGeometry(this.StartPoint, this.EndPoint);
+        public override global::Avalonia.Media.Geometry Clone() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_geometry_clone(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
     }
     public sealed unsafe partial class LineSegment : global::Avalonia.Media.PathSegment
     {
@@ -5632,6 +5935,7 @@ namespace Avalonia.Media
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Point> PointProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.LineSegment, global::Avalonia.Point>("Point");
         public LineSegment() { }
         public global::Avalonia.Point Point { get => GetValue(PointProperty); set => SetValue(PointProperty, value); }
+        public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_path_segment_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public sealed unsafe partial class LinearGradientBrush : global::Avalonia.Media.GradientBrush, global::Avalonia.Media.ILinearGradientBrush
     {
@@ -5642,6 +5946,10 @@ namespace Avalonia.Media
         public global::Avalonia.RelativePoint EndPoint { get => GetValue(EndPointProperty); set => SetValue(EndPointProperty, value); }
         public global::Avalonia.RelativePoint StartPoint { get => GetValue(StartPointProperty); set => SetValue(StartPointProperty, value); }
         public override global::Avalonia.Media.IImmutableBrush ToImmutable() => new global::Avalonia.Media.Immutable.ImmutableLinearGradientBrush(this);
+    }
+    public static unsafe partial class MaterialExtensions
+    {
+        public static global::Avalonia.Media.IExperimentalAcrylicMaterial ToImmutable(this global::Avalonia.Media.IExperimentalAcrylicMaterial material) => material switch { global::Avalonia.Media.ExperimentalAcrylicMaterial known => known.ToImmutable(), _ => (global::Avalonia.Media.IExperimentalAcrylicMaterial)material };
     }
     public sealed unsafe partial class MatrixTransform : global::Avalonia.Media.Transform
     {
@@ -5681,6 +5989,11 @@ namespace Avalonia.Media
         public global::Avalonia.Point StartPoint { get => GetValue(StartPointProperty); set => SetValue(StartPointProperty, value); }
         public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_path_figure_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
+    public sealed partial class PathFigures : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.PathFigure>
+    {
+        public PathFigures() { }
+        public static global::Avalonia.Media.PathFigures Parse(string pathData) => global::Avalonia.Media.PathGeometry.Parse(pathData).Figures!;
+    }
     public unsafe partial class PathGeometry : global::Avalonia.Media.StreamGeometry
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PathGeometry;
@@ -5692,14 +6005,29 @@ namespace Avalonia.Media
         public global::Avalonia.Media.PathFigures? Figures { get => _parts; set => SetAndRaise(FiguresProperty, ref _parts, value); }
         private global::Avalonia.Media.PathFigures? _parts;
         public global::Avalonia.Media.FillRule FillRule { get => GetValue(FillRuleProperty); set => SetValue(FillRuleProperty, value); }
-        public static global::Avalonia.Media.PathGeometry Parse(string pathData) { global::System.ArgumentNullException.ThrowIfNull(pathData); ulong __result; fixed (byte* pathData_0 = FerroBound.Utf8(pathData, stackalloc byte[256], out long pathData_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_path_geometry_parse(pathData_0, pathData_0_length, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>(__result)!; }
+        public static global::Avalonia.Media.PathGeometry Parse(string pathData) { global::System.ArgumentNullException.ThrowIfNull(pathData); ulong __result; fixed (byte* pathData_0 = FerroBound.Utf8(pathData, stackalloc byte[256], out long pathData_0_length)) FerroAbi.CheckData(FerroAbi.ferro_path_geometry_parse(pathData_0, pathData_0_length, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>(__result)!; }
         public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_path_geometry_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
+    }
+    public unsafe partial class PathMarkupParser : global::System.IDisposable
+    {
+        private global::Avalonia.Platform.IGeometryContext _kept;
+        public PathMarkupParser(global::Avalonia.Platform.IGeometryContext geometryContext) { _kept = global::FerroUI.Avalonia.Interop.FerroBound.NotNull(geometryContext); }
+        protected internal PathMarkupParser() { }
+        protected virtual void Dispose(bool disposing) { if (disposing) _kept = null; }
+        public void Parse(string pathData) { global::System.ObjectDisposedException.ThrowIf(_kept is null, this); global::System.ArgumentNullException.ThrowIfNull(pathData); global::FerroUI.Avalonia.Interop.FerroSlice __drawn = default; int __status; fixed (byte* pathData_0 = FerroBound.Utf8(pathData, stackalloc byte[256], out long pathData_0_length)) __status = FerroAbi.ferro_avalonia_path_markup_parser_parse(pathData_0, pathData_0_length, &__drawn); var __failure = __status == 0 ? null : global::FerroUI.Avalonia.Interop.FerroNative.Failure(__status); if (__status == 0 || __drawn.Count > 0) global::Avalonia.Platform.FigureNumbers.Draw(_kept, __drawn.Take<double>()); if (__failure != null) throw new global::System.IO.InvalidDataException(__failure.Message); }
+        void global::System.IDisposable.Dispose() { this.Dispose(true); }
     }
     public abstract unsafe partial class PathSegment : global::Avalonia.AvaloniaObject
     {
         public static readonly global::Avalonia.StyledProperty<bool> IsStrokedProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PathSegment, bool>("IsStroked", defaultValue: true);
         protected PathSegment() { }
         public bool IsStroked { get => GetValue(IsStrokedProperty); set => SetValue(IsStrokedProperty, value); }
+    }
+    public sealed partial class PathSegments : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.PathSegment>
+    {
+        public PathSegments() { }
+        public PathSegments(global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.PathSegment> collection) : base(collection) { }
+        public PathSegments(int capacity) : base(capacity) { }
     }
     public sealed unsafe partial class Pen : global::Avalonia.AvaloniaObject, global::Avalonia.Media.IPen
     {
@@ -5720,6 +6048,7 @@ namespace Avalonia.Media
         public double MiterLimit { get => GetValue(MiterLimitProperty); set => SetValue(MiterLimitProperty, value); }
         public double Thickness { get => GetValue(ThicknessProperty); set => SetValue(ThicknessProperty, value); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+        public global::Avalonia.Media.Immutable.ImmutablePen ToImmutable() => new global::Avalonia.Media.Immutable.ImmutablePen(Brush is { } isBrush ? global::Avalonia.Media.BrushExtensions.ToImmutable(isBrush) : null, Thickness, DashStyle is { } isDashStyle ? global::Avalonia.Media.BrushExtensions.ToImmutable(isDashStyle) : null, LineCap, LineJoin, MiterLimit);
     }
     public enum PenLineCap : int
     {
@@ -5743,17 +6072,17 @@ namespace Avalonia.Media
         [global::Avalonia.Metadata.ContentAttribute()]
         public global::Avalonia.Points? Points { get => _parts; set => SetAndRaise(PointsProperty, ref _parts, value); }
         private global::Avalonia.Points? _parts;
-        public override string ToString() { return base.ToString(); }
+        public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_path_segment_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public sealed unsafe partial class PolyLineSegment : global::Avalonia.Media.PathSegment
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PolyLineSegment;
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points()); Adopt(PointsProperty, parts, isLocal: true); }
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PolyLineSegment, global::System.Collections.Generic.IList<global::Avalonia.Point>>("Points");
-        public PolyLineSegment() : base() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new global::Avalonia.Points(); this.Points = new global::Avalonia.Points(); }
-        public PolyLineSegment(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points) : base() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new global::Avalonia.Points(); this.Points = new global::Avalonia.Points(points); }
+        public PolyLineSegment() : base() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new global::Avalonia.Points(); }
+        public PolyLineSegment(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points) : base() { this.Points = new global::Avalonia.Points(points); }
         public global::System.Collections.Generic.IList<global::Avalonia.Point> Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
-        public override string ToString() { return base.ToString(); }
+        public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_path_segment_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public unsafe partial class PolylineGeometry : global::Avalonia.Media.Geometry
     {
@@ -5779,6 +6108,7 @@ namespace Avalonia.Media
         public QuadraticBezierSegment() { }
         public global::Avalonia.Point Point1 { get => GetValue(Point1Property); set => SetValue(Point1Property, value); }
         public global::Avalonia.Point Point2 { get => GetValue(Point2Property); set => SetValue(Point2Property, value); }
+        public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_path_segment_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public sealed unsafe partial class RadialGradientBrush : global::Avalonia.Media.GradientBrush, global::Avalonia.Media.IRadialGradientBrush
     {
@@ -5806,34 +6136,29 @@ namespace Avalonia.Media
         public double RadiusX { get => GetValue(RadiusXProperty); set => SetValue(RadiusXProperty, value); }
         public double RadiusY { get => GetValue(RadiusYProperty); set => SetValue(RadiusYProperty, value); }
         public global::Avalonia.Rect Rect { get => GetValue(RectProperty); set => SetValue(RectProperty, value); }
-        public override global::Avalonia.Media.Geometry Clone() => new global::Avalonia.Media.RectangleGeometry(this.Rect, this.RadiusX, this.RadiusY);
+        public override global::Avalonia.Media.Geometry Clone() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_geometry_clone(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
     }
-    public readonly unsafe partial struct RenderOptions : global::System.IEquatable<global::Avalonia.Media.RenderOptions>
+    public readonly unsafe partial record struct RenderOptions : global::System.IEquatable<global::Avalonia.Media.RenderOptions>
     {
-        public global::Avalonia.Media.Imaging.BitmapBlendingMode BitmapBlendingMode { get; init; }
-        public global::Avalonia.Media.Imaging.BitmapInterpolationMode BitmapInterpolationMode { get; init; }
-        public global::Avalonia.Media.EdgeMode EdgeMode { get; init; }
-        public global::System.Nullable<bool> RequiresFullOpacityHandling { get; init; }
         [global::System.ObsoleteAttribute("TextRenderingMode is obsolete. Use TextOptions.TextRenderingMode instead.")]
         public global::Avalonia.Media.TextRenderingMode TextRenderingMode { get; init; }
-        public override bool Equals(object obj) => obj is global::Avalonia.Media.RenderOptions known && Equals(known);
-        public bool Equals(global::Avalonia.Media.RenderOptions other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.TextRenderingMode>.Default.Equals(TextRenderingMode, other.TextRenderingMode) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Imaging.BitmapInterpolationMode>.Default.Equals(BitmapInterpolationMode, other.BitmapInterpolationMode) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.EdgeMode>.Default.Equals(EdgeMode, other.EdgeMode) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Imaging.BitmapBlendingMode>.Default.Equals(BitmapBlendingMode, other.BitmapBlendingMode) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<bool>>.Default.Equals(RequiresFullOpacityHandling, other.RequiresFullOpacityHandling);
+        public global::Avalonia.Media.Imaging.BitmapInterpolationMode BitmapInterpolationMode { get; init; }
+        public global::Avalonia.Media.EdgeMode EdgeMode { get; init; }
+        public global::Avalonia.Media.Imaging.BitmapBlendingMode BitmapBlendingMode { get; init; }
+        public global::System.Nullable<bool> RequiresFullOpacityHandling { get; init; }
         public static global::Avalonia.Media.Imaging.BitmapBlendingMode GetBitmapBlendingMode(global::Avalonia.Visual visual) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_render_options_get_bitmap_blending_mode(__object0, &__result)); global::System.GC.KeepAlive(visual); return (global::Avalonia.Media.Imaging.BitmapBlendingMode)__result; }
         public static global::Avalonia.Media.Imaging.BitmapInterpolationMode GetBitmapInterpolationMode(global::Avalonia.Visual visual) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_render_options_get_bitmap_interpolation_mode(__object0, &__result)); global::System.GC.KeepAlive(visual); return (global::Avalonia.Media.Imaging.BitmapInterpolationMode)__result; }
         public static global::Avalonia.Media.EdgeMode GetEdgeMode(global::Avalonia.Visual visual) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_render_options_get_edge_mode(__object0, &__result)); global::System.GC.KeepAlive(visual); return (global::Avalonia.Media.EdgeMode)__result; }
-        public override int GetHashCode() => global::System.HashCode.Combine(TextRenderingMode, BitmapInterpolationMode, EdgeMode, BitmapBlendingMode, RequiresFullOpacityHandling);
         public static global::System.Nullable<bool> GetRequiresFullOpacityHandling(global::Avalonia.Visual visual) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte __result; byte __present; FerroAbi.Check(FerroAbi.ferro_render_options_get_requires_full_opacity_handling(__object0, &__result, &__present)); global::System.GC.KeepAlive(visual); return __present != 0 ? __result != 0 : null; }
         [global::System.ObsoleteAttribute("TextRenderingMode is obsolete. Use TextOptions.TextRenderingMode instead.")]
         public static global::Avalonia.Media.TextRenderingMode GetTextRenderingMode(global::Avalonia.Visual visual) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_render_options_get_text_rendering_mode(__object0, &__result)); global::System.GC.KeepAlive(visual); return (global::Avalonia.Media.TextRenderingMode)__result; }
+        public global::Avalonia.Media.RenderOptions MergeWith(global::Avalonia.Media.RenderOptions other) => new() { TextRenderingMode = TextRenderingMode == global::Avalonia.Media.TextRenderingMode.Unspecified ? other.TextRenderingMode : TextRenderingMode, BitmapInterpolationMode = BitmapInterpolationMode == global::Avalonia.Media.Imaging.BitmapInterpolationMode.Unspecified ? other.BitmapInterpolationMode : BitmapInterpolationMode, EdgeMode = EdgeMode == global::Avalonia.Media.EdgeMode.Unspecified ? other.EdgeMode : EdgeMode, BitmapBlendingMode = BitmapBlendingMode == global::Avalonia.Media.Imaging.BitmapBlendingMode.Unspecified ? other.BitmapBlendingMode : BitmapBlendingMode, RequiresFullOpacityHandling = RequiresFullOpacityHandling ?? other.RequiresFullOpacityHandling };
         public static void SetBitmapBlendingMode(global::Avalonia.Visual visual, global::Avalonia.Media.Imaging.BitmapBlendingMode value) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_render_options_set_bitmap_blending_mode(__object0, (int)value)); global::System.GC.KeepAlive(visual); }
         public static void SetBitmapInterpolationMode(global::Avalonia.Visual visual, global::Avalonia.Media.Imaging.BitmapInterpolationMode value) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_render_options_set_bitmap_interpolation_mode(__object0, (int)value)); global::System.GC.KeepAlive(visual); }
         public static void SetEdgeMode(global::Avalonia.Visual visual, global::Avalonia.Media.EdgeMode value) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_render_options_set_edge_mode(__object0, (int)value)); global::System.GC.KeepAlive(visual); }
         public static void SetRequiresFullOpacityHandling(global::Avalonia.Visual visual, global::System.Nullable<bool> value) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_render_options_set_requires_full_opacity_handling(__object0, (byte)(value.HasValue ? 1 : 0), (byte)(value.GetValueOrDefault() ? 1 : 0))); global::System.GC.KeepAlive(visual); }
         [global::System.ObsoleteAttribute("TextRenderingMode is obsolete. Use TextOptions.TextRenderingMode instead.")]
         public static void SetTextRenderingMode(global::Avalonia.Visual visual, global::Avalonia.Media.TextRenderingMode value) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_render_options_set_text_rendering_mode(__object0, (int)value)); global::System.GC.KeepAlive(visual); }
-        public override string ToString() => $"RenderOptions {{ TextRenderingMode = {TextRenderingMode}, BitmapInterpolationMode = {BitmapInterpolationMode}, EdgeMode = {EdgeMode}, BitmapBlendingMode = {BitmapBlendingMode}, RequiresFullOpacityHandling = {RequiresFullOpacityHandling} }}";
-        public static bool operator ==(global::Avalonia.Media.RenderOptions left, global::Avalonia.Media.RenderOptions right) => left.Equals(right);
-        public static bool operator !=(global::Avalonia.Media.RenderOptions left, global::Avalonia.Media.RenderOptions right) => !left.Equals(right);
     }
     public sealed partial class RetainedBackdropEffectCache : global::Avalonia.Media.BackdropEffectCache
     {
@@ -5907,14 +6232,34 @@ namespace Avalonia.Media
         public SolidColorBrush(uint color) : this(global::Avalonia.Media.Color.FromUInt32(color), 1d) { }
         public SolidColorBrush(global::Avalonia.Media.Color color, double opacity = 1d) : base() { this.Color = color; base.Opacity = opacity; }
         public global::Avalonia.Media.Color Color { get => GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
+        public static global::Avalonia.Media.SolidColorBrush Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Media.Color __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_avalonia_solid_color_brush_parse(s_0, s_0_length, &__result)); return new global::Avalonia.Media.SolidColorBrush(__result); }
         public global::Avalonia.Media.IImmutableBrush ToImmutable() => new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(this);
         public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_solid_color_brush_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public unsafe partial class StreamGeometry : global::Avalonia.Media.Geometry
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.StreamGeometry;
+        public StreamGeometry() { }
         public override global::Avalonia.Media.Geometry Clone() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_geometry_clone(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
-        public static global::Avalonia.Media.StreamGeometry Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); ulong __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_stream_geometry_parse(s_0, s_0_length, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>(__result)!; }
+        public static global::Avalonia.Media.StreamGeometry Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); ulong __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckData(FerroAbi.ferro_stream_geometry_parse(s_0, s_0_length, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>(__result)!; }
+    }
+    public unsafe partial class StreamGeometryContext : global::Avalonia.Platform.IGeometryContext, global::System.IDisposable
+    {
+        private global::Avalonia.Platform.IGeometryContext _kept;
+        private global::Avalonia.Point _at;
+        [global::System.ObsoleteAttribute("Use StreamGeometry.Open instead.")]
+        public StreamGeometryContext(global::Avalonia.Platform.IStreamGeometryContextImpl impl) { _kept = global::FerroUI.Avalonia.Interop.FerroBound.NotNull(impl); }
+        internal StreamGeometryContext(global::Avalonia.Platform.IGeometryContext context) { _kept = global::FerroUI.Avalonia.Interop.FerroBound.NotNull(context); }
+        protected internal StreamGeometryContext() { }
+        public void ArcTo(global::Avalonia.Point point, global::Avalonia.Size size, double rotationAngle, bool isLargeArc, global::Avalonia.Media.SweepDirection sweepDirection, bool isStroked = true) { _kept.ArcTo(point, size, rotationAngle, isLargeArc, sweepDirection, isStroked); _at = point; }
+        public void BeginFigure(global::Avalonia.Point startPoint, bool isFilled = true) { _kept.BeginFigure(startPoint, isFilled); _at = startPoint; }
+        public void CubicBezierTo(global::Avalonia.Point controlPoint1, global::Avalonia.Point controlPoint2, global::Avalonia.Point endPoint, bool isStroked = true) { _kept.CubicBezierTo(controlPoint1, controlPoint2, endPoint, isStroked); _at = endPoint; }
+        public void Dispose() => _kept.Dispose();
+        public void EndFigure(bool isClosed) => _kept.EndFigure(isClosed);
+        public void LineTo(global::Avalonia.Point point, bool isStroked = true) { _kept.LineTo(point, isStroked); _at = point; }
+        public void PreciseArcTo(global::Avalonia.Point point, global::Avalonia.Size size, double rotationAngle, bool isLargeArc, global::Avalonia.Media.SweepDirection sweepDirection) { global::FerroUI.Avalonia.Interop.FerroSlice __drawn = default; int __status; __status = FerroAbi.ferro_avalonia_stream_geometry_context_precise_arc_to(_at, point, size, rotationAngle, (byte)(isLargeArc ? 1 : 0), (int)sweepDirection, &__drawn); var __failure = __status == 0 ? null : global::FerroUI.Avalonia.Interop.FerroNative.Failure(__status); if (__status == 0 || __drawn.Count > 0) global::Avalonia.Platform.FigureNumbers.Draw(this, __drawn.Take<double>()); if (__failure != null) throw __failure; }
+        public void QuadraticBezierTo(global::Avalonia.Point controlPoint, global::Avalonia.Point endPoint, bool isStroked = true) { _kept.QuadraticBezierTo(controlPoint, endPoint, isStroked); _at = endPoint; }
+        public void SetFillRule(global::Avalonia.Media.FillRule fillRule) => _kept.SetFillRule(fillRule);
     }
     public enum Stretch : int
     {
@@ -5949,7 +6294,7 @@ namespace Avalonia.Media
         public readonly double Width;
         public readonly global::Avalonia.Media.TextFormatting.TextRunProperties TextRunProperties;
         public readonly global::Avalonia.Media.FlowDirection FlowDirection;
-        public TextCollapsingCreateInfo(double width, global::Avalonia.Media.TextFormatting.TextRunProperties textRunProperties, global::Avalonia.Media.FlowDirection flowDirection) { this = default; }
+        public TextCollapsingCreateInfo(double width, global::Avalonia.Media.TextFormatting.TextRunProperties textRunProperties, global::Avalonia.Media.FlowDirection flowDirection) { this = default; this.Width = width; this.TextRunProperties = textRunProperties; this.FlowDirection = flowDirection; }
     }
     public unsafe partial class TextDecoration : global::Avalonia.AvaloniaObject
     {
@@ -5974,6 +6319,12 @@ namespace Avalonia.Media
         public double StrokeThickness { get => GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
         public global::Avalonia.Media.TextDecorationUnit StrokeThicknessUnit { get => GetValue(StrokeThicknessUnitProperty); set => SetValue(StrokeThicknessUnitProperty, value); }
     }
+    public unsafe partial class TextDecorationCollection : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.TextDecoration>
+    {
+        public TextDecorationCollection() { }
+        public TextDecorationCollection(global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.TextDecoration> textDecorations) : base(textDecorations) { }
+        public static global::Avalonia.Media.TextDecorationCollection Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); int* __room = stackalloc int[16]; var __text = new FerroBound.List<int>(__room, 16); int __status; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) do __status = FerroAbi.ferro_avalonia_text_decoration_collection_parse(s_0, s_0_length, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.CheckArgument(__status); return new global::Avalonia.Media.TextDecorationCollection(__text.Take(static number => new global::Avalonia.Media.TextDecoration { Location = (global::Avalonia.Media.TextDecorationLocation)number })); }
+    }
     public enum TextDecorationLocation : int
     {
         Underline = unchecked((int)0),
@@ -5986,6 +6337,13 @@ namespace Avalonia.Media
         FontRecommended = unchecked((int)0),
         FontRenderingEmSize = unchecked((int)1),
         Pixel = unchecked((int)2),
+    }
+    public static unsafe partial class TextDecorations
+    {
+        public static global::Avalonia.Media.TextDecorationCollection Baseline { get; } = new([new global::Avalonia.Media.TextDecoration { Location = global::Avalonia.Media.TextDecorationLocation.Baseline }]);
+        public static global::Avalonia.Media.TextDecorationCollection Overline { get; } = new([new global::Avalonia.Media.TextDecoration { Location = global::Avalonia.Media.TextDecorationLocation.Overline }]);
+        public static global::Avalonia.Media.TextDecorationCollection Strikethrough { get; } = new([new global::Avalonia.Media.TextDecoration { Location = global::Avalonia.Media.TextDecorationLocation.Strikethrough }]);
+        public static global::Avalonia.Media.TextDecorationCollection Underline { get; } = new([new global::Avalonia.Media.TextDecoration { Location = global::Avalonia.Media.TextDecorationLocation.Underline }]);
     }
     public enum TextHintingMode : byte
     {
@@ -6087,6 +6445,10 @@ namespace Avalonia.Media
         public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
         public override object? ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Globalization.CultureInfo? culture, object? value) => value is string text ? global::Avalonia.Media.Transformation.TransformOperations.Parse(text) : null;
     }
+    public static unsafe partial class TransformExtensions
+    {
+        public static global::Avalonia.Media.Immutable.ImmutableTransform ToImmutable(this global::Avalonia.Media.ITransform transform) => transform switch { null => throw new global::System.ArgumentNullException(nameof(transform)), global::Avalonia.Media.Immutable.ImmutableTransform known => known, global::Avalonia.Media.Transform known => known.ToImmutable(), _ => (global::Avalonia.Media.Immutable.ImmutableTransform)transform };
+    }
     public sealed unsafe partial class TransformGroup : global::Avalonia.Media.Transform
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TransformGroup;
@@ -6113,6 +6475,27 @@ namespace Avalonia.Media
         public double X { get => GetValue(XProperty); set => SetValue(XProperty, value); }
         public double Y { get => GetValue(YProperty); set => SetValue(YProperty, value); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+    }
+    [global::System.Diagnostics.DebuggerDisplayAttribute("Name = {FontFamily.Name}, Weight = {Weight}, Style = {Style}")]
+    public readonly unsafe partial struct Typeface : global::System.IEquatable<global::Avalonia.Media.Typeface>
+    {
+        public Typeface(global::Avalonia.Media.FontFamily fontFamily, global::Avalonia.Media.FontStyle style = (global::Avalonia.Media.FontStyle)0, global::Avalonia.Media.FontWeight weight = (global::Avalonia.Media.FontWeight)400, global::Avalonia.Media.FontStretch stretch = (global::Avalonia.Media.FontStretch)5) : this(fontFamily, style, weight, stretch, null) { }
+        public Typeface(string fontFamilyName, global::Avalonia.Media.FontStyle style = (global::Avalonia.Media.FontStyle)0, global::Avalonia.Media.FontWeight weight = (global::Avalonia.Media.FontWeight)400, global::Avalonia.Media.FontStretch stretch = (global::Avalonia.Media.FontStretch)5) : this(fontFamilyName, style, weight, stretch, null) { }
+        public Typeface(global::Avalonia.Media.FontFamily fontFamily, global::Avalonia.Media.FontStyle style, global::Avalonia.Media.FontWeight weight, global::Avalonia.Media.FontStretch stretch, global::Avalonia.Media.FontVariationSettings? fontVariations) { this = default; FontFamily = fontFamily ?? global::Avalonia.Media.FontFamily.Default; Style = style; Weight = (int)weight >= 1 ? weight : throw new global::System.ArgumentException("Font weight must be > 0."); Stretch = (int)stretch >= 1 ? stretch : throw new global::System.ArgumentException("Font stretch must be > 1."); FontVariations = fontVariations is { IsEmpty: true } ? null : fontVariations; }
+        public Typeface(string fontFamilyName, global::Avalonia.Media.FontStyle style, global::Avalonia.Media.FontWeight weight, global::Avalonia.Media.FontStretch stretch, global::Avalonia.Media.FontVariationSettings? fontVariations) { this = default; Style = style; Weight = (int)weight >= 1 ? weight : throw new global::System.ArgumentException("Font weight must be > 0."); Stretch = (int)stretch >= 1 ? stretch : throw new global::System.ArgumentException("Font stretch must be > 1."); FontVariations = fontVariations is { IsEmpty: true } ? null : fontVariations; FontFamily = string.IsNullOrEmpty(fontFamilyName) ? global::Avalonia.Media.FontFamily.Default : new global::Avalonia.Media.FontFamily(fontFamilyName); }
+        public static global::Avalonia.Media.Typeface Default { get => new(global::Avalonia.Media.FontFamily.Default); }
+        public global::Avalonia.Media.FontFamily FontFamily { get; }
+        public global::Avalonia.Media.FontVariationSettings? FontVariations { get; }
+        public global::Avalonia.Media.GlyphTypeface GlyphTypeface { get { ulong this_0_made = 0; FerroAbi.Check(FerroAbi.ferro_typeface_with_style((this.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int)this.Style, (int)this.Weight, (int)this.Stretch, &this_0_made)); using var this_0 = new FerroBound.Temporary(this_0_made, this.FontFamily); ulong __result; FerroAbi.Check(FerroAbi.ferro_typeface_glyph_typeface(this_0.Handle, &__result)); return (__result == 0 ? default(global::Avalonia.Media.GlyphTypeface) : new global::Avalonia.Media.GlyphTypeface(__result)); } }
+        public global::Avalonia.Media.FontStretch Stretch { get; }
+        public global::Avalonia.Media.FontStyle Style { get; }
+        public global::Avalonia.Media.FontWeight Weight { get; }
+        public override bool Equals(object? obj) => obj is global::Avalonia.Media.Typeface known && Equals(known);
+        public bool Equals(global::Avalonia.Media.Typeface other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.FontFamily>.Default.Equals(FontFamily, other.FontFamily) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.FontStyle>.Default.Equals(Style, other.Style) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.FontWeight>.Default.Equals(Weight, other.Weight) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.FontStretch>.Default.Equals(Stretch, other.Stretch) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.FontVariationSettings>.Default.Equals(FontVariations, other.FontVariations);
+        public override int GetHashCode() => global::System.HashCode.Combine(FontFamily, Style, Weight, Stretch, FontVariations);
+        public global::Avalonia.Media.Typeface Normalize(out string normalizedFamilyName) { ulong this_0_made = 0; FerroAbi.Check(FerroAbi.ferro_typeface_with_style((this.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int)this.Style, (int)this.Weight, (int)this.Stretch, &this_0_made)); using var this_0 = new FerroBound.Temporary(this_0_made, this.FontFamily); ulong __result; byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_typeface_normalize(this_0.Handle, &__result, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); normalizedFamilyName = __text.TakeText(); return global::Avalonia.Media.FontManager.TypefaceOf(__result); }
+        public static bool operator ==(global::Avalonia.Media.Typeface a, global::Avalonia.Media.Typeface b) => a.Equals(b);
+        public static bool operator !=(global::Avalonia.Media.Typeface a, global::Avalonia.Media.Typeface b) => !a.Equals(b);
     }
     public readonly unsafe partial struct UnicodeRange : global::System.IEquatable<global::Avalonia.Media.UnicodeRange>, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
@@ -6260,23 +6643,24 @@ namespace Avalonia.Media.Fonts
         public virtual bool TryGetGlyphTypeface(string familyName, global::Avalonia.Media.FontStyle style, global::Avalonia.Media.FontWeight weight, global::Avalonia.Media.FontStretch stretch, [global::System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)] out global::Avalonia.Media.GlyphTypeface? glyphTypeface) { if (familyName == null) { glyphTypeface = default; return false; } ulong __result; fixed (byte* familyName_0 = FerroBound.Utf8(familyName, stackalloc byte[256], out long familyName_0_length)) FerroAbi.Check(FerroAbi.ferro_i_font_collection_try_get_glyph_typeface(FerroHandle, familyName_0, familyName_0_length, (int)style, (int)weight, (int)stretch, &__result)); global::System.GC.KeepAlive(this); glyphTypeface = (__result == 0 ? default(global::Avalonia.Media.GlyphTypeface) : new global::Avalonia.Media.GlyphTypeface(__result)); return __result != 0; }
         public bool TryGetNearestMatch(string familyName, global::Avalonia.Media.FontStyle style, global::Avalonia.Media.FontWeight weight, global::Avalonia.Media.FontStretch stretch, [global::System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)] out global::Avalonia.Media.GlyphTypeface? glyphTypeface) { if (familyName == null) { glyphTypeface = default; return false; } ulong __result; fixed (byte* familyName_0 = FerroBound.Utf8(familyName, stackalloc byte[256], out long familyName_0_length)) FerroAbi.Check(FerroAbi.ferro_i_font_collection_try_get_nearest_match(FerroHandle, familyName_0, familyName_0_length, (int)style, (int)weight, (int)stretch, &__result)); global::System.GC.KeepAlive(this); glyphTypeface = (__result == 0 ? default(global::Avalonia.Media.GlyphTypeface) : new global::Avalonia.Media.GlyphTypeface(__result)); return __result != 0; }
         public virtual bool TryMatchCharacter(int codepoint, global::Avalonia.Media.FontStyle style, global::Avalonia.Media.FontWeight weight, global::Avalonia.Media.FontStretch stretch, string? familyName, global::System.Globalization.CultureInfo? culture, out global::Avalonia.Media.Typeface match) { ulong __result; fixed (byte* familyName_0 = FerroBound.Utf8(familyName, stackalloc byte[256], out long familyName_0_length)) fixed (byte* culture_1 = FerroBound.Utf8(culture?.Name, stackalloc byte[256], out long culture_1_length)) FerroAbi.Check(FerroAbi.ferro_i_font_collection_try_match_character(FerroHandle, codepoint, (int)style, (int)weight, (int)stretch, (byte)(familyName != null ? 1 : 0), familyName_0, familyName_0_length, (byte)(culture != null ? 1 : 0), culture_1, culture_1_length, &__result)); global::System.GC.KeepAlive(this); match = global::Avalonia.Media.FontManager.TypefaceOf(__result); return __result != 0; }
+        protected virtual bool TryMatchCharacterFromPlatform(int codepoint, global::Avalonia.Media.Fonts.FontCollectionKey key, string? familyName, global::System.Globalization.CultureInfo? culture, [global::System.Diagnostics.CodeAnalysis.NotNullWhenAttribute(true)] out global::Avalonia.Media.GlyphTypeface? glyphTypeface) { glyphTypeface = default!; return default!; }
+        global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         void global::System.IDisposable.Dispose() { FerroAbi.Check(FerroAbi.ferro_i_font_collection_dispose(FerroHandle)); global::System.GC.KeepAlive(this); }
     }
-    public readonly partial struct FontCollectionKey : global::System.IComparable<global::Avalonia.Media.Fonts.FontCollectionKey>, global::System.IComparable, global::System.IEquatable<global::Avalonia.Media.Fonts.FontCollectionKey>
+    public readonly unsafe partial record struct FontCollectionKey : global::System.IComparable<global::Avalonia.Media.Fonts.FontCollectionKey>, global::System.IComparable, global::System.IEquatable<global::Avalonia.Media.Fonts.FontCollectionKey>
     {
-        public FontCollectionKey(global::Avalonia.Media.FontStyle Style, global::Avalonia.Media.FontWeight Weight, global::Avalonia.Media.FontStretch Stretch) { this = default; this.Style = Style; this.Weight = Weight; this.Stretch = Stretch; }
-        public global::Avalonia.Media.FontStretch Stretch { get; init; }
-        public global::Avalonia.Media.FontStyle Style { get; init; }
-        public global::Avalonia.Media.FontWeight Weight { get; init; }
+        internal readonly global::Avalonia.Media.FontStyle _style;
+        internal readonly global::Avalonia.Media.FontWeight _weight;
+        internal readonly global::Avalonia.Media.FontStretch _stretch;
+        public FontCollectionKey(global::Avalonia.Media.FontStyle Style, global::Avalonia.Media.FontWeight Weight, global::Avalonia.Media.FontStretch Stretch) { this._style = Style; this._weight = Weight; this._stretch = Stretch; }
+        public global::Avalonia.Media.FontStyle Style { get => _style; init => _style = value; }
+        public global::Avalonia.Media.FontWeight Weight { get => _weight; init => _weight = value; }
+        public global::Avalonia.Media.FontStretch Stretch { get => _stretch; init => _stretch = value; }
+        public int CompareTo(global::Avalonia.Media.Fonts.FontCollectionKey other) => ((int)Style, (int)Weight, (int)Stretch).CompareTo(((int)other.Style, (int)other.Weight, (int)other.Stretch));
+        public int CompareTo(object? obj) => obj is null ? 1 : obj is global::Avalonia.Media.Fonts.FontCollectionKey known ? CompareTo(known) : throw new global::System.ArgumentException("Object must be of type FontCollectionKey.", nameof(obj));
         public void Deconstruct(out global::Avalonia.Media.FontStyle Style, out global::Avalonia.Media.FontWeight Weight, out global::Avalonia.Media.FontStretch Stretch) { Style = this.Style; Weight = this.Weight; Stretch = this.Stretch; }
-        public override bool Equals(object obj) => obj is global::Avalonia.Media.Fonts.FontCollectionKey known && Equals(known);
-        public bool Equals(global::Avalonia.Media.Fonts.FontCollectionKey other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.FontStyle>.Default.Equals(Style, other.Style) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.FontWeight>.Default.Equals(Weight, other.Weight) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.FontStretch>.Default.Equals(Stretch, other.Stretch);
-        public override int GetHashCode() => global::System.HashCode.Combine(Style, Weight, Stretch);
-        public override string ToString() => $"FontCollectionKey {{ Style = {Style}, Weight = {Weight}, Stretch = {Stretch} }}";
-        public static bool operator ==(global::Avalonia.Media.Fonts.FontCollectionKey left, global::Avalonia.Media.Fonts.FontCollectionKey right) => left.Equals(right);
         public static bool operator >(global::Avalonia.Media.Fonts.FontCollectionKey left, global::Avalonia.Media.Fonts.FontCollectionKey right) => left.CompareTo(right) > 0;
         public static bool operator >=(global::Avalonia.Media.Fonts.FontCollectionKey left, global::Avalonia.Media.Fonts.FontCollectionKey right) => left.CompareTo(right) >= 0;
-        public static bool operator !=(global::Avalonia.Media.Fonts.FontCollectionKey left, global::Avalonia.Media.Fonts.FontCollectionKey right) => !left.Equals(right);
         public static bool operator <(global::Avalonia.Media.Fonts.FontCollectionKey left, global::Avalonia.Media.Fonts.FontCollectionKey right) => left.CompareTo(right) < 0;
         public static bool operator <=(global::Avalonia.Media.Fonts.FontCollectionKey left, global::Avalonia.Media.Fonts.FontCollectionKey right) => left.CompareTo(right) <= 0;
     }
@@ -6388,24 +6772,13 @@ namespace Avalonia.Media.Fonts.Tables.Cmap
         internal CharacterToGlyphMap(ulong ferro) { _ferro = new(ferro); }
         ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
         internal ulong FerroHandle => _ferro.Handle;
-        internal global::Avalonia.Media.Fonts.Tables.Cmap.CmapFormat Format { get { ushort __result; FerroAbi.Check(FerroAbi.ferro_character_to_glyph_map_format(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return (global::Avalonia.Media.Fonts.Tables.Cmap.CmapFormat)__result; } }
         public ushort this[int codePoint] { get { ushort __result; FerroAbi.Check(FerroAbi.ferro_character_to_glyph_map_get_glyph(FerroHandle, codePoint, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public global::System.Collections.Generic.IReadOnlyDictionary<int, ushort> AsReadOnlyDictionary() { global::FerroUI.Avalonia.Interop.FerroSlice __pairs; FerroAbi.Check(FerroAbi.ferro_avalonia_character_to_glyph_map_as_read_only_dictionary(FerroHandle, &__pairs)); global::System.GC.KeepAlive(_ferro); var __numbers = __pairs.Take<int>(); var __made = new global::System.Collections.Generic.Dictionary<int, ushort>(__numbers.Length / 2); for (int i = 0; i < __numbers.Length; i += 2) __made[(int)__numbers[i]] = (ushort)__numbers[i + 1]; return __made; }
         public bool ContainsGlyph(int codePoint) { byte __result; FerroAbi.Check(FerroAbi.ferro_character_to_glyph_map_contains_glyph(FerroHandle, codePoint, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; }
         public ushort GetGlyph(int codePoint) { ushort __result; FerroAbi.Check(FerroAbi.ferro_character_to_glyph_map_get_glyph(FerroHandle, codePoint, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
         public void GetGlyphs(global::System.ReadOnlySpan<int> codePoints, global::System.Span<ushort> glyphIds) { global::System.ReadOnlySpan<int> codePoints_0 = codePoints; global::System.Span<ushort> glyphIds_1 = glyphIds; fixed (int* codePoints_0_first = codePoints_0) fixed (ushort* glyphIds_1_first = glyphIds_1) FerroAbi.Check(FerroAbi.ferro_character_to_glyph_map_get_glyphs(FerroHandle, codePoints_0_first, codePoints_0.Length, glyphIds_1_first, glyphIds_1.Length)); global::System.GC.KeepAlive(_ferro); }
+        public global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRangeEnumerator GetMappedRanges() { global::FerroUI.Avalonia.Interop.FerroSlice __items; FerroAbi.Check(FerroAbi.ferro_avalonia_character_to_glyph_map_get_mapped_ranges(FerroHandle, &__items)); global::System.GC.KeepAlive(_ferro); return new(__items.Take<global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRange>()); }
         public bool TryGetGlyph(int codePoint, out ushort glyphId) { ushort __result; byte __present = 1; FerroAbi.Check(FerroAbi.ferro_character_to_glyph_map_try_get_glyph(FerroHandle, codePoint, &__result, &__present)); global::System.GC.KeepAlive(_ferro); glyphId = __result; return __present != 0; }
-    }
-    internal enum CmapFormat : ushort
-    {
-        Format0 = unchecked((ushort)0),
-        Format2 = unchecked((ushort)2),
-        Format4 = unchecked((ushort)4),
-        Format6 = unchecked((ushort)6),
-        Format8 = unchecked((ushort)8),
-        Format10 = unchecked((ushort)10),
-        Format12 = unchecked((ushort)12),
-        Format13 = unchecked((ushort)13),
-        Format14 = unchecked((ushort)14),
     }
     public readonly unsafe partial struct CodepointRange
     {
@@ -6419,6 +6792,10 @@ namespace Avalonia.Media.Fonts.Tables.Cmap
     }
     public ref partial struct CodepointRangeEnumerator
     {
+        private readonly global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRange[] _items; private int _next;
+        internal CodepointRangeEnumerator(global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRange[] items) => _items = items;
+        public global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRange Current => _items[_next - 1];
+        public bool MoveNext() => _next < _items.Length && ++_next > 0;
     }
 }
 
@@ -6476,7 +6853,9 @@ namespace Avalonia.Media.Imaging
     {
         protected Bitmap(global::Avalonia.Platform.IBitmapImpl impl) { }
         [global::System.ObsoleteAttribute("Use the overload accepting BitmapEncoderOptions instead.")]
-        public void Save(string fileName, global::System.Nullable<int> quality = default) { this.Save(fileName, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
+        public void Save(string fileName, global::System.Nullable<int> quality = default) { using var stream = global::System.IO.File.Create(fileName); Save(stream, quality); }
+        public void Save(string fileName, global::Avalonia.Media.Imaging.BitmapEncoderOptions options) { using var stream = global::System.IO.File.Create(fileName); Save(stream, options); }
+        void global::Avalonia.Media.IImage.Draw(global::Avalonia.Media.DrawingContext context, global::Avalonia.Rect sourceRect, global::Avalonia.Rect destRect) { if (global::Avalonia.Media.NativeMedia.HandleOf(this) != 0) context.DrawImage(this, sourceRect, destRect); }
     }
     public enum BitmapBlendingMode : byte
     {
@@ -6533,6 +6912,7 @@ namespace Avalonia.Media.Imaging
         public global::Avalonia.PixelRect SourceRect { get => GetValue(SourceRectProperty); set => SetValue(SourceRectProperty, value); }
         private global::FerroUI.Avalonia.Interop.FerroEvent _invalidated;
         public unsafe event global::System.EventHandler? Invalidated { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _invalidated, this, FerroHandle, &FerroAbi.ferro_cropped_bitmap_invalidated).Raised += value; remove { if (_invalidated != null) _invalidated.Raised -= value; } }
+        public void Draw(global::Avalonia.Media.DrawingContext context, global::Avalonia.Rect sourceRect, global::Avalonia.Rect destRect) { if (global::Avalonia.Media.NativeMedia.HandleOf(this) != 0) context.DrawImage(this, sourceRect, destRect); }
     }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     internal partial interface IBitmap : global::Avalonia.Media.IImage, global::System.IDisposable
@@ -6560,7 +6940,7 @@ namespace Avalonia.Media.Imaging
         public global::Avalonia.Media.DrawingContext CreateDrawingContext() => this.CreateDrawingContext(true);
         public global::Avalonia.Media.DrawingContext CreateDrawingContext(bool clear) { long __result; FerroAbi.Check(FerroAbi.ferro_avalonia_render_target_bitmap_create_drawing_context(FerroHandle, (byte)(clear ? 1 : 0), &__result)); global::System.GC.KeepAlive(_ferro); return new global::Avalonia.Media.FerroDrawingContext(__result, isOwn: true); }
         public override void Dispose() => base.Dispose();
-        public void Render(global::Avalonia.Visual visual) { ulong __object0 = visual.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_avalonia_render_target_bitmap_render(FerroHandle, __object0)); global::System.GC.KeepAlive(visual); global::System.GC.KeepAlive(_ferro); }
+        public void Render(global::Avalonia.Visual visual) { ulong __object0 = visual?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_avalonia_render_target_bitmap_render(FerroHandle, __object0)); global::System.GC.KeepAlive(visual); global::System.GC.KeepAlive(_ferro); }
     }
     public partial class WriteableBitmap : global::Avalonia.Media.Imaging.Bitmap
     {
@@ -6580,6 +6960,42 @@ namespace Avalonia.Media.Immutable
         public double Angle { get; }
         public global::Avalonia.RelativePoint Center { get; }
     }
+    public partial class ImmutableDashStyle : global::Avalonia.Media.IDashStyle, global::System.IEquatable<global::Avalonia.Media.IDashStyle>
+    {
+        public ImmutableDashStyle(global::System.Collections.Generic.IEnumerable<double>? dashes, double offset) { Dashes = global::System.Linq.Enumerable.ToArray(dashes ?? []); Offset = offset; }
+        protected internal ImmutableDashStyle() { }
+        public global::System.Collections.Generic.IReadOnlyList<double> Dashes { get; }
+        public double Offset { get; }
+        public override bool Equals(object? obj) => obj is global::Avalonia.Media.IDashStyle known && Equals(known);
+        public bool Equals(global::Avalonia.Media.IDashStyle? other) => other is global::Avalonia.Media.IDashStyle known && global::System.Linq.Enumerable.SequenceEqual(Dashes ?? [], known.Dashes ?? []) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(Offset, known.Offset);
+        public override int GetHashCode() => global::System.HashCode.Combine(Dashes?.Count, Offset);
+    }
+    public abstract partial class ImmutableGradientBrush : global::Avalonia.Media.IGradientBrush, global::Avalonia.Media.IBrush, global::Avalonia.Media.IImmutableBrush
+    {
+        protected ImmutableGradientBrush(global::Avalonia.Media.GradientBrush source) { GradientStops = source.GradientStops?.ToImmutable(); Opacity = source.Opacity; Transform = source.Transform is { } isTransform ? global::Avalonia.Media.TransformExtensions.ToImmutable(isTransform) : null; TransformOrigin = source.TransformOrigin; SpreadMethod = source.SpreadMethod; RelativeTransform = source.RelativeTransform is { } isRelativeTransform ? global::Avalonia.Media.TransformExtensions.ToImmutable(isRelativeTransform) : null; }
+        protected ImmutableGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform? transform, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin, global::Avalonia.Media.GradientSpreadMethod spreadMethod) : this(gradientStops, opacity, transform, transformOrigin, spreadMethod, null) { }
+        protected ImmutableGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform? transform, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin, global::Avalonia.Media.GradientSpreadMethod spreadMethod, global::Avalonia.Media.Immutable.ImmutableTransform? relativeTransform) { GradientStops = gradientStops; Opacity = opacity; Transform = transform; SpreadMethod = spreadMethod; RelativeTransform = relativeTransform; TransformOrigin = transformOrigin ?? default(global::Avalonia.RelativePoint); }
+        protected internal ImmutableGradientBrush() { }
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.IGradientStop> GradientStops { get; }
+        public double Opacity { get; }
+        public global::Avalonia.Media.ITransform? RelativeTransform { get; }
+        public global::Avalonia.Media.GradientSpreadMethod SpreadMethod { get; }
+        public global::Avalonia.Media.ITransform? Transform { get; }
+        public global::Avalonia.RelativePoint TransformOrigin { get; }
+    }
+    public partial class ImmutableGradientStop : global::Avalonia.Media.IGradientStop
+    {
+        public ImmutableGradientStop(double offset, global::Avalonia.Media.Color color) { Offset = global::System.Math.Clamp(offset, 0, 1); Color = color; }
+        protected internal ImmutableGradientStop() { }
+        public global::Avalonia.Media.Color Color { get; }
+        public double Offset { get; }
+    }
+    internal partial class ImmutableImageBrush : global::Avalonia.Media.Immutable.ImmutableTileBrush, global::Avalonia.Media.IImageBrush
+    {
+        public ImmutableImageBrush(global::Avalonia.Media.IImageBrush source) : base(source) { this.Source = source.Source; }
+        protected internal ImmutableImageBrush() : base((global::Avalonia.Media.ITileBrush)default!) { }
+        public global::Avalonia.Media.IImageBrushSource? Source { get; }
+    }
     public partial class ImmutableLinearGradientBrush : global::Avalonia.Media.Immutable.ImmutableGradientBrush, global::Avalonia.Media.ILinearGradientBrush
     {
         public ImmutableLinearGradientBrush(global::Avalonia.Media.LinearGradientBrush source) : base(source) { this.StartPoint = source.StartPoint; this.EndPoint = source.EndPoint; }
@@ -6588,6 +7004,52 @@ namespace Avalonia.Media.Immutable
         protected internal ImmutableLinearGradientBrush() : base((global::Avalonia.Media.GradientBrush)default!) { }
         public global::Avalonia.RelativePoint EndPoint { get; }
         public global::Avalonia.RelativePoint StartPoint { get; }
+    }
+    public partial class ImmutablePen : global::Avalonia.Media.IPen, global::System.IEquatable<global::Avalonia.Media.IPen>
+    {
+        public ImmutablePen(uint color, double thickness = 1d, global::Avalonia.Media.Immutable.ImmutableDashStyle? dashStyle = null, global::Avalonia.Media.PenLineCap lineCap = (global::Avalonia.Media.PenLineCap)0, global::Avalonia.Media.PenLineJoin lineJoin = (global::Avalonia.Media.PenLineJoin)1, double miterLimit = 10d) : this(new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(color), thickness, dashStyle, lineCap, lineJoin, miterLimit) { }
+        public ImmutablePen(global::Avalonia.Media.IImmutableBrush? brush, double thickness = 1d, global::Avalonia.Media.Immutable.ImmutableDashStyle? dashStyle = null, global::Avalonia.Media.PenLineCap lineCap = (global::Avalonia.Media.PenLineCap)0, global::Avalonia.Media.PenLineJoin lineJoin = (global::Avalonia.Media.PenLineJoin)1, double miterLimit = 10d) { this.Brush = brush; this.Thickness = thickness; this.LineCap = lineCap; this.LineJoin = lineJoin; this.MiterLimit = miterLimit; this.DashStyle = dashStyle; }
+        protected internal ImmutablePen() { }
+        public global::Avalonia.Media.IBrush? Brush { get; }
+        public global::Avalonia.Media.IDashStyle? DashStyle { get; }
+        public global::Avalonia.Media.PenLineCap LineCap { get; }
+        public global::Avalonia.Media.PenLineJoin LineJoin { get; }
+        public double MiterLimit { get; }
+        public double Thickness { get; }
+        public override bool Equals(object? obj) => obj is global::Avalonia.Media.IPen known && Equals(known);
+        public bool Equals(global::Avalonia.Media.IPen? other) => other is global::Avalonia.Media.IPen known && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.IBrush>.Default.Equals(Brush, known.Brush) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.IDashStyle>.Default.Equals(DashStyle, known.DashStyle) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.PenLineCap>.Default.Equals(LineCap, known.LineCap) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.PenLineJoin>.Default.Equals(LineJoin, known.LineJoin) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(MiterLimit, known.MiterLimit) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(Thickness, known.Thickness);
+        public override int GetHashCode() => global::System.HashCode.Combine(Brush, DashStyle, LineCap, LineJoin, MiterLimit, Thickness);
+    }
+    public partial class ImmutableRadialGradientBrush : global::Avalonia.Media.Immutable.ImmutableGradientBrush, global::Avalonia.Media.IRadialGradientBrush
+    {
+        public ImmutableRadialGradientBrush(global::Avalonia.Media.RadialGradientBrush source) : base(source) { this.Center = source.Center; this.GradientOrigin = source.GradientOrigin; this.RadiusX = source.RadiusX; this.RadiusY = source.RadiusY; }
+        public ImmutableRadialGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity = 1d, global::Avalonia.Media.Immutable.ImmutableTransform? transform = null, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin = default, global::Avalonia.Media.GradientSpreadMethod spreadMethod = (global::Avalonia.Media.GradientSpreadMethod)0, global::System.Nullable<global::Avalonia.RelativePoint> center = default, global::System.Nullable<global::Avalonia.RelativePoint> gradientOrigin = default, double radius = 0.5d) : base(gradientStops, opacity, transform, transformOrigin, spreadMethod) { Center = center ?? new global::Avalonia.RelativePoint(0.5d, 0.5d, global::Avalonia.RelativeUnit.Relative); GradientOrigin = gradientOrigin ?? new global::Avalonia.RelativePoint(0.5d, 0.5d, global::Avalonia.RelativeUnit.Relative); RadiusX = new(radius, default); RadiusY = new(radius, default); }
+        public ImmutableRadialGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity = 1d, global::Avalonia.Media.Immutable.ImmutableTransform? transform = null, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin = default, global::Avalonia.Media.GradientSpreadMethod spreadMethod = (global::Avalonia.Media.GradientSpreadMethod)0, global::System.Nullable<global::Avalonia.RelativePoint> center = default, global::System.Nullable<global::Avalonia.RelativePoint> gradientOrigin = default, global::System.Nullable<global::Avalonia.RelativeScalar> radiusX = default, global::System.Nullable<global::Avalonia.RelativeScalar> radiusY = default) : this(gradientStops, opacity, transform, transformOrigin, spreadMethod, center, gradientOrigin, radiusX, radiusY, null) { }
+        public ImmutableRadialGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform? transform, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin, global::Avalonia.Media.GradientSpreadMethod spreadMethod, global::System.Nullable<global::Avalonia.RelativePoint> center, global::System.Nullable<global::Avalonia.RelativePoint> gradientOrigin, global::System.Nullable<global::Avalonia.RelativeScalar> radiusX, global::System.Nullable<global::Avalonia.RelativeScalar> radiusY, global::Avalonia.Media.Immutable.ImmutableTransform? relativeTransform) : base(gradientStops, opacity, transform, transformOrigin, spreadMethod, relativeTransform) { this.Center = (center ?? global::Avalonia.RelativePoint.Center); this.GradientOrigin = (gradientOrigin ?? global::Avalonia.RelativePoint.Center); this.RadiusX = (radiusX ?? global::Avalonia.RelativeScalar.Middle); this.RadiusY = (radiusY ?? global::Avalonia.RelativeScalar.Middle); }
+        protected internal ImmutableRadialGradientBrush() : base((global::Avalonia.Media.GradientBrush)default!) { }
+        public global::Avalonia.RelativePoint Center { get; }
+        public global::Avalonia.RelativePoint GradientOrigin { get; }
+        public global::Avalonia.RelativeScalar RadiusX { get; }
+        public global::Avalonia.RelativeScalar RadiusY { get; }
+    }
+    public partial class ImmutableSolidColorBrush : global::Avalonia.Media.IImmutableSolidColorBrush, global::Avalonia.Media.ISolidColorBrush, global::Avalonia.Media.IBrush, global::Avalonia.Media.IImmutableBrush, global::System.IEquatable<global::Avalonia.Media.Immutable.ImmutableSolidColorBrush>
+    {
+        public ImmutableSolidColorBrush(uint color) : this(global::Avalonia.Media.Color.FromUInt32(color), 1d, null) { }
+        public ImmutableSolidColorBrush(global::Avalonia.Media.ISolidColorBrush source) { Color = source.Color; Opacity = source.Opacity; Transform = source.Transform is { } isTransform ? global::Avalonia.Media.TransformExtensions.ToImmutable(isTransform) : null; TransformOrigin = source.TransformOrigin; RelativeTransform = source.RelativeTransform is { } isRelativeTransform ? global::Avalonia.Media.TransformExtensions.ToImmutable(isRelativeTransform) : null; }
+        public ImmutableSolidColorBrush(global::Avalonia.Media.Color color, double opacity = 1d, global::Avalonia.Media.Immutable.ImmutableTransform? transform = null) : this(color, opacity, transform, null) { }
+        public ImmutableSolidColorBrush(global::Avalonia.Media.Color color, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform? transform, global::Avalonia.Media.Immutable.ImmutableTransform? relativeTransform) { this.Color = color; this.Opacity = opacity; this.Transform = transform; this.RelativeTransform = relativeTransform; }
+        protected internal ImmutableSolidColorBrush() { }
+        public global::Avalonia.Media.Color Color { get; }
+        public double Opacity { get; }
+        public global::Avalonia.Media.ITransform? RelativeTransform { get; }
+        public global::Avalonia.Media.ITransform? Transform { get; }
+        public global::Avalonia.RelativePoint TransformOrigin { get; }
+        public bool Equals(global::Avalonia.Media.Immutable.ImmutableSolidColorBrush? other) => other is not null && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(Color, other.Color) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(Opacity, other.Opacity) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.ITransform>.Default.Equals(Transform, other.Transform) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.RelativePoint>.Default.Equals(TransformOrigin, other.TransformOrigin) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.ITransform>.Default.Equals(RelativeTransform, other.RelativeTransform);
+        public override bool Equals(object? obj) => obj is global::Avalonia.Media.Immutable.ImmutableSolidColorBrush known && Equals(known);
+        public override int GetHashCode() => global::System.HashCode.Combine(Color, Opacity, Transform, TransformOrigin, RelativeTransform);
+        public override string ToString() => Color.ToString();
+        public static bool operator ==(global::Avalonia.Media.Immutable.ImmutableSolidColorBrush left, global::Avalonia.Media.Immutable.ImmutableSolidColorBrush right) => object.Equals(left, right);
+        public static bool operator !=(global::Avalonia.Media.Immutable.ImmutableSolidColorBrush left, global::Avalonia.Media.Immutable.ImmutableSolidColorBrush right) => !object.Equals(left, right);
     }
     public partial class ImmutableTextDecoration
     {
@@ -6598,6 +7060,21 @@ namespace Avalonia.Media.Immutable
         public double PenOffset { get; }
         public global::Avalonia.Media.TextDecorationUnit PenOffsetUnit { get; }
         public global::Avalonia.Media.TextDecorationUnit PenThicknessUnit { get; }
+    }
+    public abstract partial class ImmutableTileBrush : global::Avalonia.Media.ITileBrush, global::Avalonia.Media.IBrush, global::Avalonia.Media.IImmutableBrush
+    {
+        protected ImmutableTileBrush(global::Avalonia.Media.ITileBrush source) { AlignmentX = source.AlignmentX; AlignmentY = source.AlignmentY; DestinationRect = source.DestinationRect; Opacity = source.Opacity; Transform = source.Transform is { } isTransform ? global::Avalonia.Media.TransformExtensions.ToImmutable(isTransform) : null; TransformOrigin = source.TransformOrigin; SourceRect = source.SourceRect; Stretch = source.Stretch; TileMode = source.TileMode; RelativeTransform = source.RelativeTransform is { } isRelativeTransform ? global::Avalonia.Media.TransformExtensions.ToImmutable(isRelativeTransform) : null; }
+        protected internal ImmutableTileBrush() { }
+        public global::Avalonia.Media.AlignmentX AlignmentX { get; }
+        public global::Avalonia.Media.AlignmentY AlignmentY { get; }
+        public global::Avalonia.RelativeRect DestinationRect { get; }
+        public double Opacity { get; }
+        public global::Avalonia.Media.ITransform? RelativeTransform { get; }
+        public global::Avalonia.RelativeRect SourceRect { get; }
+        public global::Avalonia.Media.Stretch Stretch { get; }
+        public global::Avalonia.Media.TileMode TileMode { get; }
+        public global::Avalonia.Media.ITransform? Transform { get; }
+        public global::Avalonia.RelativePoint TransformOrigin { get; }
     }
     public partial class ImmutableTransform : global::Avalonia.Media.ITransform
     {
@@ -6724,6 +7201,14 @@ namespace Avalonia.Media.TextFormatting
         public T? First { get; }
         public T? Second { get; }
         public void Deconstruct(out T? first, out T? second) { first = this.First; second = this.Second; }
+    }
+    public sealed partial class TextBounds
+    {
+        internal TextBounds(global::Avalonia.Rect bounds, global::Avalonia.Media.FlowDirection flowDirection, global::System.Collections.Generic.IList<global::Avalonia.Media.TextFormatting.TextRunBounds> runBounds) { FlowDirection = flowDirection; Rectangle = bounds; TextRunBounds = runBounds; }
+        protected internal TextBounds() { }
+        public global::Avalonia.Media.FlowDirection FlowDirection { get; }
+        public global::Avalonia.Rect Rectangle { get; internal set; }
+        public global::System.Collections.Generic.IList<global::Avalonia.Media.TextFormatting.TextRunBounds> TextRunBounds { get; }
     }
     public partial class TextCharacters : global::Avalonia.Media.TextFormatting.TextRun
     {
@@ -6927,6 +7412,14 @@ namespace Avalonia.Media.TextFormatting
         public virtual global::Avalonia.Media.TextDecorationCollection? TextDecorations { get => null; }
         public abstract global::Avalonia.Media.TextWrapping TextWrapping { get; }
     }
+    public abstract partial class TextRun
+    {
+        public const int DefaultTextSourceLength = 1;
+        protected TextRun() { }
+        public virtual int Length { get => 1; }
+        public virtual global::Avalonia.Media.TextFormatting.TextRunProperties? Properties { get => null; }
+        public virtual global::System.ReadOnlyMemory<char> Text { get => default!; }
+    }
     public readonly partial record struct TextRunBounds : global::System.IEquatable<global::Avalonia.Media.TextFormatting.TextRunBounds>
     {
         internal TextRunBounds(global::Avalonia.Rect bounds, int firstCharacterIndex, int length, global::Avalonia.Media.TextFormatting.TextRun textRun) { this.Rectangle = bounds; this.TextSourceCharacterIndex = firstCharacterIndex; this.Length = length; this.TextRun = textRun; }
@@ -6942,6 +7435,23 @@ namespace Avalonia.Media.TextFormatting
         public void Dispose() { }
         public void Invalidate() { }
         public void InvalidateFrom(int textSourceIndex) { }
+    }
+    public abstract partial class TextRunProperties : global::System.IEquatable<global::Avalonia.Media.TextFormatting.TextRunProperties>
+    {
+        protected TextRunProperties() { }
+        public abstract global::Avalonia.Media.IBrush? BackgroundBrush { get; }
+        public virtual global::Avalonia.Media.BaselineAlignment BaselineAlignment { get => (global::Avalonia.Media.BaselineAlignment)3; }
+        public abstract global::System.Globalization.CultureInfo? CultureInfo { get; }
+        public virtual global::Avalonia.Media.FontFeatureCollection? FontFeatures { get => null; }
+        public abstract double FontRenderingEmSize { get; }
+        public abstract global::Avalonia.Media.IBrush? ForegroundBrush { get; }
+        public abstract global::Avalonia.Media.TextDecorationCollection? TextDecorations { get; }
+        public abstract global::Avalonia.Media.Typeface Typeface { get; }
+        public bool Equals(global::Avalonia.Media.TextFormatting.TextRunProperties? other) => other is not null && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Typeface>.Default.Equals(Typeface, other.Typeface) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(FontRenderingEmSize, other.FontRenderingEmSize) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.TextDecorationCollection>.Default.Equals(TextDecorations, other.TextDecorations) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.IBrush>.Default.Equals(ForegroundBrush, other.ForegroundBrush) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.IBrush>.Default.Equals(BackgroundBrush, other.BackgroundBrush) && global::System.Collections.Generic.EqualityComparer<global::System.Globalization.CultureInfo>.Default.Equals(CultureInfo, other.CultureInfo) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.FontFeatureCollection>.Default.Equals(FontFeatures, other.FontFeatures);
+        public override bool Equals(object? obj) => obj is global::Avalonia.Media.TextFormatting.TextRunProperties known && Equals(known);
+        public override int GetHashCode() => global::System.HashCode.Combine(Typeface, FontRenderingEmSize, TextDecorations, ForegroundBrush, BackgroundBrush, CultureInfo, FontFeatures);
+        public static bool operator ==(global::Avalonia.Media.TextFormatting.TextRunProperties left, global::Avalonia.Media.TextFormatting.TextRunProperties right) => object.Equals(left, right);
+        public static bool operator !=(global::Avalonia.Media.TextFormatting.TextRunProperties left, global::Avalonia.Media.TextFormatting.TextRunProperties right) => !object.Equals(left, right);
     }
     public partial class TextShaper
     {
@@ -7464,6 +7974,16 @@ namespace Avalonia.Media.TextFormatting.Unicode
         public WordBreakEnumerator(global::System.ReadOnlySpan<char> text) { global::FerroUI.Avalonia.Interop.FerroSlice parts; fixed (char* first = text) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.TextBreaks(first, text.Length, 1, &parts)); _text = text; _parts = parts.Take<int>(); _next = -4; }
         public bool MoveNext(out global::Avalonia.Media.TextFormatting.Unicode.WordSegment segment) { if ((_next += 4) >= _parts.Length) { segment = default; return false; } segment = new(_parts[_next + 0], _parts[_next + 1], _parts[_next + 2], _parts[_next + 3]); return true; }
     }
+    public readonly ref partial struct WordSegment
+    {
+        public WordSegment(int offset, int length, int codepointOffset, int codepointLength) { this = default; Offset = offset; Length = length; CodepointOffset = codepointOffset; CodepointLength = codepointLength; }
+        public WordSegment(int offset, global::System.ReadOnlySpan<char> text, int codepointOffset, int codepointLength) { this = default; Offset = offset; Text = text; CodepointOffset = codepointOffset; CodepointLength = codepointLength; Length = text.Length; }
+        public int CodepointLength { get; }
+        public int CodepointOffset { get; }
+        public int Length { get; }
+        public int Offset { get; }
+        public global::System.ReadOnlySpan<char> Text { get; }
+    }
 }
 
 namespace Avalonia.Media.Transformation
@@ -7884,6 +8404,21 @@ namespace Avalonia.Platform
         public void LineTo(global::Avalonia.Point point, bool isStroked) => Add(global::Avalonia.Media.FerroFigure.LineTo, point.X, point.Y, isStroked ? 1 : 0);
         public void EndFigure(bool isClosed) => Add(global::Avalonia.Media.FerroFigure.EndFigure, isClosed ? 1 : 0);
         public void SetFillRule(global::Avalonia.Media.FillRule fillRule) => Add(global::Avalonia.Media.FerroFigure.SetFillRule, (int)fillRule);
+        internal static void Draw(global::Avalonia.Platform.IGeometryContext to, global::System.ReadOnlySpan<double> numbers)
+        {
+            while (numbers.Length > 0)
+                switch ((global::Avalonia.Media.FerroFigure)(int)numbers[0])
+                {
+                    case global::Avalonia.Media.FerroFigure.ArcTo: to.ArcTo(new(numbers[1], numbers[2]), new(numbers[3], numbers[4]), numbers[5], numbers[6] != 0, (global::Avalonia.Media.SweepDirection)(int)numbers[7], numbers[8] != 0); numbers = numbers[9..]; break;
+                    case global::Avalonia.Media.FerroFigure.BeginFigure: to.BeginFigure(new(numbers[1], numbers[2]), numbers[3] != 0); numbers = numbers[4..]; break;
+                    case global::Avalonia.Media.FerroFigure.CubicBezierTo: to.CubicBezierTo(new(numbers[1], numbers[2]), new(numbers[3], numbers[4]), new(numbers[5], numbers[6]), numbers[7] != 0); numbers = numbers[8..]; break;
+                    case global::Avalonia.Media.FerroFigure.QuadraticBezierTo: to.QuadraticBezierTo(new(numbers[1], numbers[2]), new(numbers[3], numbers[4]), numbers[5] != 0); numbers = numbers[6..]; break;
+                    case global::Avalonia.Media.FerroFigure.LineTo: to.LineTo(new(numbers[1], numbers[2]), numbers[3] != 0); numbers = numbers[4..]; break;
+                    case global::Avalonia.Media.FerroFigure.EndFigure: to.EndFigure(numbers[1] != 0); numbers = numbers[2..]; break;
+                    case global::Avalonia.Media.FerroFigure.SetFillRule: to.SetFillRule((global::Avalonia.Media.FillRule)(int)numbers[1]); numbers = numbers[2..]; break;
+                    default: throw new global::System.ArgumentException($"{numbers[0]} is no figure.");
+                }
+        }
     }
     [global::Avalonia.Metadata.UnstableAttribute()]
     public partial interface IGeometryImpl : global::Avalonia.Rendering.Composition.Drawing.IRenderDataGeometry
@@ -8210,7 +8745,6 @@ namespace Avalonia.Platform
         internal PixelFormat(global::Avalonia.Platform.PixelFormatEnum format) { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_new_by_value((int)format, &__result)); this = __result; }
         public static global::Avalonia.Platform.PixelFormat Bgra8888 { get { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_bgra8888_by_value(&__result)); return __result; } }
         public int BitsPerPixel { get { uint __result; fixed (global::Avalonia.Platform.PixelFormat* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_format_bits_per_pixel_by_value(__self, &__result)); return (int)__result; } }
-        internal bool HasAlpha { get { byte __result; fixed (global::Avalonia.Platform.PixelFormat* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_format_has_alpha_by_value(__self, &__result)); return __result != 0; } }
         public static global::Avalonia.Platform.PixelFormat Rgb32 { get { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_rgb32_by_value(&__result)); return __result; } }
         public static global::Avalonia.Platform.PixelFormat Rgb565 { get { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_rgb565_by_value(&__result)); return __result; } }
         public static global::Avalonia.Platform.PixelFormat Rgba8888 { get { global::Avalonia.Platform.PixelFormat __result; FerroAbi.Check(FerroAbi.ferro_pixel_format_rgba8888_by_value(&__result)); return __result; } }

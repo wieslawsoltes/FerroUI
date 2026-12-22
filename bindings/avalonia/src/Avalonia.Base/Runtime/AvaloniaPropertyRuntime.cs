@@ -9,7 +9,7 @@ namespace Avalonia
         private static readonly HashSet<string> s_names = new(StringComparer.Ordinal)
         {
             "Avalonia.Base", "Avalonia.Controls", "Avalonia.Controls.ColorPicker", "Avalonia.Dialogs", "Avalonia.Markup", "Avalonia.Markup.Xaml",
-            "Avalonia.Themes.Fluent", "Avalonia.Themes.Simple", "Avalonia.Desktop", "Avalonia.Headless",
+            "Avalonia.Themes.Fluent", "Avalonia.Themes.Simple", "Avalonia.Desktop", "Avalonia.Headless", "Avalonia.OpenGL",
         };
 
         private static readonly ConcurrentDictionary<System.Reflection.Assembly, bool> s_known = new();
