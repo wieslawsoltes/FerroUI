@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Win32
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 3851650697421773551UL;
+        internal const ulong Fingerprint = 13248231017942020432UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
@@ -15,11 +15,11 @@ namespace FerroUI.Abi.Avalonia_Win32
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-        internal static int ferro_avalonia_key_interop_get_key_symbol(int virtual_key, int key_data, byte* buffer, long capacity, long* length, byte* present) => IsLinked ? Linked.ferro_avalonia_key_interop_get_key_symbol(virtual_key, key_data, buffer, capacity, length, present) : ((delegate* unmanaged[Cdecl]<int, int, byte*, long, long*, byte*, int>)s_table[429])(virtual_key, key_data, buffer, capacity, length, present);
-        internal static int ferro_avalonia_key_interop_get_key_symbol_from_virtual_key(int virtual_key, byte* buffer, long capacity, long* length, byte* present) => IsLinked ? Linked.ferro_avalonia_key_interop_get_key_symbol_from_virtual_key(virtual_key, buffer, capacity, length, present) : ((delegate* unmanaged[Cdecl]<int, byte*, long, long*, byte*, int>)s_table[430])(virtual_key, buffer, capacity, length, present);
-        internal static int ferro_avalonia_key_interop_key_from_virtual_key(int virtual_key, int key_data, int* @out) => IsLinked ? Linked.ferro_avalonia_key_interop_key_from_virtual_key(virtual_key, key_data, @out) : ((delegate* unmanaged[Cdecl]<int, int, int*, int>)s_table[431])(virtual_key, key_data, @out);
-        internal static int ferro_avalonia_key_interop_physical_key_from_virtual_key(int virtual_key, int key_data, int* @out) => IsLinked ? Linked.ferro_avalonia_key_interop_physical_key_from_virtual_key(virtual_key, key_data, @out) : ((delegate* unmanaged[Cdecl]<int, int, int*, int>)s_table[432])(virtual_key, key_data, @out);
-        internal static int ferro_avalonia_key_interop_virtual_key_from_key(int key, int* @out) => IsLinked ? Linked.ferro_avalonia_key_interop_virtual_key_from_key(key, @out) : ((delegate* unmanaged[Cdecl]<int, int*, int>)s_table[433])(key, @out);
+        internal static int ferro_avalonia_key_interop_get_key_symbol(int virtual_key, int key_data, byte* buffer, long capacity, long* length, byte* present) => IsLinked ? Linked.ferro_avalonia_key_interop_get_key_symbol(virtual_key, key_data, buffer, capacity, length, present) : ((delegate* unmanaged[Cdecl]<int, int, byte*, long, long*, byte*, int>)s_table[432])(virtual_key, key_data, buffer, capacity, length, present);
+        internal static int ferro_avalonia_key_interop_get_key_symbol_from_virtual_key(int virtual_key, byte* buffer, long capacity, long* length, byte* present) => IsLinked ? Linked.ferro_avalonia_key_interop_get_key_symbol_from_virtual_key(virtual_key, buffer, capacity, length, present) : ((delegate* unmanaged[Cdecl]<int, byte*, long, long*, byte*, int>)s_table[433])(virtual_key, buffer, capacity, length, present);
+        internal static int ferro_avalonia_key_interop_key_from_virtual_key(int virtual_key, int key_data, int* @out) => IsLinked ? Linked.ferro_avalonia_key_interop_key_from_virtual_key(virtual_key, key_data, @out) : ((delegate* unmanaged[Cdecl]<int, int, int*, int>)s_table[434])(virtual_key, key_data, @out);
+        internal static int ferro_avalonia_key_interop_physical_key_from_virtual_key(int virtual_key, int key_data, int* @out) => IsLinked ? Linked.ferro_avalonia_key_interop_physical_key_from_virtual_key(virtual_key, key_data, @out) : ((delegate* unmanaged[Cdecl]<int, int, int*, int>)s_table[435])(virtual_key, key_data, @out);
+        internal static int ferro_avalonia_key_interop_virtual_key_from_key(int key, int* @out) => IsLinked ? Linked.ferro_avalonia_key_interop_virtual_key_from_key(key, @out) : ((delegate* unmanaged[Cdecl]<int, int*, int>)s_table[436])(key, @out);
 
         private static class Linked
         {

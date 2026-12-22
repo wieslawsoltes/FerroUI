@@ -354,7 +354,18 @@ namespace Avalonia.UnitTests
         }
         IStyleHost? IStyleHost.StylingParent => StylingParent;
         public bool ShowAccessKeys { get; set; }
-        public ILayoutManager LayoutManager { get; set; }
+        /// <summary>The one of a test hears what is to be laid out of the root and what is in it.</summary>
+        public unsafe ILayoutManager LayoutManager
+        {
+            get;
+            set
+            {
+                field = value;
+                if (_host == 0) return;
+                NativeLayoutManager.Start();
+                FerroCalls.RootLayOutWith(FerroHandle, value is RootLayoutManager ? null : (void*)GCHandle.ToIntPtr(FerroWeak.For(value)));
+            }
+        }
         Layoutable ILayoutRoot.RootVisual => this;
         ILayoutManager ILayoutRoot.LayoutManager => LayoutManager;
         public IFocusManager FocusManager => global::Avalonia.Input.FocusManager.GetFocusManager(this)!;

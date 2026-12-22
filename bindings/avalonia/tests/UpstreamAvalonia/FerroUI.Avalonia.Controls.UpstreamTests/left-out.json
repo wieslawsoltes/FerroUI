@@ -1,0 +1,6 @@
+{
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabbedPageTests.cs": [
+    "TabbedPageTests.FindNextEnabledTabTests",
+    "TabbedPageTests.TestableTabbedPage.CallFindNextEnabledTab(start, dir)"
+  ]
+}

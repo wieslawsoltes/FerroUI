@@ -8,6 +8,7 @@ use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::interactivity::Interactive;
 use ferroui_base::language_binding::{Marks, TreePlaces};
+use ferroui_base::layout::Layoutable;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEventSender;
 use ferroui_base::{FerroObject, FerroProperty, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, TypeInfo, Upcast, Visual, VisualTreeAttachmentEventArgs};
@@ -814,6 +815,21 @@ pub(crate) unsafe fn patch_root(table: *mut u8, object: &FerroObject) {
         // SAFETY: the caller's.
         unsafe { (*(table as *mut StyledTable)).is_logical_root = |_| true };
     }
+    if object.is::<Layoutable>() {
+        // SAFETY: as above.
+        unsafe { (*(table as *mut VisualTable)).on_attached_to_visual_tree_core = attached_root_slot };
+    }
+}
+
+/// A root comes into a window: with a layout manager of its own it comes with a source that has this one, and so does what is below it.
+fn attached_root_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
+    let own = this.downcast_ref::<Layoutable>().and_then(|root| crate::members_layout::source_of(root, e.presentation_source()));
+    // What shows it is not what shows its parent, by which that knows a child a handler has attached already.
+    if own.is_some() && this.is_attached_to_visual_tree() {
+        return;
+    }
+    let own = own.map(|source| VisualTreeAttachmentEventArgs::new(e.attachment_point().cloned(), source));
+    (original_table(this).on_attached_to_visual_tree_core)(this, own.as_ref().unwrap_or(e));
 }
 
 #[cfg(test)]

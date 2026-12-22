@@ -611,14 +611,17 @@ pub(crate) fn an_element_gets_a_second_object_of_net() {
 
 /// A function that looks at what .NET wrote takes the notes of that itself, whatever it answers: .NET makes no call for it before.
 pub(crate) fn what_was_written_is_taken_by_the_call_that_looks() {
+    use ferroui_base::language_binding::MEASURE;
     start();
     crate::changes::take();
     let (panel, child) = (make(class("StackPanel", 0)), make(class("Border", 0)));
-    let noted = crate::changes::note(&child.object, ferroui_base::language_binding::MEASURE);
-    assert_eq!((noted.get(), change(panel.at(), PANEL_CHILDREN, 0, &[], &[child.at()])), (1, FERRO_OK));
-    assert_eq!((noted.get(), record_of(&child.object).unwrap().dirty.get()), (0, 0));
-    crate::changes::note(&child.object, ferroui_base::language_binding::MEASURE);
-    assert_eq!((change(panel.at(), PANEL_CHILDREN, 0, &[], &[panel.at()]), noted.get()), (FERRO_INVALID_VALUE, 0), "a refused change takes them too");
+    // SAFETY: a record lives as long as the program.
+    let (note, noted) = (|| unsafe { crate::shared::changes::note(record_of(&child.object).unwrap(), MEASURE.into()) }, || unsafe { crate::shared::changes::waiting() });
+    note();
+    assert_eq!((noted(), change(panel.at(), PANEL_CHILDREN, 0, &[], &[child.at()])), (1, FERRO_OK));
+    assert_eq!((noted(), record_of(&child.object).unwrap().dirty.get()), (0, 0));
+    note();
+    assert_eq!((change(panel.at(), PANEL_CHILDREN, 0, &[], &[panel.at()]), noted()), (FERRO_INVALID_VALUE, 0), "a refused change takes them too");
     child.release();
     panel.release();
 }

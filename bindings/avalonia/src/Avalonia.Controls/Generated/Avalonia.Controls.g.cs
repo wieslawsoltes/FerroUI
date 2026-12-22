@@ -9,12 +9,15 @@ using GC = global::System.GC;
 
 namespace Avalonia
 {
-    public sealed partial class AppBuilder
+    public sealed unsafe partial class AppBuilder
     {
         [global::Avalonia.Metadata.PrivateApiAttribute()]
         public global::Avalonia.AppBuilder AfterApplicationSetup(global::System.Action<global::Avalonia.AppBuilder> callback) { this.AfterApplicationSetupCallback = (global::System.Action<global::Avalonia.AppBuilder>)global::System.Delegate.Combine(this.AfterApplicationSetupCallback, callback); return this.Self; }
         public global::Avalonia.AppBuilder AfterPlatformServicesSetup(global::System.Action<global::Avalonia.AppBuilder> callback) { this.AfterPlatformServicesSetupCallback = (global::System.Action<global::Avalonia.AppBuilder>)global::System.Delegate.Combine(this.AfterPlatformServicesSetupCallback, callback); return this.Self; }
         public global::Avalonia.AppBuilder AfterSetup(global::System.Action<global::Avalonia.AppBuilder> callback) { this.AfterSetupCallback = (global::System.Action<global::Avalonia.AppBuilder>)global::System.Delegate.Combine(this.AfterSetupCallback, callback); return this.Self; }
+        internal static void ResetSetupForUnitTests() => FerroAbi.Check(FerroAbi.ferro_avalonia_app_builder_reset_setup_for_unit_tests());
+        private void Setup() { static byte Has(object? part) => part is null ? (byte)0 : (byte)1; FerroAbi.Check(FerroAbi.ferro_avalonia_app_builder_begin_setup(Has(RuntimePlatformServicesInitializer), Has(WindowingSubsystemInitializer), Has(RenderingSubsystemInitializer), Has(TextShapingSubsystemInitializer), Has(_appFactory))); SetupUnsafe(); }
+        public global::Avalonia.AppBuilder SetupWithLifetime(global::Avalonia.Controls.ApplicationLifetimes.IApplicationLifetime lifetime) { return default!; }
         public global::Avalonia.AppBuilder SetupWithoutStarting() { this.Setup(); return this.Self; }
         public void Start(global::Avalonia.AppBuilder.AppMainDelegate main, string[] args) { this.Setup(); main.Invoke(this.Instance, args); }
         public global::Avalonia.AppBuilder UseRenderingSubsystem(global::System.Action initializer, string name = "") { this.RenderingSubsystemInitializer = initializer; this.RenderingSubsystemName = name; return this.Self; }
@@ -1700,7 +1703,7 @@ namespace Avalonia.Controls
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected override void UpdateContentSafeAreaPadding() { base.UpdateContentSafeAreaPadding(); }
     }
-    public unsafe partial class ContextMenu : global::Avalonia.Controls.MenuBase, global::Avalonia.Styling.ISetterValue
+    public unsafe partial class ContextMenu : global::Avalonia.Controls.MenuBase
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacementCallback?> CustomPopupPlacementCallbackProperty = (global::Avalonia.StyledProperty<global::Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacementCallback?>)global::Avalonia.Controls.Primitives.Popup.CustomPopupPlacementCallbackProperty.OwnedBy(typeof(global::Avalonia.Controls.ContextMenu));
         public static readonly global::Avalonia.StyledProperty<double> HorizontalOffsetProperty = (global::Avalonia.StyledProperty<double>)global::Avalonia.Controls.Primitives.Popup.HorizontalOffsetProperty.OwnedBy(typeof(global::Avalonia.Controls.ContextMenu));
@@ -1760,6 +1763,7 @@ namespace Avalonia.Controls
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected override void UpdateDataValidation(global::Avalonia.AvaloniaProperty property, global::Avalonia.Data.BindingValueType state, global::System.Exception? error) { global::Avalonia.Controls.DataValidationErrors.SetError(this, error); base.UpdateDataValidation(property, state, error); }
         bool global::Avalonia.Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized { get => _dataTemplates != null; }
+        void global::Avalonia.Styling.ISetterValue.Initialize(global::Avalonia.Styling.SetterBase setter) => FerroAbi.Check(FerroAbi.ferro_avalonia_control_initialize_setter(FerroHandle, (setter as global::Avalonia.Styling.Setter)?.Property?.FerroPropertyId ?? 0));
     }
     public static unsafe partial class ControlExtensions
     {
@@ -2126,6 +2130,9 @@ namespace Avalonia.Controls
     public partial class FeedbackAction
     {
         internal FeedbackAction(string label) { this.Key = label; }
+        protected internal FeedbackAction() { }
+        public static global::Avalonia.Controls.FeedbackAction Click { get; } = new global::Avalonia.Controls.FeedbackAction("Click");
+        public static global::Avalonia.Controls.FeedbackAction Hold { get; } = new global::Avalonia.Controls.FeedbackAction("Hold");
         internal string Key { get; }
     }
     public enum FeedbackType : int
@@ -2239,7 +2246,7 @@ namespace Avalonia.Controls
         Wrap = unchecked((int)1),
         WrapReverse = unchecked((int)2),
     }
-    public partial class Flyout : global::Avalonia.Controls.Primitives.PopupFlyoutBase
+    public unsafe partial class Flyout : global::Avalonia.Controls.Primitives.PopupFlyoutBase
     {
         public static readonly global::Avalonia.StyledProperty<object?> ContentProperty = (global::Avalonia.StyledProperty<object?>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<object>), typeof(global::Avalonia.Controls.Flyout), "Content", 0x8001000Du);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate?> ContentTemplateProperty = (global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate?>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate>), typeof(global::Avalonia.Controls.Flyout), "ContentTemplate", 0x8001200Du);
@@ -2249,8 +2256,10 @@ namespace Avalonia.Controls
         public object? Content { get => GetValue(ContentProperty); set => SetValue(ContentProperty, value); }
         public global::Avalonia.Controls.Templates.IDataTemplate? ContentTemplate { get => GetValue(ContentTemplateProperty); set => SetValue(ContentTemplateProperty, value); }
         private global::Avalonia.Controls.Classes _classes;
-        public global::Avalonia.Controls.Classes FlyoutPresenterClasses => _classes ??= new global::Avalonia.Controls.Classes();
+        public global::Avalonia.Controls.Classes FlyoutPresenterClasses => _classes ??= new global::Avalonia.Controls.Classes() { Owner = this };
         public global::Avalonia.Styling.ControlTheme? FlyoutPresenterTheme { get => GetValue(FlyoutPresenterThemeProperty); set => SetValue(FlyoutPresenterThemeProperty, value); }
+        protected override global::Avalonia.Controls.Control CreatePresenter() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_popup_flyout_base_create_presenter(__object0, &__result)); return FerroObjects.Take<global::Avalonia.Controls.Control>(__result)!; }
+        protected override void OnOpening(global::System.ComponentModel.CancelEventArgs args) { base.OnOpening(args); }
     }
     public partial class FlyoutPresenter : global::Avalonia.Controls.ContentControl
     {
@@ -2502,7 +2511,7 @@ namespace Avalonia.Controls
     {
     }
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":empty", ":singleitem" })]
-    public partial class ItemsControl : global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.LogicalTree.IChildIndexProvider
+    public unsafe partial class ItemsControl : global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.LogicalTree.IChildIndexProvider
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Data.BindingBase?> DisplayMemberBindingProperty = (global::Avalonia.StyledProperty<global::Avalonia.Data.BindingBase?>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Data.BindingBase>), typeof(global::Avalonia.Controls.ItemsControl), "DisplayMemberBinding", 0x8001200Du);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme?> ItemContainerThemeProperty = (global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme?>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme>), typeof(global::Avalonia.Controls.ItemsControl), "ItemContainerTheme", 0x8001200Du);
@@ -2526,6 +2535,7 @@ namespace Avalonia.Controls
         unsafe public global::Avalonia.Controls.Control? ContainerFromIndex(int index) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_items_control_container_from_index(__object0, index, &__result)); return FerroObjects.Take<global::Avalonia.Controls.Control>(__result)!; }
         protected virtual void ContainerIndexChangedOverride(global::Avalonia.Controls.Control container, int oldIndex, int newIndex) { }
         protected internal virtual global::Avalonia.Controls.Control CreateContainerForItemOverride(object? item, int index, object? recycleKey) => new global::Avalonia.Controls.Presenters.ContentPresenter();
+        protected static global::Avalonia.Input.IInputElement? GetNextControl(global::Avalonia.Input.INavigableContainer container, global::Avalonia.Input.NavigationDirection direction, global::Avalonia.Input.IInputElement? from, bool wrap) { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_items_control_get_next_control(((global::Avalonia.AvaloniaObject)FerroBound.NotNull(container)).FerroHandle, (int)direction, (ulong)global::Avalonia.Input.InputElement.HandleOf(from), (byte)(wrap ? 1 : 0), &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Input.InputElement>(__result)!; }
         unsafe public global::System.Collections.Generic.IEnumerable<global::Avalonia.Controls.Control> GetRealizedContainers() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong* __room = stackalloc ulong[16]; var __text = new FerroBound.List<ulong>(__room, 16); int __status; do __status = FerroAbi.ferro_items_control_get_realized_containers(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(static handle => FerroObjects.Take<global::Avalonia.Controls.Control>(handle)!); }
         unsafe public int IndexFromContainer(global::Avalonia.Controls.Control container) { ulong __object0 = FerroHandle; ulong __object2 = container.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_items_control_index_from_container(__object0, __object2, &__result)); global::System.GC.KeepAlive(container); return __result; }
         unsafe public static global::Avalonia.Controls.ItemsControl? ItemsControlFromItemContainer(global::Avalonia.Controls.Control container) { ulong __object0 = container.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_items_control_items_control_from_item_container(__object0, &__result)); global::System.GC.KeepAlive(container); return FerroObjects.Take<global::Avalonia.Controls.ItemsControl>(__result)!; }
@@ -2678,20 +2688,24 @@ namespace Avalonia.Controls
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
         protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
     }
-    public partial class MenuFlyout : global::Avalonia.Controls.Primitives.PopupFlyoutBase
+    public unsafe partial class MenuFlyout : global::Avalonia.Controls.Primitives.PopupFlyoutBase
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme?> FlyoutPresenterThemeProperty = (global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme?>)global::Avalonia.Controls.Flyout.FlyoutPresenterThemeProperty.OwnedBy(typeof(global::Avalonia.Controls.MenuFlyout));
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme?> ItemContainerThemeProperty = (global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme?>)global::Avalonia.Controls.ItemsControl.ItemContainerThemeProperty.OwnedBy(typeof(global::Avalonia.Controls.MenuFlyout));
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate?> ItemTemplateProperty = (global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate?>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate>), typeof(global::Avalonia.Controls.MenuFlyout), "ItemTemplate", 0x8001200Du);
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.IEnumerable?> ItemsSourceProperty = (global::Avalonia.StyledProperty<global::System.Collections.IEnumerable?>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::System.Collections.IEnumerable>), typeof(global::Avalonia.Controls.MenuFlyout), "ItemsSource", 0x8001200Du);
+        public MenuFlyout() { Items = new global::Avalonia.Controls.ItemCollection(); }
         private global::Avalonia.Controls.Classes _classes;
-        public global::Avalonia.Controls.Classes FlyoutPresenterClasses => _classes ??= new global::Avalonia.Controls.Classes();
+        public global::Avalonia.Controls.Classes FlyoutPresenterClasses => _classes ??= new global::Avalonia.Controls.Classes() { Owner = this };
         public global::Avalonia.Styling.ControlTheme? FlyoutPresenterTheme { get => GetValue(FlyoutPresenterThemeProperty); set => SetValue(FlyoutPresenterThemeProperty, value); }
         public global::Avalonia.Styling.ControlTheme? ItemContainerTheme { get => GetValue(ItemContainerThemeProperty); set => SetValue(ItemContainerThemeProperty, value); }
         public global::Avalonia.Controls.Templates.IDataTemplate? ItemTemplate { get => GetValue(ItemTemplateProperty); set => SetValue(ItemTemplateProperty, value); }
         [global::Avalonia.Metadata.ContentAttribute()]
         public global::Avalonia.Controls.ItemCollection Items { get; }
         public global::System.Collections.IEnumerable? ItemsSource { get => GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
+        protected override global::Avalonia.Controls.Control CreatePresenter() { ulong __made; FerroAbi.Check(FerroAbi.ferro_avalonia_popup_flyout_base_create_presenter(FerroHandle, &__made)); var __presenter = FerroObjects.Take<global::Avalonia.Controls.MenuFlyoutPresenter>(__made)!; __presenter.ItemsSource = Items; return __presenter; }
+        protected override void OnOpening(global::System.ComponentModel.CancelEventArgs args) { base.OnOpening(args); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     public partial class MenuFlyoutPresenter : global::Avalonia.Controls.MenuBase
     {
@@ -2987,6 +3001,7 @@ namespace Avalonia.Controls
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.NavigationPageAutomationPeer(this);
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
         protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public static void SetBackButtonContent(global::Avalonia.Controls.Page page, object? content) => page.SetValue(BackButtonContentProperty, content);
         public static void SetBarHeightOverride(global::Avalonia.Controls.Page page, global::System.Nullable<double> value) => page.SetValue(BarHeightOverrideProperty, value);
         public static void SetBarLayoutBehavior(global::Avalonia.Controls.Page page, global::System.Nullable<global::Avalonia.Controls.BarLayoutBehavior> value) => page.SetValue(BarLayoutBehaviorProperty, value);
@@ -3337,8 +3352,11 @@ namespace Avalonia.Controls
     }
     public partial class RefreshRequestedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
+        internal global::Avalonia.Controls.RefreshCompletionDeferral _refreshCompletionDeferral;
         public RefreshRequestedEventArgs(global::System.Action deferredAction, global::Avalonia.Interactivity.RoutedEvent? routedEvent) : base(routedEvent) { this._refreshCompletionDeferral = new global::Avalonia.Controls.RefreshCompletionDeferral(deferredAction); }
         public RefreshRequestedEventArgs(global::Avalonia.Controls.RefreshCompletionDeferral completionDeferral, global::Avalonia.Interactivity.RoutedEvent? routedEvent) : base(routedEvent) { this._refreshCompletionDeferral = completionDeferral; }
+        protected internal RefreshRequestedEventArgs() { }
+        public global::Avalonia.Controls.RefreshCompletionDeferral GetDeferral() => this._refreshCompletionDeferral.Get();
     }
     public partial class RefreshVisualizer : global::Avalonia.Controls.ContentControl
     {
@@ -3494,10 +3512,17 @@ namespace Avalonia.Controls
         public static global::Avalonia.Controls.RowDefinitions Parse(string s) => new global::Avalonia.Controls.RowDefinitions(s);
         public override string ToString() => string.Join(",", global::System.Linq.Enumerable.Select(this, static item => item.Height));
     }
-    public partial class Screens
+    public unsafe partial class Screens
     {
+        internal readonly global::Avalonia.Platform.IScreenImpl _iScreenImpl;
         [global::Avalonia.Metadata.PrivateApiAttribute()]
         public Screens(global::Avalonia.Platform.IScreenImpl iScreenImpl) { this._iScreenImpl = iScreenImpl; }
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Screen> All { get => this._iScreenImpl.AllScreens; }
+        public int ScreenCount { get => this._iScreenImpl.ScreenCount; }
+        public global::System.Threading.Tasks.Task<bool> RequestScreenDetails() => this._iScreenImpl.RequestScreenDetails();
+        public global::Avalonia.Platform.Screen? ScreenFromBounds(global::Avalonia.PixelRect bounds) => this._iScreenImpl.ScreenFromRect(bounds);
+        public global::Avalonia.Platform.Screen? ScreenFromPoint(global::Avalonia.PixelPoint point) => this._iScreenImpl.ScreenFromPoint(point);
+        public global::Avalonia.Platform.Screen? ScreenFromVisual(global::Avalonia.Visual visual) { global::System.ArgumentNullException.ThrowIfNull(visual); global::Avalonia.PixelRect bounds; ulong owner; FerroAbi.Check(FerroAbi.ferro_avalonia_screens_of_visual(visual.FerroHandle, &bounds, &owner)); var topLevel = FerroObjects.Take<global::Avalonia.Controls.TopLevel>(owner)!; return (topLevel is global::Avalonia.Controls.WindowBase ? ScreenFromBounds(bounds) : null) ?? ScreenFromTopLevel(topLevel); }
     }
     public partial class ScrollChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
@@ -3672,8 +3697,11 @@ namespace Avalonia.Controls
         public SizeChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent? routedEvent) : base(routedEvent) { }
         public SizeChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent? routedEvent, object? source) : base(routedEvent, source) { }
         public SizeChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent? routedEvent, object? source, global::Avalonia.Size previousSize, global::Avalonia.Size newSize) : base(routedEvent, source) { this.PreviousSize = previousSize; this.NewSize = newSize; }
+        protected internal SizeChangedEventArgs() { }
+        public bool HeightChanged { get => default!; }
         public global::Avalonia.Size NewSize { get; init; }
         public global::Avalonia.Size PreviousSize { get; init; }
+        public bool WidthChanged { get => default!; }
     }
     [global::System.Flags]
     public enum SizeToContent : int
@@ -3908,7 +3936,7 @@ namespace Avalonia.Controls
         Right = unchecked((int)4),
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_TabControl", typeof(global::Avalonia.Controls.TabControl))]
-    public partial class TabbedPage : global::Avalonia.Controls.SelectingMultiPage
+    public unsafe partial class TabbedPage : global::Avalonia.Controls.SelectingMultiPage
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate?> IndicatorTemplateProperty = (global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate?>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate>), typeof(global::Avalonia.Controls.TabbedPage), "IndicatorTemplate", 0x8001200Du);
         public static readonly global::Avalonia.StyledProperty<bool> IsGestureEnabledProperty = (global::Avalonia.StyledProperty<bool>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<bool>), typeof(global::Avalonia.Controls.TabbedPage), "IsGestureEnabled", 0x80012003u);
@@ -3923,6 +3951,7 @@ namespace Avalonia.Controls
         public global::Avalonia.Animation.IPageTransition? PageTransition { get => GetValue(PageTransitionProperty); set => SetValue(PageTransitionProperty, value); }
         protected override global::System.Type StyleKeyOverride { get => typeof(global::Avalonia.Controls.TabbedPage); }
         public global::Avalonia.Controls.TabPlacement TabPlacement { get => GetValue(TabPlacementProperty); set => SetValue(TabPlacementProperty, value); }
+        unsafe private protected int FindNextEnabledTab(int start, int direction) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_tabbed_page_find_next_enabled_tab(__object0, start, direction, &__result)); return __result; }
         public static bool GetIsTabEnabled(global::Avalonia.Controls.Page page) => page.GetValue(IsTabEnabledProperty);
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
@@ -4298,6 +4327,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::System.Nullable<global::System.TimeSpan>> SelectedTimeProperty = (global::Avalonia.StyledProperty<global::System.Nullable<global::System.TimeSpan>>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::System.Nullable<global::System.TimeSpan>>), typeof(global::Avalonia.Controls.TimePicker), "SelectedTime", 0x800A2022u);
         public static readonly global::Avalonia.StyledProperty<bool> UseSecondsProperty = (global::Avalonia.StyledProperty<bool>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<bool>), typeof(global::Avalonia.Controls.TimePicker), "UseSeconds", 0x80012003u);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.VerticalAlignment> VerticalContentAlignmentProperty = (global::Avalonia.StyledProperty<global::Avalonia.Layout.VerticalAlignment>)global::Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty.OwnedBy(typeof(global::Avalonia.Controls.TimePicker));
+        public TimePicker() { }
         public string ClockIdentifier { get => GetValue(ClockIdentifierProperty); set => SetValue(ClockIdentifierProperty, value); }
         public int MinuteIncrement { get => GetValue(MinuteIncrementProperty); set => SetValue(MinuteIncrementProperty, value); }
         public int SecondIncrement { get => GetValue(SecondIncrementProperty); set => SetValue(SecondIncrementProperty, value); }
@@ -4455,7 +4485,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> TransparencyBackgroundFallbackProperty = (global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush>), typeof(global::Avalonia.Controls.TopLevel), "TransparencyBackgroundFallback", 0x8001200Du, value: (global::Avalonia.Media.IBrush)(new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu)));
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>> TransparencyLevelHintProperty = (global::Avalonia.StyledProperty<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>>), typeof(global::Avalonia.Controls.TopLevel), "TransparencyLevelHint", 0x8001200Du, value: (global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>)([]));
         internal unsafe void Hear(global::Avalonia.Platform.ITopLevelImpl platform) { platform.Input = raw => global::Avalonia.Input.InputElement.Process(raw.Device, raw, false, this); platform.Resized = (arg1, arg2) => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_top_level_handle_resized(__object0, arg1, (int)arg2); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.ScalingChanged = (obj) => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_top_level_handle_scaling_changed(__object0, obj); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.Closed = () => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_top_level_handle_closed(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.LostFocus = () => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_top_level_handle_lost_focus(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.SetInputRoot(PresentationSource); FerroClipboards.Own(this); if (InsetsManager is { } insets) insets.SafeAreaChanged += (_, e) => FerroNative.Check(FerroImports.TopLevelSafeAreaChanged(FerroHandle, global::System.Runtime.CompilerServices.Unsafe.BitCast<Thickness, FerroBaseThickness>(e.SafeAreaPadding))); if (InputPane is { } pane) pane.StateChanged += (_, e) => { var (from, to) = (e.StartRect ?? default, e.EndRect); FerroNative.Check(FerroImports.TopLevelInputPaneChanged(FerroHandle, e.NewState == global::Avalonia.Controls.Platform.InputPaneState.Open, e.StartRect is null ? null : (FerroBaseRect*)&from, *(FerroBaseRect*)&to, e.AnimationDuration.Ticks, global::Avalonia.Animation.OwnTransitions.WordsOf(e.Easing as global::Avalonia.Animation.Easings.Easing))); }; var method = platform.TryGetFeature(typeof(global::Avalonia.Input.TextInput.ITextInputMethodImpl)); if (method is not null) global::Avalonia.Input.TextInput.NativeInputMethod.Start(); FerroNative.Check(FerroImports.TopLevelHasPlatform(FerroHandle, InsetsManager is not null, InputPane is not null, method is null ? null : (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::FerroUI.Avalonia.Interop.FerroWeak.For(method)))); }
-        public TopLevel(global::Avalonia.Platform.ITopLevelImpl impl) { PlatformImpl = impl; impl?.HeardByTopLevel(this); }
+        public TopLevel(global::Avalonia.Platform.ITopLevelImpl impl) { PlatformImpl = impl; global::Avalonia.Platform.ITopLevelImpl.HeardByTopLevel(impl, this); }
         internal TopLevel(global::Avalonia.Platform.ITopLevelImpl impl, global::Avalonia.IAvaloniaDependencyResolver? dependencyResolver) : this(impl) { }
         public global::Avalonia.Controls.WindowTransparencyLevel ActualTransparencyLevel { get => GetValue(ActualTransparencyLevelProperty); }
         protected override bool BypassFlowDirectionPolicies { get => base.BypassFlowDirectionPolicies; }
@@ -4577,7 +4607,9 @@ namespace Avalonia.Controls
         internal global::Avalonia.Controls.TreeView? TreeViewOwner { get => global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs>? Collapsed { add => AddHandler(CollapsedEvent, value); remove => RemoveHandler(CollapsedEvent, value); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs>? Expanded { add => AddHandler(ExpandedEvent, value); remove => RemoveHandler(ExpandedEvent, value); }
+        protected internal override void ContainerForItemPreparedOverride(global::Avalonia.Controls.Control container, object? item, int index) => EnsureTreeView().ContainerForItemPreparedOverride(container, item, index);
         protected internal override global::Avalonia.Controls.Control CreateContainerForItemOverride(object? item, int index, object? recycleKey) => this.EnsureTreeView().CreateContainerForItemOverride(item, index, recycleKey);
+        private global::Avalonia.Controls.TreeView EnsureTreeView() => TreeViewOwner ?? throw new global::System.InvalidOperationException("The TreeViewItem is not part of a TreeView.");
         protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey) => this.EnsureTreeView().NeedsContainerOverride(item, index, out recycleKey);
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { base.OnAttachedToLogicalTree(e); }
@@ -4585,6 +4617,7 @@ namespace Avalonia.Controls
         protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
         protected override void OnPointerPressed(global::Avalonia.Input.PointerPressedEventArgs e) { base.OnPointerPressed(e); }
         protected override void OnPointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { base.OnPointerReleased(e); }
+        protected internal override void PrepareContainerForItemOverride(global::Avalonia.Controls.Control container, object? item, int index) => EnsureTreeView().PrepareContainerForItemOverride(container, item, index);
     }
     public partial class UserControl : global::Avalonia.Controls.ContentControl
     {
@@ -4651,6 +4684,7 @@ namespace Avalonia.Controls
         protected global::Avalonia.Controls.ItemsControl? ItemsControl { get => global::System.Runtime.CompilerServices.Unsafe.As<global::Avalonia.Controls.ItemsControl>(Above(global::FerroUI.Avalonia.Interop.FerroTree.ItemsControl)); }
         protected void AddInternalChild(global::Avalonia.Controls.Control control) { EnsureItemsControl().AddLogicalChild(control); Children.Add(control); }
         protected internal abstract global::Avalonia.Controls.Control? ContainerFromIndex(int index);
+        private global::Avalonia.Controls.ItemsControl EnsureItemsControl() => ItemsControl ?? throw new global::System.InvalidOperationException("The VirtualizingPanel does not belong to an ItemsControl.");
         protected abstract global::Avalonia.Input.IInputElement? GetControl(global::Avalonia.Input.NavigationDirection direction, global::Avalonia.Input.IInputElement? from, bool wrap);
         protected internal abstract global::System.Collections.Generic.IEnumerable<global::Avalonia.Controls.Control>? GetRealizedContainers();
         protected internal abstract int IndexFromContainer(global::Avalonia.Controls.Control container);
@@ -4787,8 +4821,9 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.Interactivity.RoutedEvent<global::Avalonia.Interactivity.RoutedEventArgs> WindowOpenedEvent = global::Avalonia.Interactivity.RoutedEvent.Register<global::Avalonia.Controls.Window, global::Avalonia.Interactivity.RoutedEventArgs>("WindowOpened", global::Avalonia.Interactivity.RoutingStrategies.Direct);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.WindowStartupLocation> WindowStartupLocationProperty = (global::Avalonia.StyledProperty<global::Avalonia.Controls.WindowStartupLocation>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Controls.WindowStartupLocation>), typeof(global::Avalonia.Controls.Window), "WindowStartupLocation", 0x8001300Cu);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Window, global::Avalonia.Controls.WindowState> WindowStateProperty = (global::Avalonia.DirectProperty<global::Avalonia.Controls.Window, global::Avalonia.Controls.WindowState>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.DirectProperty<global::Avalonia.Controls.Window, global::Avalonia.Controls.WindowState>), typeof(global::Avalonia.Controls.Window), "WindowState", 0x80213400u, first: (global::System.Func<global::Avalonia.Controls.Window, global::Avalonia.Controls.WindowState>)(static o => o.WindowState), second: (global::System.Action<global::Avalonia.Controls.Window, global::Avalonia.Controls.WindowState>)(static (o, v) => o.WindowState = v));
+        internal object? _dialogResult;
         internal unsafe void Hear(global::Avalonia.Platform.IWindowImpl platform) { platform.WindowStateChanged = (obj) => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_handle_window_state_changed(__object0, (int)obj); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.GotInputWhenDisabled = () => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_handle_got_input_when_disabled(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.Closing = (arg) => { ulong __object0 = FerroHandle; byte __result; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_handle_closing(__object0, (int)arg, &__result); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } return __result != 0; }; platform.ExtendClientAreaToDecorationsChanged = (obj) => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_handle_extend_client_area_to_decorations_changed(__object0, (byte)(obj ? 1 : 0)); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.DrawnDecorationsRequestChanged = () => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_handle_drawn_decorations_request_changed(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.AllowedWindowActionsChanged = (obj) => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_handle_allowed_window_actions_changed(__object0, (int)obj); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; }
-        public Window(global::Avalonia.Platform.IWindowImpl impl) : base(impl) { impl?.HeardByWindow(this); }
+        public Window(global::Avalonia.Platform.IWindowImpl impl) : base(impl) { global::Avalonia.Platform.IWindowImpl.HeardByWindow(impl, this); }
         public bool CanMaximize { get => GetValue(CanMaximizeProperty); set => SetValue(CanMaximizeProperty, value); }
         public bool CanMinimize { get => GetValue(CanMinimizeProperty); set => SetValue(CanMinimizeProperty, value); }
         public bool CanResize { get => GetValue(CanResizeProperty); set => SetValue(CanResizeProperty, value); }
@@ -4816,12 +4851,17 @@ namespace Avalonia.Controls
         unsafe public global::Avalonia.Controls.WindowState WindowState { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_window_window_state(__object0, &__result)); return (global::Avalonia.Controls.WindowState)__result; } set { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_window_set_window_state(__object0, (int)value); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } } }
         unsafe public void BeginMoveDrag(global::Avalonia.Input.PointerPressedEventArgs e) { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_begin_move_drag(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
         unsafe public void BeginResizeDrag(global::Avalonia.Controls.WindowEdge edge, global::Avalonia.Input.PointerPressedEventArgs e) { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_begin_resize_drag(__object0, (int)edge); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
+        unsafe public void Close() { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_window_close(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
+        public void Close(object? dialogResult) { _dialogResult = dialogResult; Close(); }
         unsafe internal void CloseCore(global::Avalonia.Controls.WindowCloseReason reason, bool isProgrammatic, bool ignoreCancel) { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_window_close_core(__object0, (int)reason, (byte)(isProgrammatic ? 1 : 0), (byte)(ignoreCancel ? 1 : 0)); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
         protected override void IsVisibleChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs e) { base.IsVisibleChanged(e); }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.WindowAutomationPeer(this);
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+        public override void Show() => ShowCore(null);
+        public void Show(global::Avalonia.Controls.Window owner) => ShowCore(owner ?? throw new global::System.ArgumentNullException(nameof(owner), "Showing a child window requires valid parent."));
+        public global::System.Threading.Tasks.Task ShowDialog(global::Avalonia.Controls.Window owner) => ShowDialog<object>(owner);
         public static void SortWindowsByZOrder(global::System.Span<global::Avalonia.Controls.Window> windows) { global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); var windows_0_items = windows.ToArray(); var windows_0 = global::System.Array.ConvertAll(windows_0_items, static item => item.FerroHandle); fixed (ulong* windows_0_first = windows_0) FerroAbi.Check(FerroAbi.ferro_avalonia_window_sort_windows_by_z_order(windows_0_first, windows_0.Length)); global::System.GC.KeepAlive(windows_0_items); for (int __at = 0; __at < windows_0.Length; __at++) { ulong __handle = windows_0[__at]; windows[__at] = global::System.Array.Find(windows_0_items, item => item.FerroHandle == __handle)!; } }
     }
     public unsafe partial class WindowBase : global::Avalonia.Controls.TopLevel
@@ -4830,13 +4870,14 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.WindowBase, global::Avalonia.Controls.WindowBase?> OwnerProperty = (global::Avalonia.DirectProperty<global::Avalonia.Controls.WindowBase, global::Avalonia.Controls.WindowBase?>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.DirectProperty<global::Avalonia.Controls.WindowBase, global::Avalonia.Controls.WindowBase>), typeof(global::Avalonia.Controls.WindowBase), "Owner", 0x80210400u, first: (global::System.Func<global::Avalonia.Controls.WindowBase, global::Avalonia.Controls.WindowBase>)(static o => o.Owner));
         public static readonly global::Avalonia.StyledProperty<bool> TopmostProperty = (global::Avalonia.StyledProperty<bool>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<bool>), typeof(global::Avalonia.Controls.WindowBase), "Topmost", 0x80012003u);
         internal unsafe void Hear(global::Avalonia.Platform.IWindowBaseImpl platform) { platform.PositionChanged = (obj) => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_base_handle_position_changed(__object0, obj); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.Deactivated = () => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_base_handle_deactivated(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; platform.Activated = () => { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_base_handle_activated(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }; }
-        public WindowBase(global::Avalonia.Platform.IWindowBaseImpl impl) : base(impl) { impl?.HeardByWindowBase(this); }
+        public WindowBase(global::Avalonia.Platform.IWindowBaseImpl impl) : base(impl) { global::Avalonia.Platform.IWindowBaseImpl.HeardByWindowBase(impl, this); }
         public WindowBase(global::Avalonia.Platform.IWindowBaseImpl impl, global::Avalonia.IAvaloniaDependencyResolver? dependencyResolver) : this(impl) { }
         unsafe public double DesktopScaling { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); double __result; FerroAbi.Check(FerroAbi.ferro_window_base_desktop_scaling(__object0, &__result)); return __result; } }
         unsafe protected bool IgnoreVisibilityChanges { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_window_base_ignore_visibility_changes(__object0, &__result)); return __result != 0; } }
         unsafe public bool IsActive { get { global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); return *(bool*)global::FerroUI.Avalonia.Interop.FerroCells.WindowBaseIsActive(NativeAddress); } }
         unsafe public global::Avalonia.Controls.WindowBase? Owner { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_window_base_owner(__object0, &__result)); return FerroObjects.Take<global::Avalonia.Controls.WindowBase>(__result)!; } protected set { ulong __object0 = FerroHandle; ulong __object2 = value?.FerroHandle ?? 0; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_window_base_set_owner(__object0, __object2); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(value); } }
         public global::Avalonia.Platform.IWindowBaseImpl? PlatformImpl { get => (global::Avalonia.Platform.IWindowBaseImpl)base.PlatformImpl; }
+        public global::Avalonia.Controls.Screens Screens { get => base.Screens ?? throw new global::System.InvalidOperationException("Windowing backend wasn't properly initialized."); }
         public bool Topmost { get => GetValue(TopmostProperty); set => SetValue(TopmostProperty, value); }
         unsafe public void Activate() { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_window_base_activate(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
         protected override void ArrangeCore(global::Avalonia.Rect finalRect) { base.ArrangeCore(finalRect); }
@@ -4923,8 +4964,21 @@ namespace Avalonia.Controls
         Maximized = unchecked((int)2),
         FullScreen = unchecked((int)3),
     }
-    public readonly partial record struct WindowTransparencyLevel : global::System.IEquatable<global::Avalonia.Controls.WindowTransparencyLevel>
+    public readonly partial struct WindowTransparencyLevel : global::System.IEquatable<global::Avalonia.Controls.WindowTransparencyLevel>
     {
+        internal readonly string _value;
+        private WindowTransparencyLevel(string value) { this._value = value; }
+        public static global::Avalonia.Controls.WindowTransparencyLevel AcrylicBlur { get; } = new global::Avalonia.Controls.WindowTransparencyLevel("AcrylicBlur");
+        public static global::Avalonia.Controls.WindowTransparencyLevel Blur { get; } = new global::Avalonia.Controls.WindowTransparencyLevel("Blur");
+        public static global::Avalonia.Controls.WindowTransparencyLevel Mica { get; } = new global::Avalonia.Controls.WindowTransparencyLevel("Mica");
+        public static global::Avalonia.Controls.WindowTransparencyLevel None { get; } = new global::Avalonia.Controls.WindowTransparencyLevel("None");
+        public static global::Avalonia.Controls.WindowTransparencyLevel Transparent { get; } = new global::Avalonia.Controls.WindowTransparencyLevel("Transparent");
+        public override bool Equals(object obj) => base.Equals((object)obj);
+        public bool Equals(global::Avalonia.Controls.WindowTransparencyLevel other) => base.Equals((object)other);
+        public override int GetHashCode() => base.GetHashCode();
+        public override string ToString() => _value;
+        public static bool operator ==(global::Avalonia.Controls.WindowTransparencyLevel left, global::Avalonia.Controls.WindowTransparencyLevel right) => object.Equals(left, right);
+        public static bool operator !=(global::Avalonia.Controls.WindowTransparencyLevel left, global::Avalonia.Controls.WindowTransparencyLevel right) => !object.Equals(left, right);
     }
     public partial class WindowTransparencyLevelCollection : global::System.Collections.ObjectModel.ReadOnlyCollection<global::Avalonia.Controls.WindowTransparencyLevel>
     {
@@ -4981,7 +5035,9 @@ namespace Avalonia.Controls.ApplicationLifetimes
         public event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs>? Activated;
         public event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs>? Deactivated;
         protected internal void OnActivated(global::Avalonia.Controls.ApplicationLifetimes.ActivationKind kind) { this.OnActivated(new global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs(kind)); }
+        protected internal void OnActivated(global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs eventArgs) => global::Avalonia.Threading.Dispatcher.UIThread.Invoke(() => Activated?.Invoke(this, eventArgs), global::Avalonia.Threading.DispatcherPriority.Send);
         protected internal void OnDeactivated(global::Avalonia.Controls.ApplicationLifetimes.ActivationKind kind) { this.OnDeactivated(new global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs(kind)); }
+        protected internal void OnDeactivated(global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs eventArgs) => global::Avalonia.Threading.Dispatcher.UIThread.Invoke(() => Deactivated?.Invoke(this, eventArgs), global::Avalonia.Threading.DispatcherPriority.Send);
         public virtual bool TryEnterBackground() => false;
         public virtual bool TryLeaveBackground() => false;
     }
@@ -5056,6 +5112,8 @@ namespace Avalonia.Controls.ApplicationLifetimes
     }
     public partial class ControlledApplicationLifetimeStartupEventArgs : global::System.EventArgs
     {
+        public ControlledApplicationLifetimeStartupEventArgs(global::System.Collections.Generic.IEnumerable<string> args) { Args = global::System.Linq.Enumerable.ToArray(args ?? []); }
+        protected internal ControlledApplicationLifetimeStartupEventArgs() { }
         public string[] Args { get; }
     }
     public sealed partial class FileActivatedEventArgs : global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs
@@ -5394,13 +5452,14 @@ namespace Avalonia.Controls.Documents
     {
         public Bold() { }
     }
-    public abstract partial class Inline : global::Avalonia.Controls.Documents.TextElement
+    public abstract unsafe partial class Inline : global::Avalonia.Controls.Documents.TextElement
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.BaselineAlignment> BaselineAlignmentProperty = (global::Avalonia.StyledProperty<global::Avalonia.Media.BaselineAlignment>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Media.BaselineAlignment>), typeof(global::Avalonia.Controls.Documents.Inline), "BaselineAlignment", 0x8001300Cu, value: (global::Avalonia.Media.BaselineAlignment)(global::Avalonia.Media.BaselineAlignment.Baseline));
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Media.TextDecorationCollection?> TextDecorationsProperty = (global::Avalonia.AttachedProperty<global::Avalonia.Media.TextDecorationCollection?>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.AttachedProperty<global::Avalonia.Media.TextDecorationCollection>), typeof(global::Avalonia.Controls.Documents.Inline), "TextDecorations", 0x8011210Du);
         protected Inline() { }
         public global::Avalonia.Media.BaselineAlignment BaselineAlignment { get => GetValue(BaselineAlignmentProperty); set => SetValue(BaselineAlignmentProperty, value); }
         public global::Avalonia.Media.TextDecorationCollection? TextDecorations { get => GetValue(TextDecorationsProperty); set => SetValue(TextDecorationsProperty, value); }
+        private global::Avalonia.Media.IBrush? FindParentBackground() { ulong above; FerroAbi.Check(FerroAbi.ferro_avalonia_inline_find_parent_background(FerroHandle, &above)); return FerroObjects.Take<global::Avalonia.Controls.Documents.Inline>(above)?.Background; }
         public static global::Avalonia.Media.TextDecorationCollection? GetTextDecorations(global::Avalonia.Controls.Control control) => control.GetValue(TextDecorationsProperty);
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public static void SetTextDecorations(global::Avalonia.Controls.Control control, global::Avalonia.Media.TextDecorationCollection? value) => control.SetValue(TextDecorationsProperty, value);
@@ -5442,9 +5501,13 @@ namespace Avalonia.Controls.Documents
     public partial class Span : global::Avalonia.Controls.Documents.Inline, global::Avalonia.Metadata.IAddChild<global::Avalonia.Controls.Documents.Inline>, global::Avalonia.Metadata.IAddChild<global::Avalonia.Controls.Control>, global::Avalonia.Metadata.IAddChild<string>
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Documents.InlineCollection> InlinesProperty = (global::Avalonia.StyledProperty<global::Avalonia.Controls.Documents.InlineCollection>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Controls.Documents.InlineCollection>), typeof(global::Avalonia.Controls.Documents.Span), "Inlines", 0x8001200Du);
+        public Span() : base() { this.Inlines = new global::Avalonia.Controls.Documents.InlineCollection(); }
         [global::Avalonia.Metadata.ContentAttribute()]
         public global::Avalonia.Controls.Documents.InlineCollection Inlines { get => GetValue(InlinesProperty); set => SetValue(InlinesProperty, value); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+        void global::Avalonia.Metadata.IAddChild<global::Avalonia.Controls.Documents.Inline>.AddChild(global::Avalonia.Controls.Documents.Inline child) => Inlines?.Add(child);
+        void global::Avalonia.Metadata.IAddChild<global::Avalonia.Controls.Control>.AddChild(global::Avalonia.Controls.Control child) => Inlines?.Add(new global::Avalonia.Controls.Documents.InlineUIContainer(child));
+        void global::Avalonia.Metadata.IAddChild<string>.AddChild(string child) => Inlines?.Add(new global::Avalonia.Controls.Documents.Run(child));
     }
     public abstract partial class TextElement : global::Avalonia.StyledElement
     {
@@ -5547,7 +5610,9 @@ namespace Avalonia.Controls.Generators
 {
     public partial class ItemContainerGenerator
     {
+        internal readonly global::Avalonia.Controls.ItemsControl _owner;
         internal ItemContainerGenerator(global::Avalonia.Controls.ItemsControl owner) { this._owner = owner; }
+        protected internal ItemContainerGenerator() { }
         public void ClearItemContainer(global::Avalonia.Controls.Control container) => _owner.Step(container, global::FerroUI.Avalonia.Interop.FerroContainer.Clear);
         public global::Avalonia.Controls.Control CreateContainer(object? item, int index, object? recycleKey) => _owner.CreateContainerForItemOverride(item, index, recycleKey);
         public void ItemContainerIndexChanged(global::Avalonia.Controls.Control container, int oldIndex, int newIndex) => _owner.Step(container, global::FerroUI.Avalonia.Interop.FerroContainer.Moved, newIndex, oldIndex);
@@ -5653,7 +5718,7 @@ namespace Avalonia.Controls.Notifications
         public WindowNotificationManager(global::Avalonia.Controls.TopLevel? host) : this() { ulong __object0 = FerroHandle; ulong __object2 = host?.FerroHandle ?? 0; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_notification_manager_install(__object0, __object2); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(host); }
         public int MaxItems { get => GetValue(MaxItemsProperty); set => SetValue(MaxItemsProperty, value); }
         public global::Avalonia.Controls.Notifications.NotificationPosition Position { get => GetValue(PositionProperty); set => SetValue(PositionProperty, value); }
-        public void Close(global::Avalonia.Controls.Notifications.INotification notification) { this.Close(notification); }
+        public void Close(global::Avalonia.Controls.Notifications.INotification notification) { this.Close((object)notification); }
         unsafe public void Close(object content) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.ValueForm form_0; global::Avalonia.Controls.NativeResources.Write(this, content, &form_0); { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_window_notification_manager_close(__object0, &form_0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(content); }
         unsafe public void CloseAll() { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_window_notification_manager_close_all(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
@@ -5793,6 +5858,7 @@ namespace Avalonia.Controls.Platform
         public virtual global::Avalonia.Rect OccludedRect { get; protected set; }
         public virtual global::Avalonia.Controls.Platform.InputPaneState State { get; protected set; }
         public event global::System.EventHandler<global::Avalonia.Controls.Platform.InputPaneStateEventArgs>? StateChanged;
+        protected void OnStateChanged(global::Avalonia.Controls.Platform.InputPaneStateEventArgs eventArgs) => global::Avalonia.Threading.Dispatcher.UIThread.Invoke(() => StateChanged?.Invoke(this, eventArgs), global::Avalonia.Threading.DispatcherPriority.Send);
     }
     public enum InputPaneState : int
     {
@@ -5820,6 +5886,7 @@ namespace Avalonia.Controls.Platform
         public virtual global::Avalonia.Thickness SafeAreaPadding { get; protected set; }
         public virtual global::System.Nullable<global::Avalonia.Media.Color> SystemBarColor { get; set; }
         public event global::System.EventHandler<global::Avalonia.Controls.Platform.SafeAreaChangedArgs>? SafeAreaChanged;
+        protected void OnSafeAreaChanged(global::Avalonia.Controls.Platform.SafeAreaChangedArgs eventArgs) => global::Avalonia.Threading.Dispatcher.UIThread.Invoke(() => SafeAreaChanged?.Invoke(this, eventArgs), global::Avalonia.Threading.DispatcherPriority.Send);
     }
     [global::Avalonia.Metadata.UnstableAttribute()]
     public partial class MountedVolumeInfo : global::System.IEquatable<global::Avalonia.Controls.Platform.MountedVolumeInfo>
@@ -5828,6 +5895,7 @@ namespace Avalonia.Controls.Platform
         public string? VolumeLabel { get; set; }
         public string? VolumePath { get; set; }
         public ulong VolumeSizeBytes { get; set; }
+        public bool Equals(global::Avalonia.Controls.Platform.MountedVolumeInfo? other) => other is not null && global::System.Collections.Generic.EqualityComparer<ulong>.Default.Equals(VolumeSizeBytes, other.VolumeSizeBytes) && global::System.Collections.Generic.EqualityComparer<string>.Default.Equals(VolumePath, other.VolumePath) && (VolumeLabel ?? "") == (other.VolumeLabel ?? "");
     }
     [global::System.Flags]
     [global::Avalonia.Metadata.PrivateApiAttribute()]
@@ -6428,7 +6496,12 @@ namespace Avalonia.Controls.Primitives
         public event global::System.EventHandler<global::System.ComponentModel.CancelEventArgs>? Closing;
         public event global::System.EventHandler? Opening;
         protected abstract global::Avalonia.Controls.Control CreatePresenter();
+        public sealed override void Hide() => HideCore();
         protected virtual bool HideCore(bool canCancel = true) { ulong __object0 = FerroHandle; byte __result; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_popup_flyout_base_hide_core(__object0, (byte)(canCancel ? 1 : 0), &__result); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } return __result != 0; }
+        protected virtual void OnClosing(global::System.ComponentModel.CancelEventArgs args) => Closing?.Invoke(this, args);
+        protected virtual void OnOpening(global::System.ComponentModel.CancelEventArgs args) => Opening?.Invoke(this, args);
+        public sealed override void ShowAt(global::Avalonia.Controls.Control placementTarget) => ShowAtCore(placementTarget);
+        public void ShowAt(global::Avalonia.Controls.Control placementTarget, bool showAtPointer) => ShowAtCore(placementTarget, showAtPointer);
         protected virtual bool ShowAtCore(global::Avalonia.Controls.Control placementTarget, bool showAtPointer = false) { ulong __object0 = FerroHandle; ulong __object2 = placementTarget?.FerroHandle ?? 0; byte __result; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_popup_flyout_base_show_at_core(__object0, __object2, (byte)(showAtPointer ? 1 : 0), &__result); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(placementTarget); return __result != 0; }
     }
     public sealed partial class PopupRoot : global::Avalonia.Controls.WindowBase, global::System.IDisposable, global::Avalonia.Input.IFocusScope
@@ -6447,6 +6520,7 @@ namespace Avalonia.Controls.Primitives
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.PopupRootAutomationPeer(this);
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+        public void SetChild(global::Avalonia.Controls.Control? control) { base.Content = control; }
         unsafe public void TakeFocus() { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_popup_root_take_focus(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
     }
     public abstract partial class RangeBase : global::Avalonia.Controls.Primitives.TemplatedControl
@@ -7134,6 +7208,7 @@ namespace Avalonia.Controls.Shapes
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule> FillRuleProperty = (global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule>), typeof(global::Avalonia.Controls.Shapes.Polygon), "FillRule", 0x8001300Cu);
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.Media.MediaParts.Bring((global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>>), typeof(global::Avalonia.Controls.Shapes.Polygon), "Points", 0x8001200Du));
+        public Polygon() { }
         public global::Avalonia.Media.FillRule FillRule { get => GetValue(FillRuleProperty); set => SetValue(FillRuleProperty, value); }
         public global::System.Collections.Generic.IList<global::Avalonia.Point> Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
         protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
@@ -7142,6 +7217,7 @@ namespace Avalonia.Controls.Shapes
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule> FillRuleProperty = (global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule>), typeof(global::Avalonia.Controls.Shapes.Polyline), "FillRule", 0x8001300Cu);
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.Media.MediaParts.Bring((global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>>), typeof(global::Avalonia.Controls.Shapes.Polyline), "Points", 0x8001200Du));
+        public Polyline() { }
         public global::Avalonia.Media.FillRule FillRule { get => GetValue(FillRuleProperty); set => SetValue(FillRuleProperty, value); }
         public global::System.Collections.Generic.IList<global::Avalonia.Point> Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
         protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
@@ -7213,32 +7289,61 @@ namespace Avalonia.Controls.Templates
     {
         public FuncControlTemplate(global::System.Func<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control> build) : base(build) { }
         protected internal FuncControlTemplate() : base((global::System.Func<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control>)default!) { }
+        public global::Avalonia.Controls.Templates.TemplateResult<global::Avalonia.Controls.Control> Build(global::Avalonia.Controls.Primitives.TemplatedControl param) { var made = BuildWithNameScope(param); return new(made.control, made.nameScope); }
     }
     public partial class FuncControlTemplate<T> : global::Avalonia.Controls.Templates.FuncControlTemplate where T : global::Avalonia.Controls.Primitives.TemplatedControl
     {
+        public FuncControlTemplate(global::System.Func<T, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control> build) : base((global::System.Func<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control>)default!) { }
+        protected internal FuncControlTemplate() : base((global::System.Func<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control>)default!) { }
     }
     public partial class FuncDataTemplate : global::Avalonia.Controls.Templates.FuncTemplate<object, global::Avalonia.Controls.Control>, global::Avalonia.Controls.Templates.IRecyclingDataTemplate, global::Avalonia.Controls.Templates.IDataTemplate
     {
+        internal readonly global::System.Func<object?, bool> _match;
+        internal readonly bool _supportsRecycling;
+        public FuncDataTemplate(global::System.Type type, global::System.Func<object?, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control?> build, bool supportsRecycling = false) : this(it => type.IsInstanceOfType(it), build, supportsRecycling) { }
+        public FuncDataTemplate(global::System.Func<object?, bool> match, global::System.Func<object?, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control?> build, bool supportsRecycling = false) : base(build) { this._match = match ?? throw new global::System.ArgumentNullException("match"); this._supportsRecycling = supportsRecycling; }
+        public global::Avalonia.Controls.Control? Build(object? data, global::Avalonia.Controls.Control? existing) => _supportsRecycling && existing != null ? existing : Build(data);
+        public bool Match(object? data) => this._match.Invoke(data);
     }
     public partial class FuncDataTemplate<T> : global::Avalonia.Controls.Templates.FuncDataTemplate
     {
+        public FuncDataTemplate(global::System.Func<T, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control?> build, bool supportsRecycling = false) : base(it => global::Avalonia.Utilities.TypeUtilities.CanCast<T>(it), (given0, given1) => build((T)given0!, given1), supportsRecycling) { }
+        public FuncDataTemplate(global::System.Func<T, bool> match, global::System.Func<T, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control> build, bool supportsRecycling = false) : base((given0) => global::Avalonia.Utilities.TypeUtilities.CanCast<T>(given0) && match((T)given0!), (given0, given1) => build((T)given0!, given1), supportsRecycling) { }
+        public FuncDataTemplate(global::System.Func<T, bool> match, global::System.Func<T, global::Avalonia.Controls.Control> build, bool supportsRecycling = false) : base((given0) => global::Avalonia.Utilities.TypeUtilities.CanCast<T>(given0) && match((T)given0!), (given0, given1) => build((T)given0!), supportsRecycling) { }
+        protected internal FuncDataTemplate() : base((global::System.Type)default!, (global::System.Func<object, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control>)default!, (bool)default!) { }
     }
     public static unsafe partial class FuncTemplateNameScopeExtensions
     {
     }
     public partial class FuncTemplate<TControl> : global::Avalonia.Controls.ITemplate<TControl>, global::Avalonia.Styling.ITemplate where TControl : global::Avalonia.Controls.Control
     {
+        internal readonly global::System.Func<TControl> _func;
+        public FuncTemplate(global::System.Func<TControl> func) { this._func = func ?? throw new global::System.ArgumentNullException("func"); }
+        protected internal FuncTemplate() { }
+        public TControl Build() => this._func.Invoke();
+        object? global::Avalonia.Styling.ITemplate.Build() => Build();
     }
     public partial class FuncTemplate<TParam, TControl> : global::Avalonia.Controls.Templates.ITemplate<TParam, TControl> where TControl : global::Avalonia.Controls.Control
     {
+        internal readonly global::System.Func<TParam, global::Avalonia.Controls.INameScope, TControl> _func;
+        public FuncTemplate(global::System.Func<TParam, global::Avalonia.Controls.INameScope, TControl> func) { this._func = func ?? throw new global::System.ArgumentNullException("func"); }
+        protected internal FuncTemplate() { }
+        public TControl Build(TParam param) => this.BuildWithNameScope(param).Item1;
+        protected (TControl control, global::Avalonia.Controls.INameScope nameScope) BuildWithNameScope(TParam param) { var made0 = new global::Avalonia.Controls.NameScope(); return new global::System.ValueTuple<TControl, global::Avalonia.Controls.INameScope>(this._func.Invoke(param, made0), made0); }
     }
     public partial class FuncTreeDataTemplate : global::Avalonia.Controls.Templates.FuncDataTemplate, global::Avalonia.Controls.Templates.ITreeDataTemplate
     {
+        internal readonly global::System.Func<object?, global::System.Collections.IEnumerable> _itemsSelector;
+        public FuncTreeDataTemplate(global::System.Type type, global::System.Func<object?, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control> build, global::System.Func<object?, global::System.Collections.IEnumerable> itemsSelector) : this(it => type.IsInstanceOfType(it), build, itemsSelector) { }
+        public FuncTreeDataTemplate(global::System.Func<object?, bool> match, global::System.Func<object?, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control?> build, global::System.Func<object?, global::System.Collections.IEnumerable> itemsSelector) : base(match, build, false) { this._itemsSelector = itemsSelector; }
+        protected internal FuncTreeDataTemplate() : base((global::System.Type)default!, (global::System.Func<object, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control>)default!, (bool)default!) { }
+        public global::System.IDisposable BindChildren(global::Avalonia.AvaloniaObject target, global::Avalonia.AvaloniaProperty targetProperty, object item) { target.SetCurrentValue(targetProperty, _itemsSelector(item)); return global::Avalonia.Reactive.Disposable.Empty; }
     }
     public partial class FuncTreeDataTemplate<T> : global::Avalonia.Controls.Templates.FuncTreeDataTemplate
     {
-        public FuncTreeDataTemplate(global::System.Func<T, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control> build, global::System.Func<T, global::System.Collections.IEnumerable> itemsSelector) : base(typeof(T), global::Avalonia.Controls.Templates.FuncTreeDataTemplate<T>.Cast<global::Avalonia.Controls.Control>(build), global::Avalonia.Controls.Templates.FuncTreeDataTemplate<T>.Cast<global::System.Collections.IEnumerable>(itemsSelector)) { }
-        public FuncTreeDataTemplate(global::System.Func<T, bool> match, global::System.Func<T, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control> build, global::System.Func<T, global::System.Collections.IEnumerable> itemsSelector) : base(global::Avalonia.Controls.Templates.FuncTreeDataTemplate<T>.CastMatch(match), global::Avalonia.Controls.Templates.FuncTreeDataTemplate<T>.Cast<global::Avalonia.Controls.Control>(build), global::Avalonia.Controls.Templates.FuncTreeDataTemplate<T>.Cast<global::System.Collections.IEnumerable>(itemsSelector)) { }
+        public FuncTreeDataTemplate(global::System.Func<T, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control> build, global::System.Func<T, global::System.Collections.IEnumerable> itemsSelector) : base(it => it is T, (given0, given1) => build((T)given0!, given1), (given0) => itemsSelector((T)given0!)) { }
+        public FuncTreeDataTemplate(global::System.Func<T, bool> match, global::System.Func<T, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control> build, global::System.Func<T, global::System.Collections.IEnumerable> itemsSelector) : base((given0) => given0 is T && match((T)given0!), (given0, given1) => build((T)given0!, given1), (given0) => itemsSelector((T)given0!)) { }
+        protected internal FuncTreeDataTemplate() : base((global::System.Type)default!, (global::System.Func<object, global::Avalonia.Controls.INameScope, global::Avalonia.Controls.Control>)default!, (global::System.Func<object, global::System.Collections.IEnumerable>)default!) { }
     }
     [global::Avalonia.Metadata.ControlTemplateScopeAttribute()]
     public partial interface IControlTemplate : global::Avalonia.Controls.Templates.ITemplate<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Controls.Templates.TemplateResult<global::Avalonia.Controls.Control>>
@@ -7359,7 +7464,8 @@ namespace Avalonia.Platform
         {
             public bool FlushRenderPass { get; init; }
         }
-        internal void HeardByTopLevel(global::Avalonia.Controls.TopLevel window) => window.Hear(this);
+        private void HeardByTopLevel(global::Avalonia.Controls.TopLevel window) => window.Hear(this);
+        internal static void HeardByTopLevel(global::Avalonia.Platform.ITopLevelImpl? platform, global::Avalonia.Controls.TopLevel window) => platform?.HeardByTopLevel(window);
          global::Avalonia.Controls.AcrylicPlatformCompensationLevels AcrylicCompensationLevels { get; }
          global::Avalonia.Size ClientSize { get; }
          global::System.Action? Closed { get; set; }
@@ -7402,7 +7508,8 @@ namespace Avalonia.Platform
     [global::Avalonia.Metadata.UnstableAttribute()]
     public partial interface IWindowBaseImpl : global::Avalonia.Platform.ITopLevelImpl, global::Avalonia.IOptionalFeatureProvider, global::System.IDisposable
     {
-        internal void HeardByWindowBase(global::Avalonia.Controls.WindowBase window) => window.Hear(this);
+        private void HeardByWindowBase(global::Avalonia.Controls.WindowBase window) => window.Hear(this);
+        internal static void HeardByWindowBase(global::Avalonia.Platform.IWindowBaseImpl? platform, global::Avalonia.Controls.WindowBase window) => platform?.HeardByWindowBase(window);
          global::System.Action? Activated { get; set; }
          global::System.Action? Deactivated { get; set; }
          global::System.Nullable<global::Avalonia.Size> FrameSize { get; }
@@ -7422,7 +7529,8 @@ namespace Avalonia.Platform
     [global::Avalonia.Metadata.UnstableAttribute()]
     public partial interface IWindowImpl : global::Avalonia.Platform.IWindowBaseImpl, global::Avalonia.Platform.ITopLevelImpl, global::Avalonia.IOptionalFeatureProvider, global::System.IDisposable
     {
-        internal void HeardByWindow(global::Avalonia.Controls.Window window) => window.Hear(this);
+        private void HeardByWindow(global::Avalonia.Controls.Window window) => window.Hear(this);
+        internal static void HeardByWindow(global::Avalonia.Platform.IWindowImpl? platform, global::Avalonia.Controls.Window window) => platform?.HeardByWindow(window);
          global::Avalonia.Controls.Platform.PlatformAllowedWindowActions AllowedWindowActions { get => (global::Avalonia.Controls.Platform.PlatformAllowedWindowActions)7; }
          global::System.Action<global::Avalonia.Controls.Platform.PlatformAllowedWindowActions>? AllowedWindowActionsChanged { get => null; set { } }
          global::System.Func<global::Avalonia.Controls.WindowCloseReason, bool>? Closing { get; set; }
@@ -7486,6 +7594,9 @@ namespace Avalonia.Platform
     }
     internal static unsafe partial class ScreenHelper
     {
+        public static global::Avalonia.Platform.Screen? ScreenFromPoint(global::Avalonia.PixelPoint point, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Screen> screens) => ScreenFromRect(new(point, new global::Avalonia.PixelSize(1, 1)), screens);
+        public static global::Avalonia.Platform.Screen? ScreenFromRect(global::Avalonia.PixelRect bounds, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Screen> screens) { int at; fixed (global::Avalonia.PixelRect* all = global::System.Linq.Enumerable.ToArray(global::System.Linq.Enumerable.Select(screens, static screen => screen.Bounds))) FerroAbi.Check(FerroAbi.ferro_avalonia_screen_helper_screen_from_rect(bounds, all, screens.Count, &at)); return at < 0 ? null : screens[at]; }
+        public static global::Avalonia.Platform.Screen? ScreenFromWindow(global::Avalonia.Platform.IWindowBaseImpl window, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Screen> screens) => ScreenFromRect(new(window.Position, global::Avalonia.PixelSize.FromSize(window.FrameSize ?? window.ClientSize, window.DesktopScaling)), screens);
     }
     public enum ScreenOrientation : int
     {

@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_HarfBuzz
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 3851650697421773551UL;
+        internal const ulong Fingerprint = 13248231017942020432UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
@@ -15,9 +15,9 @@ namespace FerroUI.Abi.Avalonia_HarfBuzz
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-        internal static int ferro_avalonia_harf_buzz_text_shaper_create_typeface(ulong @this, ulong glyph_typeface, ulong* @out) => IsLinked ? Linked.ferro_avalonia_harf_buzz_text_shaper_create_typeface(@this, glyph_typeface, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong, ulong*, int>)s_table[318])(@this, glyph_typeface, @out);
-        internal static int ferro_avalonia_harf_buzz_text_shaper_new(ulong* @out) => IsLinked ? Linked.ferro_avalonia_harf_buzz_text_shaper_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[319])(@out);
-        internal static int ferro_avalonia_harf_buzz_text_shaper_shape_text(ulong @this, ushort* text, long text_count, ulong glyph_typeface, double font_rendering_em_size, sbyte bidi_level, byte has_culture, byte* culture, long culture_length, double incremental_tab_width, double letter_spacing, byte has_font_features, byte* font_features, long font_features_length, ulong* @out) => IsLinked ? Linked.ferro_avalonia_harf_buzz_text_shaper_shape_text(@this, text, text_count, glyph_typeface, font_rendering_em_size, bidi_level, has_culture, culture, culture_length, incremental_tab_width, letter_spacing, has_font_features, font_features, font_features_length, @out) : ((delegate* unmanaged[Cdecl]<ulong, ushort*, long, ulong, double, sbyte, byte, byte*, long, double, double, byte, byte*, long, ulong*, int>)s_table[320])(@this, text, text_count, glyph_typeface, font_rendering_em_size, bidi_level, has_culture, culture, culture_length, incremental_tab_width, letter_spacing, has_font_features, font_features, font_features_length, @out);
+        internal static int ferro_avalonia_harf_buzz_text_shaper_create_typeface(ulong @this, ulong glyph_typeface, ulong* @out) => IsLinked ? Linked.ferro_avalonia_harf_buzz_text_shaper_create_typeface(@this, glyph_typeface, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong, ulong*, int>)s_table[319])(@this, glyph_typeface, @out);
+        internal static int ferro_avalonia_harf_buzz_text_shaper_new(ulong* @out) => IsLinked ? Linked.ferro_avalonia_harf_buzz_text_shaper_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[320])(@out);
+        internal static int ferro_avalonia_harf_buzz_text_shaper_shape_text(ulong @this, ushort* text, long text_count, ulong glyph_typeface, double font_rendering_em_size, sbyte bidi_level, byte has_culture, byte* culture, long culture_length, double incremental_tab_width, double letter_spacing, byte has_font_features, byte* font_features, long font_features_length, ulong* @out) => IsLinked ? Linked.ferro_avalonia_harf_buzz_text_shaper_shape_text(@this, text, text_count, glyph_typeface, font_rendering_em_size, bidi_level, has_culture, culture, culture_length, incremental_tab_width, letter_spacing, has_font_features, font_features, font_features_length, @out) : ((delegate* unmanaged[Cdecl]<ulong, ushort*, long, ulong, double, sbyte, byte, byte*, long, double, double, byte, byte*, long, ulong*, int>)s_table[321])(@this, text, text_count, glyph_typeface, font_rendering_em_size, bidi_level, has_culture, culture, culture_length, incremental_tab_width, letter_spacing, has_font_features, font_features, font_features_length, @out);
 
         private static class Linked
         {

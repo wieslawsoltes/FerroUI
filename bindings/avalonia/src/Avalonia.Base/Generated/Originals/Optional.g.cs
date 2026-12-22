@@ -29,7 +29,6 @@ namespace Avalonia.Data
             return HasValue ? _value is TResult result ? result : default : defaultValue;
         }
 
-        public static bool operator !=(Optional<T> x, Optional<T> y) => !(x == y);
         public static bool operator ==(Optional<T> x, Optional<T> y)
         {
             if (!x.HasValue && !y.HasValue)

@@ -1345,17 +1345,6 @@ namespace SkiaSharp
             AddPath(copy, 0f, 0f, mode);
         }
 
-        public void AddPathReverse(SKPath other)
-        {
-            if (other is null || other.IsEmpty) return;
-            var pts = other.Points;
-            if (pts.Length == 0) return;
-            // Skia gives no function for it: only what is right for one open contour of lines is answered.
-            if (!other._managedOnly || other._moveCount != 1 || other._hasCurves || other._closed) throw new NotSupportedException("A path with curves, or with a closed or a second contour, is not reversed by FerroUI.SkiaSharp yet.");
-            Array.Reverse(pts);
-            AddPoly(pts, close: false);
-        }
-
         public void Transform(in SKMatrix matrix)
         {
             PromoteToNative();

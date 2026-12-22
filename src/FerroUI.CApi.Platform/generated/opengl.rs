@@ -158,6 +158,27 @@ pub unsafe extern "C" fn ferro_i_composition_gl_context_create_texture(this: Fer
     })
 }
 
+/// Calls `ferroui_opengl::composition::ICompositionGlContext::try_create_texture` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_composition_gl_context_try_create_texture(this: FerroHandle, surface: FerroHandle, size: ::ferroui_capi_base::FerroBasePixelSize, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlContext, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::composition::CompositionDrawingSurface, _>(surface, |surface| {
+                let result = match ::ferroui_opengl::composition::ICompositionGlContext::try_create_texture(receiver, surface, size.into_rust()?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+                out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTexture>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::composition::ICompositionGlTexture::size` (generated; see `include/ferroui_opengl.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_composition_gl_texture_size(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
@@ -196,6 +217,24 @@ pub unsafe extern "C" fn ferro_i_composition_gl_texture_begin_draw(this: FerroHa
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTexture, _>(this, |receiver| {
             let result = ::ferroui_opengl::composition::ICompositionGlTexture::begin_draw(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTextureLease>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::composition::ICompositionGlTexture::try_begin_draw` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_composition_gl_texture_try_begin_draw(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTexture, _>(this, |receiver| {
+            let result = match ::ferroui_opengl::composition::ICompositionGlTexture::try_begin_draw(receiver) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTextureLease>(result));
             Ok(())
         })?;
@@ -2559,6 +2598,17 @@ pub unsafe extern "C" fn ferro_opengl_gl_device_uuid_ext(out: *mut i32) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_opengl::gl_consts::GL_DEVICE_UUID_EXT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::gl_consts::GL_DEDICATED_MEMORY_OBJECT_EXT` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_opengl_gl_dedicated_memory_object_ext(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_opengl::gl_consts::GL_DEDICATED_MEMORY_OBJECT_EXT;
         out.set(result);
         Ok(())
     })

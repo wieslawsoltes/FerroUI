@@ -157,7 +157,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIOpenGL.ImportedObjects.a_failure_leaves_nothing" "graphicsAndGpu" "src/FerroUI.OpenGL/features/external_object_imports.rs" "L221-L277" "An import that fails leaves neither a texture nor its memory, and the texture that was bound is bound.",
   LawEntry.mk "FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once" "graphicsAndGpu" "src/FerroUI.OpenGL/features/external_object_imports.rs" "L592-L631" "An imported image ends once, however often it is disposed of.",
   LawEntry.mk "FerroLean.Src.FerroUIOpenGL.ImportedObjects.of_a_lost_context_the_image_of_the_display_ends" "graphicsAndGpu" "src/FerroUI.OpenGL/features/external_object_imports.rs" "L517-L521" "The image of a display is destroyed also where the context of its texture is lost.",
-  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.ImportedObjects.nothing_is_left" "graphicsAndGpu" "src/FerroUI.OpenGL/features/external_objects_open_gl_extension_feature.rs" "L70-L77" "An image that was imported and disposed of leaves no texture and no memory."
+  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.ImportedObjects.nothing_is_left" "graphicsAndGpu" "src/FerroUI.OpenGL/features/external_objects_open_gl_extension_feature.rs" "L70-L77" "An image that was imported and disposed of leaves no texture and no memory.",
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.ImageProvider.a_provider_finds_its_images" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/graphite/image_provider.rs" "L31-L49" "In whatever order recorders and their context end, no provider asks images that are gone.",
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.ImageProvider.nothing_is_left" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/graphite/image_provider.cpp" "L58-L79" "What the providers ask is freed when the context and its recorders are gone.",
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.ImageProvider.without_a_reference_it_asks_what_is_gone" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/graphite/image_provider.rs" "L31-L49" "Counterexample: a provider without a reference of its own asks what the context took with it."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart03

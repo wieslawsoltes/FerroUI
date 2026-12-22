@@ -115,7 +115,7 @@ impl ManagedObject {
 
     /// The weak handle of the holder.
     pub fn holder(&self) -> usize {
-        (self.form().number >> PLACE_BITS) as usize
+        self.form().holder() as usize
     }
 
     fn place(&self) -> Option<&Place> {
@@ -260,7 +260,9 @@ mod tests {
                 }
                 _ => {
                     let text = format!("{which} \u{1f33f} {step}");
-                    objects[which].place().unwrap().beside.set(IS_TEXT | crate::changes::write_text(&text));
+                    let units: Vec<u16> = text.encode_utf16().collect();
+                    // SAFETY: the texts are taken before there is no room for another.
+                    objects[which].place().unwrap().beside.set(unsafe { crate::shared::changes::text(&units) });
                     written[which] = Some(text);
                 }
             }

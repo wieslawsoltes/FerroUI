@@ -462,3 +462,6 @@
 461	method ferroui_opengl::OpenGlError::to_string
 462	method ferroui_opengl::GlVersion::value_equals
 463	method ferroui_opengl::GlVersion::value_hash
+464	trait_method ferroui_opengl::composition::ICompositionGlContext::try_create_texture
+465	trait_method ferroui_opengl::composition::ICompositionGlTexture::try_begin_draw
+466	const ferroui_opengl::gl_consts::GL_DEDICATED_MEMORY_OBJECT_EXT

@@ -369,11 +369,17 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             var one = stack.Pop();
             if (p.ParameterType.IsByRef != one.IsReference || one.IsReference && p.ParameterType.GetElementType() != one.Type) throw new NotPlain();
             if (one.IsReference) { given.Add(one.Text); continue; }
-            given.Add(one.Items != null ? throw new NotPlain() : As(one, p.ParameterType));
+            given.Add(one.Items != null ? throw new NotPlain() : IsOfOther(called, p, one) ? $"({format(p.ParameterType)}){Atom(one)}" : As(one, p.ParameterType));
         }
         given.Reverse();
         return string.Join(", ", given);
     }
+
+    /// <summary>Whether another member of the name takes the value as what it is: the compiler would call that one, where the code gives the value as less.</summary>
+    private static bool IsOfOther(MethodBase called, ParameterInfo place, Value value)
+        => value is { Constant: null, Type: { IsValueType: false } type } && !Same(type, place.ParameterType) && called is MethodInfo
+            && called.DeclaringType!.GetMember(called.Name, MemberTypes.Method, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance).Cast<MethodBase>()
+                .Any(other => other != called && other.GetParameters() is var given && given.Length == called.GetParameters().Length && given[place.Position].ParameterType.IsAssignableFrom(type) && !Same(given[place.Position].ParameterType, place.ParameterType));
 
     private bool Usable(Type t) => t.IsGenericParameter || (t.HasElementType ? Usable(t.GetElementType()!) : (t.IsVisible || isPresent(t.IsGenericType ? t.GetGenericTypeDefinition() : t)) && (!t.IsGenericType || t.GetGenericArguments().All(Usable)));
 
@@ -496,6 +502,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     private Value Load(MethodBase from, MetadataReader reader, int token, Value self)
     {
         var (owner, field) = FieldOf(from, reader, token);
+        // A field everybody sees, as those of a tuple.
+        if (!self.IsThis && field is { IsPublic: true, IsStatic: false } && IsSeen(owner) && Usable(owner)) return new($"{Atom(self)}.{escape(field.Name)}", field.FieldType);
         if (!self.IsThis || owner != from.DeclaringType) throw new NotPlain();
         if (isNamed(field)) return new($"this.{escape(field.Name)}", field.FieldType);
         if (Held(owner, field.Name, token) is not { } held || from.Name == "get_" + held.Name || held.GetMethod?.IsPublic != true || held.PropertyType != field.FieldType) throw new NotPlain();

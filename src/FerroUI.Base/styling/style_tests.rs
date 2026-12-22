@@ -2177,3 +2177,30 @@ fn a_rule_that_asks_for_a_class_above_turns_with_the_classes_above() {
     }
     use_new_engine(true);
 }
+
+/// The theme variant of an element comes from an ancestor, and nobody listens at the element: what a style gives it from the resources is that of the
+/// other variant all the same. An element without such a value is not told.
+#[test]
+fn a_resource_of_a_style_follows_the_theme_variant_of_an_ancestor() {
+    let variant = ThemeVariant::actual_theme_variant_property();
+    let root = TestRoot::new();
+    root.set_value(variant, Some(ThemeVariant::light()));
+    for (of, value) in [(ThemeVariant::light(), 1.0), (ThemeVariant::dark(), 2.0)] {
+        let themed = ResourceDictionary::new();
+        themed.add_value("themed", value);
+        root.resources().set_theme_dictionary(of, &themed);
+    }
+    let follows = Setter::new_binding_base(Class1::double_property(), Rc::new(ResourceBinding("themed")));
+    root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), [follows]));
+    let (panel, element) = (TestPanel::new(), Class1::new());
+    set_child(&root, &panel);
+    set_child(&panel, &element);
+    assert_eq!(element.double(), 1.0);
+    assert!(element.hears_inherited(variant.as_property()));
+    assert!(!panel.hears_inherited(variant.as_property()));
+
+    root.set_value(variant, Some(ThemeVariant::dark()));
+    assert_eq!((element.actual_theme_variant(), element.double()), (Some(ThemeVariant::dark()), 2.0));
+    root.set_value(variant, Some(ThemeVariant::light()));
+    assert_eq!(element.double(), 1.0);
+}

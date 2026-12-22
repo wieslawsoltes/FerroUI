@@ -3180,6 +3180,27 @@ impl Visual {
         }
     }
 
+    /// The visual and those below it that have the source `before` get another one, which shows them where they are, with the same renderer: they are
+    /// attached to nothing else, and only what lays them out is another (`layout/own_layout.rs`).
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn change_source(&self, before: &Rc<dyn IPresentationSource>, source: &Rc<dyn IPresentationSource>) {
+        let element = self.downcast_ref::<crate::layout::Layoutable>();
+        if let Some(element) = element {
+            element.leave_layout_manager();
+        }
+        self.presentation_source.set(Some(source.clone()));
+        if let Some(element) = element {
+            element.join_layout_manager();
+        }
+        if let Some(children) = self.visual_children.get() {
+            for child in children.snapshot().iter() {
+                if child.presentation_source().is_some_and(|known| Rc::ptr_eq(&known, before)) {
+                    child.change_source(before, source);
+                }
+            }
+        }
+    }
+
     fn update_is_effectively_visible(&self, parent_state: bool) {
         let is_effectively_visible = parent_state && self.is_visible();
         if self.is_effectively_visible.get() == is_effectively_visible {

@@ -260,13 +260,12 @@ jobs:
       - name: The C# of FerroUI.DotNet that is written by hand only becomes less
         run: |
           python3 scripts/avalonia_handwritten.py --check
-          python3 -m unittest scripts/test_avalonia_handwritten.py scripts/test_avalonia_pulled.py scripts/test_avalonia_unanswered.py scripts/test_avalonia_leaves.py
+          python3 -m unittest scripts/test_avalonia_handwritten.py scripts/test_avalonia_pulled.py scripts/test_avalonia_unanswered.py scripts/test_avalonia_leaves.py scripts/test_skia_answers.py
           git submodule update --init --depth 1 third_party/Avalonia
           python3 bindings/avalonia/tools/hears.py
           python3 scripts/avalonia_pulled.py --check
           python3 scripts/check_avalonia_boundary.py --check
-          # With --check as soon as every member that is left has a reason.
-          python3 scripts/avalonia_unanswered.py
+          python3 scripts/avalonia_unanswered.py --check
       - name: The generated C ABI as it should be (on a failure)
         if: failure() && steps.model.outcome == 'failure'
         run: |

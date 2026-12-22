@@ -242,26 +242,11 @@ impl VisualImpl for Layoutable {
         Self::parent_on_attached_to_visual_tree_core(this, e);
         this.set_attaching_to_visual_tree(false);
 
-        if this.has_layout_updated_handlers() || this.has_effective_viewport_handlers() {
-            let Some(manager) = this.get_layout_manager() else { return };
-            if this.has_layout_updated_handlers() {
-                this.subscribe_layout_updated(manager.clone());
-            }
-            if this.has_effective_viewport_handlers() {
-                manager.register_effective_viewport_listener(this);
-            }
-        }
+        this.join_layout_manager();
     }
 
     fn on_detached_from_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
-        if this.rare.get().is_some() && this.is_attached_to_visual_tree() {
-            this.unsubscribe_layout_updated();
-            if this.has_effective_viewport_handlers() {
-                if let Some(manager) = this.get_layout_manager() {
-                    manager.unregister_effective_viewport_listener(this);
-                }
-            }
-        }
+        this.leave_layout_manager();
         Self::parent_on_detached_from_visual_tree_core(this, e);
     }
 
@@ -816,6 +801,33 @@ impl Layoutable {
         self.rare.get().is_some_and(|rare| !rare.layout_updated.is_empty())
     }
 
+    /// The layout manager of the tree tells the element its passes and its viewport from now on, where somebody hears them.
+    #[inline]
+    pub(crate) fn join_layout_manager(&self) {
+        if self.has_layout_updated_handlers() || self.has_effective_viewport_handlers() {
+            let Some(manager) = self.get_layout_manager() else { return };
+            if self.has_layout_updated_handlers() {
+                self.subscribe_layout_updated(manager.clone());
+            }
+            if self.has_effective_viewport_handlers() {
+                manager.register_effective_viewport_listener(self);
+            }
+        }
+    }
+
+    /// The layout manager of the tree tells the element nothing any more.
+    #[inline]
+    pub(crate) fn leave_layout_manager(&self) {
+        if self.rare.get().is_some() && self.is_attached_to_visual_tree() {
+            self.unsubscribe_layout_updated();
+            if self.has_effective_viewport_handlers() {
+                if let Some(manager) = self.get_layout_manager() {
+                    manager.unregister_effective_viewport_listener(self);
+                }
+            }
+        }
+    }
+
     fn subscribe_layout_updated(&self, manager: Rc<dyn ILayoutManager>) {
         let rare = self.rare_events();
         if rare.layout_updated_subscription.is_some() {
@@ -1340,7 +1352,7 @@ impl Layoutable {
         }
     }
 
-    fn ancestor_became_visible(&self, layout_manager: &dyn ILayoutManager) {
+    pub(super) fn ancestor_became_visible(&self, layout_manager: &dyn ILayoutManager) {
         if !self.is_visible() {
             return;
         }

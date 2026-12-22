@@ -78,6 +78,7 @@ mod managed_services;
 mod managed_storage;
 mod managed_text;
 mod managed_text_input;
+mod managed_timers;
 pub mod managed_resources;
 pub mod managed_styles;
 pub mod managed_trees;
@@ -136,6 +137,11 @@ pub mod members_windows;
 #[cfg(all(target_os = "linux", feature = "x11"))]
 pub mod members_x11;
 mod records;
+// What is for .NET alone is run by the tests of this package only.
+#[allow(dead_code)]
+pub(crate) mod shared;
+#[cfg(test)]
+mod shared_tests;
 mod net_metadata;
 mod object_parts;
 mod offered;
@@ -293,6 +299,9 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();
+        shared_tests::what_dotnet_does_in_the_memory_is_what_ferroui_has();
+        shared_tests::a_place_is_for_another_object_where_nobody_else_has_it();
+        shared_tests::what_waits_is_noted_once();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_released::tests::objects_made_together_have_what_one_has();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
@@ -365,6 +374,7 @@ mod tests {
             managed_trees::tests::elements_that_left_are_counted_once();
             managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
+            members_layout::tests::a_root_has_a_layout_manager_of_dotnet();
             assets_of_dotnet_are_read();
             managed_raw::tests::the_input_of_a_platform_of_dotnet_takes_the_way_of_the_window();
             managed_hits::tests::a_window_has_the_tester_it_was_given();

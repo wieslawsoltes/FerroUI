@@ -44,7 +44,10 @@ pub struct Changes {
     left: RefCell<Vec<(Ref<FerroObject>, u32)>>,
 }
 
-const _: () = assert!(offset_of!(Changes, records) == 32 && offset_of!(Changes, is_awaited) == 28);
+impl Changes {
+    /// Where the records begin.
+    pub(crate) const RECORDS: usize = offset_of!(Changes, records);
+}
 
 ferroui_base::ferro_thread_local! {
     static CHANGES: Cell<Option<&'static Changes>> = const { Cell::new(None) };
@@ -75,8 +78,8 @@ pub extern "C" fn ferro_avalonia_changes() -> *const Changes {
 
 /// The address of the number that changes whenever an answer of [`ferro_avalonia_quiet`] may. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_hearing_version() -> *const u32 {
-    hearing_version().as_ptr()
+pub extern "C" fn ferro_avalonia_hearing_version() -> *const AtomicU32 {
+    hearing_version()
 }
 
 /// Has FerroUI tell this thread of listeners and before it looks at a layout.
@@ -244,36 +247,6 @@ pub(crate) fn text(beside: u64) -> Option<String> {
 /// The bits of the time a text comes with.
 const TEXT_TIME: u32 = (1 << 30) - 1;
 
-/// Writes a text as .NET does (`FerroChanges.Text`).
-#[cfg(test)]
-pub(crate) fn write_text(text: &str) -> u64 {
-    // SAFETY: the list lives as long as the program.
-    let changes = unsafe { &*ferro_avalonia_changes() };
-    let (place, mut end) = (changes.text_count.get(), changes.text_count.get());
-    for unit in text.encode_utf16() {
-        assert!(end < changes.text_room);
-        // SAFETY: there is room.
-        unsafe { changes.texts.add(end as usize).write(unit) };
-        end += 1;
-    }
-    changes.text_count.set(end);
-    u64::from(changes.text_time.get() & TEXT_TIME) << 34 | u64::from(end - place) << 16 | u64::from(place)
-}
-
-/// Notes an effect of a value as .NET does (`FerroChanges.Note`), and gives how many notes wait.
-#[cfg(test)]
-pub(crate) fn note(object: &FerroObject, effects: u8) -> &'static Cell<u32> {
-    // SAFETY: the list lives as long as the program.
-    let changes: &'static Changes = unsafe { &*ferro_avalonia_changes() };
-    let record = record_of(object).unwrap();
-    let count = changes.count.get();
-    if record.dirty.replace(record.dirty.get() | u32::from(effects)) == 0 {
-        changes.records[count as usize].set(record);
-        changes.count.set(count + 1);
-    }
-    &changes.count
-}
-
 /// The list is not empty any more: FerroUI takes it with its next job at the latest. Once is enough for as long as that job waits (`is_awaited`),
 /// however often the list is taken before. UI thread only.
 #[no_mangle]
@@ -366,9 +339,8 @@ mod tests {
 
     /// What .NET sees: nothing where it has to ask.
     fn seen(answers: &Answers, class: u32) -> Option<i64> {
-        let is_valid = answers.version.load(Ordering::Relaxed) == hearing_version().load(Ordering::Relaxed) && class < answers.count.get();
-        // SAFETY: there are `count` answers.
-        is_valid.then(|| unsafe { *answers.all.get().add(class as usize) }).filter(|answer| *answer != 0)
+        // SAFETY: the answers live as long as the program.
+        Some(unsafe { crate::shared::answers::of(answers, class) }).filter(|answer| *answer != 0)
     }
 
     #[test]

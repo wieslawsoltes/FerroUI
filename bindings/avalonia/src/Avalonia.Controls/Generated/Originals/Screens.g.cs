@@ -13,10 +13,7 @@ namespace Avalonia.Controls
 {
     public partial class Screens
     {
-        private readonly IScreenImpl _iScreenImpl;
         private EventHandler? _changedHandlers;
-        public int ScreenCount => _iScreenImpl.ScreenCount;
-        public IReadOnlyList<Screen> All => _iScreenImpl.AllScreens;
         public Screen? Primary => All.FirstOrDefault(x => x.IsPrimary);
 
         public event EventHandler? Changed
@@ -39,11 +36,6 @@ namespace Avalonia.Controls
                     _iScreenImpl.Changed -= ImplChanged;
                 }
             }
-        }
-
-        public Screen? ScreenFromBounds(PixelRect bounds)
-        {
-            return _iScreenImpl.ScreenFromRect(bounds);
         }
 
         public Screen? ScreenFromWindow(WindowBase window)
@@ -80,37 +72,6 @@ namespace Avalonia.Controls
             return _iScreenImpl.ScreenFromTopLevel(topLevel.PlatformImpl);
         }
 
-        public Screen? ScreenFromPoint(PixelPoint point)
-        {
-            return _iScreenImpl.ScreenFromPoint(point);
-        }
-
-        public Screen? ScreenFromVisual(Visual visual)
-        {
-            if (visual is null)
-            {
-                throw new ArgumentNullException(nameof(visual));
-            }
-
-            var topLevel = TopLevel.GetTopLevel(visual);
-            if (topLevel is null)
-            {
-                throw new ArgumentException("Control does not belong to a visual tree.", nameof(visual));
-            }
-
-            if (topLevel is WindowBase)
-            {
-                var tl = visual.PointToScreen(visual.Bounds.TopLeft);
-                var br = visual.PointToScreen(visual.Bounds.BottomRight);
-                return ScreenFromBounds(new PixelRect(tl, br)) ?? ScreenFromTopLevel(topLevel);
-            }
-            else
-            {
-                return ScreenFromTopLevel(topLevel);
-            }
-        }
-
-        public Task<bool> RequestScreenDetails() => _iScreenImpl.RequestScreenDetails();
         private void ImplChanged()
         {
             _changedHandlers?.Invoke(this, EventArgs.Empty);

@@ -10,7 +10,8 @@ What .NET knows of FerroUI is declared from the Rust source itself: the function
 the functions of .NET FerroUI gets the address of, by the Rust type of the callback (`entries`). Calls that need
 no more than what comes before and after every call are members of a class (`wrappers`, `parts`), and what the
 layout knows is read where a struct of Rust says it is (`places`). Where the library itself may be is in the table
-too (`library`), and what a culture of .NET is sent as follows from the order in which Rust reads it.
+too (`library`), and what a culture of .NET is sent as follows from the order in which Rust reads it. What .NET does itself in
+shared memory is written in Rust once, and here in C# (`avalonia_shared_code.py`).
 
 The two sides agree on nothing but the order and the types of the pointers, which no compiler checks, so
 neither is written by hand. A receiver catches what the object throws: nothing unwinds through FerroUI.
@@ -28,12 +29,18 @@ import sys
 
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import avalonia_shared_code
+
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "bindings/avalonia/bridge.json"
 RUST = ROOT / "bindings/avalonia/native/src/managed_calls.rs"
 RUST_CELLS = ROOT / "bindings/avalonia/native/src/cells.rs"
 CSHARP = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs"
 CSHARP_SHARED = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroShared.g.cs"
+SHARED_CODE = ROOT / "bindings/avalonia/native/src/shared.rs"
+CSHARP_SHARED_CODE = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroSharedCode.g.cs"
 CSHARP_BACKENDS = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Backends/Generated/FerroBackendExtensions.g.cs"
 FRAMES = ROOT / "src/FerroUI.CApi/frame.rs"
 RUST_OPTIONS = ROOT / "bindings/avalonia/native/src/given_options.rs"
@@ -1118,7 +1125,11 @@ def csharp_handlers(table: dict) -> list:
             out.append(f"        protected internal virtual void {member}(object? sender, {args} e) {{ InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + {numbers[member]}, {event}); System.GC.KeepAlive(_ferro); }}")
         out += [f"        protected internal virtual void {member}({taken}) {{ FerroCalls.HandlerBase(FerroHandle, {numbers[member]}, {value}); System.GC.KeepAlive(_ferro); }}" for member, (taken, _, value) in handler["members"].items()]
         out += [f"        internal void On{member}({taken}) => {member}({given});" for member, (taken, given) in handler["given"].items()]
-        out += [f"        public void {member}({handler['of'].split('.')[0]} menu) {{ FerroCalls.Handler{member}(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro); }}" for member in handler["calls"]]
+        # What a member hears of .NET (`heard`), from the first of the calls to the last.
+        out += [f"        private System.IDisposable? _{member[0].lower()}{member[1:]};" for member in handler["heard"]]
+        hears = {handler["calls"][0]: [f"_{member[0].lower()}{member[1:]} = {source} is {{ }} heard ? Avalonia.Reactive.Observable.Subscribe(heard, {member}) : null;" for member, source in handler["heard"].items()],
+                 handler["calls"][-1]: [f"_{member[0].lower()}{member[1:]}?.Dispose();" for member in handler["heard"]]}
+        out += [f"        public void {member}({handler['of'].split('.')[0]} menu) {{ {' '.join([f'FerroCalls.Handler{member}(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro);', *hears.get(member, [])])} }}" for member in handler["calls"]]
         out += ["", "        /// <summary>A member FerroUI calls by an event, which the class overrides.</summary>",
                 "        internal bool ByEvent(FerroByEvent what, Visual sender, RoutedEventArgs e)", "        {", "            switch (what - FerroByEvent.Member)", "            {",
                 *(f"                case {numbers[member]}: {member}(sender, {'' if entry.startswith('RoutedEventArgs ') else f'({entry.split()[0]})'}e); return true;" for member, entry in handler["events"].items()),
@@ -2955,7 +2966,10 @@ def received(rust: str, at: int, wanted: str, rest: list = ()) -> tuple:
     if re.fullmatch(r"int|long|double|nint|ulong|.*\*", wanted):
         return None, given if imported(rust) == wanted else f"({wanted}){given}"
     if rust == "*const FerroObject":
-        return None, f"AvaloniaObject.At((nint){given})" + ("" if wanted == "AvaloniaObject?" else "!" if wanted == "AvaloniaObject" else f" as {wanted.rstrip('?')}")
+        found, is_any = f"AvaloniaObject.At((nint){given})", wanted.rstrip("?") == "AvaloniaObject"
+        if wanted.endswith("?"):
+            return None, found if is_any else f"{found} as {wanted[:-1]}"
+        return None, f"{found}!" if is_any else f"({wanted}){found}!"
     form = imported(rust)
     held = f"default(FerroHeld).Read(in *{given}, 0)" if form == "FerroObjectForm*" else f"NativeResources.Read({given})" if form == "ValueForm*" else f"FerroReceivers.At((nint){given})"
     return (None, f"{held} as {wanted[:-1]}") if wanted.endswith("?") else (f"{held} is {wanted} o{at}", f"o{at}")
@@ -3024,17 +3038,18 @@ def starter(name: str, declared: tuple, method: str, owner: str) -> list:
             *(["            ulong made;"] if makes else []), "            " + called, *(["            return new(made);"] if makes else []), "        }"]
 
 
-def heard_event(owner: str, events: list, call: str) -> list:
-    """What FerroUI hears of the events of an object: the number it gave goes to the call for as long as FerroUI wants it, on the thread that said so, and of
-    several events the place of the one that came. Neither keeps the object: it has the handler, and FerroUI the number."""
+def heard_event(owner: str, events: list, call: str, given: str) -> list:
+    """What FerroUI hears of the events of an object, which is given as in `received`: the number it gave goes to the call for as long as FerroUI wants it, on
+    the thread that said so, and of several events the place of the one that came. Neither keeps the object: it has the handler, and FerroUI the number."""
+    pattern = received(given, 0, owner)[0]
     several = len(events) > 1
     tell = f"FerroCalls.{call}(p1{', what' if several else ''})"
     handler = f"(_, _) => {{ if (thread.CheckAccess()) {tell}; else thread.Post(() => {tell}); }};"
     names = [f"heard[{at}]" if several else "heard" for at in range(len(events))]
     return ["        [ThreadStatic] private static Dictionary<long, Action>? t_heard;", "        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]",
-            f"        private static void {events[0]}Called(FerroObjectForm* p0, long p1, byte p2)", "        {", "            try", "            {", "                if (p2 == 0)", "                {",
+            f"        private static void {events[0]}Called({imported(given)} p0, long p1, byte p2)", "        {", "            try", "            {", "                if (p2 == 0)", "                {",
             "                    if (t_heard?.Remove(p1, out var end) == true) end();", "                    return;", "                }",
-            f"                if (default(FerroHeld).Read(in *p0, 0) is not {owner} o0) return;",
+            f"                if ({pattern.replace(' is ', ' is not ')}) return;",
             f"                var (of, thread) = (new WeakReference<{owner}>(o0), global::Avalonia.Threading.Dispatcher.UIThread);",
             *(["                EventHandler Told(int what) => " + handler, f"                EventHandler[] heard = [{', '.join(f'Told({at})' for at in range(len(events)))}];"] if several else ["                EventHandler heard = " + handler]),
             *(f"                o0.{event} += {name};" for name, event in zip(names, events)),
@@ -3088,7 +3103,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
             named = [re.match(r"\s*(?:(\w+): )?(.*\S)", argument, re.S).groups() for argument in found[1].split(",") if argument.strip()]
             rust = [kind for _, kind in named]
             if event := re.fullmatch(r"([\w.]+)\.([\w|]+) \+= (\w+)", text):
-                out += heard_event(event[1], event[2].split("|"), event[3])
+                out += heard_event(event[1], event[2].split("|"), event[3], rust[0])
                 continue
             answers = found[2] in ("bool", "u8")
             if said := re.fullmatch(r"([\w.]+)\?\.(\w+)(?:\((.*?)\))? to ([\w.]+(?:\[\])?)", text):
@@ -3273,7 +3288,8 @@ def main() -> int:
     # The functions of this one are read below.
     stale += settled(RUST_OPTIONS, rust_options(table))
     for path, text in ((RUST, rust(table, calls)), (CSHARP, csharp(table, calls)),
-                       (CSHARP_SHARED, csharp_shared(table)), (CSHARP_BACKENDS, csharp_backends(table)),
+                       (CSHARP_SHARED, csharp_shared(table)), (CSHARP_SHARED_CODE, avalonia_shared_code.csharp(sys.modules[__name__], SHARED_CODE.read_text(encoding="utf-8"), {entry["in"] for entry in table["places"]})),
+                       (CSHARP_BACKENDS, csharp_backends(table)),
                        (RUST_EVENTS, rust_events(table)), (CSHARP_EVENTS, csharp_events(table)),
                        (CSHARP_MEMBERS, csharp_members(table)),
                        *((CSHARP_SOURCES / package / "Runtime/ElementMembers.g.cs", csharp_members(table, package)) for package in filter(None, dict.fromkeys(package_of(table, name) for name in table["classes"]))),

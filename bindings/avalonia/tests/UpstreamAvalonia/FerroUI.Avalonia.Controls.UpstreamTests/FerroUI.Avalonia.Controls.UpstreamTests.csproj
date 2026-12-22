@@ -71,6 +71,8 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Shapes/ShapeTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/SplitButtonTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabControlTests.cs" />
+    <!-- In part: the search for the next tab is an internal function of the original, FerroUI's here, with these tests (src/FerroUI.Controls/page/tabbed_page_tests.rs). -->
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabbedPageTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TextBlockTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TextSelectionCanvasTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ThemeVariantTests.cs" />

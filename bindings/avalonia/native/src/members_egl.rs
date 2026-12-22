@@ -77,10 +77,10 @@ fn call(body: impl FnOnce() -> Outcome<()>) -> FerroStatus {
 
 /// What OpenGL or EGL did not do, which .NET has an exception of its own for.
 fn failed(error: &OpenGlError) -> Fault {
-    if let Some(calls) = CALLS.get() {
+    if let Some(calls) = for_call(CALLS.get()) {
         let message = error.to_string();
         // SAFETY: the text lives until the call returns.
-        unsafe { (for_call(calls).fail)(message.as_ptr(), message.len() as i64, error.error_code().unwrap_or(-1)) };
+        unsafe { (calls.fail)(message.as_ptr(), message.len() as i64, error.error_code().unwrap_or(-1)) };
     }
     shim::failed_as(FERRO_ERROR, error)
 }
@@ -104,9 +104,9 @@ impl Held {
 
 impl Drop for Held {
     fn drop(&mut self) {
-        if let (true, Some(calls)) = (self.0 != 0, CALLS.get()) {
+        if let (true, Some(calls)) = (self.0 != 0, for_call(CALLS.get())) {
             // SAFETY: .NET gave the function and the handle, which nobody uses after this.
-            unsafe { (for_call(calls).release)(self.handle()) };
+            unsafe { (calls.release)(self.handle()) };
         }
     }
 }

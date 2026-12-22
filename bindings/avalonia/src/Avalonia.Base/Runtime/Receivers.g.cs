@@ -729,6 +729,77 @@ namespace Avalonia.Input
     }
 }
 
+namespace Avalonia.Layout
+{
+    unsafe partial class NativeLayoutManager
+    {
+        static NativeLayoutManager()
+        {
+            var calls = new LayoutManagerCalls { InvalidateMeasure = &InvalidateMeasureCalled, InvalidateArrange = &InvalidateArrangeCalled, Execute = &ExecuteLayoutPassCalled, ExecuteInitial = &ExecuteInitialLayoutPassCalled, Register = &RegisterEffectiveViewportListenerCalled, Unregister = &UnregisterEffectiveViewportListenerCalled, Hear = &LayoutUpdatedCalled };
+            FerroImports.LayoutManagerCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void InvalidateMeasureCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ILayoutManager o0) o0.InvalidateMeasure((Layoutable)AvaloniaObject.At((nint)p1)!); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void InvalidateArrangeCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ILayoutManager o0) o0.InvalidateArrange((Layoutable)AvaloniaObject.At((nint)p1)!); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ExecuteLayoutPassCalled(void* p0)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ILayoutManager o0) o0.ExecuteLayoutPass(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ExecuteInitialLayoutPassCalled(void* p0)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ILayoutManager o0) o0.ExecuteInitialLayoutPass(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void RegisterEffectiveViewportListenerCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ILayoutManager o0) o0.RegisterEffectiveViewportListener((Layoutable)AvaloniaObject.At((nint)p1)!); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void UnregisterEffectiveViewportListenerCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ILayoutManager o0) o0.UnregisterEffectiveViewportListener((Layoutable)AvaloniaObject.At((nint)p1)!); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [ThreadStatic] private static Dictionary<long, Action>? t_heard;
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void LayoutUpdatedCalled(void* p0, long p1, byte p2)
+        {
+            try
+            {
+                if (p2 == 0)
+                {
+                    if (t_heard?.Remove(p1, out var end) == true) end();
+                    return;
+                }
+                if (FerroReceivers.At((nint)p0) is not ILayoutManager o0) return;
+                var (of, thread) = (new WeakReference<ILayoutManager>(o0), global::Avalonia.Threading.Dispatcher.UIThread);
+                EventHandler heard = (_, _) => { if (thread.CheckAccess()) FerroCalls.LayoutPassDone(p1); else thread.Post(() => FerroCalls.LayoutPassDone(p1)); };
+                o0.LayoutUpdated += heard;
+                (t_heard ??= [])[p1] = () => { if (of.TryGetTarget(out var known)) known.LayoutUpdated -= heard; };
+            }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
 namespace Avalonia.Input.TextInput
 {
     unsafe partial class NativeTextInput

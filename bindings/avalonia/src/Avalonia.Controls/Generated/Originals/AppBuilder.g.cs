@@ -15,7 +15,6 @@ namespace Avalonia
 {
     public sealed partial class AppBuilder
     {
-        private static bool s_setupWasAlreadyCalled;
         private Action? _optionsInitializers;
         private Func<Application>? _appFactory;
         private IApplicationLifetime? _lifetime;
@@ -79,13 +78,6 @@ namespace Avalonia
         private AppBuilder Self => this;
 
         public delegate void AppMainDelegate(Application app, string[] args);
-        public AppBuilder SetupWithLifetime(IApplicationLifetime lifetime)
-        {
-            _lifetime = lifetime;
-            Setup();
-            return Self;
-        }
-
         public AppBuilder UseStandardRuntimePlatformSubsystem()
         {
             RuntimePlatformServicesInitializer = () => StandardRuntimePlatformServices.Register(ApplicationType?.Assembly);
@@ -130,43 +122,6 @@ namespace Avalonia
             });
         }
 
-        private void Setup()
-        {
-            if (RuntimePlatformServicesInitializer == null)
-            {
-                throw new InvalidOperationException("No runtime platform services configured.");
-            }
-
-            if (WindowingSubsystemInitializer == null)
-            {
-                throw new InvalidOperationException("No windowing system configured.");
-            }
-
-            if (RenderingSubsystemInitializer == null)
-            {
-                throw new InvalidOperationException("No rendering system configured. Consider calling UseSkia().");
-            }
-
-            if (TextShapingSubsystemInitializer == null)
-            {
-                throw new InvalidOperationException("No text shaping system configured. Consider calling UseHarfBuzz().");
-            }
-
-            if (_appFactory == null)
-            {
-                throw new InvalidOperationException("No Application factory configured.");
-            }
-
-            if (s_setupWasAlreadyCalled)
-            {
-                throw new InvalidOperationException("Setup was already called on one of AppBuilder instances");
-            }
-
-            s_setupWasAlreadyCalled = true;
-            SetupUnsafe();
-        }
-
-        internal static void ResetSetupForUnitTests() => s_setupWasAlreadyCalled = false;
         internal void SetupUnsafe()
         {
             var setupLifetime = _lifetime as ISetupApplicationLifetime;
