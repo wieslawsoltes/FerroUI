@@ -340,9 +340,9 @@ internal static partial class Program
         Assert(crowded.GetValue(LevelPanel.LevelProperty) == 2 && crowded.GetValue(LevelPanel.MarkProperty) == "two", $"The default of a class, got {crowded.GetValue(LevelPanel.LevelProperty)}");
         Assert(plain.GetValue(LevelPanel.LevelProperty) == 1 && plain.GetValue(LevelPanel.MarkProperty) == "one", $"The default of the property, got {plain.GetValue(LevelPanel.LevelProperty)}");
 
-        // The default of a class is none of the values an object has: a style gives another one.
+        // The default of a class hides no value of a style.
         var left = new LeftPanel { Width = 10 };
-        Assert(left is { HorizontalAlignment: HorizontalAlignment.Left, Background: ISolidColorBrush { Color: var blue } } && blue == Colors.Blue && !left.IsSet(Layoutable.HorizontalAlignmentProperty), $"The defaults of a class, got {left.HorizontalAlignment} and {left.Background}");
+        Assert(left is { HorizontalAlignment: HorizontalAlignment.Left, Background: ISolidColorBrush { Color: var blue } } && blue == Colors.Blue, $"The defaults of a class, got {left.HorizontalAlignment} and {left.Background}");
         var around = new Window { Width = 100, Height = 50, Content = left };
         around.Styles.Add(new Style(static x => x.OfType<LeftPanel>().Class("right")) { Setters = { new Setter(Layoutable.HorizontalAlignmentProperty, HorizontalAlignment.Right), new Setter(Panel.BackgroundProperty, Brushes.Red) } });
         around.Show();

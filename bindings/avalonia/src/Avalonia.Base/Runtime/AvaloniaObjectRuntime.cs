@@ -314,13 +314,11 @@ namespace Avalonia
             return true;
         }
 
-        /// <summary>What <see cref="WriteInFerro"/> gives beside a local value: the current one, or a local one the property of FerroUI beside it has already.</summary>
-        internal const int Current = 1, Taken = 2;
-
         /// <summary>Gives the object a value FerroUI has.</summary>
-        internal void Adopt<T>(StyledProperty<T> property, T value) => WriteInFerro(property, value, Taken);
+        internal void Adopt<T>(StyledProperty<T> property, T value) => WriteInFerro(property, value, how: 2);
 
-        /// <summary>Gives FerroUI a value of this object. The change is told before this returns (<see cref="ValueChanged{T}"/>).</summary>
+        /// <summary>Gives FerroUI a value of this object: a local one, the current one (1), or a local one the property of FerroUI beside it has already (2). The
+        /// change is told before this returns (<see cref="ValueChanged{T}"/>).</summary>
         [SkipLocalsInit]
         internal void WriteInFerro<T>(StyledProperty<T> property, T value, int how = 0)
         {
@@ -785,7 +783,7 @@ namespace Avalonia.PropertyStore
             return null;
         }
 
-        public void SetCurrentValue<T>(StyledProperty<T> property, T value) => owner.WriteInFerro(property, value, AvaloniaObject.Current);
+        public void SetCurrentValue<T>(StyledProperty<T> property, T value) => owner.WriteInFerro(property, value, how: 1);
 
         public void SetLocalValue<T>(StyledProperty<T> property, T value)
         {
