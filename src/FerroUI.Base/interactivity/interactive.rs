@@ -208,13 +208,13 @@ impl Interactive {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
-        let adapter: RouteHandler = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
+        let adapter = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
             let sender: BoxedValue = Rc::new(sender.to_ref());
             let args: BoxedValue = Rc::new(args.share());
             handler.invoke(&[Some(sender), Some(args)]);
         });
 
-        self.add_erased_handler(routed_event, StoredRouteHandler::Shared(adapter), routes, handled_events_too)
+        self.add_erased_handler(routed_event, StoredRouteHandler::Typed(adapter), routes, handled_events_too)
     }
 
     /// Adds an already adapted handler for a routed event.
@@ -422,13 +422,13 @@ where
         StoredRouteHandler::FnPtr(invoke_zst::<THandlerArgs, F>)
     } else {
         // Capturing closure: single Rc allocation instead of nested Rc(adapter(Rc(handler))).
-        let adapter: RouteHandler = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
+        let adapter = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
             match args.downcast_ref::<THandlerArgs>() {
                 Some(typed_args) => handler(sender, typed_args),
                 None => wrong_args_raised(crate::type_names::type_name::<THandlerArgs>()),
             }
         });
-        StoredRouteHandler::Shared(adapter)
+        StoredRouteHandler::Typed(adapter)
     }
 }
 

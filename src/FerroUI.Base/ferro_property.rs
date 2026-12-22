@@ -2,6 +2,7 @@ use crate::data::{BindingMode, BindingValue};
 use crate::direct_property::DirectInput;
 use crate::ferro_property_metadata::{CoerceValueCallback, Coercion};
 use crate::property_store::{EffectiveValue, EffectiveValueDyn};
+use crate::stored_call::Call1;
 use crate::styled_property::{StoredProperty, ValueForm};
 use crate::reactive::{Disposable, Subscription};
 use crate::utilities::HandlerList;
@@ -462,7 +463,7 @@ pub(crate) trait PropertyRoutes {
     }
 }
 
-type ChangedHandler = dyn Fn(&FerroPropertyChangedEventArgs<'_>);
+type ChangedHandler = dyn for<'a, 'b> Call1<&'a FerroPropertyChangedEventArgs<'b>, ()>;
 
 /// The stream of change notifications of a property across all objects.
 pub struct PropertyChangedObservable {
@@ -1044,7 +1045,7 @@ impl PropertyChangedObservable {
         let known = self.routes.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, route)| route.clone());
         let route = known.unwrap_or_else(|| self.route_of(class));
         for handler in route.iter() {
-            handler(e);
+            handler.run(e);
         }
     }
 

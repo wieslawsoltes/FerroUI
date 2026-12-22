@@ -6,9 +6,10 @@ use std::sync::Arc;
 
 use super::expression_evaluation_context::IExpressionForeignFunctionInterface;
 use super::expression_variant::{ExpressionVariant, ExpressionVariantValue, VariantType};
+use crate::stored_call::Call1;
 
 /// A registered function taking its arguments as variants.
-type FfiDelegate = Arc<dyn Fn(&[ExpressionVariant]) -> ExpressionVariant + Send + Sync>;
+type FfiDelegate = Arc<dyn for<'a> Call1<&'a [ExpressionVariant], ExpressionVariant> + Send + Sync>;
 
 struct FfiRecord {
     types: Vec<VariantType>,
@@ -117,7 +118,7 @@ impl DelegateExpressionFfi {
             }
 
             if matches {
-                return Some((record.delegate)(arguments));
+                return Some(record.delegate.run(arguments));
             }
         }
 
@@ -204,7 +205,7 @@ impl IExpressionForeignFunctionInterface for DelegateExpressionFfi {
             }
 
             if matches {
-                return Some((record.delegate)(arguments));
+                return Some(record.delegate.run(arguments));
             }
         }
 
