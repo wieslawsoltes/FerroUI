@@ -469,7 +469,7 @@ namespace Avalonia.Controls
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static byte CountsCalled(void* p0, void* p1)
         {
-            try { return FerroReceivers.At((nint)p0) is Func<Visual, bool> o0 ? (Counts(o0, FerroReceivers.At((nint)p1) as Visual) ? (byte)1 : (byte)0) : default; }
+            try { return FerroReceivers.At((nint)p0) is Func<Visual, bool> o0 ? (Counts(o0, AvaloniaObject.At((nint)p1) as Visual) ? (byte)1 : (byte)0) : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
     }

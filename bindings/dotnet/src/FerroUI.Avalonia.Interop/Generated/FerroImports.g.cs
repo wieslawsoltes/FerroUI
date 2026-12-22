@@ -527,8 +527,8 @@ public unsafe partial struct LayoutPlaces
 /// <summary>An element a hit test found.</summary>
 public unsafe partial struct FerroHit
 {
-    /// <summary>The .NET object of the element, or of the nearest one around it for a part only FerroUI
-    /// knows.</summary>
+    /// <summary>Where the element is: one without an object in .NET gets it when somebody asks for
+    /// it.</summary>
     public void* Element;
     /// <summary>How the geometry meets it (<c>IntersectionResult</c>).</summary>
     public int How;

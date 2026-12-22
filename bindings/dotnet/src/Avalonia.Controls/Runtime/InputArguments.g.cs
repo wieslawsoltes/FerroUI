@@ -36,6 +36,7 @@ namespace Avalonia.Controls
             if (type == typeof(TextChangingEventArgs)) return OfTextChangingEventArgs();
             if (type == typeof(RequestBringIntoViewEventArgs)) return OfRequestBringIntoViewEventArgs();
             if (type == typeof(DrawerClosingEventArgs)) return OfDrawerClosingEventArgs();
+            if (type == typeof(PageSelectionChangedEventArgs)) return OfPageSelectionChangedEventArgs();
             if (type == typeof(SizeChangedEventArgs)) return OfSizeChangedEventArgs();
             if (type == typeof(TransitionCompletedEventArgs)) return OfTransitionCompletedEventArgs();
             if (type == typeof(RefreshRequestedEventArgs)) return OfRefreshRequestedEventArgs();
@@ -65,6 +66,10 @@ namespace Avalonia.Controls
             static (args, ref input, ref root) => args is DrawerClosingEventArgs,
             static (args, in input) => { if (args is not DrawerClosingEventArgs e) return; e.Cancel = (input.Handled & 2) != 0; },
             static (args, ref input) => { if (args is not DrawerClosingEventArgs e) return; if (e.Cancel) input.Handled |= 2; });
+
+        private static InputArguments OfPageSelectionChangedEventArgs() => new(
+            static (routedEvent, source, in input) => new PageSelectionChangedEventArgs(routedEvent, (InputElement.ElementOf(input.OldFocus) as Page)!, (InputElement.ElementOf(input.NewFocus) as Page)!),
+            static (args, ref input, ref root) => { if (args is not PageSelectionChangedEventArgs e) return false; input.OldFocus = InputElement.HandleOf(e.PreviousPage); input.NewFocus = InputElement.HandleOf(e.CurrentPage); return true; });
 
         private static InputArguments OfSizeChangedEventArgs() => new(
             static (routedEvent, source, in input) => new SizeChangedEventArgs(routedEvent, (source as Interactive)!, new Size(input.X, input.Y), new Size(input.DeltaX, input.DeltaY)),

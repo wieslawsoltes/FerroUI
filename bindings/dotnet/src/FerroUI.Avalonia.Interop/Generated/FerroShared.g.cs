@@ -379,6 +379,9 @@ public enum FerroAsk
     Loop = 7,
     /// <summary>The dispatcher is to shut down.</summary>
     End = 8,
+    /// <summary>Each job that waits needs another turn: those of another dispatcher on this thread had them.
+    /// The answer is 1.</summary>
+    Places = 9,
 }
 
 /// <summary>What runs the jobs of a dispatcher (<c>FERRO_RUN_*</c>).</summary>
