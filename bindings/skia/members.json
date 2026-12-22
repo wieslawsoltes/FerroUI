@@ -431,6 +431,7 @@
   ]
  },
  "own": [
+  "graphite_recorder_texture_of_image",
   "gr_context_has_vulkan",
   "gr_context_create_vulkan",
   "gr_backend_texture_create_vulkan",

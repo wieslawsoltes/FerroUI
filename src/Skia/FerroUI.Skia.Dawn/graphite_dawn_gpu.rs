@@ -260,7 +260,7 @@ impl GraphiteDawnSkiaGpu {
         let gr_context = make_context_with_budget(&*dawn, gpu_budget)
             .and_then(|context| GraphiteGrContext::on_dawn_with_budget(context, gpu_budget, is_yielding));
         current.dispose();
-        let gr_context = Rc::new(gr_context?);
+        let gr_context = gr_context?.into_shared();
         #[cfg(not(target_os = "emscripten"))]
         if is_yielding {
             if let Some(shared) = gr_context.shared_context() {

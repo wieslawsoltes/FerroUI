@@ -209,10 +209,17 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_make_recorder(
         if ctx.is_null() {
             return std::ptr::null_mut();
         }
-        let _ = (gpu_budget_bytes, require_ordered);
         return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let c = &mut *(ctx as *mut graphite::Context);
-            match c.make_recorder(None) {
+            // Whether recordings are inserted in their order is an option of the context (`make_context_options`).
+            let _ = require_ordered;
+            let mut options = graphite::RecorderOptions::new();
+            if let Ok(bytes @ 1..) = usize::try_from(gpu_budget_bytes) {
+                let native = (&mut options as *mut graphite::RecorderOptions)
+                    .cast::<skia_bindings::skgpu_graphite_RecorderOptions>();
+                (*native).fGpuBudgetInBytes = bytes;
+            }
+            match c.make_recorder(Some(&options)) {
                 Some(rec) => box_ptr(rec),
                 None => std::ptr::null_mut(),
             }

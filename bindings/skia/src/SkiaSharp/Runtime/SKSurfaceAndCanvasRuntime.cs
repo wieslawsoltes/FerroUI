@@ -1668,7 +1668,7 @@ namespace SkiaSharp
         public SKImage? ToTextureImage(SKGraphiteRecorder recorder, bool mipmapped)
         {
             if (_handle == IntPtr.Zero || recorder is null || recorder._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
-            void* h = FerroSkiaNative.Api->GraphiteImageTextureFromImage((void*)recorder._handle, (void*)_handle, null);
+            void* h = FerroSkiaMembers.GraphiteRecorderTextureOfImage((void*)recorder._handle, (void*)_handle, mipmapped ? (byte)1 : (byte)0);
             return h != null ? new SKImage((nint)h, true) : null;
         }
 

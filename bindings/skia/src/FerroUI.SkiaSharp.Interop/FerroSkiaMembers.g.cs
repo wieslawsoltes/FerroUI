@@ -8,7 +8,7 @@ namespace FerroUI.SkiaSharp.Interop;
 public static unsafe class FerroSkiaMembers
 {
     /// <summary>Names and types of all functions as one number: a library with other functions has another one.</summary>
-    public const ulong Signatures = 0xD469F1EE5FEC2C0AUL;
+    public const ulong Signatures = 0xD0ABE552A7547E35UL;
 
     private static readonly void** s_members = Load();
 
@@ -240,25 +240,26 @@ public static unsafe class FerroSkiaMembers
     public static delegate* unmanaged[Cdecl]<void*, long, void> GraphiteContextSetMaxBudgetedBytes => (delegate* unmanaged[Cdecl]<void*, long, void>)At(212);
     public static delegate* unmanaged[Cdecl]<void*, void> GraphiteContextFreeGpuResources => (delegate* unmanaged[Cdecl]<void*, void>)At(213);
     public static delegate* unmanaged[Cdecl]<void*, int> GraphiteRecorderMaxTextureSize => (delegate* unmanaged[Cdecl]<void*, int>)At(214);
-    public static delegate* unmanaged[Cdecl]<void*, void*, void> GraphiteRecorderDeleteBackendTexture => (delegate* unmanaged[Cdecl]<void*, void*, void>)At(215);
-    public static delegate* unmanaged[Cdecl]<void*, uint> TextBlobUniqueId => (delegate* unmanaged[Cdecl]<void*, uint>)At(216);
-    public static delegate* unmanaged[Cdecl]<void*, float, float, void*, int> TextBlobCountIntercepts => (delegate* unmanaged[Cdecl]<void*, float, float, void*, int>)At(217);
-    public static delegate* unmanaged[Cdecl]<void*, float, float, float*, nuint, void*, int> TextBlobGetIntercepts => (delegate* unmanaged[Cdecl]<void*, float, float, float*, nuint, void*, int>)At(218);
-    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, void*> TextBlobCreate => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, void*>)At(219);
-    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, float*, nuint, float, void*> TextBlobCreateHorizontal => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, float*, nuint, float, void*>)At(220);
-    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, nuint, void*> TextBlobCreatePositioned => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, nuint, void*>)At(221);
-    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, nuint, void*> TextBlobCreateRotationScale => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, nuint, void*>)At(222);
-    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, int, void*, void*> TextBlobCreatePathPositioned => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, int, void*, void*>)At(223);
-    public static delegate* unmanaged[Cdecl]<void*> TextBlobBuilderNew => (delegate* unmanaged[Cdecl]<void*>)At(224);
-    public static delegate* unmanaged[Cdecl]<void*, void> TextBlobBuilderDestroy => (delegate* unmanaged[Cdecl]<void*, void>)At(225);
-    public static delegate* unmanaged[Cdecl]<void*, void*> TextBlobBuilderBuild => (delegate* unmanaged[Cdecl]<void*, void*>)At(226);
-    public static delegate* unmanaged[Cdecl]<void*, void*, int, float, float, int, void*, void*, void> TextBlobBuilderAllocateRun => (delegate* unmanaged[Cdecl]<void*, void*, int, float, float, int, void*, void*, void>)At(227);
-    public static delegate* unmanaged[Cdecl]<void*, void*, int, float, int, void*, void*, void> TextBlobBuilderAllocateHorizontalRun => (delegate* unmanaged[Cdecl]<void*, void*, int, float, int, void*, void*, void>)At(228);
-    public static delegate* unmanaged[Cdecl]<void*, void*, int, int, void*, void*, void> TextBlobBuilderAllocatePositionedRun => (delegate* unmanaged[Cdecl]<void*, void*, int, int, void*, void*, void>)At(229);
-    public static delegate* unmanaged[Cdecl]<void*, void*, int, int, void*, void*, void> TextBlobBuilderAllocateRotationScaleRun => (delegate* unmanaged[Cdecl]<void*, void*, int, int, void*, void*, void>)At(230);
-    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, void> TextBlobBuilderAddRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, void>)At(231);
-    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, float*, nuint, float, void> TextBlobBuilderAddHorizontalRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, float*, nuint, float, void>)At(232);
-    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, nuint, void> TextBlobBuilderAddPositionedRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, nuint, void>)At(233);
-    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, nuint, void> TextBlobBuilderAddRotationScaleRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, nuint, void>)At(234);
-    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, float*, nuint, void*, nuint, void*, int, void> TextBlobBuilderAddPathPositionedRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, float*, nuint, void*, nuint, void*, int, void>)At(235);
+    public static delegate* unmanaged[Cdecl]<void*, void*, byte, void*> GraphiteRecorderTextureOfImage => (delegate* unmanaged[Cdecl]<void*, void*, byte, void*>)At(215);
+    public static delegate* unmanaged[Cdecl]<void*, void*, void> GraphiteRecorderDeleteBackendTexture => (delegate* unmanaged[Cdecl]<void*, void*, void>)At(216);
+    public static delegate* unmanaged[Cdecl]<void*, uint> TextBlobUniqueId => (delegate* unmanaged[Cdecl]<void*, uint>)At(217);
+    public static delegate* unmanaged[Cdecl]<void*, float, float, void*, int> TextBlobCountIntercepts => (delegate* unmanaged[Cdecl]<void*, float, float, void*, int>)At(218);
+    public static delegate* unmanaged[Cdecl]<void*, float, float, float*, nuint, void*, int> TextBlobGetIntercepts => (delegate* unmanaged[Cdecl]<void*, float, float, float*, nuint, void*, int>)At(219);
+    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, void*> TextBlobCreate => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, void*>)At(220);
+    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, float*, nuint, float, void*> TextBlobCreateHorizontal => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, float*, nuint, float, void*>)At(221);
+    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, nuint, void*> TextBlobCreatePositioned => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, nuint, void*>)At(222);
+    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, nuint, void*> TextBlobCreateRotationScale => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, nuint, void*>)At(223);
+    public static delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, int, void*, void*> TextBlobCreatePathPositioned => (delegate* unmanaged[Cdecl]<byte*, nuint, int, void*, void*, int, void*, void*>)At(224);
+    public static delegate* unmanaged[Cdecl]<void*> TextBlobBuilderNew => (delegate* unmanaged[Cdecl]<void*>)At(225);
+    public static delegate* unmanaged[Cdecl]<void*, void> TextBlobBuilderDestroy => (delegate* unmanaged[Cdecl]<void*, void>)At(226);
+    public static delegate* unmanaged[Cdecl]<void*, void*> TextBlobBuilderBuild => (delegate* unmanaged[Cdecl]<void*, void*>)At(227);
+    public static delegate* unmanaged[Cdecl]<void*, void*, int, float, float, int, void*, void*, void> TextBlobBuilderAllocateRun => (delegate* unmanaged[Cdecl]<void*, void*, int, float, float, int, void*, void*, void>)At(228);
+    public static delegate* unmanaged[Cdecl]<void*, void*, int, float, int, void*, void*, void> TextBlobBuilderAllocateHorizontalRun => (delegate* unmanaged[Cdecl]<void*, void*, int, float, int, void*, void*, void>)At(229);
+    public static delegate* unmanaged[Cdecl]<void*, void*, int, int, void*, void*, void> TextBlobBuilderAllocatePositionedRun => (delegate* unmanaged[Cdecl]<void*, void*, int, int, void*, void*, void>)At(230);
+    public static delegate* unmanaged[Cdecl]<void*, void*, int, int, void*, void*, void> TextBlobBuilderAllocateRotationScaleRun => (delegate* unmanaged[Cdecl]<void*, void*, int, int, void*, void*, void>)At(231);
+    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, void> TextBlobBuilderAddRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, void>)At(232);
+    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, float*, nuint, float, void> TextBlobBuilderAddHorizontalRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, float*, nuint, float, void>)At(233);
+    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, nuint, void> TextBlobBuilderAddPositionedRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, nuint, void>)At(234);
+    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, nuint, void> TextBlobBuilderAddRotationScaleRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, void*, nuint, void>)At(235);
+    public static delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, float*, nuint, void*, nuint, void*, int, void> TextBlobBuilderAddPathPositionedRun => (delegate* unmanaged[Cdecl]<void*, ushort*, nuint, void*, float*, nuint, void*, nuint, void*, int, void>)At(236);
 }

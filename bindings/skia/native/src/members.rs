@@ -460,6 +460,34 @@ mod graphite {
         unsafe { PointerWrapper::inner(recorder).maxTextureSize() }
     }
 
+    /// The texture of an image, which the recorder uploads. `skia-safe` has no name for one with mipmaps: they are of a copy of a surface with the texture.
+    pub fn texture_of(
+        recorder: &mut Recorder,
+        image: &sk::Image,
+        mipmapped: bool,
+    ) -> Option<sk::Image> {
+        let texture = if image.is_texture_backed() {
+            image.clone()
+        } else {
+            sk::gpu::graphite::images::texture_from_image(recorder, image)?
+        };
+        if !mipmapped || texture.has_mipmaps() {
+            return Some(texture);
+        }
+        let mut surface = surface(
+            recorder,
+            texture.image_info(),
+            false,
+            &sk::SurfaceProps::default(),
+        )?;
+        let mut paint = sk::Paint::default();
+        paint.set_blend_mode(sk::BlendMode::Src);
+        surface
+            .canvas()
+            .draw_image(&texture, (0.0, 0.0), Some(&paint));
+        surfaces::as_image_copy(&surface, None, sk::gpu::Mipmapped::Yes)
+    }
+
     pub fn delete_texture(recorder: &mut Recorder, texture: &Texture) {
         unsafe {
             PointerWrapper::inner_mut(recorder)
@@ -525,6 +553,10 @@ mod graphite {
     }
 
     pub fn max_texture_size_of_recorder(recorder: &Recorder) -> i32 {
+        match *recorder {}
+    }
+
+    pub fn texture_of(recorder: &mut Recorder, _: &sk::Image, _: bool) -> Option<sk::Image> {
         match *recorder {}
     }
 
@@ -4339,6 +4371,15 @@ members! {
     /// The longest side of a texture of the device.
     fn graphite_recorder_max_texture_size(this: Option<&Recorder>) -> i32 {
         this.map_or(0, graphite::max_texture_size_of_recorder)
+    }
+
+    /// The texture of an image on the recorder, with mipmaps where they are asked for.
+    fn graphite_recorder_texture_of_image(
+        this: Option<&mut Recorder>,
+        image: Option<&sk::Image>,
+        mipmapped: bool,
+    ) -> Option<Box<sk::Image>> {
+        boxed(graphite::texture_of(this?, image?, mipmapped))
     }
 
     /// Deletes a texture that the recorder made.
