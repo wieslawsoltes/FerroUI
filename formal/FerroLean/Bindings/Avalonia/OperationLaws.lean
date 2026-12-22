@@ -42,19 +42,20 @@ theorem frame_crossings (n other writes : Nat) :
     omega
 
 /-- What .NET keeps for `n` bare elements is linear in both designs, with these constants. The goal of the architecture
-    is less than 100 bytes: today misses it by a factor of more than three. -/
+    is less than 100 bytes: today misses it by a factor of more than two. -/
 theorem kept_memory_of_elements (n : Nat) :
-    (today.makeElements n).netKept = 336 * n ∧ (planned.makeElements n).netKept = 58 * n := by
+    (today.makeElements n).netKept = 208 * n ∧ (planned.makeElements n).netKept = 58 * n := by
   constructor
   · simp [today, times_eq, add_eq, Cost.times, Cost.add, elementBytes]
     omega
   · simp [planned, times_eq, add_eq, Cost.times, Cost.add, thinElementBytes]
     omega
 
-/-- Today each element has a weak handle and a finalizer; in the plan a tree has one of each. -/
+/-- Today each element has a weak handle, in the plan a tree has one. None has a finalizer: one look after a collection finds
+    those that are gone (`FinalizerOwner.a_look_gives_back_what_its_collection_took`). -/
 theorem collector_work_for_elements (n : Nat) :
-    ((today.makeElements n).gcHandles = n ∧ (today.makeElements n).finalizers = n) ∧
-    ((planned.makeElements n).gcHandles = 1 ∧ (planned.makeElements n).finalizers = 1) := by
+    ((today.makeElements n).gcHandles = n ∧ (today.makeElements n).finalizers = 0) ∧
+    ((planned.makeElements n).gcHandles = 1 ∧ (planned.makeElements n).finalizers = 0) := by
   simp [today, planned, times_eq, add_eq, Cost.times, Cost.add]
 
 /-- A tree crosses twice for each element, in the plan once in all. -/

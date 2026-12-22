@@ -71,6 +71,8 @@ pub struct ManagedCallbacks {
     pub effective_viewport_changed: unsafe extern "C" fn(*mut c_void, viewport: *const f64),
     /// A layout pass is complete.
     pub layout_updated: unsafe extern "C" fn(*mut c_void),
+    /// A scroll viewer has another offset, extent or viewport: by how much each is another one.
+    pub scroll_changed: unsafe extern "C" fn(*mut c_void, x: f64, y: f64, width: f64, height: f64, viewport_width: f64, viewport_height: f64),
     /// The window is about to close, for a `WindowCloseReason`: whether it stays open.
     pub closing: unsafe extern "C" fn(*mut c_void, reason: i32, is_programmatic: bool) -> bool,
     /// The window is closed.
@@ -109,7 +111,7 @@ pub struct ManagedCallbacks {
     pub selection_changed: unsafe extern "C" fn(*mut c_void, indexes: *const i32, added: i32, removed: i32),
     /// The same for a tree: the .NET objects of the controls that have the items, and two numbers for each
     /// item, that of its control and its index.
-    pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, places: *const i32, added: i32, removed: i32),
+    pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, controls: i32, places: *const i32, added: i32, removed: i32),
     /// A pseudo class of an element whose classes are watched.
     pub class_changed: unsafe extern "C" fn(*mut c_void, name: *const u8, length: i32, has: bool),
     /// What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none)
@@ -158,6 +160,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn clear_container(_: *mut c_void, _: FerroHandle) {}
         unsafe extern "C" fn effective_viewport_changed(_: *mut c_void, _: *const f64) {}
         unsafe extern "C" fn layout_updated(_: *mut c_void) {}
+        unsafe extern "C" fn scroll_changed(_: *mut c_void, _: f64, _: f64, _: f64, _: f64, _: f64, _: f64) {}
         unsafe extern "C" fn closing(_: *mut c_void, _: i32, _: bool) -> bool {
             false
         }
@@ -189,7 +192,7 @@ impl ManagedCallbacks {
             false
         }
         unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32) {}
-        unsafe extern "C" fn tree_selection_changed(_: *mut c_void, _: *const c_void, _: *const i32, _: i32, _: i32) {}
+        unsafe extern "C" fn tree_selection_changed(_: *mut c_void, _: *const c_void, _: i32, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}
         unsafe extern "C" fn search(_: *mut c_void, _: i32, _: *const u8, _: i32, _: *const i32, _: i32, _: *mut u8, _: i32) -> i32 {
             0
@@ -214,6 +217,7 @@ impl ManagedCallbacks {
             clear_container,
             effective_viewport_changed,
             layout_updated,
+            scroll_changed,
             closing,
             closed,
             scroll,

@@ -156,20 +156,21 @@ def placesOf : Area → Places
       code := [interop "FerroJobs" "FerroJobs", base "Threading" "DispatcherPriorityQueue"]
       tests := ["TestThreading", "TestOneQueue"], contracts := ["job_stays_in_net"] }
   | .release => {
-      code := [interop "FerroFrameAndDispatcher" "FerroHandleRegistry", base "AvaloniaObject" "NativeElement"]
+      code := [interop "FerroFrameAndDispatcher" "FerroHandleRegistry", interop "FerroElements" "Look"]
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]
       costs := [``OperationLaws.collector_work_for_elements], contracts := ["by_sixty_four"] }
   | .peers => {
-      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroWeak" "FerroOwner", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
+      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroWeak" "FerroOwner", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
         base "AvaloniaObject" "InitializeNativeHandle"]
       tests := ["TestBuiltPartsLive"]
       laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,
         ``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,
         ``Islands.islands_keep_what_the_official_packages_keep, ``Islands.every_tree_has_its_islands, ``Islands.smaller_islands_lose_objects,
         ``Islands.a_reference_must_not_join, ``Islands.names_by_record_survive_a_move,
-        ``FinalizerOwner.an_owner_that_asks_outlives_its_object, ``FinalizerOwner.an_owner_ends_with_the_next_collection]
+        ``FinalizerOwner.an_owner_that_asks_outlives_its_object, ``FinalizerOwner.an_owner_ends_with_the_next_collection,
+        ``FinalizerOwner.a_look_gives_back_what_its_collection_took]
       costs := [``OperationLaws.kept_memory_of_elements, ``OperationLaws.collector_work_for_elements]
-      contracts := ["found_by_number", "goes_with_the_last_handle", "release_asks_for_its_record", "weak_handle", "finalizer"] }
+      contracts := ["found_by_number", "goes_with_the_last_handle", "release_asks_for_its_record", "weak_handle", "finalizer", "look"] }
   | .startUp => {
       code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound"]
       tests := ["TestNativeCapabilities"], contracts := ["fingerprint"] }
@@ -178,7 +179,7 @@ def placesOf : Area → Places
       tests := ["TestSharedSignals"], contracts := ["atomic_words"] }
   | .commandRing => {
       code := [native "ring" "ferro_avalonia_ring_flush", interop "FerroSharedMemory" "FerroSharedRing"]
-      tests := ["TestSharedRing", "TestRound4Regressions"]
+      tests := ["TestSharedRing"]
       laws := [``CommandRing.records_run_in_the_order_they_were_written, ``CommandRing.after_a_flush_nothing_waits, ``CommandRing.a_call_that_does_not_send_passes_the_records]
       contracts := ["copied_before_it_runs"] }
   | .frames => {

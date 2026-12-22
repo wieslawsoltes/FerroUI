@@ -11,12 +11,10 @@ use crate::backend::{
     ferro_avalonia_headless_key, ferro_avalonia_headless_mouse, ferro_avalonia_headless_touch, ferro_avalonia_headless_wheel, ferro_avalonia_headless_text_input, ferro_avalonia_headless_tick, ferro_avalonia_init_backend, ferro_avalonia_invalidate,
     ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child, ferro_avalonia_panel_remove_range, ferro_avalonia_render_scaling,
     ferro_avalonia_request_animation_frame, ferro_avalonia_run_loop, ferro_avalonia_save_last_png,
-    ferro_avalonia_scroll_on_changed, ferro_avalonia_scroll_to_end,
     ferro_avalonia_set_theme,
     ferro_avalonia_stop_loop,
     ferro_avalonia_textblock_set_inlines, ferro_avalonia_window_layout, ferro_avalonia_window_render_capture,
     ferro_avalonia_window_show, FerroAnimFrameFn, FerroAvaloniaFramebuffer,
-    FerroScrollChangedFn,
 };
 use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
 use crate::custom_draw::{
@@ -38,7 +36,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 15;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 16;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -141,8 +139,6 @@ pub struct FerroAvaloniaApiTable {
     pub panel_move_child: extern "C" fn(FerroHandle, i32, i32) -> FerroStatus,
     pub panel_remove_range: extern "C" fn(FerroHandle, i32, i32, FerroHandle, FerroHandle) -> FerroStatus,
     pub text_block_set_inlines: unsafe extern "C" fn(FerroHandle, *const FerroHandle, i32) -> FerroStatus,
-    pub scroll_to_end: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub scroll_on_changed: extern "C" fn(FerroHandle, FerroScrollChangedFn, i64) -> FerroStatus,
     pub invalidate: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub element_measure: extern "C" fn(FerroHandle, f64, f64) -> FerroStatus,
     pub element_arrange: extern "C" fn(FerroHandle, f64, f64, f64, f64) -> FerroStatus,
@@ -286,8 +282,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     panel_move_child: ferro_avalonia_panel_move_child,
     panel_remove_range: ferro_avalonia_panel_remove_range,
     text_block_set_inlines: ferro_avalonia_textblock_set_inlines,
-    scroll_to_end: ferro_avalonia_scroll_to_end,
-    scroll_on_changed: ferro_avalonia_scroll_on_changed,
     invalidate: ferro_avalonia_invalidate,
     element_measure: ferro_avalonia_element_measure,
     element_arrange: ferro_avalonia_element_arrange,

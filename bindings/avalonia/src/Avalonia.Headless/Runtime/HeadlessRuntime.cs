@@ -45,7 +45,7 @@ namespace Avalonia.Headless
             var h = topLevel.FerroHandle;
             if (h == 0 || !FerroNative.IsAvailable) return null;
 
-            FerroSharedRing.GetOrInit().Flush();
+            FerroSharedRing.FlushIfPending();
             if (topLevel is Window w)
             {
                 if (!w.IsShown) w.Show();

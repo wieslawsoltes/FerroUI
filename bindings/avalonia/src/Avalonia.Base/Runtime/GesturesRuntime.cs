@@ -84,7 +84,7 @@ namespace Avalonia.Input.GestureRecognizers
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
-    public abstract partial class GestureRecognizer : IFerroElement
+    public abstract partial class GestureRecognizer
     {
         private static readonly Dictionary<Type, FerroHooks> s_hooks = new();
 
@@ -110,7 +110,7 @@ namespace Avalonia.Input.GestureRecognizers
         private protected void CallBase(RoutedEventArgs e) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, e.RoutedEvent!.InputKind, e.Sequence, 0));
         private protected void CallBase(IPointer pointer) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, (int)FerroInput.PointerCaptureLost, 0, pointer.Id));
 
-        void IFerroElement.ElementInput(ref FerroInputEvent input)
+        internal override void ElementInput(ref FerroInputEvent input)
         {
             if (input.Kind == (int)FerroInput.PointerCaptureLost)
             {

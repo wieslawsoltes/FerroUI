@@ -27,7 +27,7 @@ namespace Avalonia.Controls.Primitives
     }
 
     /// <summary>FerroUI shows a flyout; what an application writes of one, it shows through a <see cref="Popup"/>.</summary>
-    public abstract partial class FlyoutBase : IFerroElement
+    public abstract partial class FlyoutBase
     {
         private protected override void OnNativeObjectCreated(ulong handle)
             => FerroElementBridge.Attach(handle, Weak, FerroHooks.None);
@@ -45,7 +45,7 @@ namespace Avalonia.Controls.Primitives
         protected virtual void OnOpened() => Opened?.Invoke(this, EventArgs.Empty);
         protected virtual void OnClosed() => Closed?.Invoke(this, EventArgs.Empty);
 
-        private protected virtual bool OnPopupEvent(int what)
+        internal override bool ElementPopupEvent(int what)
         {
             if (what is 1 or 3) using (Adopting(IsOpenProperty)) IsOpen = what == 1;
             if (what == 1) OnOpened();
@@ -57,8 +57,6 @@ namespace Avalonia.Controls.Primitives
             }
             return false;
         }
-
-        bool IFerroElement.ElementPopupEvent(int what) => OnPopupEvent(what);
     }
 
     public abstract partial class PopupFlyoutBase
@@ -84,7 +82,7 @@ namespace Avalonia.Controls.Primitives
         public void ShowAt(Control placementTarget, bool showAtPointer) => ShowAtCore(placementTarget, showAtPointer);
         public sealed override void Hide() => HideCore();
 
-        private protected override bool OnPopupEvent(int what)
+        internal override bool ElementPopupEvent(int what)
         {
             var args = new CancelEventArgs();
             if (what == 0)
@@ -97,7 +95,7 @@ namespace Avalonia.Controls.Primitives
                 OnClosing(args);
                 Closing?.Invoke(this, args);
             }
-            return base.OnPopupEvent(what) || args.Cancel;
+            return base.ElementPopupEvent(what) || args.Cancel;
         }
 
         protected virtual bool ShowAtCore(Control placementTarget, bool showAtPointer = false)

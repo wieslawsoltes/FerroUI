@@ -593,8 +593,8 @@ internal static partial class Program
             if (row % 100 == 99) (most, heap) = (Math.Max(most, made.Count(static tile => tile.IsAlive)), Math.Max(heap, GC.GetTotalMemory(false)));
         }
         window.Close();
-        // The collector lets what it was told of, 4 KB for an element, grow to a third of what the program holds.
-        long allowed = Shown * Columns + heap / 3 / 4096 * 5 / 4;
+        // The collector lets what it was told of, 4 KB for an element, grow to a third of what the program holds. Up to an eighth of all are not told yet.
+        long allowed = (Shown * Columns + heap / 3 / 4096 * 5 / 4) * 8 / 7;
         Console.WriteLine($"      at most {most:N0} of {made.Count:N0} tiles lived, {Shown * Columns:N0} were shown, {allowed:N0} are allowed with {heap / 1_000_000} MB");
         GC.KeepAlive(held);
         Assert(most < allowed && allowed < 50_000, $"{most:N0} tiles lived at a time, where {Shown * Columns:N0} were shown");

@@ -15,8 +15,7 @@ use ferroui_capi::{
 };
 use ferroui_controls::documents::{Inline, InlineCollection, Run, Span};
 use ferroui_controls::{
-    AppBuilder, Application, Control, Panel,
-    ScrollViewer, TextBlock, TopLevel, Window, WindowBaseImpl,
+    AppBuilder, Application, Control, Panel, TextBlock, TopLevel, Window, WindowBaseImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -107,9 +106,6 @@ static LOOP_STOP: Mutex<Vec<CancellationToken>> = Mutex::new(Vec::new());
 
 /// Animation-frame callback signature invoked by FerroUI's native compositor tick.
 pub type FerroAnimFrameFn = Option<unsafe extern "C" fn(token: i64, ticks: i64)>;
-
-/// ScrollChanged callback signature invoked when a native `ScrollViewer` changes extent/viewport/offset.
-pub type FerroScrollChangedFn = Option<unsafe extern "C" fn(token: i64, dx: f64, dy: f64, dex: f64, dey: f64, dvx: f64, dvy: f64)>;
 
 /// Zero-copy shared-memory framebuffer descriptor returned to .NET 11.
 /// `data` points to `len` pixel bytes (`format`: `1 = BGRA8888`, `2 = RGBA8888`)
@@ -911,45 +907,6 @@ pub unsafe extern "C" fn ferro_avalonia_textblock_set_inlines(
     FERRO_OK
 }
 
-/// Calls `ScrollViewer::scroll_to_end()`. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_scroll_to_end(scroller: FerroHandle) -> FerroStatus {
-    let Some(obj) = object_of(scroller) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(sv) = obj.cast::<ScrollViewer>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    sv.scroll_to_end();
-    FERRO_OK
-}
-
-/// Subscribes to `ScrollViewer::scroll_changed` with a callback receiving offset/extent/viewport deltas.
-/// UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_scroll_on_changed(
-    scroller: FerroHandle,
-    callback: FerroScrollChangedFn,
-    token: i64,
-) -> FerroStatus {
-    let Some(cb) = callback else {
-        return FERRO_NULL_POINTER;
-    };
-    let Some(obj) = object_of(scroller) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(sv) = obj.cast::<ScrollViewer>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let _ = sv.scroll_changed(move |_, e| {
-        let od = e.offset_delta();
-        let ed = e.extent_delta();
-        let vd = e.viewport_delta();
-        unsafe { cb(token, od.x, od.y, ed.x, ed.y, vd.x, vd.y) };
-    });
-    FERRO_OK
-}
-
 /// Direct fast invalidation (`kind`: 0=Visual, 1=Measure, 2=Arrange) without flushing the command ring.
 /// UI thread only.
 #[no_mangle]
@@ -978,7 +935,8 @@ pub extern "C" fn ferro_avalonia_invalidate(handle: FerroHandle, kind: i32) -> F
     FERRO_OK
 }
 
-/// Shows a window directly in headless or non-loop mode (`Window::show` + dispatcher jobs).
+/// Shows a window. The jobs that wait run later, as in the original: some are of the application. A window of the headless
+/// platform is active and drawn at once, as nothing runs its jobs but the application.
 /// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle) -> FerroStatus {
@@ -989,7 +947,10 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle) -> FerroStatus
         return FERRO_TYPE_MISMATCH;
     };
     WindowBaseImpl::show(&*win);
-    Dispatcher::ui_thread().run_jobs(None);
+    #[cfg(feature = "headless")]
+    if ferroui_headless::is_headless_window(&win) {
+        Dispatcher::ui_thread().run_jobs(None);
+    }
     FERRO_OK
 }
 

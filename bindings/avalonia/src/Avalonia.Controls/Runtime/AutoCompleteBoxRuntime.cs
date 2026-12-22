@@ -21,7 +21,7 @@ namespace Avalonia.Controls
 {
     /// <summary>FerroUI searches, opens the list and selects. .NET knows what the items are, and has the functions and the list of an application.</summary>
     [FerroHears("FilterMode")]
-    public partial class AutoCompleteBox : IFerroElement
+    public partial class AutoCompleteBox
     {
         /// <summary>The filters of FerroUI, by their <see cref="AutoCompleteFilterMode"/>.</summary>
         private static readonly AutoCompleteFilterPredicate<string?>?[] s_filters = Enumerable.Range(0, (int)AutoCompleteFilterMode.Custom + 1)
@@ -127,7 +127,7 @@ namespace Avalonia.Controls
         }
 
         /// <summary>The text of an item. The one at -1 is selected, and is not among the items.</summary>
-        internal override string? ElementItemText(int index) => FormatValue(index < 0 ? SelectedItem : LeavingItems.At(_itemsView, index));
+        internal override int ElementItemText(int index, Span<byte> text) => FerroElementBridge.Write(FormatValue(index < 0 ? SelectedItem : LeavingItems.At(_itemsView, index)), text);
 
         internal override ulong ElementBuildItem(int index)
         {
@@ -138,9 +138,9 @@ namespace Avalonia.Controls
             return built.EnsureElement();
         }
 
-        int IFerroElement.ElementSearch(FerroSearch what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply)
+        internal override int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply)
         {
-            switch (what)
+            switch ((FerroSearch)what)
             {
                 case FerroSearch.TextFilter: return TextFilter?.Invoke(Of(text[..numbers[0]]), Of(text[numbers[0]..])) == true ? 1 : 0;
                 case FerroSearch.ItemFilter: return ItemFilter?.Invoke(Of(text), LeavingItems.At(_itemsView, numbers[0])!) == true ? 1 : 0;

@@ -19,6 +19,8 @@ public struct FerroRecord
     [FieldOffset(24)] public uint Dirty;
     /// <summary>FerroUI tells the object what happens to it: it was made after its class was told (<see cref="FerroClasses.SetHooks"/>).</summary>
     [FieldOffset(48)] public bool IsKnown;
+    /// <summary>The element left the tree: it may wait for the collector (<see cref="FerroElements"/>).</summary>
+    [FieldOffset(49)] public bool HasLeft;
     /// <summary>The number of the class in .NET (<see cref="FerroClasses"/>).</summary>
     [FieldOffset(52)] public int Class;
     /// <summary>Those of <see cref="Watch"/> somebody in .NET listens to: FerroUI tells .NET no others.</summary>

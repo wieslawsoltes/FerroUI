@@ -2,8 +2,7 @@
 //!
 //! Re-exports the universal `ferroui-capi` symbols via a versioned function-pointer
 //! table (`ferro_avalonia_api_table`) and adds:
-//! - `FerroAvaloniaRing`: pinned shared-memory command ring flushing N tree/property/draw
-//!   mutations in a single C ABI call.
+//! - `FerroAvaloniaRing`: the ring in shared memory for what a drawing draws, drawn with one call.
 //! - Multi-backend windowing & rendering router covering Headless, X11, Wayland, Win32,
 //!   macOS Native, LinuxFramebuffer, Skia, Vello, ProGPU, ProGPU.Rust, Quartz, Direct2D,
 //!   and all FerroUI themes (Fluent, Simple, WinUI, Material, MacOS).
@@ -196,7 +195,7 @@ mod tests {
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {
-            api_table_and_shared_ring_execute_batch();
+            api_table_and_shared_ring();
             released_elements_are_freed();
         }
     }
@@ -252,7 +251,7 @@ mod tests {
     }
 
     #[cfg(all(feature = "headless", feature = "skia"))]
-    fn api_table_and_shared_ring_execute_batch() {
+    fn api_table_and_shared_ring() {
         let table = ferro_avalonia_api_table();
         assert!(!table.is_null());
         let t = unsafe { &*table };
@@ -274,20 +273,19 @@ mod tests {
         let fs_prop = unsafe { (t.property_id)(fs_name.as_ptr(), -1) };
         assert!(fs_prop > 0);
 
-        // Encode OP_SET_F64 directly into shared memory ring
+        // A record that is no drawing is an error, and what follows it is still read.
         unsafe {
             let buf = std::slice::from_raw_parts_mut(r.buffer, r.capacity as usize);
-            buf[0..2].copy_from_slice(&FERRO_RING_OP_SET_F64.to_le_bytes());
+            buf[0..2].copy_from_slice(&1u16.to_le_bytes());
             buf[2..4].copy_from_slice(&0u16.to_le_bytes());
             buf[4..8].copy_from_slice(&32u32.to_le_bytes());
-            buf[8..16].copy_from_slice(&tb.to_le_bytes());
-            buf[16..24].copy_from_slice(&fs_prop.to_le_bytes());
-            buf[24..32].copy_from_slice(&28.5f64.to_bits().to_le_bytes());
             std::ptr::write_volatile(r.write_pos, 32);
         }
 
         let applied = (t.ring_flush)();
         assert_eq!(applied, 1);
+        assert_eq!(unsafe { *r.last_status }, ferroui_capi::FERRO_INVALID_ARGUMENT);
+        assert_eq!((t.set_f64)(tb, fs_prop, 28.5), ferroui_capi::FERRO_OK);
         let read_back = (t.get_f64_or)(tb, fs_prop, -1.0);
         assert!((read_back - 28.5).abs() < 1e-9);
         assert_eq!((t.release)(tb), ferroui_capi::FERRO_OK);

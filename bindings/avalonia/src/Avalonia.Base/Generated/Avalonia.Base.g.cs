@@ -2232,9 +2232,6 @@ namespace Avalonia.Interactivity
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Interactive;
         public Interactive() { }
     }
-    public static unsafe partial class InteractiveExtensions
-    {
-    }
     public partial class RoutedEvent
     {
     }
@@ -2250,13 +2247,6 @@ namespace Avalonia.Interactivity
     }
     public partial class RoutedEvent<TEventArgs> : global::Avalonia.Interactivity.RoutedEvent where TEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
-    }
-    [global::System.Flags]
-    public enum RoutingStrategies : int
-    {
-        Direct = unchecked((int)1),
-        Tunnel = unchecked((int)2),
-        Bubble = unchecked((int)4),
     }
 }
 

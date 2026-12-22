@@ -194,6 +194,7 @@ internal static class Program
 
         var guesses = new List<string>();
         var links = LinkedSource.Load(Path.Combine(avaloniaRoot, "links.props"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
+        var originals = new OriginalSource(Path.Combine(avaloniaRoot, "originals.json"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
         foreach (var asmName in TargetAssemblies)
@@ -208,6 +209,8 @@ internal static class Program
             var runtimeDir = Path.Combine(projDir, "Runtime");
             var kernel = RuntimeKernelIndex.ScanDirectory(runtimeDir);
             links.Declare(asmName, kernel);
+            var genDir = Path.Combine(projDir, "Generated");
+            foreach (var (name, code) in originals.Write(asmName, kernel)) WriteOrCheck(Path.Combine(genDir, "Originals", name), code, checkOnly, ref staleCount);
 
             var asm = mlc.LoadFromAssemblyPath(dllPath);
             var fwds = ReadForwardedTypes(dllPath);
@@ -218,7 +221,6 @@ internal static class Program
             var typesCode = emitter.EmitAssemblyTypes(asm);
             if (asmName == "Avalonia.Controls" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable);
 
-            var genDir = Path.Combine(projDir, "Generated");
             WriteOrCheck(Path.Combine(genDir, "AssemblyInfo.g.cs"), attrCode, checkOnly, ref staleCount);
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);
             if (asmName is "Avalonia.Base" or "Avalonia.Controls" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);

@@ -87,10 +87,10 @@ namespace Avalonia.Layout
             set(h, on);
         }
 
-        private protected override void OnElementLayoutUpdated() => _layoutUpdated?.Invoke(this, EventArgs.Empty);
+        internal override void ElementLayoutUpdated() => _layoutUpdated?.Invoke(this, EventArgs.Empty);
 
-        private protected override void OnElementEffectiveViewportChanged(Rect viewport)
-            => _effectiveViewportChanged?.Invoke(this, new EffectiveViewportChangedEventArgs(viewport));
+        internal override void ElementEffectiveViewportChanged(in FerroRect viewport)
+            => _effectiveViewportChanged?.Invoke(this, new EffectiveViewportChangedEventArgs(new Rect(viewport.X, viewport.Y, viewport.Width, viewport.Height)));
 
         internal ILayoutRoot? GetLayoutRoot()
         {
@@ -125,13 +125,13 @@ namespace Avalonia.Layout
         public void InvalidateMeasure()
         {
             var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) FerroNative.InvalidateMeasure(h);
+            FerroNative.Invalidate(h, 1);
         }
 
         public void InvalidateArrange()
         {
             var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) FerroNative.InvalidateArrange(h);
+            FerroNative.Invalidate(h, 2);
         }
 
         protected virtual void OnMeasureInvalidated() { }
@@ -140,7 +140,7 @@ namespace Avalonia.Layout
             | (IsOfApplication((Func<Size, Size>)MeasureOverride) ? FerroHooks.Measure : 0) | (IsOfApplication((Func<Size, Size>)ArrangeOverride) ? FerroHooks.Arrange : 0)
             | (IsOfApplication((Action)OnMeasureInvalidated) ? FerroHooks.MeasureInvalidated : 0);
 
-        private protected override void OnElementMeasureInvalidated() => OnMeasureInvalidated();
+        internal override void ElementMeasureInvalidated() => OnMeasureInvalidated();
 
         protected override void OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs e) => base.OnAttachedToVisualTreeCore(e);
         protected override void OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs e) => base.OnDetachedFromVisualTreeCore(e);
@@ -188,8 +188,8 @@ namespace Avalonia.Layout
             return new Size(width, height);
         }
 
-        private protected override Size MeasureElement(Size availableSize) => MeasureOverride(availableSize);
-        private protected override Size ArrangeElement(Size finalSize) => ArrangeOverride(finalSize);
+        internal override void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight) => (measuredWidth, measuredHeight) = MeasureOverride(new Size(width, height));
+        internal override void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight) => (arrangedWidth, arrangedHeight) = ArrangeOverride(new Size(width, height));
     }
 
     /// <summary>The layout manager of a root as .NET sees it: that of the FerroUI window the root is.</summary>

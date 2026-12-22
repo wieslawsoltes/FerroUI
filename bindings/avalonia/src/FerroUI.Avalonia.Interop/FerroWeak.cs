@@ -11,12 +11,20 @@ namespace FerroUI.Avalonia.Interop;
 public static class FerroWeak
 {
     private static readonly Stack<nint> s_unused = new();
+    private static int s_made;
+
+    /// <summary>How many objects have one, about: another thread may take one or give one back meanwhile.</summary>
+    internal static int InUse => s_made - s_unused.Count;
 
     public static GCHandle For(object target)
     {
         nint handle;
         lock (s_unused)
-            if (!s_unused.TryPop(out handle)) return GCHandle.Alloc(target, GCHandleType.WeakTrackResurrection);
+            if (!s_unused.TryPop(out handle))
+            {
+                s_made++;
+                return GCHandle.Alloc(target, GCHandleType.WeakTrackResurrection);
+            }
         var weak = GCHandle.FromIntPtr(handle);
         weak.Target = target;
         return weak;

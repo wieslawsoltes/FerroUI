@@ -39,10 +39,10 @@ namespace Avalonia.Controls
         }
 
         /// <summary>This control scrolls itself: FerroUI asks it what it would ask one of its own.</summary>
-        internal override long ElementScroll(FerroScrollMember member, Span<double> values, Visual? target)
+        internal override long ElementScroll(int member, Span<double> values, Visual? target)
         {
             if (this is not ILogicalScrollable scrollable) return 0;
-            switch (member)
+            switch ((FerroScrollMember)member)
             {
                 case FerroScrollMember.Extent: (values[0], values[1]) = (scrollable.Extent.Width, scrollable.Extent.Height); return 1;
                 case FerroScrollMember.Viewport: (values[0], values[1]) = (scrollable.Viewport.Width, scrollable.Viewport.Height); return 1;
@@ -207,12 +207,12 @@ namespace Avalonia.Controls
         {
             if (FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
             FerroImports.WatchContent(EnsureElement(handle));
-            OnMade(2);
+            ElementMade(2);
         }
 
-        internal override void OnMade(int what)
+        internal override void ElementMade(int what)
         {
-            base.OnMade(what);
+            base.ElementMade(what);
             if (what != 2) return;
             _isAdoptingContent = IsSyncSuspended = true;
             try { SetCurrentValue(ContentProperty, FerroNative.GetString(FerroHandle, ContentProperty.FerroPropertyId)); }
@@ -357,12 +357,12 @@ namespace Avalonia.Controls
             if (_isFilled || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
             _isFilled = true;
             FerroImports.WatchChildren(EnsureElement(handle));
-            OnMade(0);
+            ElementMade(0);
         }
 
-        internal override unsafe void OnMade(int what)
+        internal override unsafe void ElementMade(int what)
         {
-            base.OnMade(what);
+            base.ElementMade(what);
             if (what != 0 || _adoptingContainers) return;
             var handle = FerroHandle;
             int count = FerroImports.MadeChildren(handle, null, null, 0);
@@ -411,31 +411,30 @@ namespace Avalonia.Controls
         private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (_adoptingContainers) return;
-            var (handle, ring, at) = (FerroHandle, FerroSharedRing.ActiveBatchRing, e.OldStartingIndex);
+            var (handle, at) = (FerroHandle, e.OldStartingIndex);
             if (e.Action == NotifyCollectionChangedAction.Move)
             {
-                FerroNative.PanelMoveChild(handle, at, e.NewStartingIndex);
+                FerroElementBridge.MoveChild(handle, at, e.NewStartingIndex);
                 return;
             }
             // Many go at once, or all that follow move up for each. One by one, each is where the list had it, as those before it are gone already.
-            bool isRange = e.OldItems is { Count: > 1 } && ring == null && ReleaseRange(e.OldItems, at)
+            bool isRange = e.OldItems is { Count: > 1 } && ReleaseRange(e.OldItems, at)
                 && FerroElementBridge.RemoveChildren(handle, at, e.OldItems.Count, ((Control)e.OldItems[0]!).FerroHandle, ((Control)e.OldItems[^1]!).FerroHandle);
             if (!isRange)
                 foreach (Control child in e.OldItems ?? Array.Empty<Control>())
                 {
                     ReleaseLogicalChild(child, at);
                     DetachVisualChild(child, at);
-                    if (ring != null) ring.EnqueueRemoveChild(handle, child.FerroHandle);
-                    else FerroNative.RemoveChild(handle, child.FerroHandle);
+                    FerroElementBridge.RemoveChild(handle, child.FerroHandle);
                 }
-            bool isLast = ring == null && e.NewStartingIndex + (e.NewItems?.Count ?? 0) >= _children.Count;
+            bool isLast = e.NewStartingIndex + (e.NewItems?.Count ?? 0) >= _children.Count;
             for (int i = 0; i < e.NewItems?.Count; i++)
             {
                 var child = (Control)e.NewItems[i]!;
                 AdoptLogicalChild(child, _children);
                 AttachVisualChild(child, _children);
-                if (isLast) FerroNative.AddChild(handle, child.FerroHandle);
-                else FerroNative.PanelInsertChild(handle, e.NewStartingIndex + i, child.FerroHandle);
+                if (isLast) FerroElementBridge.AddChild(handle, child.FerroHandle);
+                else FerroElementBridge.InsertChild(handle, e.NewStartingIndex + i, child.FerroHandle);
             }
         }
     }
@@ -547,12 +546,12 @@ namespace Avalonia.Controls
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            if (handle != 0 && FerroNative.IsAvailable) FerroNative.ScrollOnChanged(handle, OnNativeScrollChanged);
+            if (handle != 0 && FerroNative.IsAvailable) FerroImports.ScrollReport(handle);
         }
 
-        private void OnNativeScrollChanged(double dx, double dy, double dex, double dey, double dvx, double dvy)
+        internal override void ElementScrollChanged(double x, double y, double width, double height, double viewportWidth, double viewportHeight)
         {
-            var args = new ScrollChangedEventArgs(ScrollChangedEvent, new Vector(dex, dey), new Vector(dx, dy), new Vector(dvx, dvy));
+            var args = new ScrollChangedEventArgs(ScrollChangedEvent, new(width, height), new(x, y), new(viewportWidth, viewportHeight));
             OnScrollChanged(args);
             RaiseEvent(args);
         }
@@ -561,7 +560,7 @@ namespace Avalonia.Controls
         bool IScrollable.CanVerticallyScroll => CanVerticallyScroll;
     }
 
-    public partial class ItemsControl : IFerroElement
+    public partial class ItemsControl
     {
         private static readonly object s_defaultRecycleKey = new();
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, System.Runtime.CompilerServices.StrongBox<long>> s_recycleKeys = new();
@@ -726,7 +725,9 @@ namespace Avalonia.Controls
         private protected Templates.IDataTemplate? EffectiveItemTemplate => ItemTemplate ?? (DisplayMemberBinding is { } display
             ? _displayTemplate ??= new Templates.FuncDataTemplate<object?>((_, _) => new TextBlock { [!TextBlock.TextProperty] = display }) : null);
 
-        internal override string? ElementItemText(int index)
+        internal override int ElementItemText(int index, Span<byte> text) => FerroElementBridge.Write(TextOf(index), text);
+
+        private string? TextOf(int index)
         {
             var item = ItemAt(index);
             using var evaluator = Utils.BindingEvaluator<string?>.TryCreate(Primitives.TextSearch.GetTextBinding(this) ?? DisplayMemberBinding);
@@ -743,7 +744,7 @@ namespace Avalonia.Controls
             return built.EnsureElement();
         }
 
-        ulong IFerroElement.ElementItemControl(int index) => (ItemAt(index) as Control)?.EnsureElement() ?? 0;
+        internal override ulong ElementItemControl(int index) => (ItemAt(index) as Control)?.EnsureElement() ?? 0;
 
         private object? ItemAt(int index) => (uint)index < (uint)ItemsView.Count ? ItemsView[index] : null;
 
@@ -958,15 +959,15 @@ namespace Avalonia.Controls
 
         public void RequestAnimationFrame(Action<TimeSpan> action)
         {
-            FerroSharedRing.GetOrInit().Flush();
+            FerroSharedRing.FlushIfPending();
             FerroNative.RequestAnimationFrame(FerroHandle, action);
         }
 
         public static TopLevel? GetTopLevel(Visual? visual) => visual as TopLevel ?? visual?.VisualRoot as TopLevel ?? visual?.FindAncestorOfType<TopLevel>();
 
-        internal override void OnMade(int what)
+        internal override void ElementMade(int what)
         {
-            base.OnMade(what);
+            base.ElementMade(what);
             if (what == 6) _screens?.RaiseChanged();
         }
 
@@ -1016,9 +1017,10 @@ namespace Avalonia.Controls
             IsShown = true;
             s_open.Add(this);
             AttachAsVisualRoot();
-            FerroSharedRing.GetOrInit().Flush();
+            FerroSharedRing.FlushIfPending();
             if (owner != null) FerroNative.Check(FerroImports.WindowShowOver(FerroHandle, owner.FerroHandle, isModal));
             else if (showWindowNow) FerroElementBridge.ShowWindow(FerroHandle);
+            FerroStart.Shown(FerroHandle);
             MarkLoaded();
             // What shows the focus comes from the style of this layer.
             if (Application.Current is { Styles.Count: > 0 }) Primitives.AdornerLayer.GetAdornerLayer(this);
@@ -1080,7 +1082,7 @@ namespace Avalonia.Controls
             Close();
         }
 
-        internal override bool OnElementClosing(int reason, bool isProgrammatic)
+        internal override bool ElementClosing(int reason, bool isProgrammatic)
         {
             var args = new WindowClosingEventArgs(_closeReason ?? (WindowCloseReason)reason, isProgrammatic);
             OnClosing(args);
@@ -1104,7 +1106,7 @@ namespace Avalonia.Controls
             WindowClosedEvent.KeepManaged();
         }
 
-        internal override void OnElementClosed()
+        internal override void ElementClosed()
         {
             IsShown = false;
             s_open.Remove(this);
@@ -1230,7 +1232,7 @@ namespace Avalonia.Controls.Documents
             int count = inlines?.Count ?? 0;
             Span<ulong> handles = count <= 64 ? stackalloc ulong[count] : new ulong[count];
             for (int i = 0; i < count; i++) handles[i] = inlines![i].FerroHandle;
-            FerroNative.TextBlockSetInlines(handle, handles);
+            FerroNative.SetInlines(handle, handles);
         }
     }
 
@@ -1317,10 +1319,10 @@ namespace Avalonia.Controls.Primitives
             ReleaseVisualChild(child);
         }
 
-        internal override ulong BuildElementTemplate(object template, long scope)
+        internal override ulong ElementBuildTemplate(object? template, long scope)
         {
             RemoveTemplateChild();
-            var result = ((Templates.IControlTemplate)template).Build(this);
+            var result = (template as Templates.IControlTemplate)?.Build(this);
             if (result?.Result is not { } child) return 0;
             _templateChild = child;
             _templateScope = result.NameScope;
@@ -1336,10 +1338,8 @@ namespace Avalonia.Controls.Primitives
             return child.FerroHandle;
         }
 
-        internal override void OnElementTemplateRemoved() => RemoveTemplateChild();
-
         /// <summary>The template is applied.</summary>
-        internal override void OnElementTemplateApplied()
+        internal override void ElementTemplateApplied()
         {
             var args = new TemplateAppliedEventArgs(_templateScope ?? (Template is null ? new PartScope(this) : new NameScope()));
             // Controls of this package need no objects for the parts of FerroUI.

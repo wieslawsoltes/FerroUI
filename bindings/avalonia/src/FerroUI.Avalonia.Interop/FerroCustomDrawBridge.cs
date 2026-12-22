@@ -84,7 +84,7 @@ public static unsafe class FerroCustomDrawBridge
 
     public static bool EnqueueCustomDraw(long ctxToken, double x, double y, double w, double h, object customOp)
     {
-        if (ctxToken >= 0 || customOp is null || !FerroNative.IsAvailable || !FerroNative.HasV3)
+        if (ctxToken >= 0 || customOp is null || !FerroNative.IsAvailable)
             return false;
 
         long opId = System.Threading.Interlocked.Increment(ref s_nextOpId);

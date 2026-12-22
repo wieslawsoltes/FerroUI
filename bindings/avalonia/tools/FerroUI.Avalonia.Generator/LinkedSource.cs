@@ -5,7 +5,7 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>The upstream files that the projects compile unchanged: <c>links.props</c>, which the projects import too.</summary>
 internal sealed class LinkedSource
 {
-    private static readonly string[] Symbols = ["NET", "AVALONIA_REMOTE_PROTOCOL", .. Enumerable.Range(5, 7).Select(static version => $"NET{version}_0_OR_GREATER")];
+    internal static readonly string[] Symbols = ["NET", "AVALONIA_REMOTE_PROTOCOL", .. Enumerable.Range(5, 7).Select(static version => $"NET{version}_0_OR_GREATER")];
 
     private readonly Dictionary<string, string[]> _files;
     private readonly string _root;

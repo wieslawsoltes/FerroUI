@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.Avalonia.CommandRing
 
-  Writes and operations of a drawing wait as records in a buffer and go with one call (`ferro_avalonia_ring_flush`). The
+  The operations of a drawing wait as records in a buffer and go with one call (`ferro_avalonia_ring_flush`). The
   records are copied before they run, so what a handler adds meanwhile is of the next batch. Whoever calls FerroUI for
   something else sends the records first (`FlushIfPending`).
 -/

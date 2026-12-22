@@ -19,7 +19,7 @@ namespace Avalonia.Media
             return numbers.Value() is T typed ? typed : default!;
         }
 
-        private static unsafe int Describe(ulong handle, long id, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state) => Math.Max(0, FerroImports.Describe(handle, id, write, state));
+        private static int Describe(ulong handle, long id, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state) => Math.Max(0, FerroImports.Describe(handle, id, write, state));
     }
 
     /// <summary>Brushes, effects and transforms as numbers (<c>described.rs</c>).</summary>

@@ -11,7 +11,7 @@ using FerroUI.Avalonia.Interop;
 namespace Avalonia.Controls
 {
     /// <summary>FerroUI selects and expands. .NET knows what the items are, and has the lists of them.</summary>
-    public partial class TreeView : IFerroElement
+    public partial class TreeView
     {
         private bool _isFollowing;
 
@@ -29,7 +29,7 @@ namespace Avalonia.Controls
             finally { _isFollowing = false; }
         }
 
-        void IFerroElement.ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed)
+        internal override void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed)
         {
             var (selected, deselected) = (new object?[added], new object?[removed]);
             for (int i = 0; i < added + removed; i++)

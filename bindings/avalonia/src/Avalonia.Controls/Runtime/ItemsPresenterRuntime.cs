@@ -22,7 +22,7 @@ namespace Avalonia.Controls.Presenters
         }
 
         /// <summary>FerroUI has made the panel.</summary>
-        internal override void OnElementTemplateApplied()
+        internal override void ElementTemplateApplied()
         {
             using (new AdoptionScope())
             {

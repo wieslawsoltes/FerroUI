@@ -17,7 +17,7 @@ namespace Avalonia
 {
     /// <summary>An object with properties. FerroUI keeps the values, with their priorities, sources, coercion and inheritance (<c>store.rs</c>);
     /// this class reads them in the memory of FerroUI, writes them with one call, and tells the changes FerroUI reports.</summary>
-    public partial class AvaloniaObject : IFerroHolder, IFerroElement
+    public partial class AvaloniaObject : IFerroHolder
     {
         static AvaloniaObject()
         {
@@ -60,30 +60,8 @@ namespace Avalonia
             InitializeNativeHandle();
         }
 
-        /// <summary>
-        /// Owns the element of FerroUI.
-        /// </summary>
-        private sealed class NativeElement(ulong handle) : FerroOwner
-        {
-            private bool _left;
-
-            internal void SetLeft(bool left)
-            {
-                if (_left != left) FerroHandleRegistry.ElementLeft(_left = left);
-            }
-
-            protected override void Release()
-            {
-                SetLeft(false);
-                FerroHandleRegistry.ScheduleRelease(handle, Weak);
-            }
-        }
-
-        private NativeElement? _native;
-
-        
         /// <summary>The element left the tree, or came back: one that left may wait for the collector.</summary>
-        private protected void SetLeftTree(bool left) => _native?.SetLeft(left);
+        private protected void SetLeftTree(bool left) => FerroElements.SetLeft(_record, left);
 
         /// <summary>Somebody asks for the changes of the bounds: FerroUI tells them only then.</summary>
         private protected virtual void OnBoundsRequested() { }
@@ -149,7 +127,7 @@ namespace Avalonia
             ulong handle = s_existing != 0 ? System.Threading.Interlocked.Exchange(ref s_existing, 0) : CreateNativeFerroHandle();
             if (handle == 0) throw new InvalidOperationException($"FerroUI has no object for {GetType()}.");
             _ferroHandle = handle;
-            _native = new NativeElement(handle) { Weak = GCHandle.ToIntPtr(_weak) };
+            FerroElements.Add(GCHandle.ToIntPtr(_weak), handle, _record);
             if (_address == 0) _address = FerroSlots.AddressOf(handle);
             OnNativeObjectCreated(handle);
             OnNativeHandleCreated(handle);
@@ -313,9 +291,6 @@ namespace Avalonia
         /// <summary>The handle in FerroUI, 0 before there is one: it does not change after.</summary>
         internal ulong KnownFerroHandle => _ferroHandle;
         internal nint NativeAddress => Address;
-
-        void IFerroElement.ElementValueChanged(int property, int priority, int flags, nint values) => AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values);
-        bool IFerroElement.ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
 
         /// <summary>A value in the form it crosses in as one of .NET: an object lies here, or with the one that gave it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -499,7 +474,7 @@ namespace Avalonia
                 && FerroChanges.Clear(_address, _record, property.Slot.Id, answer, EqualityComparer<T>.Default.Equals(GetValue(property), property.GetDefaultValue(this)));
 
         /// <summary>Whether FerroUI may give the property beside one of .NET its value with that: nothing waits for it, and it does not change it itself.</summary>
-        internal bool TakesBeside(AvaloniaProperty property) => property.OwnKind != 0 && _ferroHandle != 0 && !IsSyncSuspended && FerroSharedRing.ActiveBatchRing is null && (property.ReportedBy is null || !property.IsReportedBy(this));
+        internal bool TakesBeside(AvaloniaProperty property) => property.OwnKind != 0 && _ferroHandle != 0 && !IsSyncSuspended && (property.ReportedBy is null || !property.IsReportedBy(this));
 
         /// <summary>Writes an object and what it is in FerroUI with one call, where nobody in .NET hears the change: false where not.</summary>
         internal unsafe bool WritesBoth<T>(StyledProperty<T> property, T value, FerroObjectForm? form = null)
@@ -792,7 +767,7 @@ namespace Avalonia
                     case ISolidColorBrush and not AvaloniaObject when prop.PropertyType != typeof(object): FerroNative.SetI64(handle, id, Media.NativeMedia.Paint((IBrush)value!).Argb); break;
                     // A family of a collection of .NET has its name there.
                     case FontFamily { Key: not null } family: FerroNative.SetStr16(handle, id, family.NativeName); break;
-                    case { } other when Media.NativeMedia.HandleOf(other) is not 0 and var known: FerroNative.SetHandle(handle, id, known, other); break;
+                    case { } other when Media.NativeMedia.HandleOf(other) is not 0 and var known: FerroNative.SetHandle(handle, id, known); GC.KeepAlive(other); break;
                     case { } other when TextOf(other, prop.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum) is { } text: FerroNative.SetStr16(handle, id, text); break;
                 }
         }

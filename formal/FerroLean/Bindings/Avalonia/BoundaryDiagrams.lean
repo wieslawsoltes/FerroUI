@@ -142,10 +142,10 @@ def lives (some_ : List Life) : List String :=
 /-- Who holds what: the arrows of the diagram of all memory. -/
 def holdBoxes : List Box := [
   ⟨"app", "Application", .outside⟩, ⟨"object", ".NET object of an element", .net⟩, ⟨"kept", "Objects that are values", .net⟩,
-  ⟨"finalizer", "Finalizer and queue", .net⟩, ⟨"weak", "Weak handle", .shared⟩, ⟨"element", "Element of FerroUI", .rust⟩,
+  ⟨"finalizer", "Look after a collection, and queue", .net⟩, ⟨"weak", "Weak handle", .shared⟩, ⟨"element", "Element of FerroUI", .rust⟩,
   ⟨"store", "Its values, sources, frames", .rust⟩, ⟨"form", "Form of an object", .shared⟩, ⟨"parent", "Its parent", .rust⟩]
 def holdArrows : List Arrow := [
-  ⟨"app", "object", "refers to", false⟩, ⟨"object", "kept", "keeps at a place", false⟩, ⟨"object", "finalizer", "owns", false⟩,
+  ⟨"app", "object", "refers to", false⟩, ⟨"object", "kept", "keeps at a place", false⟩, ⟨"finalizer", "weak", "asks which objects are gone", true⟩,
   ⟨"finalizer", "element", "counted handle, given back by the UI thread", false⟩, ⟨"parent", "element", "holds", false⟩,
   ⟨"element", "store", "owns", false⟩, ⟨"store", "form", "counts its copies", false⟩, ⟨"form", "kept", "names the place, keeps nothing", true⟩,
   ⟨"element", "weak", "finds its object, keeps nothing", true⟩, ⟨"form", "weak", "names the holder", true⟩, ⟨"weak", "object", "null when it is collected", true⟩]

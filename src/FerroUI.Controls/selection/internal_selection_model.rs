@@ -32,6 +32,8 @@ pub type WritableSelectedItems = Rc<FerroList<Option<BoxedValue>>>;
 pub struct InternalSelectionModel {
     model: Rc<SelectionModel<BoxedValue>>,
     writable_selected_items: RefCell<Option<WritableSelectedItems>>,
+    /// The selected item where one can be selected and nobody has asked for the list: the list is made with it then.
+    only_item: RefCell<Option<Option<BoxedValue>>>,
     selected_items_handler: Rc<CollectionChangedHandler<Option<BoxedValue>>>,
     selected_items_subscription: Cell<Option<u64>>,
     ignore_model_changes: Cell<i32>,
@@ -55,6 +57,7 @@ impl InternalSelectionModel {
             Self {
                 model: SelectionModel::new(),
                 writable_selected_items: RefCell::new(None),
+                only_item: RefCell::new(None),
                 selected_items_handler: Rc::new(move |e: &NotifyCollectionChangedEventArgs<'_, Option<BoxedValue>>| {
                     if let Some(this) = weak.upgrade() {
                         this.on_selected_items_collection_changed(&e.into());
@@ -102,11 +105,23 @@ impl InternalSelectionModel {
             Some(items) => items,
             None => {
                 let items: WritableSelectedItems = Rc::new(FerroList::new());
+                if let Some(item) = self.only_item.take() {
+                    items.add(item);
+                }
                 *self.writable_selected_items.borrow_mut() = Some(items.clone());
                 self.subscribe_to_selected_items();
                 items
             }
         }
+    }
+
+    /// The writable list, where there is one or an item for it.
+    fn known_items(&self) -> Option<WritableSelectedItems> {
+        let has_item = self.only_item.borrow().is_some();
+        if has_item {
+            return Some(self.writable_selected_items());
+        }
+        self.writable_selected_items.borrow().clone()
     }
 
     /// Sets the writable list of the selected items; `None` assigns a new,
@@ -117,6 +132,7 @@ impl InternalSelectionModel {
 
         if !current.is_some_and(|current| Rc::ptr_eq(&current, &value)) {
             self.unsubscribe_from_selected_items();
+            drop(self.only_item.take());
             *self.writable_selected_items.borrow_mut() = Some(value.clone());
             self.sync_from_selected_items();
             self.subscribe_to_selected_items();
@@ -133,7 +149,7 @@ impl InternalSelectionModel {
     /// items in one step.
     pub fn update(&self, source: Option<ItemsSource>, selected_items: Option<Option<WritableSelectedItems>>) {
         let previous_source = self.model.source();
-        let previous_writable_selected_items = self.writable_selected_items.borrow().clone();
+        let previous_writable_selected_items = self.known_items();
 
         self.model.base_on_source_collection_change_started();
 
@@ -168,7 +184,7 @@ impl InternalSelectionModel {
     }
 
     fn sync_to_selected_items(&self) {
-        let writable_selected_items = self.writable_selected_items.borrow().clone();
+        let writable_selected_items = self.known_items();
 
         if let Some(writable_selected_items) = writable_selected_items {
             let selected_items = self.model.selected_items();
@@ -186,7 +202,7 @@ impl InternalSelectionModel {
     }
 
     fn sync_from_selected_items(&self) {
-        let writable_selected_items = self.writable_selected_items.borrow().clone();
+        let writable_selected_items = self.known_items();
         let source = self.model.source();
 
         let (Some(source), Some(writable_selected_items)) = (source, writable_selected_items) else {
@@ -243,10 +259,20 @@ impl InternalSelectionModel {
             return;
         }
 
-        let _finally = finally(|| self.ignore_selected_items_changes.set(false));
-        let items = self.writable_selected_items();
         let deselected = e.items_now(false);
         let selected = e.items_now(true);
+
+        // Nobody has the list yet, and one item is all it can have.
+        if self.model.single_select() && self.writable_selected_items.borrow().is_none() {
+            if !deselected.is_empty() || !selected.is_empty() {
+                let before = self.only_item.replace(selected.into_iter().next_back());
+                drop(before);
+            }
+            return;
+        }
+
+        let _finally = finally(|| self.ignore_selected_items_changes.set(false));
+        let items = self.writable_selected_items();
 
         self.ignore_selected_items_changes.set(true);
 

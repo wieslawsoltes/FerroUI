@@ -263,7 +263,7 @@ namespace Avalonia.UnitTests
                 FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
                 FerroElementBridge.ShowWindow(_host);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
-                FerroNative.AddChild(_canvas, EnsureElement());
+                FerroElementBridge.AddChild(_canvas, EnsureElement());
                 if (MockGlobalClock.IsUsed) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
                 FerroElementBridge.UpdateLayout(_host);
             }
@@ -284,7 +284,7 @@ namespace Avalonia.UnitTests
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property == ParentProperty && change.NewValue != null && _canvas != 0) FerroNative.RemoveChild(_canvas, FerroHandle);
+            if (change.Property == ParentProperty && change.NewValue != null && _canvas != 0) FerroElementBridge.RemoveChild(_canvas, FerroHandle);
         }
 
         private double _layoutScaling = 1.0;

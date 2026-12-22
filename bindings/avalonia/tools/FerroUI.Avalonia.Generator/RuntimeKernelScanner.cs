@@ -32,7 +32,9 @@ internal sealed class RuntimeKernelIndex
     }
 
     public void Add(string file, params string[] preprocessorSymbols)
-        => WalkNode(CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(preprocessorSymbols: preprocessorSymbols)).GetCompilationUnitRoot(), "", this);
+        => Add(CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(preprocessorSymbols: preprocessorSymbols)).GetCompilationUnitRoot());
+
+    public void Add(CompilationUnitSyntax unit) => WalkNode(unit, "", this);
 
     private static void WalkNode(SyntaxNode node, string ns, RuntimeKernelIndex idx)
     {
@@ -80,68 +82,50 @@ internal sealed class RuntimeKernelIndex
                     var da = nestedDel.TypeParameterList?.Parameters.Count ?? 0;
                     idx.DeclaredTypes.Add($"{full}+{(da > 0 ? $"{nestedDel.Identifier.Text}`{da}" : nestedDel.Identifier.Text)}");
                     break;
-                case ConstructorDeclarationSyntax ctor:
-                    if (ctor.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword))) break;
-                    var cp = ctor.ParameterList.Parameters;
-                    idx.ExplicitMembers.Add($"{full}::.ctor({cp.Count})");
-                    idx.ExplicitMembers.Add($"{full}::.ctor({string.Join(",", cp.Select(p => NormalizeType(p.Type?.ToString() ?? "")))})");
-                    idx.TypesWithCtorParamCounts.Add($"{full}::{cp.Count}");
-                    break;
-                case DestructorDeclarationSyntax:
-                    idx.ExplicitMembers.Add($"{full}::M:Finalize`0()");
-                    break;
-                case PropertyDeclarationSyntax prop:
-                    if (prop.ExplicitInterfaceSpecifier != null)
-                        idx.ExplicitMembers.Add($"{full}::EXPLICIT:P:{NormalizeType(prop.ExplicitInterfaceSpecifier.Name.ToString())}.{prop.Identifier.Text}");
-                    else
-                        idx.ExplicitMembers.Add($"{full}::P:{prop.Identifier.Text}");
-                    break;
-                case IndexerDeclarationSyntax indexer:
-                    if (indexer.ExplicitInterfaceSpecifier != null)
-                    {
-                        idx.ExplicitMembers.Add($"{full}::EXPLICIT:I:{NormalizeType(indexer.ExplicitInterfaceSpecifier.Name.ToString())}.{indexer.ParameterList.Parameters.Count}");
-                    }
-                    else
-                    {
-                        idx.ExplicitMembers.Add($"{full}::I:{indexer.ParameterList.Parameters.Count}");
-                        idx.ExplicitMembers.Add($"{full}::I:{string.Join(",", indexer.ParameterList.Parameters.Select(p => NormalizeType(p.Type?.ToString() ?? "")))}");
-                    }
-                    break;
-                case FieldDeclarationSyntax field:
-                    foreach (var v in field.Declaration.Variables)
-                        idx.ExplicitMembers.Add($"{full}::F:{v.Identifier.Text}");
-                    break;
-                case EventFieldDeclarationSyntax evf:
-                    foreach (var v in evf.Declaration.Variables)
-                        idx.ExplicitMembers.Add($"{full}::E:{v.Identifier.Text}");
-                    break;
-                case EventDeclarationSyntax ev:
-                    if (ev.ExplicitInterfaceSpecifier != null)
-                        idx.ExplicitMembers.Add($"{full}::EXPLICIT:E:{NormalizeType(ev.ExplicitInterfaceSpecifier.Name.ToString())}.{ev.Identifier.Text}");
-                    else
-                        idx.ExplicitMembers.Add($"{full}::E:{ev.Identifier.Text}");
-                    break;
-                case MethodDeclarationSyntax m:
-                    var ma = m.TypeParameterList?.Parameters.Count ?? 0;
-                    var mp = m.ParameterList.Parameters;
-                    if (m.ExplicitInterfaceSpecifier != null)
-                    {
-                        idx.ExplicitMembers.Add($"{full}::EXPLICIT:M:{NormalizeType(m.ExplicitInterfaceSpecifier.Name.ToString())}.{m.Identifier.Text}`{ma}({mp.Count})");
-                    }
-                    else
-                    {
-                        idx.ExplicitMembers.Add($"{full}::M:{m.Identifier.Text}`{ma}({string.Join(",", mp.Select(p => NormalizeType(p.Type?.ToString() ?? "")))})");
-                        idx.ExplicitMembers.Add($"{full}::M_ANY:{m.Identifier.Text}`{ma}({mp.Count})");
-                    }
-                    break;
-                case OperatorDeclarationSyntax op:
-                    idx.ExplicitMembers.Add($"{full}::OP:{op.OperatorToken.Text}({string.Join(",", op.ParameterList.Parameters.Select(p => NormalizeType(p.Type?.ToString() ?? "")))})");
-                    break;
-                case ConversionOperatorDeclarationSyntax conv:
-                    var kind = conv.ImplicitOrExplicitKeyword.IsKind(SyntaxKind.ImplicitKeyword) ? "op_Implicit" : "op_Explicit";
-                    idx.ExplicitMembers.Add($"{full}::CONV:{kind}:{NormalizeType(conv.Type.ToString())}({NormalizeType(conv.ParameterList.Parameters.FirstOrDefault()?.Type?.ToString() ?? "")})");
+                case ConstructorDeclarationSyntax ctor when !ctor.Modifiers.Any(SyntaxKind.StaticKeyword):
+                    idx.TypesWithCtorParamCounts.Add($"{full}::{ctor.ParameterList.Parameters.Count}");
+                    goto default;
+                default:
+                    foreach (var key in Keys(member, full)) idx.ExplicitMembers.Add(key);
                     break;
             }
+        }
+    }
+
+    /// <summary>The names a member of the type <paramref name="full"/> is known by, the exact one first.</summary>
+    internal static IEnumerable<string> Keys(MemberDeclarationSyntax member, string full)
+    {
+        string Types(IEnumerable<ParameterSyntax> parameters) => string.Join(",", parameters.Select(static p => NormalizeType(p.Type?.ToString() ?? "")));
+        switch (member)
+        {
+            case ConstructorDeclarationSyntax ctor when !ctor.Modifiers.Any(SyntaxKind.StaticKeyword):
+                var cp = ctor.ParameterList.Parameters;
+                return [$"{full}::.ctor({Types(cp)})", $"{full}::.ctor({cp.Count})"];
+            case DestructorDeclarationSyntax:
+                return [$"{full}::M:Finalize`0()"];
+            case PropertyDeclarationSyntax prop:
+                return [prop.ExplicitInterfaceSpecifier is { } of ? $"{full}::EXPLICIT:P:{NormalizeType(of.Name.ToString())}.{prop.Identifier.Text}" : $"{full}::P:{prop.Identifier.Text}"];
+            case IndexerDeclarationSyntax indexer:
+                var ip = indexer.ParameterList.Parameters;
+                return indexer.ExplicitInterfaceSpecifier is { } from ? [$"{full}::EXPLICIT:I:{NormalizeType(from.Name.ToString())}.{ip.Count}"] : [$"{full}::I:{Types(ip)}", $"{full}::I:{ip.Count}"];
+            case FieldDeclarationSyntax field:
+                return field.Declaration.Variables.Select(v => $"{full}::F:{v.Identifier.Text}");
+            case EventFieldDeclarationSyntax evf:
+                return evf.Declaration.Variables.Select(v => $"{full}::E:{v.Identifier.Text}");
+            case EventDeclarationSyntax ev:
+                return [ev.ExplicitInterfaceSpecifier is { } by ? $"{full}::EXPLICIT:E:{NormalizeType(by.Name.ToString())}.{ev.Identifier.Text}" : $"{full}::E:{ev.Identifier.Text}"];
+            case MethodDeclarationSyntax m:
+                var ma = m.TypeParameterList?.Parameters.Count ?? 0;
+                var mp = m.ParameterList.Parameters;
+                return m.ExplicitInterfaceSpecifier is { } type ? [$"{full}::EXPLICIT:M:{NormalizeType(type.Name.ToString())}.{m.Identifier.Text}`{ma}({mp.Count})"]
+                    : [$"{full}::M:{m.Identifier.Text}`{ma}({Types(mp)})", $"{full}::M_ANY:{m.Identifier.Text}`{ma}({mp.Count})"];
+            case OperatorDeclarationSyntax op:
+                return [$"{full}::OP:{op.OperatorToken.Text}({Types(op.ParameterList.Parameters)})"];
+            case ConversionOperatorDeclarationSyntax conv:
+                var kind = conv.ImplicitOrExplicitKeyword.IsKind(SyntaxKind.ImplicitKeyword) ? "op_Implicit" : "op_Explicit";
+                return [$"{full}::CONV:{kind}:{NormalizeType(conv.Type.ToString())}({NormalizeType(conv.ParameterList.Parameters.FirstOrDefault()?.Type?.ToString() ?? "")})"];
+            default:
+                return [];
         }
     }
 

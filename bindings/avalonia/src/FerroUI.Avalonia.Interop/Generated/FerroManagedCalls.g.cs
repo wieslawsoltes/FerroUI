@@ -43,85 +43,115 @@ public enum FerroHooks : uint
 public partial interface IFerroElement
 {
     /// <summary>Measures the element for the size it is offered.</summary>
-    void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight) { measuredWidth = default; measuredHeight = default; }
+    void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight);
 
     /// <summary>Arranges the element in its final size.</summary>
-    void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight) { arrangedWidth = default; arrangedHeight = default; }
+    void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight);
 
     /// <summary>Draws the element; the token is the context while the call runs.</summary>
-    void ElementRender(long context) { }
+    void ElementRender(long context);
 
     /// <summary>The layout gave the element other bounds.</summary>
-    void ElementBoundsChanged(in FerroRect before, in FerroRect after) { }
+    void ElementBoundsChanged(in FerroRect before, in FerroRect after);
 
     /// <summary>The measure of the element is no longer valid.</summary>
-    void ElementMeasureInvalidated() { }
+    void ElementMeasureInvalidated();
 
     /// <summary>The update of the data context of the element begins, or ends.</summary>
-    void ElementDataContext(bool isBegin) { }
+    void ElementDataContext(bool isBegin);
+
+    /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed.</summary>
+    ulong ElementBuildTemplate(object? template, long scope);
 
     /// <summary>The template of the element is applied.</summary>
-    void ElementTemplateApplied() { }
+    void ElementTemplateApplied();
 
     /// <summary>Whether item <c>index</c> needs a container of its own, and the key it is recycled under (0: never).</summary>
-    bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = default; return default; }
+    bool ElementNeedsContainer(int index, out long recycleKey);
 
     /// <summary>Makes the container of item <c>index</c>.</summary>
-    ulong ElementCreateContainer(int index, long recycleKey) { return default; }
+    ulong ElementCreateContainer(int index, long recycleKey);
 
     /// <summary>Gives a container what it shows of item <c>index</c>.</summary>
-    void ElementPrepareContainer(IFerroElement? container, int index) { }
+    void ElementPrepareContainer(IFerroElement? container, int index);
 
     /// <summary>A container is prepared and in the panel.</summary>
-    void ElementContainerPrepared(IFerroElement? container, int index) { }
+    void ElementContainerPrepared(IFerroElement? container, int index);
 
     /// <summary>The item of a container has another index.</summary>
-    void ElementContainerIndexChanged(IFerroElement? container, int oldIndex, int newIndex) { }
+    void ElementContainerIndexChanged(IFerroElement? container, int oldIndex, int newIndex);
 
     /// <summary>A container shows its item no longer.</summary>
-    void ElementClearContainer(IFerroElement? container) { }
+    void ElementClearContainer(IFerroElement? container);
 
     /// <summary>Another part of the element can be seen.</summary>
-    void ElementEffectiveViewportChanged(in FerroRect viewport) { }
+    void ElementEffectiveViewportChanged(in FerroRect viewport);
 
     /// <summary>A layout pass is complete.</summary>
-    void ElementLayoutUpdated() { }
+    void ElementLayoutUpdated();
+
+    /// <summary>A scroll viewer has another offset, extent or viewport: by how much each is another one.</summary>
+    void ElementScrollChanged(double x, double y, double width, double height, double viewportWidth, double viewportHeight);
 
     /// <summary>The window is about to close, for a <c>WindowCloseReason</c>: whether it stays open.</summary>
-    bool ElementClosing(int reason, bool isProgrammatic) { return default; }
+    bool ElementClosing(int reason, bool isProgrammatic);
 
     /// <summary>The window is closed.</summary>
-    void ElementClosed() { }
+    void ElementClosed();
+
+    /// <summary>A member of <c>ILogicalScrollable</c> (<c>managed_scroll</c>), with the four values it takes and returns.</summary>
+    long ElementScroll(int member, Span<double> values, IFerroElement? target);
+
+    /// <summary>The text of item <c>index</c>, as UTF-8 into <c>capacity</c> bytes: how many bytes it has.</summary>
+    int ElementItemText(int index, Span<byte> text);
 
     /// <summary>The element item <c>index</c> is, 0 where it is none.</summary>
-    ulong ElementItemControl(int index) { return default; }
+    ulong ElementItemControl(int index);
 
     /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
-    ulong ElementBuildItem(int index) { return default; }
+    ulong ElementBuildItem(int index);
+
+    /// <summary>An event of the input, for the handlers of the object or for the member it overrides.</summary>
+    void ElementInput(ref FerroInputEvent input);
 
     /// <summary>Calls the member a class overrides, by its number in <c>members</c>.</summary>
-    void ElementMember(int member) { }
+    void ElementMember(int member);
 
     /// <summary>Whether the command of the object can run, or runs it.</summary>
-    bool ElementCommand(bool execute) { return default; }
+    bool ElementCommand(bool execute);
 
     /// <summary>A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it.</summary>
-    bool ElementPopupEvent(int what) { return default; }
+    bool ElementPopupEvent(int what);
 
     /// <summary>An element whose place only FerroUI knows came into the tree of <c>root</c>, or left it.</summary>
-    void ElementAttached(ulong root, bool isAttached) { }
+    void ElementAttached(ulong root, bool isAttached);
 
     /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property, and old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory (<c>slots.rs</c>), else NULL.</summary>
-    void ElementPropertyChanged(int property, in FerroValue value, nint old) { }
+    void ElementPropertyChanged(int property, in FerroValue value, nint old);
 
     /// <summary>A property of an object .NET made has another value (<c>store.rs</c>): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.</summary>
-    void ElementValueChanged(int property, int priority, int flags, nint values) { }
+    void ElementValueChanged(int property, int priority, int flags, nint values);
 
     /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
-    bool ElementCoerce(int property, nint value) { return default; }
+    bool ElementCoerce(int property, nint value);
+
+    /// <summary>Items joined the selection of an items control, and others left it: their indexes, -1 - n for the n-th that leaves the items too.</summary>
+    void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed);
+
+    /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
+    void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed);
+
+    /// <summary>A pseudo class of an element whose classes are watched.</summary>
+    void ElementClassChanged(ReadOnlySpan<byte> name, bool has);
+
+    /// <summary>What a box that completes the text asks or tells (<c>managed_search</c>), with a text (-1 bytes for none) and numbers; a text it asks for is written as <c>item_text</c> does.</summary>
+    int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply);
 
     /// <summary>FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) a list it fills of elements that are no children (4) what an element shows (5) or the screens (6).</summary>
-    void ElementMade(int what) { }
+    void ElementMade(int what);
+
+    /// <summary>Attaches the object at the end of <c>path</c>, the handles of elements below the object, the nearest first.</summary>
+    void ElementFindElement(ReadOnlySpan<ulong> path);
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -251,6 +281,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, ulong, void> ClearContainer;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, void> EffectiveViewportChanged;
     public delegate* unmanaged[Cdecl]<void*, void> LayoutUpdated;
+    public delegate* unmanaged[Cdecl]<void*, double, double, double, double, double, double, void> ScrollChanged;
     public delegate* unmanaged[Cdecl]<void*, int, byte, byte> Closing;
     public delegate* unmanaged[Cdecl]<void*, void> Closed;
     public delegate* unmanaged[Cdecl]<void*, int, double*, ulong, long> Scroll;
@@ -266,7 +297,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
     public delegate* unmanaged[Cdecl]<void*, int*, int, int, void> SelectionChanged;
-    public delegate* unmanaged[Cdecl]<void*, void*, int*, int, int, void> TreeSelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, void*, int, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
@@ -294,6 +325,7 @@ public static unsafe partial class FerroElementBridge
         ClearContainer = &OnClearContainer,
         EffectiveViewportChanged = &OnEffectiveViewportChanged,
         LayoutUpdated = &OnLayoutUpdated,
+        ScrollChanged = &OnScrollChanged,
         Closing = &OnClosing,
         Closed = &OnClosed,
         Scroll = &OnScroll,
@@ -315,6 +347,8 @@ public static unsafe partial class FerroElementBridge
         Made = &OnMade,
         FindElement = &OnFindElement,
     };
+
+    private static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int OnMeasure(void* data, double width, double height, double* measuredWidth, double* measuredHeight)
@@ -364,6 +398,13 @@ public static unsafe partial class FerroElementBridge
     {
         try { Of(data)?.ElementDataContext(isBegin != 0); }
         catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static ulong OnBuildTemplate(void* data, void* template, long scope)
+    {
+        try { return Of(data)?.ElementBuildTemplate(ObjectOf(template), scope) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -434,6 +475,13 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnScrollChanged(void* data, double x, double y, double width, double height, double viewportWidth, double viewportHeight)
+    {
+        try { Of(data)?.ElementScrollChanged(x, y, width, height, viewportWidth, viewportHeight); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static byte OnClosing(void* data, int reason, byte isProgrammatic)
     {
         try { return Of(data)?.ElementClosing(reason, isProgrammatic != 0) == true ? (byte)1 : (byte)0; }
@@ -445,6 +493,20 @@ public static unsafe partial class FerroElementBridge
     {
         try { Of(data)?.ElementClosed(); }
         catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static long OnScroll(void* data, int member, double* values, ulong target)
+    {
+        try { return Of(data)?.ElementScroll(member, new Span<double>(values, 4), OfHandle(target)) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int OnItemText(void* data, int index, byte* text, int capacity)
+    {
+        try { return Of(data)?.ElementItemText(index, new Span<byte>(text, Math.Max(capacity, 0))) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -511,9 +573,44 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnSelectionChanged(void* data, int* indexes, int added, int removed)
+    {
+        try { Of(data)?.ElementSelectionChanged(new ReadOnlySpan<int>(indexes, Math.Max(added + removed, 0)), added, removed); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnTreeSelectionChanged(void* data, void* owners, int controls, int* places, int added, int removed)
+    {
+        try { Of(data)?.ElementTreeSelectionChanged(new ReadOnlySpan<nint>(owners, Math.Max(controls, 0)), new ReadOnlySpan<int>(places, Math.Max((added + removed) * 2, 0)), added, removed); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnClassChanged(void* data, byte* name, int length, byte has)
+    {
+        try { Of(data)?.ElementClassChanged(new ReadOnlySpan<byte>(name, Math.Max(length, 0)), has != 0); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int OnSearch(void* data, int what, byte* text, int length, int* numbers, int count, byte* reply, int capacity)
+    {
+        try { return Of(data)?.ElementSearch(what, new ReadOnlySpan<byte>(text, Math.Max(length, 0)), new ReadOnlySpan<int>(numbers, Math.Max(count, 0)), new Span<byte>(reply, Math.Max(capacity, 0))) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnMade(void* data, int what)
     {
         try { Of(data)?.ElementMade(what); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnFindElement(void* data, ulong* path, int length)
+    {
+        try { Of(data)?.ElementFindElement(new ReadOnlySpan<ulong>(path, Math.Max(length, 0))); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -654,8 +751,9 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
-    /// <summary>Shows a window directly in headless or non-loop mode (<c>Window::show</c> + dispatcher
-    /// jobs). UI thread only.</summary>
+    /// <summary>Shows a window. The jobs that wait run later, as in the original: some are of the
+    /// application. A window of the headless platform is active and drawn at once, as nothing runs its jobs
+    /// but the application. UI thread only.</summary>
     public static void ShowWindow(ulong window)
     {
         Enter();
@@ -726,7 +824,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>The .NET object a pointer is captured to, null for none. UI thread only.</summary>
-    public static IFerroElement? PointerCaptured(int pointer) { return Of(FerroNative.Api->PointerCaptured(pointer)); }
+    public static IFerroElement? PointerCaptured(int pointer) { return FerroElementBridge.Of(FerroNative.Api->PointerCaptured(pointer)); }
 
     /// <summary>Has the gestures of the event being routed leave the pointer alone. UI thread
     /// only.</summary>
@@ -777,5 +875,318 @@ public static unsafe partial class FerroElementBridge
         Enter();
         try { FerroNative.Api->WatchClasses(element); }
         finally { Leave(); }
+    }
+
+    /// <summary>Adds the control <c>child</c> to the children of <c>parent</c>: at the end of the
+    /// <c>Children</c> of a panel or of the <c>Items</c> of an items control, or the <c>NativeMenuItem</c>
+    /// or <c>NativeMenuItemSeparator</c> <c>child</c> at the end of the <c>Items</c> of a <c>NativeMenu</c>
+    /// (an item belongs to one menu: <c>FERRO_INVALID_STATE</c>); as the one <c>Content</c> of a content
+    /// control (a window) or of a content presenter, or the <c>Child</c> of a decorator or a popup, which
+    /// must not hold one yet (<c>FERRO_INVALID_STATE</c>). A control cannot be added to itself or below
+    /// itself (<c>FERRO_INVALID_VALUE</c>). The parent holds its own reference: the handle of the child can
+    /// be released afterwards. UI thread only.</summary>
+    public static void AddChild(ulong parent, ulong child)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->AddChild(parent, child)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Removes the control <c>child</c> from the children of <c>parent</c> (see
+    /// <c>ferro_add_child</c>); <c>FERRO_NOT_FOUND</c> if it is not one of them. UI thread only.</summary>
+    public static void RemoveChild(ulong parent, ulong child)
+    {
+        Enter();
+        try { FerroNative.Api->RemoveChild(parent, child); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Inserts <c>child</c> at <c>index</c> inside a native <c>Panel</c>'s <c>Children</c>
+    /// collection. UI thread only.</summary>
+    public static void InsertChild(ulong parent, int index, ulong child)
+    {
+        Enter();
+        try { FerroNative.Api->PanelInsertChild(parent, index, child); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Moves a child inside a native <c>Panel</c> from <c>old_index</c> to <c>new_index</c> without
+    /// detachment. UI thread only.</summary>
+    public static void MoveChild(ulong parent, int oldIndex, int newIndex)
+    {
+        Enter();
+        try { FerroNative.Api->PanelMoveChild(parent, oldIndex, newIndex); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Removes <c>count</c> children of a native <c>Panel</c> from <c>index</c> on, at once: one by
+    /// one the others would move up for each. They go from <c>first</c> to <c>last</c>, or nothing is
+    /// removed (<c>FERRO_NOT_FOUND</c>): the panel may have lost some already. UI thread only.</summary>
+    public static bool RemoveChildren(ulong parent, int index, int count, ulong first, ulong last)
+    {
+        Enter();
+        try { return FerroNative.Api->PanelRemoveRange(parent, index, count, first, last) >= 0; }
+        finally { Leave(); }
+    }
+
+    /// <summary><c>base.MeasureOverride(size)</c>: the measure of the FerroUI class of the element.
+    /// <c>out</c> has two values. UI thread only.</summary>
+    public static (double, double) BaseMeasure(ulong h, double width, double height)
+    {
+        double* pair = stackalloc double[2];
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->BaseMeasure(h, width, height, pair)); return (pair[0], pair[1]); }
+        finally { Leave(); }
+    }
+
+    /// <summary><c>base.ArrangeOverride(size)</c>: as <c>ferro_avalonia_base_measure</c>. UI thread
+    /// only.</summary>
+    public static (double, double) BaseArrange(ulong h, double width, double height)
+    {
+        double* pair = stackalloc double[2];
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->BaseArrange(h, width, height, pair)); return (pair[0], pair[1]); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Sets the template of a templated control (<c>kind</c> 0) or of the panel of an items control
+    /// (<c>kind</c> 1): the number of one, 0 for none, negative for the one its theme gives it. UI thread
+    /// only.</summary>
+    public static void SetTemplate(ulong handle, int kind, long template)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->SetTemplate(handle, kind, template)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Registers an element under <c>name</c> (UTF-8) in the name scope of the template being built
+    /// (<c>scope</c>, as <c>build_template</c> was given it). UI thread only.</summary>
+    public static void RegisterName(long scope, string? name, ulong element)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) FerroNative.Api->ScopeRegister(scope, __name, __length, element);
+    }
+
+    /// <summary>The <c>GCHandle</c> of the panel of an items control, null where it has none yet. UI thread
+    /// only.</summary>
+    public static IFerroElement? PanelOf(ulong handle) { return FerroElementBridge.Of(FerroNative.Api->ItemsPanel(handle)); }
+
+    /// <summary>The transform a shape draws its geometry with, for its size and its stretch. UI thread
+    /// only.</summary>
+    public static bool ShapeTransform(ulong handle, Span<double> @out) { fixed (double* __out = @out) return FerroNative.Api->ShapeTransform(handle, __out) >= 0; }
+
+    /// <summary>The offset, the extent and the viewport of a scroll viewer or of its presenter: <c>out</c>
+    /// has six values. UI thread only.</summary>
+    public static bool ScrollInfo(ulong handle, Span<double> @out)
+    {
+        FerroSharedRing.FlushIfPending();
+        fixed (double* __out = @out) return FerroNative.Api->ScrollInfo(handle, __out) >= 0;
+    }
+
+    /// <summary>Presses or releases a key in a headless window; <c>key</c> 0 with a <c>physical_key</c>: the
+    /// one a keyboard of the United States has there. UI thread only.</summary>
+    public static void HeadlessKey(ulong window, bool down, int key, int physicalKey, int modifiers, string? symbol)
+    {
+        long __length = 0;
+        Enter();
+        try { fixed (byte* __symbol = symbol is null ? default : FerroBound.Utf8(symbol, stackalloc byte[256], out __length)) FerroNative.Check(FerroNative.Api->HeadlessKey(window, down ? (byte)1 : (byte)0, key, physicalKey, (uint)modifiers, __symbol, __length)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Injects headless UTF-8 text input into a <c>Window</c>/<c>TopLevel</c> handle. UI thread
+    /// only.</summary>
+    public static void HeadlessText(ulong window, string? text)
+    {
+        long __length = 0;
+        Enter();
+        try { fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(FerroNative.Api->HeadlessTextInput(window, __text, __length)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Says which events have handlers on an element, as bits by their numbers; 0 for
+    /// <c>element</c>: those with handlers of a class, and in <c>finish</c> those whose end .NET waits for.
+    /// UI thread only.</summary>
+    public static void SetInputInterest(ulong element, int handlers, int finish) { FerroNative.Check(FerroNative.Api->InputInterest(element, (uint)handlers, (uint)finish)); }
+
+    /// <summary>Focuses an element; 0: gives the focus back to the root. UI thread only.</summary>
+    public static bool Focus(ulong element, int method, int modifiers)
+    {
+        Enter();
+        try { return FerroNative.Api->InputFocus(element, method, modifiers) != 0; }
+        finally { Leave(); }
+    }
+
+    /// <summary>An element the focus can be on, as its .NET object: 0, the one that has it; 1 and 2, the
+    /// first and the last in <c>element</c>; 3 and more, the one the direction <c>what - 3</c> leads to from
+    /// it. UI thread only.</summary>
+    public static IFerroElement? FindFocus(ulong element, int what)
+    {
+        FerroSharedRing.FlushIfPending();
+        return FerroElementBridge.Of(FerroNative.Api->FocusFind(element, what));
+    }
+
+    /// <summary>Reads a boolean from <c>property</c> of <c>object</c>, as <c>ferro_get_bool</c> does, and
+    /// returns it; returns <c>fallback</c> when the read fails (the failure is recorded). UI thread
+    /// only.</summary>
+    public static bool GetBool(ulong @object, long property, bool fallback)
+    {
+        FerroSharedRing.FlushIfPending();
+        return FerroNative.Api->GetBoolOr(@object, property, fallback ? (byte)1 : (byte)0) != 0;
+    }
+
+    /// <summary>Gives back one reference to <c>object</c>. When the last one is given back the handle is no
+    /// longer valid; the object itself lives on while the framework holds it (a child in a panel, an open
+    /// window). UI thread only.</summary>
+    public static void Release(ulong @object) { FerroNative.Api->Release(@object); }
+
+    /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of the elements of the class of
+    /// <c>element</c>, or of every class with <c>any_class</c>, under the number <c>number</c>. UI thread
+    /// only.</summary>
+    public static void Report(ulong element, long id, int number, bool anyClass) { FerroNative.Api->Report(element, id, number, anyClass ? (byte)1 : (byte)0); }
+}
+
+public static unsafe partial class FerroNative
+{
+    /// <summary>The property ID of the name <c>name</c> (<c>Text</c>, or <c>Grid.Row</c> for the property a
+    /// class owns, attached properties included): a positive ID. The ID is the name: it is checked against a
+    /// class when it is first used with an object of that class (<c>FERRO_NOT_FOUND</c> then). <c>length</c>
+    /// as for <c>ferro_type_id</c>. Any thread.</summary>
+    public static long ResolvePropertyId(string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return FerroNative.Api->PropertyId(__name, __length);
+    }
+
+    /// <summary>Resolves a FerroUI type by UTF-8 name (<c>length</c> bytes, negative for NUL-terminated) and
+    /// creates a reference-counted instance handle, or returns <c>0</c> on failure. UI thread
+    /// only.</summary>
+    public static ulong CreateByName(string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return FerroNative.Api->CreateByName(__name, __length);
+    }
+
+    /// <summary>Creates an object of the type <c>type_id</c> (<c>ferro_type_id</c>(crate::ferro_type_id))
+    /// with its default constructor and returns its handle, with one reference counted. <c>0</c> on a
+    /// failure (<c>ferro_last_error_code</c>(crate::ferro_last_error_code): <c>FERRO_NOT_FOUND</c> for an
+    /// unknown ID, <c>FERRO_NOT_SUPPORTED</c> for a type without a default constructor, such as an abstract
+    /// class). UI thread only.</summary>
+    public static ulong Create(long typeId) { return FerroNative.Api->Create(typeId); }
+
+    /// <summary>Writes a number to <c>property</c> of <c>object</c>: straight to a <c>double</c> property,
+    /// converted to any other numeric type. UI thread only.</summary>
+    public static void SetF64(ulong @object, long property, double value) { FerroNative.Api->SetF64(@object, property, value); }
+
+    /// <summary><c>ferro_set_i64</c>, where a number is the color (ARGB) of a brush or a color too. UI
+    /// thread only.</summary>
+    public static void SetI64(ulong @object, long property, long value) { FerroNative.Api->SetI64(@object, property, value); }
+
+    /// <summary>Writes a boolean to <c>property</c> of <c>object</c>. UI thread only.</summary>
+    public static void SetBool(ulong @object, long property, bool value) { FerroNative.Api->SetBool(@object, property, value ? (byte)1 : (byte)0); }
+
+    /// <summary><c>ferro_set_handle</c> that takes the opaque handle of a value too: shadows, the families
+    /// of a font, the operations of a transform, a cursor or an icon. UI thread only.</summary>
+    public static void SetHandle(ulong @object, long property, ulong value) { FerroNative.Api->SetHandle(@object, property, value); }
+
+    /// <summary><c>ferro_set_str16</c>, where a text is the name of a trimming or the lines of a transition
+    /// between pages too. UI thread only.</summary>
+    public static void SetStr16(ulong @object, long property, string? text) { fixed (char* __text = text ?? "") FerroNative.Api->SetStr16(@object, property, __text, text?.Length ?? 0); }
+
+    /// <summary>Clears the local value of <c>property</c> of <c>object</c>, which then has its styled,
+    /// inherited or default value again. UI thread only.</summary>
+    public static void Clear(ulong @object, long property) { FerroNative.Api->Clear(@object, property); }
+
+    /// <summary>Adds the style class <c>name</c> (UTF-8, <c>length</c> bytes, negative for NUL-terminated)
+    /// to <c>element</c>: styles with the selector <c>.name</c> apply to it. A name that starts with
+    /// <c>:</c> is a pseudo-class, which <c>ferro_pseudo_class_set</c> sets. UI thread only.</summary>
+    public static void AddStyleClass(ulong element, string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) FerroNative.Api->StyleClassAdd(element, __name, __length);
+    }
+
+    /// <summary>Removes the style class <c>name</c> from <c>element</c>; <c>FERRO_NOT_FOUND</c> when it does
+    /// not have it. UI thread only.</summary>
+    public static void RemoveStyleClass(ulong element, string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) FerroNative.Api->StyleClassRemove(element, __name, __length);
+    }
+
+    /// <summary>Sets (<c>value</c> true) or clears the pseudo-class <c>name</c> (with its <c>:</c>, such as
+    /// <c>:recording</c>) of <c>element</c>: what a control written in C sets for its states, which styles
+    /// select with <c>:recording</c>. UI thread only.</summary>
+    public static void SetPseudoClass(ulong element, string? name, bool value)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) FerroNative.Api->PseudoClassSet(element, __name, __length, value ? (byte)1 : (byte)0);
+    }
+
+    /// <summary>Direct fast invalidation (<c>kind</c>: 0=Visual, 1=Measure, 2=Arrange) without flushing the
+    /// command ring. UI thread only.</summary>
+    public static void Invalidate(ulong handle, int kind) { FerroNative.Api->Invalidate(handle, kind); }
+
+    /// <summary>Shows <c>window</c> (if non-zero) and enters FerroUI's native desktop event loop until
+    /// <c>window</c> closes or <c>ferro_avalonia_stop_loop()</c> is invoked. In Headless mode, shows the
+    /// window and returns immediately. UI thread only.</summary>
+    public static void RunLoop(ulong window)
+    {
+        FerroSharedRing.FlushIfPending();
+        FerroNative.Check(FerroNative.Api->RunLoop(window));
+    }
+
+    /// <summary>Stops the running <c>ferro_avalonia_run_loop</c>. Safe to call from any thread.</summary>
+    public static void StopLoop() { FerroNative.Api->StopLoop(); }
+
+    /// <summary>Returns the render scaling factor of a <c>TopLevel</c> handle (defaults to 1.0). UI thread
+    /// only.</summary>
+    public static double GetRenderScaling(ulong topLevel) { return FerroNative.Api->RenderScaling(topLevel); }
+
+    /// <summary>Sets the <c>Inlines</c> of a <c>TextBlock</c> or of a <c>Span</c> from an array of native
+    /// <c>Run</c>/<c>Inline</c> handles. UI thread only.</summary>
+    public static void SetInlines(ulong tbHandle, ReadOnlySpan<ulong> inlineHandles)
+    {
+        FerroSharedRing.FlushIfPending();
+        fixed (ulong* __inlineHandles = inlineHandles) FerroNative.Api->TextBlockSetInlines(tbHandle, __inlineHandles, inlineHandles.Length);
+    }
+
+    /// <summary>Requests the theme variant <c>variant</c> (UTF-8, <c>length</c> bytes, negative for
+    /// NUL-terminated): <c>Default</c> (the platform's, or the parent's), <c>Light</c>, <c>Dark</c>,
+    /// <c>HighContrast</c> (where the theme in use has one, else <c>FERRO_NOT_SUPPORTED</c>) or the key of a
+    /// variant of the application's theme dictionaries. <c>target</c> is <c>0</c> for the application, or a
+    /// theme variant root, where the variant takes effect for what it holds: a window, a
+    /// <c>ThemeVariantScope</c> (<c>FERRO_NOT_FOUND</c> for an object without the property). UI thread
+    /// only.</summary>
+    public static void SetThemeVariant(ulong target, string? variant)
+    {
+        long __length = 0;
+        fixed (byte* __variant = variant is null ? default : FerroBound.Utf8(variant, stackalloc byte[256], out __length)) FerroNative.Api->ThemeSetVariant(target, __variant, __length);
+    }
+
+    /// <summary>Encodes the last captured framebuffer to a PNG file at <c>path</c> (UTF-8). UI thread
+    /// only.</summary>
+    public static bool SaveLastPng(string? path)
+    {
+        long __length = 0;
+        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __length)) return FerroNative.Api->SaveLastPng(__path, __length) >= 0;
+    }
+
+    /// <summary>Loads <c>text</c> as XAML and returns the handle of the object of its root element, with one
+    /// reference counted. <c>length</c> is the length of the text in bytes; a negative length means a
+    /// NUL-terminated text. <c>0</c> on a failure: <c>FERRO_INVALID_VALUE</c> for markup that does not load
+    /// (the message of the loader, with its line and position, is the last error),
+    /// <c>FERRO_NOT_SUPPORTED</c> in a library without the feature <c>markup</c>. UI thread only.</summary>
+    public static ulong LoadMarkup(string? text)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return FerroNative.Api->MarkupLoad(__text, __length);
+    }
+
+    /// <summary>Forces <c>count</c> headless render timer ticks and runs UI dispatcher jobs. UI thread
+    /// only.</summary>
+    public static void Tick(int count)
+    {
+        FerroSharedRing.FlushIfPending();
+        FerroNative.Check(FerroNative.Api->HeadlessTick(count));
     }
 }

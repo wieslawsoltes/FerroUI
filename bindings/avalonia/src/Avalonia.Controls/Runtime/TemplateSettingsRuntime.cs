@@ -34,9 +34,9 @@ namespace Avalonia.Controls.Primitives
             SetSettings(room[..count]);
         }
 
-        internal override void OnMade(int what)
+        internal override void ElementMade(int what)
         {
-            base.OnMade(what);
+            base.ElementMade(what);
             if (what == 1) TakeSettings();
         }
     }

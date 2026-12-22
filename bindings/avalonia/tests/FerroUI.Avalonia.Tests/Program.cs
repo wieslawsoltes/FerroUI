@@ -248,30 +248,48 @@ internal static partial class Program
         Assert(Math.Abs(readBack - 52.4) < 0.01, $"Expected native Value ~52.4, got {readBack}");
     }
 
-    private static unsafe void TestSharedRing()
+    /// <summary>What an element draws goes to FerroUI through the ring: many records with one call, those that name an object at once.</summary>
+    private static void TestSharedRing()
     {
         var ring = FerroSharedRing.GetOrInit();
-        var tb = new TextBlock();
-        var panel = new StackPanel();
-        var btn = new Button();
-        ulong before = ring.AppliedCount;
-
-        using (ring.BeginBatch())
+        (ulong before, ulong errors) = (ring.AppliedCount, ring.ErrorCount);
+        var drawn = new DrawsMuch { Width = 60, Height = 60 };
+        var window = new Window { Width = 80, Height = 80, Content = drawn };
+        window.Show();
+        using (window.CaptureRenderedFrame()) { }
+        Assert(drawn.Times > 0, "the element draws nothing");
+        ulong applied = ring.AppliedCount - before;
+        // Each rectangle, and the transform around it that is pushed and popped.
+        Assert(applied >= (ulong)(drawn.Times * DrawsMuch.Count * 3), $"{applied} records are drawn for {drawn.Times} drawings");
+        Assert(ring.ErrorCount == errors, $"{ring.ErrorCount - errors} records are wrong");
+        // A change in a frame is there at once, as one outside of it.
+        double width = 0;
+        string? text = null;
+        var label = new TextBlock();
+        window.RequestAnimationFrame(_ =>
         {
-            tb.Text = "Shared Ring UTF-16 Rocket 🚀";
-            tb.FontSize = 20;
-            btn.Content = "Batched Click";
-            btn.Width = 180;
-            btn.Height = 40;
-            panel.Children.Add(tb);
-            panel.Children.Add(btn);
-            btn.Classes.Add("accent");
-        }
+            (label.Width, label.Text) = (31, "in a frame");
+            (width, text) = (WidthThere(label), FerroNative.GetString(label.FerroHandle, FerroIds.Properties.Text));
+        });
+        using (window.CaptureRenderedFrame()) { }
+        Assert(width == 31 && text == "in a frame", $"FerroUI has {width} and '{text}' in the frame");
+        window.Close();
+    }
 
-        Assert(ring.AppliedCount > before, "Shared ring must apply batched commands");
-        Assert(ring.ErrorCount == 0, $"Expected 0 ring errors, got {ring.ErrorCount}");
-        var nativeText = FerroNative.GetString(tb.FerroHandle, FerroIds.Properties.Text);
-        Assert(nativeText == "Shared Ring UTF-16 Rocket 🚀", $"UTF-16 roundtrip mismatch: '{nativeText}'");
+    private static unsafe double WidthThere(Control element) => FerroNative.Api->GetF64Or(element.FerroHandle, FerroIds.Properties.Width, -1);
+
+    private sealed class DrawsMuch : Control
+    {
+        internal const int Count = 200;
+        internal int Times;
+
+        public override void Render(DrawingContext context)
+        {
+            Times++;
+            for (int i = 0; i < Count; i++)
+                using (context.PushTransform(Matrix.CreateTranslation(i % 20, i / 20)))
+                    context.FillRectangle(Brushes.Red, new Rect(0, 0, 4, 4));
+        }
     }
 
     private static void TestSharedFrameBuffer()
@@ -1064,21 +1082,18 @@ internal static partial class Program
             Assert(obj.FerroHandle != 0, "An object of a class FerroUI does not have keeps its values there too");
         }
 
-        // 3. Shared-memory ring batching for Thickness (op 33), CornerRadius (op 34), and Clear (op 6)
-        using (FerroSharedRing.GetOrInit().BeginBatch())
+        // 3. Margins, radii and a value that is cleared
+        var b = new Border
         {
-            var b = new Border
-            {
-                Margin = new Thickness(4, 6, 8, 10),
-                Padding = new Thickness(2, 3, 4, 5),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(3, 5, 7, 9),
-                Width = 120,
-            };
-            b.ClearValue(Layoutable.WidthProperty);
-            Assert(double.IsNaN(b.Width), "Batched ClearValue cleared Width");
-            Assert(b.CornerRadius.TopLeft == 3 && b.CornerRadius.BottomLeft == 9, "Batched CornerRadius preserved");
-        }
+            Margin = new Thickness(4, 6, 8, 10),
+            Padding = new Thickness(2, 3, 4, 5),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(3, 5, 7, 9),
+            Width = 120,
+        };
+        b.ClearValue(Layoutable.WidthProperty);
+        Assert(double.IsNaN(b.Width), "ClearValue cleared Width");
+        Assert(b.CornerRadius.TopLeft == 3 && b.CornerRadius.BottomLeft == 9, "CornerRadius preserved");
 
         // 4. RadioButton group mutual exclusion
         var radioHost = new StackPanel();

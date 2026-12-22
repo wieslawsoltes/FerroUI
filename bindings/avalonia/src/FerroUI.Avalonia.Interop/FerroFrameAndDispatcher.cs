@@ -347,24 +347,11 @@ public static unsafe class FerroHandleRegistry
 
     public static void ScheduleRelease(ulong handle) => ScheduleRelease(handle, 0);
 
-    // What an element takes in FerroUI, about. The collector sees only the small object of .NET in front of it, and would let
-    // many wait that nobody shows any more. It is told for a block of them at a time, so that one element costs no call.
-    private const long ElementSize = 4096, Block = 256;
-    private static long s_left, s_back;
-
-    /// <summary>An element of FerroUI left the tree (<paramref name="left"/>), or it came back or is released.</summary>
-    public static void ElementLeft(bool left)
-    {
-        if (left) { if (Interlocked.Increment(ref s_left) % Block == 0) GC.AddMemoryPressure(Block * ElementSize); }
-        else if (Interlocked.Increment(ref s_back) % Block == 0) GC.RemoveMemoryPressure(Block * ElementSize);
-    }
-
     /// <summary>Releases a handle on the UI thread. <paramref name="peer"/> is the <see cref="GCHandle"/> FerroUI knows the
     /// .NET object by: it is freed once FerroUI has forgotten it.</summary>
     public static void ScheduleRelease(ulong handle, IntPtr peer)
     {
         if (handle == 0) return;
-        FerroNative.RemoveScrollCallbackForHandle(handle);
         s_pendingRelease.Enqueue((handle, peer));
         if (FerroNative.IsUiThread) DrainPendingReleases();
         else if (FerroNative.IsAvailable && Interlocked.Exchange(ref s_drainPosted, 1) == 0) FerroNative.PostToUiThread(DrainFromPost);

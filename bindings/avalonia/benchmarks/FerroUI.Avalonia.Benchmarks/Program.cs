@@ -77,15 +77,10 @@ internal static class Program
         }, opsPerIter: 100);
         foreach (var s in multiSignals) s.Dispose();
 
-        // 5. Shared-Memory Command Ring Batch (100 SetF64 + 1 Flush — amortized ns/op!)
-        var ring = FerroSharedRing.GetOrInit();
-        results[4] = Measure("shared_ring_100_set_f64_flush", warmup: 500, iters: 5_000, rounds: 9, () =>
+        // 5. The same number through the property of the shim: a store in the element itself
+        results[4] = Measure("shim_100_values", warmup: 500, iters: 5_000, rounds: 9, () =>
         {
-            using (ring.BeginBatch())
-            {
-                for (int i = 0; i < 100; i++)
-                    ring.EnqueueSetF64(multiSliders[i].FerroHandle, FerroIds.Properties.Value, i * 1.25);
-            }
+            for (int i = 0; i < 100; i++) multiSliders[i].Value = i * 1.25;
         }, opsPerIter: 100);
 
         // 6. Avalonia Shim Property Roundtrip (TextBlock.Text UTF-16 -> native SetStr16)

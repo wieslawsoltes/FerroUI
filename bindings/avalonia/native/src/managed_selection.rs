@@ -140,7 +140,7 @@ fn report_tree(object: &FerroObject, args: &SelectionChangedEventArgs) {
     }
     let added = args.added_items().len();
     // SAFETY: as above.
-    unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), places.as_ptr(), added as i32, (places.len() / 2 - added) as i32) };
+    unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added as i32, (places.len() / 2 - added) as i32) };
 }
 
 /// The names of the properties of a model, by the number .NET is told.

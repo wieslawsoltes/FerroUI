@@ -558,6 +558,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_recognizer")]
     public static partial ulong PointerRecognizer(int pointer);
 
+    /// <summary>The .NET object of a scroll viewer hears <c>scroll_changed</c> from now on. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_scroll_report")]
+    public static partial int ScrollReport(ulong handle);
+
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the
     /// figures of a path.</summary>

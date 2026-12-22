@@ -1,7 +1,5 @@
 using System;
 using System.Buffers;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -22,25 +20,6 @@ public sealed class FerroInteropException : Exception
     }
 
     public int Status { get; }
-}
-
-/// <summary>
-/// Zero-allocation value wrapper around a 64-bit FerroUI handle (slot + generation).
-/// </summary>
-public readonly struct FerroHandleRef : IEquatable<FerroHandleRef>
-{
-    public readonly ulong Handle;
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public FerroHandleRef(ulong handle) => Handle = handle;
-
-    public bool Equals(FerroHandleRef other) => Handle == other.Handle;
-    public override bool Equals(object? obj) => obj is FerroHandleRef other && Handle == other.Handle;
-    public override int GetHashCode() => Handle.GetHashCode();
-    public static bool operator ==(FerroHandleRef left, FerroHandleRef right) => left.Handle == right.Handle;
-    public static bool operator !=(FerroHandleRef left, FerroHandleRef right) => left.Handle != right.Handle;
-    public static implicit operator ulong(FerroHandleRef h) => h.Handle;
-    public static implicit operator FerroHandleRef(ulong h) => new(h);
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -101,18 +80,6 @@ public static unsafe partial class FerroNative
     private static string? _loadedLibraryPath;
     [ThreadStatic]
     private static byte t_isUiThread;
-
-    // Single-trampoline callback tables for RequestAnimationFrame, ScrollChanged, and Post
-    private static readonly ConcurrentDictionary<long, Action<TimeSpan>> s_animCallbacks = new();
-    private static long s_nextAnimToken;
-    // Stores either WeakReference<Action<...>> (anchored to Target via CWT so ScrollViewer isn't leaked)
-    // or a static Action<...> directly.
-    private static readonly ConcurrentDictionary<long, object> s_scrollCallbacks = new();
-    private static readonly ConcurrentDictionary<ulong, long> s_scrollTokenByHandle = new();
-    private static readonly ConditionalWeakTable<object, List<Delegate>> s_scrollAnchors = new();
-    private static long s_nextScrollToken;
-    private static readonly ConcurrentDictionary<long, Action> s_postCallbacks = new();
-    private static long s_nextPostToken;
 
     [LibraryImport(LibraryName, EntryPoint = "ferro_avalonia_api_table")]
     private static partial FerroAvaloniaApiTableNative* ferro_avalonia_api_table();
@@ -218,75 +185,38 @@ public static unsafe partial class FerroNative
         return IntPtr.Zero;
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnAnimFrameTrampoline(long token, long ticks)
+    /// <summary>What FerroUI calls once: it is kept until then by the handle that is its number.</summary>
+    private static T Taken<T>(long number) where T : class
     {
+        var kept = GCHandle.FromIntPtr((nint)number);
+        var called = (T)kept.Target!;
+        kept.Free();
+        return called;
+    }
+
+    private static long Kept(Delegate called) => GCHandle.ToIntPtr(GCHandle.Alloc(called));
+
+    /// <summary>FerroUI has not taken what it was to call: it never calls it.</summary>
+    private static void Drop(int status, long kept) { if (status != FerroOk) GCHandle.FromIntPtr((nint)kept).Free(); }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnFrame(long number, long ticks)
+    {
+        var callback = Taken<Action<TimeSpan>>(number);
         try
         {
             FerroSharedRing.FlushIfPending();
             FerroHandleRegistry.DrainPendingReleases();
-            if (s_animCallbacks.TryRemove(token, out var cb))
-            {
-                using (FerroSharedRing.GetOrInit().BeginBatch())
-                {
-                    cb(TimeSpan.FromTicks(ticks));
-                }
-            }
-            if (FerroSharedRing.TryGetExisting() is { HasPending: true, IsBatching: false } ring)
-            {
-                ring.Flush();
-            }
+            callback(TimeSpan.FromTicks(ticks));
         }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"FerroUI.Avalonia animation frame error: {ex}");
-        }
+        catch (Exception ex) { Console.Error.WriteLine($"FerroUI.Avalonia animation frame error: {ex}"); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnScrollChangedTrampoline(long token, double dx, double dy, double dex, double dey, double dvx, double dvy)
+    private static long OnPost(long number)
     {
-        try
-        {
-            if (s_scrollCallbacks.TryGetValue(token, out var entry))
-            {
-                if (entry is Action<double, double, double, double, double, double> staticCb)
-                {
-                    staticCb(dx, dy, dex, dey, dvx, dvy);
-                }
-                else if (entry is WeakReference<Action<double, double, double, double, double, double>> wr)
-                {
-                    if (wr.TryGetTarget(out var cb))
-                        cb(dx, dy, dex, dey, dvx, dvy);
-                    else
-                        s_scrollCallbacks.TryRemove(token, out _);
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"FerroUI.Avalonia scroll callback error: {ex}");
-        }
-    }
-
-    internal static void RemoveScrollCallbackForHandle(ulong handle)
-    {
-        if (handle != 0 && s_scrollTokenByHandle.TryRemove(handle, out var token))
-        {
-            s_scrollCallbacks.TryRemove(token, out _);
-        }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static long OnPostTrampoline(long token)
-    {
-        try
-        {
-            if (s_postCallbacks.TryRemove(token, out var cb))
-            {
-                cb();
-            }
-        }
+        var callback = Taken<Action>(number);
+        try { callback(); }
         catch (Exception ex)
         {
             if (PostFailed is { } failed) failed(ex);
@@ -351,7 +281,7 @@ public static unsafe partial class FerroNative
     }
 
     /// <summary>The version of the table this assembly is written for (<c>FERRO_AVALONIA_API_TABLE_VERSION</c>).</summary>
-    private const uint ApiTableVersion = 15;
+    private const uint ApiTableVersion = 16;
 
     public static bool TryEnsureLoaded()
     {
@@ -392,15 +322,13 @@ public static unsafe partial class FerroNative
         }
     }
 
-    public static bool HasV3 => IsAvailable && Api->Version >= 3;
-
     public static void EnsureLoaded()
     {
         if (!TryEnsureLoaded())
         {
             var rid = CurrentPortableRid;
             throw new DllNotFoundException(
-                $"Failed to load native FerroUI library '{LibraryName}' for RID '{rid}' (ABI table v3+ required). " +
+                $"Failed to load native FerroUI library '{LibraryName}' for RID '{rid}'. " +
                 $"Install NuGet package 'FerroUI.Avalonia.Native.{rid}' (or umbrella 'FerroUI.Avalonia.Native') " +
                 $"or set FERROUI_AVALONIA_LIBRARY to the native binary path.");
         }
@@ -472,64 +400,6 @@ public static unsafe partial class FerroNative
         throw new FerroInteropException(status, $"{msg ?? "FerroUI C ABI error"} [status {status}]");
     }
 
-    private delegate TResult Utf8SpanCallback<TResult>(byte* ptr, int len);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static TResult WithUtf8<TResult>(string s, Utf8SpanCallback<TResult> cb)
-    {
-        int maxBytes = Encoding.UTF8.GetMaxByteCount(s.Length);
-        if (maxBytes <= 256)
-        {
-            Span<byte> buf = stackalloc byte[256];
-            int len = Encoding.UTF8.GetBytes(s, buf);
-            fixed (byte* ptr = buf)
-            {
-                return cb(ptr, len);
-            }
-        }
-        var rented = ArrayPool<byte>.Shared.Rent(maxBytes);
-        try
-        {
-            int len = Encoding.UTF8.GetBytes(s, rented);
-            fixed (byte* ptr = rented)
-            {
-                return cb(ptr, len);
-            }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(rented);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static TResult WithUtf8<TState, TResult>(string s, TState state, delegate*<byte*, int, TState, TResult> cb)
-    {
-        int maxBytes = Encoding.UTF8.GetMaxByteCount(s.Length);
-        if (maxBytes <= 256)
-        {
-            Span<byte> buf = stackalloc byte[256];
-            int len = Encoding.UTF8.GetBytes(s, buf);
-            fixed (byte* ptr = buf)
-            {
-                return cb(ptr, len, state);
-            }
-        }
-        var rented = ArrayPool<byte>.Shared.Rent(maxBytes);
-        try
-        {
-            int len = Encoding.UTF8.GetBytes(s, rented);
-            fixed (byte* ptr = rented)
-            {
-                return cb(ptr, len, state);
-            }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(rented);
-        }
-    }
-
     public static string GetString(ulong handle, long propertyId)
     {
         var api = Api;
@@ -555,230 +425,22 @@ public static unsafe partial class FerroNative
         return st == FerroOk ? Encoding.UTF8.GetString(stack, (int)len) : string.Empty;
     }
 
-    public static long ResolvePropertyId(string name) => WithUtf8(name, static (ptr, len) => Api->PropertyId(ptr, len));
-    public static ulong CreateByName(string typeName) => WithUtf8(typeName, static (ptr, len) => Api->CreateByName(ptr, len));
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong Create(long typeId) => Api->Create(typeId);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetF64(ulong handle, long propertyId, double value)
-    {
-        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetF64(handle, propertyId, value);
-        else Api->SetF64(handle, propertyId, value);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetI64(ulong handle, long propertyId, long value)
-    {
-        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetI64(handle, propertyId, value);
-        else Api->SetI64(handle, propertyId, value);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetBool(ulong handle, long propertyId, bool value)
-    {
-        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetBool(handle, propertyId, value);
-        else Api->SetBool(handle, propertyId, value ? (byte)1 : (byte)0);
-    }
-
-    /// <summary>Sets a property to the object of a handle, or to the value of the handle <paramref name="owner"/> owns.</summary>
-    public static void SetHandle(ulong handle, long propertyId, ulong valueHandle, object? owner = null)
-    {
-        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetHandle(handle, propertyId, valueHandle, owner);
-        else Api->SetHandle(handle, propertyId, valueHandle);
-        GC.KeepAlive(owner);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetStr16(ulong handle, long propertyId, string? value)
-    {
-        var s = value ?? string.Empty;
-        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetStr16(handle, propertyId, s);
-        else fixed (char* ptr = s) Api->SetStr16(handle, propertyId, ptr, s.Length);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Clear(ulong handle, long propertyId)
-    {
-        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueClear(handle, propertyId);
-        else Api->Clear(handle, propertyId);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void AddChild(ulong parent, ulong child) => FerroElementBridge.ChangeChildren(parent, child, isAdded: true);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void RemoveChild(ulong parent, ulong child) => FerroElementBridge.ChangeChildren(parent, child, isAdded: false);
-
-    private static int StyleClassAddCore(byte* ptr, int len, ulong handle) => Api->StyleClassAdd(handle, ptr, len);
-    private static int StyleClassRemoveCore(byte* ptr, int len, ulong handle) => Api->StyleClassRemove(handle, ptr, len);
-    private static int PseudoClassSetCore(byte* ptr, int len, (ulong Handle, byte Active) s) => Api->PseudoClassSet(s.Handle, ptr, len, s.Active);
-
-    public static void StyleClassAdd(ulong handle, string className)
-        => WithUtf8(className, handle, &StyleClassAddCore);
-
-    public static void StyleClassRemove(ulong handle, string className)
-        => WithUtf8(className, handle, &StyleClassRemoveCore);
-
-    public static void SetPseudoClass(ulong handle, string pseudoClass, bool active)
-        => WithUtf8(pseudoClass, (handle, active ? (byte)1 : (byte)0), &PseudoClassSetCore);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void InvalidateVisual(ulong handle)
-    {
-        if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateVisual);
-        else
-            Api->Invalidate(handle, 0);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void InvalidateMeasure(ulong handle)
-    {
-        if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateMeasure);
-        else
-            Api->Invalidate(handle, 1);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void InvalidateArrange(ulong handle)
-    {
-        if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateArrange);
-        else
-            Api->Invalidate(handle, 2);
-    }
-
-    // --- v2 fast-path wrappers ---
-
-    public static void RunLoop(ulong windowHandle)
-    {
-        if (!IsAvailable) return;
-        FerroSharedRing.TryGetExisting()?.Flush();
-        Check(Api->RunLoop(windowHandle));
-    }
-
-    public static void StopLoop()
-    {
-        if (IsAvailable) Api->StopLoop();
-    }
-
     public static void RequestAnimationFrame(ulong topLevelHandle, Action<TimeSpan> callback)
     {
         if (topLevelHandle == 0 || callback is null || !IsAvailable) return;
-        var token = Interlocked.Increment(ref s_nextAnimToken);
-        s_animCallbacks[token] = callback;
-        var st = Api->RequestAnimationFrame(
-            topLevelHandle,
-            (void*)(delegate* unmanaged[Cdecl]<long, long, void>)&OnAnimFrameTrampoline,
-            token);
-        if (st != FerroOk)
-            s_animCallbacks.TryRemove(token, out _);
+        long kept = Kept(callback);
+        Drop(Api->RequestAnimationFrame(topLevelHandle, (void*)(delegate* unmanaged[Cdecl]<long, long, void>)&OnFrame, kept), kept);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static double GetRenderScaling(ulong topLevelHandle)
-        => topLevelHandle != 0 && IsAvailable ? Api->RenderScaling(topLevelHandle) : 1.0;
-
-/// <summary>What becomes of an exception of a posted callback: the dispatcher throws it as one of a job.</summary>
+    /// <summary>What becomes of an exception of a posted callback: the dispatcher throws it as one of a job.</summary>
     public static Action<Exception>? PostFailed { get; set; }
 
     public static void PostToUiThread(Action callback)
     {
         if (callback is null || !IsAvailable) return;
-        var token = Interlocked.Increment(ref s_nextPostToken);
-        s_postCallbacks[token] = callback;
-        var st = Api->Post((void*)(delegate* unmanaged[Cdecl]<long, long>)&OnPostTrampoline, token);
-        if (st != FerroOk)
-            s_postCallbacks.TryRemove(token, out _);
+        long kept = Kept(callback);
+        Drop(Api->Post((void*)(delegate* unmanaged[Cdecl]<long, long>)&OnPost, kept), kept);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void PanelInsertChild(ulong parent, int index, ulong child)
-    {
-        if (parent == 0 || child == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueuePanelInsertChild(parent, index, child);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->PanelInsertChild(parent, index, child);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void PanelMoveChild(ulong parent, int oldIndex, int newIndex)
-    {
-        if (parent == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueuePanelMoveChild(parent, oldIndex, newIndex);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->PanelMoveChild(parent, oldIndex, newIndex);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-
-    public static void TextBlockSetInlines(ulong tbHandle, ReadOnlySpan<ulong> runHandles)
-    {
-        if (tbHandle == 0 || !IsAvailable) return;
-        FerroSharedRing.FlushIfPending();
-        if (runHandles.IsEmpty)
-        {
-            Api->TextBlockSetInlines(tbHandle, null, 0);
-            return;
-        }
-        fixed (ulong* ptr = runHandles)
-        {
-            Api->TextBlockSetInlines(tbHandle, ptr, runHandles.Length);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ScrollToEnd(ulong scroller)
-    {
-        if (scroller != 0 && IsAvailable)
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->ScrollToEnd(scroller);
-        }
-    }
-
-    public static void ScrollOnChanged(ulong scroller, Action<double, double, double, double, double, double> callback)
-    {
-        if (scroller == 0 || callback is null || !IsAvailable) return;
-        var token = Interlocked.Increment(ref s_nextScrollToken);
-        if (callback.Target is { } target)
-        {
-            var list = s_scrollAnchors.GetOrCreateValue(target);
-            lock (list) { list.Add(callback); }
-            s_scrollCallbacks[token] = new WeakReference<Action<double, double, double, double, double, double>>(callback);
-        }
-        else
-        {
-            s_scrollCallbacks[token] = callback;
-        }
-        if (s_scrollTokenByHandle.TryGetValue(scroller, out var oldTok))
-            s_scrollCallbacks.TryRemove(oldTok, out _);
-        s_scrollTokenByHandle[scroller] = token;
-        var st = Api->ScrollOnChanged(
-            scroller,
-            (void*)(delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, void>)&OnScrollChangedTrampoline,
-            token);
-        if (st != FerroOk)
-        {
-            s_scrollCallbacks.TryRemove(token, out _);
-            s_scrollTokenByHandle.TryRemove(scroller, out _);
-        }
-    }
-
-    // --- Drawing helpers ---
 
 }

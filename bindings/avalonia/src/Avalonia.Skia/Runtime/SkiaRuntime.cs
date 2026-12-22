@@ -65,7 +65,7 @@ namespace Avalonia.Skia
         {
             try
             {
-                if (FerroNative.IsAvailable && FerroNative.HasV3)
+                if (FerroNative.IsAvailable)
                 {
                     var tablePtr = (nint)FerroNative.Api->SkiaApiTable();
                     if (tablePtr != IntPtr.Zero)

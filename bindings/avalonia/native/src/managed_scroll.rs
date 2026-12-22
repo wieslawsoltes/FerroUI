@@ -1,12 +1,13 @@
 //! Controls of .NET that scroll themselves (`ILogicalScrollable`), as the scroll viewers of FerroUI see them.
 
 use crate::managed::{self, Addresses, HOOK_SCROLL};
+use crate::managed_input::data_of;
 use ferroui_base::input::{IScrollable, NavigationDirection};
 use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::{FerroObject, Rect, Ref, Size, Vector};
-use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK};
+use ferroui_base::{FerroObject, Rect, Ref, Size, Upcast, Vector};
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_controls::primitives::{register_logical_scrollable_cast, ILogicalScrollable};
-use ferroui_controls::Control;
+use ferroui_controls::{Control, ScrollViewer};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -173,4 +174,31 @@ pub extern "C" fn ferro_avalonia_scroll_invalidated(handle: FerroHandle) -> Ferr
 /// The controls that scroll themselves.
 pub(crate) fn alive() -> usize {
     SCROLLABLES.with(|all| all.borrow().len())
+}
+
+/// The .NET object of a scroll viewer hears `scroll_changed` from now on. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_scroll_report(handle: FerroHandle) -> FerroStatus {
+    let Some(object) = object_of(handle) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(viewer) = object.downcast_ref::<ScrollViewer>() else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    // The viewer keeps the listener as long as it lives itself. The event of a viewer inside goes through this one
+    // too: .NET raises that one itself.
+    let _ = viewer.scroll_changed(|viewer, e| {
+        let viewer: &FerroObject = viewer.upcast();
+        if !e.source().is_some_and(|source| std::ptr::eq::<FerroObject>(&*source, viewer)) {
+            return;
+        }
+        let data = data_of(viewer);
+        let Some(calls) = managed::callbacks().filter(|_| !data.is_null()) else {
+            return;
+        };
+        let (offset, extent, viewport) = (e.offset_delta(), e.extent_delta(), e.viewport_delta());
+        // SAFETY: .NET gave the function and the data for this object.
+        unsafe { (calls.scroll_changed)(data, offset.x, offset.y, extent.x, extent.y, viewport.x, viewport.y) };
+    });
+    FERRO_OK
 }

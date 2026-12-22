@@ -90,19 +90,9 @@ namespace Avalonia.Controls
         {
             var h = Owner?.FerroHandle ?? 0;
             if (h == 0 || !FerroNative.IsAvailable) return;
-            var ring = FerroSharedRing.GetOrInit();
-            bool isPseudo = name.StartsWith(':');
-            if (ring.IsBatching)
-            {
-                if (isPseudo) ring.EnqueuePseudoClass(h, name, add);
-                else ring.EnqueueStyleClass(h, name, add);
-            }
-            else
-            {
-                if (isPseudo) FerroNative.SetPseudoClass(h, name, add);
-                else if (add) FerroNative.StyleClassAdd(h, name);
-                else FerroNative.StyleClassRemove(h, name);
-            }
+            if (name.StartsWith(':')) FerroNative.SetPseudoClass(h, name, add);
+            else if (add) FerroNative.AddStyleClass(h, name);
+            else FerroNative.RemoveStyleClass(h, name);
         }
     }
 }

@@ -30,6 +30,7 @@ RUST_EVENTS = ROOT / "bindings/avalonia/native/src/managed_events.rs"
 CSHARP_EVENTS = ROOT / "bindings/avalonia/src/Avalonia.Base/Runtime/InputEvents.g.cs"
 CSHARP_IMPORTS = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroImports.g.cs"
 CSHARP_MEMBERS = ROOT / "bindings/avalonia/src/Avalonia.Controls/Runtime/ElementMembers.g.cs"
+CSHARP_CALLS = ROOT / "bindings/avalonia/src/Avalonia.Base/Runtime/ElementCalls.g.cs"
 
 # type: Rust, C# pointer, C# parameter of the interface, how a receiver passes it on
 TYPES = {
@@ -43,14 +44,18 @@ TYPES = {
     "object": ("*mut c_void", "void*", "object?", "ObjectOf({0})"),
     "out f64": ("*mut f64", "double*", "out double", "out *{0}"),
     "out i64": ("*mut i64", "long*", "out long", "out *{0}"),
-    "out u8": ("*mut u8", "byte*", None, None),
-    "in_out f64": ("*mut f64", "double*", None, None),
-    "input": ("*mut InputEvent", "FerroInputEvent*", None, None),
-    "handles": ("*const FerroHandle", "ulong*", None, None),
-    "ints": ("*const i32", "int*", None, None),
-    "utf8": ("*const u8", "byte*", None, None),
+    "in_out f64": ("*mut f64", "double*", "Span<double>", "new Span<double>({0}, 4)"),
+    "input": ("*mut InputEvent", "FerroInputEvent*", "ref FerroInputEvent", "ref *{0}"),
     "value": ("*const FerroValue", "FerroValue*", "in FerroValue", "in *{0}"),
     "memory": ("*const c_void", "void*", "nint", "(nint){0}"),
+}
+# Memory with its length, `ints(count)`: Rust, C# pointer, C# span. A length that is an argument itself crosses beside it only.
+SPANS = {
+    "out u8": ("*mut u8", "byte*", "Span<byte>"),
+    "handles": ("*const FerroHandle", "ulong*", "ReadOnlySpan<ulong>"),
+    "objects": ("*const c_void", "void*", "ReadOnlySpan<nint>"),
+    "ints": ("*const i32", "int*", "ReadOnlySpan<int>"),
+    "utf8": ("*const u8", "byte*", "ReadOnlySpan<byte>"),
 }
 # type of a field of the input event: Rust, C#
 FIELDS = {
@@ -95,46 +100,64 @@ class Call:
     def __init__(self, entry: dict):
         self.name = entry["name"]
         self.doc = entry["doc"]
+        # The receiver is written by hand; `true`: the call is of no object either.
         self.custom = entry.get("custom", False)
+        self.is_member = self.custom is not True
         self.returns = entry.get("returns", "void")
-        self.args = [tuple(arg.split(" ", 1)) for arg in entry.get("args", [])]
-        unknown = [kind for _, kind in self.args if kind not in TYPES]
-        if unknown or self.returns not in RETURNS:
-            sys.exit(f"{TABLE.name}: {self.name} has a type that is not known: {unknown or self.returns}")
-        if not self.custom and any(TYPES[kind][2] is None for _, kind in self.args):
-            sys.exit(f"{TABLE.name}: {self.name} takes a buffer: its receiver is written by hand (custom)")
+        # What the object does with it, where that is the same for all: the class of .NET need not say.
+        self.does = entry.get("does")
+        self.args, self.lengths = [], set()
+        for arg in entry.get("args", []):
+            name, kind = arg.split(" ", 1)
+            span = re.fullmatch(r"([\w ]+)\((.+)\)", kind)
+            if span:
+                rust_type, pointer, managed = SPANS[span[1]]
+                length = re.sub(r"[a-z_]+", lambda found: camel(found[0]), span[2])
+                self.args.append((name, (rust_type, pointer, managed, f"new {managed}({{0}}, Math.Max({length}, 0))")))
+                self.lengths.add(span[2])
+            elif kind in TYPES:
+                self.args.append((name, TYPES[kind]))
+            else:
+                sys.exit(f"{TABLE.name}: {self.name} has a type that is not known: {kind}")
+        self.told = [(name, kind) for name, kind in self.args if name not in self.lengths]
+        if self.returns not in RETURNS:
+            sys.exit(f"{TABLE.name}: {self.name} has a type that is not known: {self.returns}")
 
     def rust_type(self) -> str:
-        args = ["*mut c_void", *(f"{name}: {TYPES[kind][0]}" for name, kind in self.args)]
+        args = ["*mut c_void", *(f"{name}: {kind[0]}" for name, kind in self.args)]
         result = RETURNS[self.returns][0]
         return f"unsafe extern \"C\" fn({', '.join(args)})" + (f" -> {result}" if result else "")
 
     def rust_empty(self) -> list:
-        args = ["_: *mut c_void", *(f"_: {TYPES[kind][0]}" for _, kind in self.args)]
+        args = ["_: *mut c_void", *(f"_: {kind[0]}" for _, kind in self.args)]
         result, value = RETURNS[self.returns][:2]
         head = f"        unsafe extern \"C\" fn {self.name}({', '.join(args)})" + (f" -> {result}" if result else "")
         return [head + " {", f"            {value}", "        }"] if value else [head + " {}"]
 
     def pointer(self) -> str:
-        types = ["void*", *(TYPES[kind][1] for _, kind in self.args), RETURNS[self.returns][2]]
+        types = ["void*", *(kind[1] for _, kind in self.args), RETURNS[self.returns][2]]
         return f"delegate* unmanaged[Cdecl]<{', '.join(types)}>"
 
-    def member(self) -> str:
-        args = ", ".join(f"{TYPES[kind][2]} {camel(name)}" for name, kind in self.args)
-        return f"{RETURNS[self.returns][3]} Element{pascal(self.name)}({args})"
+    def member(self, element: str = "IFerroElement?") -> str:
+        args = ", ".join(f"{element if kind is TYPES['element'] else kind[2]} {camel(name)}" for name, kind in self.told)
+        return f"Element{pascal(self.name)}({args})"
 
-    def without(self) -> str:
-        """What the member does where an object does not take part in it."""
-        outs = "".join(f"{camel(name)} = default; " for name, kind in self.args if kind.startswith("out "))
-        result = "" if RETURNS[self.returns][3] == "void" else "return default; "
-        return "{ " + outs + result + "}"
+    def of_object(self) -> list:
+        """The member of every object of .NET, for its class to override."""
+        returns = RETURNS[self.returns][3]
+        passed = ", ".join(("ref " if kind[2].startswith("ref ") else "in " if kind[2].startswith("in ") else "out " if kind[2].startswith("out ") else "") + camel(name)
+                           + (" as Visual" if kind is TYPES["element"] else "") for name, kind in self.told)
+        outs = "".join(f"{camel(name)} = default; " for name, kind in self.told if kind[2].startswith("out "))
+        body = f"=> {self.does};" if self.does else "{ " + outs + ("" if returns == "void" else "return default; ") + "}"
+        return [f"        /// <summary>{code(self.doc)}</summary>", f"        internal virtual {returns} {self.member('Visual?')} {body}",
+                f"        {returns} IFerroElement.{self.member()} => Element{pascal(self.name)}({passed});", ""]
 
     def receiver(self) -> list:
         _, _, pointer, plain, answer, failed = RETURNS[self.returns]
-        args = ", ".join(["void* data", *(f"{TYPES[kind][1]} {camel(name)}" for name, kind in self.args)])
-        passed = ", ".join(TYPES[kind][3].format(camel(name)) for name, kind in self.args)
+        args = ", ".join(["void* data", *(f"{kind[1]} {camel(name)}" for name, kind in self.args)])
+        passed = ", ".join(kind[3].format(camel(name)) for name, kind in self.told)
         call = f"Element{pascal(self.name)}({passed})"
-        outs = [camel(name) for name, kind in self.args if kind.startswith("out ")]
+        outs = [camel(name) for name, kind in self.told if kind[2].startswith("out ")]
         body = []
         if plain == "void" and not outs and self.returns == "void":
             body.append(f"        try {{ Of(data)?.{call}; }}")
@@ -186,8 +209,8 @@ def csharp(table: dict, calls: list) -> str:
     out += ["}", "", "/// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>",
             "public partial interface IFerroElement", "{"]
     for call in calls:
-        if not call.custom:
-            out += [f"    /// <summary>{code(call.doc)}</summary>", f"    {call.member()} {call.without()}", ""]
+        if call.is_member:
+            out += [f"    /// <summary>{code(call.doc)}</summary>", f"    {RETURNS[call.returns][3]} {call.member()};", ""]
     out[-1] = "}"
     out += ["", "/// <summary>The events of the input .NET takes part in.</summary>", "public enum FerroInput", "{"]
     out += [f"    {pascal(event['name'])}," for event in table["events"]]
@@ -200,13 +223,26 @@ def csharp(table: dict, calls: list) -> str:
     out += ["}", "", "public static unsafe partial class FerroElementBridge", "{",
             "    private static FerroManagedCallbacks Callbacks => new()", "    {"]
     out += [f"        {pascal(call.name)} = &On{pascal(call.name)}," for call in calls]
-    out += ["    };", ""]
+    out += ["    };", "", "    private static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;", ""]
     for call in calls:
         if not call.custom:
             out += call.receiver()
-    out += wrapped(table)
+    out += wrapped(table, "wrappers")
+    out[-1] = "}"
+    out += ["", "public static unsafe partial class FerroNative", "{", *wrapped(table, "natives")]
     out[-1] = "}"
     return "\n".join(out) + "\n"
+
+
+def csharp_calls(calls: list) -> str:
+    """What FerroUI calls of an object, as members of all objects of .NET."""
+    out = ["// <auto-generated>scripts/generate_avalonia_bridge.py, from bindings/avalonia/bridge.json</auto-generated>", "#nullable enable", "using System;",
+           "using Avalonia.Data;", "using FerroUI.Avalonia.Interop;", "", "namespace Avalonia", "{", "    public partial class AvaloniaObject : IFerroElement", "    {"]
+    for call in calls:
+        if call.is_member:
+            out += call.of_object()
+    out[-1] = "    }"
+    return "\n".join([*out, "}", ""])
 
 
 def is_slot(member: dict) -> bool:
@@ -329,10 +365,10 @@ def csharp_members(table: dict) -> str:
         hooks = ([f"({overridden} ? FerroHooks.Members : 0)"] if members else []) + (["FerroHooks.Signals"] if signals else [])
         out += ["", "        private protected override FerroHooks OverriddenMembers() =>",
                 f"            base.OverriddenMembers() | {' | '.join(hooks)};"]
-        out += ["", "        internal override void InvokeElementMember(int member)", "        {", "            int value = member >> 16;", "            switch (member & 0xFFFF)", "            {"]
+        out += ["", "        internal override void ElementMember(int member)", "        {", "            int value = member >> 16;", "            switch (member & 0xFFFF)", "            {"]
         out += [f"                case {i}: {member}(); break;" for i, member in members]
         out += [f"                case {i}: {f'{m["name"]}?.Invoke(this, {m.get("args", "System.EventArgs.Empty")})' if m['signal'] is True else m['signal'] + '()'}; break;" for i, m in signals]
-        out += ["                default: base.InvokeElementMember(member); break;", "            }", "        }", "    }", "}", ""]
+        out += ["                default: base.ElementMember(member); break;", "            }", "        }", "    }", "}", ""]
     return "\n".join(out)
 
 
@@ -413,7 +449,7 @@ def imported(rust: str) -> str:
 
 
 def name_of(text: str) -> str:
-    return "@" + text if text in ("object", "lock", "event", "ref", "params", "string", "class") else text
+    return "@" + text if text in ("object", "lock", "event", "ref", "params", "string", "class", "out", "in", "namespace") else text
 
 
 def documentation(text: str, prefix: str) -> list:
@@ -542,30 +578,69 @@ def csharp_table(table: dict) -> str:
     ])
 
 
-def wrapped(table: dict) -> list:
-    """The calls of the table as members of `FerroElementBridge` (`wrappers`): one that may run code of .NET waits for what that throws."""
+def wrapped(table: dict, names: str) -> list:
+    """The calls of the table as members in C# (`wrappers` of `FerroElementBridge`, `natives` of `FerroNative`): a wrapper that may run code
+    of .NET waits for what that throws. After the name of the call: `plain`, it runs none; `reads`, nor does it, but what .NET wrote comes first; `ignore`, its status says nothing; `did`, the
+    status is whether it did it; `pair`, it writes two numbers."""
     source = API_TABLE.read_text(encoding="utf-8")
     functions = dict(re.findall(r"^    (\w+): (ferro_\w+),$", source, re.M))
     item = r"((?:^ *///[^\n]*\n)+)(?:^ *#\[[^\n]*\n)*"
     found = {}
-    for path in sorted((ROOT / "bindings/avalonia/native/src").glob("*.rs")):
-        for match in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_\w+)\(([^)]*)\)(?: -> ([^{\n]+))? \{', path.read_text(encoding="utf-8"), re.M):
-            found[match[2]] = match
+    for folder in ("src/FerroUI.CApi", "bindings/avalonia/native/src"):
+        for path in sorted((ROOT / folder).glob("*.rs")):
+            for match in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_\w+)\(([^)]*)\)(?: -> ([^{\n]+))? \{', path.read_text(encoding="utf-8"), re.M):
+                found[match[2]] = match
     out = []
-    for name, call, *how in table["wrappers"]:
+    for name, call, *how in table[names]:
         text, _, rust, returned = found[functions[call]].groups()
-        arguments = [(camel(one), kind) for one, kind in re.findall(r"(\w+): (\w+)", rust)]
-        taken = ", ".join(f"{'int' if kind == 'u32' else imported(kind)} {name_of(one)}" for one, kind in arguments)
-        given = ", ".join(f"{name_of(one)} ? (byte)1 : (byte)0" if kind == "bool" else f"(uint){name_of(one)}" if kind == "u32" else name_of(one) for one, kind in arguments)
-        value = f"FerroNative.Api->{pascal(call)}({given})"
+        arguments = [(camel(one), " ".join(kind.split())) for one, kind in re.findall(r"(\w+): ([^,]+)", rust)]
+        taken, given, pins, value_type = [], [], [], None
+        while arguments:
+            one, kind = arguments.pop(0)
+            has_length = arguments and arguments[0][1] in ("i64", "i32") and re.fullmatch(r"\w*(?:[lL]ength|[cC]ount|units)", arguments[0][0])
+            if kind == "*mut f64" and "pair" in how:
+                value_type = "(double, double)"
+                given.append("pair")
+            elif kind == "*mut f64":
+                taken.append(f"Span<double> {name_of(one)}")
+                pins.append(f"fixed (double* __{one} = {name_of(one)}) ")
+                given.append(f"__{one}")
+            elif kind == "*const c_char" and has_length:
+                length = arguments.pop(0)
+                taken.append(f"string? {one}")
+                pins.append(f"fixed (byte* __{one} = {one} is null ? default : FerroBound.Utf8({one}, stackalloc byte[256], out __{length[0]})) ")
+                given += [f"__{one}", f"{'(int)' if length[1] == 'i32' else ''}__{length[0]}"]
+                how = [*how, f"long __{length[0]} = 0;"]
+            elif kind == "*const u16" and has_length:
+                arguments.pop(0)
+                taken.append(f"string? {one}")
+                pins.append(f'fixed (char* __{one} = {one} ?? "") ')
+                given += [f"__{one}", f"{one}?.Length ?? 0"]
+            elif kind == "*const FerroHandle" and has_length:
+                arguments.pop(0)
+                taken.append(f"ReadOnlySpan<ulong> {one}")
+                pins.append(f"fixed (ulong* __{one} = {one}) ")
+                given += [f"__{one}", f"{one}.Length"]
+            else:
+                taken.append(f"{'int' if kind == 'u32' else imported(kind)} {name_of(one)}")
+                given.append(f"{name_of(one)} ? (byte)1 : (byte)0" if kind == "bool" else f"(uint){name_of(one)}" if kind == "u32" else name_of(one))
+        value = f"FerroNative.Api->{pascal(call)}({', '.join(given)})"
         returned = (returned or "").strip()
-        kind, body = {"bool": ("bool", f"return {value} != 0;"), "*mut c_void": ("IFerroElement?", f"return Of({value});"), "": ("void", f"{value};")}.get(
-            returned, ("void", f"{value};" if "ignore" in how else f"FerroNative.Check({value});"))
+        kind, body = {
+            "bool": ("bool", f"return {value} != 0;"), "*mut c_void": ("IFerroElement?", f"return FerroElementBridge.Of({value});"), "": ("void", f"{value};"),
+            "i64": ("long", f"return {value};"), "f64": ("double", f"return {value};"), "FerroHandle": ("ulong", f"return {value};"),
+        }.get(returned, ("bool", f"return {value} >= 0;") if "did" in how else ("void", f"{value};" if "ignore" in how else f"FerroNative.Check({value});"))
+        before = [step for step in how if step.endswith(";")] + (["FerroSharedRing.FlushIfPending();"] if "reads" in how else [])
+        if value_type:
+            kind, before, body = value_type, [*before, "double* pair = stackalloc double[2];"], body + " return (pair[0], pair[1]);"
+        if pins:
+            body = "".join(pins) + (f"{{ {body} }}" if value_type else body)
         out += documentation(text, "    ")
-        if "plain" in how:
-            out += [f"    public static {kind} {name}({taken}) {{ {body} }}", ""]
+        if "plain" in how and not before:
+            out += [f"    public static {kind} {name}({', '.join(taken)}) {{ {body} }}", ""]
             continue
-        out += [f"    public static {kind} {name}({taken})", "    {", "        Enter();", f"        try {{ {body} }}", "        finally { Leave(); }", "    }", ""]
+        inside = [f"        {body}"] if "plain" in how or "reads" in how else ["        Enter();", f"        try {{ {body} }}", "        finally { Leave(); }"]
+        out += [f"    public static {kind} {name}({', '.join(taken)})", "    {", *(f"        {step}" for step in before), *inside, "    }", ""]
     return out
 
 
@@ -578,7 +653,7 @@ def main() -> int:
     stale = 0
     for path, text in ((RUST, rust(table, calls)), (CSHARP, csharp(table, calls)),
                        (RUST_EVENTS, rust_events(table)), (CSHARP_EVENTS, csharp_events(table)),
-                       (CSHARP_MEMBERS, csharp_members(table)), (CSHARP_IMPORTS, csharp_imports(table)),
+                       (CSHARP_MEMBERS, csharp_members(table)), (CSHARP_CALLS, csharp_calls(calls)), (CSHARP_IMPORTS, csharp_imports(table)),
                        (CSHARP_TABLE, csharp_table(table))):
         if path.exists() and path.read_text() == text:
             continue

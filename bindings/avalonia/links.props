@@ -136,6 +136,7 @@
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/TextInput/TextInputMethodClient.cs" />
     <Linked Include="Avalonia.Base/Interactivity/EventRoute.cs" />
+    <Linked Include="Avalonia.Base/Interactivity/InteractiveExtensions.cs" />
     <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
     <Linked Include="Avalonia.Base/Layout/ILayoutRoot.cs" />
     <Linked Include="Avalonia.Base/Layout/LayoutInformation.cs" />

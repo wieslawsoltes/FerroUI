@@ -1,0 +1,9 @@
+{
+  "about": "Sources of the original that are written as partial classes without the members Runtime/ has (tools/FerroUI.Avalonia.Generator/OriginalSource.cs). A source that needs no change is in links.props.",
+  "Avalonia.Base": {
+    "Avalonia.Base/Controls/NameScope.cs": {"without": ["NameScope.NameScopeProperty"]},
+    "Avalonia.Base/Controls/ChildNameScope.cs": {},
+    "Avalonia.Base/Interactivity/Interactive.cs": {"named": {"Interactive.AddEventSubscription": "AddSubscription", "Interactive.RemoveHandler(RoutedEvent, Delegate)": "RemoveSubscription", "Interactive.RaiseEvent": "RaiseInNet"}},
+    "Avalonia.Base/Interactivity/RoutedEvent.cs": {}
+  }
+}

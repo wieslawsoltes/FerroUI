@@ -71,9 +71,9 @@ namespace Avalonia.Controls
                 if (command is Control control && !_sent[0].Contains(command) && !_sent[1].Contains(command)) ReleaseLogicalChild(control);
         }
 
-        internal override void OnMade(int what)
+        internal override void ElementMade(int what)
         {
-            base.OnMade(what);
+            base.ElementMade(what);
             if (what != 4) return;
             Read(2, _visible);
             Read(3, _overflow);

@@ -62,7 +62,7 @@ public readonly struct FerroCrateObjectHandle : IDisposable
     public void AddChild(FerroCrateObjectHandle child)
     {
         if (Handle != 0 && child.Handle != 0 && FerroNative.IsAvailable)
-            FerroNative.AddChild(Handle, child.Handle);
+            FerroElementBridge.AddChild(Handle, child.Handle);
     }
 
     public void Dispose()

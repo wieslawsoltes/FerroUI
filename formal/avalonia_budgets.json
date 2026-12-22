@@ -2,8 +2,8 @@
   "suite": "FerroUI.Avalonia",
   "operations": [
     {"operation": "make_elements", "sizes": {"elements": 1000},
-     "today": {"calls": 16, "leafCalls": 0, "callbacks": 0, "inPlace": 2000, "copied": 0, "netShort": 0, "netKept": 336000, "rustKept": 1088000, "gcHandles": 1000, "finalizers": 1000},
-     "planned": {"calls": 1, "leafCalls": 0, "callbacks": 0, "inPlace": 3000, "copied": 0, "netShort": 0, "netKept": 58000, "rustKept": 984000, "gcHandles": 1, "finalizers": 1}},
+     "today": {"calls": 16, "leafCalls": 0, "callbacks": 0, "inPlace": 2000, "copied": 0, "netShort": 0, "netKept": 208000, "rustKept": 1088000, "gcHandles": 1000, "finalizers": 0},
+     "planned": {"calls": 1, "leafCalls": 0, "callbacks": 0, "inPlace": 3000, "copied": 0, "netShort": 0, "netKept": 58000, "rustKept": 984000, "gcHandles": 1, "finalizers": 0}},
     {"operation": "set_value_unheard", "sizes": {"writes": 1},
      "today": {"calls": 0, "leafCalls": 0, "callbacks": 0, "inPlace": 3, "copied": 0, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0},
      "planned": {"calls": 0, "leafCalls": 0, "callbacks": 0, "inPlace": 3, "copied": 0, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0}},
@@ -35,8 +35,8 @@
      "today": {"calls": 50, "leafCalls": 0, "callbacks": 50, "inPlace": 0, "copied": 2640, "netShort": 800, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0},
      "planned": {"calls": 0, "leafCalls": 0, "callbacks": 40, "inPlace": 150, "copied": 0, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0}},
     {"operation": "drop_tree", "sizes": {"elements": 1000},
-     "today": {"calls": 17, "leafCalls": 0, "callbacks": 0, "inPlace": 0, "copied": 8000, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 1000, "finalizers": 1000},
-     "planned": {"calls": 2, "leafCalls": 0, "callbacks": 0, "inPlace": 0, "copied": 0, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 1, "finalizers": 1}},
+     "today": {"calls": 17, "leafCalls": 0, "callbacks": 0, "inPlace": 0, "copied": 8000, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 1000, "finalizers": 0},
+     "planned": {"calls": 2, "leafCalls": 0, "callbacks": 0, "inPlace": 0, "copied": 0, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 1, "finalizers": 0}},
     {"operation": "frame_of_writes", "sizes": {"elements": 100000, "writes": 100},
      "today": {"calls": 2, "leafCalls": 0, "callbacks": 0, "inPlace": 300, "copied": 0, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0},
      "planned": {"calls": 2, "leafCalls": 0, "callbacks": 0, "inPlace": 300, "copied": 0, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0}}

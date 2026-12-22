@@ -122,6 +122,7 @@ public static unsafe class FerroBackendHost
         if (!FerroNative.IsAvailable) return;
         if (System.Threading.Volatile.Read(ref s_initialized) != 0 && !FerroNative.IsUiThread)
             return;
+        if (ConfiguredWindowing != FerroWindowingBackend.Headless) FerroStart.Hold();
         FerroCulture.Send();
         FerroNative.Check(FerroNative.Api->InitBackend(
             (int)ConfiguredWindowing,
@@ -140,14 +141,7 @@ public static unsafe class FerroBackendHost
             FerroNative.Api->SetTheme((int)theme);
     }
 
-    private static int SetThemeVariantCore(byte* ptr, int len, ulong scopeHandle)
-        => FerroNative.Api->ThemeSetVariant(scopeHandle, ptr, len);
-
-    public static void SetThemeVariant(bool dark, ulong scopeHandle = 0)
-    {
-        if (!FerroNative.IsAvailable) return;
-        FerroNative.WithUtf8(dark ? "Dark" : "Light", scopeHandle, &SetThemeVariantCore);
-    }
+    public static void SetThemeVariant(bool dark, ulong scopeHandle = 0) => FerroNative.SetThemeVariant(scopeHandle, dark ? "Dark" : "Light");
 
     public static (double X, double Y, double Width, double Height) GetElementBounds(ulong handle)
     {
@@ -181,28 +175,8 @@ public static unsafe class FerroBackendHost
         }
     }
 
-    private static int SaveLastPngCore(byte* ptr, int len, int _) => FerroNative.Api->SaveLastPng(ptr, len);
+    public static bool SaveLastPng(string filePath) => FerroNative.SaveLastPng(filePath);
 
-    public static bool SaveLastPng(string filePath)
-    {
-        if (!FerroNative.IsAvailable || string.IsNullOrEmpty(filePath)) return false;
-        return FerroNative.WithUtf8(filePath, 0, &SaveLastPngCore) == 0;
-    }
-
-    public static void HeadlessTick(int count = 1)
-    {
-        if (FerroNative.IsAvailable)
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroNative.Check(FerroNative.Api->HeadlessTick(count));
-        }
-    }
-
-    private static ulong LoadMarkupCore(byte* ptr, int len, int _) => FerroNative.Api->MarkupLoad(ptr, len);
-
-    public static ulong LoadMarkup(string xaml)
-    {
-        if (!FerroNative.IsAvailable || string.IsNullOrEmpty(xaml)) return 0;
-        return FerroNative.WithUtf8(xaml, 0, &LoadMarkupCore);
-    }
+    public static void HeadlessTick(int count = 1) => FerroNative.Tick(count);
+    public static ulong LoadMarkup(string xaml) => FerroNative.LoadMarkup(xaml);
 }

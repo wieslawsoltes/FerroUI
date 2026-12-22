@@ -363,6 +363,7 @@ namespace Avalonia
         protected virtual void OnDataContextBeginUpdate() { }
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         protected virtual void OnDataContextEndUpdate() { }
+        internal override void ElementDataContext(bool isBegin) { if (isBegin) OnDataContextBeginUpdate(); else OnDataContextEndUpdate(); }
         internal override bool OverridesMemberFor(AvaloniaProperty property) => property == DataContextProperty && IsOfApplication((Action<EventArgs>)OnDataContextChanged);
 
         /// <summary>Takes the values that are inherited from an element that is no logical parent.</summary>
@@ -457,7 +458,7 @@ namespace Avalonia
     }
 
     [global::FerroUI.Avalonia.Interop.FerroHears("FlowDirection")]
-    public partial class Visual : IFerroElement
+    public partial class Visual
     {
         /// <summary>As the logical children are held.</summary>
         private object? _visual;
@@ -547,7 +548,7 @@ namespace Avalonia
             }
         }
 
-        void IFerroElement.ElementAttached(ulong root, bool isAttached)
+        internal override void ElementAttached(ulong root, bool isAttached)
         {
             if (_visualParent != null && (_visualParent != _popupHost || isAttached)) return;
             if (isAttached && Parent == null && FerroElementBridge.ElementOf(FerroImports.PopupOwner(FerroHandle)) is StyledElement belongsTo)
@@ -591,20 +592,15 @@ namespace Avalonia
                 if (name[0] != ':') ClassList.Adopt(name, true);
         }
 
-        void IFerroElement.ElementMade(int what) => OnMade(what);
         /// <summary>FerroUI changed the children of a panel it fills itself (0), or the values a template reads of the control (1).</summary>
-        internal virtual void OnMade(int what)
+        internal override void ElementMade(int what)
         {
             if (what == 5) ReadVisuals();
         }
-        void IFerroElement.ElementClassChanged(string name, bool has) => ClassList.Adopt(name, has);
-        void IFerroElement.ElementPropertyChanged(int property, in FerroValue value, nint old) => AvaloniaProperty.Reported(property).Adopt(this, in value, old);
-        void IFerroElement.ElementInput(ref FerroInputEvent input) => OnElementInput(ref input);
-        void IFerroElement.ElementSelectionChanged(ReadOnlySpan<int> ranges, int selectedIndex, int anchor) => ElementSelectionChanged(ranges, selectedIndex, anchor);
-        internal virtual void ElementSelectionChanged(ReadOnlySpan<int> ranges, int selectedIndex, int anchor) { }
+        internal override void ElementClassChanged(ReadOnlySpan<byte> name, bool has) => ClassList.Adopt(string.Intern(System.Text.Encoding.UTF8.GetString(name)), has);
 
         /// <summary>The element at the end of a path of handles below this one gets an object FerroUI finds.</summary>
-        void IFerroElement.ElementFind(ReadOnlySpan<ulong> path)
+        internal override void ElementFindElement(ReadOnlySpan<ulong> path)
         {
             StyledElement current = this;
             foreach (var handle in path)
@@ -620,14 +616,6 @@ namespace Avalonia
                 if (parent.LogicalAt(i) is StyledElement element && element.FerroHandle == handle) return element;
             return null;
         }
-
-        private protected virtual void OnElementInput(ref FerroInputEvent input) { }
-        void IFerroElement.ElementMember(int member) => InvokeElementMember(member);
-        bool IFerroElement.ElementCommand(bool execute) => ElementCommand(execute);
-        internal virtual bool ElementCommand(bool execute) => false;
-
-        /// <summary>Calls the member FerroUI knows by this number (<c>members</c> in <c>bridge.json</c>), as an override of it expects.</summary>
-        internal virtual void InvokeElementMember(int member) { }
 
         /// <summary>The member of the FerroUI class.</summary>
         private protected void CallElementMember(int member) => FerroElementBridge.CallMember(EnsureElement(), member);
@@ -669,66 +657,14 @@ namespace Avalonia
 
         private protected override void OnBoundsRequested() => RequestHooks(FerroHandle, FerroHooks.Bounds);
 
-        void IFerroElement.ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight)
-        {
-            var size = MeasureElement(new Size(width, height));
-            (measuredWidth, measuredHeight) = (size.Width, size.Height);
-        }
-
-        void IFerroElement.ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight)
-        {
-            var size = ArrangeElement(new Size(width, height));
-            (arrangedWidth, arrangedHeight) = (size.Width, size.Height);
-        }
-
-        void IFerroElement.ElementRender(long drawingContext)
+        internal override void ElementRender(long drawingContext)
         {
             using var context = new FerroDrawingContext(drawingContext);
             Render(context);
         }
 
-        void IFerroElement.ElementBoundsChanged(in FerroRect before, in FerroRect after)
+        internal override void ElementBoundsChanged(in FerroRect before, in FerroRect after)
             => RaisePropertyChanged(BoundsProperty, new Rect(before.X, before.Y, before.Width, before.Height), new Rect(after.X, after.Y, after.Width, after.Height));
-
-        void IFerroElement.ElementMeasureInvalidated() => OnElementMeasureInvalidated();
-        void IFerroElement.ElementEffectiveViewportChanged(in FerroRect viewport)
-            => OnElementEffectiveViewportChanged(new Rect(viewport.X, viewport.Y, viewport.Width, viewport.Height));
-        void IFerroElement.ElementLayoutUpdated() => OnElementLayoutUpdated();
-        ulong IFerroElement.ElementBuildTemplate(object template, long scope) => BuildElementTemplate(template, scope);
-        void IFerroElement.ElementTemplateApplied() => OnElementTemplateApplied();
-        void IFerroElement.ElementDataContext(bool isBegin) { if (isBegin) OnDataContextBeginUpdate(); else OnDataContextEndUpdate(); }
-        void IFerroElement.ElementTemplateRemoved() => OnElementTemplateRemoved();
-        bool IFerroElement.ElementClosing(int reason, bool isProgrammatic) => OnElementClosing(reason, isProgrammatic);
-        void IFerroElement.ElementClosed() => OnElementClosed();
-        string? IFerroElement.ElementItemText(int index) => ElementItemText(index);
-        ulong IFerroElement.ElementBuildItem(int index) => ElementBuildItem(index);
-        long IFerroElement.ElementScroll(FerroScrollMember member, Span<double> values, IFerroElement? target) => ElementScroll(member, values, target as Visual);
-        bool IFerroElement.ElementNeedsContainer(int index, out long recycleKey) => ElementNeedsContainer(index, out recycleKey);
-        ulong IFerroElement.ElementCreateContainer(int index, long recycleKey) => ElementCreateContainer(index, recycleKey);
-        void IFerroElement.ElementPrepareContainer(IFerroElement? container, int index) => ElementPrepareContainer(container as Visual, index);
-        void IFerroElement.ElementContainerPrepared(IFerroElement? container, int index) => ElementContainerPrepared(container as Visual, index);
-        void IFerroElement.ElementContainerIndexChanged(IFerroElement? container, int oldIndex, int newIndex) => ElementContainerIndexChanged(container as Visual, oldIndex, newIndex);
-        void IFerroElement.ElementClearContainer(IFerroElement? container) => ElementClearContainer(container as Visual);
-
-        private protected virtual Size MeasureElement(Size availableSize) => default;
-        private protected virtual Size ArrangeElement(Size finalSize) => finalSize;
-        private protected virtual void OnElementMeasureInvalidated() { }
-        private protected virtual void OnElementEffectiveViewportChanged(Rect viewport) { }
-        private protected virtual void OnElementLayoutUpdated() { }
-        internal virtual ulong BuildElementTemplate(object template, long scope) => 0;
-        internal virtual void OnElementTemplateApplied() { }
-        internal virtual void OnElementTemplateRemoved() { }
-        internal virtual bool OnElementClosing(int reason, bool isProgrammatic) => false;
-        internal virtual void OnElementClosed() { }
-        internal virtual string? ElementItemText(int index) => null;
-        internal virtual ulong ElementBuildItem(int index) => 0;
-        internal virtual long ElementScroll(FerroScrollMember member, Span<double> values, Visual? target) => 0;
-        internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = 0; return true; }
-        internal virtual ulong ElementCreateContainer(int index, long recycleKey) => 0;
-        internal virtual void ElementPrepareContainer(Visual? container, int index) { }
-        internal virtual void ElementContainerPrepared(Visual? container, int index) { }
-        internal virtual void ElementContainerIndexChanged(Visual? container, int oldIndex, int newIndex) { }
-        internal virtual void ElementClearContainer(Visual? container) { }
 
         protected internal IAvaloniaList<Visual> VisualChildren
         {
@@ -907,7 +843,7 @@ namespace Avalonia
         public void InvalidateVisual()
         {
             var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) FerroNative.InvalidateVisual(h);
+            FerroNative.Invalidate(h, 0);
         }
 
         protected virtual void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) { }
@@ -1053,42 +989,16 @@ namespace Avalonia.Interactivity
 
     public partial class RoutedEvent
     {
-        internal readonly record struct ClassHandlerEntry(Type TargetType, Delegate Handler, RoutingStrategies Routes, bool HandledToo, Action<Delegate, object, RoutedEventArgs>? Adapter, bool IsOwn = false);
-
-        private readonly string _name;
-        private readonly RoutingStrategies _routingStrategies;
-        private readonly Type _eventArgsType;
-        private readonly Type _ownerType;
-        private readonly Avalonia.Reactive.LightweightSubject<ValueTuple<object, RoutedEventArgs>> _raised = new();
-        private readonly Avalonia.Reactive.LightweightSubject<RoutedEventArgs> _routeFinished = new();
-        /// <summary>The handlers of classes: another array for each change, so that a raise reads it as it is.</summary>
-        internal volatile ClassHandlerEntry[] _classHandlers = [];
+        /// <summary>The handlers of the classes of this package, for their overrides.</summary>
+        private protected readonly Avalonia.Reactive.LightweightSubject<(object, RoutedEventArgs)> _own = new();
         private bool _hasHandlers;
 
         /// <summary>Whether raising the event reaches anybody.</summary>
-        internal bool IsHeard => _hasHandlers || _classHandlers.Length > 0 || _raised.HasObservers || _routeFinished.HasObservers;
-
+        internal bool IsHeard => _hasHandlers || HasRaisedSubscriptions || _routeFinished.HasObservers;
         internal void AddsHandler() => _hasHandlers = true;
-        internal long FerroEventId { get; }
+        public bool HasRaisedSubscriptions => _raised.HasObservers || _own.HasObservers;
 
-        public RoutedEvent(string name, RoutingStrategies routingStrategies, Type eventArgsType, Type ownerType)
-        {
-            _name = name;
-            _routingStrategies = name is "Loaded" or "Unloaded" ? RoutingStrategies.Direct : routingStrategies;
-            _eventArgsType = eventArgsType;
-            _ownerType = ownerType;
-            if (FerroIds.EventIdByName.TryGetValue(name, out var eid))
-                FerroEventId = eid;
-            RoutedEventRegistry.Instance.Register(ownerType, this);
-        }
-
-        public string Name => _name;
-        public RoutingStrategies RoutingStrategies => _routingStrategies;
-        public Type EventArgsType => _eventArgsType;
-        public Type OwnerType => _ownerType;
-        public bool HasRaisedSubscriptions => _raised.HasObservers;
-
-        public IObservable<ValueTuple<object, RoutedEventArgs>> Raised
+        public IObservable<(object, RoutedEventArgs)> Raised
         {
             get
             {
@@ -1106,186 +1016,58 @@ namespace Avalonia.Interactivity
             }
         }
 
-        internal void InvokeRaised(object sender, RoutedEventArgs e) => InvokeClassHandlers((Interactive)sender, e, e.Route);
-
-        /// <summary>The handlers of the classes of <paramref name="target"/>, before its own.</summary>
-        internal void InvokeClassHandlers(Interactive target, RoutedEventArgs e, RoutingStrategies phase, bool withOwn = true)
+        internal void InvokeRaised(object sender, RoutedEventArgs e) => InvokeRaised(sender, e, withOwn: true);
+        private void InvokeRaised(object sender, RoutedEventArgs e, bool withOwn)
         {
-            foreach (var handler in _classHandlers)
-            {
-                if (phase != RoutingStrategies.Direct && (handler.Routes & phase) == 0 || handler.IsOwn && !withOwn || e.Handled && !handler.HandledToo || !handler.TargetType.IsInstanceOfType(target)) continue;
-                if (handler.Adapter != null) handler.Adapter(handler.Handler, target, e);
-                else InvokeHandler(handler.Handler, target, e);
-            }
-            if (HasRaisedSubscriptions) _raised.OnNext((target, e));
-        }
-        internal void InvokeRouteFinished(RoutedEventArgs e) => _routeFinished.OnNext(e);
-
-        public IDisposable AddClassHandler(
-            Type targetType,
-            EventHandler<RoutedEventArgs> handler,
-            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
-            bool handledEventsToo = false)
-        {
-            return AddClassHandlerInternal(new ClassHandlerEntry(targetType, handler, routes, handledEventsToo, null));
-        }
-
-        internal IDisposable AddClassHandlerInternal(ClassHandlerEntry entry)
-        {
-            lock (_raised) _classHandlers = [.. _classHandlers, entry];
-            if (!entry.IsOwn) Listen(inClass: true);
-            return new ClassHandlerDisp(this, entry);
-        }
-
-        private sealed class ClassHandlerDisp(RoutedEvent owner, ClassHandlerEntry entry) : IDisposable
-        {
-            public void Dispose()
-            {
-                lock (owner._raised)
-                    if (Array.IndexOf(owner._classHandlers, entry) is >= 0 and var at) owner._classHandlers = [.. owner._classHandlers[..at], .. owner._classHandlers[(at + 1)..]];
-            }
-        }
-
-        public override string ToString() => $"{_ownerType.Name}.{_name}";
-
-        public static RoutedEvent<TEventArgs> Register<TOwner, TEventArgs>(string name, RoutingStrategies routingStrategy)
-            where TEventArgs : RoutedEventArgs
-            => new(name, routingStrategy, typeof(TOwner));
-
-        public static RoutedEvent<TEventArgs> Register<TEventArgs>(string name, RoutingStrategies routingStrategy, Type ownerType)
-            where TEventArgs : RoutedEventArgs
-            => new(name, routingStrategy, ownerType);
-    }
-
-    public partial class RoutedEvent<TEventArgs>
-    {
-        public RoutedEvent(string name, RoutingStrategies routingStrategies, Type ownerType)
-            : base(name, routingStrategies, typeof(TEventArgs), ownerType) { }
-
-        public IDisposable AddClassHandler<TTarget>(
-            Action<TTarget, TEventArgs> handler,
-            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
-            bool handledEventsToo = false) where TTarget : Interactive
-        {
-            var entry = new ClassHandlerEntry(
-                typeof(TTarget),
-                handler,
-                routes,
-                handledEventsToo,
-                static (del, sender, args) =>
-                {
-                    if (sender is TTarget t && args is TEventArgs typed)
-                        ((Action<TTarget, TEventArgs>)del)(t, typed);
-                });
-            return AddClassHandlerInternal(entry);
+            if (withOwn) _own.OnNext((sender, e));
+            _raised.OnNext((sender, e));
         }
     }
 
     public partial class Interactive
     {
-        private Dictionary<RoutedEvent, List<(Delegate Handler, RoutingStrategies Routes, bool HandledToo)>>? _handlers;
+        /// <summary>The element above, or the owner of a tree of its own, as that of a popup.</summary>
+        internal virtual Interactive? InteractiveParent
+        {
+            get
+            {
+                for (var above = VisualParent; above != null; above = above.VisualParent) if (above is Interactive one) return one;
+                for (var above = Parent; above != null; above = above.Parent) if (above is Interactive one) return one;
+                return null;
+            }
+        }
 
         /// <summary>An event FerroUI only tells about when asked.</summary>
         private protected virtual void OnHandlerAdded(RoutedEvent routedEvent) { }
 
-        public void AddHandler(RoutedEvent routedEvent, Delegate handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
+        private void AddEventSubscription(RoutedEvent routedEvent, EventSubscription subscription)
         {
-            if (routedEvent is null || handler is null) return;
-            _handlers ??= new Dictionary<RoutedEvent, List<(Delegate, RoutingStrategies, bool)>>(2);
-            if (!_handlers.TryGetValue(routedEvent, out var list))
-            {
-                list = new List<(Delegate, RoutingStrategies, bool)>(2);
-                _handlers[routedEvent] = list;
-            }
-            list.Add((handler, routes, handledEventsToo));
+            AddSubscription(routedEvent, subscription);
             routedEvent.AddsHandler();
             OnHandlerAdded(routedEvent);
-            if (list.Count > 1) return;
+            if (_eventHandlers![routedEvent].Count > 1) return;
             routedEvent.Listen(inClass: false);
             if (routedEvent.InputKind >= 0) UpdateInputInterest();
         }
 
-        public void AddHandler<TEventArgs>(RoutedEvent<TEventArgs> routedEvent, EventHandler<TEventArgs> handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
-            where TEventArgs : RoutedEventArgs
-            => AddHandler((RoutedEvent)routedEvent, (Delegate)handler, routes, handledEventsToo);
-
         public void RemoveHandler(RoutedEvent routedEvent, Delegate handler)
         {
-            if (routedEvent is null || handler is null || _handlers == null) return;
-            if (_handlers.TryGetValue(routedEvent, out var list))
-            {
-                if (list.RemoveAll(x => Equals(x.Handler, handler)) > 0 && list.Count == 0 && routedEvent.InputKind >= 0) UpdateInputInterest();
-            }
-        }
-
-        public void RemoveHandler<TEventArgs>(RoutedEvent<TEventArgs> routedEvent, EventHandler<TEventArgs> handler)
-            where TEventArgs : RoutedEventArgs
-            => RemoveHandler((RoutedEvent)routedEvent, (Delegate)handler);
-
-        protected EventRoute BuildEventRoute(RoutedEvent e)
-        {
-            if (e is null) throw new ArgumentNullException(nameof(e));
-            var route = new EventRoute(e);
-            bool walkUp = (e.RoutingStrategies & (RoutingStrategies.Bubble | RoutingStrategies.Tunnel)) != 0;
-
-            Interactive? cur = this;
-            while (cur != null)
-            {
-                route.AddClassHandler(cur);
-                if (cur._handlers != null && cur._handlers.TryGetValue(e, out var list))
-                {
-                    foreach (var entry in list.ToArray())
-                        route.Add(cur, entry.Handler, entry.Routes, entry.HandledToo);
-                }
-                if (!walkUp) break;
-                cur = cur.GetInteractiveParent();
-            }
-            return route;
+            RemoveSubscription(routedEvent, handler);
+            if (routedEvent.InputKind >= 0 && _eventHandlers?.GetValueOrDefault(routedEvent) is { Count: 0 }) UpdateInputInterest();
         }
 
         public void RaiseEvent(RoutedEventArgs e)
         {
-            if (e?.RoutedEvent is null) return;
-            e.Source ??= this;
-            var routed = e.RoutedEvent;
-            bool isHeardInFerro = routed.IsHeardInFerro;
-            if (!isHeardInFerro && !routed.IsHeard) return;
+            if (e?.RoutedEvent is { IsHeardInFerro: false, IsHeard: false }) return;
             // One FerroUI alone listens to has no number yet.
-            if (isHeardInFerro) routed.Listen(inClass: false);
-            if (routed.InputKind >= 0 && RaiseInput(e) || !routed.IsHeard) return;
-            if (e.RoutedEvent.RoutingStrategies == RoutingStrategies.Direct && (_handlers is null || !_handlers.ContainsKey(e.RoutedEvent)))
+            if (e?.RoutedEvent is { IsHeardInFerro: true } heard) heard.Listen(inClass: false);
+            if (e?.RoutedEvent is { } routed)
             {
-                e.Route = RoutingStrategies.Direct;
-                e.RoutedEvent.InvokeClassHandlers(this, e, RoutingStrategies.Direct);
-                e.RoutedEvent.InvokeRouteFinished(e);
-                return;
+                e.Source ??= this;
+                if (routed.InputKind >= 0 && RaiseInput(e) || !routed.IsHeard) return;
             }
-            using var route = BuildEventRoute(e.RoutedEvent);
-            route.RaiseEvent(this, e);
+            RaiseInNet(e!);
         }
-    }
-
-    public static partial class InteractiveExtensions
-    {
-        /// <summary>The element above, or the owner of a tree of its own, as that of a popup.</summary>
-        public static Interactive? GetInteractiveParent(this Interactive o)
-        {
-            ArgumentNullException.ThrowIfNull(o);
-            for (Visual? cur = o.VisualParent; cur != null; cur = cur.VisualParent) if (cur is Interactive above) return above;
-            for (StyledElement? cur = o.Parent; cur != null; cur = cur.Parent) if (cur is Interactive above) return above;
-            return null;
-        }
-
-        public static IDisposable AddDisposableHandler<TEventArgs>(this Interactive o, RoutedEvent<TEventArgs> routedEvent, EventHandler<TEventArgs> handler,
-            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
-        {
-            o.AddHandler(routedEvent, handler, routes, handledEventsToo);
-            return Reactive.Disposable.Create(() => o.RemoveHandler(routedEvent, handler));
-        }
-
-        public static IObservable<TEventArgs> GetObservable<TEventArgs>(this Interactive o, RoutedEvent<TEventArgs> routedEvent,
-            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
-            => Reactive.Observable.Create<TEventArgs>(observer => o.AddDisposableHandler(routedEvent, (_, e) => observer.OnNext(e), routes, handledEventsToo));
     }
 }
 
@@ -1293,80 +1075,19 @@ namespace Avalonia.Controls
 {
     public partial class NameScope
     {
-        private readonly Dictionary<string, object> _names = new(StringComparer.Ordinal);
-        private bool _isCompleted;
         /// <summary>The names a scope has of its own.</summary>
         internal static IReadOnlyDictionary<string, object> NamesOf(INameScope? scope) => scope switch
         {
-            NameScope own => own._names,
-            ChildNameScope child => child.Own._names,
+            NameScope own => own._inner,
+            ChildNameScope child => NamesOf(child.Own),
             _ => System.Collections.Immutable.ImmutableDictionary<string, object>.Empty,
         };
-        public bool IsCompleted => _isCompleted;
-        public void Complete()
-        {
-            _isCompleted = true;
-            if (_awaited is not { } awaited) return;
-            _awaited = null;
-            foreach (var source in awaited.Values) source.SetResult(null);
-        }
-
-        private Dictionary<string, SynchronousCompletionAsyncResultSource<object?>>? _awaited;
-
-        public void Register(string name, object element)
-        {
-            if (_isCompleted) throw new InvalidOperationException("NameScope is completed, no further registrations are allowed");
-            ArgumentNullException.ThrowIfNull(name);
-            ArgumentNullException.ThrowIfNull(element);
-            if (_names.TryGetValue(name, out var known))
-            {
-                if (known != element) throw new ArgumentException($"Control with the name '{name}' already registered.");
-                return;
-            }
-            _names.Add(name, element);
-            if (_awaited?.Remove(name, out var awaited) == true) awaited.SetResult(element);
-        }
-
-        public object? Find(string name) => _names.TryGetValue(name, out var o) ? o : null;
-
-        /// <summary>The element of a name, which may be registered later: until the scope is completed.</summary>
-        public SynchronousCompletionAsyncResult<object?> FindAsync(string name)
-        {
-            if (Find(name) is { } known) return new(known);
-            if (_isCompleted) return new((object?)null);
-            _awaited ??= new(StringComparer.Ordinal);
-            if (!_awaited.TryGetValue(name, out var source)) _awaited[name] = source = new();
-            return source.AsyncResult;
-        }
-        public static INameScope? GetNameScope(StyledElement styled) => styled.GetValue(NameScopeProperty);
-        public static void SetNameScope(StyledElement styled, INameScope? value) => styled.SetValue(NameScopeProperty, value!);
     }
 
-    /// <summary>The names of content that is built later, which also sees the names around it.</summary>
-    internal sealed class ChildNameScope(INameScope parent) : INameScope
+    internal partial class ChildNameScope
     {
-        private readonly NameScope _own = new();
-        internal NameScope Own => _own;
-
-        public bool IsCompleted => _own.IsCompleted;
-        public void Register(string name, object element) => _own.Register(name, element);
-        public void Complete() => _own.Complete();
-        public object? Find(string name) => _own.Find(name) ?? (_own.IsCompleted ? parent.Find(name) : null);
-
-        public SynchronousCompletionAsyncResult<object?> FindAsync(string name)
-        {
-            var result = new SynchronousCompletionAsyncResultSource<object?>();
-            var own = _own.FindAsync(name);
-            own.OnCompleted(() =>
-            {
-                if (own.GetResult() is { } found) { result.SetResult(found); return; }
-                var around = parent.FindAsync(name);
-                around.OnCompleted(() => result.SetResult(around.GetResult()));
-            });
-            return result.AsyncResult;
-        }
+        internal NameScope Own => _inner;
     }
-
 }
 
 namespace Avalonia.Media

@@ -28,7 +28,7 @@ namespace Avalonia.Interactivity
             set
             {
                 _inputKind = value;
-                if (Array.Exists(_classHandlers, static handler => !handler.IsOwn) || HasRaisedSubscriptions) InputElement.AddClassInterest(value);
+                if (_raised.HasObservers) InputElement.AddClassInterest(value);
             }
         }
 
@@ -54,7 +54,7 @@ namespace Avalonia.Interactivity
 
         internal static void AddPlainArgs<T>(Func<RoutedEvent, object?, T> make) where T : RoutedEventArgs => s_plainArgs[typeof(T)] = (routedEvent, source, in _) => make(routedEvent, source);
         internal static void AddArgs<T>(PlainArgs make) where T : RoutedEventArgs => s_plainArgs[typeof(T)] = make;
-        internal RoutedEventArgs MakePlainArgs(object? source, in FerroInputEvent input) => s_plainArgs[_eventArgsType](this, source, in input);
+        internal RoutedEventArgs MakePlainArgs(object? source, in FerroInputEvent input) => s_plainArgs[EventArgsType](this, source, in input);
 
         /// <summary>Where FerroUI has the number of its own handlers of the event; null where it has no such event.</summary>
         private unsafe uint* _listeners;
@@ -68,8 +68,8 @@ namespace Avalonia.Interactivity
                 if (!_isKnown && FerroNative.IsAvailable)
                 {
                     _isKnown = true;
-                    if (FerroEventId > 0 && OwnAssemblies.Contains(_ownerType))
-                        fixed (byte* owner = FerroBound.Utf8(_ownerType.Name, stackalloc byte[128], out long ownerLength), name = FerroBound.Utf8(_name, stackalloc byte[128], out long length))
+                    if (FerroEventId > 0 && OwnAssemblies.Contains(OwnerType))
+                        fixed (byte* owner = FerroBound.Utf8(OwnerType.Name, stackalloc byte[128], out long ownerLength), name = FerroBound.Utf8(Name, stackalloc byte[128], out long length))
                             _listeners = FerroImports.EventListeners(owner, ownerLength, name, length);
                 }
                 return _listeners != null && *_listeners != 0;
@@ -88,64 +88,37 @@ namespace Avalonia.Interactivity
                 if (inClass) InputElement.AddClassInterest(_inputKind);
                 return;
             }
-            if (_inputKind < 0 && (FerroEventId <= 0 || !s_plainArgs.ContainsKey(_eventArgsType) || _name is "Loaded" or "Unloaded" || !OwnAssemblies.Contains(_ownerType)))
+            if (_inputKind < 0 && (FerroEventId <= 0 || !s_plainArgs.ContainsKey(EventArgsType) || Name is "Loaded" or "Unloaded" || !OwnAssemblies.Contains(OwnerType)))
             {
                 _inputKind = NotRouted;
                 return;
             }
             if (!FerroNative.IsAvailable) return;
             int number = _inputKind < 0 ? s_plain.Count : _inputKind - PlainEvents;
-            if (!FerroElementBridge.Listen(_ownerType.Name, _name, number, inClass)) { _inputKind = NotRouted; return; }
+            if (!FerroElementBridge.Listen(OwnerType.Name, Name, number, inClass)) { _inputKind = NotRouted; return; }
             if (_inputKind < 0) { s_plain.Add(this); _inputKind = PlainEvents + number; }
             _listensInClass |= inClass;
         }
 
-        /// <summary>The member of a class of this package an event calls where .NET routes it; FerroUI calls the member itself.</summary>
-        internal virtual void InvokeHandler(Delegate handler, object sender, RoutedEventArgs e)
-        {
-            if (handler is EventHandler<RoutedEventArgs> plain) plain(sender, e);
-            else InvokeUntyped(handler, sender, e);
-        }
-
-        private protected static void InvokeUntyped(Delegate handler, object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                handler.DynamicInvoke(sender, e);
-            }
-            catch (System.Reflection.TargetInvocationException tie) when (tie.InnerException != null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(tie.InnerException).Throw();
-            }
-        }
+        internal long FerroEventId => FerroIds.EventIdByName.GetValueOrDefault(Name);
 
         /// <summary>Calls the handlers of one element for one part of the route.</summary>
         internal void InvokeOn(Interactive target, RoutedEventArgs e, RoutingStrategies phase, bool withOwn)
         {
-            InvokeClassHandlers(target, e, phase, withOwn);
-            if (target.HandlersOf(this) is not { } handlers) return;
-            foreach (var (handler, routes, handledToo) in handlers)
-            {
-                if ((routes & phase) == 0 || e.Handled && !handledToo) continue;
-                InvokeHandler(handler, target, e);
-            }
+            e.Route = phase;
+            InvokeRaised(target, e, withOwn);
+            target.InvokeHandlers(this, e);
         }
     }
 
     public partial class RoutedEvent<TEventArgs>
     {
-        internal override void InvokeHandler(Delegate handler, object sender, RoutedEventArgs e)
-        {
-            if (handler is EventHandler<TEventArgs> typed && e is TEventArgs args) typed(sender, args);
-            else base.InvokeHandler(handler, sender, e);
-        }
-
+        /// <summary>The member of a class of this package an event calls where .NET routes it; FerroUI calls the member itself.</summary>
         internal void AddOwnClassHandler<TTarget>(Action<TTarget, TEventArgs> handler) where TTarget : Interactive
-            => AddClassHandlerInternal(new ClassHandlerEntry(typeof(TTarget), handler, RoutingStrategies.Direct | RoutingStrategies.Bubble, false,
-                static (del, sender, args) =>
-                {
-                    if (sender is TTarget t && args is TEventArgs typed) ((Action<TTarget, TEventArgs>)del)(t, typed);
-                }, IsOwn: true));
+            => _own.Subscribe(new Reactive.AnonymousObserver<(object, RoutedEventArgs)>(raised =>
+            {
+                if (raised is (TTarget target, TEventArgs { Handled: false, Route: not RoutingStrategies.Tunnel } e)) handler(target, e);
+            }));
     }
 
     public partial class CancelRoutedEventArgs
@@ -170,8 +143,17 @@ namespace Avalonia.Interactivity
 
     public partial class Interactive
     {
-        internal (Delegate Handler, RoutingStrategies Routes, bool HandledToo)[]? HandlersOf(RoutedEvent routedEvent)
-            => _handlers != null && _handlers.TryGetValue(routedEvent, out var list) && list.Count > 0 ? list.ToArray() : null;
+        internal void InvokeHandlers(RoutedEvent routedEvent, RoutedEventArgs e)
+        {
+            if (_eventHandlers is null || !_eventHandlers.TryGetValue(routedEvent, out var handlers) || handlers.Count == 0) return;
+            foreach (var one in handlers.ToArray())
+            {
+                if ((one.Routes & e.Route) == 0 || e.Handled && !one.HandledEventsToo) continue;
+                if (one.InvokeAdapter is { } invoke) invoke(one.Handler, this, e);
+                else if (one.Handler is EventHandler<RoutedEventArgs> plain) plain(this, e);
+                else one.Handler.DynamicInvoke(this, e);
+            }
+        }
 
         /// <summary>Tells FerroUI which events of the input the element has handlers for.</summary>
         private void UpdateInputInterest()
@@ -179,9 +161,9 @@ namespace Avalonia.Interactivity
             var handle = FerroHandle;
             if (handle == 0 || !FerroNative.IsAvailable) return;
             uint interest = 0;
-            foreach (var (routedEvent, handlers) in _handlers!)
+            foreach (var (routedEvent, handlers) in _eventHandlers!)
                 if (routedEvent.InputKind >= 0 && handlers.Count > 0) interest |= 1u << Math.Min(routedEvent.InputKind, 31);
-            FerroElementBridge.SetInputInterest(EnsureElement(handle), interest);
+            FerroElementBridge.SetInputInterest(EnsureElement(handle), (int)interest, 0);
         }
 
         /// <summary>Has FerroUI route an event of the input. False: .NET routes it.</summary>
@@ -293,7 +275,7 @@ namespace Avalonia.Input
 
         // ---- events FerroUI routes ----
 
-        private protected override void OnElementInput(ref FerroInputEvent input)
+        internal override void ElementInput(ref FerroInputEvent input)
         {
             if (input.Phase == 1) HandleInput(ref input, this, static (element, e) => element.CallInputMember((FerroInput)e.RoutedEvent!.InputKind, e));
             else HandleInput(ref input, this, static (element, e) => e.RoutedEvent!.InvokeOn(element, e, e.Route, withOwn: false));

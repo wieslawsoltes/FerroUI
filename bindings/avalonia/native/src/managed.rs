@@ -315,7 +315,7 @@ fn change_template_slot(this: &Layoutable) {
     if peer.template_child != 0 && peer.template_child != after {
         set_template_child(this.upcast(), 0);
         // SAFETY: as in `measure_slot`.
-        unsafe { (calls.build_template)(std::ptr::null_mut(), peer.data, 0) };
+        unsafe { (calls.build_template)(peer.data, std::ptr::null_mut(), 0) };
     }
 }
 
@@ -1105,7 +1105,7 @@ impl ITemplateWithParam<Ref<TemplatedControl>, Option<TemplateResult<Ref<Control
             scopes.len() as i64
         });
         // SAFETY: .NET gave the function, the template and the object.
-        let root = unsafe { (calls.build_template)(self.data, peer.data, token) };
+        let root = unsafe { (calls.build_template)(peer.data, self.data, token) };
         SCOPES.with(|scopes| scopes.borrow_mut().truncate(token as usize - 1));
         scope.0.complete();
         let child = control_of(root)?;

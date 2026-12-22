@@ -15,7 +15,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action)OnClick) || IsOfApplication((System.Action)OpenFlyout) || IsOfApplication((System.Action)CloseFlyout) || IsOfApplication((System.Action)OnFlyoutOpened) || IsOfApplication((System.Action)OnFlyoutClosed) ? FerroHooks.Members : 0);
 
-        internal override void InvokeElementMember(int member)
+        internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
@@ -25,7 +25,7 @@ namespace Avalonia.Controls
                 case 2: CloseFlyout(); break;
                 case 3: OnFlyoutOpened(); break;
                 case 4: OnFlyoutClosed(); break;
-                default: base.InvokeElementMember(member); break;
+                default: base.ElementMember(member); break;
             }
         }
     }
@@ -40,13 +40,13 @@ namespace Avalonia.Controls.Primitives
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action)Toggle) ? FerroHooks.Members : 0);
 
-        internal override void InvokeElementMember(int member)
+        internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
                 case 5: Toggle(); break;
-                default: base.InvokeElementMember(member); break;
+                default: base.ElementMember(member); break;
             }
         }
     }
@@ -69,14 +69,14 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
 
-        internal override void InvokeElementMember(int member)
+        internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
                 case 49: CalendarOpened?.Invoke(this, System.EventArgs.Empty); break;
                 case 50: CalendarClosed?.Invoke(this, System.EventArgs.Empty); break;
-                default: base.InvokeElementMember(member); break;
+                default: base.ElementMember(member); break;
             }
         }
     }
@@ -180,14 +180,14 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
 
-        internal override void InvokeElementMember(int member)
+        internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
                 case 52: Activated?.Invoke(this, System.EventArgs.Empty); break;
                 case 53: Deactivated?.Invoke(this, System.EventArgs.Empty); break;
-                default: base.InvokeElementMember(member); break;
+                default: base.ElementMember(member); break;
             }
         }
     }
@@ -211,13 +211,13 @@ namespace Avalonia.Controls.Presenters
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
 
-        internal override void InvokeElementMember(int member)
+        internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
                 case 54: CaretBoundsChanged?.Invoke(this, System.EventArgs.Empty); break;
-                default: base.InvokeElementMember(member); break;
+                default: base.ElementMember(member); break;
             }
         }
     }
@@ -242,13 +242,13 @@ namespace Avalonia.Controls.Primitives
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
 
-        internal override void InvokeElementMember(int member)
+        internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
                 case 56: Scroll?.Invoke(this, new ScrollEventArgs((ScrollEventType)value, Value)); break;
-                default: base.InvokeElementMember(member); break;
+                default: base.ElementMember(member); break;
             }
         }
     }
@@ -262,13 +262,13 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
 
-        internal override void InvokeElementMember(int member)
+        internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
                 case 51: CurrentPageChanged?.Invoke(this, System.EventArgs.Empty); break;
-                default: base.InvokeElementMember(member); break;
+                default: base.ElementMember(member); break;
             }
         }
     }
@@ -282,13 +282,13 @@ namespace Avalonia.Controls.Primitives
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
 
-        internal override void InvokeElementMember(int member)
+        internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
                 case 55: SelectionChanged?.Invoke(this, System.EventArgs.Empty); break;
-                default: base.InvokeElementMember(member); break;
+                default: base.ElementMember(member); break;
             }
         }
     }
@@ -304,14 +304,14 @@ namespace Avalonia.Controls.Primitives
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
 
-        internal override void InvokeElementMember(int member)
+        internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
                 case 57: OnConfirmed(); break;
                 case 58: OnDismiss(); break;
-                default: base.InvokeElementMember(member); break;
+                default: base.ElementMember(member); break;
             }
         }
     }

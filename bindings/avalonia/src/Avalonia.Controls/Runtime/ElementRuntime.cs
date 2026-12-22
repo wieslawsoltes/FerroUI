@@ -46,9 +46,9 @@ namespace Avalonia.Controls
             FerroImports.WatchToolTips();
         }
 
-        internal override void OnMade(int what)
+        internal override void ElementMade(int what)
         {
-            base.OnMade(what);
+            base.ElementMade(what);
             // The tip is open: the styles of .NET are for it too.
             if (what != 3 || Existing(FerroImports.ToolTip(FerroHandle), static () => new ToolTip(), hasLook: false) is not { } tip || ReferenceEquals(tip, _toolTip) || tip.Parent != null) return;
             _toolTip = tip;

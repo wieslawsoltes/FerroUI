@@ -41,16 +41,30 @@ The rest of the 25 are between 0.7 and 0.95x.
 ## What limits whole applications
 
 The same application, compiled for both sets of packages, on 22 December 2026 (Apple M3 Pro, a display of 60 Hz,
-the second start of one round of 14 seconds; the first start in brackets):
+the second start, the mean of two rounds of 14 seconds; the first start in brackets):
 
 | Scene | Frames a second | Official packages | Factor | First frame | Official packages | Factor |
 |---|---:|---:|---|---:|---:|---|
-| Many animated elements | 57.8 (52.3) | 9.5 (8.3) | 6.1x faster | 0.53 s (1.70 s) | 0.93 s (2.73 s) | 1.7x faster |
-| A wall of 352,000 elements | 48.6 (43.2) | 11.1 (8.8) | 4.4x faster | 2.66 s (3.93 s) | 8.95 s (10.45 s) | 3.4x faster |
-| A page of pictures, text and a chat | 56.4 (51.1) | 5.1 (4.5) | 11.1x faster | 0.83 s (2.08 s) | 2.51 s (4.28 s) | 3.0x faster |
+| Many animated elements | 57.0 (49.8) | 9.7 (8.5) | 5.9x faster | 0.51 s (1.74 s) | 0.93 s (3.03 s) | 1.8x faster |
+| A wall of 352,000 elements | 50.6 (45.2) | 12.1 (10.2) | 4.2x faster | 2.21 s (3.45 s) | 8.55 s (9.84 s) | 3.9x faster |
+| A page of pictures, text and a chat | 53.2 (47.3) | 5.4 (4.5) | 9.9x faster | 0.80 s (2.09 s) | 2.40 s (4.13 s) | 3.0x faster |
 
-A frame takes 26, 15 and 16 ms of processor time over all threads, with the official packages 193, 128 and 296 ms.
-It is one round, so single figures may move by a few percent.
+A frame takes 44, 14 and 61 ms of processor time over all threads, with the official packages 179, 112 and 265 ms.
+The two rounds differ by 2% in frames and 5% in the first frame. All rows of a grid have their own heights here.
+(A table that stood here before had been measured with an older build, in which the rows were equal.)
+
+**The start against the same application in Rust**, from the start of the program to the first frame, without the
+tools of the comparison, the median of several second starts:
+
+| Scene | FerroUI.Avalonia | FerroUI in Rust | Factor |
+|---|---:|---:|---|
+| Many animated elements | 0.30 s | 0.24 s | 0.8x |
+| A wall of 352,000 elements | 1.43 s | 0.77 s | 0.5x |
+| A page of pictures, text and a chat | 0.54 s | 0.34 s | 0.6x |
+
+Styles, layout and drawing take the same time in both. What .NET adds is the making of the elements: a second
+object for each, the memory it takes from the collector, and the trees, which .NET keeps a second time. On the
+page the thread that draws sets the frame rate, in .NET as in Rust.
 
 From the measurements of [performance-map.md](performance-map.md), taken before the present packages:
 
@@ -61,7 +75,7 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 - **The first window of a theme**: 0.92 to 0.94x of the original's style engine. Making its rules takes
   about 15%.
 - **A page of pictures, text and a chat**: the thread that draws set the time, 30 ms a frame in .NET
-  and 23 in Rust. With the present packages the page runs at 56 of 60 frames a second, as above.
+  and 23 in Rust. With the present packages the page runs at 53 of 60 frames a second, as above.
 
 ## Order of work
 
@@ -112,13 +126,25 @@ tools of the comparison above; they do not replace the figures of that table.
 FerroUI, so every row had the same share: `56,Auto,2*,*` came out as four equal rows. Columns were right. Now
 lengths, weights of fonts, points with a unit and states that can be none are one value on both sides, without a
 text between them, and own test 56 holds it. The screen of many animated elements shows a list twice as high as
-before, and its first frame takes 0.26 s instead of 0.23 s; the page draws its real rows too, in 0.50 s instead of 0.45 s. The table of whole applications above is from before
-that; it is measured again with the next round.
+before, and its first frame takes 0.26 s instead of 0.23 s; the page draws its real rows too, in 0.50 s instead of 0.45 s. The table of whole applications above has them.
 
 **Fewer bytes for an element.** A border takes 260 bytes in .NET instead of 292, one with a child 512 instead of
 728: a list of who inherits from an element was written and never read, the arguments of a change were made for a
 child that only its class looks at, and what few elements have has one field. The first frame of the wall does not
 change with it (1.41 s before and after), so the amount of what is allocated is not what limits it.
+
+**Elements without a finalizer.** An element had a small object with a finalizer that gave its handle back. Now one
+look after a collection goes through the weak handles of all elements, the young ones after each collection and the
+others after a full one, and gives back those whose object is gone. A border takes 208 bytes in .NET instead of 260.
+That a dropped tree is waiting is told to the collector in steps of an eighth of the elements in use, not in small
+ones, which had kept its thread busy for 15% of the time on the page. The start of the wall is the same (1.44 s
+before, 1.43 s after).
+
+**The ring has drawings only.** Commands for elements were a second way for what values in shared memory do already.
+Without them there is one way for a value, and less code on both sides. No application is faster or slower for it.
+
+**`Show()` runs no jobs.** Showing a window had run what the application had posted, inside the call. It runs later
+now, as with the official packages. A window of the headless platform still runs them, since nothing else does there.
 
 A text had been kept twice, as the object of .NET and as the text of FerroUI, with a call back to .NET
 between the two. That was taken for half of the time of an update; without it an update takes a sixth

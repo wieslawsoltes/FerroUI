@@ -13,7 +13,7 @@ namespace FerroLean.Bindings.Avalonia.OperationCosts
 open FerroLean.Bindings.Avalonia.CostModel
 
 /-- The object of a border and the one that owns its handle. -/
-def elementBytes : Nat := 336
+def elementBytes : Nat := 208
 /-- An object of FerroUI, and its record. -/
 def nativeElementBytes : Nat := 1024 + 64
 /-- The arguments of `PropertyChanged`. -/
@@ -78,8 +78,8 @@ theorem blocks_have_room_for_all (n size : Nat) (some_room : 0 < size) (some_ele
   omega
 
 def today : Design where
-  makeElements n := n * ({ inPlace := 2, netKept := elementBytes, rustKept := nativeElementBytes, gcHandles := 1,
-                           finalizers := 1 } : Cost) + { calls := blocksOf n madeAhead }
+  makeElements n := n * ({ inPlace := 2, netKept := elementBytes, rustKept := nativeElementBytes, gcHandles := 1 } : Cost)
+                      + { calls := blocksOf n madeAhead }
   setValue heard := if heard then toldWrite else quietWrite
   readValue := { inPlace := 1 }
   readFromElsewhere := { calls := 1, copied := 8 }
@@ -94,13 +94,13 @@ def today : Design where
   scroll rows bindings :=
     -- Needs, prepares, is prepared, is cleared; the data of the row, which is an object, and its bindings.
     rows * (({ callbacks := 4 } : Cost) + toldWrite + bindings * ({ calls := 1, copied := 48 } : Cost))
-  dropTree n := { calls := 1 + blocksOf n 64, copied := 8 * n, gcHandles := n, finalizers := n }
+  dropTree n := { calls := 1 + blocksOf n 64, copied := 8 * n, gcHandles := n }
   frame _ writes := writes * quietWrite + changesTaken
 
 def planned : Design where
   makeElements n :=
     n * ({ inPlace := 3, netKept := thinElementBytes, rustKept := recordedElementBytes } : Cost)
-      + { calls := blocksOf n blockRecords, gcHandles := 1, finalizers := 1 }
+      + { calls := blocksOf n blockRecords, gcHandles := 1 }
   setValue := today.setValue
   readValue := { inPlace := 1 }
   readFromElsewhere := { calls := 1, copied := 8 }
@@ -110,7 +110,7 @@ def planned : Design where
   layout := today.layout
   readBounds := { inPlace := 1 }
   scroll rows bindings := rows * (({ callbacks := 4 } : Cost) + (1 + bindings) * ({ inPlace := 3 } : Cost))
-  dropTree _ := { calls := 2, gcHandles := 1, finalizers := 1 }
+  dropTree _ := { calls := 2, gcHandles := 1 }
   frame := today.frame
 
 end FerroLean.Bindings.Avalonia.OperationCosts

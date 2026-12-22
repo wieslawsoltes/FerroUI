@@ -1,49 +1,23 @@
-//! Shared-memory command ring (`FerroAvaloniaRing`) for zero-copy, single-flush
-//! batching of property writes, tree edits, style/pseudo classes, brushes,
-//! transforms, layout/grid/canvas ops, and custom drawing commands from .NET 11
-//! into FerroUI.
+//! The ring in shared memory for what a drawing of .NET draws. .NET writes one record after the other
+//! ([`FerroDrawRecord`] and the numbers of the call), and one call draws them all.
 //!
-//! Safety & re-entrancy:
-//! - The ring holds raw pointers (`*mut u8`) instead of aliased `&'static mut [u8]`.
-//! - `ferro_avalonia_ring_flush` snapshots the queued byte span into a reusable
-//!   thread-local scratch buffer before executing records, so any re-entrant managed
-//!   callback invoked during property/tree/render dispatch can safely enqueue new
-//!   commands into `ring.buffer[0..]` without clobbering the in-flight batch.
+//! Nothing else travels here: a value of a property is a store in the object itself (`slots`), and what changes
+//! the tree is a call, which .NET needs the answer of before it goes on.
+//!
+//! The records are copied before the first is drawn: what draws may call .NET, which records again from the
+//! start of the ring.
 
-use crate::backend::{ferro_avalonia_invalidate, ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child};
 use crate::drawing::{draw, FerroDrawRecord};
-use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
-use ferroui_capi::{
-    ferro_add_child, ferro_clear, ferro_pseudo_class_set, ferro_remove_child, ferro_set_bool, ferro_set_f64,
-    ferro_style_class_add, ferro_style_class_remove,
-    FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE, FERRO_OK,
-};
+use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE, FERRO_OK};
 use std::cell::RefCell;
-use std::ffi::c_char;
 use std::sync::atomic::{AtomicI32, AtomicU32, AtomicU64, Ordering};
 use std::sync::OnceLock;
 
 /// Version of the `FerroAvaloniaRing` memory layout.
-pub const FERRO_RING_LAYOUT: u32 = 2;
+pub const FERRO_RING_LAYOUT: u32 = 3;
 
-/// Ring command opcodes (every record starts with `[op: u16, flags: u16, size: u32]`, 8-byte aligned).
-pub const FERRO_RING_OP_SET_F64: u16 = 1;
-pub const FERRO_RING_OP_SET_I64: u16 = 2;
-pub const FERRO_RING_OP_SET_BOOL: u16 = 3;
-pub const FERRO_RING_OP_SET_HANDLE: u16 = 4;
-pub const FERRO_RING_OP_SET_STR16: u16 = 5;
-pub const FERRO_RING_OP_CLEAR: u16 = 6;
-pub const FERRO_RING_OP_ADD_CHILD: u16 = 7;
-pub const FERRO_RING_OP_REMOVE_CHILD: u16 = 8;
-pub const FERRO_RING_OP_STYLE_CLASS_ADD: u16 = 9;
-pub const FERRO_RING_OP_STYLE_CLASS_REMOVE: u16 = 10;
-pub const FERRO_RING_OP_PSEUDO_CLASS_SET: u16 = 11;
-pub const FERRO_RING_OP_PANEL_INSERT_CHILD: u16 = 14;
-pub const FERRO_RING_OP_PANEL_MOVE_CHILD: u16 = 15;
+/// The kind of a record: every one starts with `[op: u16, flags: u16, size: u32]` and lies at a multiple of 8.
 pub const FERRO_RING_OP_DRAW: u16 = 20;
-pub const FERRO_RING_OP_INVALIDATE_VISUAL: u16 = 30;
-pub const FERRO_RING_OP_INVALIDATE_MEASURE: u16 = 31;
-pub const FERRO_RING_OP_INVALIDATE_ARRANGE: u16 = 32;
 
 /// Shared-memory command ring exposed directly to .NET 11 (`Span<byte>` + `Unsafe`).
 /// Pinned for the lifetime of the process; all fields are safe to read/write according
@@ -86,54 +60,6 @@ static RING: OnceLock<SharedRing> = OnceLock::new();
 ferroui_base::ferro_thread_local! {
     /// Pool of reusable aligned scratch buffers to support nested/re-entrant flushes cleanly.
     static SCRATCH_POOL: RefCell<Vec<Vec<u64>>> = const { RefCell::new(Vec::new()) };
-}
-
-#[inline]
-fn read_u16(buf: &[u8], off: usize) -> u16 {
-    u16::from_le_bytes([buf[off], buf[off + 1]])
-}
-
-#[inline]
-fn read_u32(buf: &[u8], off: usize) -> u32 {
-    u32::from_le_bytes([buf[off], buf[off + 1], buf[off + 2], buf[off + 3]])
-}
-
-#[inline]
-fn read_i32(buf: &[u8], off: usize) -> i32 {
-    i32::from_le_bytes([buf[off], buf[off + 1], buf[off + 2], buf[off + 3]])
-}
-
-#[inline]
-fn read_u64(buf: &[u8], off: usize) -> u64 {
-    u64::from_le_bytes([
-        buf[off],
-        buf[off + 1],
-        buf[off + 2],
-        buf[off + 3],
-        buf[off + 4],
-        buf[off + 5],
-        buf[off + 6],
-        buf[off + 7],
-    ])
-}
-
-#[inline]
-fn read_i64(buf: &[u8], off: usize) -> i64 {
-    i64::from_le_bytes([
-        buf[off],
-        buf[off + 1],
-        buf[off + 2],
-        buf[off + 3],
-        buf[off + 4],
-        buf[off + 5],
-        buf[off + 6],
-        buf[off + 7],
-    ])
-}
-
-#[inline]
-fn read_f64(buf: &[u8], off: usize) -> f64 {
-    f64::from_bits(read_u64(buf, off))
 }
 
 /// Initializes (or returns the existing) process-wide shared-memory command ring.
@@ -202,16 +128,16 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
         let buf: &[u8] = unsafe { std::slice::from_raw_parts(scratch.as_ptr().cast::<u8>(), end) };
         let mut pos = 0usize;
         while pos + 8 <= end {
-            let op = read_u16(buf, pos);
-            let flags = read_u16(buf, pos + 2);
-            let size = read_u32(buf, pos + 4) as usize;
+            let op = u16::from_le_bytes([buf[pos], buf[pos + 1]]);
+            let what = u16::from_le_bytes([buf[pos + 2], buf[pos + 3]]);
+            let size = u32::from_le_bytes([buf[pos + 4], buf[pos + 5], buf[pos + 6], buf[pos + 7]]) as usize;
             if size < 8 || (size & 7) != 0 || size > end - pos {
                 last_err = FERRO_INVALID_ARGUMENT;
                 errors += 1;
                 break;
             }
             let rec = &buf[pos..pos + size];
-            let st: FerroStatus = execute_record(op, flags, rec);
+            let st: FerroStatus = execute_record(op, what, rec);
             applied += 1;
             if st != FERRO_OK {
                 errors += 1;
@@ -241,110 +167,12 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
     applied as i64
 }
 
-#[inline]
-fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
-    match op {
-        FERRO_RING_OP_SET_F64 if rec.len() >= 32 => {
-            let handle: FerroHandle = read_u64(rec, 8);
-            let prop = read_i64(rec, 16);
-            let val = read_f64(rec, 24);
-            ferro_set_f64(handle, prop, val)
-        }
-        FERRO_RING_OP_SET_I64 if rec.len() >= 32 => {
-            let handle: FerroHandle = read_u64(rec, 8);
-            let prop = read_i64(rec, 16);
-            let val = read_i64(rec, 24);
-            ferro_avalonia_set_number(handle, prop, val)
-        }
-        FERRO_RING_OP_SET_BOOL if rec.len() >= 32 => {
-            let handle: FerroHandle = read_u64(rec, 8);
-            let prop = read_i64(rec, 16);
-            let val = read_u64(rec, 24) != 0;
-            ferro_set_bool(handle, prop, val)
-        }
-        FERRO_RING_OP_SET_HANDLE if rec.len() >= 32 => {
-            let handle: FerroHandle = read_u64(rec, 8);
-            let prop = read_i64(rec, 16);
-            let val = read_u64(rec, 24);
-            ferro_avalonia_set_handle(handle, prop, val)
-        }
-        FERRO_RING_OP_SET_STR16 if rec.len() >= 32 => {
-            let handle: FerroHandle = read_u64(rec, 8);
-            let prop = read_i64(rec, 16);
-            let units = read_u32(rec, 24) as usize;
-            let byte_len = units.saturating_mul(2);
-            if byte_len > rec.len() - 32 {
-                return FERRO_INVALID_ARGUMENT;
-            }
-            // SAFETY: `scratch` is 8-byte aligned and offset 32 is 8-byte aligned (>= 2-byte aligned for u16).
-            let ptr = unsafe { rec.as_ptr().add(32).cast::<u16>() };
-            unsafe { ferro_avalonia_set_text(handle, prop, ptr, units as i64) }
-        }
-        FERRO_RING_OP_CLEAR if rec.len() >= 24 => {
-            let handle: FerroHandle = read_u64(rec, 8);
-            let prop = read_i64(rec, 16);
-            ferro_clear(handle, prop)
-        }
-        FERRO_RING_OP_ADD_CHILD if rec.len() >= 24 => {
-            let parent: FerroHandle = read_u64(rec, 8);
-            let child: FerroHandle = read_u64(rec, 16);
-            ferro_add_child(parent, child)
-        }
-        FERRO_RING_OP_REMOVE_CHILD if rec.len() >= 24 => {
-            let parent: FerroHandle = read_u64(rec, 8);
-            let child: FerroHandle = read_u64(rec, 16);
-            ferro_remove_child(parent, child)
-        }
-        FERRO_RING_OP_STYLE_CLASS_ADD | FERRO_RING_OP_STYLE_CLASS_REMOVE if rec.len() >= 24 => {
-            let handle: FerroHandle = read_u64(rec, 8);
-            let byte_len = read_u32(rec, 16) as usize;
-            if byte_len > rec.len() - 24 {
-                return FERRO_INVALID_ARGUMENT;
-            }
-            let ptr = unsafe { rec.as_ptr().add(24).cast::<c_char>() };
-            if op == FERRO_RING_OP_STYLE_CLASS_ADD {
-                unsafe { ferro_style_class_add(handle, ptr, byte_len as i64) }
-            } else {
-                unsafe { ferro_style_class_remove(handle, ptr, byte_len as i64) }
-            }
-        }
-        FERRO_RING_OP_PSEUDO_CLASS_SET if rec.len() >= 24 => {
-            let handle: FerroHandle = read_u64(rec, 8);
-            let byte_len = read_u32(rec, 16) as usize;
-            let active = flags != 0;
-            if byte_len > rec.len() - 24 {
-                return FERRO_INVALID_ARGUMENT;
-            }
-            let ptr = unsafe { rec.as_ptr().add(24).cast::<c_char>() };
-            unsafe { ferro_pseudo_class_set(handle, ptr, byte_len as i64, active) }
-        }
-        FERRO_RING_OP_PANEL_INSERT_CHILD if rec.len() >= 32 => {
-            let parent: FerroHandle = read_u64(rec, 8);
-            let child: FerroHandle = read_u64(rec, 16);
-            let index = read_i32(rec, 24);
-            ferro_avalonia_panel_insert_child(parent, index, child)
-        }
-        FERRO_RING_OP_PANEL_MOVE_CHILD if rec.len() >= 24 => {
-            let parent: FerroHandle = read_u64(rec, 8);
-            let old_idx = read_i32(rec, 16);
-            let new_idx = read_i32(rec, 20);
-            ferro_avalonia_panel_move_child(parent, old_idx, new_idx)
-        }
-        FERRO_RING_OP_DRAW if rec.len() >= std::mem::size_of::<FerroDrawRecord>() => {
-            let (start, numbers) = rec.split_at(std::mem::size_of::<FerroDrawRecord>());
-            // SAFETY: a record lies at a multiple of 8 and is long enough; the rest are numbers of 8 bytes.
-            let (start, numbers) = unsafe { (&*start.as_ptr().cast::<FerroDrawRecord>(), std::slice::from_raw_parts(numbers.as_ptr().cast::<f64>(), numbers.len() / 8)) };
-            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| draw(flags, start, numbers))).unwrap_or(FERRO_INVALID_VALUE)
-        }
-        FERRO_RING_OP_INVALIDATE_VISUAL if rec.len() >= 16 => {
-            ferro_avalonia_invalidate(read_u64(rec, 8), 0)
-        }
-        FERRO_RING_OP_INVALIDATE_MEASURE if rec.len() >= 16 => {
-            ferro_avalonia_invalidate(read_u64(rec, 8), 1)
-        }
-        FERRO_RING_OP_INVALIDATE_ARRANGE if rec.len() >= 16 => {
-            ferro_avalonia_invalidate(read_u64(rec, 8), 2)
-        }
-        _ => FERRO_INVALID_ARGUMENT,
+fn execute_record(op: u16, what: u16, rec: &[u8]) -> FerroStatus {
+    if op != FERRO_RING_OP_DRAW || rec.len() < std::mem::size_of::<FerroDrawRecord>() {
+        return FERRO_INVALID_ARGUMENT;
     }
+    let (start, numbers) = rec.split_at(std::mem::size_of::<FerroDrawRecord>());
+    // SAFETY: a record lies at a multiple of 8 and is long enough; the rest are numbers of 8 bytes.
+    let (start, numbers) = unsafe { (&*start.as_ptr().cast::<FerroDrawRecord>(), std::slice::from_raw_parts(numbers.as_ptr().cast::<f64>(), numbers.len() / 8)) };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| draw(what, start, numbers))).unwrap_or(FERRO_INVALID_VALUE)
 }

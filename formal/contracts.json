@@ -60952,6 +60952,12 @@
       "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.an_owner_that_asks_outlives_its_object"
     },
     {
+      "id": "avalonia.object_of_an_element.look",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
+      "pattern": "if \\(GCHandle\\.FromIntPtr\\(element\\.Weak\\)\\.Target is not \\{ \\} target\\)[\\s\\S]{0,400}?ScheduleRelease\\(element\\.Handle, element\\.Weak\\);\\s*\\}\\s*else if \\(areYoung && GC\\.GetGeneration\\(target\\) >= GC\\.MaxGeneration\\) grown\\.Add\\(element\\);",
+      "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.a_look_gives_back_what_its_collection_took"
+    },
+    {
       "id": "avalonia.object_of_an_element.weak_handle",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
       "pattern": "_weak = FerroWeak\\.For\\(this\\);",
@@ -61114,7 +61120,7 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.command_ring.copied_before_it_runs",
+      "id": "avalonia.ring_of_drawings.copied_before_it_runs",
       "file": "bindings/avalonia/native/src/ring.rs",
       "pattern": "std::ptr::copy_nonoverlapping\\(ring\\.buffer_ptr, scratch\\.as_mut_ptr\\(\\)\\.cast::<u8>\\(\\), end\\);",
       "law": "FerroLean.Bindings.Avalonia.CommandRing.records_run_in_the_order_they_were_written"
