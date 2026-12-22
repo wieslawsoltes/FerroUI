@@ -79,6 +79,11 @@ fn with<R>(bitmap: FerroHandle, body: impl FnOnce(&ManagedBitmap) -> Outcome<R>)
     opaque::with::<ManagedBitmap, R>(bitmap, body)
 }
 
+/// The handle .NET has for a bitmap of FerroUI.
+pub(crate) fn fixed_bitmap(bitmap: Bitmap) -> FerroHandle {
+    ManagedBitmap::issue(Pixels::Fixed(bitmap), false)
+}
+
 /// The bitmap of a handle of .NET, which stays as long as this has it.
 pub(crate) fn bitmap_of(bitmap: FerroHandle) -> Option<Bitmap> {
     with(bitmap, |known| Ok(Bitmap::from_ref(known.bitmap().platform_impl()))).ok()
