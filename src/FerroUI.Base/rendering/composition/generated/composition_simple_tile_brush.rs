@@ -122,7 +122,7 @@ impl ServerCompositionSimpleTileBrushProps {
     }
 
     /// The composition property of `AlignmentX`.
-    pub fn id_of_alignment_x_property() -> &'static CompositionPropertyOf<AlignmentX> {
+    pub const fn id_of_alignment_x_property() -> &'static CompositionPropertyOf<AlignmentX> {
         server_property!(ServerCompositionSimpleTileBrushProps.alignment_x: Cell<AlignmentX>, "AlignmentX" of "ServerCompositionSimpleTileBrush")
     }
 
@@ -153,7 +153,7 @@ impl ServerCompositionSimpleTileBrushProps {
     }
 
     /// The composition property of `AlignmentY`.
-    pub fn id_of_alignment_y_property() -> &'static CompositionPropertyOf<AlignmentY> {
+    pub const fn id_of_alignment_y_property() -> &'static CompositionPropertyOf<AlignmentY> {
         server_property!(ServerCompositionSimpleTileBrushProps.alignment_y: Cell<AlignmentY>, "AlignmentY" of "ServerCompositionSimpleTileBrush")
     }
 
@@ -184,7 +184,7 @@ impl ServerCompositionSimpleTileBrushProps {
     }
 
     /// The composition property of `DestinationRect`.
-    pub fn id_of_destination_rect_property() -> &'static CompositionPropertyOf<RelativeRect> {
+    pub const fn id_of_destination_rect_property() -> &'static CompositionPropertyOf<RelativeRect> {
         server_property!(ServerCompositionSimpleTileBrushProps.destination_rect: Cell<RelativeRect>, "DestinationRect" of "ServerCompositionSimpleTileBrush")
     }
 
@@ -215,7 +215,7 @@ impl ServerCompositionSimpleTileBrushProps {
     }
 
     /// The composition property of `SourceRect`.
-    pub fn id_of_source_rect_property() -> &'static CompositionPropertyOf<RelativeRect> {
+    pub const fn id_of_source_rect_property() -> &'static CompositionPropertyOf<RelativeRect> {
         server_property!(ServerCompositionSimpleTileBrushProps.source_rect: Cell<RelativeRect>, "SourceRect" of "ServerCompositionSimpleTileBrush")
     }
 
@@ -246,7 +246,7 @@ impl ServerCompositionSimpleTileBrushProps {
     }
 
     /// The composition property of `Stretch`.
-    pub fn id_of_stretch_property() -> &'static CompositionPropertyOf<Stretch> {
+    pub const fn id_of_stretch_property() -> &'static CompositionPropertyOf<Stretch> {
         server_property!(ServerCompositionSimpleTileBrushProps.stretch: Cell<Stretch>, "Stretch" of "ServerCompositionSimpleTileBrush")
     }
 
@@ -277,7 +277,7 @@ impl ServerCompositionSimpleTileBrushProps {
     }
 
     /// The composition property of `TileMode`.
-    pub fn id_of_tile_mode_property() -> &'static CompositionPropertyOf<TileMode> {
+    pub const fn id_of_tile_mode_property() -> &'static CompositionPropertyOf<TileMode> {
         server_property!(ServerCompositionSimpleTileBrushProps.tile_mode: Cell<TileMode>, "TileMode" of "ServerCompositionSimpleTileBrush")
     }
 

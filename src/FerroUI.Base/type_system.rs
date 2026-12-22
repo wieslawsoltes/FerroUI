@@ -1153,10 +1153,16 @@ pub trait DefaultConstructible: ObjectType {
 /// handles of its base classes and to its nullable form). The conversions
 /// are registered when the thread first uses untyped conversions.
 #[doc(hidden)]
-#[cold]
+#[inline]
 pub fn __register_class<T: ObjectType>() {
-    TypeInfo::register(T::TYPE);
-    crate::data::core::ValueTypes::register_deferred(crate::data::core::ValueTypes::register_object::<T>);
+    /// One function for all classes (docs/binary-size.md, section 4.40).
+    #[cold]
+    #[inline(never)]
+    fn register(class: &'static TypeInfo, handle: fn()) {
+        TypeInfo::register(class);
+        crate::data::core::ValueTypes::register_deferred(handle);
+    }
+    register(T::TYPE, crate::data::core::ValueTypes::register_object::<T>);
 }
 
 /// Access to the embedded base-class data of an object.
@@ -1388,6 +1394,16 @@ impl<T: ObjectType> Ref<T> {
     #[inline(always)]
     pub(crate) unsafe fn from_erased_unchecked(ptr: Rc<dyn Any>) -> Self {
         Ref { ptr, _marker: PhantomData }
+    }
+
+    /// The handle as one of class `U`.
+    ///
+    /// # Safety
+    /// The object is a `U`.
+    #[doc(hidden)]
+    #[inline(always)]
+    pub unsafe fn cast_unchecked<U: ObjectType>(self) -> Ref<U> {
+        Ref { ptr: self.ptr, _marker: PhantomData }
     }
 
     /// Converts the handle to a handle of a base class.

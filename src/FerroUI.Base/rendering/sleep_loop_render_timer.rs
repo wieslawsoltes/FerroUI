@@ -244,7 +244,7 @@ impl SleepLoopRenderTimer {
     /// Panics when `value` is less than 1.
     pub fn set_desired_fps(&self, value: i32) {
         if value < 1 {
-            crate::refuse!(Argument, return, "value ('{value}') must be greater than or equal to '1'. (Parameter 'value')");
+            crate::refuse!(Range, return, "value ('{value}') must be greater than or equal to '1'. (Parameter 'value')");
         }
         self.shared.desired_fps.store(value, Ordering::SeqCst);
         self.shared.pacer.set_display_fps(value as u32);

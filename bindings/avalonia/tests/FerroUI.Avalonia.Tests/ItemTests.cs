@@ -177,9 +177,13 @@ internal static partial class Program
         var many = Shown(new ListBox { SelectionMode = SelectionMode.Multiple, Items = { new ListBoxItem { IsSelected = true }, "b", new ListBoxItem { IsSelected = true } } });
         Assert(string.Join(",", many.Selection.SelectedIndexes) == "0,2", $"All that are marked are selected, not {string.Join(",", many.Selection.SelectedIndexes)}");
         Close(many);
-        var chosen = Shown(new ListBox { Items = { new ListBoxItem(), new ListBoxItem { IsSelected = true }, new ListBoxItem() }, SelectedIndex = 2 });
+        var chosen = Shown(new ComboBox { Items = { new ComboBoxItem(), new ComboBoxItem { IsSelected = true }, new ComboBoxItem() }, SelectedIndex = 2 });
         Assert(chosen.SelectedIndex == 2, $"What is selected already stays, not {chosen.SelectedIndex}");
         Close(chosen);
+        // A list shows its items at once, and an item that is shown says itself whether it is selected.
+        var listed = Shown(new ListBox { Items = { new ListBoxItem(), new ListBoxItem { IsSelected = true }, new ListBoxItem() }, SelectedIndex = 2 });
+        Assert(listed.SelectedIndex == 1, $"The marked item that is shown is selected, not {listed.SelectedIndex}");
+        Close(listed);
         var tabs = Shown(new TabControl { Items = { new TabItem { Header = "a" }, new TabItem { Header = "b", IsSelected = true } } });
         Assert(tabs.SelectedIndex == 1 && ReferenceEquals(tabs.SelectedItem, tabs.Items[1]), $"The tab that is marked is selected, not {tabs.SelectedIndex}");
         Close(tabs);

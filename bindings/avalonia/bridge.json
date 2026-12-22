@@ -141,6 +141,10 @@
     [
       "Updating",
       "No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it."
+    ],
+    [
+      "Core",
+      "The class overrides `MeasureCore` or `ArrangeCore`."
     ]
   ],
   "properties_of_net": [
@@ -196,6 +200,10 @@
       "Avalonia.Controls"
     ],
     "Button": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "Calendar": [
       "ferroui_controls",
       "Avalonia.Controls"
     ],
@@ -534,6 +542,19 @@
       "class": "SplitButton",
       "slot": "on_flyout_closed",
       "name": "OnFlyoutClosed"
+    },
+    {
+      "class": "Calendar",
+      "slot": "selected_dates_changed",
+      "name": "SelectedDatesChanged",
+      "signal": true,
+      "values": [
+        "DateTime[]",
+        "e.removed_items()",
+        "e.added_items()"
+      ],
+      "first": "Primitives.SelectingItemsControl.SelectionChangedEvent",
+      "args": "SelectionChangedEventArgs"
     },
     {
       "class": "CalendarDatePicker",
@@ -990,6 +1011,14 @@
     },
     {
       "class": "NumericUpDown",
+      "slot": "spinned",
+      "name": "Spinned",
+      "signal": true,
+      "args": "SpinEventArgs",
+      "routed": "Spinner.SpinEvent"
+    },
+    {
+      "class": "NumericUpDown",
       "slot": "on_spin",
       "name": "OnSpin",
       "args": "SpinEventArgs",
@@ -1180,7 +1209,7 @@
       "slot": "get_control_in_direction",
       "name": "GetControlInDirection",
       "given": "direction: NavigationDirection, from: &Control?",
-      "answers": "InputElement?"
+      "answers": "IInputElement?"
     },
     {
       "class": "Shape",
@@ -1223,6 +1252,68 @@
       "call": true,
       "declared": "object sender, System.EventArgs e",
       "does": "ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())"
+    },
+    {
+      "class": "Layoutable",
+      "slot": "measure_core",
+      "name": "MeasureCore",
+      "given": "available_size: Size",
+      "answers": "Size",
+      "hook": "Core",
+      "around": "this.forget_what_holds()"
+    },
+    {
+      "class": "Layoutable",
+      "slot": "arrange_core",
+      "name": "ArrangeCore",
+      "given": "final_rect: Rect",
+      "hook": "Core",
+      "around": "this.forget_what_holds()",
+      "base": "crate::managed::arrange_core_slot"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_next_tab_stop_override",
+      "name": "GetNextTabStopOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_previous_tab_stop_override",
+      "name": "GetPreviousTabStopOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_first_focusable_element_override",
+      "name": "GetFirstFocusableElementOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_last_focusable_element_override",
+      "name": "GetLastFocusableElementOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "process_tab_stop_override",
+      "name": "ProcessTabStopOverride",
+      "access": "protected internal",
+      "given": "focused_element: &IInputElement?, candidate_tab_stop_element: &IInputElement?, is_reverse: bool, did_cycle_focus_at_root_visual: bool, new_tab_stop: ref IInputElement?",
+      "answers": "bool"
+    },
+    {
+      "class": "InputElement",
+      "slot": "process_candidate_tab_stop_override",
+      "name": "ProcessCandidateTabStopOverride",
+      "access": "protected internal",
+      "given": "focused_element: &IInputElement?, candidate_tab_stop_element: &IInputElement?, overriden_candidate_tab_stop_element: &IInputElement?, is_reverse: bool, new_tab_stop: ref IInputElement?",
+      "answers": "bool"
     }
   ],
   "kept": {
@@ -2162,6 +2253,12 @@
         "FerroSearch.Key": "GiveKey numbers > bool"
       }
     },
+    "Avalonia.Controls.CalendarDatePicker": {
+      "search": {
+        "FerroSearch.NoDate": "OnDateValidationError CalendarDatePickerDateValidationErrorEventArgs System.FormatException:search string:text > throw Exception if ThrowException",
+        "FerroSearch.OutsideDate": "OnDateValidationError CalendarDatePickerDateValidationErrorEventArgs System.ArgumentOutOfRangeException:search string:text > throw Exception if ThrowException"
+      }
+    },
     "Avalonia.Controls.ItemsControl": {
       "container_prepared": "ItemContainerPrepared Control:container item:index index",
       "container_index_changed": "ItemContainerIndexChanged Control:container old_index new_index",
@@ -2815,9 +2912,9 @@
       "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
         "managed_markup.rs",
         {
-          "resolve": "Resolve(int, int) quiet",
-          "place": "Place(int, int*)",
-          "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
+          "resolve": "Resolve(nint, int) quiet",
+          "place": "Place(nint, int*)",
+          "invoke": "Invoke(nint, ValueForm*, int, ValueForm*) throws Write",
           "release": "GCHandle.Free()"
         }
       ]
@@ -2951,6 +3048,10 @@
       "ferro_avalonia_points",
       "ferro_avalonia_set_numbers"
     ],
+    "bindings/avalonia/native/src/members_composition.rs": [
+      "ferro_avalonia_known_as",
+      "ferro_avalonia_known_peer"
+    ],
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
     ],
@@ -2978,6 +3079,9 @@
       "FerroBaseRect",
       "FerroBasePointerPointProperties",
       "ferro_styled_element_apply_styling"
+    ],
+    "bindings/avalonia/native/src/errors.rs": [
+      "ferro_avalonia_error_is_range"
     ],
     "bindings/avalonia/native/src/managed_object.rs": [
       "Freed",
@@ -3179,6 +3283,7 @@
     "selection_event": "",
     "selection_give": "",
     "selection_take": "",
+    "style_animation": "",
     "style_attach": "",
     "style_setters": "operation",
     "styled_element_apply_styling": "",
@@ -3724,7 +3829,8 @@
         "member i32",
         "values in_out f64"
       ],
-      "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`)."
+      "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`).",
+      "returns": "status"
     },
     {
       "name": "popup_event",
@@ -3998,9 +4104,9 @@
       ],
       "from": [
         "PARENT",
-        "ITEMS_CONTROL"
+        "CALENDAR"
       ],
-      "doc": "What an element has above it, what an items control shows its items with, and whose items a panel shows."
+      "doc": "What an element has above it, what an items control shows its items with, whose items a panel shows, and the calendar of a picker of dates."
     },
     {
       "name": "FerroBelow",
@@ -4179,11 +4285,26 @@
     },
     {
       "in": "FerroEvent",
+      "name": "OnPlaced",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, at: i32, removed: i32, added: i32)",
+      "object": "FerroEvent",
+      "calls": "Raise"
+    },
+    {
+      "in": "FerroEvent",
       "name": "OnRun",
       "type": "FerroPostDataFn",
       "object": "Action",
       "calls": "Invoke",
       "open": "Run"
+    },
+    {
+      "in": "FerroEvent",
+      "name": "OnEnded",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, status: i32, handle: FerroHandle)",
+      "object": "Action<int, ulong>",
+      "calls": "Invoke",
+      "open": "Ended"
     },
     {
       "in": "FerroEvent",

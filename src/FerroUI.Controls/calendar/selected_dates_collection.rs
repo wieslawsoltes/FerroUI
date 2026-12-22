@@ -193,7 +193,7 @@ impl SelectedDatesCollection {
     /// change or the date cannot be selected.
     pub fn insert(&self, index: usize, item: DateTime) {
         if index > self.count() {
-            ferroui_base::refuse!(Argument, return, "Index must be within the bounds of the List.");
+            ferroui_base::refuse!(Range, return, "Index must be within the bounds of the List.");
         }
         self.insert_item(index, item);
     }
@@ -212,7 +212,7 @@ impl SelectedDatesCollection {
     /// Removes the date at the specified index of the collection.
     pub fn remove_at(&self, index: usize) {
         if index >= self.count() {
-            ferroui_base::refuse!(Argument, return, "Index was out of range.");
+            ferroui_base::refuse!(Range, return, "Index was out of range.");
         }
         self.remove_item(index);
     }
@@ -220,7 +220,7 @@ impl SelectedDatesCollection {
     /// Replaces the date at the specified index.
     pub fn set(&self, index: usize, item: DateTime) {
         if index >= self.count() {
-            ferroui_base::refuse!(Argument, return, "Index was out of range.");
+            ferroui_base::refuse!(Range, return, "Index was out of range.");
         }
         self.set_item(index, item);
     }
@@ -314,7 +314,7 @@ impl SelectedDatesCollection {
                         self.0.added_items.borrow_mut().push(item);
                     }
                 } else {
-                    ferroui_base::refuse!(Argument, return, "Specified argument was out of the range of valid values. (Parameter 'SelectedDate value is not valid.')");
+                    ferroui_base::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'SelectedDate value is not valid.')");
                 }
             }
         }

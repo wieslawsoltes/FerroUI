@@ -27008,7 +27008,7 @@
       "id": "src.ferro_ui_c_api.error_error_type_contract",
       "file": "src/FerroUI.CApi/error.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.error_error_type_contract",
-      "pattern": "pub\\(crate\\)\\ struct\\ Error\\ \\{"
+      "pattern": "pub\\(crate\\)\\ struct\\ Error\\(NonNull<Failure>\\);"
     },
     {
       "id": "src.ferro_ui_c_api.event_data_lifecycle_close_fail_closed",
@@ -61036,6 +61036,18 @@
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_write_makes_no_callback"
     },
     {
+      "id": "avalonia.values.marked_as_given",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if waits\\(told\\) \\{\\s*(?://[^\\n]*\\s*)*unsafe \\{ \\*told \\|= GIVEN \\};",
+      "law": "FerroLean.Bindings.Avalonia.SecondHalves.an_unmarked_change_undoes_the_correction"
+    },
+    {
+      "id": "avalonia.values.told_before_a_correction",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if above\\.hearing == Hearing::Beside && std::ptr::eq\\(above\\.object, object\\) && above\\.property == property\\.id\\(\\) \\{\\s*(?://[^\\n]*\\s*)*deliver\\(object, property, above\\.told\\);",
+      "law": "FerroLean.Bindings.Avalonia.SecondHalves.each_change_is_heard_once_and_in_order"
+    },
+    {
       "id": "avalonia.values.nobody_else_follows",
       "file": "src/FerroUI.Base/language_binding.rs",
       "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transitions\\(object\\)",
@@ -61416,7 +61428,7 @@
     {
       "id": "avalonia.markup.net_makes_objects",
       "file": "bindings/avalonia/native/src/managed_markup.rs",
-      "pattern": "pub invoke: unsafe extern \"C\" fn\\(i32, \\*const ManagedItem, i32, \\*mut ManagedItem\\) -> FerroStatus,",
+      "pattern": "pub invoke: unsafe extern \"C\" fn\\(isize, \\*const ValueForm, i32, \\*mut ValueForm\\) -> FerroStatus,",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {

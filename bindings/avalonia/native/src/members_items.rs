@@ -2,11 +2,17 @@
 //! [`crate::members`]: each is the member of the class of FerroUI, whatever overrides it.
 
 use crate::managed::original;
+use ferroui_base::collections::{NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::input::InputElement;
-use ferroui_capi::shim;
+use ferroui_base::reactive::{Disposable, Subscription};
+use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_capi_base::enums::navigation_direction_from;
-use ferroui_controls::{as_navigable_container, Control, Panel, VirtualizingPanel};
+use ferroui_capi_base::opaque;
+use ferroui_controls::primitives::SelectedDatesCollection;
+use ferroui_controls::{as_navigable_container, CalendarBlackoutDatesCollection, Control, Panel, VirtualizingPanel};
+use std::ffi::c_void;
+use std::rc::Rc;
 
 /// Makes the container of an item and has it seen: its handle, 0 for none. UI thread only.
 ///
@@ -107,4 +113,50 @@ pub unsafe extern "C" fn ferro_avalonia_panel_i_navigable_container_get_control(
         out.set(shim::optional_handle(next.as_ref())?);
         Ok(())
     })
+}
+
+/// What hears a change of a collection: its data, where it is, how many went there and how many came. At -1 the whole collection is another one.
+type Handler = Option<unsafe extern "C" fn(data: *mut c_void, at: i32, removed: i32, added: i32)>;
+
+/// Where a collection changed, how many went there and how many came.
+fn place_of<T>(e: &NotifyCollectionChangedEventArgs<'_, T>) -> (i32, i32, i32) {
+    match e.action {
+        NotifyCollectionChangedAction::Add => (e.new_starting_index, 0, e.new_items.len() as i32),
+        NotifyCollectionChangedAction::Remove => (e.old_starting_index, e.old_items.len() as i32, 0),
+        NotifyCollectionChangedAction::Replace => (e.new_starting_index, e.old_items.len() as i32, e.new_items.len() as i32),
+        _ => (-1, 0, 0),
+    }
+}
+
+/// Collections of FerroUI that check what is put into them and change by themselves: .NET has a list with the same items, which follows each.
+macro_rules! followed_collections {
+    ($($function:ident $collection:ty;)*) => {$(
+        /// Has `handler` hear each change of the collection, for as long as there is the subscription in `out`. UI thread only.
+        ///
+        /// # Safety
+        /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
+        #[no_mangle]
+        pub unsafe extern "C" fn $function(this: FerroHandle, handler: Handler, handler_data: *mut c_void, handler_release: FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+            shim::run(|| {
+                // SAFETY: the caller's, for both.
+                let (handler, out) = unsafe { (shim::callback(handler, handler_data, handler_release)?, shim::out(out)?) };
+                let collection = opaque::clone_value::<$collection>(this)?;
+                let token = collection.add_collection_changed(Rc::new(move |e| {
+                    let (at, removed, added) = place_of(e);
+                    // SAFETY: the function takes the data it came with.
+                    unsafe { handler.function()(handler.user_data(), at, removed, added) };
+                }));
+                let heard = Disposable::create(move || {
+                    collection.remove_collection_changed(token);
+                });
+                out.set(opaque::insert::<Subscription>(Subscription::new(heard)));
+                Ok(())
+            })
+        }
+    )*};
+}
+
+followed_collections! {
+    ferro_avalonia_calendar_blackout_dates_collection_collection_changed CalendarBlackoutDatesCollection;
+    ferro_avalonia_selected_dates_collection_collection_changed SelectedDatesCollection;
 }

@@ -80,7 +80,7 @@ impl ServerCompositionSimpleTransformProps {
     }
 
     /// The composition property of `Value`.
-    pub fn id_of_value_property() -> &'static CompositionPropertyOf<Matrix> {
+    pub const fn id_of_value_property() -> &'static CompositionPropertyOf<Matrix> {
         server_property!(ServerCompositionSimpleTransformProps.value: Cell<Matrix>, "Value" of "ServerCompositionSimpleTransform")
     }
 

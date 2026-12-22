@@ -10,7 +10,8 @@ use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
+use ferroui_base::layout::Layoutable;
+use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, Calendar, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
@@ -530,102 +531,112 @@ pub const MEMBER_SPLIT_BUTTON_ON_CLICK_PRIMARY: i32 = 6;
 pub const MEMBER_SPLIT_BUTTON_ON_CLICK_SECONDARY: i32 = 7;
 pub const MEMBER_SPLIT_BUTTON_ON_FLYOUT_OPENED: i32 = 8;
 pub const MEMBER_SPLIT_BUTTON_ON_FLYOUT_CLOSED: i32 = 9;
-pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED: i32 = 10;
-pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED: i32 = 11;
-pub const MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED: i32 = 12;
-pub const MEMBER_WINDOW_BASE_ACTIVATED: i32 = 13;
-pub const MEMBER_WINDOW_BASE_DEACTIVATED: i32 = 14;
-pub const MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED: i32 = 15;
-pub const MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED: i32 = 16;
-pub const MEMBER_SCROLL_BAR_SCROLL: i32 = 17;
-pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 18;
-pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 19;
-pub const MEMBER_TOP_LEVEL_OPENED: i32 = 20;
-pub const MEMBER_TOP_LEVEL_SCALING_CHANGED: i32 = 21;
-pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 22;
-pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 23;
-pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED: i32 = 24;
-pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED: i32 = 25;
-pub const MEMBER_POPUP_OPENED: i32 = 26;
-pub const MEMBER_POPUP_CLOSED: i32 = 27;
-pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 28;
-pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 29;
-pub const MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE: i32 = 30;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 31;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 32;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 33;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 34;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 35;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 36;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 37;
-pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 38;
-pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 39;
-pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 40;
-pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 41;
-pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 42;
-pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 43;
-pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 44;
-pub const MEMBER_MENU_BASE_OPEN: i32 = 45;
-pub const MEMBER_MENU_BASE_CLOSE: i32 = 46;
-pub const MEMBER_PAGE_UPDATE_ACTIVE_PAGE: i32 = 47;
-pub const MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING: i32 = 48;
-pub const MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED: i32 = 49;
-pub const MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH: i32 = 50;
-pub const MEMBER_TRACK_VALUE_FROM_POINT: i32 = 51;
-pub const MEMBER_TRACK_VALUE_FROM_DISTANCE: i32 = 52;
-pub const MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED: i32 = 53;
-pub const MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN: i32 = 54;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT: i32 = 55;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM: i32 = 56;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM: i32 = 57;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 58;
-pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 59;
-pub const MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE: i32 = 60;
-pub const MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE: i32 = 61;
-pub const MEMBER_CONTROL_GET_TEMPLATE_FOCUS_TARGET: i32 = 62;
-pub const MEMBER_THUMB_ON_DRAG_STARTED: i32 = 63;
-pub const MEMBER_THUMB_ON_DRAG_DELTA: i32 = 64;
-pub const MEMBER_THUMB_ON_DRAG_COMPLETED: i32 = 65;
-pub const MEMBER_SLIDER_ON_THUMB_DRAG_STARTED: i32 = 66;
-pub const MEMBER_SLIDER_ON_THUMB_DRAG_COMPLETED: i32 = 67;
-pub const MEMBER_GRID_SPLITTER_GET_PARENT_GRID: i32 = 68;
-pub const MEMBER_GRID_SPLITTER_GET_PROPERTIES_VALUE_SOURCE: i32 = 69;
-pub const MEMBER_SPINNER_ON_SPIN: i32 = 70;
-pub const MEMBER_SPINNER_ON_VALID_SPIN_DIRECTION_CHANGED: i32 = 71;
-pub const MEMBER_BUTTON_SPINNER_ON_ALLOW_SPIN_CHANGED: i32 = 72;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_SPIN: i32 = 73;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_FORMAT_STRING_CHANGED: i32 = 74;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_INCREMENT_CHANGED: i32 = 75;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_IS_READ_ONLY_CHANGED: i32 = 76;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_MAXIMUM_CHANGED: i32 = 77;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_MINIMUM_CHANGED: i32 = 78;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CHANGED: i32 = 79;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_VALUE_CHANGED: i32 = 80;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_NUMBER_FORMAT_CHANGED: i32 = 81;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CONVERTER_CHANGED: i32 = 82;
-pub const MEMBER_MENU_BASE_ON_SUBMENU_OPENED: i32 = 83;
-pub const MEMBER_MENU_ITEM_ON_CLICK: i32 = 84;
-pub const MEMBER_MENU_ITEM_ON_SUBMENU_OPENED: i32 = 85;
-pub const MEMBER_TOGGLE_SPLIT_BUTTON_ON_IS_CHECKED_CHANGED: i32 = 86;
-pub const MEMBER_TREE_VIEW_ITEM_ON_HEADER_DOUBLE_TAPPED: i32 = 87;
-pub const MEMBER_TREE_VIEW_ITEM_ON_REQUEST_BRING_INTO_VIEW: i32 = 88;
-pub const MEMBER_EXPANDER_ON_COLLAPSED: i32 = 89;
-pub const MEMBER_EXPANDER_ON_COLLAPSING: i32 = 90;
-pub const MEMBER_EXPANDER_ON_EXPANDED: i32 = 91;
-pub const MEMBER_EXPANDER_ON_EXPANDING: i32 = 92;
-pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSED: i32 = 93;
-pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSING: i32 = 94;
-pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENED: i32 = 95;
-pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENING: i32 = 96;
-pub const MEMBER_AUTO_COMPLETE_BOX_ON_TEXT_CHANGED: i32 = 97;
-pub const MEMBER_TEXT_BOX_COERCE_TEXT: i32 = 98;
-pub const MEMBER_CANVAS_ARRANGE_CHILD: i32 = 99;
-pub const MEMBER_STACK_PANEL_GET_CONTROL_IN_DIRECTION: i32 = 100;
-pub const MEMBER_SHAPE_ON_GEOMETRY_CHANGED: i32 = 101;
-pub const MEMBER_WINDOW_BASE_IS_VISIBLE_CHANGED: i32 = 102;
-pub const MEMBER_BUTTON_CAN_EXECUTE_CHANGED: i32 = 103;
-pub const MEMBER_MENU_ITEM_CAN_EXECUTE_CHANGED: i32 = 104;
-pub const MEMBER_SPLIT_BUTTON_CAN_EXECUTE_CHANGED: i32 = 105;
+pub const MEMBER_CALENDAR_SELECTED_DATES_CHANGED: i32 = 10;
+pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED: i32 = 11;
+pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED: i32 = 12;
+pub const MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED: i32 = 13;
+pub const MEMBER_WINDOW_BASE_ACTIVATED: i32 = 14;
+pub const MEMBER_WINDOW_BASE_DEACTIVATED: i32 = 15;
+pub const MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED: i32 = 16;
+pub const MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED: i32 = 17;
+pub const MEMBER_SCROLL_BAR_SCROLL: i32 = 18;
+pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 19;
+pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 20;
+pub const MEMBER_TOP_LEVEL_OPENED: i32 = 21;
+pub const MEMBER_TOP_LEVEL_SCALING_CHANGED: i32 = 22;
+pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 23;
+pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 24;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED: i32 = 25;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED: i32 = 26;
+pub const MEMBER_POPUP_OPENED: i32 = 27;
+pub const MEMBER_POPUP_CLOSED: i32 = 28;
+pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 29;
+pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 30;
+pub const MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE: i32 = 31;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 32;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 33;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 34;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 35;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 36;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 37;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 38;
+pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 39;
+pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 40;
+pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 41;
+pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 42;
+pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 43;
+pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 44;
+pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 45;
+pub const MEMBER_MENU_BASE_OPEN: i32 = 46;
+pub const MEMBER_MENU_BASE_CLOSE: i32 = 47;
+pub const MEMBER_PAGE_UPDATE_ACTIVE_PAGE: i32 = 48;
+pub const MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING: i32 = 49;
+pub const MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED: i32 = 50;
+pub const MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH: i32 = 51;
+pub const MEMBER_TRACK_VALUE_FROM_POINT: i32 = 52;
+pub const MEMBER_TRACK_VALUE_FROM_DISTANCE: i32 = 53;
+pub const MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED: i32 = 54;
+pub const MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN: i32 = 55;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT: i32 = 56;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM: i32 = 57;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM: i32 = 58;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 59;
+pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 60;
+pub const MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE: i32 = 61;
+pub const MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE: i32 = 62;
+pub const MEMBER_CONTROL_GET_TEMPLATE_FOCUS_TARGET: i32 = 63;
+pub const MEMBER_THUMB_ON_DRAG_STARTED: i32 = 64;
+pub const MEMBER_THUMB_ON_DRAG_DELTA: i32 = 65;
+pub const MEMBER_THUMB_ON_DRAG_COMPLETED: i32 = 66;
+pub const MEMBER_SLIDER_ON_THUMB_DRAG_STARTED: i32 = 67;
+pub const MEMBER_SLIDER_ON_THUMB_DRAG_COMPLETED: i32 = 68;
+pub const MEMBER_GRID_SPLITTER_GET_PARENT_GRID: i32 = 69;
+pub const MEMBER_GRID_SPLITTER_GET_PROPERTIES_VALUE_SOURCE: i32 = 70;
+pub const MEMBER_SPINNER_ON_SPIN: i32 = 71;
+pub const MEMBER_SPINNER_ON_VALID_SPIN_DIRECTION_CHANGED: i32 = 72;
+pub const MEMBER_BUTTON_SPINNER_ON_ALLOW_SPIN_CHANGED: i32 = 73;
+pub const MEMBER_NUMERIC_UP_DOWN_SPINNED: i32 = 74;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_SPIN: i32 = 75;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_FORMAT_STRING_CHANGED: i32 = 76;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_INCREMENT_CHANGED: i32 = 77;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_IS_READ_ONLY_CHANGED: i32 = 78;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_MAXIMUM_CHANGED: i32 = 79;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_MINIMUM_CHANGED: i32 = 80;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CHANGED: i32 = 81;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_VALUE_CHANGED: i32 = 82;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_NUMBER_FORMAT_CHANGED: i32 = 83;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CONVERTER_CHANGED: i32 = 84;
+pub const MEMBER_MENU_BASE_ON_SUBMENU_OPENED: i32 = 85;
+pub const MEMBER_MENU_ITEM_ON_CLICK: i32 = 86;
+pub const MEMBER_MENU_ITEM_ON_SUBMENU_OPENED: i32 = 87;
+pub const MEMBER_TOGGLE_SPLIT_BUTTON_ON_IS_CHECKED_CHANGED: i32 = 88;
+pub const MEMBER_TREE_VIEW_ITEM_ON_HEADER_DOUBLE_TAPPED: i32 = 89;
+pub const MEMBER_TREE_VIEW_ITEM_ON_REQUEST_BRING_INTO_VIEW: i32 = 90;
+pub const MEMBER_EXPANDER_ON_COLLAPSED: i32 = 91;
+pub const MEMBER_EXPANDER_ON_COLLAPSING: i32 = 92;
+pub const MEMBER_EXPANDER_ON_EXPANDED: i32 = 93;
+pub const MEMBER_EXPANDER_ON_EXPANDING: i32 = 94;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSED: i32 = 95;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSING: i32 = 96;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENED: i32 = 97;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENING: i32 = 98;
+pub const MEMBER_AUTO_COMPLETE_BOX_ON_TEXT_CHANGED: i32 = 99;
+pub const MEMBER_TEXT_BOX_COERCE_TEXT: i32 = 100;
+pub const MEMBER_CANVAS_ARRANGE_CHILD: i32 = 101;
+pub const MEMBER_STACK_PANEL_GET_CONTROL_IN_DIRECTION: i32 = 102;
+pub const MEMBER_SHAPE_ON_GEOMETRY_CHANGED: i32 = 103;
+pub const MEMBER_WINDOW_BASE_IS_VISIBLE_CHANGED: i32 = 104;
+pub const MEMBER_BUTTON_CAN_EXECUTE_CHANGED: i32 = 105;
+pub const MEMBER_MENU_ITEM_CAN_EXECUTE_CHANGED: i32 = 106;
+pub const MEMBER_SPLIT_BUTTON_CAN_EXECUTE_CHANGED: i32 = 107;
+pub const MEMBER_LAYOUTABLE_MEASURE_CORE: i32 = 108;
+pub const MEMBER_LAYOUTABLE_ARRANGE_CORE: i32 = 109;
+pub const MEMBER_INPUT_ELEMENT_GET_NEXT_TAB_STOP_OVERRIDE: i32 = 110;
+pub const MEMBER_INPUT_ELEMENT_GET_PREVIOUS_TAB_STOP_OVERRIDE: i32 = 111;
+pub const MEMBER_INPUT_ELEMENT_GET_FIRST_FOCUSABLE_ELEMENT_OVERRIDE: i32 = 112;
+pub const MEMBER_INPUT_ELEMENT_GET_LAST_FOCUSABLE_ELEMENT_OVERRIDE: i32 = 113;
+pub const MEMBER_INPUT_ELEMENT_PROCESS_TAB_STOP_OVERRIDE: i32 = 114;
+pub const MEMBER_INPUT_ELEMENT_PROCESS_CANDIDATE_TAB_STOP_OVERRIDE: i32 = 115;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -1059,6 +1070,56 @@ fn window_base_is_visible_changed_slot(this: &WindowBase, e: &ferroui_base::Ferr
     }
 }
 
+fn layoutable_measure_core_slot(this: &Layoutable, available_size: ferroui_base::Size) -> ferroui_base::Size {
+    this.forget_what_holds();
+    let answer = crate::managed_input::asked_with(this.upcast(), MEMBER_LAYOUTABLE_MEASURE_CORE, (available_size,));
+    this.forget_what_holds();
+    answer.unwrap_or_else(|| (original_table(this).measure_core)(this, available_size))
+}
+
+fn layoutable_arrange_core_slot(this: &Layoutable, final_rect: ferroui_base::Rect) {
+    this.forget_what_holds();
+    let answer = crate::managed_input::asked_with(this.upcast(), MEMBER_LAYOUTABLE_ARRANGE_CORE, (final_rect,));
+    this.forget_what_holds();
+    answer.unwrap_or_else(|| crate::managed::arrange_core_slot(this, final_rect))
+}
+
+fn input_element_get_next_tab_stop_override_slot(this: &InputElement) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_GET_NEXT_TAB_STOP_OVERRIDE, ())
+        .unwrap_or_else(|| (original_table(this).get_next_tab_stop_override)(this))
+}
+
+fn input_element_get_previous_tab_stop_override_slot(this: &InputElement) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_GET_PREVIOUS_TAB_STOP_OVERRIDE, ())
+        .unwrap_or_else(|| (original_table(this).get_previous_tab_stop_override)(this))
+}
+
+fn input_element_get_first_focusable_element_override_slot(this: &InputElement) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_GET_FIRST_FOCUSABLE_ELEMENT_OVERRIDE, ())
+        .unwrap_or_else(|| (original_table(this).get_first_focusable_element_override)(this))
+}
+
+fn input_element_get_last_focusable_element_override_slot(this: &InputElement) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_GET_LAST_FOCUSABLE_ELEMENT_OVERRIDE, ())
+        .unwrap_or_else(|| (original_table(this).get_last_focusable_element_override)(this))
+}
+
+fn input_element_process_tab_stop_override_slot(this: &InputElement, focused_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, candidate_tab_stop_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, is_reverse: bool, did_cycle_focus_at_root_visual: bool, new_tab_stop: &mut Option<ferroui_base::Ref<ferroui_base::input::InputElement>>) -> bool {
+    let Some((answer, new_tab_stop_now)) = crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_PROCESS_TAB_STOP_OVERRIDE, (focused_element.cloned(), candidate_tab_stop_element.cloned(), is_reverse, did_cycle_focus_at_root_visual, new_tab_stop.clone(),)) else {
+        return (original_table(this).process_tab_stop_override)(this, focused_element, candidate_tab_stop_element, is_reverse, did_cycle_focus_at_root_visual, new_tab_stop);
+    };
+    *new_tab_stop = new_tab_stop_now;
+    answer
+}
+
+fn input_element_process_candidate_tab_stop_override_slot(this: &InputElement, focused_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, candidate_tab_stop_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, overriden_candidate_tab_stop_element: Option<&ferroui_base::Ref<ferroui_base::input::InputElement>>, is_reverse: bool, new_tab_stop: &mut Option<ferroui_base::Ref<ferroui_base::input::InputElement>>) -> bool {
+    let Some((answer, new_tab_stop_now)) = crate::managed_input::asked_with(this.upcast(), MEMBER_INPUT_ELEMENT_PROCESS_CANDIDATE_TAB_STOP_OVERRIDE, (focused_element.cloned(), candidate_tab_stop_element.cloned(), overriden_candidate_tab_stop_element.cloned(), is_reverse, new_tab_stop.clone(),)) else {
+        return (original_table(this).process_candidate_tab_stop_override)(this, focused_element, candidate_tab_stop_element, overriden_candidate_tab_stop_element, is_reverse, new_tab_stop);
+    };
+    *new_tab_stop = new_tab_stop_now;
+    answer
+}
+
 /// Replaces the members of a table a class of .NET overrides.
 ///
 /// # Safety
@@ -1256,6 +1317,16 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         let table = unsafe { &mut *(table as *mut <WindowBase as ObjectType>::VTable) };
         table.is_visible_changed = window_base_is_visible_changed_slot;
     }
+    if object.is::<InputElement>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <InputElement as ObjectType>::VTable) };
+        table.get_next_tab_stop_override = input_element_get_next_tab_stop_override_slot;
+        table.get_previous_tab_stop_override = input_element_get_previous_tab_stop_override_slot;
+        table.get_first_focusable_element_override = input_element_get_first_focusable_element_override_slot;
+        table.get_last_focusable_element_override = input_element_get_last_focusable_element_override_slot;
+        table.process_tab_stop_override = input_element_process_tab_stop_override_slot;
+        table.process_candidate_tab_stop_override = input_element_process_candidate_tab_stop_override_slot;
+    }
 }
 
 fn input_element_is_enabled_core_slot(this: &InputElement) -> bool {
@@ -1278,6 +1349,14 @@ pub(crate) unsafe fn patch_asked(table: *mut u8, object: &FerroObject, hooks: u3
     if hooks & crate::managed_calls::HOOK_MIRROR != 0 && object.is::<Visual>() {
         // SAFETY: a table starts with the one of its base class.
         unsafe { (*(table as *mut <Visual as ObjectType>::VTable)).bypass_flow_direction_policies = visual_bypass_flow_direction_policies_slot };
+    }
+    if hooks & crate::managed_calls::HOOK_CORE != 0 && object.is::<Layoutable>() {
+        // SAFETY: a table starts with the one of its base class.
+        unsafe { (*(table as *mut <Layoutable as ObjectType>::VTable)).measure_core = layoutable_measure_core_slot };
+    }
+    if hooks & crate::managed_calls::HOOK_CORE != 0 && object.is::<Layoutable>() {
+        // SAFETY: a table starts with the one of its base class.
+        unsafe { (*(table as *mut <Layoutable as ObjectType>::VTable)).arrange_core = layoutable_arrange_core_slot };
     }
 }
 
@@ -1484,6 +1563,38 @@ pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value
         MEMBER_STACK_PANEL_GET_CONTROL_IN_DIRECTION => _object.downcast_ref::<StackPanel>().map(|this| unsafe {
             crate::managed_input::answer_with(_value, |(direction, from,): (ferroui_base::input::NavigationDirection, Option<ferroui_base::Ref<ferroui_controls::Control>>,)| (original(this).get_control_in_direction)(this, direction, from.as_ref()))
         }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_LAYOUTABLE_MEASURE_CORE => _object.downcast_ref::<Layoutable>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(available_size,): (ferroui_base::Size,)| (original(this).measure_core)(this, available_size))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_LAYOUTABLE_ARRANGE_CORE => _object.downcast_ref::<Layoutable>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(final_rect,): (ferroui_base::Rect,)| crate::managed::arrange_core_slot(this, final_rect))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_INPUT_ELEMENT_GET_NEXT_TAB_STOP_OVERRIDE => _object.downcast_ref::<InputElement>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).get_next_tab_stop_override)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_INPUT_ELEMENT_GET_PREVIOUS_TAB_STOP_OVERRIDE => _object.downcast_ref::<InputElement>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).get_previous_tab_stop_override)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_INPUT_ELEMENT_GET_FIRST_FOCUSABLE_ELEMENT_OVERRIDE => _object.downcast_ref::<InputElement>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).get_first_focusable_element_override)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_INPUT_ELEMENT_GET_LAST_FOCUSABLE_ELEMENT_OVERRIDE => _object.downcast_ref::<InputElement>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).get_last_focusable_element_override)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_INPUT_ELEMENT_PROCESS_TAB_STOP_OVERRIDE => _object.downcast_ref::<InputElement>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(focused_element, candidate_tab_stop_element, is_reverse, did_cycle_focus_at_root_visual, mut new_tab_stop,): (Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, bool, bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>,)| { let answer = (original(this).process_tab_stop_override)(this, focused_element.as_ref(), candidate_tab_stop_element.as_ref(), is_reverse, did_cycle_focus_at_root_visual, &mut new_tab_stop); (answer, new_tab_stop) })
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_INPUT_ELEMENT_PROCESS_CANDIDATE_TAB_STOP_OVERRIDE => _object.downcast_ref::<InputElement>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(focused_element, candidate_tab_stop_element, overriden_candidate_tab_stop_element, is_reverse, mut new_tab_stop,): (Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>,)| { let answer = (original(this).process_candidate_tab_stop_override)(this, focused_element.as_ref(), candidate_tab_stop_element.as_ref(), overriden_candidate_tab_stop_element.as_ref(), is_reverse, &mut new_tab_stop); (answer, new_tab_stop) })
+        }).is_some(),
         _ => false,
     }
 }
@@ -1495,6 +1606,7 @@ pub(crate) const OVERRIDDEN_SIGNALS: &[i32] = &[MEMBER_PICKER_PRESENTER_BASE_CON
 /// `None` for an object without the event.
 pub(crate) fn connect_signal(object: &Ref<FerroObject>, member: i32) -> Option<Subscription> {
     match member {
+        MEMBER_CALENDAR_SELECTED_DATES_CHANGED => object.downcast_ref::<Calendar>().map(|this| this.selected_dates_changed({ let tell = crate::managed_input::signal_lists(object, MEMBER_CALENDAR_SELECTED_DATES_CHANGED); move |e| tell([e.removed_items(), e.added_items()]) })),
         MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED => object.downcast_ref::<CalendarDatePicker>().map(|this| this.calendar_opened(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED))),
         MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED => object.downcast_ref::<CalendarDatePicker>().map(|this| this.calendar_closed(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED))),
         MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED => object.downcast_ref::<MultiPage>().map(|this| this.current_page_changed(crate::managed_input::signal(object, MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED))),
@@ -1521,6 +1633,7 @@ pub(crate) fn connect_signal(object: &Ref<FerroObject>, member: i32) -> Option<S
         MEMBER_COLOR_SLIDER_COLOR_CHANGED => object.downcast_ref::<ColorSlider>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_SPECTRUM_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        MEMBER_NUMERIC_UP_DOWN_SPINNED => object.downcast_ref::<NumericUpDown>().map(|this| this.spinned(crate::by_event::signal::<SpinEventArgs>(object, MEMBER_NUMERIC_UP_DOWN_SPINNED))),
         _ => None,
     }
 }

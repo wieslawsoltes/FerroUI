@@ -83,7 +83,6 @@
     <Linked Include="Avalonia.Base/Platform/Storage/OpenFilePickerResult.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/Reactive/Disposable.cs" />
-    <Linked Include="Avalonia.Base/Reactive/LightweightObservableBase.cs" />
     <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
@@ -153,7 +152,7 @@
     <Linked Include="Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooser.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooserOverwritePrompt.cs" />
-    <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="Avalonia.Dialogs.AboutAvaloniaDialog.xaml" />
+    <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="/AboutAvaloniaDialog.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Fonts.Inter'">
     <Linked Include="Avalonia.Fonts.Inter/AppBuilderExtension.cs" />

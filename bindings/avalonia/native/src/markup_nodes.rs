@@ -2,7 +2,7 @@
 //! each, as calls of members of .NET. The nodes of the language itself are the interpreter's.
 
 use crate::managed_markup::{
-    ask, boxed, calling, content, delegate, parameter, same, service, type_named, types_of, Build, ManagedEnum, ManagedList, ManagedMember, ManagedServices, THROWN,
+    ask, boxed, calling, content, delegate, objects, parameter, same, service, types_of, Build, ManagedEnum, ManagedList, ManagedMember, ManagedServices, THROWN,
 };
 use crate::markup_types::{Constructor, Field, ManagedType, Method};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider, MarkupValue};
@@ -91,7 +91,7 @@ fn call_of(method: MarkupValue, always: &[MarkupValue], type_: &dyn IXamlType, n
     if method.is_none() {
         return Ok(None);
     }
-    let always = boxed(ManagedList(type_named("System.Object"), always.to_vec()));
+    let always = objects(always.to_vec());
     calling(type_, MARKUP_MEMBER, ask(MARKUP_MEMBER, ".ctor", &[""; 2], &[method, always])?, name, count)
 }
 
@@ -151,8 +151,7 @@ fn services(context: &RuntimeContext) -> XamlResult<MarkupValue> {
         namespaces(context)?,
     ];
     values.extend(context.parents_stack());
-    let place = ManagedList(type_named("System.Object"), values);
-    ask("Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupServices", ".ctor", &["System.Object[]"], &[boxed(place)])
+    ask("Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupServices", ".ctor", &["System.Object[]"], &[objects(values)])
 }
 
 struct Services;
@@ -212,11 +211,6 @@ impl ForeignBackEnd for ManagedBackEnd {
     }
     fn can_load(&self, absolute_uri: &str) -> bool {
         let is_there = || {
-            let loader = boxed(ManagedMember(type_named("Avalonia.Markup.Xaml.AvaloniaXamlLoader+IRuntimeXamlLoader")));
-            let services = ask("Avalonia.AvaloniaLocator", "get_Current", &[], &[])?;
-            if ask("Avalonia.IAvaloniaDependencyResolver", "GetService", &["System.Type"], &[services, loader])?.is_none() {
-                return Ok(None);
-            }
             let uri = ask("System.Uri", ".ctor", &["System.String"], &[boxed(absolute_uri.to_string())])?;
             ask("Avalonia.Platform.AssetLoader", "Exists", &[""; 2], &[uri, None])
         };

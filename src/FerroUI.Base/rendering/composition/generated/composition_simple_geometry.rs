@@ -81,7 +81,7 @@ impl ServerCompositionSimpleGeometryProps {
     }
 
     /// The composition property of `GeometryImpl`.
-    pub fn id_of_geometry_impl_property() -> &'static CompositionPropertyOf<Option<Arc<dyn IGeometryImpl>>> {
+    pub const fn id_of_geometry_impl_property() -> &'static CompositionPropertyOf<Option<Arc<dyn IGeometryImpl>>> {
         server_property!(ServerCompositionSimpleGeometryProps.geometry_impl: OptionCell<Arc<dyn IGeometryImpl>>, "GeometryImpl" of "ServerCompositionSimpleGeometry")
     }
 
