@@ -75,7 +75,7 @@ diff --git a/third_party/dawn/build_dawn.py b/third_party/dawn/build_dawn.py
        "--dawn_use_built_dxc",
        default="false",
        help="Build DXC from source instead of loading system DXC/FXC on Windows.")
-@@ -127,8 +135,13 @@ def main():
+@@ -127,8 +135,14 @@ def main():
        f"-DDAWN_ENABLE_D3D11={gn_bool_to_cmake(args.dawn_enable_d3d11)}",
        f"-DDAWN_ENABLE_D3D12={gn_bool_to_cmake(args.dawn_enable_d3d12)}",
 +      f"-DDAWN_ENABLE_DESKTOP_GL={gn_bool_to_cmake(args.dawn_enable_desktop_gl)}",
@@ -84,12 +84,13 @@ diff --git a/third_party/dawn/build_dawn.py b/third_party/dawn/build_dawn.py
        f"-DDAWN_ENABLE_VULKAN={gn_bool_to_cmake(args.dawn_enable_vulkan)}",
 +      "-DDAWN_ENABLE_SWIFTSHADER=OFF",
 +      "-DDAWN_ENABLE_NULL=OFF",
++      f"-DTINT_BUILD_NULL_WRITER={'ON' if (args.dawn_enable_opengles == 'true' or args.dawn_enable_desktop_gl == 'true') else 'OFF'}",
 +      "-DTINT_BUILD_CMD_TOOLS=OFF",
 +      "-DTINT_BUILD_GLSL_VALIDATOR=OFF",
        # SPIRV_VALIDATION defaults to on in Windows builds, which we don't need
        # in a D3D only build.
        f"-DDAWN_ENABLE_SPIRV_VALIDATION={gn_bool_to_cmake(args.dawn_enable_vulkan)}",
-@@ -141,7 +154,8 @@ def main():
+@@ -141,7 +155,8 @@ def main():
      configure_cmd.append("-DDAWN_ENABLE_RTTI=ON")
  
    if target_os == "Linux":
@@ -102,7 +103,43 @@ diff --git a/third_party/dawn/build_dawn.py b/third_party/dawn/build_dawn.py
 diff --git a/third_party/dawn/cmake_utils.py b/third_party/dawn/cmake_utils.py
 --- a/third_party/dawn/cmake_utils.py
 +++ b/third_party/dawn/cmake_utils.py
-@@ -387,28 +387,34 @@ def get_third_party_locations():
+@@ -93,12 +93,33 @@ def discover_dependencies(build_dir, targets):
+     print("Error: ninja not found in PATH.")
+     sys.exit(1)
+ 
++  has_tinputs = any(
++      ln.split()[:1] == ["inputs"]
++      for ln in subprocess.check_output([ninja, "-t", "list"]).decode("utf-8").splitlines()
++  )
+   while len(worklist) > 0:
+-    cmd, current_batch = add_next_batch_to_command([ninja, "-C", build_dir, "-tinputs"],
++    subtool = "-tinputs" if has_tinputs else "-tquery"
++    cmd, current_batch = add_next_batch_to_command([ninja, "-C", build_dir, subtool],
+                                                    worklist)
+     worklist = worklist.difference(current_batch)
+ 
+-    inputs = subprocess.check_output(cmd).decode("utf-8").splitlines()
++    raw_lines = subprocess.check_output(cmd).decode("utf-8").splitlines()
++    if has_tinputs:
++      inputs = raw_lines
++    else:
++      inputs = []
++      in_input = False
++      for rl in raw_lines:
++        if not rl.startswith(" "):
++          in_input = False
++        elif rl.startswith("  input:"):
++          in_input = True
++        elif rl.startswith("  outputs:"):
++          in_input = False
++        elif in_input:
++          item = rl.strip().lstrip("|").strip()
++          if item:
++            inputs.append(item)
+     # inputs looks like:
+     #   /home/user/skia/third_party/externals/dawn/src/tint/utils/text/styled_text_theme.cc
+     #   /home/user/skia/third_party/externals/dawn/src/tint/utils/text/unicode.cc
+@@ -387,28 +408,34 @@ def get_third_party_locations():
    def verify_and_get(subpath):
      third_party_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "externals")
      third_party_dir = os.path.abspath(third_party_dir)
