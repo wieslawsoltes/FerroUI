@@ -4,7 +4,7 @@
 
 `FerroUI.Avalonia` is an automatically generated, **100% API- and binary-compatible** implementation of the Avalonia UI framework (`Avalonia 12.2.1` surface) targeting **latest stable .NET 11 (`net11.0`, SDK `11.0.101`)**, powered underneath by **FerroUI's native Rust engine** through the fastest shared-memory **FerroUI C ABI**.
 
-Unlike traditional wrapper bindings (`FerroUI.Bindings`), `FerroUI.Avalonia.*` ships as a **bait-and-switch NuGet package suite** whose compiled assemblies carry the exact upstream Avalonia assembly identities (`Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Desktop`, `Avalonia.Markup`, `Avalonia.Markup.Xaml`, `Avalonia.Themes.Fluent`, `Avalonia.Themes.Simple`, `Avalonia.Controls.ColorPicker`, `Avalonia.Fonts.Inter`, `Avalonia.Skia`, `Avalonia.Headless`, etc., public-signed with `PublicKeyToken=c8d484a7012f9a8b` and `7ecde292c616a9f3` for `Avalonia.Remote.Protocol`). Existing Avalonia applications, XAML views, ViewModels, third-party Avalonia libraries, and **Avalonia ControlCatalog** compile and execute unmodified directly on FerroUI's native Rust visual tree, layout engine, styling system, themes, windowing backends, and GPU/software rendering backends—while also exposing **100% of FerroUI's 184 Rust crates** (Vello, ProGPU, ProGPU.Rust, Quartz, Direct2D, TreeDataGrid, Dock, Charts, LiveCharts, Edit/TextMate, Markdown, WebView, Pdf, Inking, Motion, Media/Camera/Video/Qr, Media3D/Rendering3D, Pretext, ProTranslate, Reactive/ReactiveUI/DynamicData/Splat, WinUI/Material/MacOS themes, DevTools, HotReload, MCP, etc.).
+Unlike traditional wrapper bindings (`FerroUI.Bindings`), `FerroUI.Avalonia.*` ships as a **bait-and-switch NuGet package suite** whose compiled assemblies carry the exact upstream Avalonia assembly identities (`Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Desktop`, `Avalonia.Markup`, `Avalonia.Markup.Xaml`, `Avalonia.Themes.Fluent`, `Avalonia.Themes.Simple`, `Avalonia.Controls.ColorPicker`, `Avalonia.Fonts.Inter`, `Avalonia.Skia`, `Avalonia.Headless`, etc., public-signed with `PublicKeyToken=c8d484a7012f9a8b` and `7ecde292c616a9f3` for `Avalonia.Remote.Protocol`). Existing Avalonia applications, XAML views, ViewModels, third-party Avalonia libraries, and **Avalonia ControlCatalog** compile and execute unmodified directly on FerroUI's native Rust visual tree, layout engine, styling system, themes, windowing backends, and GPU/software rendering backends—while also exposing **every Rust crate of FerroUI** (187 in the catalog of 20 December 2026: Vello, ProGPU, ProGPU.Rust, Quartz, Direct2D, TreeDataGrid, Dock, Charts, LiveCharts, Edit/TextMate, Markdown, WebView, Pdf, Inking, Motion, Media/Camera/Video/Qr, Media3D/Rendering3D, Pretext, ProTranslate, Reactive/ReactiveUI/DynamicData/Splat, WinUI/Material/MacOS themes, DevTools, HotReload, MCP, etc.).
 
 The whole boundary on one page, with diagrams, costs, lifetimes, and links to the code and the proofs, is [the map of the boundary](avalonia-boundary-map.md). It is written from a model that the gate compares with the code: a change of a boundary changes the model, the code and that page in one commit. [The map of performance](performance-map.md) has every benchmark of the repository as a workload over the same model, with what limits it and what would change that.
 
@@ -16,15 +16,15 @@ Every requirement specified for this solution is mapped to a verifiable architec
 
 | ID | Mandatory Requirement | Architectural Solution | Verification Gate |
 |---|---|---|---|
-| **MR-01** | **Fastest FerroUI C ABI with full memory sharing** | Multi-tier shared-memory interop: (1) Lock-free `FerroSignalTable` (`Volatile`/`Interlocked` over pinned `values`/`versions`/`dirty`/`changed`/`kinds`); (2) Shared-memory `FerroFrameBuffer` (`ferro_frame_commit_bytes`, 8-byte aligned records); (3) Values of properties are memory both sides own (section 2), and what a drawing draws goes through a ring in shared memory (`ferro_avalonia_ring_*`), many records with one call; (4) Shared-memory zero-copy `FerroFramebuffer` (`ReadOnlySpan<uint>`/`Span<byte>` BGRA8888 pixel surface); (5) Versioned function-pointer table `FerroAvaloniaApiTable` invoked via `delegate* unmanaged[Cdecl, SuppressGCTransition]` (callback-safe leaf reads) and `delegate* unmanaged[Cdecl]` (callback-capable writes); (6) Single `[UnmanagedCallersOnly]` `FerroDispatcher` trampoline with zero per-subscription `GCHandle` allocation; (7) UTF-16 `ferro_set_str16` without transcoding; (8) Zero-boxing `readonly struct FerroHandleRef`. | `call_overhead` + `FerroUI.Avalonia.Benchmarks` + `scripts/perf/gate.py` |
-| **MR-02** | **100% Avalonia UI API shim generated automatically** | Deterministic .NET 11 generator (`bindings/avalonia/tools/FerroUI.Avalonia.Generator`) inspecting upstream Avalonia 12.2.1 metadata via `System.Reflection.Metadata` + `bindings/model/ferroui-api.json` + FerroUI Rust crate catalog. Emits 100% of public/protected types, members, generics, constraints, attributes, `StyledProperty`/`DirectProperty`/`AttachedProperty` registrations wired to compile-time `FerroPropertyId` constants, `RoutedEvent` registrations wired to `FerroEventId`, and `TypeForwardedTo` entries. Merged cleanly via `partial` types with the handcrafted FerroUI Runtime Kernel. | `bindings/avalonia/tools/FerroUI.Avalonia.ApiCompat` asserts **100.00%** public/protected type & signature parity across all 29 Avalonia assemblies (`1,806/1,806` types, `14,785/14,785` members, `87/87` identities, `0` issues on both `lib/` and `ref/`). |
-| **MR-03** | **Use FerroUI and ALL its windowing & rendering backends** | `bindings/avalonia/native` (`ferroui-avalonia-native`) exposes full runtime backend selection and capability probing (`ferro_avalonia_capabilities`, `ferro_avalonia_app_init`, `ferro_avalonia_headless_*`) covering ALL 12 windowing backends (Auto, Headless, X11, Wayland, Win32, MacOSNative, Android, iOS, Browser, LinuxFramebuffer, HeadlessVnc, WinUI) and ALL 13 rendering backends (Auto, Skia, VelloCpu, VelloHybrid, VelloGpu, ProGPU, ProGPURust, Quartz, Direct2D, Vulkan, Metal, OpenGL, HeadlessStub), plus all 5 themes (Fluent, Simple, WinUI, Material, MacOS). | Backend selection, capability matrix, and headless/Skia/Vello rendering tests. |
-| **MR-04** | **Target latest stable .NET 11** | `bindings/avalonia/global.json` pinned to `.NET SDK 11.0.101` (`.NET 11.0.1` GA), `<TargetFramework>net11.0</TargetFramework>`, C# `latest`, `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>`, 0 warnings across all 36 solution projects, and CoreCLR Composite ReadyToRun (`.mibc` / Partial R2R) and NativeAOT `DirectPInvoke` presets in `FerroUI.Avalonia.Deploy.targets`. | `dotnet build -c Release`, `dotnet run` tests, local NuGet feed restore/build/run on `.NET 11.0.1`. |
+| **MR-01** | **Fastest FerroUI C ABI with full memory sharing** | Multi-tier shared-memory interop: (1) Lock-free `FerroSignalTable` (`Volatile`/`Interlocked` over pinned `values`/`versions`/`dirty`/`changed`/`kinds`); (2) Shared-memory `FerroFrameBuffer` (`ferro_frame_commit_bytes`, 8-byte aligned records); (3) Values of properties are memory both sides own (section 2), and what a drawing draws goes through a ring in shared memory (`ferro_avalonia_ring_*`), many records with one call; (4) The pixels of a rendered frame, read where they are (`FerroAvaloniaFramebuffer`); (5) Versioned function-pointer table `FerroAvaloniaApiTable` invoked via `delegate* unmanaged[Cdecl, SuppressGCTransition]` (callback-safe leaf reads) and `delegate* unmanaged[Cdecl]` (callback-capable writes); (6) Single `[UnmanagedCallersOnly]` `FerroDispatcher` trampoline with zero per-subscription `GCHandle` allocation; (7) UTF-16 `ferro_set_str16` without transcoding; (8) Handles as plain numbers of 64 bits, without an object for each. | `call_overhead` + `FerroUI.Avalonia.Benchmarks` + `scripts/perf/gate.py` |
+| **MR-02** | **100% Avalonia UI API shim generated automatically** | Deterministic .NET 11 generator (`bindings/avalonia/tools/FerroUI.Avalonia.Generator`) inspecting upstream Avalonia 12.2.1 metadata via `System.Reflection.Metadata` + `bindings/model/ferroui-api.json` + FerroUI Rust crate catalog. Emits 100% of public/protected types, members, generics, constraints, attributes, `StyledProperty`/`DirectProperty`/`AttachedProperty` registrations wired to compile-time `FerroPropertyId` constants, `RoutedEvent` registrations wired to `FerroEventId`, and `TypeForwardedTo` entries. Merged via `partial` types with the handwritten part of a class, which only becomes smaller (rule 10). | `bindings/avalonia/tools/FerroUI.Avalonia.ApiCompat` asserts **100.00%** public/protected type & signature parity across all 29 Avalonia assemblies (`1,806/1,806` types, `14,785/14,785` members, `87/87` identities, `0` issues on both `lib/` and `ref/`). |
+| **MR-03** | **Use FerroUI and ALL its windowing & rendering backends** | `bindings/avalonia/native` (`ferroui-avalonia-native`) exposes full runtime backend selection and capability probing (`ferro_avalonia_capabilities`, `ferro_avalonia_init_backend`, `ferro_avalonia_headless_*`) covering ALL 12 windowing backends (Auto, Headless, X11, Wayland, Win32, MacOSNative, Android, iOS, Browser, LinuxFramebuffer, HeadlessVnc, WinUI) and ALL 13 rendering backends (Auto, Skia, VelloCpu, VelloHybrid, VelloGpu, ProGPU, ProGPURust, Quartz, Direct2D, Vulkan, Metal, OpenGL, HeadlessStub), plus all 5 themes (Fluent, Simple, WinUI, Material, MacOS). | Backend selection, capability matrix, and headless/Skia/Vello rendering tests. |
+| **MR-04** | **Target latest stable .NET 11** | `bindings/avalonia/global.json` pinned to `.NET SDK 11.0.101` (`.NET 11.0.1` GA), `<TargetFramework>net11.0</TargetFramework>`, C# `latest`, `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>`, 0 warnings across all projects of the solution, and CoreCLR Composite ReadyToRun (`.mibc` / Partial R2R) and NativeAOT `DirectPInvoke` presets in `FerroUI.Avalonia.Deploy.targets`. | `dotnet build -c Release`, `dotnet run` tests, local NuGet feed restore/build/run on `.NET 11.0.1`. |
 | **MR-05** | **Bait-and-switch packaging & binary compatibility under `FerroUI.Avalonia.*` NuGet packages** | (1) **Compile-time Bait**: `ref/net11.0/Avalonia.*.dll` reference assemblies containing 100% API metadata with exact upstream assembly names, versions (`12.2.1.0`, `0.7.0.0` for DesignerSupport), and OSS public-signed strong names (`PublicKeyToken=c8d484a7012f9a8b`, `7ecde292c616a9f3` for Remote.Protocol). (2) **Runtime Switch**: `lib/net11.0/Avalonia.*.dll` + RID-specialized `runtimes/<rid>/lib/net11.0/Avalonia.*.dll` + `runtimes/<rid>/native/libferroui_avalonia.*`. (3) **Transitive Replacement**: `buildTransitive/FerroUI.Avalonia.targets` intercepts transitive upstream `Avalonia.*.dll` assets so third-party Avalonia NuGet libraries transparently bind to FerroUI-backed assemblies. | Binary drop-in test (`FerroUI.Avalonia.BinaryCompatTest`): compile `UpstreamPlugin` strictly against official NuGet `Avalonia 12.2.1`, run unmodified `UpstreamPlugin.dll` on packed `FerroUI.Avalonia.*` packages from a clean cache. |
-| **MR-06** | **Access to ALL crates FerroUI has & compatibility with ongoing C ABI work** | (1) Automated Rust workspace crate catalog extractor (`scripts/generate_ferroui_crate_catalog.py`) indexing all **184** FerroUI workspace crates (`11,391` public types, `29,969` public functions) into `bindings/avalonia/model/ferroui-crates.json` without mutating format-1 `ferroui-api.json` or breaking `capi_conventions.py`. (2) Complete `FerroUI.Avalonia.*` NuGet suite (`FerroUI.Avalonia`, `.Desktop`, `.Headless`, `.Themes.Fluent`, `.Themes.Simple`, `.Themes.Extras`, `.Fonts.Inter`, `.Controls.ColorPicker`, `.Backends`, `.Crates`, `.Native.linux-x64`) exposing typed runtime accessors & catalog metadata for every crate family. (3) Forward-compatible with `#2095`–`#2153`, `#2110`–`#2114`, `#2069`–`#2093`, `#2174`–`#2177`, and `#2231`–`#2234`. | Crate coverage audit verifying 184/184 workspace crates are represented in the catalog & accessible via `FerroUI.Avalonia.Crates`; `capi_abi_check.py`, `capi_conventions.py`, `size_gate.py all` pass with 0 problems. |
+| **MR-06** | **Access to ALL crates FerroUI has & compatibility with ongoing C ABI work** | (1) Automated Rust workspace crate catalog extractor (`scripts/generate_ferroui_crate_catalog.py`) indexing every FerroUI workspace crate (on 20 December 2026: 187 crates, 12,129 public types, 68,301 public functions) into `bindings/avalonia/model/ferroui-crates.json` without mutating format-1 `ferroui-api.json` or breaking `capi_conventions.py`. (2) Complete `FerroUI.Avalonia.*` NuGet suite (`FerroUI.Avalonia`, `.Desktop`, `.Headless`, `.Themes.Fluent`, `.Themes.Simple`, `.Themes.Extras`, `.Fonts.Inter`, `.Controls.ColorPicker`, `.Backends`, `.Crates`, `.Native.linux-x64`) exposing typed runtime accessors & catalog metadata for every crate family. (3) Forward-compatible with `#2095`–`#2153`, `#2110`–`#2114`, `#2069`–`#2093`, `#2174`–`#2177`, and `#2231`–`#2234`. | Crate coverage audit verifying that every workspace crate is in the catalog & accessible via `FerroUI.Avalonia.Crates`; `capi_abi_check.py`, `capi_conventions.py`, `size_gate.py all` pass with 0 problems. |
 | **MR-07** | **Benchmarked using FerroUI gates** | Emits FerroUI `scripts/perf/gate.py` `CAPI {...}` protocol lines alongside `ferroui-capi` `call_overhead` baseline. Measures direct Rust vs C ABI vs `FerroUI.Avalonia` shim vs shared-memory `FerroSignalTable`, `FerroFrameBuffer`, values in the slots of an element, single-dispatcher events, XAML materialization, and headless Vello layout+render+zero-copy pixel capture, plus GC allocation counts and size gate checks (`+0 B` to core `ferroui-capi`). | `capi_conventions.py`, `capi_abi_check.py --git origin/main`, `size_gate.py all`, `scripts/test_generate_bindings.py`, `cargo test -p ferroui-capi`, `cargo test -p ferroui-avalonia-native`, `call_overhead`, and `FerroUI.Avalonia.Benchmarks`. |
-| **MR-08** | **Validated with Avalonia ControlCatalog** | Full Avalonia ControlCatalog validation suite (`bindings/avalonia/samples/ControlCatalog`) built strictly against packed `FerroUI.Avalonia.*` `.nupkg` packages from a clean local NuGet feed on .NET 11. Boots `ControlCatalog.App`, loads real `.axaml` pages via Roslyn-generated `InitializeComponent()` + `x:Name` fields + runtime XAML loader, exercises all control families, bindings, commands, styles, themes (all 5 themes + Light/Dark), ColorPicker, custom foreign `DrawingContext.Render()`, all backends & 184 crates, and shared-memory Vello framebuffer pixel verification. | Automated `ControlCatalog --validate-headless` runner passing **23/23** assertions with 6 non-blank pixel-verified renders. |
-| **MR-09** | **Ship-ready packaging, clean artifacts, single draft PR limiting CI usage** | Single reproducible pack pipeline (`scripts/pack_avalonia_shim.sh`) producing all 11 `FerroUI.Avalonia.*.nupkg` packages and verifying clean restore/build/run from a clean local feed. Zero temporary/untracked build artifacts committed (`private-references.py` clean). Single draft PR (`gh pr create --draft`), where FerroUI CI workflows gate on `!github.event.pull_request.draft`. | Clean `git status`, `private-references.py` = 0 findings, local NuGet feed end-to-end install/run test, single draft PR opened. |
+| **MR-08** | **Validated with Avalonia ControlCatalog** | Full Avalonia ControlCatalog validation suite (`bindings/avalonia/samples/ControlCatalog`) built strictly against packed `FerroUI.Avalonia.*` `.nupkg` packages from a clean local NuGet feed on .NET 11. Boots `ControlCatalog.App`, loads real `.axaml` pages via Roslyn-generated `InitializeComponent()` + `x:Name` fields + runtime XAML loader, exercises all control families, bindings, commands, styles, themes (all 5 themes + Light/Dark), ColorPicker, custom foreign `DrawingContext.Render()`, all backends & the crate catalog, and shared-memory Vello framebuffer pixel verification. | Automated `ControlCatalog --validate-headless` runner passing **23/23** assertions with 6 non-blank pixel-verified renders (12 December 2026). |
+| **MR-09** | **Ship-ready packaging, clean artifacts, single draft PR limiting CI usage** | Single reproducible pack pipeline (`scripts/pack_avalonia_shim.sh`) producing the `FerroUI.Avalonia.*.nupkg` packages (section 5.3) and verifying clean restore/build/run from a clean local feed. Zero temporary/untracked build artifacts committed (`private-references.py` clean). Single draft PR (`gh pr create --draft`), where FerroUI CI workflows gate on `!github.event.pull_request.draft`. | Clean `git status`, `private-references.py` = 0 findings, local NuGet feed end-to-end install/run test, single draft PR opened. |
 
 ---
 
@@ -36,7 +36,7 @@ These rules are not guidelines. A change that breaks one of them is not merged, 
 2. **No hacks in C#.** No C# is written to make a test pass. Where an upstream test needs the work of the engine in C#, the test fails and [the report](avalonia-shim-report.md) names it with the reason, or FerroUI is fixed in Rust.
 3. **Nothing bypasses the C ABI.** A member of the API is a generated call of FerroUI's C ABI. What the ABI lacks is added to its generator (`src/tools/FerroUI.CApi.Generator`), so that every language binding has it. It is not written in C#.
 4. **Memory is shared, not copied.** Structs have the layout of C and are passed as they lie in memory. Values that FerroUI stores are read where FerroUI stores them. A second store in C# of something FerroUI knows is an error.
-5. **No work for the collector.** All state and all work that can be on the Rust side of the boundary is there. The .NET object of an element is the pointer and the handle of its element; values, children, styles, animations and layout are FerroUI's, and .NET reads them through shared memory. What stays in .NET is what only .NET has: the objects of the application, the calls of its code, and the expressions of its bindings, which walk objects of .NET. They are those of the original, linked, and write what they give into the slot of the property.
+5. **No work for the collector.** All state and all work that can be on the Rust side of the boundary is there. The .NET object of an element is the pointer and the handle of its element; values, children, styles, animations and layout are FerroUI's, and .NET reads them through shared memory. What stays in .NET is what only .NET has: the objects of the application, the calls of its code, and the expressions of its bindings, which walk objects of .NET. They are those of the original, linked, and write what they give into the slot of the property (`Bindings` in [the map](avalonia-boundary-map.md#bindings)).
 6. **Performance is part of the work.** The way with the fewest calls, copies and allocations is the one to take, with an algorithm whose cost grows with the work and not with the size of the tree. What is slower than the official packages is a defect with an entry in the report.
 7. **Generated code is unsafe where that is faster.** It may read the memory of FerroUI through pointers, use vector instructions, and call without telling the collector. The generator answers for what the compiler cannot check: the sizes and offsets are compared with those of the library when it is loaded, the fingerprint ties the library to the generated code, a handle keeps its object alive, and objects are touched on the UI thread only. Handwritten code has no such licence.
 8. **State flows; it is not called across.** The state of the interface is data in memory that both sides own together, in forms both read and write as they are: tables with the layout of C, slots, bitmaps of what changed, rings. The C ABI describes that data and what may be done with it; a function is for what data cannot say. Work goes over many elements at once, and what nobody asked for costs nothing. Both sides use all they have for it: .NET its unsafe code in generated files and spans where code is written by hand, `Vector128` to `Vector512`, `ref struct`, function pointers, calls without the transition of the collector, native and frozen memory; Rust its `#[repr(C)]` tables, slices, arenas and vector code. Every copy, every transition of the collector and every call for a single element needs a reason in the change that adds it; one without a reason is a defect. The choice is made by measuring both ways in one program.
@@ -73,14 +73,14 @@ Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 n
 
 | Technique | Use it for | State |
 |---|---|---|
-| A table for a window: elements are rows, values that are used together are columns, addressed by a number of 32 bits; both sides load and store | Layout, look, input and tree of elements | Being designed and measured |
+| A table for a window: elements are rows, values that are used together are columns, addressed by a number of 32 bits; both sides load and store | Layout, look and input of elements | Being designed and measured |
 | A value is written, read and cleared in the object itself where nobody hears it: a property is heard by two exact marks, what a one-way binding gives lies in the slot of a local value, and an inherited value is read once for all objects with the same nearest holder until one of two versions changes. The default is never shared: it is that of the class | Plain values; bound numbers; bound texts with one call | In use (`SeenValues.lean`, `DirectWrite.lean`) |
 | A value that only .NET hears is written by .NET in the object, and .NET tells the change: the record of the object has marks for who hears anything and marks for what FerroUI hears itself. Which properties a class hears is generated from its handlers (`tools/hears.py` writes `Hears.g.cs`, and CI fails when it is not current) | Properties with a listener, a binding in both directions, a class that reacts | In use |
 | An object that is the only copy of a value is replaced where it lies, with a new serial number, so that who has the old form finds nothing | Brushes, fonts, data | In use |
 | An enumeration numbered from 0 is its number: the property says how many members it has, and a number that is none goes the way with a call | Alignments, orientations, visibilities | In use |
 | Each object has a value of its own for a property of .NET and for that of FerroUI beside it, or for neither. What is inherited is then given once, where it is set; a write that leaves the value the same but changes who gives it is followed (`store.rs`, `settled`); and what is taken away leaves the value of a theme of FerroUI | Every property both sides have | In use (`Givers.lean`) |
 | A small value whose form both sides have is one value: numbers, states, enumerations, structs of numbers, and since then weights of fonts, lengths of rows and columns, points with a unit and states that can be none. A type becomes one with a line in `slots.rs` (`kinds!`) and one in `StyledProperty<T>.IsSlotKind`; the sizes and places of its fields are checked when the library is built | Every property with such a value. A value nobody takes over is an error, not a value to leave out | In use |
-| The children of an element are held in one place: the one child itself, the list of the panel, or a list made when somebody asks for the logical or visual children. Who walks the tree in the engine counts and asks by place, whatever the form | The trees of .NET | In use |
+| The trees are FerroUI's alone: .NET asks who is above or below an element with a leaf read, has a list of children only where somebody asked for one, and hears what happens in a tree only where a class overrides the member for it or somebody listens (section 3.6) | Parents, roots, children, attachment | In use |
 | Changes as sets: a bitmap of rows for each group of columns, with an epoch, taken in bulk before layout, styles and drawing | Invalidation, events nobody handles at once | Being designed and measured |
 | Spans over the memory of FerroUI (`ReadOnlySpan<T>` of a slice), with vector instructions over whole columns | Children, sizes, pixels, numbers of lists | Pixels, ranges and paths; the rest next |
 | Text as `ReadOnlySpan<byte>` or `ReadOnlySpan<char>` where it lies; a `string` only where the public API returns one | Text of controls, names, formats | Partly |
@@ -92,23 +92,23 @@ Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 n
 | FerroUI tells only what somebody asked for: hooks for overridden methods, reports for observed properties, events with a listener | Every callback | In use |
 | A route is walked once, with the handlers it meets | Routed events | In use |
 | A binding listens only to what its source depends on. Who hears one property is asked for that one alone, not for every change of the object, and gets arguments that are used again (`AvaloniaObject.Rare`) | Bindings | In use |
-| The expression of a binding is in .NET, where its source is, and FerroUI has only the source of its values; it asks for one with the number of the source where it has the setter (`managed_binding.rs`) | Bindings in styles and key frames | In use |
+| The expression of a binding is in .NET, where its source is, and is the original's own. What it gives lies in the slot of the property in FerroUI. FerroUI asks for a binding, with a number, only where it has the setter or the key frame that names it (`managed_binding.rs`) | Bindings | In use |
 
 **Memory and the collector**
 
-Where this starts (20 December 2026, the comparison's screens with the objects of the application): the still wall has 471 MB of .NET objects for 352,000 elements of FerroUI, about 1,400 bytes each. Some 500 bytes of them are the fields of the classes, before any property is set. The patchwork stands still for 1.3 of 21 seconds while the collector works. The goal is less than 100 bytes for an element that the application did not extend, and no allocation for a property, an event without a listener, or a layout.
+Where this started (20 December 2026, the comparison's screens with the objects of the application): the still wall had 471 MB of .NET objects for 352,000 elements of FerroUI, about 1,400 bytes each, some 500 of them the fields of the classes, before any property was set. The patchwork stood still for 1.3 of 21 seconds while the collector worked. On 22 December 2026 an element takes 144 bytes in .NET (the counted budget "make an element"). The goal is less than 100 bytes for an element that the application did not extend, and no allocation for a property, an event without a listener, or a layout.
 
 | Technique | Use it for | State |
 |---|---|---|
-| One store: FerroUI has the value, .NET has none | Properties, children, selection, scroll position | Partly: plain values of properties, scroll position |
+| One store: FerroUI has the value, .NET has none | Properties, trees, selection, scroll position | In use for values both sides have, the trees, styles, classes that are styled and the scroll position. Still kept in .NET too: values of types FerroUI has another form for, and what [the map](avalonia-boundary-map.md#what-to-do-next) names as debts |
 | Nothing is boxed and nothing allocated on a hot path; typed access per property | Property access, events, layout | Partly |
-| The .NET object of an element is found through a pointer the element keeps, not in a dictionary | Results that are objects | Partly |
+| The .NET object of an element is found through a pointer the element keeps, not in a dictionary | Results that are objects | In use for the trees, events and hooks; results of generated calls partly |
 | No finalizer: after a collection there is one look over the weak handles of those it may have taken (`FerroElements`) | Every element | In use |
 | A small object owns the handle and has the finalizer, not the object of the application | Every other owner of a handle | In use |
-| The thin object: no field for what FerroUI stores (section 3.5) | Every element | Next |
+| The thin object: no field for what FerroUI stores (section 3.5) | Every element | Partly: the fields of the trees, of layout and of styles are gone |
 | An object without state of the application is not kept, but made again when somebody asks for it | Template parts, plain elements | Next |
 | The collector hears how much native memory left the tree | Elements | In use |
-| Lists and rare state are made when they are first needed | Children, classes, handlers | In use |
+| Lists and rare state are made when they are first needed (`ElementExtra`, `Rare`) | Children, classes, handlers | In use |
 
 **Algorithms**
 
@@ -141,12 +141,12 @@ Where this starts (20 December 2026, the comparison's screens with the objects o
 |  Automatically Generated 100% API Shim (29 Avalonia Assemblies, 1,806       |
 |  Types, 14,785 Members) + Partial-Class FerroUI Runtime Kernel              |
 |                                                                             |
-|  * AvaloniaObject / AvaloniaProperty / Priority Value Store                 |
-|  * Data Binding (Binding, MultiBinding, CompiledBinding, TemplateBinding)   |
-|  * Styling, ControlThemes, ResourceDictionary, Selectors, ThemeVariant      |
+|  * The public API: generated calls of the C ABI, and the original source    |
+|    of what exists in .NET only                                              |
+|  * Objects, overrides and handlers of the application                       |
+|  * Expressions of bindings, which walk objects of .NET                      |
 |  * XAML Runtime Loader & Roslyn Incremental Source Generator (x:Name)       |
-|  * Visual/Logical Tree, Layout, Routed Events, DrawingContext, Foreign Cls  |
-|  * FerroUI Crate Accessors (FerroUI.Avalonia.Crates — all 184 crates)       |
+|  * FerroUI Crate Accessors (FerroUI.Avalonia.Crates — every crate)          |
 +-----------------------------------------------------------------------------+
                                       |
                [ Highest-Performance Shared-Memory Interop ]
@@ -156,20 +156,21 @@ Where this starts (20 December 2026, the comparison's screens with the objects o
   | A store, no call  | Records of drawings| 8-byte Frame Recs | delegate*    |
   | Also the signals  | N records, 1 call  | 1 Commit/Update   | Unmanaged    |
   +-------------------+--------------------+-------------------+--------------+
-  | FerroDispatcher   | FerroHandleTable   | FerroFramebuffer  | UTF-16 Str   |
-  | 1 UnmanagedCaller | WeakRef <-> u64    | ReadOnlySpan<u32> | Zero Transcd |
+  | FerroDispatcher   | FerroElements      | FerroBackendHost  | UTF-16 Str   |
+  | 1 UnmanagedCaller | Weak handles       | Pixels of a frame | Zero Transcd |
   +-------------------+--------------------+-------------------+--------------+
                                       |
 +-----------------------------------------------------------------------------+
 |  Native Rust C ABI Layer: libferroui_avalonia (.so / .dylib / .dll)         |
 |  * Crate: bindings/avalonia/native (ferroui-avalonia-native)                |
-|  * Zero growth (+0 B) to core ferroui-capi default / by-use builds          |
+|  * What only .NET needs is behind the feature `language-binding`            |
 |  * Ring of Drawings, Backend Router, Headless Capture,                      |
-|    Foreign Control Virtual Dispatch, Crate Registry (all 184 crates)        |
+|    Foreign Control Virtual Dispatch, Crate Registry (every crate)           |
 +-----------------------------------------------------------------------------+
                                       |
 +-----------------------------------------------------------------------------+
-|  FerroUI Native Rust Framework (184 Crates in src/)                         |
+|  FerroUI Native Rust Framework (the crates in src/)                         |
+|  Engine:    Values | Styles | Trees | Layout | Input | Animation | Drawing  |
 |  Windowing: Win32 | X11 | Wayland | macOS Native | Android | iOS | Browser  |
 |             LinuxFramebuffer | Headless | Headless.Vnc | WinUI              |
 |  Rendering: Skia (Graphite/Ganesh/Raster) | Vello (CPU/Hybrid/GPU) |        |
@@ -182,19 +183,19 @@ Where this starts (20 December 2026, the comparison's screens with the objects o
 
 ### 3.2 Shared-Memory Interop Architecture (5 Fast Paths)
 
-Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#2231`–`#2234`):
+Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#2231`–`#2234`). The times in this section are of 12 December 2026, from before FerroUI was the only engine; what each way is worth today is in [the review of performance](performance-review.md).
 
 1. **Path 1 — Lock-Free Shared-Memory Signals (`FerroSignalTable`)**:
    - Rust allocates pinned `values: [AtomicU64]`, `versions: [AtomicU64]`, `dirty: [AtomicU64]`, `changed: [AtomicU64]`, `kinds: [AtomicU32]` once for the process lifetime via `ferro_signal_table(capacity)`.
    - .NET 11 wraps these raw pointers in a zero-allocation `FerroSharedSignals` using `Volatile.Read`/`Volatile.Write` and `Interlocked.Or`/`Interlocked.Exchange`.
-   - **Hot property bindings** (e.g., slider value, progress, opacity, transform offset, bound counter, watched text/check state) automatically promote to shared-memory signal slots:
+   - A property an application binds to a signal with `FerroSharedSignals.Bind<T>` (slider value, progress, opacity, a counter) is written in shared memory. Properties set through the public API need no signal: their slots are shared memory already (path 2).
      - Managed -> FerroUI write: `Volatile.Write(ref values[slot], bits); Interlocked.Or(ref dirty[slot >> 6], 1UL << (slot & 63));` (**15.97 ns/op, 62.6M ops/s, 0 P/Invoke, 0 B GC alloc**).
      - FerroUI -> Managed read: `Volatile.Read(ref values[slot])` (**0 P/Invoke, 0 B GC alloc**).
-   - Batched flush occurs automatically at end-of-dispatch, frame commit, or explicit `ferro_signals_apply()` (**102.84 ns/op amortized across 100 updates, 2.77x faster than direct C ABI `SetF64`**).
+   - Batched flush occurs automatically at end-of-dispatch, frame commit, or explicit `ferro_signals_apply()` (**102.84 ns/op amortized across 100 updates, 2.77x as fast as a direct call of `SetF64`**).
 
 2. **Path 2 — Values in Shared Memory, and a Ring for Drawings (`FerroSlots`, `FerroSharedRing`)**:
    - A value of a property is written where FerroUI reads it: the slot of the property in the object. .NET stores it there without a call where nothing listens, and with one call where something does (sections 2.1 and 2.2).
-   - What changes the tree is one call each, or one for a whole range of children. .NET goes on with the answer of it, so it cannot wait.
+   - What changes the tree is one call each, or one for a whole range of children. .NET goes on with the answer of it, so it cannot wait. What the tree is, is read (section 3.6).
    - A drawing call is no call of the library. `FerroDrawingContext` writes each one as a record into the ring (`FerroDrawRecord` in `drawing.rs`): the drawing, an object, a brush, a pen, and the numbers behind them. The records go when the drawing ends or when something else is asked. One that has the handle of an object goes at once: the object may change or go after the call.
    - The ring had records for properties, children, classes and invalidations too, for the time of a batch. That was a second way for every write, from before the slots. In the callback of an animation frame, the only batch there was, it kept .NET from writing values with one call and from removing children as a range, and a value read in between had to send the batch first. Those records are gone on both sides: a write is the same everywhere, and what it did is there after it.
 
@@ -204,21 +205,22 @@ Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#22
 4. **Path 4 — Versioned Function-Pointer Table & Callback-Safe GC Transitions (`FerroAvaloniaApiTable`)**:
    - Single startup query `ferro_avalonia_api_table()` returns a versioned `#[repr(C)]` struct containing raw `extern "C"` function pointers for all core + Avalonia extension entry points.
    - **Strict GC-Transition Safety Invariant** (per `#2232`):
-     - `[SuppressGCTransition]` (`delegate* unmanaged[Cdecl, SuppressGCTransition]`) is applied **ONLY** to provably leaf, non-reentrant Rust calls that can NEVER invoke a managed callback (`ferro_get_f64_or`, `ferro_get_i64_or`, `ferro_get_bool_or`, `ferro_retain`, `ferro_type_of`, `ferro_is_ui_thread`, `ferro_abi_version`, `ferro_api_fingerprint`, `ferro_signal_version`, `ferro_avalonia_capabilities`) — measured at **37.01 ns/op** (**+7.8 ns** over raw Rust `ferroui-capi`!).
+     - `[SuppressGCTransition]` (`delegate* unmanaged[Cdecl, SuppressGCTransition]`) is applied **ONLY** to provably leaf, non-reentrant Rust calls that can NEVER invoke a managed callback (`ferro_get_f64_or`, `ferro_get_i64_or`, `ferro_get_bool_or`, `ferro_retain`, `ferro_type_of`, `ferro_is_ui_thread`, `ferro_abi_version`, `ferro_api_fingerprint`, `ferro_signal_version`, `ferro_avalonia_capabilities`, and what `leaves` in `bridge.json` names, as the reads of the trees) — measured at **37.01 ns/op** (**+7.8 ns** over raw Rust `ferroui-capi`!).
      - **NEVER** applied to `ferro_set_*`, `ferro_release`, `ferro_raise`, `ferro_add_child`, `ferro_frame_commit*`, `ferro_signals_apply`, `ferro_avalonia_ring_flush`, or `ferro_app_run`, because any of these may trigger a managed event handler, foreign-control virtual override, or `ReleaseHandler` via `[UnmanagedCallersOnly]`.
 
-5. **Path 5 — Shared-Memory Pixel Framebuffer & Headless Verification (`FerroFramebuffer`)**:
-   - `ferro_avalonia_headless_render_lock(window, &fb)` renders the FerroUI window through the active rendering backend (Skia / Vello / ProGPU / Software) and exposes the live BGRA8888 pixel memory directly as `FerroPixelBuffer { data: *const u8, len, width, height, stride, generation }` -> zero-copy `ReadOnlySpan<byte>` / `ReadOnlySpan<uint>` in .NET 11 (**1.205 ms / 800×600 frame = 830 FPS**), with `ferro_avalonia_headless_save_png` and `ferro_avalonia_headless_pixel_stats` for deterministic visual validation.
+5. **Path 5 — The Pixels of a Rendered Frame (`FerroAvaloniaFramebuffer`)**:
+   - `ferro_avalonia_window_render_capture` renders a window of the headless platform with the active rendering backend and gives the address of its pixels, with the size, the stride, the format, the count of pixels that are not blank and a checksum. They belong to the library until the next capture. `FerroBackendHost.TryCaptureFramebuffer` reads them there without a copy; `CaptureRenderedFrame` copies them into a bitmap the application may keep.
+   - `ferro_avalonia_window_render_fast` leaves out the count and the checksum (**1.205 ms for a frame of 800×600**), and `ferro_avalonia_save_last_png` writes the last frame to a file.
 
 ### 3.3 One Engine, One Tree, One Queue
 
-FerroUI is the engine. The .NET side has the public types, the property system, data binding, styles and XAML, and no second implementation of what FerroUI does. The rules:
+FerroUI is the engine: values, styles, trees, layout, input, animation and drawing are its own. The .NET side has the public types, the objects and handlers of the application, the expressions of its bindings and the loader of XAML, and no second implementation of what FerroUI does. The rules:
 
-1. **An object of .NET and an element of FerroUI are one thing.** Each element .NET makes has an element in FerroUI from its constructor on. The .NET object counts one reference of the element; FerroUI knows the object by a weak handle, so neither keeps the other alive forever. What .NET builds for FerroUI alone, as the panel of an items presenter or the frame of the focus, is kept by the control whose template built it.
+1. **An object of .NET and an element of FerroUI are one thing.** Each element .NET makes has an element in FerroUI from its constructor on. The .NET object counts one reference of the element; FerroUI knows the object by a weak handle, so neither keeps the other alive forever. Who keeps the .NET objects of what only FerroUI shows is in section 3.6.
 2. **FerroUI calls .NET only where a class overrides something.** A class that overrides `MeasureOverride`, `Render` or a member of the input asks for its *hook*. Elements without hooks are laid out, drawn and hit by FerroUI alone.
-3. **A value has one owner.** .NET sends the values applications, styles and bindings set. Properties FerroUI changes itself (`reports` in the bridge table) are sent back, without an echo. A state FerroUI refuses, as a pane whose closing is canceled, stays in .NET too, and nobody hears of a change.
+3. **A value has one owner.** What applications and bindings set is written into the store of FerroUI; styles are given to it once and applied by it. Properties FerroUI changes itself (`reports` in the bridge table) are sent back, without an echo. A state FerroUI refuses, as a pane whose closing is canceled, stays in .NET too, and nobody hears of a change.
 4. **What FerroUI makes gets an object on demand.** For the days of a calendar or the window around a popup, .NET makes the object when somebody can see it: in the tree, in a style or in an event.
-5. **One queue of jobs.** A job of `Dispatcher.UIThread` gets its place in the dispatcher of FerroUI at its own priority, and runs when its turn comes. `RunJobs`, nested frames and the main loop run the jobs of both sides. An exception of a job ends the loop and is thrown where the caller of the loop can catch it. `Dispatcher`, its operations, frames, timers, awaiters and the synchronization context are those of Avalonia, linked (section 4.5). Two parts are ours: the queue, where a job of .NET waits for its turn among FerroUI's (`ThreadingRuntime.cs`), and the calls of the C ABI for places, loops and the timer (`FerroJobs.cs`). A job that is taken back, or gets another priority, leaves its place empty until its turn, so the order of the others stays. On a thread or platform without FerroUI, the same classes work with the dispatcher of Avalonia.
+5. **One queue of jobs.** A job of `Dispatcher.UIThread` gets its place in the dispatcher of FerroUI at its own priority, and runs when its turn comes. `RunJobs`, nested frames and the main loop run the jobs of both sides. An exception of a job ends the loop and is thrown where the caller of the loop can catch it. `Dispatcher`, its operations, frames, timers, awaiters and the synchronization context are those of Avalonia, linked (section 4.7). Two parts are ours: the queue, where a job of .NET waits for its turn among FerroUI's (`ThreadingRuntime.cs`), and the calls of the C ABI for places, loops and the timer (`FerroJobs.cs`). A job that is taken back, or gets another priority, leaves its place empty until its turn, so the order of the others stays. On a thread or platform without FerroUI, the same classes work with the dispatcher of Avalonia.
 6. **The culture is that of .NET.** FerroUI has the conventions for numbers and dates of `CultureInfo.CurrentCulture`, changes of the user included, before the first control is used.
 
 ### 3.4 Drawing Stays on the GPU
@@ -227,28 +229,108 @@ Nothing in the binding draws with the CPU where FerroUI draws with the GPU. A cu
 
 ---
 
-### 3.5 The Thin Object (Design)
+### 3.5 The Thin Object
 
-The .NET object of an element has two fields: the address of its element in FerroUI, and a reference to an extension that most elements never have. Today it has some fifty, most of them a second copy.
+The goal: the .NET object of an element has two fields, the address of its element in FerroUI and a reference to an extension that most elements never have. On 20 December 2026 it had some fifty, most of them a second copy. Those of the trees, of layout, of styles and of plain values are gone; what is rare is in one extension (`ElementExtra`, `Rare`). What is left are the handle, the address, the record and the weak handle of the element, the name, the classes, the handlers, the states of the input, and references for the collector.
 
 | What | Where it is | How .NET reads it |
 |---|---|---|
 | Values of properties | The value store of the element | The presence mask, the slots, and a call for what is in neither (section 2.2) |
 | Values that are .NET objects (a data context, the content) | The store holds a handle to the object | The object behind the handle |
-| Parent, children, templated parent, root | The tree of FerroUI | Through pointers. `Children`, `LogicalChildren` and `VisualChildren` are views that are made when asked for |
-| Focus, pointer over, enabled, loaded, classes | Flags and lists of the element | The flags where they are |
-| Styles, resources, templates | FerroUI | Calls |
+| Parent, children, templated parent, root | The tree of FerroUI | Leaf reads. `LogicalChildren` and `VisualChildren` are lists that are made when asked for (section 3.6) |
+| Focus, pointer over, enabled, loaded, classes | Flags and lists of the element | Planned: the flags where they are. Today FerroUI reports them, and .NET keeps them |
+| Styles, resources, templates | FerroUI | Calls. What an application wrote in .NET stays there as an object |
 | Handlers, bindings to .NET sources, properties and fields of the application | The extension, or the fields of its class | .NET |
 
-**Identity.** An application may compare references and derive from every class, so one element has one .NET object as long as anybody in .NET can see it. The element keeps a weak handle to it. When the object is gone and the element is asked for again, a new one is made, which is right only if the old one had no state. An object has state when its class is the application's, or when it has an extension.
+**Identity.** An application may compare references and derive from every class, so one element has one .NET object as long as anybody in .NET can see it. The element keeps a weak handle to it. When the object is gone and the element is asked for again, a new one is made. For an element FerroUI made, the element of .NET around it keeps the object, so its handlers stay.
 
-**Lifetime.** The collector has to see the references between .NET objects, or a tree with handlers would never be freed, or be freed too early:
+**Lifetime.** The collector has to see the references between .NET objects, or a tree with handlers would never be freed, or be freed too early. FerroUI has no strong handle of an element: who keeps what is in section 3.6.
 
-- An element belongs to its parent in FerroUI. While it has one, its .NET object does not own a reference. When it leaves its parent, it has one again. It never has a finalizer (`FerroElements`).
-- The .NET object of a parent refers to the .NET objects of those children that have state, and to no others. This list is the only copy of the tree that .NET has.
-- A strong handle from FerroUI to a .NET object exists only for the roots that are shown. Everywhere else the references above decide, so a tree that nobody holds is collected with all its handlers.
+**What it costs to check.** The memory of the wall and the patchwork, the pauses of the collector, own tests 36 to 38, and the counted budgets of `bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets` before and after.
 
-**What it costs to check.** The memory of the wall and the patchwork, the pauses of the collector, and own tests 36 to 38 (parts live as long as their owner, many children, elements that left the tree) before and after.
+### 3.6 The Trees Are FerroUI's
+
+There is one logical tree and one visual tree, and FerroUI has both. .NET keeps no parent, no root, no templated parent and no place of an element: it asks. What happens in a tree reaches .NET only where somebody there would notice. The two halves are [`TreesRuntime.cs`](../bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs) and [`managed_trees.rs`](../bindings/avalonia/native/src/managed_trees.rs).
+
+```mermaid
+flowchart LR
+    subgraph net [".NET"]
+        app["Application:<br/>overrides, handlers"]
+        element["StyledElement, Visual"]
+        list["AvaloniaList of children,<br/>only where asked for"]
+        link["ChildrenLink"]
+        kept["_kept: what only<br/>FerroUI shows"]
+        look["FerroElements:<br/>look after a collection"]
+    end
+    subgraph rust ["FerroUI"]
+        trees["Logical tree,<br/>visual tree, roots"]
+        slots["Slots of the class:<br/>Trees, Places, Root"]
+    end
+    left["Count of elements<br/>that left (shared)"]
+
+    element -- "who is above, who is below,<br/>state (leaf reads)" --> trees
+    list <--> link
+    link -- "a change of the list:<br/>one call for a range" --> trees
+    trees -- "children_changed, for a<br/>list that is followed" --> link
+    trees --> slots
+    slots -- "tree (attached, detached,<br/>initialized, placed)" --> element
+    element --> app
+    element --- kept
+    trees -- "leaves, returns" --> left
+    left --> look
+    look -- "handles of objects<br/>that are gone" --> trees
+
+    classDef net fill:#6f42c1,color:#ffffff,stroke:#4c2889
+    classDef rust fill:#b35900,color:#ffffff,stroke:#7a3d00
+    classDef shared fill:#1a7f37,color:#ffffff,stroke:#116329
+    class app,element,list,link,kept,look net
+    class trees,slots rust
+    class left shared
+```
+
+**What .NET asks, and when.** Every question is asked when a member is read, and nothing is remembered. The functions only read, call nobody, and are called without the transition of the collector (`leaves` in `bridge.json`).
+
+| Question | Asked by | Function |
+|---|---|---|
+| Who is above the element | `Parent`, `TemplatedParent`, `VisualParent`, `VisualRoot`, the logical root, and the object values are inherited from | `ferro_avalonia_above` |
+| Is it in a tree, initialized, drawn mirrored | `IsAttachedToLogicalTree`, `IsInitialized`, `HasMirrorTransform` | `ferro_avalonia_tree_state` |
+| Who is below it, and how many | The lists of the children when they are made, and when they have to be read again | `ferro_avalonia_tree_children` |
+
+The answer is the weak handle of the .NET object, so no number is looked up. It is 1 for an element without one: then a second call gets its handle, and `FerroObjects.Take` makes the object. FerroUI shows a window in a host of its own, which .NET does not know: a root of .NET has nothing above it but what .NET put it into.
+
+**Lists on demand.** An element has no list of its children until somebody reads `LogicalChildren` or `VisualChildren`; a panel has its `Children` from the start. A `ChildrenLink` ties such a list to the tree:
+
+- A change of the list is made in FerroUI with one call, for one child or for a range (`ferro_avalonia_tree_change`, `ferro_avalonia_tree_move`). FerroUI refuses a circle, and moves a visual child out of its old parent.
+- When FerroUI changes the children itself, as a template does, it tells the place and how many went and came (`children_changed`, asked for once with `ferro_avalonia_tree_watch`). The list takes just those. When the counts do not agree, or a handler changed the children again meanwhile, the list is read as a whole.
+- What is no element, as an `ILogical` of an application, is in the list only.
+- Adding a logical child without a list makes none (`AddLogicalChild`).
+
+**What tells .NET of attachment and parents.** FerroUI replaces slots in the table of a class only where somebody hears. A class is asked once, by its first object (`OverriddenMembers`): what an application overrides counts, and a class of the packages names the hook for its own work. A handler asks for its object alone (`RequestHooks`).
+
+| Hook | Asked for when | What FerroUI calls |
+|---|---|---|
+| `Trees` | An override of `OnAttachedTo…`, `OnDetachedFrom…` or `OnInitialized`, or a handler of one of those events | `tree`, with the root, the parent and the source of the change |
+| `Places` | An override of `OnPropertyChanged`, `OnVisualParentChanged` or `InvalidateMirrorTransform`, a listener for every property, or one for a parent | `tree`, with the old and the new parent |
+| `Root` | The class is an `ILogicalRoot` | Nothing. The element is the root of what is below it, wherever it is |
+
+An element without any of them comes and goes without a call into .NET. Exceptions of an override are kept until FerroUI has returned, and thrown then (`FerroElementBridge.Enter`, `Leave`).
+
+**Who keeps the objects of .NET.** FerroUI knows an object by a weak handle only, so the collector decides, from references it can see:
+
+- What the application holds, and the `Children` of a panel.
+- A value of a property that is an element, as `Child` or `Content`: the element that has the value keeps it (`ElementValueChanged`).
+- What only FerroUI shows, as the containers of the items and what a template of .NET built: the control it was made for keeps it (`Keep`, `LetGo`).
+- An element FerroUI made, once .NET has an object for it: the nearest element around it that .NET made keeps it (`ferro_avalonia_owner_of`), with its handlers and children.
+
+A child does not keep its parent. Whoever holds a child alone may find that the .NET object of the parent is gone; when the parent is asked for again and still exists in FerroUI, it gets a new object. This is [a recorded deviation](porting/DEVIATIONS.md#ferrouiavalonia-bindingsavalonia).
+
+**How the collector learns of elements that left.** The collector sees a small object, not the element of FerroUI behind it. Every element of a .NET class has two slots that mark its record and count when it leaves the visual tree or returns (`returns_slot`, `leaves_slot`); .NET reads the count where it lies (`ferro_avalonia_left`). When it differs by 1,024 elements and an eighth of all, `FerroElements.Weigh` tells the collector 4,096 bytes for each. After a collection there is one look over the weak handles of those it may have taken, and what FerroUI has for the objects that are gone is given back, 64 at a time. No element has a finalizer.
+
+**One thread.** The trees belong to the UI thread. Reading what is above or below an element from another thread throws an `InvalidOperationException`.
+
+**Tests.** The [own tests](../bindings/avalonia/tests/FerroUI.Avalonia.Tests) hold this: 17 (changes of a panel and of the visual tree), 36 (parts live as long as their owner), 37 (many children, in linear time), 38 (elements that left), 40 (bound elements are gone), 50 (one child is one value) and 55 (what is shown stays without anybody who holds it). `managed_trees.rs` is an entry of [the map of the boundary](avalonia-boundary-map.md#tree).
+
+---
 
 ## 4. Automatic 100% API Shim Generation Pipeline
 
@@ -256,7 +338,7 @@ The .NET object of an element has two fields: the address of its element in Ferr
 
 ```
 Upstream Avalonia 12.2.1 Metadata       bindings/model/ferroui-api.json       src/*/Cargo.toml + Rust AST
-(ref/*.dll + lib/*.dll via SRM)         (543 classes, 1159 props, 103 evts)   (184 FerroUI crates)
+(ref/*.dll + lib/*.dll via SRM)         (544 classes, 1175 props, 107 evts)   (the FerroUI crates)
                \                                     |                                     /
                 +------------------------------------+------------------------------------+
                                                      |
@@ -268,7 +350,7 @@ Upstream Avalonia 12.2.1 Metadata       bindings/model/ferroui-api.json       sr
                |                                     |                                     |
                v                                     v                                     v
   bindings/avalonia/src/*/Generated/*.g.cs    FerroIds & PropertyMap.g.cs       FerroUI.Crates/*.g.cs
-  (100% public/protected Avalonia surface)    (compile-time FerroUI IDs)        (all 184 Rust crates)
+  (100% public/protected Avalonia surface)    (compile-time FerroUI IDs)        (every Rust crate)
                |
                v
   Compile with PublicSign=true + AvaloniaPublicKey.snk (pkt=c8d484a7012f9a8b)
@@ -277,23 +359,23 @@ Upstream Avalonia 12.2.1 Metadata       bindings/model/ferroui-api.json       sr
                |
                v
   bindings/avalonia/tools/FerroUI.Avalonia.ApiCompat (.NET 11)
-  Verifies 100.00% binary & API compatibility against official Avalonia 12.2.1!
+  Compares the API and the attributes with the official Avalonia 12.2.1
 ```
 
-### 4.2 Partial-Class Kernel + Generated Surface Merge Strategy
+### 4.2 Generated, Linked and Handwritten Members of One Class
 
-To guarantee both **100.00% API surface coverage** AND **100% real execution** (zero hollow stubs for live controls, layout, bindings, styling, themes, XAML, rendering, and input):
+So that the whole surface is there, and each member does what it says:
 
 1. Every generated type is declared `partial` (`public partial class Button`, `public partial struct Thickness`, etc.).
-2. Before emitting members of a type, `FerroUI.Avalonia.Generator` scans the handcrafted Runtime Kernel files (`Runtime/*.cs`) using Roslyn (`CSharpSyntaxTree`) to build an exact signature index of already-implemented constructors, properties, indexers, methods, operators, events, and fields.
+2. Before emitting members of a type, `FerroUI.Avalonia.Generator` scans the handwritten files (`Runtime/*.cs`) and the linked sources using Roslyn (`CSharpSyntaxTree`) to build an exact signature index of already-implemented constructors, properties, indexers, methods, operators, events, and fields.
 3. For every remaining public/protected member in upstream Avalonia 12.2.1:
-   - **AvaloniaProperty fields** (`StyledProperty<T>`, `DirectProperty<TOwner, TValue>`, `AttachedProperty<T>`): generated with real `AvaloniaProperty.Register*` calls carrying the compile-time constant `FerroPropertyId` from `ferroui-api.json`!
-   - **CLR properties backed by an `AvaloniaProperty`**: generated with real `GetValue(XProperty)` / `SetValue(XProperty, value)` forwarding straight into the FerroUI property + shared-memory signal engine!
-   - **Attached property `GetX`/`SetX` methods**: generated with real `element.GetValue(XProperty)` / `element.SetValue(XProperty, value)` forwarding into FerroUI attached properties!
-   - **RoutedEvent fields & CLR events**: generated with real `RoutedEvent.Register` wired to `FerroEventId` + `AddHandler`/`RemoveHandler` forwarding through `FerroDispatcher`!
-   - **Non-abstract generated `override` methods**: forward cleanly to `base.<Method>(...)` (matching exact virtual base slots) so derived controls (`Border`, `Window`, `ScrollViewer`, etc.) never swallow Runtime Kernel hooks (`OnPropertyChanged`, `OnClick`, `MeasureOverride`, `ArrangeOverride`).
-   - **Control constructors**: automatically bind `FerroTypeId` from `ferroui-api.json`, creating the real Rust FerroUI object handle in `libferroui_avalonia`!
-   - **Enums, Delegates, Interfaces, Attributes, Value Types, EventArgs**: generated with exact binary layout, underlying types, enum constant values, generic variance, constraints, and custom attributes!
+   - **AvaloniaProperty fields** (`StyledProperty<T>`, `DirectProperty<TOwner, TValue>`, `AttachedProperty<T>`): generated with real `AvaloniaProperty.Register*` calls carrying the compile-time constant `FerroPropertyId` from `ferroui-api.json`.
+   - **CLR properties backed by an `AvaloniaProperty`**: generated as `GetValue(XProperty)` / `SetValue(XProperty, value)`, which read and write the slot of the property in the object of FerroUI, and call only where a value is elsewhere or somebody hears the change (section 2.2).
+   - **Attached property `GetX`/`SetX` methods**: generated as `element.GetValue(XProperty)` / `element.SetValue(XProperty, value)` in the same way.
+   - **RoutedEvent fields & CLR events**: generated with real `RoutedEvent.Register` wired to `FerroEventId` + `AddHandler`/`RemoveHandler` forwarding through `FerroDispatcher`.
+   - **Non-abstract generated `override` methods**: forward cleanly to `base.<Method>(...)` (matching exact virtual base slots) so derived controls (`Border`, `Window`, `ScrollViewer`, etc.) never swallow the members FerroUI calls (`OnPropertyChanged`, `OnClick`, `MeasureOverride`, `ArrangeOverride`).
+   - **Control constructors**: automatically bind `FerroTypeId` from `ferroui-api.json`, so the object of FerroUI is made with it.
+   - **Enums, Delegates, Interfaces, Attributes, Value Types, EventArgs**: generated with exact binary layout, underlying types, enum constant values, generic variance, constraints, and custom attributes.
 
 ### 4.3 The Bridge Table
 
@@ -301,7 +383,7 @@ To guarantee both **100.00% API surface coverage** AND **100% real execution** (
 
 | Section | What it says |
 |---|---|
-| `hooks` | What an object can be asked about (layout, rendering, templates, items, scrolling, input, members) |
+| `hooks` | What an object can be asked about (layout, rendering, templates, items, scrolling, input, members, trees). A class or an object that asks for none is never called |
 | `members` | Members of FerroUI classes a .NET class can override or call |
 | `events`, `plain_events` | Events FerroUI raises for .NET: with their arguments, or that say only that something happens |
 | `input_event` | The fields an event of the input has in both languages |
@@ -350,13 +432,13 @@ The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a
 
 Metadata does not say what a default value is, which values a property refuses, whether it is inherited or how an event is routed. The generator runs the official assemblies once (`--facts`) and records this in `bindings/avalonia/model/avalonia-properties.json`, which the generated code is written from. Prefer a new fact or a new rule of the generator to handwritten code: a class needs a file in `Runtime/` only for behaviour that is of .NET.
 
-### 4.4.1 Members of the Classes of Elements
+### 4.6 Members of the Classes of Elements
 
 `ElementBinder.cs` gives the members of the controls that nobody wrote their calls of the C ABI: methods that are not virtual, properties that can only be read, and lists of elements. What FerroUI gives back becomes an object through `FerroObjects.Take`: the one it has, or a new one of its class (`FerroClasses.g.cs`, by the numbers of the classes). Where .NET must not have an object for an element of FerroUI, as the panel of a template of FerroUI, the member is written by hand; `idle` in `bind.json` names members that stay without a body. Virtual members are not bound: FerroUI calls them.
 
-### 4.5 Linked Upstream Source
+### 4.7 Linked Upstream Source
 
-What exists in .NET only (rule 8) is not generated and not written again: the projects compile the upstream file as it is, from the submodule `third_party/Avalonia`, which is the release the packages replace. These are collections of .NET objects, observables, weak events, logging, converters, the dispatcher, data and file transfer, assets, the desktop lifetime, the headless session, attributes, options and arguments of events, the remote protocol, and the interfaces of OpenGL and Vulkan.
+What exists in .NET only (rule 10) is not generated and not written again: the projects compile the upstream file as it is, from the submodule `third_party/Avalonia`, which is the release the packages replace. These are collections of .NET objects, observables, weak events, logging, converters, the dispatcher, data and file transfer, assets, the desktop lifetime, the headless session, attributes, options and arguments of events, the remote protocol, and the interfaces of OpenGL and Vulkan.
 
 - `bindings/avalonia/links.props` is the one list: a group for each project, a `Linked` item for each file, with its path below `third_party/Avalonia/src`. A `LinkedResource` is embedded under its `LogicalName`.
 - `Directory.Build.targets` adds the files to the compilation of the project. When the submodule is not there, the build stops and says the command: `git submodule update --init --checkout third_party/Avalonia`.
@@ -433,7 +515,9 @@ FerroUI.Avalonia.12.2.1-ferroui.1.nupkg
                                               InitializeComponent() & x:Name fields
 ```
 
-### 5.3 Complete `FerroUI.Avalonia.*` NuGet Package Suite (11 Ship-Ready Packages)
+### 5.3 `FerroUI.Avalonia.*` NuGet Package Suite
+
+The packages with managed assemblies, and the native one of one platform. `python3 scripts/release/nuget_packages.py list` names all of them, with those for the framebuffer of Linux, Android, iOS and the browser; [the native packages](avalonia-native-packaging.md) have a document of their own.
 
 | NuGet Package ID | Assemblies / Payload | FerroUI Rust Crates Covered |
 |---|---|---|
@@ -445,8 +529,8 @@ FerroUI.Avalonia.12.2.1-ferroui.1.nupkg
 | `FerroUI.Avalonia.Fonts.Inter` | `Avalonia.Fonts.Inter` | `ferroui-fonts-inter`, `ferroui-fonts-web`, `ferroui-fonts-web-core` |
 | `FerroUI.Avalonia.Controls.ColorPicker` | `Avalonia.Controls.ColorPicker` | `ferroui-controls-color-picker` |
 | `FerroUI.Avalonia.Headless` | `Avalonia.Headless` (shared-memory framebuffer capture + input simulation) | `ferroui-headless`, `ferroui-headless-vnc` |
-| `FerroUI.Avalonia.Backends` | `Avalonia.LinuxFramebuffer`, `Avalonia.Browser`, `FerroUI.Avalonia.Backends` (`UseVello`, `UseProGpu`, `UseQuartz`, `UseDirect2D`, `UseWinUI`, `UseWayland`, `UseHeadlessVnc`, etc.) | `ferroui-vello`, `ferroui-progpu`, `ferroui-progpu-rust`, `ferroui-quartz`, `ferroui-direct2d`, `ferroui-linuxframebuffer`, `ferroui-browser`, `ferroui-android`, `ferroui-ios`, `ferroui-winui` |
-| `FerroUI.Avalonia.Crates` | Complete typed access & metadata catalog for **ALL 184 FerroUI crates** (`11,391` public types, `29,969` public functions across all 13 categories: TreeDataGrid, Dock, Charts, LiveCharts, Edit, TextMate, Markdown, WebView, Pdf, Inking, Motion, Media/Camera/Video/Qr, Media3D/Rendering3D, Pretext, ProTranslate, Reactive/ReactiveUI/DynamicData/Splat, Behaviors, DependencyInjection, DevTools, Diagnostics, HotReload, Inspect, Mcp, Designer, etc.) | **100% of FerroUI workspace crates (`src/*`, 184/184)** |
+| `FerroUI.Avalonia.Backends` | `Avalonia.LinuxFramebuffer`, `Avalonia.Browser`, `FerroUI.Avalonia.Backends` (`UseFerroUI` with its options, or one of `UseFerroSkia`, `UseFerroVelloGpu`, `UseFerroProGPU`, `UseFerroQuartz`, `UseFerroDirect2D`, `UseFerroWayland` and the others) | `ferroui-vello`, `ferroui-progpu`, `ferroui-progpu-rust`, `ferroui-quartz`, `ferroui-direct2d`, `ferroui-linuxframebuffer`, `ferroui-browser`, `ferroui-android`, `ferroui-ios`, `ferroui-winui` |
+| `FerroUI.Avalonia.Crates` | Typed access & metadata catalog for **every FerroUI crate** (13 categories: TreeDataGrid, Dock, Charts, LiveCharts, Edit, TextMate, Markdown, WebView, Pdf, Inking, Motion, Media/Camera/Video/Qr, Media3D/Rendering3D, Pretext, ProTranslate, Reactive/ReactiveUI/DynamicData/Splat, Behaviors, DependencyInjection, DevTools, Diagnostics, HotReload, Inspect, Mcp, Designer, etc.) | **Every crate of the workspace (`src/*`)** |
 | `FerroUI.Avalonia.Native.linux-x64` | Native `runtimes/linux-x64/native/libferroui_avalonia.so` (16 MB stripped release; optional `.a` for NativeAOT via `FERRO_INCLUDE_STATIC_LIB=1`) | Compiled `ferroui-avalonia-native` release binary |
 
 ---
@@ -454,10 +538,10 @@ FerroUI.Avalonia.12.2.1-ferroui.1.nupkg
 ## 6. Alignment with Ongoing FerroUI C ABI Work
 
 This implementation is explicitly designed to harmonize with all active C ABI tracks in FerroUI:
-- **#2095–#2153 (C ABI Generator / Model Format 2 & Area Shims)**: `ferroui-avalonia-native` is an isolated native bridge crate (`bindings/avalonia/native`), leaving `src/FerroUI.CApi` completely untouched (`+0 B` size growth, `size_gate.py all` = 0 problems, `capi_abi_check.py` = 0 breaks, `capi_conventions.py` = 0 problems). Our crate catalog generator (`scripts/generate_ferroui_crate_catalog.py`) produces compatible crate/item metadata across all 184 crates.
-- **#2110–#2114 (Tagged Values, Versioned API Table, GC Lifetimes, Host Integration, Compiled Markup)**: `FerroAvaloniaApiTable` adopts the versioned function-table + capability-discovery pattern; `FerroHandleTable` implements GC-safe weak/strong handle lifetime bridging without leaks.
-- **#2069–#2093 & #2174–#2177 (Shared Buffers, Input, A11y, Animations, Headless Capture)**: `FerroPixelBuffer` adopts the zero-copy shared framebuffer lock/unlock + PNG capture pattern for deterministic headless rendering and ControlCatalog verification.
-- **#2231–#2234 (CoreCLR Composite R2R, Zero-Boxing, Signals, Frames, Single Dispatcher, C# Perf Gate)**: Every hot path in `FerroUI.Avalonia.Interop` applies zero-boxing handle structs, `[AggressiveInlining]`, callback-safe `[SuppressGCTransition]`, `FerroSharedSignals`, `FerroSlots`, `FerroSharedRing`, `FerroSharedFrameBuffer`, `FerroDispatcher`, `FerroUI.Avalonia.Deploy.targets` (Composite R2R / Partial R2R / NativeAOT), and emits `CAPI {...}` gate protocol lines for `scripts/perf/gate.py`.
+- **#2095–#2153 (C ABI Generator / Model Format 2 & Area Shims)**: `ferroui-avalonia-native` is a native bridge crate of its own (`bindings/avalonia/native`). What the C ABI lacks goes into its generator, for every language (rule 3); what only .NET needs in the engine is behind the feature `language-binding`, so programs in Rust and in C do not grow ( `size_gate.py all` = 0 problems, `capi_abi_check.py` = 0 breaks, `capi_conventions.py` = 0 problems). Our crate catalog generator (`scripts/generate_ferroui_crate_catalog.py`) produces compatible crate/item metadata across all crates.
+- **#2110–#2114 (Tagged Values, Versioned API Table, GC Lifetimes, Host Integration, Compiled Markup)**: `FerroAvaloniaApiTable` adopts the versioned function-table + capability-discovery pattern; `FerroElements` and `FerroWeak` tie the lifetimes of both sides with weak handles only (section 3.6).
+- **#2069–#2093 & #2174–#2177 (Shared Buffers, Input, A11y, Animations, Headless Capture)**: the pixels of a rendered frame are read where FerroUI has them (path 5 of section 3.2), for tests of what is drawn and the check of the ControlCatalog.
+- **#2231–#2234 (CoreCLR Composite R2R, Zero-Boxing, Signals, Frames, Single Dispatcher, C# Perf Gate)**: The hot ways of `FerroUI.Avalonia.Interop` apply `[AggressiveInlining]`, callback-safe `[SuppressGCTransition]`, `FerroSharedSignals`, `FerroSlots`, `FerroSharedRing`, `FerroSharedFrameBuffer`, `FerroDispatcher`, `FerroUI.Avalonia.Deploy.targets` (Composite R2R / Partial R2R / NativeAOT), and emits `CAPI {...}` gate protocol lines for `scripts/perf/gate.py`.
 
 ---
 
@@ -467,8 +551,8 @@ This implementation is explicitly designed to harmonize with all active C ABI tr
    - `python3 scripts/release/capi_conventions.py` -> 0 problems
    - `python3 scripts/release/capi_abi_check.py --git origin/main` -> 0 ABI breaks
    - `python3 scripts/capi/size_gate.py all` -> 0 problems (`roots`, `optional`, `deps`)
-   - `python3 scripts/test_generate_bindings.py` -> 61/61 pass
-   - `python3 scripts/generate_ferroui_crate_catalog.py --check` -> up to date (184 crates)
+   - `python3 scripts/test_generate_bindings.py` -> all pass
+   - `python3 scripts/generate_ferroui_crate_catalog.py --check` -> up to date
    - `python3 scripts/conventions/private-references.py` -> 0 findings
 2. **Binary Compatibility Gate**:
    - `FerroUI.Avalonia.ApiCompat` -> **100.00%** public/protected type, signature, inheritance, interface, generic constraint, `AssemblyVersion`, and `PublicKeyToken` parity across all 29 Avalonia 12.2.1 assemblies (`lib/` and `ref/`)
@@ -479,4 +563,40 @@ This implementation is explicitly designed to harmonize with all active C ABI tr
 4. **Window on a Desktop** (`bindings/avalonia/tests/FerroUI.Avalonia.DesktopTest`, run by hand): jobs, `await`, nested loops, transitions, exceptions and the exit code of an application. Headless tests run the jobs themselves and cannot show that nobody else does.
 5. **ControlCatalog End-to-End Validation Gate**:
    - Full Avalonia ControlCatalog built against packed `FerroUI.Avalonia.*` NuGet packages from a clean local feed on `.NET 11.0.101`
-   - Automated headless + rendered framebuffer verification (`23/23` checks passing across 7 `.axaml` pages, all 5 themes, Light/Dark, and 6 non-blank Vello pixel-verified renders).
+   - Automated headless + rendered framebuffer verification (12 December 2026: `23/23` checks passing across 7 `.axaml` pages, all 5 themes, Light/Dark, and 6 non-blank Vello pixel-verified renders).
+6. **The Boundary**: the checks of the guide in section 8.
+
+---
+
+## 8. A Guide for Contributors
+
+State is in FerroUI. .NET reads it with a leaf call or from shared memory, changes it with a call, and is told only what somebody there asked to hear. Take the first row that fits; the rules are in section 2.1, the pattern to follow is section 3.6.
+
+| You add | What to do | What fails when a step is forgotten |
+|---|---|---|
+| A member FerroUI has | Nothing by hand: the generator binds it by its name. Where a name or a type differs, one entry in `bind.json`. What the C ABI lacks is public API in Rust first, then the C ABI and its model are written again (`ferroui-capi-gen extract`), then the C# | `ferroui-capi-gen extract --check` and `generate_avalonia_ids.py --check` while the model is old; a library of another run than the C# does not start (fingerprint). The generator lists a member that has no body (`GUESSED`, section 4.4) |
+| A member that exists in .NET only | Link its file (`links.props`), or take single members of it (`originals.json`); section 4.7 | The compiler, for a member declared twice or a helper that is missing; `avalonia_handwritten.py --check`, when it is written again by hand |
+| A call from FerroUI for what an application overrides or listens to | A hook, below | `generate_avalonia_bridge.py --check`; the compiler of either side; own tests, for a class that does not ask for its hook |
+| State of FerroUI that .NET reads | A leaf read, below | `generate_avalonia_bridge.py --check`; the C# compiler, for a function that is not declared |
+| A property a class of the packages reacts to | Compare `change.Property` in its `OnOwnPropertyChanged`, then `python3 -I bindings/avalonia/tools/hears.py --write` | `hears.py` without `--write`, in CI. Without the entry the class is not told of a change that is written in shared memory |
+| A value of a type both sides have | A line in `kinds!` (`slots.rs`) and one in `StyledProperty<T>.IsSlotKind` | The build of the library compares sizes and places of the fields |
+| A new way across, or a change of one | The model in `formal/FerroLean/Bindings/Avalonia`, the source contract in `formal/contracts.json`, and [the map](avalonia-boundary-map.md), in the same commit as the code | `python3 formal/tools/verify.py`; `run.sh <library> budgets` in `benchmarks/FerroUI.Avalonia.Budgets`, for more calls or bytes than before |
+
+**A hook.**
+
+1. Name it in `hooks` of `bridge.json`, and add what FerroUI calls to `calls`, with its arguments and a sentence. `python3 scripts/generate_avalonia_bridge.py` writes the constant, the struct and the receiver on both sides.
+2. Replace the slot for it in `patched` (`managed.rs`). The slot calls `original_table(this)` first or last, as the original order asks, and never `original(this)`: once the .NET object is gone, the latter is the slot itself.
+3. Answer it in C# (`Element…`), and ask for it in `OverriddenMembers`: with `IsOfApplication` for an override, or by name for a class of the packages. An event asks for its object when the first handler comes (`RequestHooks`).
+4. Test both: that an override is called, and that an element without one is never called.
+
+**A leaf read.**
+
+1. Write an `extern "C"` function with `#[no_mangle]`, a sentence and a `# Safety` part in a file of `bindings/avalonia/native/src` that `imports` in `bridge.json` names, and put its name into `leaves`. The generator declares it in C# without the transition of the collector.
+2. It reads, returns numbers, structs or weak handles, and calls nobody. It must not call .NET, wait, release an object or raise an event. No check finds one that does, and the process fails at some later point: when in doubt, leave the name out of `leaves`.
+3. Memory both sides know the layout of needs no function: give its address once, as `ferro_avalonia_left` does.
+
+**A call that may run code of .NET** stands between `FerroElementBridge.Enter()` and `Leave()`, so that an exception of an override is thrown after FerroUI has returned, and its function runs in `status_of`, so that no panic crosses the boundary. A refusal of FerroUI arrives as an exception with its text.
+
+**Before a pull request:** the own tests (`tests/FerroUI.Avalonia.Tests`), the tests of the official packages (`tests/UpstreamAvalonia`), and the scripts of the table. What differs from the original is an entry in [the deviations](porting/DEVIATIONS.md#ferrouiavalonia-bindingsavalonia).
+
+
