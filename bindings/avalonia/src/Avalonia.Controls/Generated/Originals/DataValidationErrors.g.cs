@@ -46,13 +46,6 @@ namespace Avalonia.Controls
             OnErrorsOrConverterChanged(control);
         }
 
-        private static void HasErrorsChanged(AvaloniaPropertyChangedEventArgs e)
-        {
-            var control = (Control)e.Sender;
-            var classes = (IPseudoClasses)control.Classes;
-            classes.Set(":error", (bool)e.NewValue!);
-        }
-
         public static void SetErrors(Control control, IEnumerable<object>? errors)
         {
             control.SetValue(ErrorsProperty, errors);

@@ -173,22 +173,23 @@ namespace Avalonia
             do { told = _told; ReadOnce(); } while (told != _told);
         }
 
-        /// <summary>What is no element is in the list only.</summary>
         private void ReadOnce()
         {
             var now = _owner.Below(_which).OfType<T>().ToList();
-            if (_list.Count == 0)
-            {
-                if (now.Count > 0) Take(() => _list.AddRange(now));
-                return;
-            }
+            if (_list.Count > 0) Arrange(_list, now, _list.Move, Take);
+            else if (now.Count > 0) Take(() => _list.AddRange(now));
+        }
+
+        /// <summary>Makes a list the one FerroUI has with few changes. What is no element is in the list only.</summary>
+        internal static void Arrange(IList<T> list, List<T> now, Action<int, int> move, Action<Action> take)
+        {
             var there = new HashSet<T>(now, ReferenceEqualityComparer.Instance);
-            for (int i = _list.Count - 1; i >= 0; i--) if (_list[i] is AvaloniaObject && !there.Contains(_list[i])) Take(() => _list.RemoveAt(i));
+            for (int i = list.Count - 1; i >= 0; i--) if (list[i] is AvaloniaObject && !there.Contains(list[i])) take(() => list.RemoveAt(i));
             for (int i = 0; i < now.Count; i++)
             {
-                if (i < _list.Count && ReferenceEquals(_list[i], now[i])) continue;
-                int at = _list.IndexOf(now[i]);
-                Take(() => { if (at >= 0) _list.Move(at, i); else _list.Insert(Math.Min(i, _list.Count), now[i]); });
+                if (i < list.Count && ReferenceEquals(list[i], now[i])) continue;
+                int at = list.IndexOf(now[i]);
+                take(() => { if (at >= 0) move(at, i); else list.Insert(Math.Min(i, list.Count), now[i]); });
             }
         }
 

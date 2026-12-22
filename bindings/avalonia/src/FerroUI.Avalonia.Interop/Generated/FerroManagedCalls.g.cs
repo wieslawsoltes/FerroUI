@@ -204,8 +204,10 @@ public enum FerroInput
     DragOver,
     DragLeave,
     Drop,
+    TransitionCompleted,
     Loaded,
     Unloaded,
+    SizeChanged,
 }
 
 /// <summary>What an event of the input carries.</summary>
@@ -270,6 +272,8 @@ public struct FerroInputEvent
     public nint OldFocus;
     /// <summary>The .NET object that gets the focus, or is to be seen; its handle where .NET says it.</summary>
     public nint NewFocus;
+    /// <summary>The content before and the one that came: two <c>ValueForm</c>, which live until the next event of the kind.</summary>
+    public nint Contents;
 }
 
 [StructLayout(LayoutKind.Sequential)]

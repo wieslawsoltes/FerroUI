@@ -15,29 +15,13 @@ namespace Avalonia.Controls
 
         /// <summary>The theme its items control gave it.</summary>
         internal Styling.ControlTheme? GivenTheme;
-
-        /// <summary><see cref="SizeChanged"/> follows the bounds, which FerroUI tells an object somebody asked for.</summary>
-        private protected override void OnHandlerAdded(RoutedEvent routedEvent)
-        {
-            base.OnHandlerAdded(routedEvent);
-            if (routedEvent == SizeChangedEvent) OnBoundsRequested();
-        }
     }
-
-    public partial class ContentControl : IContentControl;
 
     public partial class Panel
     {
         /// <summary>FerroUI puts the children here, not who has the panel.</summary>
         internal bool IsFilledByFerro { get; set; }
         internal override bool IsOfTemplate => IsFilledByFerro || this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
-    }
-
-    public abstract partial class DefinitionBase
-    {
-        internal int Index { get; set; }
-        internal void OnEnterParentTree() { }
-        internal void OnExitParentTree() { }
     }
 
     public partial class ScrollViewer

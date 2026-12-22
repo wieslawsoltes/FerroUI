@@ -23,11 +23,6 @@ namespace Avalonia.Controls
 {
     public partial class MenuItem
     {
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return new MenuItem();
-        }
-
         protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
         {
             if (item is MenuItem or Separator)

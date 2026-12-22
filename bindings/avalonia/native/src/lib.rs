@@ -28,6 +28,7 @@ pub mod managed_events;
 pub mod managed_animations;
 mod managed_binding;
 pub mod managed_content;
+mod managed_convert;
 mod managed_culture;
 mod managed_drawn;
 mod managed_fonts;
@@ -198,6 +199,8 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
         managed_content::tests::a_child_takes_one_call();
+        managed_content::tests::texts_come_as_forms();
+        managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
         {
             use managed_trees::tests::*;

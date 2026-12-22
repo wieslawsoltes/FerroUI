@@ -1,5 +1,5 @@
 {
-  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. internals: internal members that linked source needs. kernel: functions the runtime itself calls. windowing: the methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon its name where that is another one. tests: test programs that see internals.",
+  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. internals: internal members and types that linked source needs. says: members of the classes of elements of which the official code says it all. converting: the converters FerroUI has, by their numbers in managed_convert.rs. containers: the classes of the items that are containers themselves, by the class of the control. defaults: defaults of properties that are objects nobody can read. kernel: functions the runtime itself calls. windowing: the methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon its name where that is another one. tests: test programs that see internals.",
   "members": {
     "Avalonia.Media.TextFormatting.Unicode.Codepoint.BiDiClass()": "bi_di_class",
     "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
@@ -28,6 +28,15 @@
     "Avalonia.Media.StreamGeometry.Clone()": "=> CloneInFerro();",
     "Avalonia.Media.GeometryGroup.Clone()": "=> CloneInFerro();",
     "Avalonia.Media.PolylineGeometry.Clone()": "=> CloneInFerro();",
+    "Avalonia.Controls.Converters.EnumToBoolConverter.Convert(Object,Type,Object,CultureInfo)": "=> Equals(value, parameter);",
+    "Avalonia.Controls.Converters.EnumToBoolConverter.ConvertBack(Object,Type,Object,CultureInfo)": "=> value is true ? parameter : global::Avalonia.Data.BindingOperations.DoNothing;",
+    "Avalonia.Controls.Primitives.FlyoutBase.ShowAttachedFlyout(Control)": "=> GetAttachedFlyout(flyoutOwner)?.ShowAt(flyoutOwner);",
+    "Avalonia.Controls.NavigationPage.GetHeader(Page)": "=> page.GetValue(global::Avalonia.Controls.Page.HeaderProperty);",
+    "Avalonia.Controls.NavigationPage.SetHeader(Page,Object)": "=> page.SetValue(global::Avalonia.Controls.Page.HeaderProperty, header);",
+    "Avalonia.Controls.Documents.InlineCollection.Add(Control)": "=> Add(new global::Avalonia.Controls.Documents.InlineUIContainer(control));",
+    "Avalonia.Controls.Primitives.TextSelectorLayer.Add(Control)": "=> Children.Add(control);",
+    "Avalonia.Controls.Primitives.TextSelectorLayer.Remove(Control)": "=> Children.Remove(control);",
+    "Avalonia.Controls.Templates.TemplateExtensions.GetTemplateChildren(TemplatedControl)": "=> global::System.Linq.Enumerable.OfType<global::Avalonia.Controls.Control>(GetTemplateDescendants(control));",
     "Avalonia.Controls.ControlExtensions.Set(IPseudoClasses,String,IObservable`1)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); return trigger.Subscribe(new global::Avalonia.Reactive.AnonymousObserver<bool>(value => classes.Set(name, value))); }",
     "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
     "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
@@ -236,10 +245,43 @@
   },
   "extends": {
     "Avalonia.Controls.ControlExtensions": "Avalonia.Controls.Control",
+    "Avalonia.Controls.Templates.TemplateExtensions": "Avalonia.Controls.Primitives.TemplatedControl",
     "Avalonia.VisualExtensions": "Avalonia.Visual",
     "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual"
   },
+  "says": [
+    "Avalonia.Controls.Button.PerformClick",
+    "Avalonia.Controls.ColumnDefinition.new",
+    "Avalonia.Controls.ContextMenu.Open",
+    "Avalonia.Controls.Control.UpdateDataValidation",
+    "Avalonia.Controls.LayoutTransformControl.get_TransformRoot",
+    "Avalonia.Controls.MenuBase.CreateContainerForItemOverride",
+    "Avalonia.Controls.MenuItem.CreateContainerForItemOverride",
+    "Avalonia.Controls.NumericUpDown.RaiseValueChangedEvent",
+    "Avalonia.Controls.Primitives.ToggleButton.OnIsCheckedChanged",
+    "Avalonia.Controls.RowDefinition.new",
+    "Avalonia.Controls.ScrollViewer.OnScrollChanged",
+    "Avalonia.Controls.SplitButton.InvokePrimary",
+    "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation"
+  ],
+  "converting": {
+    "Avalonia.Controls.Converters.BorderGapMaskConverter": "0",
+    "Avalonia.Controls.Converters.MenuScrollingVisibilityConverter": "1",
+    "Avalonia.Controls.Converters.CornerRadiusFilterConverter": "2",
+    "Avalonia.Controls.Converters.CornerRadiusToDoubleConverter": "3",
+    "Avalonia.Controls.Converters.MarginMultiplierConverter": "4",
+    "Avalonia.Controls.Converters.TreeViewItemIndentConverter": "5"
+  },
+  "containers": {
+    "Avalonia.Controls.MenuBase": "MenuItem Separator",
+    "Avalonia.Controls.MenuItem": "MenuItem Separator"
+  },
+  "defaults": {
+    "Avalonia.Controls.TransitioningContentControl.PageTransitionProperty": "new global::Avalonia.Animation.CrossFade(global::System.TimeSpan.FromMilliseconds(125))"
+  },
   "internals": [
+    "Avalonia.Controls.IContentControl", "Avalonia.Controls.IHeadered",
+    "Avalonia.Controls.CalendarDateChangedEventArgs..ctor", "Avalonia.Controls.Button.PerformClick", "Avalonia.Controls.SplitButton.InvokePrimary", "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation",
     "Avalonia.Media.Color.ToHsv",
     "Avalonia.Controls.Primitives.AccessText.RemoveAccessKeyMarker",
     "Avalonia.Controls.TreeViewItem.get_TreeViewOwner", "Avalonia.Controls.Window.CloseCore", "Avalonia.Controls.Primitives.VisualLayerManager.get_EnablePopupOverlayLayer", "Avalonia.Controls.Primitives.VisualLayerManager.set_EnablePopupOverlayLayer"

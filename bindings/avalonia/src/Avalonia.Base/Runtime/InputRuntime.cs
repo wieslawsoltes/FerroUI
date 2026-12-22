@@ -107,13 +107,9 @@ namespace Avalonia.Interactivity
         /// <summary>The element above, or the owner of a tree of its own, as that of a popup.</summary>
         internal Interactive? InteractiveParent => Above(FerroTree.InteractiveParent) as Interactive;
 
-        /// <summary>An event FerroUI only tells about when asked.</summary>
-        private protected virtual void OnHandlerAdded(RoutedEvent routedEvent) { }
-
         private void AddEventSubscription(RoutedEvent routedEvent, EventSubscription subscription)
         {
             AddSubscription(routedEvent, subscription);
-            OnHandlerAdded(routedEvent);
             if (_eventHandlers![routedEvent].Count == 1) routedEvent.HearOn(this, true);
         }
 

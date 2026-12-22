@@ -31,6 +31,7 @@ namespace Avalonia.Controls.Templates
         internal static DataTemplates Tie(AvaloniaObject owner, DataTemplates templates)
         {
             templates.CollectionChanged += (_, _) => Give(owner, templates);
+            if (owner is IGlobalDataTemplates all) AvaloniaLocator.CurrentMutable.Bind<IGlobalDataTemplates>().ToConstant(all);
             if (templates.Count > 0) Give(owner, templates);
             return templates;
         }
@@ -42,18 +43,50 @@ namespace Avalonia.Controls.Templates
     }
 }
 
+namespace Avalonia.Controls.Documents
+{
+    public partial class InlineCollection
+    {
+        public unsafe string? Text
+        {
+            get
+            {
+                ValueForm form;
+                FerroSharedRing.FlushIfPending();
+                fixed (ulong* inlines = this.Select(static one => one.FerroHandle).ToArray()) FerroNative.Check(FerroImports.InlinesText(inlines, Count, &form));
+                return NativeResources.Read(&form) as string;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Converters
+{
+    internal static unsafe class NativeConverters
+    {
+        /// <summary>Converts with a converter of FerroUI (managed_convert.rs). A value it has no form for crosses as its place, and may come back as such.</summary>
+        internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings)
+        {
+            // No converter takes more than four values. The parameter of one in markup is the text of a number.
+            object?[] given = [.. (values ?? []).Take(5), parameter is string text ? double.Parse(text, System.Globalization.CultureInfo.InvariantCulture) : parameter];
+            var forms = stackalloc ValueForm[given.Length + 1];
+            for (int i = 0; i < given.Length; i++)
+            {
+                if (given[i] is not { } value) continue;
+                (forms[i].Kind, forms[i].Value) = value is Primitives.ScrollBarVisibility shown ? (1, (ulong)shown) : (PlainValues.Write(value, &forms[i].Value), forms[i].Value);
+                forms[i].What = forms[i].Kind != 0 ? 1 : 2;
+            }
+            var result = forms + given.Length;
+            fixed (double* set = settings) FerroNative.Check(FerroImports.Convert(converter, set, forms, given.Length - 1, result));
+            return result->What switch { 8 => AvaloniaProperty.UnsetValue, 9 => given[(int)result->Value], _ => NativeResources.Read(result) };
+        }
+    }
+}
+
 namespace Avalonia
 {
     public partial class Application
     {
-        private Controls.Templates.DataTemplates? _dataTemplates
-        {
-            get;
-            set
-            {
-                field = Controls.Templates.NativeContent.Tie(this, value!);
-                AvaloniaLocator.CurrentMutable.Bind<Controls.IGlobalDataTemplates>().ToConstant(this);
-            }
-        }
+        private Controls.Templates.DataTemplates? _dataTemplates { get; set => field = Controls.Templates.NativeContent.Tie(this, value!); }
     }
 }

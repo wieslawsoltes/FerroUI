@@ -22,10 +22,10 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, StyledElement, Upcast, Vector, Visual, WeakRef};
+use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual, WeakRef};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::FerroBasePointerPointProperties;
-use ferroui_controls::{Button, Control, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SpinDirection, SpinEventArgs, SplitButton};
+use ferroui_controls::{Button, Control, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TransitionCompletedEventArgs};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -228,6 +228,12 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     } else if let Some(spin) = args.downcast_ref::<SpinEventArgs>() {
         event.count = i32::from(spin.direction() == SpinDirection::Decrease);
         event.button = i32::from(spin.using_mouse_wheel());
+    } else if let Some(sized) = args.downcast_ref::<SizeChangedEventArgs>() {
+        let (before, now) = (sized.previous_size(), sized.new_size());
+        (event.x, event.y, event.delta_x, event.delta_y) = (before.width, before.height, now.width, now.height);
+    } else if let Some(shown) = args.downcast_ref::<TransitionCompletedEventArgs>() {
+        event.count = i32::from(shown.has_run_to_completion());
+        event.contents = crate::managed_content::contents_of([shown.from(), shown.to()]);
     } else if let Some(drag) = args.downcast_ref::<DragEventArgs>() {
         // The position is one in the target, which is the source.
         if let Some(target) = args.as_routed_event_args().source().and_then(|source| source.cast::<Visual>()) {
@@ -865,6 +871,9 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
     } else if known.event_args_is::<SpinEventArgs>() {
         let direction = if event.count == 0 { SpinDirection::Increase } else { SpinDirection::Decrease };
         Box::new(SpinEventArgs::with_event_and_mouse_wheel(Some(&known), direction, event.button != 0))
+    } else if known.event_args_is::<SizeChangedEventArgs>() {
+        let (before, now) = (Size::new(event.x, event.y), Size::new(event.delta_x, event.delta_y));
+        Box::new(SizeChangedEventArgs::new(&known, source(), before, now))
     } else if known.event_args_is::<SwipeGestureEventArgs>() {
         Box::new(SwipeGestureEventArgs::new(event.count, delta, place))
     } else if known.event_args_is::<SwipeGestureEndedEventArgs>() {

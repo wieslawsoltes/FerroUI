@@ -3,7 +3,6 @@
 [assembly: global::FerroUI.Avalonia.Interop.FerroHearsOf(typeof(global::Avalonia.Controls.NativeMenuItem), "Command", "CommandParameter", "Menu")]
 [assembly: global::FerroUI.Avalonia.Interop.FerroHearsOf(typeof(global::Avalonia.Controls.TableView), "CanUserResizeColumns")]
 [assembly: global::FerroUI.Avalonia.Interop.FerroHearsOf(typeof(global::Avalonia.Controls.TableViewColumn), "Binding", "CanUserResize", "CellTemplate", "CellTheme", "Header", "HeaderTemplate", "HeaderTheme", "HorizontalContentAlignment", "IsVisible", "MaxWidth", "MinWidth", "Width")]
-[assembly: global::FerroUI.Avalonia.Interop.FerroHearsOf(typeof(global::Avalonia.Controls.TransitioningContentControl), "Content")]
 
 namespace Avalonia.Controls
 {
@@ -17,6 +16,7 @@ namespace Avalonia.Controls
     [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemContainerTheme", "ItemTemplate", "ItemsPanel", "ItemsSource")] partial class ItemsControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("ItemsSource")] partial class MenuFlyout { }
     [global::FerroUI.Avalonia.Interop.FerroHears("Pages")] partial class NavigationPage { }
+    [global::FerroUI.Avalonia.Interop.FerroHears("FormatString", "Increment", "IsReadOnly", "Maximum", "Minimum", "NumberFormat", "Text", "TextConverter", "Value")] partial class NumericUpDown { }
     [global::FerroUI.Avalonia.Interop.FerroHears("Content", "Page")] partial class PageNavigationHost { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedPageIndex")] partial class PipsPager { }
     [global::FerroUI.Avalonia.Interop.FerroHears("ContentTemplate")] partial class TabControl { }

@@ -49,6 +49,8 @@
     "DragDrop": ["ferroui_base::input", "Avalonia.Input"],
     "Thumb": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "TimePicker": ["ferroui_controls", "Avalonia.Controls"],
+    "TransitioningContentControl": ["ferroui_controls", "Avalonia.Controls"],
+    "SplitButton": ["ferroui_controls", "Avalonia.Controls"],
     "ToggleButton": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "TopLevel": ["ferroui_controls", "Avalonia.Controls"],
     "Popup": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
@@ -68,6 +70,10 @@
     {"class": "Button", "slot": "on_flyout_opened", "name": "OnFlyoutOpened"},
     {"class": "Button", "slot": "on_flyout_closed", "name": "OnFlyoutClosed"},
     {"class": "ToggleButton", "slot": "toggle", "name": "Toggle"},
+    {"class": "SplitButton", "slot": "on_click_primary", "name": "OnClickPrimary", "takes": "RoutedEventArgs"},
+    {"class": "SplitButton", "slot": "on_click_secondary", "name": "OnClickSecondary", "takes": "RoutedEventArgs"},
+    {"class": "SplitButton", "slot": "on_flyout_opened", "name": "OnFlyoutOpened"},
+    {"class": "SplitButton", "slot": "on_flyout_closed", "name": "OnFlyoutClosed"},
     {"class": "AutoCompleteBox", "slot": "populate_complete", "name": "PopulateComplete", "call": true},
     {"class": "CalendarDatePicker", "slot": "clear", "name": "Clear", "call": true},
     {"class": "ComboBox", "slot": "clear", "name": "Clear", "call": true},
@@ -170,8 +176,10 @@
     {"name": "drag_over", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_leave", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drop", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
+    {"name": "transition_completed", "args": "TransitionCompletedEventArgs", "member": false, "owner": "TransitioningContentControl"},
     {"name": "loaded", "args": "RoutedEventArgs", "owner": "Control", "hook": "Load"},
-    {"name": "unloaded", "args": "RoutedEventArgs", "owner": "Control", "hook": "Load"}
+    {"name": "unloaded", "args": "RoutedEventArgs", "owner": "Control", "hook": "Load"},
+    {"name": "size_changed", "args": "SizeChangedEventArgs", "owner": "Control", "hook": "Load"}
   ],
   "input_event": [
     ["kind", "i32", "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."],
@@ -202,7 +210,8 @@
     ["text", "text", "The text, or the symbol of the key, as UTF-8; null where there is none."],
     ["text_length", "i64", "The bytes of the text."],
     ["old_focus", "data", "The .NET object that had the focus; its handle where .NET raises the event."],
-    ["new_focus", "data", "The .NET object that gets the focus, or is to be seen; its handle where .NET says it."]
+    ["new_focus", "data", "The .NET object that gets the focus, or is to be seen; its handle where .NET says it."],
+    ["contents", "data", "The content before and the one that came: two `ValueForm`, which live until the next event of the kind."]
   ],
   "arguments": {
     "RoutedEventArgs": {"new": ["event", "source"]},
@@ -235,13 +244,15 @@
     "TextChangedEventArgs": {"in": "Avalonia.Controls", "new": ["event", "source"]},
     "TextChangingEventArgs": {"in": "Avalonia.Controls", "make": "new TextChangingEventArgs(routedEvent, TextBox.WithText(source))"},
     "RequestBringIntoViewEventArgs": {"in": "Avalonia.Controls", "set": ["TargetObject Visual new_focus"], "change": ["TargetRect Rect contact"]},
-    "DrawerClosingEventArgs": {"in": "Avalonia.Controls", "new": ["event"], "cancel": "Cancel"}
+    "DrawerClosingEventArgs": {"in": "Avalonia.Controls", "new": ["event"], "cancel": "Cancel"},
+    "SizeChangedEventArgs": {"in": "Avalonia.Controls", "new": ["event", "source", "PreviousSize Size position", "NewSize Size delta"]},
+    "TransitionCompletedEventArgs": {"in": "Avalonia.Controls", "new": ["From object contents.0", "To object contents.1", "HasRunToCompletion bool count"]}
   },
   "navigates": {
     "Avalonia.Controls.NavigationPage": {"Push": "page parameter", "Pop": "result", "PopToRoot": "", "PopToPage": "page", "PushModal": "page parameter", "PopModal": "result", "PopAllModals": "", "Replace": "page parameter", "InsertPage": "page before waits", "RemovePage": "page waits"}
   },
   "happens": {
-    "Avalonia.Controls.Page": {"0": "SendNavigatedTo NavigatedToEventArgs page? kind parameter", "2": "SendNavigatedFrom NavigatedFromEventArgs page? kind parameter"},
+    "Avalonia.Controls.Page": {"0": "OnNavigatedTo NavigatedToEventArgs page? kind parameter", "2": "OnNavigatedFrom NavigatedFromEventArgs page? kind parameter"},
     "Avalonia.Controls.NavigationPage": {
       "4": "Pushed NavigationEventArgs page kind parameter", "5": "Popped NavigationEventArgs page kind parameter", "6": "PoppedToRoot NavigationEventArgs page kind parameter",
       "7": "PageInserted PageInsertedEventArgs page before", "8": "PageRemoved PageRemovedEventArgs page", "9": "ModalPushed ModalPushedEventArgs page", "10": "ModalPopped ModalPoppedEventArgs page"
@@ -272,11 +283,17 @@
   "changed": {
     "Avalonia.Controls": {
       "Avalonia.Controls.Calendar": {"DisplayDate": "DisplayDateChanged CalendarDateChangedEventArgs", "DisplayMode": "DisplayModeChanged CalendarModeChangedEventArgs"},
-      "Avalonia.Controls.CalendarDatePicker": {"SelectedDate": "OnDateSelected"},
+      "Avalonia.Controls.CalendarDatePicker": {"SelectedDate": "SelectedDateChanged SelectionChangedEventArgs:Primitives.SelectingItemsControl.SelectionChangedEvent items"},
       "Avalonia.Controls.DatePicker": {"SelectedDate": "SelectedDateChanged DatePickerSelectedValueChangedEventArgs"},
+      "Avalonia.Controls.NumericUpDown": {
+        "NumberFormat": "OnNumberFormatChanged", "FormatString": "OnFormatStringChanged", "Increment": "OnIncrementChanged", "IsReadOnly": "OnIsReadOnlyChanged", "Maximum": "OnMaximumChanged",
+        "Minimum": "OnMinimumChanged", "Text": "OnTextChanged", "TextConverter": "OnTextConverterChanged", "Value": ["OnValueChanged", "RaiseValueChangedEvent"]
+      },
+      "Avalonia.Controls.PageNavigationHost": {"Page": "=Content"},
       "Avalonia.Controls.PipsPager": {"SelectedPageIndex": "RaiseEvent PipsPagerSelectedIndexChangedEventArgs"},
       "Avalonia.Controls.TimePicker": {"SelectedTime": "OnSelectedTimeChanged"},
       "Avalonia.Controls.Window": {"Owner": "OnOwnerChanged"},
+      "Avalonia.Controls.Primitives.ToggleButton": {"IsChecked": "OnIsCheckedChanged RoutedEventArgs:IsCheckedChangedEvent"},
       "Avalonia.Controls.Shapes.Polygon": {"Points": "OnPointsChanged"},
       "Avalonia.Controls.Shapes.Polyline": {"Points": "OnPointsChanged"}
     }
@@ -284,7 +301,7 @@
   "overrides": {
     "Visual": {"Render": "Render(DrawingContext)", "Bounds": "HearsInApplication", "Trees": "OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs)", "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()"},
     "Layoutable": {"Measure": "MeasureOverride(Size):Size", "Arrange": "ArrangeOverride(Size):Size", "MeasureInvalidated": "OnMeasureInvalidated()"},
-    "Control": {"Bounds": "OnSizeChanged(SizeChangedEventArgs)", "Scroll": "this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType())"},
+    "Control": {"Scroll": "this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType())"},
     "ContentControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
     "HeaderedItemsControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
     "HeaderedSelectingItemsControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
@@ -385,6 +402,7 @@
     "bindings/avalonia/native/src/managed_platform.rs": [],
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_content.rs": [],
+    "bindings/avalonia/native/src/managed_convert.rs": [],
     "bindings/avalonia/native/src/managed_reports.rs": ["ferro_avalonia_report_of", "ferro_avalonia_own_value", "ferro_avalonia_classes_set"],
     "bindings/avalonia/native/src/managed.rs": ["ferro_avalonia_box_templated", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants", "ferro_avalonia_layout_places", "ferro_avalonia_type", "ferro_avalonia_class", "ferro_avalonia_class_style_key", "ferro_avalonia_make", "ferro_avalonia_initialized", "ferro_avalonia_class_hooks"],
     "src/FerroUI.Base/layout/layoutable.rs": ["LayoutPlaces"],

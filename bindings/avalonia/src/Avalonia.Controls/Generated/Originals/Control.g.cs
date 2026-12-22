@@ -21,10 +21,6 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        public DataTemplates DataTemplates => _dataTemplates ??= new DataTemplates();
-
-        bool IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
-
         void ISetterValue.Initialize(SetterBase setter)
         {
             if (setter is Setter s && s.Property == ContextFlyoutProperty)
@@ -33,16 +29,6 @@ namespace Avalonia.Controls
             }
 
             throw new InvalidOperationException("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
-        }
-
-        protected virtual void OnSizeChanged(SizeChangedEventArgs e)
-        {
-            RaiseEvent(e);
-        }
-
-        protected virtual AutomationPeer OnCreateAutomationPeer()
-        {
-            return new NoneAutomationPeer(this);
         }
 
         internal AutomationPeer? GetAutomationPeer()
@@ -76,12 +62,6 @@ namespace Avalonia.Controls
                     OnSizeChanged(sizeChangedEventArgs);
                 }
             }
-        }
-
-        protected override void UpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
-        {
-            DataValidationErrors.SetError(this, error);
-            base.UpdateDataValidation(property, state, error);
         }
     }
 }
