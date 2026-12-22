@@ -10,22 +10,27 @@
 //! and kept alive process-wide via a [`OnceLock`] so concurrent or repeated test bring-up
 //! never races `dlopen`/`dlclose` of the loader.
 
+use crate::interop::VulkanMemoryHelper;
 use crate::unmanaged_interop::vulkan_global_api::fixed_name;
 use crate::unmanaged_interop::{VulkanGlobalApi, VulkanInstanceApi};
 use crate::{
     IVulkanInstance, IVulkanKhrSurfacePlatformSurface, IVulkanKhrSurfacePlatformSurfaceFactory,
-    IVulkanPlatformGraphicsContext, VkGetInstanceProcAddressDelegate, VulkanError, VulkanInstanceCreationOptions,
-    VulkanOptions, VulkanPlatformGraphics, VulkanPlatformSpecificOptions,
+    IVulkanPlatformGraphicsContext, IVulkanRenderSession, IVulkanRenderTarget, IVulkanRenderTargetPlatformSurface,
+    VkGetInstanceProcAddressDelegate, VulkanError, VulkanExceptionExtensions, VulkanHelpers, VulkanImageInfo,
+    VulkanInstanceCreationOptions, VulkanKhrRenderTarget, VulkanOptions, VulkanPlatformGraphics,
+    VulkanPlatformSpecificOptions, VulkanResultExtensions,
 };
 use ash::vk;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext, PlatformRenderTargetState};
 use ferroui_base::PixelSize;
 use std::any::{Any, TypeId};
+use std::cell::{Cell, RefCell};
 use std::ffi::{c_void, CStr, CString};
-use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::time::{Duration, Instant};
 
 /// The Vulkan instance extension enabling swapchain presentation without a window system.
 pub const VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME: &str = "VK_EXT_headless_surface";
@@ -104,6 +109,31 @@ pub(crate) fn normalize_scaling(scaling: f64) -> f64 {
         scaling
     } else {
         1.0
+    }
+}
+
+/// What an [`OffscreenVulkanSurface`] does when a frame is presented.
+///
+/// Mirrors `ferroui_metal::offscreen::OffscreenFramePresentation` so frame gates and visual
+/// tests drive Metal and Vulkan offscreen surfaces identically.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OffscreenFramePresentation {
+    /// Presents to the `VK_EXT_headless_surface` swapchain without waiting for the GPU to finish,
+    /// matching on-screen window presentation.
+    #[default]
+    Committed,
+    /// Presents and waits on a queue fence until the device has drawn the frame: frame timings
+    /// include the GPU work, and the wait is accumulated in [`OffscreenVulkanSurface::waited`].
+    Drawn,
+    /// Waits until the device has drawn the frame and copies the rendered pixels into host memory
+    /// ([`OffscreenVulkanSurface::last_frame`]).
+    Kept,
+}
+
+/// Converts packed 32-bit BGRA pixels in place to RGBA (preserving alpha).
+pub fn swizzle_bgra_to_rgba(pixels: &mut [u8]) {
+    for px in pixels.chunks_exact_mut(4) {
+        px.swap(0, 2);
     }
 }
 
@@ -248,9 +278,22 @@ impl OffscreenVulkanGraphics {
         })
     }
 
-    /// Creates a configurable [`OffscreenVulkanSurface`] with the given pixel size and scaling.
+    /// Creates a configurable [`OffscreenVulkanSurface`] with the given pixel size and scaling
+    /// using [`OffscreenFramePresentation::Committed`].
     pub fn create_surface(&self, size: PixelSize, scaling: f64) -> Arc<OffscreenVulkanSurface> {
         OffscreenVulkanSurface::new(size, scaling)
+    }
+
+    /// Creates a configurable [`OffscreenVulkanSurface`] with an explicit
+    /// [`OffscreenFramePresentation`] mode and optional external renderer wait callback.
+    pub fn create_surface_with_presentation(
+        &self,
+        size: PixelSize,
+        scaling: f64,
+        presentation: OffscreenFramePresentation,
+        renderer_wait: Option<Arc<dyn Fn() + Send + Sync>>,
+    ) -> Arc<OffscreenVulkanSurface> {
+        OffscreenVulkanSurface::with_presentation(size, scaling, presentation, renderer_wait)
     }
 
     /// Returns the underlying [`VulkanPlatformGraphics`].
@@ -305,13 +348,19 @@ impl IPlatformGraphics for OffscreenVulkanGraphics {
 }
 
 /// Shared thread-safe state between an [`OffscreenVulkanSurface`] handle and any render-thread
-/// [`OffscreenVulkanSurfaceView`] created from it.
+/// views/targets created from it.
 struct OffscreenSurfaceState {
     metrics: Mutex<(PixelSize, f64)>,
     ready: AtomicBool,
     disposed: AtomicBool,
     frames: AtomicU32,
     surface_creations: AtomicU32,
+    presentation: OffscreenFramePresentation,
+    renderer_wait: Option<Arc<dyn Fn() + Send + Sync>>,
+    waited_nanos: AtomicU64,
+    /// Last presented frame as premultiplied RGBA8888 (4 bytes per pixel, no row padding),
+    /// populated when `presentation == OffscreenFramePresentation::Kept`.
+    last_frame: Mutex<Option<(PixelSize, Vec<u8>)>>,
 }
 
 /// An offscreen platform render surface backed by `VK_EXT_headless_surface`.
@@ -325,10 +374,23 @@ pub struct OffscreenVulkanSurface {
 }
 
 impl OffscreenVulkanSurface {
-    /// Creates a new offscreen Vulkan surface with the given pixel size and DPI scaling factor.
+    /// Creates a new offscreen Vulkan surface with the given pixel size and DPI scaling factor
+    /// using [`OffscreenFramePresentation::Committed`].
     ///
     /// Non-positive or non-finite scaling values fall back to `1.0`.
     pub fn new(size: PixelSize, scaling: f64) -> Arc<Self> {
+        Self::with_presentation(size, scaling, OffscreenFramePresentation::Committed, None)
+    }
+
+    /// Creates a new offscreen Vulkan surface with an explicit [`OffscreenFramePresentation`]
+    /// mode and optional renderer-side queue wait callback (for backends that submit on a separate
+    /// queue, mirroring `OffscreenMetalSurface::new`).
+    pub fn with_presentation(
+        size: PixelSize,
+        scaling: f64,
+        presentation: OffscreenFramePresentation,
+        renderer_wait: Option<Arc<dyn Fn() + Send + Sync>>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             state: Arc::new(OffscreenSurfaceState {
                 metrics: Mutex::new((size, normalize_scaling(scaling))),
@@ -336,8 +398,17 @@ impl OffscreenVulkanSurface {
                 disposed: AtomicBool::new(false),
                 frames: AtomicU32::new(0),
                 surface_creations: AtomicU32::new(0),
+                presentation,
+                renderer_wait,
+                waited_nanos: AtomicU64::new(0),
+                last_frame: Mutex::new(None),
             }),
         })
+    }
+
+    /// Presentation mode configured for this surface.
+    pub fn presentation(&self) -> OffscreenFramePresentation {
+        self.state.presentation
     }
 
     /// Updates both pixel size and scaling for subsequent frames.
@@ -380,6 +451,19 @@ impl OffscreenVulkanSurface {
         self.state.frames.load(Ordering::Acquire)
     }
 
+    /// Cumulative duration waited for the Vulkan device to complete presented frames
+    /// ([`OffscreenFramePresentation::Drawn`] and [`OffscreenFramePresentation::Kept`]).
+    pub fn waited(&self) -> Duration {
+        Duration::from_nanos(self.state.waited_nanos.load(Ordering::Acquire))
+    }
+
+    /// Size and premultiplied RGBA8888 pixels (4 bytes per pixel, tightly packed) of the last
+    /// presented frame; `None` before the first frame or when presentation is not
+    /// [`OffscreenFramePresentation::Kept`].
+    pub fn last_frame(&self) -> Option<(PixelSize, Vec<u8>)> {
+        self.state.last_frame.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
     /// Number of `VkSurfaceKHR` handles created for this surface.
     pub fn surface_creations(&self) -> u32 {
         self.state.surface_creations.load(Ordering::Acquire)
@@ -415,6 +499,11 @@ impl IPlatformRenderSurface for OffscreenVulkanSurface {
     }
 
     fn try_get_surface_kind(&self, kind: TypeId) -> Option<Rc<dyn Any>> {
+        if kind == TypeId::of::<dyn IVulkanRenderTargetPlatformSurface>() {
+            let view: Rc<dyn IVulkanRenderTargetPlatformSurface> =
+                Rc::new(OffscreenVulkanSurfaceView { state: self.state.clone() });
+            return Some(Rc::new(view));
+        }
         if kind == TypeId::of::<dyn IVulkanKhrSurfacePlatformSurface>() {
             let view = self.view();
             return Some(Rc::new(view));
@@ -465,6 +554,371 @@ impl IVulkanKhrSurfacePlatformSurface for OffscreenVulkanSurfaceView {
 
     fn on_after_present(&self) {
         self.state.frames.fetch_add(1, Ordering::AcqRel);
+    }
+}
+
+impl IVulkanRenderTargetPlatformSurface for OffscreenVulkanSurfaceView {
+    fn create_render_target(&self, context: &Rc<dyn IVulkanPlatformGraphicsContext>) -> Rc<dyn IVulkanRenderTarget> {
+        let khr_view: Rc<dyn IVulkanKhrSurfacePlatformSurface> =
+            Rc::new(OffscreenVulkanSurfaceView { state: self.state.clone() });
+        let inner = match VulkanKhrRenderTarget::new(khr_view, context.clone()) {
+            Ok(target) => Rc::new(target),
+            Err(error) => panic!("{error}"),
+        };
+        if self.state.presentation == OffscreenFramePresentation::Committed {
+            return inner;
+        }
+        Rc::new_cyclic(|this| OffscreenVulkanRenderTarget {
+            this: this.clone(),
+            state: self.state.clone(),
+            context: context.clone(),
+            inner,
+            wait_fence: Cell::new(vk::Fence::null()),
+            readback: RefCell::new(None),
+        })
+    }
+}
+
+struct ReadbackResources {
+    command_pool: vk::CommandPool,
+    command_buffer: vk::CommandBuffer,
+    staging_buffer: vk::Buffer,
+    staging_memory: vk::DeviceMemory,
+    capacity_bytes: u64,
+}
+
+/// Wrapper around [`VulkanKhrRenderTarget`] that adds optional post-present GPU completion waits
+/// ([`OffscreenFramePresentation::Drawn`]) and RGBA pixel readback
+/// ([`OffscreenFramePresentation::Kept`]) for benchmark gates and deterministic visual tests.
+struct OffscreenVulkanRenderTarget {
+    this: Weak<OffscreenVulkanRenderTarget>,
+    state: Arc<OffscreenSurfaceState>,
+    context: Rc<dyn IVulkanPlatformGraphicsContext>,
+    inner: Rc<VulkanKhrRenderTarget>,
+    wait_fence: Cell<vk::Fence>,
+    readback: RefCell<Option<ReadbackResources>>,
+}
+
+impl OffscreenVulkanRenderTarget {
+    fn ensure_wait_fence(&self) -> Result<vk::Fence, VulkanError> {
+        let existing = self.wait_fence.get();
+        if existing != vk::Fence::null() {
+            return Ok(existing);
+        }
+        let fence = self
+            .context
+            .device_api()
+            .create_fence(self.context.device_handle(), &vk::FenceCreateInfo::default())
+            .throw_on_error("vkCreateFence")?;
+        self.wait_fence.set(fence);
+        Ok(fence)
+    }
+
+    fn wait_for_device(&self) {
+        let start = Instant::now();
+        if let Some(renderer_wait) = &self.state.renderer_wait {
+            renderer_wait();
+        }
+        let lock = self.context.ensure_current();
+        if let Ok(fence) = self.ensure_wait_fence() {
+            let api = self.context.device_api();
+            let device = self.context.device_handle();
+            let _ = api.reset_fences(device, &[fence]);
+            if api.queue_submit(self.context.main_queue_handle(), &[], &[], &[], &[], fence) == vk::Result::SUCCESS {
+                let _ = api.wait_for_fences(device, &[fence], true, u64::MAX);
+            }
+        }
+        lock.dispose();
+        self.state.waited_nanos.fetch_add(start.elapsed().as_nanos() as u64, Ordering::AcqRel);
+    }
+
+    fn ensure_readback_resources(&self, byte_len: u64) -> Result<(), VulkanError> {
+        let needs_buffer = self.readback.borrow().as_ref().is_none_or(|res| res.capacity_bytes < byte_len);
+        if !needs_buffer {
+            return Ok(());
+        }
+        let api = self.context.device_api();
+        let device = self.context.device_handle();
+
+        // Reuse command pool/buffer if already allocated; recreate only the staging buffer on growth.
+        let existing = self.readback.borrow_mut().take();
+        let (command_pool, command_buffer) = if let Some(prev) = existing {
+            if prev.staging_buffer != vk::Buffer::null() {
+                api.destroy_buffer(device, prev.staging_buffer);
+            }
+            if prev.staging_memory != vk::DeviceMemory::null() {
+                api.free_memory(device, prev.staging_memory);
+            }
+            (prev.command_pool, prev.command_buffer)
+        } else {
+            let pool_info = vk::CommandPoolCreateInfo::default()
+                .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER)
+                .queue_family_index(self.context.graphics_queue_family_index());
+            let pool = api.create_command_pool(device, &pool_info).throw_on_error("vkCreateCommandPool")?;
+            let alloc_info = vk::CommandBufferAllocateInfo::default()
+                .command_pool(pool)
+                .level(vk::CommandBufferLevel::PRIMARY)
+                .command_buffer_count(1);
+            let buffers = match api.allocate_command_buffers(device, &alloc_info).throw_on_error("vkAllocateCommandBuffers") {
+                Ok(buffers) => buffers,
+                Err(error) => {
+                    api.destroy_command_pool(device, pool);
+                    return Err(error);
+                }
+            };
+            (pool, buffers[0])
+        };
+
+        let buffer_info = vk::BufferCreateInfo::default()
+            .size(byte_len.max(4))
+            .usage(vk::BufferUsageFlags::TRANSFER_DST)
+            .sharing_mode(vk::SharingMode::EXCLUSIVE);
+        let staging_buffer = match api.create_buffer(device, &buffer_info).throw_on_error("vkCreateBuffer") {
+            Ok(buffer) => buffer,
+            Err(error) => {
+                api.destroy_command_pool(device, command_pool);
+                return Err(error);
+            }
+        };
+        let reqs = api.get_buffer_memory_requirements(device, staging_buffer);
+        let mem_flags = vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
+        let mem_type = VulkanMemoryHelper::find_suitable_memory_type_index(&*self.context, reqs.memory_type_bits, mem_flags);
+        let mem_type = if mem_type >= 0 {
+            mem_type as u32
+        } else {
+            let fallback = VulkanMemoryHelper::find_suitable_memory_type_index(
+                &*self.context,
+                reqs.memory_type_bits,
+                vk::MemoryPropertyFlags::HOST_VISIBLE,
+            );
+            if fallback < 0 {
+                api.destroy_buffer(device, staging_buffer);
+                api.destroy_command_pool(device, command_pool);
+                return Err(VulkanError::new("No host-visible Vulkan memory type for offscreen readback"));
+            }
+            fallback as u32
+        };
+        let alloc = vk::MemoryAllocateInfo::default().allocation_size(reqs.size).memory_type_index(mem_type);
+        let staging_memory = match api.allocate_memory(device, &alloc).throw_on_error("vkAllocateMemory") {
+            Ok(mem) => mem,
+            Err(error) => {
+                api.destroy_buffer(device, staging_buffer);
+                api.destroy_command_pool(device, command_pool);
+                return Err(error);
+            }
+        };
+        if let Err(error) = api.bind_buffer_memory(device, staging_buffer, staging_memory, 0).throw_on_error("vkBindBufferMemory") {
+            api.destroy_buffer(device, staging_buffer);
+            api.free_memory(device, staging_memory);
+            api.destroy_command_pool(device, command_pool);
+            return Err(error);
+        }
+
+        *self.readback.borrow_mut() = Some(ReadbackResources {
+            command_pool,
+            command_buffer,
+            staging_buffer,
+            staging_memory,
+            capacity_bytes: byte_len.max(4),
+        });
+        Ok(())
+    }
+
+    fn read_back_image(&self, image_handle: u64, size: PixelSize, is_rgba: bool) {
+        if image_handle == 0 || size.width <= 0 || size.height <= 0 {
+            return;
+        }
+        let byte_len = (size.width as usize) * (size.height as usize) * 4;
+        let lock = self.context.ensure_current();
+        let result = (|| -> Result<Vec<u8>, VulkanError> {
+            let fence = self.ensure_wait_fence()?;
+            self.ensure_readback_resources(byte_len as u64)?;
+            let readback_ref = self.readback.borrow();
+            let res = readback_ref.as_ref().expect("readback resources allocated above");
+            let api = self.context.device_api();
+            let device = self.context.device_handle();
+            let image: vk::Image = vk::Handle::from_raw(image_handle);
+
+            let begin = vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
+            api.begin_command_buffer(res.command_buffer, &begin).throw_on_error("vkBeginCommandBuffer")?;
+
+            let subresource_range = vk::ImageSubresourceRange {
+                aspect_mask: vk::ImageAspectFlags::COLOR,
+                level_count: 1,
+                layer_count: 1,
+                ..Default::default()
+            };
+            let to_src = vk::ImageMemoryBarrier::default()
+                .src_access_mask(vk::AccessFlags::COLOR_ATTACHMENT_WRITE | vk::AccessFlags::TRANSFER_READ)
+                .dst_access_mask(vk::AccessFlags::TRANSFER_READ)
+                .old_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
+                .new_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
+                .src_queue_family_index(VulkanHelpers::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(VulkanHelpers::QUEUE_FAMILY_IGNORED)
+                .image(image)
+                .subresource_range(subresource_range);
+            api.cmd_pipeline_barrier(
+                res.command_buffer,
+                vk::PipelineStageFlags::ALL_COMMANDS,
+                vk::PipelineStageFlags::TRANSFER,
+                vk::DependencyFlags::empty(),
+                &[to_src],
+            );
+
+            let region = vk::BufferImageCopy {
+                buffer_offset: 0,
+                buffer_row_length: 0,
+                buffer_image_height: 0,
+                image_subresource: vk::ImageSubresourceLayers {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    mip_level: 0,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                },
+                image_offset: vk::Offset3D::default(),
+                image_extent: vk::Extent3D { width: size.width as u32, height: size.height as u32, depth: 1 },
+            };
+            api.cmd_copy_image_to_buffer(
+                res.command_buffer,
+                image,
+                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+                res.staging_buffer,
+                &[region],
+            );
+
+            let to_color = vk::ImageMemoryBarrier::default()
+                .src_access_mask(vk::AccessFlags::TRANSFER_READ)
+                .dst_access_mask(vk::AccessFlags::COLOR_ATTACHMENT_WRITE)
+                .old_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
+                .new_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
+                .src_queue_family_index(VulkanHelpers::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(VulkanHelpers::QUEUE_FAMILY_IGNORED)
+                .image(image)
+                .subresource_range(subresource_range);
+            api.cmd_pipeline_barrier(
+                res.command_buffer,
+                vk::PipelineStageFlags::TRANSFER,
+                vk::PipelineStageFlags::ALL_COMMANDS,
+                vk::DependencyFlags::empty(),
+                &[to_color],
+            );
+
+            api.end_command_buffer(res.command_buffer).throw_on_error("vkEndCommandBuffer")?;
+            api.reset_fences(device, &[fence]).throw_on_error("vkResetFences")?;
+            api.queue_submit(self.context.main_queue_handle(), &[], &[], &[res.command_buffer], &[], fence)
+                .throw_on_error("vkQueueSubmit")?;
+            api.wait_for_fences(device, &[fence], true, u64::MAX).throw_on_error("vkWaitForFences")?;
+
+            let ptr = api
+                .map_memory(device, res.staging_memory, 0, byte_len as u64, 0)
+                .throw_on_error("vkMapMemory")?;
+            let mut pixels = vec![0u8; byte_len];
+            // SAFETY: `staging_memory` is mapped for `byte_len` bytes after fence completion.
+            unsafe { std::ptr::copy_nonoverlapping(ptr.cast::<u8>(), pixels.as_mut_ptr(), byte_len) };
+            api.unmap_memory(device, res.staging_memory);
+            if !is_rgba {
+                swizzle_bgra_to_rgba(&mut pixels);
+            }
+            Ok(pixels)
+        })();
+        lock.dispose();
+
+        if let Ok(pixels) = result {
+            *self.state.last_frame.lock().unwrap_or_else(PoisonError::into_inner) = Some((size, pixels));
+        }
+    }
+
+    fn destroy_sync_and_readback(&self) {
+        let api = self.context.device_api();
+        let device = self.context.device_handle();
+        if let Some(res) = self.readback.borrow_mut().take() {
+            if res.staging_buffer != vk::Buffer::null() {
+                api.destroy_buffer(device, res.staging_buffer);
+            }
+            if res.staging_memory != vk::DeviceMemory::null() {
+                api.free_memory(device, res.staging_memory);
+            }
+            if res.command_pool != vk::CommandPool::null() {
+                api.destroy_command_pool(device, res.command_pool);
+            }
+        }
+        let fence = self.wait_fence.replace(vk::Fence::null());
+        if fence != vk::Fence::null() {
+            api.destroy_fence(device, fence);
+        }
+    }
+}
+
+impl IPlatformRenderSurfaceRenderTarget for OffscreenVulkanRenderTarget {
+    fn state(&self) -> PlatformRenderTargetState {
+        self.inner.state()
+    }
+}
+
+impl IVulkanRenderTarget for OffscreenVulkanRenderTarget {
+    fn begin_draw(&self) -> Rc<dyn IVulkanRenderSession> {
+        let inner_session = self.inner.begin_draw();
+        let target = self.this.upgrade().expect("OffscreenVulkanRenderTarget is alive during begin_draw");
+        Rc::new(OffscreenVulkanSession { target, inner: inner_session, disposed: Cell::new(false) })
+    }
+
+    fn request_image_usage(&self, usage: u32) {
+        self.inner.request_image_usage(usage);
+    }
+
+    fn dispose(&self) {
+        self.inner.dispose();
+        let lock = self.context.ensure_current();
+        self.destroy_sync_and_readback();
+        lock.dispose();
+    }
+}
+
+struct OffscreenVulkanSession {
+    target: Rc<OffscreenVulkanRenderTarget>,
+    inner: Rc<dyn IVulkanRenderSession>,
+    disposed: Cell<bool>,
+}
+
+impl IVulkanRenderSession for OffscreenVulkanSession {
+    fn scaling(&self) -> f64 {
+        self.inner.scaling()
+    }
+
+    fn size(&self) -> PixelSize {
+        self.inner.size()
+    }
+
+    fn is_y_flipped(&self) -> bool {
+        self.inner.is_y_flipped()
+    }
+
+    fn image_info(&self) -> VulkanImageInfo {
+        self.inner.image_info()
+    }
+
+    fn is_rgba(&self) -> bool {
+        self.inner.is_rgba()
+    }
+
+    fn dispose(&self) {
+        if self.disposed.replace(true) {
+            return;
+        }
+        let presentation = self.target.state.presentation;
+        let readback_info = if presentation == OffscreenFramePresentation::Kept {
+            let info = self.inner.image_info();
+            Some((info.handle, info.pixel_size, self.inner.is_rgba()))
+        } else {
+            None
+        };
+        self.inner.dispose();
+        if presentation != OffscreenFramePresentation::Committed {
+            self.target.wait_for_device();
+            if let Some((image_handle, size, is_rgba)) = readback_info {
+                self.target.read_back_image(image_handle, size, is_rgba);
+            }
+        }
     }
 }
 
@@ -761,5 +1215,39 @@ mod tests {
         context.dispose();
         vulkan.device().dispose();
         graphics.dispose();
+    }
+
+    #[test]
+    fn presentation_modes_waited_last_frame_and_bgra_swizzle() {
+        let committed = OffscreenVulkanSurface::new(PixelSize::new(64, 32), 2.0);
+        assert_eq!(committed.presentation(), OffscreenFramePresentation::Committed);
+        assert_eq!(committed.waited(), Duration::ZERO);
+        assert!(committed.last_frame().is_none());
+
+        let drawn = OffscreenVulkanSurface::with_presentation(
+            PixelSize::new(128, 64),
+            1.5,
+            OffscreenFramePresentation::Drawn,
+            None,
+        );
+        assert_eq!(drawn.presentation(), OffscreenFramePresentation::Drawn);
+        assert_eq!(drawn.size(), PixelSize::new(128, 64));
+        assert_eq!(drawn.scaling(), 1.5);
+        assert_eq!(drawn.waited(), Duration::ZERO);
+        assert!(drawn.last_frame().is_none());
+
+        let kept = OffscreenVulkanSurface::with_presentation(
+            PixelSize::new(32, 32),
+            1.0,
+            OffscreenFramePresentation::Kept,
+            None,
+        );
+        assert_eq!(kept.presentation(), OffscreenFramePresentation::Kept);
+        assert!(crate::try_get_vulkan_render_target_surface(&*kept).is_some());
+        assert!(crate::try_get_vulkan_khr_surface(&*kept).is_some());
+
+        let mut pixels = vec![10u8, 20, 30, 255, 1, 2, 3, 128];
+        swizzle_bgra_to_rgba(&mut pixels);
+        assert_eq!(pixels, vec![30, 20, 10, 255, 3, 2, 1, 128]);
     }
 }

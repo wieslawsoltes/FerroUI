@@ -50,6 +50,8 @@ ferroui-controls-pdf = { workspace = true, optional = true, features = ["testing
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 ferroui-harfbuzz = { workspace = true }
+# Cross-platform Vulkan headless surface of the frames test (`GATE_SURFACE=vulkan`).
+ferroui-vulkan = { workspace = true, features = ["offscreen"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
