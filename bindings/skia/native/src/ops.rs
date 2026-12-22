@@ -1871,7 +1871,7 @@ pub unsafe extern "C" fn ferro_skia_path_effect_new_sum(
 // ================================================================================================
 
 #[inline]
-fn font_style_from_i32(weight: i32, width: i32, slant: i32) -> sk::FontStyle {
+pub(crate) fn font_style_from_i32(weight: i32, width: i32, slant: i32) -> sk::FontStyle {
     let sl = match slant {
         1 => sk::font_style::Slant::Italic,
         2 => sk::font_style::Slant::Oblique,

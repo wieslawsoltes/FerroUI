@@ -1177,7 +1177,11 @@ impl VirtualizingCarouselPanel {
             None => ferroui_base::refuse!(State, return Control::new(), "An item that is its own container must be a control."),
         };
 
-        if !control_item.is_set(Self::recycle_key_property().as_property()) {
+        #[cfg(feature = "language-binding")]
+        let is_new = self.takes_own(&control_item);
+        #[cfg(not(feature = "language-binding"))]
+        let is_new = !control_item.is_set(Self::recycle_key_property().as_property());
+        if is_new {
             generator.prepare_item_container(&control_item, item, index);
             self.add_internal_child(&control_item);
             control_item.set_value(Self::recycle_key_property(), Some(Self::item_is_its_own_container()));
@@ -1225,8 +1229,8 @@ impl VirtualizingCarouselPanel {
     fn recycle_element(&self, element: &Ref<Control>) {
         let recycle_key = element.get_value(Self::recycle_key_property());
         let Some(recycle_key) = recycle_key else {
-            // A container without a key is never given to another item. It may be the item itself, which comes back as it
-            // was: a transition has hidden it.
+            // A container without a key is never given to another item. A class of an application may make the same one
+            // again, which comes back as it was: a transition has hidden it.
             self.reset_transition_state(Some(element));
             self.generator().clear_item_container(element);
             self.remove_internal_child(element);

@@ -6,7 +6,7 @@ use crate::managed::{for_call, managed_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::{resource, value_of, write, ValueForm};
 use crate::slots::{kind_of, take, Room};
-use crate::store::{ferro_avalonia_store_end, given, keep_following, keep_open, net_beside, number_of, own_beside, priority_of, Takes};
+use crate::store::{both, ferro_avalonia_store_end, given, keep_following, keep_open, net_beside, number_of, own_beside, priority_of, Takes};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueType};
 use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType, TemplateBinding};
@@ -104,8 +104,13 @@ pub unsafe extern "C" fn ferro_avalonia_follow(
         };
         let Some(priority) = priority_of(priority) else { return };
         // First the one FerroUI shows: when the other changes, it is there.
-        let own = own_beside(property).zip(own).map(|(beside, own)| object.bind_binding_with_priority(beside, &*own, priority, None));
-        number = keep_following(object, own, object.bind_binding_with_priority(property, &*following, priority, None), expression);
+        let own = own_beside(property).zip(own).map(|(beside, own)| {
+            let mut bound = None;
+            both(object, [beside].into_iter(), || bound = Some(object.bind_binding_with_priority(beside, &*own, priority, None)));
+            bound
+        });
+        number = keep_following(object, own.flatten(), object.bind_binding_with_priority(property, &*following, priority, None), expression);
+        crate::shown::settle(object, property);
     });
     number
 }

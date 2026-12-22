@@ -605,6 +605,12 @@ namespace SkiaSharp
         public void GetGlyphPositions(ReadOnlySpan<char> text, Span<SKPoint> offsets, SKPoint origin = default) => GetGlyphPositions(GetGlyphs(text), offsets, origin);
         public void GetGlyphPositions(string text, Span<SKPoint> offsets, SKPoint origin = default) { if (text != null) GetGlyphPositions(text.AsSpan(), offsets, origin); }
 
+        public void GetGlyphPaths(ReadOnlySpan<ushort> glyphs, SKGlyphPathDelegate glyphPathDelegate)
+        {
+            if (glyphPathDelegate is null) throw new ArgumentNullException(nameof(glyphPathDelegate));
+            foreach (ushort glyph in glyphs) glyphPathDelegate(GetGlyphPath(glyph), SKMatrix.Identity);
+        }
+
         public SKPath? GetGlyphPath(ushort glyph)
         {
             if (!FerroSkiaNative.HasV3) return null;
@@ -775,168 +781,6 @@ namespace SkiaSharp
         protected override void DisposeNative()
         {
             if (_handle != IntPtr.Zero) FerroSkiaNative.Api->TextBlobDestroy((void*)_handle);
-        }
-    }
-
-    public partial class SKRunBuffer
-    {
-        internal ushort[] _glyphs = Array.Empty<ushort>();
-
-        protected internal SKRunBuffer() { }
-        internal SKRunBuffer(int count) { _glyphs = count > 0 ? new ushort[count] : Array.Empty<ushort>(); }
-
-        public int Size => _glyphs.Length;
-        public Span<ushort> Glyphs => _glyphs;
-        public Span<ushort> GetGlyphSpan() => _glyphs;
-        public void SetGlyphs(ReadOnlySpan<ushort> glyphs) => glyphs.Slice(0, Math.Min(glyphs.Length, _glyphs.Length)).CopyTo(_glyphs);
-    }
-
-    public sealed partial class SKPositionedRunBuffer
-    {
-        internal SKPoint[] _positions = Array.Empty<SKPoint>();
-        internal SKPositionedRunBuffer(int count) : base(count) { _positions = count > 0 ? new SKPoint[count] : Array.Empty<SKPoint>(); }
-        public Span<SKPoint> Positions => _positions;
-        public Span<SKPoint> GetPositionSpan() => _positions;
-        public void SetPositions(ReadOnlySpan<SKPoint> positions) => positions.Slice(0, Math.Min(positions.Length, _positions.Length)).CopyTo(_positions);
-    }
-
-    public sealed partial class SKHorizontalRunBuffer
-    {
-        internal float[] _positions = Array.Empty<float>();
-        internal SKHorizontalRunBuffer(int count) : base(count) { _positions = count > 0 ? new float[count] : Array.Empty<float>(); }
-        public Span<float> Positions => _positions;
-        public Span<float> GetPositionSpan() => _positions;
-        public void SetPositions(ReadOnlySpan<float> positions) => positions.Slice(0, Math.Min(positions.Length, _positions.Length)).CopyTo(_positions);
-    }
-
-    public sealed partial class SKRotationScaleRunBuffer
-    {
-        internal SKRotationScaleMatrix[] _positions = Array.Empty<SKRotationScaleMatrix>();
-        internal SKRotationScaleRunBuffer(int count) : base(count) { _positions = count > 0 ? new SKRotationScaleMatrix[count] : Array.Empty<SKRotationScaleMatrix>(); }
-        public Span<SKRotationScaleMatrix> Positions => _positions;
-        public Span<SKRotationScaleMatrix> GetRotationScaleSpan() => _positions;
-        public void SetPositions(ReadOnlySpan<SKRotationScaleMatrix> positions) => positions.Slice(0, Math.Min(positions.Length, _positions.Length)).CopyTo(_positions);
-        public void SetRotationScale(ReadOnlySpan<SKRotationScaleMatrix> positions) => SetPositions(positions);
-    }
-
-    public unsafe partial class SKTextBlobBuilder
-    {
-        private enum RunKind { Default, Horizontal, Positioned, RotationScale }
-
-        private sealed class PendingRun
-        {
-            public RunKind Kind;
-            public SKFont Font = null!;
-            public SKRunBuffer Buffer = null!;
-            public SKPoint Origin;
-            public float Y;
-        }
-
-        private readonly List<PendingRun> _runs = new();
-
-        public SKTextBlobBuilder() : base(IntPtr.Zero, owns: false) { }
-
-        public SKRunBuffer AllocateRun(SKFont font, int count, float x, float y, SKRect? bounds = null)
-        {
-            var buf = new SKRunBuffer(Math.Max(0, count));
-            _runs.Add(new PendingRun { Kind = RunKind.Default, Font = font, Buffer = buf, Origin = new SKPoint(x, y) });
-            return buf;
-        }
-
-        public SKHorizontalRunBuffer AllocateHorizontalRun(SKFont font, int count, float y, SKRect? bounds = null)
-        {
-            var buf = new SKHorizontalRunBuffer(Math.Max(0, count));
-            _runs.Add(new PendingRun { Kind = RunKind.Horizontal, Font = font, Buffer = buf, Y = y });
-            return buf;
-        }
-
-        public SKPositionedRunBuffer AllocatePositionedRun(SKFont font, int count, SKRect? bounds = null)
-        {
-            var buf = new SKPositionedRunBuffer(Math.Max(0, count));
-            _runs.Add(new PendingRun { Kind = RunKind.Positioned, Font = font, Buffer = buf });
-            return buf;
-        }
-
-        public SKRotationScaleRunBuffer AllocateRotationScaleRun(SKFont font, int count, SKRect? bounds = null)
-        {
-            var buf = new SKRotationScaleRunBuffer(Math.Max(0, count));
-            _runs.Add(new PendingRun { Kind = RunKind.RotationScale, Font = font, Buffer = buf });
-            return buf;
-        }
-
-        public void AddRun(ReadOnlySpan<ushort> glyphs, SKFont font, SKPoint origin = default)
-        {
-            var buf = AllocateRun(font, glyphs.Length, origin.X, origin.Y);
-            buf.SetGlyphs(glyphs);
-        }
-
-        public void AddHorizontalRun(ReadOnlySpan<ushort> glyphs, SKFont font, ReadOnlySpan<float> positions, float y)
-        {
-            var buf = AllocateHorizontalRun(font, glyphs.Length, y);
-            buf.SetGlyphs(glyphs);
-            buf.SetPositions(positions);
-        }
-
-        public void AddPositionedRun(ReadOnlySpan<ushort> glyphs, SKFont font, ReadOnlySpan<SKPoint> positions)
-        {
-            var buf = AllocatePositionedRun(font, glyphs.Length);
-            buf.SetGlyphs(glyphs);
-            buf.SetPositions(positions);
-        }
-
-        public void AddRotationScaleRun(ReadOnlySpan<ushort> glyphs, SKFont font, ReadOnlySpan<SKRotationScaleMatrix> positions)
-        {
-            var buf = AllocateRotationScaleRun(font, glyphs.Length);
-            buf.SetGlyphs(glyphs);
-            buf.SetPositions(positions);
-        }
-
-        public SKTextBlob? Build()
-        {
-            if (_runs.Count == 0 || !FerroSkiaNative.HasV3) return null;
-            var run = _runs[^1];
-            _runs.Clear();
-            if (run.Font is null || run.Buffer.Size == 0) return null;
-            void* fontPtr = run.Font.EnsureNativeSynced();
-            fixed (ushort* gp = run.Buffer._glyphs)
-            {
-                void* h = null;
-                switch (run.Kind)
-                {
-                    case RunKind.Default:
-                    {
-                        var pos = run.Font.GetGlyphPositions(run.Buffer._glyphs, run.Origin);
-                        var xy = MemoryMarshal.Cast<SKPoint, float>(pos.AsSpan());
-                        fixed (float* pp = xy)
-                            h = FerroSkiaNative.Api->TextBlobCreateFromGlyphsPos(fontPtr, gp, pp, run.Buffer.Size);
-                        break;
-                    }
-                    case RunKind.Horizontal:
-                    {
-                        var hbuf = (SKHorizontalRunBuffer)run.Buffer;
-                        fixed (float* xp = hbuf._positions)
-                            h = FerroSkiaNative.Api->TextBlobCreateFromGlyphsHPos(fontPtr, gp, xp, run.Y, run.Buffer.Size);
-                        break;
-                    }
-                    case RunKind.Positioned:
-                    {
-                        var pbuf = (SKPositionedRunBuffer)run.Buffer;
-                        var xy = MemoryMarshal.Cast<SKPoint, float>(pbuf._positions.AsSpan());
-                        fixed (float* pp = xy)
-                            h = FerroSkiaNative.Api->TextBlobCreateFromGlyphsPos(fontPtr, gp, pp, run.Buffer.Size);
-                        break;
-                    }
-                    case RunKind.RotationScale:
-                    {
-                        var rbuf = (SKRotationScaleRunBuffer)run.Buffer;
-                        var rs = MemoryMarshal.Cast<SKRotationScaleMatrix, float>(rbuf._positions.AsSpan());
-                        fixed (float* rp = rs)
-                            h = FerroSkiaNative.Api->TextBlobCreateFromGlyphsRSXform(fontPtr, gp, rp, run.Buffer.Size);
-                        break;
-                    }
-                }
-                return h != null ? new SKTextBlob((nint)h, true) : null;
-            }
         }
     }
 }

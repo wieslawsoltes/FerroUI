@@ -214,7 +214,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformAccessibility.scaled_font_size_identity_cases" "Base/OsSettings" "src/FerroUI.Base/platform/i_platform_settings.rs" "L241-L248" "WinUI's curve leaves text at a factor of 1 and sizes of 0 or less as they are, and scales a size below 1 as a size of 1.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformAccessibility.scaled_font_size_never_shrinks" "Base/OsSettings" "src/FerroUI.Base/platform/i_platform_settings.rs" "L241-L248" "At a factor of at least 1 the curve never makes text smaller, for any curve term: the term is clamped at 0 and the size taken as at least 1.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformAccessibility.winui_curve_vectors" "Base/OsSettings" "src/FerroUI.Base/platform/i_platform_settings.rs" "L241-L248" "Body text at 2.25 grows by more than half and less than the factor, small text grows more than large text, 800 px keeps its size and 0.5 px scales as 1 px.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformPickers.picker_kind_codes_roundtrip" "Base/Pickers" "src/FerroUI.Base/platform/i_platform_picker_impl.rs" "L12-L25" "The five PlatformPickerKind members have the values 0..4 without a gap, each is found again from its value, and no larger value names one."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformPickers.picker_kind_codes_roundtrip" "Base/Pickers" "src/FerroUI.Base/platform/i_platform_picker_impl.rs" "L12-L25" "The five PlatformPickerKind members have the values 0..4 without a gap, each is found again from its value, and no larger value names one.",
+  LawEntry.mk "FerroLean.Src.FerroUIIdentMacros.InPlace.in_place_it_is_the_same_object" "coreFramework" "src/FerroUI.Ident.Macros/in_place.rs" "L94-L118" "A constructor that writes to where the object stays leaves the object that the one with a result gives.",
+  LawEntry.mk "FerroLean.Src.FerroUIIdentMacros.InPlace.nothing_beside_it_is_written" "coreFramework" "src/FerroUI.Ident.Macros/in_place.rs" "L94-L118" "It writes nothing beside the object."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
