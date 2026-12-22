@@ -31,18 +31,9 @@ namespace Avalonia
         /// <summary>Every property of .NET that has a number, at that number.</summary>
         internal static AvaloniaProperty?[] Numbered { get; private set; } = new AvaloniaProperty?[1024];
 
-        /// <summary>The number of the property of FerroUI of this name, 0 for none. That one an application or a library registers has the name of
-        /// one means nothing. The table has no names of a class that is in a crate beside the others: FerroUI is asked.</summary>
-        internal long FerroPropertyId => _ferroId >= 0 ? _ferroId : FindFerroId();
-        internal FerroPropKind FerroKind { get; private set; }
-
-        private long FindFerroId()
-        {
-            if (!OwnAssemblies.Contains(OwnerType)) return _ferroId = 0;
-            if (!FerroIds.TryGetProperty(OwnerType.Name, Name, out long id, out var kind) && !FerroIds.TryGetProperty([], Name, out id, out kind)) return _ferroId = FerroImports.TypeBeside(OwnerType.Name) > 0 ? FerroNative.ResolvePropertyId(Name) : 0;
-            FerroKind = kind;
-            return _ferroId = id != 0 || kind == 0 ? id : FerroImports.PropertyNumber($"{OwnerType.Name}.{Name}");
-        }
+        /// <summary>The number of the property FerroUI has of this name for the class, 0 for none. That one an application or a library registers has the name of one
+        /// means nothing.</summary>
+        internal long FerroPropertyId => _ferroId >= 0 ? _ferroId : _ferroId = OwnAssemblies.Contains(OwnerType) ? FerroImports.PropertyNumber(OwnerType.Name, Name) : 0;
 
         /// <summary>The property of FerroUI that has the values: the one of the same name where its values have a form both sides know, else one
         /// of its own.</summary>
@@ -58,8 +49,6 @@ namespace Avalonia
 
         /// <summary>FerroUI has another property of this name, which gets each value too.</summary>
         internal bool NeedsSync => _place.Beside != 0;
-        /// <summary>Whether FerroUI has a property beside this one, with a slot in its store.</summary>
-        private bool IsInStore => Slot.Address != null && NeedsSync;
         internal ref readonly PropertyPlace Place => ref _place;
         /// <summary>The value is an element FerroUI has as the value of its property, too: there is no other one to keep in step.</summary>
         internal bool IsElement => _place.Slot.Kind == ValueKind<object>.Element;
@@ -154,7 +143,13 @@ namespace Avalonia
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
-                if ((property.Slot.Kind is 0 or 1 || property.NeedsSync) && !element.IsSet(property)) element.SyncPropertyToFerro(property, null, property.GetDefaultValueUntyped(type));
+            {
+                if (property.Slot.Kind is not (0 or 1) && !property.NeedsSync || element.IsSet(property)) continue;
+                var value = property.GetDefaultValueUntyped(type);
+                if (property.NeedsSync) element.SyncPropertyToFerro(property, null, value);
+                // It has this one until somebody gives it another, a style too: a local value would hide that of a style.
+                else property.RouteSetCurrentValue(element, value);
+            }
         }
 
         internal object? GetDefaultValueUntyped(Type type) => this is IStyledPropertyAccessor styled ? styled.GetDefaultValue(type) : ((IDirectPropertyAccessor)this).GetUnsetValue(type);

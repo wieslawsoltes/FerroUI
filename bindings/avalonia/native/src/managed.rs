@@ -816,7 +816,7 @@ fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>
             class.maker.set(Some(Maker { make, table, size: object.memory().len() + 2 * std::mem::size_of::<usize>() }));
         }
         // Its table is not known here: a handler of the object tells its changes.
-        _ => drop(object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)))),
+        _ => drop(object.add_property_changed_handler(Rc::new(crate::store::changed_made))),
     }
     object
 }
@@ -978,7 +978,7 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     }
     if before.is_none() && class_of(&object).is_none() {
         // An object FerroUI made: no table of a class of .NET tells its changes.
-        let handler = object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)));
+        let handler = object.add_property_changed_handler(Rc::new(crate::store::changed_made));
         if let Some(before) = TOLD.with(|told| told.borrow_mut().insert(address_of(&object), handler)) {
             object.remove_property_changed_handler(before);
         }
@@ -1375,7 +1375,10 @@ impl ITemplateOf<Option<Ref<Control>>> for PartTemplate {
         let owner = self.owner.upgrade()?;
         let (peer, calls) = managed(&owner)?;
         // SAFETY: .NET gave the function, the template and the object. There is no scope for the names.
-        control_of(unsafe { (calls.build_template)(peer.data, self.template.data, 0) })
+        let part = control_of(unsafe { (calls.build_template)(peer.data, self.template.data, 0) })?;
+        // FerroUI gives it its data context.
+        crate::store::give_back_on(part.upcast(), StyledElement::data_context_property().as_property());
+        Some(part)
     }
 }
 
