@@ -298,13 +298,6 @@
         "DashStyle": "new(IEnumerable<double>?,double) s_dash s_dot s_dashDot s_dashDotDot Dash Dot DashDot DashDotDot"
       }
     },
-    "Avalonia.Base/Media/DrawingContext.cs": {
-      "without": [
-        "DrawingContext.DrawBitmap",
-        "DrawingContext.DrawText",
-        "DrawingContext.DrawGeometryCore(IBrush?, IPen?, Geometry)"
-      ]
-    },
     "Avalonia.Base/Media/TextFormatting/TextCharacters.cs": {
       "only": {
         "TextCharacters": "new(ReadOnlyMemory<char>,TextRunProperties) Length"
