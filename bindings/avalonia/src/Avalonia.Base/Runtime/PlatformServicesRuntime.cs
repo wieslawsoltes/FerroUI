@@ -79,16 +79,9 @@ namespace Avalonia.Platform.Storage
         {
             var handle = GCHandle.FromIntPtr((nint)token);
             var ended = (Action<FerroAnswer, Exception?>)handle.Target!;
-            var given = new ReadOnlySpan<byte>(bytes, (int)length);
+            var given = new ReadOnlySpan<byte>(bytes, (int)length).ToArray();
             handle.Free();
-            ended(new(value, given.ToArray()), (FerroStatus)status switch
-            {
-                0 => null,
-                FerroStatus.InvalidArgument => new ArgumentException(Encoding.UTF8.GetString(given)),
-                FerroStatus.AccessDenied => new UnauthorizedAccessException(Encoding.UTF8.GetString(given)),
-                FerroStatus.Error => new IOException(Encoding.UTF8.GetString(given)),
-                _ => new InvalidOperationException(Encoding.UTF8.GetString(given)),
-            });
+            ended(new(value, given), status == 0 ? null : FerroNative.Failure(status, Encoding.UTF8.GetString(given)));
         }
     }
 

@@ -83,7 +83,7 @@ namespace Avalonia.Interactivity
 
 namespace Avalonia.Input
 {
-    public partial class InputElement
+    public unsafe partial class InputElement
     {
         public List<KeyBinding> KeyBindings
         {
@@ -171,7 +171,7 @@ namespace Avalonia.Input
         internal virtual bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => false;
 
         /// <summary>What FerroUI does by an event, of a route or made by an application, with an element: as the class of <paramref name="control"/>.</summary>
-        internal static unsafe bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what)
+        internal static bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what)
         {
             var routedEvent = e.RoutedEvent ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
             var input = new FerroInputEvent { Kind = routedEvent.Number, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
@@ -189,7 +189,7 @@ namespace Avalonia.Input
         }
 
         /// <summary>Has a device of FerroUI process a raw event, of the platform of a window by its way, or only find the pointer it has for one. A device of the application does it itself.</summary>
-        internal static unsafe Pointer? Process(IInputDevice given, Raw.RawInputEventArgs e, bool asks = false, Visual? window = null)
+        internal static Pointer? Process(IInputDevice given, Raw.RawInputEventArgs e, bool asks = false, Visual? window = null)
         {
             var input = new FerroInputEvent();
             if (given is not IFerroOwned device) { given.ProcessRawEvent(e); return null; }
@@ -207,7 +207,7 @@ namespace Avalonia.Input
 
         internal static Visual? ElementOf(nint data) => FerroElementBridge.ElementOfData(data) as Visual;
         internal static nint HandleOf(object? element) => (nint)((element as Visual)?.FerroHandle ?? 0);
-        internal static unsafe string? TextOf(nint at, long length) => at == 0 ? null : Encoding.UTF8.GetString((byte*)at, (int)length);
+        internal static string? TextOf(nint at, long length) => at == 0 ? null : Encoding.UTF8.GetString((byte*)at, (int)length);
     }
 
     /// <summary>The pointers are those of FerroUI: an object of this class has one.</summary>
