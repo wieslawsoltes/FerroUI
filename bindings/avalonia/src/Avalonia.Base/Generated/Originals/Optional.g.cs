@@ -10,12 +10,6 @@ namespace Avalonia.Data
     public readonly partial struct Optional<T>
     {
         private readonly T _value;
-        public Optional(T value)
-        {
-            _value = value;
-            HasValue = true;
-        }
-
         public T Value => HasValue ? _value : throw new InvalidOperationException("Optional has no value.");
 
         public override bool Equals(object? obj) => obj is Optional<T> o && this == o;
@@ -35,7 +29,6 @@ namespace Avalonia.Data
             return HasValue ? _value is TResult result ? result : default : defaultValue;
         }
 
-        public static implicit operator Optional<T>(T value) => new Optional<T>(value);
         public static bool operator !=(Optional<T> x, Optional<T> y) => !(x == y);
         public static bool operator ==(Optional<T> x, Optional<T> y)
         {
@@ -52,8 +45,6 @@ namespace Avalonia.Data
                 return false;
             }
         }
-
-        public static Optional<T> Empty => default;
     }
 
     public static partial class OptionalExtensions

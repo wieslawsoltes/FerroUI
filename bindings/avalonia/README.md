@@ -9,6 +9,7 @@ FerroUI is the engine: it has the values, styles, trees, layout, input, animatio
 - Architecture, rules and requirements: [`docs/avalonia-shim-architecture.md`](../../docs/avalonia-shim-architecture.md); who owns the trees and the objects in them: [section 3.6](../../docs/avalonia-shim-architecture.md#36-the-trees-are-ferrouis)
 - Map of the boundary between .NET and FerroUI, with diagrams, costs, lifetimes, and links to code and proofs: [`docs/avalonia-boundary-map.md`](../../docs/avalonia-boundary-map.md)
 - Performance against the official packages, what is slower and what comes next: [`docs/performance-review.md`](../../docs/performance-review.md)
+- How to build an application small or fast, and the native library yourself: [`docs/avalonia-build-configuration.md`](../../docs/avalonia-build-configuration.md)
 - What differs from the original: [`docs/porting/DEVIATIONS.md`](../../docs/porting/DEVIATIONS.md#ferrouiavalonia-bindingsavalonia)
 - Verification, ApiCompat, ControlCatalog & benchmark report: [`docs/avalonia-shim-report.md`](../../docs/avalonia-shim-report.md)
 

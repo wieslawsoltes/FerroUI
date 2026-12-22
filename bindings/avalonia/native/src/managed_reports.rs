@@ -6,9 +6,10 @@
 use crate::managed::Addresses;
 use crate::managed::{callbacks, not_supported};
 use crate::managed_input::data_of;
-use crate::managed_resources::key_at;
+use crate::managed_resources::{change_of_classes, key_at};
 use ferroui_base::controls::{IPseudoClasses, ResourceKey};
 use ferroui_base::data::core::ValueTypes;
+use ferroui_base::language_binding::ClassesChange;
 use ferroui_base::media::ITransform;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
 use ferroui_capi::{
@@ -171,23 +172,29 @@ pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject,
     };
     call(|| {
         let classes = element.classes();
+        // The one that changes, as most of the time, comes or goes by itself: the element, whose class .NET has already, tells it nobody.
+        let give = |has: &dyn Fn()| {
+            IS_GIVEN.set(true);
+            has();
+            IS_GIVEN.set(false);
+        };
+        match change_of_classes(&classes, names) {
+            ClassesChange::Nothing => return,
+            ClassesChange::Came(place) => return if let Some(name) = text(&names[place]) { give(&|| classes.add_pseudo(&name)) },
+            ClassesChange::Went(place) => return give(&|| classes.take_at(place)),
+            ClassesChange::Some => {}
+        }
         let (now, wanted) = (classes.snapshot(), names.iter().filter_map(text).collect::<Vec<_>>());
         let came: Vec<&str> = wanted.iter().map(|name| &**name).filter(|name| !now.iter().any(|known| known == name)).collect();
         let gone: Vec<&str> = now.iter().map(String::as_str).filter(|name| !wanted.iter().any(|known| &**known == *name)).collect();
         // Pseudo classes come and go one by one. Of the others several are one change for the styles.
-        let is_one = gone.len() + came.len() == 1;
-        for (name, has) in gone.iter().map(|name| (name, false)).chain(came.iter().map(|name| (name, true))) {
-            if is_one || name.starts_with(':') {
-                IS_GIVEN.set(true);
-                if has {
-                    classes.add_pseudo(name);
-                } else {
-                    classes.remove_pseudo(name);
-                }
-                IS_GIVEN.set(false);
-            }
+        for name in gone.iter().filter(|name| name.starts_with(':')) {
+            give(&|| { classes.remove_pseudo(name); });
         }
-        if !is_one && gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
+        for name in came.iter().filter(|name| name.starts_with(':')) {
+            give(&|| classes.add_pseudo(name));
+        }
+        if gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
             classes.replace(&wanted.iter().map(|name| &**name).filter(|name| !name.starts_with(':')).collect::<Vec<_>>());
         }
     })
@@ -234,7 +241,9 @@ unsafe fn read_value(handle: FerroHandle, id: i64, value: *mut FerroValue) -> Fe
         let property = property_of(&owner, id).and_then(|property| property.as_styled::<Option<String>>());
         property.is_some_and(|property| owner.with_value(property, Option::is_none))
     });
-    if is_no_text {
+    // What .NET reads with the property itself (`ferro_avalonia_own_object`) has no form here.
+    let is_read_there = || object_of(handle).is_some_and(|owner| property_of(&owner, id).is_some_and(|property| crate::beside::kind_of_property(property.property_type()) != 0));
+    if is_no_text || is_read_there() {
         // SAFETY: the caller's.
         unsafe { value.write(FerroValue { kind: FERRO_VALUE_NULL, reserved: 0, data: FerroValueData { integer: 0 } }) };
         return FERRO_OK;

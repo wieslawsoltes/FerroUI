@@ -2,9 +2,10 @@
 //! numbers. What they stand for is a matter of the type of the property.
 
 use crate::backend::cached_solid_brush;
-use crate::managed_binding::ManagedConverter;
+use crate::managed_binding::{ManagedBinding, ManagedConverter};
 use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
+use crate::managed_resources::text_value;
 use crate::slots::Counterpart;
 use ferroui_base::animation::IPageTransition;
 use ferroui_base::data::converters::IValueConverter;
@@ -12,7 +13,7 @@ use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{text_trimming_named, BoxShadows, Color, FontFamily, IBrush, ITransform, MediaCollection, Points, TextTrimming};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, PixelPoint, Point, Ref, StyledValue};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
 use ferroui_capi::images::bitmap_of_handle as bitmap_of;
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, FerroHandle,
@@ -20,7 +21,7 @@ use ferroui_capi::{
 };
 use ferroui_capi_base::opaque;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
-use ferroui_controls::{Control, TickList, WindowIcon};
+use ferroui_controls::{AssignedBinding, Control, Panel, TickList, WindowIcon};
 use std::any::TypeId;
 use std::rc::Rc;
 
@@ -47,7 +48,7 @@ fn boxed<T: PartialEq + 'static>(value: T) -> Option<BoxedValue> {
 }
 
 /// A text of .NET: most have nothing but ASCII, whose units are the bytes.
-fn text_of(units: &[u16]) -> String {
+pub(crate) fn text_of(units: &[u16]) -> String {
     if units.iter().fold(0, |all, unit| all | unit) >= 0x80 {
         return String::from_utf16_lossy(units);
     }
@@ -69,6 +70,11 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
     let units = || unsafe { slice(own.value as *const u16, i64::from(own.length)) };
     // What the function of the kind answers: FerroUI may refuse a value, as the page another page gets for its content.
     let mut refused = FERRO_OK;
+    // The object .NET's property has; the default of a class is no value of the object.
+    let object_there = || {
+        let given = given.filter(|given| object.is_set(given))?;
+        Some(object.with_value(given.as_styled::<ManagedObject>()?, ManagedObject::clone))
+    };
     let mut write = || crate::store::call(|| {
         // Most are a brush or a text for a property that is known: nothing is looked up for them.
         match (own.kind, property) {
@@ -83,19 +89,23 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                 } else if let Some(property) = property.as_styled::<String>() {
                     return object.set_value(property, text_of(units()));
                 } else if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
-                    return object.set_value(property, Some(Rc::new(text_of(units())) as BoxedValue));
+                    return object.set_value(property, Some(text_value(object_there().unwrap_or_default(), text_of(units()))));
                 }
             }
             (8, Some(property)) => {
                 // One that is no value of the object, but the default of its class, comes with its form.
                 // SAFETY: the caller's.
                 let form = unsafe { (own.value as *const Form).as_ref() };
-                let known = form.map(|form| ManagedObject::new(*form)).or_else(|| object.get_value_untyped(given?).downcast_ref::<ManagedObject>().cloned());
+                let known = form.map(|form| ManagedObject::new(*form)).or_else(object_there);
                 let Some(known) = known else { return };
                 if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
                     object.set_value(property, Some(Rc::new(known) as BoxedValue));
+                } else if let Some(property) = property.as_styled::<Option<AssignedBinding>>() {
+                    object.set_value(property, Some(AssignedBinding::new(Rc::new(ManagedBinding(known)))));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IValueConverter>>>() {
                     object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
+                } else if let Some(value) = crate::beside::of_object(property.property_type(), known) {
+                    object.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
                 }
                 return;
             }
@@ -109,7 +119,12 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     }
                     object.set_value(property, template.map(|template| template as Rc<dyn IControlTemplate>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>() {
-                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template)));
+                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
+                } else if let Some(property) = property.as_styled::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>() {
+                    match template {
+                        Some(template) => object.set_value(property, crate::managed::part_template(object, template)),
+                        None => object.clear_value(property),
+                    }
                 }
                 return;
             }
@@ -195,12 +210,12 @@ pub(crate) fn opaque_value(of: TypeId, value: FerroHandle) -> Option<BoxedValue>
     } else if of == TypeId::of::<Option<Rc<WindowIcon>>>() {
         boxed(Some(opaque::get_rc::<WindowIcon>(value).ok()?))
     } else {
-        None
+        crate::beside::of_handle(of, value)
     }
 }
 
 /// [`ferro_set_handle`] that takes the opaque handle of a value too: shadows, the families of a font, the operations of a
-/// transform, a cursor or an icon. UI thread only.
+/// transform, a cursor, an icon or a palette. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, value: FerroHandle) -> FerroStatus {
     if !opaque::is_opaque(value) {
@@ -209,19 +224,13 @@ pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, 
     set_made(object, property, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
 }
 
-/// A cursor with the picture of a bitmap, whose point `x, y` points. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_cursor_of(bitmap: FerroHandle, x: i32, y: i32) -> FerroHandle {
-    bitmap_of(bitmap).map_or(0, |bitmap| guarded(0, || opaque::insert_rc(Cursor::from_bitmap(&bitmap, PixelPoint::new(x, y)))))
-}
-
 /// The icon of a window with the picture of a bitmap. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_icon_of(bitmap: FerroHandle) -> FerroHandle {
     bitmap_of(bitmap).map_or(0, |bitmap| guarded(0, || opaque::insert_rc(WindowIcon::from_bitmap(&bitmap))))
 }
 
-/// Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two numbers each; or a
+/// Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are two numbers each; or a
 /// matrix its nine. With `is_change` the list
 /// it has gets other numbers, as what follows it has to know. UI thread only.
 ///
@@ -268,7 +277,7 @@ pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, propert
         } else if of == TypeId::of::<Option<TickList>>() {
             boxed(Some(TickList::from_items(numbers.iter().copied())))
         } else {
-            None
+            crate::beside::of_numbers(of, numbers)
         }
     });
     made.unwrap_or(FERRO_INVALID_ARGUMENT)

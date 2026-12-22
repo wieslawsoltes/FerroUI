@@ -61026,13 +61026,13 @@
     {
       "id": "avalonia.object_of_an_element.finalizer",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
-      "pattern": "else if \\(GCHandle\\.FromIntPtr\\(element\\.Weak\\)\\.Target is not \\{ \\} target\\)[\\s\\S]*?FerroHandleRegistry\\.ScheduleRelease\\(element\\.Handle, element\\.Weak\\);",
+      "pattern": "GCHandle\\.FromIntPtr\\(element->Peer\\)\\.Target is not \\{ \\} target \\? 2 :[\\s\\S]*?FerroImports\\.ElementsLooked\\(isFull,",
       "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.an_owner_that_asks_outlives_its_object"
     },
     {
       "id": "avalonia.object_of_an_element.look",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
-      "pattern": "if \\(GCHandle\\.FromIntPtr\\(element\\.Weak\\)\\.Target is not \\{ \\} target\\)[\\s\\S]{0,400}?ScheduleRelease\\(element\\.Handle, element\\.Weak\\);\\s*\\}\\s*else if \\(areYoung && GC\\.GetGeneration\\(target\\) >= GC\\.MaxGeneration\\) grown\\.Add\\(element\\);",
+      "pattern": "Class\\) == 0\\) continue;\\s*nint found = GCHandle\\.FromIntPtr\\(element->Peer\\)\\.Target is not \\{ \\} target \\? 2 : !isFull && GC\\.GetGeneration\\(target\\) >= GC\\.MaxGeneration \\? 1 : 0;",
       "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.a_look_gives_back_what_its_collection_took"
     },
     {
@@ -61134,13 +61134,31 @@
     {
       "id": "avalonia.release.in_one_pass",
       "file": "bindings/avalonia/native/src/managed_released.rs",
-      "pattern": "std::mem::replace\\(&mut \\*released[\\s\\S]*?release\\(&handles, peers\\.iter\\(\\)",
+      "pattern": "std::mem::take\\(&mut \\*released\\)[\\s\\S]*?give_back\\(&some\\[\\.\\.count\\]\\)",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.collector_work_for_elements"
+    },
+    {
+      "id": "avalonia.object_values.text_has_its_time",
+      "file": "bindings/avalonia/native/src/changes.rs",
+      "pattern": "beside >> 34 != u64::from\\(changes\\.text_time\\.get\\(\\) & TEXT_TIME\\)[\\s\\S]*?return None",
+      "law": "FerroLean.Bindings.Avalonia.WaitingTexts.a_text_is_read_only_by_its_object"
+    },
+    {
+      "id": "base.resources.hearers_mark_all_above",
+      "file": "src/FerroUI.Base/styled_element.rs",
+      "pattern": "self\\.hears_resources\\.replace\\(true\\) \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
+      "law": "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told"
     },
     {
       "id": "avalonia.object_values.last_copy_frees",
       "file": "bindings/avalonia/native/src/managed_object.rs",
       "pattern": "place\\.count\\.set\\(left\\);\\s*if left == 0 \\{\\s*let form = place\\.form\\.get\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
+    },
+    {
+      "id": "avalonia.object_values.a_text_keeps_its_object",
+      "file": "bindings/avalonia/native/src/values.rs",
+      "pattern": "text_value\\(object_there\\(\\)\\.unwrap_or_default\\(\\), text_of\\(units\\(\\)\\)\\)",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
     },
     {
@@ -61195,7 +61213,7 @@
       "id": "avalonia.bindings.separator_is_refused",
       "file": "bindings/avalonia/native/src/managed_paths.rs",
       "pattern": "if let Some\\(at\\) = text\\.find\\(NEXT\\) \\{\\s*return Err\\(",
-      "law": "FerroLean.Bindings.Avalonia.Followed.texts_come_as_they_were_given"
+      "law": "FerroLean.Bindings.Avalonia.PathTexts.texts_come_as_they_were_given"
     },
     {
       "id": "avalonia.classes.sent_as_numbers",
@@ -61224,7 +61242,7 @@
     {
       "id": "avalonia.layout_results.read_in_place",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
-      "pattern": "DesiredSize\\(nint element\\) \\{ FerroChanges\\.TakeIfPending\\(\\); return \\*\\(FerroSize\\*\\)\\(element \\+ \\(nint\\)s_places\\.DesiredSize\\);",
+      "pattern": "DesiredSize\\(nint element\\) \\{ FerroChanges\\.TakeIfPending\\(\\); return ref \\*\\(FerroSize\\*\\)\\(element \\+ s_desiredSize\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.bounds_cost_no_call"
     },
     {
@@ -61478,6 +61496,24 @@
       "file": "bindings/avalonia/native/src/values.rs",
       "pattern": "if !opaque::is_opaque\\(value\\) \\{\\s*return ferro_set_handle\\(object, property, value\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+    },
+    {
+      "id": "avalonia.object_of_an_element.a_base_is_of_the_class",
+      "file": "bindings/avalonia/native/src/managed_automation.rs",
+      "pattern": "None => \\(original_table\\(this\\)\\.\\$slot\\)\\(this \\$\\(, \\$argument\\)\\*\\),",
+      "law": "FerroLean.Bindings.Avalonia.PeerTables.the_table_of_the_object_never_ends"
+    },
+    {
+      "id": "avalonia.object_of_an_element.a_change_of_net_is_marked",
+      "file": "bindings/avalonia/native/src/managed_automation.rs",
+      "pattern": "if RAISED\\.with\\(Cell::get\\) == Some\\(\\(address\\(&peer\\), number\\)\\) \\{[\\s\\S]{0,200}?RAISED\\.with\\(\\|known\\| known\\.set\\(None\\)\\);\\s*return;",
+      "law": "FerroLean.Bindings.Avalonia.PeerTables.a_change_is_heard_once"
+    },
+    {
+      "id": "avalonia.object_of_an_element.one_place_for_who_is_told",
+      "file": "bindings/avalonia/native/src/managed.rs",
+      "pattern": "SUBSCRIPTIONS\\.with\\(\\|all\\| all\\.borrow_mut\\(\\)\\.entry\\(address_of\\(object\\)\\)\\.or_default\\(\\)\\.peer = Some\\(told\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.PeerTables.an_object_is_told_once"
     },
     {
       "id": "avalonia.object_values.given_back_unless_it_came_from_there",

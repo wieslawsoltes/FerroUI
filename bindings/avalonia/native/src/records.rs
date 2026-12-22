@@ -63,7 +63,13 @@ impl Record {
     /// Whether somebody in .NET may listen to the property with a number on this object.
     #[inline]
     pub(crate) fn is_heard(&self, id: u32) -> bool {
-        Marks { low: self.heard.load(Ordering::Relaxed), high: self.heard_high.load(Ordering::Relaxed) }.have(id)
+        self.heard().have(id)
+    }
+
+    /// The properties somebody in .NET listens to on this object.
+    #[inline]
+    pub(crate) fn heard(&self) -> Marks {
+        Marks { low: self.heard.load(Ordering::Relaxed), high: self.heard_high.load(Ordering::Relaxed) }
     }
 
     /// The object, as long as .NET has not released it.
@@ -137,7 +143,11 @@ pub extern "C" fn ferro_avalonia_record_blocks() -> *const RecordBlocks {
 }
 
 /// The records whose element left its tree (`has_left`), of all threads: .NET takes an element away where its object is gone.
-pub(crate) static LEFT: AtomicI32 = AtomicI32::new(0);
+pub(crate) static LEFT: &AtomicI32 = &WAITING[0];
+/// How many of them there may be until the collector is asked (`managed_collected`).
+pub(crate) static MOST: &AtomicI32 = &WAITING[1];
+/// Both, one behind the other, where .NET reads and writes them.
+pub(crate) static WAITING: [AtomicI32; 2] = [AtomicI32::new(0), AtomicI32::new(crate::managed_collected::LEAST)];
 
 ferroui_base::ferro_thread_local! {
     /// The first record of each block.

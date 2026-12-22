@@ -2142,6 +2142,7 @@ impl ValueStore {
         }
     }
 
+    #[cfg(test)]
     pub fn remove_frame(&self, owner: &FerroObject, frame: &Rc<dyn ValueFrame>) -> bool {
         let Some(rare) = self.rare.get() else { return false };
         let removed = {

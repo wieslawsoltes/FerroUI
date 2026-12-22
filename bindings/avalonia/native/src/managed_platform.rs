@@ -5,12 +5,11 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::{KeyModifiers, PointerType};
 use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Size, Upcast, Visual};
-use ferroui_controls::{TopLevel, Window};
-use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK};
+use ferroui_base::{FerroLocator, LocatorExtensions, Size, Upcast};
+use ferroui_controls::TopLevel;
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
 use ferroui_capi_base::FerroSlice;
 use std::cell::RefCell;
-use std::ffi::c_void;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -147,30 +146,6 @@ pub unsafe extern "C" fn ferro_avalonia_platform_watch(changed: unsafe extern "C
     })
 }
 
-/// The window of the platform behind the window of `element`, null for none; `write` is given what it is, as `NSWindow`.
-/// UI thread only.
-///
-/// # Safety
-/// `write` takes `state`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_handle(
-    element: FerroHandle,
-    write: unsafe extern "C" fn(*mut c_void, *const u8, i64),
-    state: *mut c_void,
-) -> *mut c_void {
-    let found = guarded(None, || {
-        let visual = object_of(element)?.cast::<Visual>()?;
-        TopLevel::get_top_level(Some(&*visual))?.try_get_platform_handle()
-    });
-    let Some(handle) = found else {
-        return std::ptr::null_mut();
-    };
-    let name = handle.handle_descriptor().unwrap_or_default().to_string();
-    // SAFETY: the caller's; the text lives through the call.
-    unsafe { write(state, name.as_ptr(), name.len() as i64) };
-    handle.handle() as *mut c_void
-}
-
 /// A screen, with all in pixels.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -249,25 +224,4 @@ pub unsafe extern "C" fn ferro_avalonia_screens(window: FerroHandle, rows: *mut 
         }
     }
     all.len() as i32
-}
-
-/// Where a window is on the screens, in pixels: x in the lower half and y in the upper one, 0 for what is no window. It reads, and calls
-/// nobody; UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_place(window: FerroHandle) -> i64 {
-    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else { return 0 };
-    let place = window.position();
-    (i64::from(place.y) << 32) | i64::from(place.x as u32)
-}
-
-/// Moves a window. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_move(window: FerroHandle, x: i32, y: i32) -> FerroStatus {
-    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        window.set_position(PixelPoint::new(x, y));
-        FERRO_OK
-    })
 }

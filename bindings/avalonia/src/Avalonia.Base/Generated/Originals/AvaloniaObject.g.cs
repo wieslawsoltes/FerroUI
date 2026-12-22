@@ -125,7 +125,6 @@ namespace Avalonia
         }
 
         public sealed override bool Equals(object? obj) => base.Equals(obj);
-        public sealed override int GetHashCode() => base.GetHashCode();
         public object? GetValue(AvaloniaProperty property)
         {
             ThrowHelper.ThrowIfNull(property, nameof(property));

@@ -8,75 +8,121 @@ namespace FerroUI.Avalonia.Generated
         internal static void Add()
         {
             global::Avalonia.OwnAssemblies.Linked([]);
-            global::Avalonia.FerroObjects.Filling += Fill;
+            global::Avalonia.FerroObjects.Add(Of);
         }
 
-        private static void Fill(global::System.Collections.Generic.Dictionary<long, global::System.Func<global::Avalonia.AvaloniaObject>> classes)
+        private static global::System.ReadOnlySpan<long> Numbers => [global::FerroUI.Avalonia.Interop.FerroIds.Types.Animatable, global::FerroUI.Avalonia.Interop.FerroIds.Types.Animation, global::FerroUI.Avalonia.Interop.FerroIds.Types.KeyFrame, global::FerroUI.Avalonia.Interop.FerroIds.Types.KeySpline, global::FerroUI.Avalonia.Interop.FerroIds.Types.ResourceDictionary, global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollGestureRecognizer, global::FerroUI.Avalonia.Interop.FerroIds.Types.SwipeGestureRecognizer, global::FerroUI.Avalonia.Interop.FerroIds.Types.InputElement, global::FerroUI.Avalonia.Interop.FerroIds.Types.KeyBinding, global::FerroUI.Avalonia.Interop.FerroIds.Types.PinchGestureRecognizer, global::FerroUI.Avalonia.Interop.FerroIds.Types.PullGestureRecognizer, global::FerroUI.Avalonia.Interop.FerroIds.Types.Interactive, global::FerroUI.Avalonia.Interop.FerroIds.Types.Layoutable, global::FerroUI.Avalonia.Interop.FerroIds.Types.ArcSegment, global::FerroUI.Avalonia.Interop.FerroIds.Types.BezierSegment, global::FerroUI.Avalonia.Interop.FerroIds.Types.BitmapCache, global::FerroUI.Avalonia.Interop.FerroIds.Types.BlurEffect, global::FerroUI.Avalonia.Interop.FerroIds.Types.CombinedGeometry, global::FerroUI.Avalonia.Interop.FerroIds.Types.ConicGradientBrush, global::FerroUI.Avalonia.Interop.FerroIds.Types.DashStyle, global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawingBrush, global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawingGroup, global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawingImage, global::FerroUI.Avalonia.Interop.FerroIds.Types.DropShadowDirectionEffect, global::FerroUI.Avalonia.Interop.FerroIds.Types.DropShadowEffect, global::FerroUI.Avalonia.Interop.FerroIds.Types.Effect, global::FerroUI.Avalonia.Interop.FerroIds.Types.EllipseGeometry, global::FerroUI.Avalonia.Interop.FerroIds.Types.ExperimentalAcrylicMaterial, global::FerroUI.Avalonia.Interop.FerroIds.Types.GeometryDrawing, global::FerroUI.Avalonia.Interop.FerroIds.Types.GeometryGroup, global::FerroUI.Avalonia.Interop.FerroIds.Types.GlyphRunDrawing, global::FerroUI.Avalonia.Interop.FerroIds.Types.GradientStop, global::FerroUI.Avalonia.Interop.FerroIds.Types.ImageBrush, global::FerroUI.Avalonia.Interop.FerroIds.Types.ImageDrawing, global::FerroUI.Avalonia.Interop.FerroIds.Types.CroppedBitmap, global::FerroUI.Avalonia.Interop.FerroIds.Types.LineGeometry, global::FerroUI.Avalonia.Interop.FerroIds.Types.LineSegment, global::FerroUI.Avalonia.Interop.FerroIds.Types.LinearGradientBrush, global::FerroUI.Avalonia.Interop.FerroIds.Types.MatrixTransform, global::FerroUI.Avalonia.Interop.FerroIds.Types.PathFigure, global::FerroUI.Avalonia.Interop.FerroIds.Types.PathGeometry, global::FerroUI.Avalonia.Interop.FerroIds.Types.Pen, global::FerroUI.Avalonia.Interop.FerroIds.Types.PolyBezierSegment, global::FerroUI.Avalonia.Interop.FerroIds.Types.PolyLineSegment, global::FerroUI.Avalonia.Interop.FerroIds.Types.PolylineGeometry, global::FerroUI.Avalonia.Interop.FerroIds.Types.QuadraticBezierSegment, global::FerroUI.Avalonia.Interop.FerroIds.Types.RadialGradientBrush, global::FerroUI.Avalonia.Interop.FerroIds.Types.RectangleGeometry, global::FerroUI.Avalonia.Interop.FerroIds.Types.Rotate3DTransform, global::FerroUI.Avalonia.Interop.FerroIds.Types.RotateTransform, global::FerroUI.Avalonia.Interop.FerroIds.Types.ScaleTransform, global::FerroUI.Avalonia.Interop.FerroIds.Types.SkewTransform, global::FerroUI.Avalonia.Interop.FerroIds.Types.SolidColorBrush, global::FerroUI.Avalonia.Interop.FerroIds.Types.StreamGeometry, global::FerroUI.Avalonia.Interop.FerroIds.Types.TextDecoration, global::FerroUI.Avalonia.Interop.FerroIds.Types.TransformGroup, global::FerroUI.Avalonia.Interop.FerroIds.Types.TranslateTransform, global::FerroUI.Avalonia.Interop.FerroIds.Types.VisualBrush, global::FerroUI.Avalonia.Interop.FerroIds.Types.StyledElement, global::FerroUI.Avalonia.Interop.FerroIds.Types.ContainerQuery, global::FerroUI.Avalonia.Interop.FerroIds.Types.ControlTheme, global::FerroUI.Avalonia.Interop.FerroIds.Types.Style, global::FerroUI.Avalonia.Interop.FerroIds.Types.Styles, global::FerroUI.Avalonia.Interop.FerroIds.Types.Visual];
+
+        /// <summary>What makes the objects of a class: they are in groups, so that a program compiles those it has objects of.</summary>
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of(long type) => global::System.MemoryExtensions.IndexOf<long>(Numbers, type) switch
         {
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Animatable] = static () => new global::Avalonia.Animation.Animatable();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Animation] = static () => new global::Avalonia.Animation.Animation();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.KeyFrame] = static () => new global::Avalonia.Animation.KeyFrame();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.KeySpline] = static () => new global::Avalonia.Animation.KeySpline();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ResourceDictionary] = static () => new global::Avalonia.Controls.ResourceDictionary();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollGestureRecognizer] = static () => new global::Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SwipeGestureRecognizer] = static () => new global::Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.InputElement] = static () => new global::Avalonia.Input.InputElement();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.KeyBinding] = static () => new global::Avalonia.Input.KeyBinding();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PinchGestureRecognizer] = static () => new global::Avalonia.Input.PinchGestureRecognizer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PullGestureRecognizer] = static () => new global::Avalonia.Input.PullGestureRecognizer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Interactive] = static () => new global::Avalonia.Interactivity.Interactive();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Layoutable] = static () => new global::Avalonia.Layout.Layoutable();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ArcSegment] = static () => new global::Avalonia.Media.ArcSegment();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.BezierSegment] = static () => new global::Avalonia.Media.BezierSegment();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.BitmapCache] = static () => new global::Avalonia.Media.BitmapCache();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.BlurEffect] = static () => new global::Avalonia.Media.BlurEffect();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CombinedGeometry] = static () => new global::Avalonia.Media.CombinedGeometry();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ConicGradientBrush] = static () => new global::Avalonia.Media.ConicGradientBrush();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DashStyle] = static () => new global::Avalonia.Media.DashStyle();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawingBrush] = static () => new global::Avalonia.Media.DrawingBrush();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawingGroup] = static () => new global::Avalonia.Media.DrawingGroup();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawingImage] = static () => new global::Avalonia.Media.DrawingImage();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DropShadowDirectionEffect] = static () => new global::Avalonia.Media.DropShadowDirectionEffect();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DropShadowEffect] = static () => new global::Avalonia.Media.DropShadowEffect();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Effect] = static () => new global::Avalonia.Media.Effect();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.EllipseGeometry] = static () => new global::Avalonia.Media.EllipseGeometry();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ExperimentalAcrylicMaterial] = static () => new global::Avalonia.Media.ExperimentalAcrylicMaterial();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.GeometryDrawing] = static () => new global::Avalonia.Media.GeometryDrawing();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.GeometryGroup] = static () => new global::Avalonia.Media.GeometryGroup();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.GlyphRunDrawing] = static () => new global::Avalonia.Media.GlyphRunDrawing();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.GradientStop] = static () => new global::Avalonia.Media.GradientStop();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ImageBrush] = static () => new global::Avalonia.Media.ImageBrush();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ImageDrawing] = static () => new global::Avalonia.Media.ImageDrawing();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CroppedBitmap] = static () => new global::Avalonia.Media.Imaging.CroppedBitmap();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.LineGeometry] = static () => new global::Avalonia.Media.LineGeometry();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.LineSegment] = static () => new global::Avalonia.Media.LineSegment();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.LinearGradientBrush] = static () => new global::Avalonia.Media.LinearGradientBrush();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.MatrixTransform] = static () => new global::Avalonia.Media.MatrixTransform();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PathFigure] = static () => new global::Avalonia.Media.PathFigure();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PathGeometry] = static () => new global::Avalonia.Media.PathGeometry();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Pen] = static () => new global::Avalonia.Media.Pen();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PolyBezierSegment] = static () => new global::Avalonia.Media.PolyBezierSegment();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PolyLineSegment] = static () => new global::Avalonia.Media.PolyLineSegment();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PolylineGeometry] = static () => new global::Avalonia.Media.PolylineGeometry();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.QuadraticBezierSegment] = static () => new global::Avalonia.Media.QuadraticBezierSegment();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.RadialGradientBrush] = static () => new global::Avalonia.Media.RadialGradientBrush();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.RectangleGeometry] = static () => new global::Avalonia.Media.RectangleGeometry();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Rotate3DTransform] = static () => new global::Avalonia.Media.Rotate3DTransform();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.RotateTransform] = static () => new global::Avalonia.Media.RotateTransform();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScaleTransform] = static () => new global::Avalonia.Media.ScaleTransform();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SkewTransform] = static () => new global::Avalonia.Media.SkewTransform();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SolidColorBrush] = static () => new global::Avalonia.Media.SolidColorBrush();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.StreamGeometry] = static () => new global::Avalonia.Media.StreamGeometry();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextDecoration] = static () => new global::Avalonia.Media.TextDecoration();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TransformGroup] = static () => new global::Avalonia.Media.TransformGroup();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TranslateTransform] = static () => new global::Avalonia.Media.TranslateTransform();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.VisualBrush] = static () => new global::Avalonia.Media.VisualBrush();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.StyledElement] = static () => new global::Avalonia.StyledElement();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ContainerQuery] = static () => new global::Avalonia.Styling.ContainerQuery();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ControlTheme] = static () => new global::Avalonia.Styling.ControlTheme();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Style] = static () => new global::Avalonia.Styling.Style();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Styles] = static () => new global::Avalonia.Styling.Styles();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Visual] = static () => new global::Avalonia.Visual();
-        }
+            < 0 => null,
+            < 8 and var one => Of0(one),
+            < 16 and var one => Of1(one),
+            < 24 and var one => Of2(one),
+            < 32 and var one => Of3(one),
+            < 40 and var one => Of4(one),
+            < 48 and var one => Of5(one),
+            < 56 and var one => Of6(one),
+            < 64 and var one => Of7(one),
+            _ => null,
+        };
+
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of0(int one) => one switch
+        {
+            0 => static () => new global::Avalonia.Animation.Animatable(),
+            1 => static () => new global::Avalonia.Animation.Animation(),
+            2 => static () => new global::Avalonia.Animation.KeyFrame(),
+            3 => static () => new global::Avalonia.Animation.KeySpline(),
+            4 => static () => new global::Avalonia.Controls.ResourceDictionary(),
+            5 => static () => new global::Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer(),
+            6 => static () => new global::Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer(),
+            7 => static () => new global::Avalonia.Input.InputElement(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of1(int one) => one switch
+        {
+            8 => static () => new global::Avalonia.Input.KeyBinding(),
+            9 => static () => new global::Avalonia.Input.PinchGestureRecognizer(),
+            10 => static () => new global::Avalonia.Input.PullGestureRecognizer(),
+            11 => static () => new global::Avalonia.Interactivity.Interactive(),
+            12 => static () => new global::Avalonia.Layout.Layoutable(),
+            13 => static () => new global::Avalonia.Media.ArcSegment(),
+            14 => static () => new global::Avalonia.Media.BezierSegment(),
+            15 => static () => new global::Avalonia.Media.BitmapCache(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of2(int one) => one switch
+        {
+            16 => static () => new global::Avalonia.Media.BlurEffect(),
+            17 => static () => new global::Avalonia.Media.CombinedGeometry(),
+            18 => static () => new global::Avalonia.Media.ConicGradientBrush(),
+            19 => static () => new global::Avalonia.Media.DashStyle(),
+            20 => static () => new global::Avalonia.Media.DrawingBrush(),
+            21 => static () => new global::Avalonia.Media.DrawingGroup(),
+            22 => static () => new global::Avalonia.Media.DrawingImage(),
+            23 => static () => new global::Avalonia.Media.DropShadowDirectionEffect(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of3(int one) => one switch
+        {
+            24 => static () => new global::Avalonia.Media.DropShadowEffect(),
+            25 => static () => new global::Avalonia.Media.Effect(),
+            26 => static () => new global::Avalonia.Media.EllipseGeometry(),
+            27 => static () => new global::Avalonia.Media.ExperimentalAcrylicMaterial(),
+            28 => static () => new global::Avalonia.Media.GeometryDrawing(),
+            29 => static () => new global::Avalonia.Media.GeometryGroup(),
+            30 => static () => new global::Avalonia.Media.GlyphRunDrawing(),
+            31 => static () => new global::Avalonia.Media.GradientStop(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of4(int one) => one switch
+        {
+            32 => static () => new global::Avalonia.Media.ImageBrush(),
+            33 => static () => new global::Avalonia.Media.ImageDrawing(),
+            34 => static () => new global::Avalonia.Media.Imaging.CroppedBitmap(),
+            35 => static () => new global::Avalonia.Media.LineGeometry(),
+            36 => static () => new global::Avalonia.Media.LineSegment(),
+            37 => static () => new global::Avalonia.Media.LinearGradientBrush(),
+            38 => static () => new global::Avalonia.Media.MatrixTransform(),
+            39 => static () => new global::Avalonia.Media.PathFigure(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of5(int one) => one switch
+        {
+            40 => static () => new global::Avalonia.Media.PathGeometry(),
+            41 => static () => new global::Avalonia.Media.Pen(),
+            42 => static () => new global::Avalonia.Media.PolyBezierSegment(),
+            43 => static () => new global::Avalonia.Media.PolyLineSegment(),
+            44 => static () => new global::Avalonia.Media.PolylineGeometry(),
+            45 => static () => new global::Avalonia.Media.QuadraticBezierSegment(),
+            46 => static () => new global::Avalonia.Media.RadialGradientBrush(),
+            47 => static () => new global::Avalonia.Media.RectangleGeometry(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of6(int one) => one switch
+        {
+            48 => static () => new global::Avalonia.Media.Rotate3DTransform(),
+            49 => static () => new global::Avalonia.Media.RotateTransform(),
+            50 => static () => new global::Avalonia.Media.ScaleTransform(),
+            51 => static () => new global::Avalonia.Media.SkewTransform(),
+            52 => static () => new global::Avalonia.Media.SolidColorBrush(),
+            53 => static () => new global::Avalonia.Media.StreamGeometry(),
+            54 => static () => new global::Avalonia.Media.TextDecoration(),
+            55 => static () => new global::Avalonia.Media.TransformGroup(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of7(int one) => one switch
+        {
+            56 => static () => new global::Avalonia.Media.TranslateTransform(),
+            57 => static () => new global::Avalonia.Media.VisualBrush(),
+            58 => static () => new global::Avalonia.StyledElement(),
+            59 => static () => new global::Avalonia.Styling.ContainerQuery(),
+            60 => static () => new global::Avalonia.Styling.ControlTheme(),
+            61 => static () => new global::Avalonia.Styling.Style(),
+            62 => static () => new global::Avalonia.Styling.Styles(),
+            63 => static () => new global::Avalonia.Visual(),
+            _ => null,
+        };
     }
 }

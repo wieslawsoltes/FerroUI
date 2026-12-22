@@ -6,7 +6,8 @@ use crate::managed_events::InputEvent;
 use ferroui_base::input::{DataFormatKind, DragDrop, DragEventArgs, IDataTransfer};
 use ferroui_base::platform::storage::file_io::{BclStorageFolder, FileSystemInfo};
 use ferroui_base::platform::storage::{FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageFolder};
-use ferroui_base::{FerroObject, Visual};
+use ferroui_base::Visual;
+use ferroui_capi::shim;
 use ferroui_capi::{
     ferro_clipboard_get_bytes, ferro_clipboard_get_files, ferro_clipboard_get_formats, ferro_clipboard_get_text, ferro_data_add_bytes,
     ferro_data_add_file, ferro_data_add_text, ferro_data_bytes, ferro_data_file, ferro_data_file_count, ferro_data_release, ferro_drag_start,
@@ -15,6 +16,7 @@ use ferroui_capi::{
     FERRO_CANCELED, FERRO_FORMAT_APPLICATION, FERRO_FORMAT_PLATFORM, FERRO_FORMAT_UNIVERSAL, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED,
     FERRO_NULL_POINTER, FERRO_OK,
 };
+use ferroui_capi_base::opaque;
 use ferroui_controls::TopLevel;
 use std::cell::RefCell;
 use std::ffi::{c_char, c_void, CStr};
@@ -41,12 +43,17 @@ pub(crate) fn data_of_drag(args: &DragEventArgs) -> i64 {
     known.unwrap_or_else(|| {
         #[allow(clippy::redundant_closure)] // the function has the ABI of C
         let id = handling(args, || ferro_event_drag_data());
-        let before = DRAGGED.with(|last| last.replace(Some((data.clone(), id))));
-        if let Some((_, before)) = before.filter(|(_, id)| *id > 0) {
-            ferro_data_release(before);
-        }
+        remember(data.clone(), id);
         id
     })
+}
+
+/// Has the data of a drag be known by a number, and lets go of what was known before.
+fn remember(data: Rc<dyn IDataTransfer>, id: i64) {
+    let before = DRAGGED.with(|last| last.replace(Some((data, id))));
+    if let Some((_, before)) = before.filter(|(_, before)| *before > 0 && *before != id) {
+        ferro_data_release(before);
+    }
 }
 
 /// An item of what an operation ends with, which lives through the call it is given to.
@@ -273,6 +280,23 @@ pub unsafe extern "C" fn ferro_avalonia_drag(element: FerroHandle, event: *const
     handling(&*pressed, || ferro_drag_start(data, i64::from(effects)))
 }
 
+/// The data object `data` as what the functions of the C ABI take for an `IDataTransfer`: an event with it has the number .NET made it by, and it
+/// goes as that of the last drag does. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_transfer_handle(data: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let transfer = transfer_of(data).ok_or_else(|| shim::fault(FERRO_BAD_HANDLE, "the number is no data object"))?;
+        out.set(opaque::insert_rc_dyn::<dyn IDataTransfer>(transfer.clone()));
+        remember(transfer, data);
+        Ok(())
+    })
+}
+
 /// A text of .NET; `None` where there is none.
 unsafe fn text(data: *const c_char, length: i64) -> Option<String> {
     let length = usize::try_from(length).ok().filter(|length| *length != 0 && !data.is_null())?;
@@ -380,38 +404,6 @@ pub extern "C" fn ferro_avalonia_can_pick(element: FerroHandle, kind: i32) -> bo
         0 => provider.can_open(),
         1 => provider.can_save(),
         _ => provider.can_pick_folder(),
-    }
-}
-
-/// Drags the data object `data` over a headless window: `kind` 0 enters, 1 moves, 2 leaves, 3 drops. The data
-/// stays the caller's. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_headless_drag(window: FerroHandle, kind: i32, x: f64, y: f64, data: i64, effects: i32, modifiers: i32) -> FerroStatus {
-    #[cfg(not(feature = "headless"))]
-    {
-        let _ = (window, kind, x, y, data, effects, modifiers);
-        crate::managed::not_supported(crate::managed::NO_HEADLESS)
-    }
-    #[cfg(feature = "headless")]
-    {
-        use ferroui_base::input::raw::RawDragEventType;
-        use ferroui_base::input::{DragDropEffects, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
-        let kind = match kind {
-            0 => RawDragEventType::DragEnter,
-            1 => RawDragEventType::DragOver,
-            2 => RawDragEventType::DragLeave,
-            3 => RawDragEventType::Drop,
-            _ => return FERRO_INVALID_ARGUMENT,
-        };
-        let Some(top) = object_of(window).and_then(|object: ferroui_base::Ref<FerroObject>| object.cast::<TopLevel>()) else {
-            return FERRO_BAD_HANDLE;
-        };
-        let Some(transfer) = transfer_of(data) else {
-            return crate::managed::not_supported("the data can not be dragged");
-        };
-        let (effects, modifiers) = (DragDropEffects::from_bits_truncate(effects), RawInputModifiers::from_bits_truncate(modifiers));
-        ferroui_capi::call(|| top.drag_drop(ferroui_base::Point::new(x, y), kind, transfer, effects, modifiers))
     }
 }
 

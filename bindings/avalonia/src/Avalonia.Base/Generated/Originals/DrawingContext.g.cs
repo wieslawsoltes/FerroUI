@@ -16,10 +16,6 @@ namespace Avalonia.Media
         private static ThreadSafeObjectPool<Stack<RestoreState>> StateStackPool { get; } = ThreadSafeObjectPool<Stack<RestoreState>>.Default;
 
         private Stack<RestoreState>? _states;
-        internal DrawingContext()
-        {
-        }
-
         public void Dispose()
         {
             if (_states != null)
@@ -32,7 +28,6 @@ namespace Avalonia.Media
             DisposeCore();
         }
 
-        protected abstract void DisposeCore();
         public virtual void DrawImage(IImage source, Rect rect)
         {
             _ = source ?? throw new ArgumentNullException(nameof(source));
@@ -51,7 +46,6 @@ namespace Avalonia.Media
                 DrawLineCore(pen, p1, p2);
         }
 
-        protected abstract void DrawLineCore(IPen pen, Point p1, Point p2);
         public void DrawGeometry(IBrush? brush, IPen? pen, Geometry geometry)
         {
             if (brush != null || PenIsVisible(pen))
@@ -64,7 +58,6 @@ namespace Avalonia.Media
                 DrawGeometryCore(brush, pen, geometry);
         }
 
-        protected abstract void DrawGeometryCore(IBrush? brush, IPen? pen, IGeometryImpl geometry);
         public void DrawRectangle(IBrush? brush, IPen? pen, Rect rect, double radiusX = 0, double radiusY = 0, BoxShadows boxShadows = default)
         {
             if (brush == null && !PenIsVisible(pen) && boxShadows.Count == 0)
@@ -89,9 +82,6 @@ namespace Avalonia.Media
             DrawRectangleCore(brush, pen, rrect, boxShadows);
         }
 
-        protected abstract void DrawRectangleCore(IBrush? brush, IPen? pen, RoundedRect rrect, BoxShadows boxShadows = default);
-        public void DrawRectangle(IPen pen, Rect rect, float cornerRadius = 0.0f) => DrawRectangle(null, pen, rect, cornerRadius, cornerRadius);
-        public void FillRectangle(IBrush brush, Rect rect, float cornerRadius = 0.0f) => DrawRectangle(brush, null, rect, cornerRadius, cornerRadius);
         public void DrawEllipse(IBrush? brush, IPen? pen, Point center, double radiusX, double radiusY)
         {
             if (brush != null || PenIsVisible(pen))
@@ -110,8 +100,6 @@ namespace Avalonia.Media
                 DrawEllipseCore(brush, pen, rect);
         }
 
-        protected abstract void DrawEllipseCore(IBrush? brush, IPen? pen, Rect rect);
-        public abstract void Custom(ICustomDrawOperation custom);
         public virtual void DrawText(FormattedText text, Point origin)
         {
             _ = text ?? throw new ArgumentNullException(nameof(text));
@@ -119,7 +107,6 @@ namespace Avalonia.Media
             GC.KeepAlive(text);
         }
 
-        public abstract void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun);
         public record struct PushedState : IDisposable
         {
             private readonly DrawingContext _context;
@@ -196,7 +183,6 @@ namespace Avalonia.Media
             return new PushedState(this);
         }
 
-        protected abstract void PushClipCore(RoundedRect rect);
         public PushedState PushClip(Rect clip)
         {
             PushClipCore(clip);
@@ -205,7 +191,6 @@ namespace Avalonia.Media
             return new PushedState(this);
         }
 
-        protected abstract void PushClipCore(Rect rect);
         public PushedState PushGeometryClip(Geometry clip)
         {
             PushGeometryClipCore(clip);
@@ -214,7 +199,6 @@ namespace Avalonia.Media
             return new PushedState(this);
         }
 
-        protected abstract void PushGeometryClipCore(Geometry clip);
         public PushedState PushOpacity(double opacity)
         {
             PushOpacityCore(opacity);
@@ -223,7 +207,6 @@ namespace Avalonia.Media
             return new PushedState(this);
         }
 
-        protected abstract void PushOpacityCore(double opacity);
         public PushedState PushOpacityMask(IBrush mask, Rect bounds)
         {
             PushOpacityMaskCore(mask, bounds);
@@ -232,7 +215,6 @@ namespace Avalonia.Media
             return new PushedState(this);
         }
 
-        protected abstract void PushOpacityMaskCore(IBrush mask, Rect bounds);
         public PushedState PushTransform(Matrix matrix)
         {
             PushTransformCore(matrix);
@@ -249,7 +231,6 @@ namespace Avalonia.Media
             return new PushedState(this);
         }
 
-        protected abstract void PushRenderOptionsCore(RenderOptions renderOptions);
         public PushedState PushTextOptions(TextOptions textOptions)
         {
             PushTextOptionsCore(textOptions);
@@ -266,17 +247,6 @@ namespace Avalonia.Media
             return new PushedState(this);
         }
 
-        protected abstract void PushTextOptionsCore(TextOptions textOptions);
-        protected abstract void PushTransformCore(Matrix matrix);
-        protected abstract void PushEffectCore(IEffect effect, Rect bounds);
-        protected abstract void PopClipCore();
-        protected abstract void PopGeometryClipCore();
-        protected abstract void PopOpacityCore();
-        protected abstract void PopOpacityMaskCore();
-        protected abstract void PopTransformCore();
-        protected abstract void PopRenderOptionsCore();
-        protected abstract void PopTextOptionsCore();
-        protected abstract void PopEffectCore();
         private static bool PenIsVisible(IPen? pen)
         {
             return pen?.Brush != null && pen.Thickness > 0;

@@ -53,7 +53,7 @@ namespace Avalonia
 
         /// <summary>What somebody hears of all elements.</summary>
         private FerroHooks HeardOfAll
-            => (ParentProperty is { HasChangedObservers: true } || TemplatedParentProperty is { HasChangedObservers: true } || Visual.VisualParentProperty is { HasChangedObservers: true } && this is Visual
+            => !AvaloniaProperty.IsPlaceHeard ? 0 : (ParentProperty is { HasChangedObservers: true } || TemplatedParentProperty is { HasChangedObservers: true } || Visual.VisualParentProperty is { HasChangedObservers: true } && this is Visual
                 ? FerroHooks.Places : 0) | (Visual.BoundsProperty is { HasChangedObservers: true } && this is Visual ? FerroHooks.Bounds : 0);
 
         protected override void OnNativeHandleCreated(ulong handle)
@@ -132,9 +132,7 @@ namespace Avalonia
         }
         IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
         internal virtual IStyleHost? GetStylingParentCore() => InheritanceParent as IStyleHost ?? Parent ?? (this as Visual)?.VisualParent as IStyleHost;
-        public ThemeVariant ActualThemeVariant => NativeResources.VariantOf(this);
 
-        protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         private protected override void OnChangedForHearers(AvaloniaProperty property)
         {
             if (ReferenceEquals(property, DataContextProperty)) _extra?.DataContextChanged?.Invoke(this, EventArgs.Empty);
@@ -149,8 +147,6 @@ namespace Avalonia
         }
 
         internal unsafe void AttachStyleForTest(Style style) => FerroCalls.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress);
-
-        void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
     }
 
     public partial class Visual
@@ -170,11 +166,11 @@ namespace Avalonia
             Render(context);
         }
 
-        internal static Rect RectOf(in FerroRect rect) => Unsafe.BitCast<FerroRect, Rect>(rect);
+        internal static ref readonly Rect RectOf(in FerroRect rect) => ref Unsafe.As<FerroRect, Rect>(ref Unsafe.AsRef(in rect));
         internal override void ElementBoundsChanged(in FerroRect before, in FerroRect after) => RaisePropertyChanged(BoundsProperty, RectOf(before), RectOf(after));
 
         /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
-        public Rect Bounds { get => RectOf(FerroLayout.Bounds(Address)); protected set { } }
+        public Rect Bounds { get => RectOf(in FerroLayout.Bounds(Address)); protected set { } }
 
         public void InvalidateVisual() => FerroNative.Invalidate(FerroHandle, 0);
 

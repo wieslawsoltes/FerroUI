@@ -384,6 +384,13 @@ impl<T: Clone> FerroList<T> {
     pub fn add(&self, item: T) {
         self.validate_item(&item);
         let index = self.count();
+        // Nobody hears of the item: the list has the only one.
+        #[cfg(feature = "language-binding")]
+        if !self.has_collection_changed_subscribers() {
+            self.modify(|items| items.push(item));
+            self.0.changes.set(self.0.changes.get().wrapping_add(1));
+            return self.notify_count_changed();
+        }
         self.modify(|items| items.push(item.clone()));
         self.notify_add(std::slice::from_ref(&item), index);
     }
@@ -518,11 +525,14 @@ impl<T: Clone> FerroList<T> {
 
     /// Removes the item at the specified index.
     pub fn remove_at(&self, index: usize) {
-        let item = self.get(index);
-        self.modify(|items| {
-            items.remove(index);
-        });
+        self.take_at(index);
+    }
+
+    /// Removes the item at the specified index, and gives it back.
+    pub(crate) fn take_at(&self, index: usize) -> T {
+        let item = self.modify(|items| items.remove(index));
         self.notify_remove(std::slice::from_ref(&item), index);
+        item
     }
 
     /// Removes a range of elements from the collection.
@@ -661,13 +671,14 @@ impl<T: Clone> FerroList<T> {
         }
     }
 
-    fn modify(&self, f: impl FnOnce(&mut Vec<T>)) {
+    fn modify<R>(&self, f: impl FnOnce(&mut Vec<T>) -> R) -> R {
         let mut items = self.0.items.borrow_mut();
         let items = Rc::make_mut(&mut items);
         // They may be in a list of their own by now, and a change that is refused leaves them there.
         self.show(items);
-        f(items);
+        let result = f(items);
         self.show_changed(items);
+        result
     }
 
     #[inline(never)]
