@@ -645,6 +645,7 @@
   },
   "calls": {
     "Avalonia.Base": [
+      "ferro_avalonia_compositor_new",
       "ferro_gesture_recognizer_collection_add",
       "ferro_gesture_recognizer_collection_remove",
       "ferro_keyboard_navigation_handler_get_next",
