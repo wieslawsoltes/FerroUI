@@ -650,7 +650,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             {
                 var fields = HasLayout(p.Type) ? Fields(p.Type).ToArray() : [];
                 // One value of an object that need not be there, as nothing it says need be.
-                if (IsOwn(item) && item.Parameters.ElementAtOrDefault(expanded.Count) is { } one && AsksOne(p.Type, p.Name, one)) expanded.Add(Asked(p.Type, Escape(p.Name) + "?", [one], true)[0]);
+                if (IsOwn(item) && item.Parameters.ElementAtOrDefault(expanded.Count) is { } one && AsksOne(p.Type, p.Name, one) && Asked(p.Type, Escape(p.Name), item.Parameters[expanded.Count..], true).Length == 1) expanded.Add(Asked(p.Type, Escape(p.Name) + "?", [one], true)[0]);
                 else if (fields.Length == 0 && (p.Type.IsClass || p.Type.IsInterface && IsOwn(item) || p.Type.IsValueType && !p.Type.IsPrimitive && !p.Type.IsEnum) && Asked(p.Type, Escape(p.Name), item.Parameters[expanded.Count..], IsOwn(item)) is { Length: > 1 } asked)
                 {
                     // What FerroUI asks of an object of .NET: matches(key, key_modifiers) for Matches(KeyEventArgs).
