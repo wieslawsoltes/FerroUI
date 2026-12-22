@@ -137,6 +137,38 @@ theorem noted_twice_is_noted_once (now one : Invalid) : both (both now one) one 
   funext i
   simp [both, Bool.or_assoc]
 
+/-! ## What is told before the property has a place
+
+A class of .NET says what its properties affect when it is used first, which may be before a property has one of FerroUI and on another thread
+than that of the interface. FerroUI keeps it by the number of the property until that is named. -/
+
+/-- One property: whether it is named, what waits for that, and what its changes affect. -/
+structure Affected where
+  named : Bool
+  waiting : List Invalid
+  handlers : List Invalid
+
+/-- A class tells what a change affects. -/
+def tell (one : Invalid) (p : Affected) : Affected :=
+  if p.named then { p with handlers := one :: p.handlers } else { p with waiting := one :: p.waiting }
+
+/-- The property is named. -/
+def name (p : Affected) : Affected := ⟨true, [], p.waiting ++ p.handlers⟩
+
+/-- What is told is the effect of a change of a named property, whether it came before the name or after it. -/
+theorem told_before_or_after_the_name (one : Invalid) (p : Affected) :
+    one ∈ (name (tell one p)).handlers ∧ one ∈ (tell one (name p)).handlers := by
+  constructor
+  · cases named : p.named <;> simp [name, tell, named]
+  · simp [name, tell]
+
+/-- Whatever is told later, and however often the property is named, nothing that was told is lost. -/
+theorem nothing_told_is_lost (one other : Invalid) (p : Affected) (known : one ∈ p.waiting ++ p.handlers) :
+    one ∈ (name p).handlers ∧ one ∈ (name (tell other p)).handlers := by
+  constructor
+  · simpa [name] using known
+  · cases named : p.named <;> simp [name, tell, named] at known ⊢ <;> cases known <;> simp [*]
+
 /-! ## The value of an element FerroUI made -/
 
 /-- A read: the filter says whether the store may have a value, `none` in the store is no value there. -/

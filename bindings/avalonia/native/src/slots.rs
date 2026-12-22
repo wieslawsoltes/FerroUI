@@ -802,32 +802,21 @@ pub unsafe extern "C" fn ferro_avalonia_property(
     true
 }
 
-/// The property of FerroUI beside the direct property `name` of .NET, which has its values itself: a number that another value moves
-/// ([`ferro_avalonia_direct_changed`]), for the selectors and what a change affects. Null where there are too many properties. UI thread only.
-///
-/// # Safety
-/// `name` has `length` bytes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_direct_property(name: *const c_char, length: i32) -> *const FerroProperty {
-    // SAFETY: the caller's.
-    let name = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }).unwrap_or_default();
+/// Registers the property of FerroUI beside the direct property `name` of .NET, which has its values itself: a number that another value moves.
+pub(crate) fn register_direct(name: &str) -> Option<&'static FerroProperty> {
     // SAFETY: the default is a number, which is what the kind says.
     let property = unsafe { register(name, None, NUMBER, (&raw const NO_CHANGE).cast(), 0) };
-    property.filter(|property| property.id() < u32::from(u16::MAX)).map_or(std::ptr::null(), std::ptr::from_ref)
+    property.filter(|property| property.id() < u32::from(u16::MAX))
 }
 
-/// A direct property of .NET has another value: moves its number of an object. UI thread only.
-///
-/// # Safety
-/// The addresses are those of an object and of a property of [`ferro_avalonia_direct_property`].
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObject, property: *const FerroProperty) -> FerroStatus {
+/// Moves the number of an object for a property of [`register_direct`].
+pub(crate) fn move_direct(object: &FerroObject, property: &'static FerroProperty) -> FerroStatus {
     let change = DIRECT_CHANGES.with(|changes| {
         changes.set(changes.get().wrapping_add(1));
         changes.get()
     });
-    // SAFETY: the caller's; the value is a number, which is what the kind says.
-    unsafe { ferro_avalonia_slot_write(object, property, NUMBER, (&raw const change).cast(), false) }
+    // SAFETY: the value is a number, which is what the kind says.
+    crate::store::settled(object, property, false, || unsafe { write(object, property, NUMBER, (&raw const change).cast(), false) })
 }
 
 ferroui_base::ferro_thread_local! {

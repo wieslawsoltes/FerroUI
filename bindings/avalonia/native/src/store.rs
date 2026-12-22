@@ -10,7 +10,7 @@ use crate::changes::Answers;
 use crate::managed::{managed_of, original, peer_data};
 use crate::managed_object::ManagedObject;
 use crate::records::record_of;
-use crate::slots::{give, kind_of, open, put, Room, ELEMENT};
+use crate::slots::{give, kind_of, move_direct, open, put, register_direct, Room, ELEMENT};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{affects, boxed_value, concerns_classes};
@@ -18,10 +18,10 @@ use ferroui_base::media::IBrush;
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry, Ref, TypeInfo, WeakRef};
-use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
+use ferroui_capi::{known_handle, on_ui_thread, property_named, FerroStatus, FERRO_OK};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
 
 /// What takes the values of a source.
@@ -124,8 +124,10 @@ ferroui_base::ferro_thread_local! {
     static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
     /// What is known of the properties .NET has numbers for, by their IDs.
     static KNOWN: RefCell<Vec<Known>> = const { RefCell::new(Vec::new()) };
-    /// What the changes of properties affect that .NET has numbers for and no property of FerroUI yet.
-    static AFFECTED: RefCell<Vec<(i32, &'static TypeInfo, u8)>> = const { RefCell::new(Vec::new()) };
+    /// The properties beside the direct ones of .NET, by the numbers of these.
+    static DIRECT: RefCell<Vec<Option<&'static FerroProperty>>> = const { RefCell::new(Vec::new()) };
+    /// What the changes of properties affect that .NET has numbers for and has not named yet.
+    static AFFECTED: RefCell<Vec<Affected>> = const { RefCell::new(Vec::new()) };
 }
 
 /// A property as .NET knows it: a change of a value looks here once.
@@ -139,6 +141,16 @@ struct Known {
     answers: Option<&'static Answers>,
     /// The property of .NET this one is beside.
     net: Option<&'static FerroProperty>,
+}
+
+/// What a change of a property affects that .NET has not named yet.
+#[derive(Clone, Copy)]
+struct Affected {
+    number: i32,
+    /// The property of FerroUI that has the effect already, which may be the one .NET names.
+    own: Option<&'static FerroProperty>,
+    class: &'static TypeInfo,
+    effects: u8,
 }
 
 /// Changes what is known of the property with an ID.
@@ -391,48 +403,97 @@ pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroPropert
     // SAFETY: the caller's; the answers live as long as the program.
     let (id, answers): (_, &'static Answers) = unsafe { ((*property).id() as usize, &*answers) };
     know(id, |known| (known.number, known.answers) = (number, Some(answers)));
-    let mut waiting = Vec::new();
-    AFFECTED.with(|affected| {
-        affected.borrow_mut().retain(|one| {
-            let is_other = one.0 != number;
-            if !is_other {
-                waiting.push(*one);
-            }
-            is_other
-        });
-    });
-    for (_, class, effects) in waiting {
+    let (waiting, others): (Vec<Affected>, Vec<Affected>) = AFFECTED.take().into_iter().partition(|one| one.number == number);
+    AFFECTED.set(others);
+    for one in waiting.iter().filter(|one| one.own.is_none_or(|own| own.id() as usize != id)) {
         // SAFETY: the caller's; a property lives as long as the program.
-        affects(unsafe { &*property }, class, effects);
+        affects(unsafe { &*property }, one.class, one.effects);
     }
 }
 
 /// Makes a change of the property `number` of .NET make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class
-/// invalid: now, or when the property has one of FerroUI. .NET need not hear the change for that, and writes the value itself. `property` is
-/// that of FerroUI a direct property has beside its values, else null. On another thread than that of the UI it is done when that gets to it.
+/// invalid. .NET need not hear the change for that, and writes the value itself. `owner` is the class of FerroUI that has a property `name` too,
+/// empty for none; `is_direct` says that .NET has the values itself, and tells of another one ([`ferro_avalonia_direct_changed`]). On another
+/// thread than that of the UI it is done when that gets to it.
 ///
 /// # Safety
-/// The addresses are those of a property and a type of FerroUI.
+/// The texts have their lengths, and `class` is the address of a type of FerroUI.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_property_affects(property: *const FerroProperty, number: i32, class: *const TypeInfo, effects: i32) {
-    // SAFETY: the caller's; both live as long as the program.
-    let (property, class): (Option<&'static FerroProperty>, &'static TypeInfo) = unsafe { (property.as_ref(), &*class) };
+pub unsafe extern "C" fn ferro_avalonia_property_affects(
+    owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32, number: i32, is_direct: bool, class: *const TypeInfo, effects: i32,
+) {
+    // SAFETY: the caller's; a type lives as long as the program.
+    let (owner, name, class): (_, _, &'static TypeInfo) = unsafe { (text(owner, owner_length), text(name, name_length), &*class) };
     if on_ui_thread() {
-        affect(property, number, class, effects as u8);
+        affect(owner, name, number, is_direct, class, effects as u8);
     } else {
-        Dispatcher::ui_thread().post(move || affect(property, number, class, effects as u8), DispatcherPriority::SEND);
+        let (owner, name) = (owner.to_owned(), name.to_owned());
+        Dispatcher::ui_thread().post(move || affect(&owner, &name, number, is_direct, class, effects as u8), DispatcherPriority::SEND);
     }
 }
 
-fn affect(property: Option<&'static FerroProperty>, number: i32, class: &'static TypeInfo, effects: u8) {
-    let named = || {
-        let id = KNOWN.with(|known| known.borrow().iter().position(|known| known.number == number))?;
-        FerroPropertyRegistry::instance().find_registered_by_id(id as u32)
-    };
-    match property.or_else(named) {
-        Some(property) => affects(property, class, effects),
-        None => AFFECTED.with(|affected| affected.borrow_mut().push((number, class, effects))),
+/// The text at an address.
+///
+/// # Safety
+/// It has this many bytes, or is null with none.
+unsafe fn text<'a>(at: *const c_char, length: i32) -> &'a str {
+    // SAFETY: the caller's.
+    if at.is_null() { "" } else { std::str::from_utf8(unsafe { std::slice::from_raw_parts(at.cast(), length as usize) }).unwrap_or_default() }
+}
+
+fn affect(owner: &str, name: &str, number: i32, is_direct: bool, class: &'static TypeInfo, effects: u8) {
+    let own = if owner.is_empty() { None } else { property_named(owner, name) };
+    if let Some(own) = own {
+        affects(own, class, effects);
     }
+    match if is_direct { direct(name, number) } else { named(number) } {
+        Some(property) if own.is_none_or(|own| own.id() != property.id()) => affects(property, class, effects),
+        None if !is_direct => AFFECTED.with(|affected| affected.borrow_mut().push(Affected { number, own, class, effects })),
+        _ => {}
+    }
+}
+
+/// The property .NET has named with a number.
+fn named(number: i32) -> Option<&'static FerroProperty> {
+    let id = KNOWN.with(|known| known.borrow().iter().position(|known| known.number == number))?;
+    FerroPropertyRegistry::instance().find_registered_by_id(id as u32)
+}
+
+/// The property of FerroUI beside the direct one with a number, made when it is asked for first.
+fn direct(name: &str, number: i32) -> Option<&'static FerroProperty> {
+    DIRECT.with(|direct| {
+        let mut direct = direct.borrow_mut();
+        if direct.len() <= number as usize {
+            direct.resize(number as usize + 64, None);
+        }
+        let known = &mut direct[number as usize];
+        *known = known.or_else(|| register_direct(name));
+        *known
+    })
+}
+
+/// The property of FerroUI beside the direct property `name` of .NET with this number, which has its values itself: a number that another value
+/// moves ([`ferro_avalonia_direct_changed`]), for the selectors and what a change affects. Null where there are too many properties. UI thread only.
+///
+/// # Safety
+/// `name` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_direct_property(name: *const c_char, length: i32, number: i32) -> *const FerroProperty {
+    // SAFETY: the caller's.
+    direct(unsafe { text(name, length) }, number).map_or(std::ptr::null(), std::ptr::from_ref)
+}
+
+/// The direct property `number` of .NET has another value on an object: moves the number FerroUI has for it. UI thread only.
+///
+/// # Safety
+/// `object` is the address of an object.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObject, number: i32) -> FerroStatus {
+    let Some(property) = DIRECT.with(|direct| direct.borrow().get(number as usize).copied().flatten()) else {
+        return FERRO_OK;
+    };
+    // SAFETY: the caller's.
+    move_direct(unsafe { &*object }, property)
 }
 
 /// Gives a property a value at a priority other than the local one: the number of what holds it until

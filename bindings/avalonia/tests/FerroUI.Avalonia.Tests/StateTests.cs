@@ -474,6 +474,16 @@ internal static partial class Program
         }
     }
 
+    private sealed class Late : Control
+    {
+        public static readonly DirectProperty<Late, double> ExtraProperty = AvaloniaProperty.RegisterDirect<Late, double>("Extra", static o => o.Extra, static (o, value) => o.Extra = value);
+        private double _extra;
+
+        static Late() => AffectsMeasure<Late>(ExtraProperty, TagProperty);
+
+        public double Extra { get => _extra; set => SetAndRaise(ExtraProperty, ref _extra, value); }
+    }
+
     /// <summary>What a class of an application says of its properties, FerroUI does: a value of one makes the measure or the drawing invalid,
     /// whoever gives it, and that of another class does not.</summary>
     private static void TestWhatPropertiesAffect()
@@ -505,6 +515,18 @@ internal static partial class Program
         sided.Classes.Add("wide");
         window.CaptureRenderedFrame()?.Dispose();
         Assert(sided.Bounds.Size == new Size(45, 40), $"a value of a style does it as well, {sided.Bounds}");
+
+        // A class may be used first on another thread: what it says there holds as well, also of a property of FerroUI.
+        System.Threading.Tasks.Task.Run(static () => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Late).TypeHandle)).Wait();
+        var late = new Late();
+        window.Content = late;
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(late.IsMeasureValid, "it is measured");
+        late.Extra = 1;
+        Assert(!late.IsMeasureValid, "the value .NET keeps makes its measure invalid");
+        window.CaptureRenderedFrame()?.Dispose();
+        late.Tag = "tag";
+        Assert(!late.IsMeasureValid, "and so does the one FerroUI has");
         window.Close();
     }
 

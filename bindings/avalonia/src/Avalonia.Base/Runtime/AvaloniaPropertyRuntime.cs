@@ -139,7 +139,8 @@ namespace Avalonia
         /// value of one of these properties.</summary>
         internal static void Affects<T>(AvaloniaProperty[] properties, int effects) where T : Visual
         {
-            foreach (var property in properties) FerroImports.PropertyAffects(property.IsDirect ? property.Watched : null, property.Number, (void*)FerroClasses.Of(typeof(T)), effects);
+            foreach (var property in properties)
+                FerroImports.PropertyAffects(property.FerroPropertyId > 0 ? property.OwnerType.Name : null, property.Name, property.Id, property.IsDirect && !property._isThere && (OfNumber(property.Id)._isWatched = true), (void*)FerroClasses.Of(typeof(T)), effects);
         }
 
         private protected virtual FerroSlotProperty RegisterSlot() => default;
@@ -164,21 +165,12 @@ namespace Avalonia
         }
 
         /// <summary>What selectors watch in place of a property .NET keeps: a number that another value moves. One with another owner is the same property.</summary>
-        private void* _watched;
-
-        internal void* Watched
-        {
-            get
-            {
-                if (!IsDirect || IsThere) return Slot.Address;
-                var first = OfNumber(Id);
-                return first._watched != null ? first._watched : first._watched = FerroImports.DirectProperty(Name);
-            }
-        }
+        internal void* Watched => IsDirect && !IsThere && (OfNumber(Id)._isWatched = true) ? FerroImports.DirectProperty(Name, Id) : Slot.Address;
+        private bool _isWatched;
 
         internal void TellSelectors(nint target)
         {
-            if (target != 0 && OfNumber(Id)._watched is var watched && watched != null) FerroNative.Check(FerroImports.DirectChanged((void*)target, watched));
+            if (target != 0 && OfNumber(Id)._isWatched) FerroNative.Check(FerroImports.DirectChanged((void*)target, Id));
         }
 
         // ---- Metadata and defaults ---------------------------------------------------------------------------------------
