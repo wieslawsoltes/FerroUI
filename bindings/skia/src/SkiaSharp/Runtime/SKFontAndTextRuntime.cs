@@ -425,6 +425,8 @@ namespace SkiaSharp
         private bool _subpixel = true;
         private bool _embolden;
         private bool _linearMetrics;
+        private bool _baselineSnap = true, _embeddedBitmaps, _forceAutoHinting;
+        private uint _nativeFlags = 1;
         private bool _dirty = true;
 
         public SKFont() : this(SKTypeface.Default, 12f, 1f, 0f) { }
@@ -443,6 +445,7 @@ namespace SkiaSharp
             if (_handle == IntPtr.Zero)
             {
                 AdoptOwnedNativeHandle((nint)FerroSkiaNative.Api->FontNew(_typeface != null ? (void*)_typeface._handle : null, _size, _scaleX, _skewX));
+                _nativeFlags = 1;
                 _dirty = true;
             }
             if (_dirty)
@@ -451,6 +454,8 @@ namespace SkiaSharp
                 FerroSkiaNative.Api->FontSetProps(
                     (void*)_handle, _size, _scaleX, _skewX, (int)_edging, (int)_hinting,
                     _subpixel ? (byte)1 : (byte)0, _embolden ? (byte)1 : (byte)0, _linearMetrics ? (byte)1 : (byte)0);
+                uint flags = (_baselineSnap ? 1u : 0) | (_embeddedBitmaps ? 2u : 0) | (_forceAutoHinting ? 4u : 0);
+                if (flags != _nativeFlags) FerroSkiaMembers.FontSetFlags((void*)_handle, _nativeFlags = flags);
                 _dirty = false;
             }
             return (void*)_handle;
@@ -471,6 +476,7 @@ namespace SkiaSharp
                     FerroSkiaNative.Api->FontDestroy((void*)old);
                 }
                 AdoptOwnedNativeHandle((nint)FerroSkiaNative.Api->FontNew(value != null ? (void*)value._handle : null, _size, _scaleX, _skewX));
+                _nativeFlags = 1;
                 _dirty = true;
             }
         }
@@ -481,6 +487,9 @@ namespace SkiaSharp
         public SKFontHinting Hinting { get => _hinting; set { if (_hinting != value) { _hinting = value; _dirty = true; } } }
         public bool Subpixel { get => _subpixel; set { if (_subpixel != value) { _subpixel = value; _dirty = true; } } }
         public bool Embolden { get => _embolden; set { if (_embolden != value) { _embolden = value; _dirty = true; } } }
+        public bool BaselineSnap { get => _baselineSnap; set { if (_baselineSnap != value) { _baselineSnap = value; _dirty = true; } } }
+        public bool EmbeddedBitmaps { get => _embeddedBitmaps; set { if (_embeddedBitmaps != value) { _embeddedBitmaps = value; _dirty = true; } } }
+        public bool ForceAutoHinting { get => _forceAutoHinting; set { if (_forceAutoHinting != value) { _forceAutoHinting = value; _dirty = true; } } }
         public bool LinearMetrics { get => _linearMetrics; set { if (_linearMetrics != value) { _linearMetrics = value; _dirty = true; } } }
 
         public float Spacing => GetFontMetrics(out _);
@@ -617,35 +626,6 @@ namespace SkiaSharp
             void* p = FerroSkiaNative.Api->FontGetGlyphPath(EnsureNativeSynced(), glyph);
             return p != null ? new SKPath((nint)p, true) : null;
         }
-
-        public int BreakText(ReadOnlySpan<char> text, float maxWidth, out float measuredWidth, SKPaint? paint = null)
-        {
-            measuredWidth = 0f;
-            if (text.IsEmpty || maxWidth <= 0f) return 0;
-            var glyphs = GetGlyphs(text);
-            if (glyphs.Length == 0) return 0;
-            var widths = GetGlyphWidths(glyphs, paint);
-            float acc = 0f;
-            int fittedGlyphs = 0;
-            for (int i = 0; i < widths.Length; i++)
-            {
-                if (acc + widths[i] > maxWidth) break;
-                acc += widths[i];
-                fittedGlyphs++;
-            }
-            measuredWidth = acc;
-            int charIdx = 0, cpCount = 0;
-            while (charIdx < text.Length && cpCount < fittedGlyphs)
-            {
-                charIdx += charIdx + 1 < text.Length && char.IsSurrogatePair(text[charIdx], text[charIdx + 1]) ? 2 : 1;
-                cpCount++;
-            }
-            return charIdx;
-        }
-        public int BreakText(ReadOnlySpan<char> text, float maxWidth, SKPaint? paint = null) => BreakText(text, maxWidth, out _, paint);
-        public int BreakText(string text, float maxWidth, out float measuredWidth, SKPaint? paint = null)
-            => text is null ? (measuredWidth = 0f, 0).Item2 : BreakText(text.AsSpan(), maxWidth, out measuredWidth, paint);
-        public int BreakText(string text, float maxWidth, SKPaint? paint = null) => BreakText(text, maxWidth, out _, paint);
 
         protected override void DisposeNative()
         {

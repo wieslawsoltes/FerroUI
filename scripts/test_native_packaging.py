@@ -347,6 +347,9 @@ class NativePackagingTests(unittest.TestCase):
         named = b"\0".join(str(folder / "src" / "lib.rs").encode() for folder in (home, inner))
         self.assertEqual(nb.count_paths(named, [home, inner]), 2)
         self.assertEqual(nb.count_paths(b"src/lib.rs", [home, inner, Path(os.sep)]), 0)
+        # In an archive the texts of C++ are not those of rustc.
+        header = str(home / "skia" / "Header.h").encode()
+        self.assertEqual(nb.count_paths(b"\0".join([header, named, header]), [home, inner], ".rs"), 2)
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp) / "stage"
             stage_dummy_platform(stage, self.matrix, "dotnet", "full", nb.platform_by_rid(self.matrix)["linux-x64"])

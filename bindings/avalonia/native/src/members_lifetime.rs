@@ -37,7 +37,7 @@ pub(crate) unsafe fn hear_said<T: 'static>(
 }
 
 /// Texts as one, with a zero after each.
-fn ended<T: AsRef<str>>(texts: &[T]) -> String {
+pub(crate) fn ended<T: AsRef<str>>(texts: &[T]) -> String {
     texts.iter().flat_map(|text| [text.as_ref(), "\0"]).collect()
 }
 
@@ -45,7 +45,7 @@ fn ended<T: AsRef<str>>(texts: &[T]) -> String {
 ///
 /// # Safety
 /// `texts` has `length` bytes.
-unsafe fn split(texts: *const c_char, length: i64) -> shim::Outcome<Vec<String>> {
+pub(crate) unsafe fn split(texts: *const c_char, length: i64) -> shim::Outcome<Vec<String>> {
     // SAFETY: the caller's.
     Ok(unsafe { shim::text(texts, length) }?.split_terminator('\0').map(str::to_owned).collect())
 }

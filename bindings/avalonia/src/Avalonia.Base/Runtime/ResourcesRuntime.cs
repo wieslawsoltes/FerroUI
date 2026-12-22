@@ -274,15 +274,17 @@ namespace Avalonia.Controls
         private static IObservable<object?> Follow(IResourceHost host, object key, ThemeVariant? theme, Func<object?, object?>? converter) => Observable.Create<object?>(observer =>
         {
             var themed = theme is null ? host as IThemeVariantHost : null;
-            void Tell(object? sender, EventArgs e)
+            void Tell()
             {
                 var value = host.FindResource(theme ?? themed?.ActualThemeVariant, key) ?? AvaloniaProperty.UnsetValue;
                 observer.OnNext(converter?.Invoke(value) ?? value);
             }
-            host.ResourcesChanged += Tell;
-            themed?.ActualThemeVariantChanged += Tell;
-            Tell(null, EventArgs.Empty);
-            return Disposable.Create(() => { host.ResourcesChanged -= Tell; themed?.ActualThemeVariantChanged -= Tell; });
+            EventHandler<ResourcesChangedEventArgs> others = (_, _) => Tell();
+            EventHandler variant = (_, _) => Tell();
+            host.ResourcesChanged += others;
+            themed?.ActualThemeVariantChanged += variant;
+            Tell();
+            return Disposable.Create(() => { host.ResourcesChanged -= others; themed?.ActualThemeVariantChanged -= variant; });
         });
 
         /// <summary>The same for the host a provider has, whichever that is by now.</summary>

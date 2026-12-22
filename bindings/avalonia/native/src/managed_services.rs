@@ -123,9 +123,13 @@ const BETWEEN_ITEMS: char = '\u{2}';
 // ---- what is asked and answered ----------------------------------------------------------------------------------------
 
 /// What a member takes, one after another. The properties of options come in the order of their names.
-struct Taken<'a>(Split<'a, char>);
+pub(crate) struct Taken<'a>(Split<'a, char>);
 
 impl<'a> Taken<'a> {
+    pub(crate) fn new(texts: &'a str) -> Self {
+        Self(texts.split('\0'))
+    }
+
     fn text(&mut self) -> Option<&'a str> {
         self.0.next().filter(|text| *text != NULL)
     }
@@ -158,13 +162,51 @@ impl<'a> Taken<'a> {
         all?.get(at).cloned()
     }
 
-    fn file_type(&mut self) -> Rc<FilePickerFileType> {
+    pub(crate) fn file_type(&mut self) -> Rc<FilePickerFileType> {
         let (apple, mime) = (self.texts(), self.texts());
         let file_type = FilePickerFileType::new(self.text());
         file_type.set_apple_uniform_type_identifiers(apple);
         file_type.set_mime_types(mime);
         file_type.set_patterns(self.texts());
         file_type
+    }
+
+    fn folder(&mut self) -> Option<Rc<dyn IStorageFolder>> {
+        self.text().and_then(files::folder_at)
+    }
+
+    pub(crate) fn open_options(&mut self) -> FilePickerOpenOptions {
+        let mut options = FilePickerOpenOptions::new();
+        options.set_allow_multiple(self.flag() == Some(true));
+        let types = self.list(Taken::file_type);
+        options.set_suggested_file_name(self.owned());
+        options.set_suggested_file_type(self.one_of(types.as_ref()));
+        options.set_file_type_filter(types);
+        options.set_suggested_start_location(self.folder());
+        options.set_title(self.owned());
+        options
+    }
+
+    pub(crate) fn save_options(&mut self) -> FilePickerSaveOptions {
+        let mut options = FilePickerSaveOptions::new();
+        options.set_default_extension(self.owned());
+        let types = self.list(Taken::file_type);
+        options.set_show_overwrite_prompt(self.flag());
+        options.set_suggested_file_name(self.owned());
+        options.set_suggested_file_type(self.one_of(types.as_ref()));
+        options.set_file_type_choices(types);
+        options.set_suggested_start_location(self.folder());
+        options.set_title(self.owned());
+        options
+    }
+
+    pub(crate) fn folder_options(&mut self) -> FolderPickerOpenOptions {
+        let mut options = FolderPickerOpenOptions::new();
+        options.set_allow_multiple(self.flag() == Some(true));
+        options.set_suggested_file_name(self.owned());
+        options.set_suggested_start_location(self.folder());
+        options.set_title(self.owned());
+        options
     }
 }
 
@@ -342,37 +384,19 @@ async fn of_window(asked: i32, window: &TopLevel, taken: &mut Taken<'_>) -> Answ
         FERRO_ASKS_CAN_SAVE => flag(storage.can_save()),
         FERRO_ASKS_CAN_PICK_FOLDER => flag(storage.can_pick_folder()),
         FERRO_ASKS_OPEN_FILE_PICKER => {
-            let mut options = FilePickerOpenOptions::new();
-            options.set_allow_multiple(taken.flag() == Some(true));
-            let types = taken.list(Taken::file_type);
-            options.set_file_type_filter(types.clone());
-            options.set_suggested_file_name(taken.owned());
-            options.set_suggested_file_type(taken.one_of(types.as_ref()));
-            options.set_suggested_start_location(taken.text().and_then(files::folder_at));
-            options.set_title(taken.owned());
+            let options = taken.open_options();
+            let types = options.file_type_filter().map(<[_]>::to_vec);
             let picked = storage.open_file_picker_with_result_async(options).await?;
             Answer::picked(picked.files.iter().map(|file| &**file as &dyn IStorageItem), picked.selected_file_type.as_ref(), types.as_ref())
         }
         FERRO_ASKS_SAVE_FILE_PICKER => {
-            let mut options = FilePickerSaveOptions::new();
-            options.set_default_extension(taken.owned());
-            let types = taken.list(Taken::file_type);
-            options.set_file_type_choices(types.clone());
-            options.set_show_overwrite_prompt(taken.flag());
-            options.set_suggested_file_name(taken.owned());
-            options.set_suggested_file_type(taken.one_of(types.as_ref()));
-            options.set_suggested_start_location(taken.text().and_then(files::folder_at));
-            options.set_title(taken.owned());
+            let options = taken.save_options();
+            let types = options.file_type_choices().map(<[_]>::to_vec);
             let picked = storage.save_file_picker_with_result_async(options).await?;
             Answer::picked(picked.file.iter().map(|file| &**file as &dyn IStorageItem), picked.selected_file_type.as_ref(), types.as_ref())
         }
         _ => {
-            let mut options = FolderPickerOpenOptions::new();
-            options.set_allow_multiple(taken.flag() == Some(true));
-            options.set_suggested_file_name(taken.owned());
-            options.set_suggested_start_location(taken.text().and_then(files::folder_at));
-            options.set_title(taken.owned());
-            let folders = storage.open_folder_picker_async(options).await?;
+            let folders = storage.open_folder_picker_async(taken.folder_options()).await?;
             Answer::texts(folders.iter().map(|folder| found(true, &**folder)))
         }
     })
