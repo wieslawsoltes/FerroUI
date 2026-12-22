@@ -28,6 +28,8 @@ use std::ffi::c_void;
 pub struct InputEvent {
     /// Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own.
     pub kind: i32,
+    /// The event itself in .NET, null where .NET did not ask for it yet.
+    pub routed_event: *mut c_void,
     /// The same for all calls of one event; negative where .NET raised it.
     pub sequence: i64,
     /// The strategy of this part of the route.
@@ -46,6 +48,8 @@ pub struct InputEvent {
     pub timestamp: u64,
     /// The number of the pointer.
     pub pointer: i32,
+    /// The weak handle of the .NET object of the pointer, null where there is none yet.
+    pub pointer_object: *mut c_void,
     /// Mouse, touch or pen.
     pub pointer_type: i32,
     /// The button a release began with.

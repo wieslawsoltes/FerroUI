@@ -271,9 +271,8 @@ internal sealed partial class ShimEmitter
             // The abstract class has the events: FerroUI raises them by the member that does.
             var raised = t.IsInterface ? [] : t.GetEvents(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(e => (Raises: RaiserOf(t, e.Name), By: Binder.Event(t, e))).Where(static e => e is { Raises: not null, By: not null }).ToArray();
             if (raised.Length > 0) sb.AppendLine($"{inner}private readonly global::FerroUI.Avalonia.Interop.FerroEvent?[] _heard = new global::FerroUI.Avalonia.Interop.FerroEvent?[{raised.Length}];");
-            sb.AppendLine($"{inner}internal {name}(ulong ferro)").AppendLine($"{inner}{{").AppendLine($"{inner}    _ferro = new(ferro);");
-            foreach (var (at, (raises, by)) in raised.Index()) sb.AppendLine($"{inner}    global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _heard[{at}], this, ferro, &FerroAbi.{by}).Raised += (_, _) => {raises}();");
-            sb.AppendLine($"{inner}}}");
+            var hears = raised.Select((e, at) => $"{inner}    global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _heard[{at}], this, ferro, &FerroAbi.{e.By}).Raised += (_, _) => {e.Raises}();\n");
+            sb.AppendLine($"{inner}internal {name}(ulong ferro){(raised.Length == 0 ? " { _ferro = new(ferro); }" : $"\n{inner}{{\n{inner}    _ferro = new(ferro);\n{string.Concat(hears)}{inner}}}")}");
             sb.AppendLine($"{inner}internal ulong FerroHandle => _ferro.Handle;").AppendLine($"{inner}ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;");
         }
         Type[] all = t.IsInterface ? [t, .. t.GetInterfaces()] : [t];
@@ -301,7 +300,7 @@ internal sealed partial class ShimEmitter
             else Binder.Unbound.Add($"{t.FullName}.{m.Name}: {Binder.Why}");
         // What the abstract class does itself, FerroUI does for its own object where it has the member.
         foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(m => !t.IsInterface && m is { IsVirtual: true, IsAbstract: false, IsFinal: false, IsSpecialName: false } && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
-            if (Bound(of => Binder.Method(of, m)) is { } does) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {does}");
+            if (Bound(of => Binder.Method(of, m)) is { } does && does.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {does}");
         sb.AppendLine($"{indent}}}");
     }
 

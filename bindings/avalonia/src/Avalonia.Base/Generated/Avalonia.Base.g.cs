@@ -2581,7 +2581,6 @@ namespace Avalonia.Input
     }
     public sealed partial class DataFormat<T> : global::Avalonia.Input.DataFormat where T : class
     {
-        internal DataFormat() { }
     }
     [global::System.ObsoleteAttribute("Use DataFormat instead", true)]
     public static unsafe partial class DataFormats
@@ -4365,6 +4364,31 @@ namespace Avalonia.Input.TextInput
         protected virtual void RequestReset() => ResetRequested?.Invoke(this, global::System.EventArgs.Empty);
         public virtual void SetPreeditText(string? preeditText) { }
         public virtual void SetPreeditText(string? preeditText, global::System.Nullable<int> cursorPos) { this.SetPreeditText(preeditText); }
+    }
+    internal sealed unsafe partial class FerroTextClient : global::Avalonia.Input.TextInput.TextInputMethodClient, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        private readonly global::FerroUI.Avalonia.Interop.FerroEvent?[] _heard = new global::FerroUI.Avalonia.Interop.FerroEvent?[6];
+        internal FerroTextClient(ulong ferro)
+        {
+            _ferro = new(ferro);
+            global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _heard[0], this, ferro, &FerroAbi.ferro_text_input_method_client_text_view_visual_changed).Raised += (_, _) => RaiseTextViewVisualChanged();
+            global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _heard[1], this, ferro, &FerroAbi.ferro_text_input_method_client_cursor_rectangle_changed).Raised += (_, _) => RaiseCursorRectangleChanged();
+            global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _heard[2], this, ferro, &FerroAbi.ferro_text_input_method_client_surrounding_text_changed).Raised += (_, _) => RaiseSurroundingTextChanged();
+            global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _heard[3], this, ferro, &FerroAbi.ferro_text_input_method_client_selection_changed).Raised += (_, _) => RaiseSelectionChanged();
+            global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _heard[4], this, ferro, &FerroAbi.ferro_text_input_method_client_reset_requested).Raised += (_, _) => RequestReset();
+            global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _heard[5], this, ferro, &FerroAbi.ferro_text_input_method_client_input_pane_activation_requested).Raised += (_, _) => RaiseInputPaneActivationRequested();
+        }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public override global::Avalonia.Visual TextViewVisual { get { ulong __result; FerroAbi.Check(FerroAbi.ferro_text_input_method_client_text_view_visual(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>(__result)!; } }
+        public override bool SupportsPreedit { get { byte __result; FerroAbi.Check(FerroAbi.ferro_text_input_method_client_supports_preedit(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } }
+        public override bool SupportsSurroundingText { get { byte __result; FerroAbi.Check(FerroAbi.ferro_text_input_method_client_supports_surrounding_text(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public override string SurroundingText { get { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_text_input_method_client_surrounding_text(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); } }
+        public override global::Avalonia.Rect CursorRectangle { get { global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_text_input_method_client_cursor_rectangle(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override global::Avalonia.Input.TextInput.TextSelection Selection { get { global::Avalonia.Input.TextInput.TextSelection __result; FerroAbi.Check(FerroAbi.ferro_text_input_method_client_selection(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } set { FerroAbi.Check(FerroAbi.ferro_text_input_method_client_set_selection(FerroHandle, value)); global::System.GC.KeepAlive(_ferro); } }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public override void SetPreeditText(string? preeditText) { fixed (byte* preeditText_0 = FerroBound.Utf8(preeditText, stackalloc byte[256], out long preeditText_0_length)) FerroAbi.Check(FerroAbi.ferro_text_input_method_client_set_preedit_text(FerroHandle, (byte)(preeditText != null ? 1 : 0), preeditText_0, preeditText_0_length)); global::System.GC.KeepAlive(_ferro); }
+        public override void ExecuteContextMenuAction(global::Avalonia.Input.TextInput.ContextMenuAction action) { FerroAbi.Check(FerroAbi.ferro_text_input_method_client_execute_context_menu_action(FerroHandle, (int)action)); global::System.GC.KeepAlive(_ferro); }
     }
     public partial class TextInputMethodClientRequeryRequestedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
@@ -7822,7 +7846,10 @@ namespace Avalonia.Media.TextFormatting
     internal sealed unsafe partial class NativeTextLine : global::Avalonia.Media.TextFormatting.TextLine, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
         internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
-        internal NativeTextLine(ulong ferro) { _ferro = new(ferro); }
+        internal NativeTextLine(ulong ferro)
+        {
+            _ferro = new(ferro);
+        }
         internal ulong FerroHandle => _ferro.Handle;
         ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
         private global::Avalonia.Media.TextFormatting.TextLineMetrics _measures;
@@ -9549,7 +9576,10 @@ namespace Avalonia.Platform.Storage
     internal sealed unsafe partial class FerroStorageFile : global::Avalonia.Platform.Storage.IStorageBookmarkFile, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
         internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
-        internal FerroStorageFile(ulong ferro) { _ferro = new(ferro); }
+        internal FerroStorageFile(ulong ferro)
+        {
+            _ferro = new(ferro);
+        }
         internal ulong FerroHandle => _ferro.Handle;
         ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
         [global::System.Runtime.CompilerServices.SkipLocalsInit] public string Name { get { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_i_storage_item_name(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return __text.TakeText(); } }
@@ -9570,7 +9600,10 @@ namespace Avalonia.Platform.Storage
     internal sealed unsafe partial class FerroStorageFolder : global::Avalonia.Platform.Storage.IStorageBookmarkFolder, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
         internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
-        internal FerroStorageFolder(ulong ferro) { _ferro = new(ferro); }
+        internal FerroStorageFolder(ulong ferro)
+        {
+            _ferro = new(ferro);
+        }
         internal ulong FerroHandle => _ferro.Handle;
         ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
         [global::System.Runtime.CompilerServices.SkipLocalsInit] public string Name { get { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_i_storage_item_name(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return __text.TakeText(); } }
@@ -10573,6 +10606,7 @@ namespace Avalonia.Styling
         internal KnownSelector(ulong ferro) : base(ferro) { }
         internal override global::System.Type TargetType { get { ulong __result; FerroAbi.Check(FerroAbi.ferro_selector_target_type(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return global::FerroUI.Avalonia.Interop.FerroClasses.TypeOf(__result); } }
         [global::System.Runtime.CompilerServices.SkipLocalsInit] public override string ToString(global::Avalonia.Styling.Style? owner) { ulong __object0 = owner?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_selector_to_string_with_owner(FerroHandle, __object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(owner); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); }
+        public override string ToString() => ToString(null);
     }
     public static unsafe partial class Selectors
     {

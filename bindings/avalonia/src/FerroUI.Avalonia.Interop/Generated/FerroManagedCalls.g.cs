@@ -114,6 +114,8 @@ public struct FerroInputEvent
 {
     /// <summary>Which event (<c>FerroInput</c>); from 64 on, 64 and the number of an event without arguments of its own.</summary>
     public int Kind;
+    /// <summary>The event itself in .NET, null where .NET did not ask for it yet.</summary>
+    public nint RoutedEvent;
     /// <summary>The same for all calls of one event; negative where .NET raised it.</summary>
     public long Sequence;
     /// <summary>The strategy of this part of the route.</summary>
@@ -132,6 +134,8 @@ public struct FerroInputEvent
     public ulong Timestamp;
     /// <summary>The number of the pointer.</summary>
     public int Pointer;
+    /// <summary>The weak handle of the .NET object of the pointer, null where there is none yet.</summary>
+    public nint PointerObject;
     /// <summary>Mouse, touch or pen.</summary>
     public int PointerType;
     /// <summary>The button a release began with.</summary>
@@ -566,14 +570,6 @@ public static unsafe partial class FerroElementBridge
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) status = FerroNative.Api->HeadlessTextInput(window, __text, __length);
         FerroElementBridge.Leave();
         FerroNative.Check(status);
-    }
-
-    /// <summary>The .NET object of the element the pointer is over in the window of <c>element</c>, null for
-    /// none. UI thread only.</summary>
-    public static object? PointerOver(ulong element)
-    {
-        FerroChanges.TakeIfPending();
-        return FerroElementBridge.ObjectOf(FerroNative.Api->PointerOver(element));
     }
 
     /// <summary>Reads a boolean from <c>property</c> of <c>object</c>, as <c>ferro_get_bool</c> does, and

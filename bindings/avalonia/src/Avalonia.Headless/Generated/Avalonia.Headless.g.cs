@@ -80,7 +80,10 @@ namespace Avalonia.Headless
     internal sealed unsafe partial class FerroTouchPointer : global::Avalonia.Headless.IHeadlessTouchPointer, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
         internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
-        internal FerroTouchPointer(ulong ferro) { _ferro = new(ferro); }
+        internal FerroTouchPointer(ulong ferro)
+        {
+            _ferro = new(ferro);
+        }
         internal ulong FerroHandle => _ferro.Handle;
         ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
         public void Dispose() { FerroAbi.Check(FerroAbi.ferro_avalonia_i_headless_touch_pointer_dispose(FerroHandle)); global::System.GC.KeepAlive(this); }

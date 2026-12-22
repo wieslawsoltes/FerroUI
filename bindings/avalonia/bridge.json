@@ -1205,6 +1205,11 @@
       "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."
     ],
     [
+      "routed_event",
+      "data",
+      "The event itself in .NET, null where .NET did not ask for it yet."
+    ],
+    [
       "sequence",
       "i64",
       "The same for all calls of one event; negative where .NET raised it."
@@ -1248,6 +1253,11 @@
       "pointer",
       "i32",
       "The number of the pointer."
+    ],
+    [
+      "pointer_object",
+      "data",
+      "The weak handle of the .NET object of the pointer, null where there is none yet."
     ],
     [
       "pointer_type",
@@ -3807,11 +3817,6 @@
     [
       "HeadlessText",
       "headless_text_input"
-    ],
-    [
-      "PointerOver",
-      "pointer_over",
-      "reads"
     ],
     [
       "GetBool",

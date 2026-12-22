@@ -176,7 +176,10 @@ pub unsafe extern "C" fn ferro_avalonia_device_process(device: FerroHandle, even
     status_of(|| {
         if asks {
             let found = device.as_pointer_device().zip(pointed).and_then(|(device, args)| device.try_get_pointer(args));
-            event.pointer = found.map_or(-1, |pointer| remember_pointer(&pointer));
+            event.pointer = -1;
+            if let Some(pointer) = found {
+                remember_pointer(event, &pointer);
+            }
         } else {
             device.process_raw_event(&*args);
             event.handled = i32::from(state.handled());

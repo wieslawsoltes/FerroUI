@@ -4,48 +4,46 @@
 
 use crate::managed::original;
 use crate::managed_gestures::GestureTable;
-use crate::managed_input::{name_pointer, with_active};
+use crate::managed_input::{name_pointer, with_active, WeakObject};
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::{
     FocusManager, IPointer, InputElement, KeyModifiers, KeyboardDevice, MouseDevice, Pointer, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
 };
 use ferroui_base::interactivity::IRoutedEventArgs;
 use ferroui_base::{FerroObject, Upcast};
-use ferroui_capi::shim::FerroReleaseFn;
 use ferroui_capi::{shim, FerroHandle, FerroStatus};
 use ferroui_capi_base::{enums, opaque};
 use std::ffi::c_void;
 use std::rc::Rc;
 
-/// Tells a pointer of a class of an application the element that has the pointer for the platform now, null for none.
+/// Tells the object of a pointer, by its weak handle, the element that has the pointer for the platform now, null for none.
 pub type CapturedFn = Option<unsafe extern "C" fn(data: *mut c_void, element: *const FerroObject)>;
 
-/// Makes a pointer of an application, which FerroUI finds by its number from then on. `captured` is told each element that gets it, whoever captures it, with
-/// `data`, which `release` frees when the pointer is gone; null for a pointer nobody asks. UI thread only.
+/// Makes the pointer of an object of .NET, which FerroUI finds by its number from then on; `object` is the weak handle it knows the object by. `captured` is
+/// told each element that gets the pointer, whoever captures it, with that handle; null for a pointer nobody asks. UI thread only.
 ///
 /// # Safety
-/// `release` may be called with `data` once, on the UI thread, and `out` can be written; the caller releases the handle.
+/// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pointer_new(
-    id: i32, type_: i32, is_primary: bool, captured: CapturedFn, data: *mut c_void, release: FerroReleaseFn, out: *mut FerroHandle,
-) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_pointer_new(id: i32, type_: i32, is_primary: bool, captured: CapturedFn, object: *mut c_void, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
+        let object = Rc::new(WeakObject(object));
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out)? };
         let type_ = enums::pointer_type_from(type_)?;
-        let pointer = if captured.is_none() {
-            Pointer::new(id, type_, is_primary)
-        } else {
-            // SAFETY: the caller's.
-            let captured = unsafe { shim::callback(captured, data, release)? };
-            Pointer::with_platform_capture(id, type_, is_primary, move |element| {
-                let element = element.map_or(std::ptr::null(), |element| std::ptr::from_ref::<FerroObject>((**element).upcast()));
-                // SAFETY: the function takes the data it came with, and the element lives through the call.
-                unsafe { captured.function()(captured.user_data(), element) }
-            })
+        let pointer = match captured {
+            None => Pointer::new(id, type_, is_primary),
+            Some(captured) => {
+                let object = object.clone();
+                Pointer::with_platform_capture(id, type_, is_primary, move |element| {
+                    let element = element.map_or(std::ptr::null(), |element| std::ptr::from_ref::<FerroObject>((**element).upcast()));
+                    // SAFETY: the function takes the handle of the object, and the element lives through the call.
+                    unsafe { captured(object.0, element) }
+                })
+            }
         };
         let named: Rc<dyn IPointer> = pointer.clone();
-        name_pointer(&named);
+        name_pointer(&named, object);
         out.set(opaque::insert_rc::<Pointer>(pointer));
         Ok(())
     })

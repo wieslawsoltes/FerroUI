@@ -28,6 +28,9 @@ public unsafe partial struct FerroRoutedEvent
     /// <summary>What .NET hears of the event (<c>how</c> of <c>ferro_avalonia_listen</c>); 0: FerroUI does
     /// not call .NET for it.</summary>
     public uint Heard;
+    /// <summary>The object of the event in .NET, by a handle .NET writes, null before it asked for the
+    /// event.</summary>
+    public void* Object;
 }
 
 /// <summary>A point a pointer was at.</summary>
@@ -1208,10 +1211,11 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>The pointer with a number FerroUI told, or one an application made: a handle the caller
-    /// releases, 0 for a pointer that is gone. UI thread only.</summary>
+    /// <summary>The pointer with a number FerroUI told, for the object .NET makes for it, which has the weak
+    /// handle <c>object</c> from now on: a handle the caller releases, 0 for a pointer that is gone. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_of")]
-    public static partial ulong PointerOf(int number);
+    public static partial ulong PointerOf(int number, nint @object);
 
     /// <summary>Makes the options of a search for the next element to focus (<c>FindNextElementOptions</c>),
     /// for one call of the C functions of the focus manager: the element it begins at and its root, 0 for
@@ -3299,12 +3303,12 @@ public static unsafe partial class FerroImports
         fixed (byte* __given = given is null ? default : FerroBound.Utf8(given, stackalloc byte[256], out __givenLength)) return TransferHandle(__given, __givenLength, @out);
     }
 
-    /// <summary>Makes a pointer of an application, which FerroUI finds by its number from then on.
-    /// <c>captured</c> is told each element that gets it, whoever captures it, with <c>data</c>, which
-    /// <c>release</c> frees when the pointer is gone; null for a pointer nobody asks. UI thread
+    /// <summary>Makes the pointer of an object of .NET, which FerroUI finds by its number from then on;
+    /// <c>object</c> is the weak handle it knows the object by. <c>captured</c> is told each element that
+    /// gets the pointer, whoever captures it, with that handle; null for a pointer nobody asks. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_new")]
-    public static partial int PointerNew(int id, int type, [MarshalAs(UnmanagedType.U1)] bool isPrimary, delegate* unmanaged[Cdecl]<void*, void*, void> captured, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
+    public static partial int PointerNew(int id, int type, [MarshalAs(UnmanagedType.U1)] bool isPrimary, delegate* unmanaged[Cdecl]<void*, void*, void> captured, void* @object, ulong* @out);
 
     /// <summary>Sets what .NET does with the clients of its text controls. Once, before the first
     /// one.</summary>

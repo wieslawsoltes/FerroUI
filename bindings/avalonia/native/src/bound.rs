@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1050] = [
+static TABLE: [Bound; 1065] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -1350,6 +1350,21 @@ static TABLE: [Bound; 1050] = [
     Bound(ferroui_capi_controls::ferro_text_box_selected_text as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_set_selected_text as *const ()),
     Bound(ferroui_capi_base::ferro_text_decoration_collection_from_items as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_cursor_rectangle as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_cursor_rectangle_changed as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_execute_context_menu_action as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_input_pane_activation_requested as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_reset_requested as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_selection as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_selection_changed as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_set_preedit_text as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_set_selection as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_supports_preedit as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_supports_surrounding_text as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_surrounding_text as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_surrounding_text_changed as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_text_view_visual as *const ()),
+    Bound(ferroui_capi_base::ferro_text_input_method_client_text_view_visual_changed as *const ()),
     Bound(ferroui_capi_base::ferro_text_layout_baseline as *const ()),
     Bound(ferroui_capi_base::ferro_text_layout_extent as *const ()),
     Bound(ferroui_capi_base::ferro_text_layout_get_line_index_from_character_index as *const ()),
@@ -1808,7 +1823,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 395862799290347233;
+pub const FINGERPRINT: u64 = 17679797731109789497;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
