@@ -1761,7 +1761,7 @@
     },
     "ItemsControl": {
       "Items": "true",
-      "Containers": "HasOwnContainers",
+      "Containers": "NeedsContainerOverride(*) PrepareContainerForItemOverride(*) ClearContainerForItemOverride(*)",
       "Prepared": "ContainerForItemPreparedOverride(Control,object,int) ContainerIndexChangedOverride(Control,int,int)"
     },
     "TreeViewItem": {
@@ -1842,15 +1842,15 @@
     "ItemsControl": {
       "ContainerPrepared": [
         "ContainerPreparedEventArgs",
-        "HearContainers()"
+        "RequestHooks(FerroHooks.Prepared)"
       ],
       "ContainerIndexChanged": [
         "ContainerIndexChangedEventArgs",
-        "HearContainers()"
+        "RequestHooks(FerroHooks.Prepared)"
       ],
       "ContainerClearing": [
         "ContainerClearingEventArgs",
-        "HearContainers()"
+        "RequestHooks(FerroHooks.Prepared)"
       ]
     },
     "TopLevel": {

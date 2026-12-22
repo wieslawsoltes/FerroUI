@@ -158,11 +158,6 @@ namespace Avalonia.Controls
             return needs;
         }
 
-        private delegate bool Needs(object? item, int index, out object? recycleKey);
-        /// <summary>Whether a class of an application says which containers the items have, or what one shows.</summary>
-        private bool HasOwnContainers => IsOfApplication((Needs)NeedsContainerOverride) || IsOfApplication((Action<Control, object?, int>)PrepareContainerForItemOverride) || IsOfApplication((Action<Control>)ClearContainerForItemOverride);
-        private void HearContainers() => RequestHooks(FerroHooks.Prepared);
-
         internal override ulong ElementCreateContainer(int index)
         {
             var item = ItemAt(index);

@@ -87,17 +87,17 @@ namespace Avalonia.Controls
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
             | (true ? FerroHooks.Items : 0)
-            | (HasOwnContainers ? FerroHooks.Containers : 0)
+            | (IsOfApplication(NeedsContainerOverride) || IsOfApplication(PrepareContainerForItemOverride) || IsOfApplication(ClearContainerForItemOverride) ? FerroHooks.Containers : 0)
             | (IsOfApplication((System.Action<Control, object, int>)ContainerForItemPreparedOverride) || IsOfApplication((System.Action<Control, int, int>)ContainerIndexChangedOverride) ? FerroHooks.Prepared : 0);
 
         private System.EventHandler<ContainerPreparedEventArgs>? _containerPrepared;
-        public event System.EventHandler<ContainerPreparedEventArgs>? ContainerPrepared { add { HearContainers(); _containerPrepared += value; } remove => _containerPrepared -= value; }
+        public event System.EventHandler<ContainerPreparedEventArgs>? ContainerPrepared { add { RequestHooks(FerroHooks.Prepared); _containerPrepared += value; } remove => _containerPrepared -= value; }
 
         private System.EventHandler<ContainerIndexChangedEventArgs>? _containerIndexChanged;
-        public event System.EventHandler<ContainerIndexChangedEventArgs>? ContainerIndexChanged { add { HearContainers(); _containerIndexChanged += value; } remove => _containerIndexChanged -= value; }
+        public event System.EventHandler<ContainerIndexChangedEventArgs>? ContainerIndexChanged { add { RequestHooks(FerroHooks.Prepared); _containerIndexChanged += value; } remove => _containerIndexChanged -= value; }
 
         private System.EventHandler<ContainerClearingEventArgs>? _containerClearing;
-        public event System.EventHandler<ContainerClearingEventArgs>? ContainerClearing { add { HearContainers(); _containerClearing += value; } remove => _containerClearing -= value; }
+        public event System.EventHandler<ContainerClearingEventArgs>? ContainerClearing { add { RequestHooks(FerroHooks.Prepared); _containerClearing += value; } remove => _containerClearing -= value; }
     }
 }
 

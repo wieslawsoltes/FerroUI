@@ -1,11 +1,6 @@
 #nullable enable
 namespace Avalonia.Controls
 {
-    public abstract partial class VirtualizingPanel
-    {
-        private ItemsControl Host => ItemsControl ?? throw new InvalidOperationException("The VirtualizingPanel does not belong to an ItemsControl.");
-    }
-
     public partial class LayoutTransformControl
     {
         private protected override void OnElementWritten()
@@ -14,11 +9,6 @@ namespace Avalonia.Controls
             // FerroUI turns the child: the transform is one of its own.
             if (Child is { } child) child.Adopt(RenderTransformProperty, (ITransform?)NativeResources.Own(child, RenderTransformProperty.FerroPropertyId));
         }
-    }
-
-    public partial class Control
-    {
-        private Templates.DataTemplates? _dataTemplates { get => OfControl?.DataTemplates; set => MakeOfControl().DataTemplates = Templates.NativeContent.Tie(this, value!); }
     }
 }
 
