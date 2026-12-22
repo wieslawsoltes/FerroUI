@@ -1,17 +1,21 @@
 //! The text controls of .NET and the input method. A control of an application answers the question for its client (`TextInputMethodClientRequested`)
 //! with an object of .NET: FerroUI gives the input method of the window a client that asks this object, and hears its events for as long as anybody has
-//! that client. A client of FerroUI goes to .NET by its handle.
+//! that client. A client of FerroUI goes to .NET by its handle. The input method may be one of .NET, too: that of the platform a window has there
+//! ([`NetInputMethod`]).
 
 use crate::managed::{for_call, status_of};
+use crate::managed_input::WeakObject;
 use crate::managed_media::slice;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::are_equal;
-use ferroui_base::input::text_input::{ContextMenuAction, TextInputMethodClient, TextInputMethodClientEvents, TextInputMethodClientRequestedEventArgs, TextSelection};
+use ferroui_base::input::text_input::{
+    ContextMenuAction, ITextInputMethodImpl, TextInputMethodClient, TextInputMethodClientEvents, TextInputMethodClientRequestedEventArgs, TextInputOptions, TextSelection,
+};
 use ferroui_base::{Rect, Ref, Visual};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus};
 use ferroui_capi_base::opaque;
 use std::cell::{Cell, RefCell};
-use std::ffi::c_char;
+use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
 use std::sync::OnceLock;
 
@@ -243,6 +247,97 @@ pub(crate) fn take(args: &TextInputMethodClientRequestedEventArgs, form: &mut Fo
     }
     if !is_same(&client, &args.client()) {
         args.set_client(client);
+    }
+}
+
+/// What .NET does with the input method of a platform there, by its weak handle.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InputMethodCalls {
+    /// Gives it the client it talks to, an empty form for none.
+    pub talk_to: unsafe extern "C" fn(*mut c_void, *const Form),
+    /// Where the cursor of the text is, in the root of the window.
+    pub cursor_at: unsafe extern "C" fn(*mut c_void, *const [f64; 4]),
+    /// What the text is like (`TextInputOptions`): `show_suggestions` is below 0 where nobody says it, and `locale_hints` has a line for each, null for none.
+    pub options: unsafe extern "C" fn(
+        *mut c_void,
+        content_type: i32,
+        return_key_type: i32,
+        multiline: bool,
+        lowercase: bool,
+        uppercase: bool,
+        auto_capitalization: bool,
+        is_sensitive: bool,
+        show_suggestions: i32,
+        locale_hints: *const u8,
+        length: i64
+    ),
+    /// Begins again.
+    pub reset: unsafe extern "C" fn(*mut c_void),
+}
+
+static INPUT_METHOD: OnceLock<InputMethodCalls> = OnceLock::new();
+
+/// Sets what .NET does with the input methods of its platforms. Once, before the first one.
+///
+/// # Safety
+/// `calls` points to a table of functions that live as long as the process.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_input_method_calls(calls: *const InputMethodCalls) {
+    // SAFETY: the caller's.
+    let _ = INPUT_METHOD.set(unsafe { *calls });
+}
+
+/// The input method of a platform in .NET, which keeps it alive.
+pub(crate) struct NetInputMethod(WeakObject);
+
+impl NetInputMethod {
+    /// The one of a weak handle, which it owns; `None` for null.
+    pub(crate) fn of(object: *mut c_void) -> Option<Rc<Self>> {
+        (!object.is_null()).then(|| Rc::new(Self(WeakObject(object))))
+    }
+
+    /// Has .NET do something with it; nothing before it gave its functions.
+    fn tell(&self, body: impl FnOnce(&InputMethodCalls, *mut c_void)) {
+        if let Some(calls) = for_call(INPUT_METHOD.get()) {
+            body(calls, self.0 .0);
+        }
+    }
+}
+
+// SAFETY of all calls: .NET gave the functions, and what they get lives through the call.
+impl ITextInputMethodImpl for NetInputMethod {
+    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+        let form = form_of(client);
+        self.tell(|calls, object| unsafe { (calls.talk_to)(object, &form) });
+    }
+
+    fn set_cursor_rect(&self, rect: Rect) {
+        self.tell(|calls, object| unsafe { (calls.cursor_at)(object, &[rect.x, rect.y, rect.width, rect.height]) });
+    }
+
+    fn set_options(&self, options: &TextInputOptions) {
+        let hints = options.locale_hints.as_ref().map(|hints| hints.join("\n"));
+        let (hints, length) = place_of(hints.as_deref());
+        self.tell(|calls, object| unsafe {
+            (calls.options)(
+                object,
+                options.content_type as i32,
+                options.return_key_type as i32,
+                options.multiline,
+                options.lowercase,
+                options.uppercase,
+                options.auto_capitalization,
+                options.is_sensitive,
+                options.show_suggestions.map_or(-1, i32::from),
+                hints,
+                length,
+            )
+        });
+    }
+
+    fn reset(&self) {
+        self.tell(|calls, object| unsafe { (calls.reset)(object) });
     }
 }
 

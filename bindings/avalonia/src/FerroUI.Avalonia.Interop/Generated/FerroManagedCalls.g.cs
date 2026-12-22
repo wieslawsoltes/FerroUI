@@ -71,6 +71,8 @@ public enum FerroHooks : uint
     Updating = 1 << 28,
     /// <summary>The class overrides <c>MeasureCore</c>, <c>ArrangeCore</c> or, where it has no template by its class, <c>ApplyTemplate</c>.</summary>
     Core = 1 << 29,
+    /// <summary>The class implements <c>IFocusScope</c>, <c>ICustomKeyboardNavigation</c> or <c>ICustomHitTest</c>.</summary>
+    Interfaces = 1 << 30,
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
