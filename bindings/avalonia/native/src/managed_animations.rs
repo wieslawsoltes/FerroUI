@@ -256,11 +256,16 @@ pub unsafe extern "C" fn ferro_avalonia_animation_setter(
         let setters = children.get(children.count() - 1).setters();
         let own = (own.number != 0).then(|| ManagedObject::new(own));
         // SAFETY: the caller's.
-        let (property, value) = unsafe { setter_of(given, &target, text) }.expect("The value of a key frame is none of its property.");
+        let Some((property, value)) = (unsafe { setter_of(given, &target, text) }) else {
+            ferroui_base::refuse!(Argument, return, "The value of a key frame is none of its property.");
+        };
         let setter: Rc<dyn IAnimationSetter> = Setter::with_value(property, value);
         if given.what < 5 {
             if let Some(own) = own {
-                Animation::set_animator(&setter, animator_of(property, given.kind, own).expect("The property has no values an animator of .NET takes."));
+                let Some(animator) = animator_of(property, given.kind, own) else {
+                    ferroui_base::refuse!(Argument, return, "The property has no values an animator of .NET takes.");
+                };
+                Animation::set_animator(&setter, animator);
             }
             return setters.add(setter);
         }
@@ -295,9 +300,10 @@ pub extern "C" fn ferro_avalonia_animation_run(animation: FerroHandle, target: F
             tell_ended(number);
         });
         // What an animator refuses is thrown by .NET, as what an object refuses elsewhere: nothing runs then.
-        let run = animation
-            .try_apply(&target, None, Observable::return_(true), Some(ended), true)
-            .unwrap_or_else(|error| panic!("{error}"));
+        let run = match animation.try_apply(&target, None, Observable::return_(true), Some(ended), true) {
+            Ok(run) => run,
+            Err(error) => ferroui_base::refuse!(State, return, "{error}"),
+        };
         if is_over.get() {
             run.dispose();
         } else {

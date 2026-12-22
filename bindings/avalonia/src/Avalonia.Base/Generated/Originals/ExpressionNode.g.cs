@@ -28,10 +28,6 @@ internal abstract partial class ExpressionNode
 
     public object? Value => _value;
 
-    public virtual void BuildString(StringBuilder builder)
-    {
-    }
-
     public virtual void BuildString(StringBuilder builder, IReadOnlyList<ExpressionNode> nodes)
     {
         if (Index > 0)
@@ -80,7 +76,6 @@ internal abstract partial class ExpressionNode
         _value = null;
     }
 
-    protected void ClearValue() => SetValue(AvaloniaProperty.UnsetValue);
     protected void ShortCircuitNull()
     {
         _value = null;
@@ -159,10 +154,5 @@ internal abstract partial class ExpressionNode
         }
 
         return true;
-    }
-
-    protected abstract void OnSourceChanged(object? source, Exception? dataValidationError);
-    protected virtual void Unsubscribe(object oldSource)
-    {
     }
 }

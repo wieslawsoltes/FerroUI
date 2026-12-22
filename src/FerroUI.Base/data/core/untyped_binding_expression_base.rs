@@ -224,7 +224,7 @@ impl UntypedBindingExpressionBase {
     /// not been started.
     pub fn get_value(&self) -> Option<BoxedValue> {
         if !self.is_running() {
-            panic!("BindingExpression has not been started.");
+            crate::refuse!(State, return None, "BindingExpression has not been started.");
         }
         self.current_value()
     }
@@ -282,11 +282,11 @@ impl UntypedBindingExpressionBase {
         priority: BindingPriority,
     ) {
         if self.sink.is_some() {
-            panic!("BindingExpression was already attached.");
+            crate::refuse!(State, return, "BindingExpression was already attached.");
         }
         if let (Some(existing), Some(new)) = (self.target_property(), target_property) {
             if existing.id() != new.id() {
-                panic!("BindingExpression was already attached to a different property.");
+                crate::refuse!(State, return, "BindingExpression was already attached to a different property.");
             }
         }
         self.sink.set(Some(sink));

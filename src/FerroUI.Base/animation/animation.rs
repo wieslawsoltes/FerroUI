@@ -45,6 +45,14 @@ fn validate_transform_tracks(
 }
 
 /// The rejection of a property no animator is registered for.
+/// Rejects an animation: the steps applied before are removed with it.
+fn reject<T>(subscriptions: Vec<Rc<dyn IDisposable>>, error: AnimationError) -> Result<T, AnimationError> {
+    for subscription in subscriptions {
+        subscription.dispose();
+    }
+    Err(error)
+}
+
 fn no_animator_message(property: &'static FerroProperty) -> String {
     format!(
         "No animator registered for the property {property}. Add an animator to the \
@@ -249,7 +257,7 @@ impl Animation {
         &self,
         control: &Animatable,
         only_property: Option<&'static FerroProperty>,
-    ) -> (Vec<Rc<dyn IAnimator>>, Vec<Rc<dyn IDisposable>>, bool) {
+    ) -> Result<(Vec<Rc<dyn IAnimator>>, Vec<Rc<dyn IDisposable>>, bool), AnimationError> {
         let mut handler_list: Vec<((TypeId, &'static FerroProperty), AnimatorFactory)> = Vec::new();
         let mut animator_key_frames: Vec<Ref<AnimatorKeyFrame>> = Vec::new();
         let mut subscriptions: Vec<Rc<dyn IDisposable>> = Vec::new();
@@ -258,7 +266,7 @@ impl Animation {
         for keyframe in self.children.snapshot().iter() {
             for setter in keyframe.setters().snapshot().iter() {
                 let Some(property) = setter.property() else {
-                    panic!("{NO_SETTER_PROPERTY}");
+                    return reject(subscriptions, AnimationError(NO_SETTER_PROPERTY.to_string()));
                 };
                 if only_property.is_some_and(|only| only != property) {
                     continue;
@@ -272,7 +280,7 @@ impl Animation {
                     .or_else(|| Animation::get_animator_type(property));
 
                 let Some((type_, factory)) = handler else {
-                    panic!("{}", no_animator_message(property));
+                    return reject(subscriptions, AnimationError(no_animator_message(property)));
                 };
 
                 if !handler_list
@@ -285,9 +293,11 @@ impl Animation {
                 let mut cue = keyframe.cue();
 
                 if keyframe.timing_mode() == KeyFrameTimingMode::TimeSpan {
-                    cue = Cue::new(
-                        keyframe.key_time().total_seconds() / self.duration().total_seconds(),
-                    );
+                    let place = keyframe.key_time().total_seconds() / self.duration().total_seconds();
+                    let Some(at) = Cue::try_new(place) else {
+                        return reject(subscriptions, AnimationError(Cue::OUT_OF_RANGE.to_string()));
+                    };
+                    cue = at;
                 }
 
                 let new_kf =
@@ -337,7 +347,7 @@ impl Animation {
             }
         }
 
-        (new_animator_instances, subscriptions, animates_visibility)
+        Ok((new_animator_instances, subscriptions, animates_visibility))
     }
 
     /// Applies the animation to `control`: it runs while `match_` is true,
@@ -377,14 +387,7 @@ impl Animation {
         on_complete: Option<Rc<dyn Fn()>>,
         is_manually_started: bool,
     ) -> Result<Rc<dyn IDisposable>, AnimationError> {
-        let (animators, mut subscriptions, animates_visibility) = self.interpret_keyframes(control, None);
-        // The steps applied before a rejection are removed with it.
-        let reject = |subscriptions: Vec<Rc<dyn IDisposable>>, error: AnimationError| {
-            for subscription in subscriptions {
-                subscription.dispose();
-            }
-            Err(error)
-        };
+        let (animators, mut subscriptions, animates_visibility) = self.interpret_keyframes(control, None)?;
         if let Err(error) = validate_transform_tracks(animators.iter().filter_map(|animator| {
             Some((animator.animator_type(), animator.property()?))
         })) {
@@ -505,7 +508,7 @@ impl Animation {
         }
         let (preview, bindings) = self.preview_snapshot();
         let samples = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let (animators, _, _) = preview.interpret_keyframes(control, Some(property));
+            let (animators, _, _) = preview.interpret_keyframes(control, Some(property)).ok()?;
             let [animator] = animators.as_slice() else { return None; };
             let easing = self.easing();
             let positions = positions.iter().map(|&position| easing.ease(position)).collect::<Vec<_>>();

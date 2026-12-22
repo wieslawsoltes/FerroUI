@@ -19,6 +19,9 @@ namespace Avalonia.Media
             _ => 0,
         };
 
+        /// <summary>The effect a text names.</summary>
+        internal static IEffect Effect(string text) => Described.Read(FerroImports.EffectParse<double>(text)) as IEffect ?? throw new ArgumentException("Unable to parse effect: " + text);
+
         /// <summary>A brush for a drawing call: its color where that is all of it.</summary>
         internal static FerroPaint Paint(IBrush? brush)
         {
@@ -97,15 +100,14 @@ namespace Avalonia.Media
                 _ => default,
             };
             FerroChanges.TakeIfPending();
-            int status = AreNumbers(parts) ? FerroImports.SetNumbers(owner.FerroHandle, property!.FerroPropertyId, numbers, isChange)
-                : FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
-            if (property is null) FerroNative.Check(status);
+            if (AreNumbers(parts)) FerroImports.SetNumbers(owner.FerroHandle, property!.FerroPropertyId, numbers, isChange);
+            else FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
         }
 
-        /// <summary>Asks FerroUI for each item before a collection has it, as one of another menu is refused.</summary>
-        internal sealed class Check<T>(AvaloniaObject owner) : Collections.IAvaloniaListItemValidator<T> where T : AvaloniaObject
+        /// <summary>What FerroUI does not take, as an item another menu has, is refused before the list has it.</summary>
+        internal sealed class Taking<T>(AvaloniaObject owner) : Collections.IAvaloniaListItemValidator<T>
         {
-            public void Validate(T item) => FerroNative.Check(FerroImports.PartCheck(owner.FerroHandle, item.FerroHandle));
+            public void Validate(T item) => FerroNative.Check(FerroImports.PartAllowed(owner.FerroHandle, NativeMedia.HandleOf(item)));
         }
     }
 }

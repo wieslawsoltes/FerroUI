@@ -336,6 +336,26 @@ internal static partial class Program
         Dispatcher.UIThread.RunJobs();
         Expect("A page", () => pips.SelectedPageIndex = 2, "page 0 to 2");
         window.Close();
+        // A refresh goes on until each handler that took it is done, whoever raised it.
+        var (visualizer, taken) = (new RefreshVisualizer(), new List<RefreshCompletionDeferral>());
+        void Refreshing(object? sender, RefreshRequestedEventArgs e) => taken.Add(e.GetDeferral());
+        object? State() => visualizer.GetValue((AvaloniaProperty)RefreshVisualizer.RefreshVisualizerStateProperty);
+        visualizer.RequestRefresh();
+        Assert(Equals(State(), RefreshVisualizerState.Idle), $"Nobody took the refresh: {State()}");
+        visualizer.RefreshRequested += Refreshing;
+        visualizer.RefreshRequested += Refreshing;
+        visualizer.RequestRefresh();
+        Assert(taken.Count == 2 && Equals(State(), RefreshVisualizerState.Refreshing), $"{taken.Count} took the refresh: {State()}");
+        taken[0].Complete();
+        Assert(Equals(State(), RefreshVisualizerState.Refreshing), $"One is not done: {State()}");
+        taken[1].Complete();
+        Assert(Equals(State(), RefreshVisualizerState.Idle), $"All are done: {State()}");
+        taken.Clear();
+        int over = 0;
+        visualizer.RaiseEvent(new RefreshRequestedEventArgs(() => over++, RefreshVisualizer.RefreshRequestedEvent));
+        Assert(taken.Count == 2 && ReferenceEquals(taken[0], taken[1]) && ReferenceEquals(taken[0].Get(), taken[0]) && over == 0, "The arguments of an application go to the handlers");
+        for (int i = 0; i < 3; i++) taken[0].Complete();
+        Assert(over == 1, $"What an application does at the end is done once: {over}");
     }
 
     private static void TestRefusedValues()
@@ -1030,6 +1050,114 @@ internal static partial class Program
         var pen = new PointerPointProperties(RawInputModifiers.RightMouseButton | RawInputModifiers.PenEraser, PointerUpdateKind.RightButtonPressed, 1, 0.25f, 2, 3);
         Assert(pen is { IsRightButtonPressed: true, IsEraser: true, IsLeftButtonPressed: false, Pressure: 0.25f, Twist: 1, XTilt: 2, YTilt: 3, PointerUpdateKind: PointerUpdateKind.RightButtonPressed }, "Properties of a pen");
         Assert(new RawPointerPoint { Position = new(3, 4) } is { Pressure: 0.5f, ContactRect: { X: 3, Y: 4, Width: 0 } } && new RawSizeEventArgs(3, 4).Size == new Size(3, 4), "Raw events");
+    }
+
+    /// <summary>An element whose class says itself whether it is enabled, and whether it is mirrored.</summary>
+    private sealed class Asked : Button
+    {
+        internal int Times;
+        internal bool? Says;
+        protected override bool IsEnabledCore { get { Times++; return Says ?? base.IsEnabledCore; } }
+        protected override bool BypassFlowDirectionPolicies => Says ?? base.BypassFlowDirectionPolicies;
+        internal void Ask() => UpdateIsEffectivelyEnabled();
+        internal new void InvalidateMirrorTransform() => base.InvalidateMirrorTransform();
+    }
+
+    /// <summary>FerroUI asks an override that answers, and a move has all its points.</summary>
+    private static void TestAskedMembersAndPoints()
+    {
+        bool can = false;
+        var command = new InputCommand(() => { }, () => can);
+        var (inner, asked) = (new Border { Width = 20, Height = 20 }, new Asked { Width = 60, Height = 60 });
+        asked.Content = inner;
+        var outer = new Canvas { Background = Brushes.Red, Children = { asked } };
+        var window = new Window { Width = 100, Height = 100, Content = outer, FlowDirection = FlowDirection.RightToLeft };
+        window.Show();
+        Assert(asked is { IsEffectivelyEnabled: true, Times: > 0 } && inner.IsEffectivelyEnabled && asked.HasMirrorTransform == outer.HasMirrorTransform, "An override is asked, and says what its class does");
+        asked.Says = false;
+        asked.Ask();
+        Assert(!asked.IsEffectivelyEnabled && !inner.IsEffectivelyEnabled && asked.IsEnabled, "What an override says is so for the element and what is in it");
+        asked.Says = true;
+        asked.Ask();
+        asked.InvalidateMirrorTransform();
+        Assert(asked.IsEffectivelyEnabled && inner.IsEffectivelyEnabled && asked.HasMirrorTransform != outer.HasMirrorTransform, "It says another thing later");
+        (asked.Says, asked.Command) = (null, command);
+        Assert(!asked.IsEffectivelyEnabled, "A button is as its command where its class does not say another thing");
+        can = true;
+        command.Changed();
+        Assert(asked.IsEffectivelyEnabled, "The command can run now");
+        asked.InvalidateMirrorTransform();
+        Assert(asked.HasMirrorTransform == outer.HasMirrorTransform, "The override asks its class again");
+
+        PointerEventArgs? last = null;
+        (Point Place, PointerPoint Current, IReadOnlyList<PointerPoint> All) moved = default;
+        Canvas.SetLeft(asked, 10);
+        window.UpdateLayout();
+        outer.PointerMoved += (_, e) => (last, moved) = (e, (e.GetPosition(asked), e.GetCurrentPoint(asked), e.GetIntermediatePoints(asked)));
+        window.MouseMove(new Point(40, 30));
+        Assert(moved.All is [.., var end] && end.Position == moved.Place && end.Properties == moved.Current.Properties && end.Pointer == moved.Current.Pointer, $"The last point of a move is the one of the event: {string.Join("; ", moved.All.Select(static point => point.Position))}, {moved.Place}");
+        Assert(last!.GetIntermediatePoints(asked) is [{ } only] && only.Position == moved.Place, "After the route the one of the event is left");
+        var made = new PointerEventArgs(InputElement.PointerMovedEvent, outer, new Pointer(79, PointerType.Touch, true), window, new Point(3, 4), 5, PointerPointProperties.None, KeyModifiers.None);
+        Assert(made.GetIntermediatePoints(null) is [{ Position: { X: 3, Y: 4 } }], "Arguments an application makes have their own point");
+        window.Close();
+    }
+
+    private sealed class Captured(int id) : Pointer(id, PointerType.Touch, true)
+    {
+        internal readonly List<IInputElement?> Given = [];
+        protected override void PlatformCapture(IInputElement? element) => Given.Add(element);
+    }
+
+    /// <summary>The key bindings around the focus come before the event of the key; a handler that goes is called once more by the event under way; and a
+    /// platform hears of a captured pointer where it changes hands.</summary>
+    private static void TestKeyBindingsAndCaptures()
+    {
+        var log = new List<string>();
+        KeyBinding Bound(Key key, string name) => new() { Gesture = new KeyGesture(key), Command = new InputCommand(() => log.Add(name)) };
+        var (inner, other) = (new Button { Width = 40, Height = 20 }, new Border { Width = 40, Height = 20 });
+        var panel = new StackPanel { Children = { inner, other } };
+        var window = new Window { Width = 100, Height = 100, Content = panel };
+        window.Show();
+        inner.Focus();
+        inner.KeyBindings.Add(Bound(Key.F6, "inner"));
+        panel.KeyBindings.Add(Bound(Key.F6, "outer"));
+        panel.KeyBindings.Add(Bound(Key.F7, "outer"));
+        inner.AddHandler(InputElement.KeyDownEvent, (_, e) => log.Add($"{e.Key} {e.Handled}"), RoutingStrategies.Tunnel, handledEventsToo: true);
+        void Press(Key key, PhysicalKey at, string expected)
+        {
+            log.Clear();
+            window.KeyPress(key, RawInputModifiers.None, at, null);
+            Assert(string.Join(", ", log) == expected, $"{expected} expected of a key, got {string.Join(", ", log)}");
+        }
+        Press(Key.F6, PhysicalKey.F6, "inner, F6 True");
+        Press(Key.F7, PhysicalKey.F7, "outer, F7 True");
+        Press(Key.F8, PhysicalKey.F8, "F8 False");
+        log.Clear();
+        inner.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.F6 });
+        Assert(log is ["F6 False"], $"A key an application raises is no key of the keyboard, got {string.Join(", ", log)}");
+
+        log.Clear();
+        void Second(object? sender, RoutedEventArgs e) => log.Add("second");
+        void First(object? sender, RoutedEventArgs e)
+        {
+            log.Add("first");
+            inner.RemoveHandler(Button.ClickEvent, First);
+            inner.RemoveHandler(Button.ClickEvent, Second);
+        }
+        inner.AddHandler(Button.ClickEvent, First);
+        inner.AddHandler(Button.ClickEvent, Second);
+        inner.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        inner.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(log is ["first", "second"], $"Handlers that go are called by the event under way alone, got {string.Join(", ", log)}");
+
+        using var pointer = new Captured(81);
+        pointer.Capture(inner);
+        pointer.Capture(inner);
+        Assert(pointer.Captured == inner, "The element has the pointer");
+        pointer.Capture(other);
+        pointer.Capture(null);
+        Assert(pointer.Captured is null && pointer.Given.SequenceEqual([inner, other, null]), $"The platform hears each change once, got {pointer.Given.Count}");
+        window.Close();
     }
 
     private static void Refuses<T>(Action action, string what) where T : Exception

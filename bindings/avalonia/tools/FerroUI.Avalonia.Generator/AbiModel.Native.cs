@@ -16,8 +16,8 @@ internal sealed partial class AbiModel
     public const string AnyObject = "handle";
 
     /// <param name="crate">The path of the file in Rust: <see cref="Own"/>, or one that begins with it.</param>
-    /// <param name="feature">The feature of the library the file needs.</param>
-    private void ReadNative(string text, string crate, string? feature)
+    /// <param name="need">What the file is there with only, as `cfg` has it.</param>
+    private void ReadNative(string text, string crate, string? need)
     {
         var types = TypesByName.Values.Select(static same => same.MinBy(static t => t.Path.Length)!).ToDictionary(static t => t, static t => Snake(t.Name) + "_");
         // A macro writes the same function for several types: `curves! { ferro_avalonia_… Type; }`.
@@ -28,7 +28,8 @@ internal sealed partial class AbiModel
         {
             string function = m.Groups[1].Value, name = m.Groups[2].Value;
             var declared = m.Groups[3].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(static p => p.Split(": ")).Select(static p => new AbiParameter(InC(p[1]), p[0])).ToArray();
-            var type = types.Where(t => name.StartsWith(t.Value, StringComparison.Ordinal)).MaxBy(static t => t.Value.Length).Key ?? throw new InvalidDataException($"{function}: FerroUI has no type of this name");
+            // A function that begins with no type of FerroUI is no member: `bridge.json` names it (`imports`).
+            if (types.Where(t => name.StartsWith(t.Value, StringComparison.Ordinal)).Select(static t => t.Key).MaxBy(t => types[t].Length) is not { } type) continue;
             bool isOf = declared is [{ Name: "object" or "this" }, ..];
             var takes = new List<AbiValue>();
             int at = isOf ? 1 : 0;
@@ -46,7 +47,7 @@ internal sealed partial class AbiModel
             }
             Functions[function] = declared;
             CrateOf[function] = crate;
-            if (feature != null) FeatureOf[function] = feature;
+            if (need != null) NeedOf[function] = need;
             if (!Members.TryGetValue(type.Path, out var members)) Members[type.Path] = members = [];
             members.Insert(0, new AbiItem(isOf ? "method" : name[types[type].Length..].StartsWith("new", StringComparison.Ordinal) ? "constructor" : "static_method", Named(name[types[type].Length..]), type.Path, function, function, isOf ? "&self" : null, [.. takes], at < declared.Length && declared[at].Type == "FerroHandle*" ? "option<handle>" : ""));
         }

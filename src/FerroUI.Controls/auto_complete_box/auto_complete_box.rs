@@ -469,14 +469,15 @@ impl AutoCompleteBoxImpl for AutoCompleteBox {
             }
         }
         if adapter.is_none() {
-            adapter = name_scope.find(ELEMENT_SELECTION_ADAPTER).map(|object| {
-                <dyn ISelectionAdapter>::from_object(&object).unwrap_or_else(|| {
-                    panic!(
+            if let Some(object) = name_scope.find(ELEMENT_SELECTION_ADAPTER) {
+                adapter = <dyn ISelectionAdapter>::from_object(&object);
+                if adapter.is_none() {
+                    ferroui_base::refuse!(State, return None,
                         "Expected control '{ELEMENT_SELECTION_ADAPTER}' to be 'ISelectionAdapter' but it was '{}'.",
                         object.get_type().name()
-                    )
-                })
-            });
+                    );
+                }
+            }
         }
         adapter
     }
@@ -888,7 +889,7 @@ impl AutoCompleteBox {
             // error; the property has no setter, so there is nothing that
             // could have written it and nothing to write the old value
             // with.
-            panic!("Cannot set read-only property SearchText.");
+            ferroui_base::refuse!(State, return, "Cannot set read-only property SearchText.");
         }
     }
 
@@ -1949,7 +1950,7 @@ impl AutoCompleteBox {
         // If the mode is object filtering and the item filter is null, we
         // report an error.
         if object_filtering && item_filter.is_none() {
-            panic!("ItemFilter property can not be null when FilterMode has value AutoCompleteFilterMode.Custom");
+            ferroui_base::refuse!(State, return, "ItemFilter property can not be null when FilterMode has value AutoCompleteFilterMode.Custom");
         }
 
         for item in items.iter() {

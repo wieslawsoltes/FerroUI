@@ -43,7 +43,10 @@ namespace Avalonia.Media
         internal nint Canvas;
         internal double Opacity;
 
-        public object? TryGetFeature(Type type) => Canvas != 0 && Features.TryGetValue(type, out var make) ? _feature ??= make(this) : null;
+        /// <summary>What lends it: in a program the library is linked into, that which the program uses.</summary>
+        private static Func<ImmediateDrawingContext, IDisposable>? LenderOf(Type type) => FerroNative.IsLinked ? FerroClassMap.Named(type.FullName) as Func<ImmediateDrawingContext, IDisposable> : Features.GetValueOrDefault(type);
+
+        public object? TryGetFeature(Type type) => Canvas != 0 && type.IsInstanceOfType(_feature ??= LenderOf(type)?.Invoke(this)) ? _feature : null;
 
         private static void Render(ICustomDrawOperation operation, nint canvas, double opacity)
         {

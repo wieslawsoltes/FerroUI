@@ -53,6 +53,7 @@ namespace Avalonia.Headless
     }
     public static unsafe partial class HeadlessWindowExtensions
     {
+        public static void DragDrop(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Point point, global::Avalonia.Input.Raw.RawDragEventType type, global::Avalonia.Input.IDataTransfer data, global::Avalonia.Input.DragDropEffects effects, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong data_0_made = 0; global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.TransferHandle(global::Avalonia.Input.FerroData.Given(data), &data_0_made)); using var data_0 = new FerroBound.Temporary(data_0_made, data); FerroAbi.Check(FerroAbi.ferro_headless_window_extensions_drag_drop(__object0, point, (int)type, data_0.Handle, (int)effects, (int)modifiers)); }
         public static void KeyPress(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string? keySymbol) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); fixed (byte* keySymbol_0 = FerroBound.Utf8(keySymbol, stackalloc byte[256], out long keySymbol_0_length)) FerroAbi.Check(FerroAbi.ferro_headless_window_extensions_key_press(__object0, (int)key, (int)modifiers, (int)physicalKey, (byte)(keySymbol != null ? 1 : 0), keySymbol_0, keySymbol_0_length)); }
         public static void KeyPressQwerty(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.PhysicalKey physicalKey, global::Avalonia.Input.RawInputModifiers modifiers) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_headless_window_extensions_key_press_qwerty(__object0, (int)physicalKey, (int)modifiers)); }
         public static void KeyRelease(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string? keySymbol) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); fixed (byte* keySymbol_0 = FerroBound.Utf8(keySymbol, stackalloc byte[256], out long keySymbol_0_length)) FerroAbi.Check(FerroAbi.ferro_headless_window_extensions_key_release(__object0, (int)key, (int)modifiers, (int)physicalKey, (byte)(keySymbol != null ? 1 : 0), keySymbol_0, keySymbol_0_length)); }
@@ -71,12 +72,13 @@ namespace Avalonia.Headless
     public partial interface IHeadlessTouchPointer : global::System.IDisposable
     {
     }
-    internal sealed unsafe partial class FerroTouchPointer : global::Avalonia.Headless.IHeadlessTouchPointer
+    internal sealed unsafe partial class FerroTouchPointer : global::Avalonia.Headless.IHeadlessTouchPointer, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
         internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
         internal FerroTouchPointer(ulong ferro) { _ferro = new(ferro); }
         internal ulong FerroHandle => _ferro.Handle;
-        public void Dispose() { FerroAbi.Check(FerroAbi.ferro_avalonia_i_headless_touch_pointer_dispose(FerroHandle)); global::System.GC.KeepAlive(_ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public void Dispose() { FerroAbi.Check(FerroAbi.ferro_avalonia_i_headless_touch_pointer_dispose(FerroHandle)); global::System.GC.KeepAlive(this); }
     }
 }
 

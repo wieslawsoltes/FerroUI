@@ -6,6 +6,6 @@ namespace Avalonia
     public static partial class AvaloniaNativePlatformExtensions
     {
         public static global::Avalonia.AppBuilder UseAvaloniaNative(this global::Avalonia.AppBuilder builder)
-            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.MacOSNative, "FerroUI.MacOSNative");
+            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.MacOSNative, "FerroUI.MacOSNative");
     }
 }

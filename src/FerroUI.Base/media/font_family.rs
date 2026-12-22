@@ -91,7 +91,7 @@ impl FontFamily {
     /// Panics when `name` is empty.
     pub fn with_base_uri(base_uri: Option<&url::Url>, name: &str) -> Self {
         if name.is_empty() {
-            panic!("name must not be empty");
+            crate::refuse!(Argument, return Self::default_family(), "name must not be empty");
         }
 
         if let Some(made) = MADE.with(|made| made.borrow().find(base_uri, name)) {

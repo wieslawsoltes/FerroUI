@@ -103,10 +103,17 @@ internal static partial class Program
         Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
         Run("57. Keys, Gestures, Their Names & Points", TestKeysAndPoints);
         Run("58. OpenGL Functions & Control", TestOpenGl);
+        Run("59. Members FerroUI Asks, and the Points of a Move", TestAskedMembersAndPoints);
+        Run("60. Key Bindings Before the Key, Handlers That Go, and a Captured Pointer", TestKeyBindingsAndCaptures);
         Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
         Run("73. The Color Picker: Palettes, Overrides, Events, Converters & XAML", TestColorPicker);
+        Run("74. Handlers of a Write See the Same Values in the Same Order", TestHandlersOfWrites);
+        Run("75. Direct Properties of FerroUI Are Told to Those Who Hear Them", TestHeardDirectProperties);
+        Run("76. The Page of the Previewer Between Two Connections", TestPreviewer);
+        Run("77. The Walks Through the Trees Are Those Over the Lists of the Children", TestWalksWhileTheTreeChanges);
+        Run("78. An Exception Below a Call, and What FerroUI Refuses", TestExceptionsBelowCalls);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -569,6 +576,18 @@ internal static partial class Program
         _ = new MaterialTheme();
         _ = new MacOSTheme();
         _ = new FluentTheme();
+
+        // FerroUI has the density of a theme and the colors of a palette, and tells their changes.
+        var (dense, palette, told) = (new FluentTheme(), new ColorPaletteResources(), new List<string>());
+        dense.PropertyChanged += (_, e) => told.Add($"{e.Property.Name} {e.OldValue} {e.NewValue}");
+        palette.PropertyChanged += (_, e) => told.Add($"{e.Property.Name} {e.OldValue} {e.NewValue}");
+        (dense.DensityStyle, dense.DensityStyle, palette.Accent, palette.BaseHigh) = (DensityStyle.Compact, DensityStyle.Compact, Colors.Red, Colors.Lime);
+        dense.Palettes[ThemeVariant.Dark] = palette;
+        Assert(dense.DensityStyle == DensityStyle.Compact && palette.Accent == Colors.Red && palette.BaseHigh == Colors.Lime && palette.AltLow == default, "The theme and its palette have what they were given");
+        Assert(told.SequenceEqual(["DensityStyle Normal Compact", $"Accent {default(Color)} {Colors.Red}"]), $"A change is told once, with the value before: {string.Join(", ", told)}");
+        Assert(dense.TryGetResource("SystemBaseHighColor", ThemeVariant.Dark, out var high) && high is Color color && color == Colors.Lime, "The theme has the colors of its palette");
+        palette.BaseHigh = default;
+        Assert(!palette.TryGetResource("SystemBaseHighColor", null, out _) && palette.TryGetResource("SystemAccentColorDark1", null, out _), "A color that is none is taken out, and the shades of the accent are there");
 
         // Exercise ColorPicker assembly
         var cp = new ColorView { Color = Colors.MediumPurple };
@@ -1280,7 +1299,7 @@ internal static partial class Program
         pager.NumberOfPages = 2;
         Assert(pager.SelectedPageIndex == 1, $"Fewer pages move the selected one, got {pager.SelectedPageIndex}");
 
-        // A key binding runs when nothing handled the key.
+        // A key binding runs.
         int run = 0;
         window.KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.F5), Command = new InputCommand(() => run++) });
         window.KeyPress(Key.F5, RawInputModifiers.None, PhysicalKey.F5, null);
@@ -1309,10 +1328,11 @@ internal static partial class Program
         window.Close();
     }
 
-    private sealed class InputCommand(Action run) : System.Windows.Input.ICommand
+    private sealed class InputCommand(Action run, Func<bool>? can = null) : System.Windows.Input.ICommand
     {
-        public event EventHandler? CanExecuteChanged { add { } remove { } }
-        public bool CanExecute(object? parameter) => true;
+        public event EventHandler? CanExecuteChanged;
+        public void Changed() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+        public bool CanExecute(object? parameter) => can?.Invoke() ?? true;
         public void Execute(object? parameter) => run();
     }
 

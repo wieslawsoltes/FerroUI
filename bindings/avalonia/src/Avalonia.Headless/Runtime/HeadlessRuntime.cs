@@ -1,8 +1,6 @@
 #nullable enable
 using System;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Input.Raw;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using FerroUI.Avalonia.Interop;
@@ -21,8 +19,8 @@ namespace Avalonia.Headless
             opts ??= new();
             FerroBackendHost.HeadlessOptions = opts._ferro;
             if (opts.UseHeadlessDrawing) FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.HeadlessStub;
-            else if (FerroBackendHost.ConfiguredRenderer == FerroRenderingBackend.Auto) FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.VelloCpu;
-            return builder.UseFerroWindowing(FerroWindowingBackend.Headless, "Headless");
+            else if (FerroBackendHost.ConfiguredRenderer == FerroRenderingBackend.Auto) FerroBackendHost.ConfiguredRenderer = FerroRenderers.VelloCpu;
+            return builder.UseFerroWindowing(FerroWindowings.Headless, "Headless");
         }
     }
 
@@ -39,19 +37,6 @@ namespace Avalonia.Headless
             if (pixels.Data == null) return null;
             var dpi = new Vector(96, 96) * topLevel.RenderScaling;
             return new WriteableBitmap(pixels.Format == 2 ? PixelFormats.Rgba8888 : PixelFormats.Bgra8888, AlphaFormat.Unpremul, (nint)pixels.Data, new PixelSize((int)pixels.Width, (int)pixels.Height), dpi, (int)pixels.Stride);
-        }
-
-        public static void DragDrop(this TopLevel topLevel, Point point, RawDragEventType type, IDataTransfer data, DragDropEffects effects, RawInputModifiers modifiers = RawInputModifiers.None)
-        {
-            var before = Input.DragDrop.Dragged;
-            Input.DragDrop.Dragged = data;
-            long native = FerroData.Make(data);
-            try { FerroNative.Check(FerroImports.HeadlessDrag(topLevel.FerroHandle, (int)type, point.X, point.Y, native, (int)effects, (int)modifiers)); }
-            finally
-            {
-                FerroImports.DataRelease(native);
-                Input.DragDrop.Dragged = before;
-            }
         }
     }
 

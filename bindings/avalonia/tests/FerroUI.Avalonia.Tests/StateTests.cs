@@ -14,6 +14,8 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -58,7 +60,9 @@ internal static partial class Program
         var (first, second) = (new Border { Width = 10, Height = 10 }, new TextBlock { Text = "second" });
         var holder = new Border { Child = first };
         var told = new List<(object?, object?)>();
+        var parents = new List<object?>();
         holder.PropertyChanged += (_, e) => { if (e.Property == Decorator.ChildProperty) told.Add((e.OldValue, e.NewValue)); };
+        first.PropertyChanged += (_, e) => { if (e.Property == Visual.VisualParentProperty) parents.Add(e.NewValue); };
         var window = new Window { Width = 100, Height = 100, Content = holder };
         window.Show();
         Assert(ReferenceEquals(holder.Child, first) && first.Parent == holder && first.GetVisualParent() == holder && first.Bounds.Width == 10, $"The child is there: {holder.Child}, {first.Bounds}");
@@ -68,6 +72,13 @@ internal static partial class Program
         holder.SetCurrentValue(Decorator.ChildProperty, first);
         holder.Child = null;
         Assert(holder.Child is null && first.Parent == null && !holder.GetVisualChildren().GetEnumerator().MoveNext(), "No child is there any more");
+        Assert(parents.Count == 3 && parents[0] is null && parents[1] == holder && parents[2] is null, $"Each visual parent is told once: {parents.Count}");
+        var followed = new Border { [!StyledElement.DataContextProperty] = new Binding("Length") };
+        holder.DataContext = "four";
+        holder.Child = followed;
+        Assert(followed.DataContext is 4, $"The data of the element is a part of its parent's, got {followed.DataContext}");
+        holder.Child = null;
+        told.RemoveRange(3, 2);
         Assert(told.Count == 3 && told[0] == (first, second) && told[1] == (second, first) && told[2] == (first, null), $"Each change is told once: {told.Count}");
 
         // It goes to another one after the first let it go.
@@ -309,6 +320,17 @@ internal static partial class Program
     /// its own class where that finds none, after values are set and cleared and elements moved at random.</summary>
     private static void TestInheritedValues()
     {
+        // With more values than there are slots, and each bit of the filter taken, FerroUI looks for the value: it has the default of the class too.
+        var (crowded, plain) = (new OtherLevelPanel(), new LevelPanel());
+        for (int i = 0; i < 64; i++)
+        {
+            var one = AvaloniaProperty.RegisterAttached<LevelPanel, Control, int>($"Crowd{i}");
+            crowded.SetValue(one, i + 1);
+            plain.SetValue(one, i + 1);
+        }
+        Assert(crowded.GetValue(LevelPanel.LevelProperty) == 2 && crowded.GetValue(LevelPanel.MarkProperty) == "two", $"The default of a class, got {crowded.GetValue(LevelPanel.LevelProperty)}");
+        Assert(plain.GetValue(LevelPanel.LevelProperty) == 1 && plain.GetValue(LevelPanel.MarkProperty) == "one", $"The default of the property, got {plain.GetValue(LevelPanel.LevelProperty)}");
+
         var random = new Random(20261222);
         var panels = Enumerable.Range(0, 24).Select(static i => i % 3 == 0 ? new OtherLevelPanel() : new LevelPanel()).ToArray();
         var levels = new Dictionary<LevelPanel, double>();
@@ -643,6 +665,21 @@ internal static partial class Program
             window.Close();
         }
 
+        // The expression of a setter, which FerroUI follows itself, is there while the setter gives the value.
+        var styled = new Border { Classes = { "on" } };
+        var around = new Window { Content = styled, Resources = { ["key"] = 5.0 } };
+        around.Styles.Add(new Style(static x => x.OfType<Border>().Class("on")) { Setters = { new Setter(Layoutable.MinHeightProperty, new DynamicResourceExtension("key")), new Setter(Layoutable.MinWidthProperty, new TemplateBinding(Layoutable.MinWidthProperty)) } });
+        around.Show();
+        foreach (var property in new[] { Layoutable.MinHeightProperty, Layoutable.MinWidthProperty })
+        {
+            Assert(BindingOperations.GetBindingExpressionBase(styled, property) is not null, $"The expression of {property} in a setter");
+            Assert(BindingOperations.GetBindingExpressionBase(around, property) is null, $"No expression where nothing gives {property}");
+        }
+        Assert(styled.MinHeight == 5, $"The resource, got {styled.MinHeight}");
+        styled.Classes.Clear();
+        Assert(BindingOperations.GetBindingExpressionBase(styled, Layoutable.MinHeightProperty) is null, "No expression without the style");
+        around.Close();
+
         // A brush that takes the place of another: its color waits until FerroUI looks, and goes with a value that is taken away before.
         var shown = new Border { Background = Brushes.Red };
         var frame = new Window { Width = 40, Height = 40, Content = shown };
@@ -659,6 +696,34 @@ internal static partial class Program
         Assert(Drawn() == Colors.Blue, $"The brush of the style, got {Drawn()}");
         frame.Close();
 
+        // A text waits in the same way, with those of others, until FerroUI looks.
+        var texts = Enumerable.Range(0, 40).Select(static at => new TextBlock { Text = $"first {at}" }).ToArray();
+        var lines = new StackPanel();
+        foreach (var text in texts) lines.Children.Add(text);
+        var page = new Window { Width = 400, Height = 2000, Content = lines };
+        page.Show();
+        double narrow = texts[3].Bounds.Width;
+        for (int turn = 0; turn < 3; turn++)
+        {
+            for (int at = 0; at < texts.Length; at++) texts[at].Text = $"{turn}: {new string('w', at)} \u00e9\U0001f33f";
+            texts[5].Text = "";
+            // More than wait at once.
+            texts[6].Text = new string('x', 70_000);
+            texts[6].Text = "after a long one";
+            texts[7].ClearValue(TextBlock.TextProperty);
+            texts[8].Text = null;
+            page.UpdateLayout();
+            for (int at = 9; at < texts.Length; at++) Assert(TextOf(texts[at]) == texts[at].Text && texts[at].Text!.StartsWith($"{turn}: "), $"The last text, got {TextOf(texts[at])}");
+            Assert(TextOf(texts[5]) == "" && TextOf(texts[6]) == "after a long one" && TextOf(texts[7]) == "" && TextOf(texts[8]) == "", $"No text, got {TextOf(texts[6])}");
+        }
+        Assert(texts[30].Bounds.Width > narrow && texts[3].DesiredSize.Width > 0, $"The layout is that of the last text, got {texts[30].Bounds.Width} after {narrow}");
+        // One with inlines loses them at once.
+        texts[9].Text = "before";
+        texts[9].Inlines!.Add(new Run("more"));
+        texts[9].Text = "alone";
+        Assert(texts[9].Inlines!.Count == 0 && TextOf(texts[9]) == "alone", $"A new text instead of the inlines, got {texts[9].Inlines!.Count}");
+        page.Close();
+
         Color Drawn()
         {
             Dispatcher.UIThread.RunJobs();
@@ -673,6 +738,15 @@ internal static partial class Program
             return read(button.FerroHandle, FerroIds.Properties.Background, &brush) != 0 || brush != 0;
         }
 
+        static unsafe string TextOf(TextBlock block)
+        {
+            byte* buffer = stackalloc byte[512];
+            long length = 0;
+            var read = (delegate* unmanaged<ulong, long, byte*, long, long*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_str");
+            Assert(read(block.FerroHandle, FerroIds.Properties.Text, buffer, 512, &length) == 0, "The text of FerroUI");
+            return System.Text.Encoding.UTF8.GetString(buffer, (int)Math.Min(length, 511));
+        }
+
         static unsafe double MinHeight(Button button)
         {
             double height = 0;
@@ -680,6 +754,305 @@ internal static partial class Program
             Assert(read(button.FerroHandle, FerroIds.Properties.MinHeight, &height) == 0, "The height is a number");
             return height;
         }
+    }
+
+    private static readonly StyledProperty<object?> s_note = AvaloniaProperty.Register<Border, object?>("Note");
+    private static readonly StyledProperty<double> s_number = AvaloniaProperty.Register<Border, double>("Number");
+
+    /// <summary>A handler sees every value as it is when its change happens, also one that writes again: the change of a write comes with the answer of
+    /// it, where FerroUI does nothing after it (<c>tell</c> in <c>store.rs</c>), and by a call where it does.</summary>
+    private static void TestHandlersOfWrites()
+    {
+        var border = new Border();
+        var window = new Window { Width = 40, Height = 40, Content = border };
+        window.Show();
+        var heard = new List<string>();
+        bool refuses = false;
+        border.PropertyChanged += (_, e) =>
+        {
+            if (e.Property.Name is not ("Background" or "Note" or "Number" or "Width")) return;
+            heard.Add($"{e.Property.Name} {Text(e.OldValue)}>{Text(e.NewValue)} {e.Priority}: {Text(border.Background)} {HasBrush()} {Text(border.GetValue(s_note))} {border.GetValue(s_number)} {border.Width}");
+            // One that writes the same property again, and one that writes another.
+            if (e.Property == Border.BackgroundProperty && e.NewValue == Brushes.Red) border.SetValue(s_note, "red");
+            if (e.Property == s_note && e.NewValue is "red") border.Background = Brushes.Green;
+            if (e.Property == s_number && e.NewValue is 2d) border.Width = 5;
+            if (refuses) throw new InvalidOperationException("refused by a handler");
+        };
+        border.Background = Brushes.Red;
+        Heard("Background none>Red LocalValue: Red True none 0 NaN", "Note none>red LocalValue: Red True red 0 NaN", "Background Red>Green LocalValue: Green True red 0 NaN");
+        border.SetValue(s_number, 2);
+        Heard("Number 0>2 LocalValue: Green True red 2 NaN", "Width NaN>5 LocalValue: Green True red 2 5");
+        border.Background = Brushes.Green;
+        border.SetValue(s_note, "red");
+        border.SetValue(s_number, 2);
+        Heard();
+        border.ClearValue(Border.BackgroundProperty);
+        border.ClearValue(s_note);
+        border.ClearValue(s_number);
+        Heard("Background Green>none Unset: none False red 2 5", "Note red>none Unset: none False none 2 5", "Number 2>0 Unset: none False none 0 5");
+
+        // What a source gives, and what stays when it ends.
+        border.SetValue(s_note, "own");
+        heard.Clear();
+        var source = new Giver();
+        using (border.Bind(Border.BackgroundProperty, source, BindingPriority.Style))
+        using (border.Bind(s_note, source, BindingPriority.Animation))
+        {
+            source.Give(Brushes.Blue);
+            Heard("Background none>Blue Style: Blue True own 0 5", "Note own>Blue Animation: Blue True Blue 0 5");
+            source.Give(null);
+            Heard("Background Blue>none Style: none False Blue 0 5", "Note Blue>none Animation: none False none 0 5");
+            source.Give(Brushes.Blue);
+            heard.Clear();
+        }
+        Heard("Note Blue>own LocalValue: Blue True own 0 5", "Background Blue>none Unset: none False own 0 5");
+
+        // What a handler throws comes to the one that wrote; the value is there, and the next write is as any other.
+        foreach (var write in (Action[])[() => border.Background = Brushes.Lime, () => border.SetValue(s_note, "thrown"), () => border.SetValue(s_number, 3)])
+        {
+            refuses = true;
+            string thrown = "";
+            try { write(); }
+            catch (InvalidOperationException e) { thrown = e.Message; }
+            refuses = false;
+            Assert(thrown == "refused by a handler", $"What a handler throws, got '{thrown}'");
+        }
+        Assert((border.Background, border.GetValue(s_note), border.GetValue(s_number)) == (Brushes.Lime, "thrown", 3d) && HasBrush(), "The value is there, whatever a handler threw");
+        heard.Clear();
+        border.Background = null;
+        Heard("Background Lime>none LocalValue: none False thrown 3 5");
+        window.Close();
+
+        void Heard(params string[] wanted)
+        {
+            Assert(heard.SequenceEqual(wanted), $"The handler heard\n  {string.Join("\n  ", heard)}\nand not\n  {string.Join("\n  ", wanted)}");
+            heard.Clear();
+        }
+
+        unsafe bool HasBrush()
+        {
+            ulong brush = 0;
+            var read = (delegate* unmanaged<ulong, long, ulong*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_handle");
+            return read(border.FerroHandle, FerroIds.Properties.Background, &brush) != 0 || brush != 0;
+        }
+
+        static string Text(object? value) => value is ISolidColorBrush brush ? brush.Color == Colors.Red ? "Red" : brush.Color == Colors.Green ? "Green" : brush.Color == Colors.Blue ? "Blue" : "Lime" : value?.ToString() ?? "none";
+    }
+
+    private sealed class HearingButton : Button
+    {
+        public readonly List<string> Heard = [];
+        protected override Type StyleKeyOverride => typeof(Button);
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property.IsDirect) Heard.Add($"{change.Property.Name} {change.OldValue}>{change.NewValue}");
+        }
+    }
+
+    /// <summary>FerroUI tells the change of a direct property it has only to who hears it: whoever begins to listen hears the next one, with both values.</summary>
+    private static void TestHeardDirectProperties()
+    {
+        var (first, second) = (new Button { Width = 50, Height = 50 }, new Button { Width = 50, Height = 50 });
+        var hearing = new HearingButton { Width = 50, Height = 50 };
+        var text = new SelectableTextBlock { Text = "some text", Width = 50, Height = 50 };
+        var scroll = new ScrollViewer { Width = 50, Height = 50, Content = new Border { Width = 10, Height = 10 } };
+        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { first, second, hearing, text, scroll } } };
+        window.Show();
+        var heard = new List<string>();
+        void Over(int at) => window.MouseMove(new Point(25, 25 + 50 * at));
+        void Heard(string wanted)
+        {
+            Assert(string.Join(", ", heard) == wanted, $"Heard '{string.Join(", ", heard)}' and not '{wanted}'");
+            heard.Clear();
+        }
+
+        // Nobody hears these; what an override hears it hears from the first change on.
+        for (int i = 0; i < 2; i++) { Over(0); Over(1); Over(2); }
+        Assert(string.Join(", ", hearing.Heard.Where(static one => one.StartsWith("IsPointerOver"))) == "IsPointerOver False>True, IsPointerOver True>False, IsPointerOver False>True", $"The override heard {string.Join(", ", hearing.Heard)}");
+        Assert(hearing.IsPointerOver && !first.IsPointerOver, "The values are there, whether or not they are told");
+
+        // One property of one object, then all of one, then one of all.
+        using (first.GetObservable(InputElement.IsPointerOverProperty).Subscribe(new Each<bool>(value => heard.Add($"{value}"))))
+        {
+            Over(0);
+            Over(1);
+        }
+        Heard("False, True, False");
+        void Tell(object? sender, AvaloniaPropertyChangedEventArgs e) => heard.Add($"{e.Property.Name} {e.OldValue}>{e.NewValue} {e.Priority} {second.IsPressed}");
+        second.PropertyChanged += Tell;
+        window.MouseDown(new Point(25, 75), MouseButton.Left);
+        window.MouseUp(new Point(25, 75), MouseButton.Left);
+        Assert(heard.Contains("IsPressed False>True LocalValue True") && heard.Contains("IsPressed True>False LocalValue False") && heard.Count(static one => one.StartsWith("IsPressed")) == 2, $"The handler heard {string.Join(", ", heard)}");
+        second.PropertyChanged -= Tell;
+        heard.Clear();
+        using (InputElement.IsPointerOverProperty.Changed.Subscribe(new Each<AvaloniaPropertyChangedEventArgs<bool>>(e => { if (e.Sender is Button) heard.Add($"{((Button)e.Sender == first ? "first" : "second")} {e.OldValue.Value}>{e.NewValue.Value}"); })))
+        {
+            Over(0);
+            Over(1);
+        }
+        Heard("second True>False, first False>True, first True>False, second False>True");
+
+        // A text, a size and a member of an enumeration; one that is added to another class is told as the first one.
+        text.PropertyChanged += (_, e) => { if (e.Property == SelectableTextBlock.SelectedTextProperty) heard.Add($"'{e.OldValue}'>'{e.NewValue}'"); };
+        text.SelectionEnd = 4;
+        text.SelectionStart = 1;
+        Assert(heard.Count > 0 && heard[^1].EndsWith("'ome'"), $"The text heard {string.Join(", ", heard)}");
+        heard.Clear();
+        using (ScrollContentPresenter.ExtentProperty.Changed.Subscribe(new Each<AvaloniaPropertyChangedEventArgs<Size>>(e => { if (e.Sender == scroll) heard.Add($"{e.OldValue.Value}>{e.NewValue.Value}"); })))
+        {
+            ((Border)scroll.Content!).Height = 200;
+            window.UpdateLayout();
+        }
+        Assert(heard.Count > 0 && heard[^1].EndsWith(", 200"), $"The extent heard {string.Join("; ", heard)}");
+        heard.Clear();
+        window.PropertyChanged += (_, e) => { if (e.Property == Window.WindowStateProperty) heard.Add($"{e.OldValue}>{e.NewValue}"); };
+        window.WindowState = WindowState.Maximized;
+        Heard("Normal>Maximized");
+        window.Close();
+    }
+
+    private sealed class Each<T>(Action<T> next) : IObserver<T>
+    {
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+        public void OnNext(T value) => next(value);
+    }
+
+    /// <summary>Gives all who listen a value.</summary>
+    private sealed class Giver : IObservable<object?>
+    {
+        private readonly List<IObserver<object?>> _observers = [];
+        public IDisposable Subscribe(IObserver<object?> observer) { _observers.Add(observer); return new Constant(null); }
+        public void Give(object? value) { foreach (var observer in _observers.ToArray()) observer.OnNext(value); }
+    }
+
+    private class Branch : Panel
+    {
+        public Avalonia.Collections.IAvaloniaList<ILogical> Logical => LogicalChildren;
+    }
+
+    private sealed class Fork : Branch;
+
+    /// <summary>What an application puts into the logical tree and is no element.</summary>
+    private sealed class Twig : ILogical, ISetLogicalParent
+    {
+        public ILogical? LogicalParent { get; private set; }
+        public Avalonia.Collections.IAvaloniaReadOnlyList<ILogical> LogicalChildren { get; init; } = new Avalonia.Collections.AvaloniaList<ILogical>();
+        public bool IsAttachedToLogicalTree => LogicalParent?.IsAttachedToLogicalTree == true;
+        public event EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree { add { } remove { } }
+        public event EventHandler<LogicalTreeAttachmentEventArgs>? DetachedFromLogicalTree { add { } remove { } }
+        public void NotifyAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e) { }
+        public void NotifyDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e) { }
+        public void NotifyResourcesChanged(ResourcesChangedEventArgs e) { }
+        public void SetParent(ILogical? parent) => LogicalParent = parent;
+    }
+
+    private static void TestWalksWhileTheTreeChanges()
+    {
+        // After any changes, and in windows that close, the walks find what the lists of the children have, in their order.
+        var random = new Random(57);
+        var branches = Enumerable.Range(0, 24).Select(static i => i % 3 == 2 ? new Fork() : new Branch()).ToArray();
+        var window = new Window { Width = 100, Height = 100, Content = branches[0] };
+        window.Show();
+        for (int step = 0; step < 1500; step++)
+        {
+            var (one, other) = (branches[random.Next(1, branches.Length)], branches[random.Next(branches.Length)]);
+            switch (random.Next(9))
+            {
+                case < 5 when one != other && !Below(one).Contains(other):
+                    (one.Parent as Panel)?.Children.Remove(one);
+                    other.Children.Insert(random.Next(other.Children.Count + 1), one);
+                    break;
+                case 5:
+                    other.Children.Clear();
+                    break;
+                case 6 when other.Children.Count > 1:
+                    other.Children.Move(0, other.Children.Count - 1);
+                    break;
+                case 7 when step % 20 == 0:
+                    window.Close();
+                    window.Content = null;
+                    Assert(!branches[0].GetVisualAncestors().Any() && !branches[0].GetLogicalAncestors().Any(), "Nothing is above what was in a window");
+                    window = new Window { Width = 100, Height = 100, Content = branches[0] };
+                    window.Show();
+                    break;
+                default:
+                    one.IsVisible = !one.IsVisible;
+                    break;
+            }
+            foreach (var branch in branches)
+            {
+                var below = Below(branch).ToArray();
+                Assert(branch.GetVisualDescendants().SequenceEqual(below) && branch.GetLogicalDescendants().SequenceEqual(below), $"The way down after {step} changes");
+                Assert(branch.GetVisualChildren().SequenceEqual(branch.Children), $"The children after {step} changes");
+                Assert(branch.FindDescendantOfType<Fork>() == below.OfType<Fork>().FirstOrDefault() && branch.FindLogicalDescendantOfType<Fork>() == below.OfType<Fork>().FirstOrDefault(), $"The first of a class after {step} changes");
+                Assert(below.All(found => found.GetVisualAncestors().Contains(branch) && found.GetLogicalAncestors().Contains(branch)), $"The way up after {step} changes");
+                Assert(!branch.IsAttachedToVisualTree() || branch.IsEffectivelyVisible == (branch.IsVisible && branch.GetVisualParent() is null or { IsEffectivelyVisible: true }), $"Visible with all above after {step} changes");
+            }
+        }
+        window.Close();
+
+        // Who changes the children a walk goes through hears of it, as with a list; what comes below the element it is at is found.
+        var (root, first, second, late) = (new Branch(), new Branch(), new Branch(), new Fork());
+        root.Children.AddRange([first, second]);
+        foreach (var walk in new Func<IEnumerable<object>>[] { root.GetVisualDescendants, root.GetVisualChildren, root.GetLogicalDescendants })
+        {
+            bool isHeard = false;
+            try { foreach (var _ in walk()) root.Children.Move(0, 1); }
+            catch (InvalidOperationException) { isHeard = true; }
+            Assert(isHeard, "A walk does not go on over children that changed");
+        }
+        if (root.Children[0] != first) root.Children.Move(0, 1);
+        var found = new List<Visual>();
+        foreach (var one in root.GetVisualDescendants())
+        {
+            if (one == first) first.Children.Add(late);
+            if (one == late) first.Children.Remove(late);
+            found.Add(one);
+            if (one == late) break;
+        }
+        Assert(found.SequenceEqual([first, late]) && root.GetVisualDescendants().SequenceEqual([first, second]), "What comes below an element is found when the walk goes on after it");
+
+        // One of an application that is no element has a place on the way.
+        var twig = new Twig { LogicalChildren = new Avalonia.Collections.AvaloniaList<ILogical> { new Twig() } };
+        first.Logical.Add(twig);
+        Assert(root.GetLogicalDescendants().SequenceEqual([first, twig, twig.LogicalChildren[0], second]) && twig.GetLogicalAncestors().SequenceEqual([first, root]), "What is no element is on the way too");
+        Assert(root.FindLogicalDescendantOfType<Twig>() == twig && twig.FindLogicalAncestorOfType<Branch>() == first, "And is found by its type");
+        first.Logical.Remove(twig);
+
+        // The classes are known on both sides by the same classes above them.
+        var find = typeof(VisualExtensions).GetMethods().Single(static m => m.Name == nameof(VisualExtensions.FindDescendantOfType) && m.GetParameters().Length == 2);
+        foreach (var type in typeof(Control).Assembly.GetExportedTypes().Where(static type => type.IsSubclassOf(typeof(Control)) && !type.IsAbstract && !type.IsAssignableTo(typeof(TopLevel)) && type.GetConstructor(Type.EmptyTypes) != null))
+        {
+            var one = (Control)Activator.CreateInstance(type)!;
+            var holder = new Decorator { Child = one };
+            for (var of = type; of != typeof(AvaloniaObject); of = of.BaseType!)
+                Assert(find.MakeGenericMethod(of).Invoke(null, [holder, false]) == one, $"{type.Name} is a {of.Name}");
+        }
+
+        // A parent nobody holds goes, and its child has none.
+        var orphan = new Border();
+        PutBelowAnother(orphan);
+        for (int turn = 0; turn < 20 && orphan.Parent != null; turn++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert(orphan.Parent is null && orphan.GetVisualParent() is null && !orphan.GetVisualAncestors().Any(), "A parent that is gone is above nobody");
+
+        static IEnumerable<Visual> Below(Branch branch)
+        {
+            foreach (var child in branch.Children)
+            {
+                yield return child;
+                foreach (var one in Below((Branch)child)) yield return one;
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void PutBelowAnother(Border child) => _ = new StackPanel { Children = { child } };
     }
 
     private sealed class Constant(object? value) : IObservable<object?>, IDisposable

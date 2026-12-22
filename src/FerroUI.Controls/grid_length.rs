@@ -58,7 +58,7 @@ impl GridLength {
     /// Panics if the value is negative, NaN or infinite.
     pub fn new(value: f64, type_: GridUnitType) -> Self {
         if !Self::is_valid_value(value) {
-            panic!("Invalid value");
+            ferroui_base::refuse!(Argument, return Self { type_, value: 0.0 }, "Invalid value");
         }
 
         Self { type_, value }

@@ -306,7 +306,7 @@ pub use transitions::*;
 pub use automation::*;
 #[cfg(feature = "buffers")]
 pub use buffers::*;
-pub use error::{call, ferro_clear_error, ferro_last_error, ferro_last_error_code};
+pub use error::{call, ferro_clear_error, ferro_last_error, ferro_last_error_code, guard};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus, handling};
 #[cfg(feature = "input")]
 pub use events::ferro_subscribe_routes;
@@ -322,7 +322,7 @@ pub use frame::{
     ferro_frame_event_text, ferro_frame_f64, ferro_frame_find, ferro_frame_i64, ferro_frame_key_str, ferro_frame_memo,
     ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_frame_str16,
 };
-pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, known_handle, object_of, on_last_release, release_all};
+pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, fetch_all, handle_of, known_handle, object_of, on_last_release, release_all, RELEASED_AT_ONCE};
 #[cfg(feature = "lifetimes")]
 pub use lifetimes::{
     ferro_handle_count, ferro_handle_counts, ferro_release_any, ferro_release_drain, ferro_release_pending, ferro_weak_free,
@@ -332,7 +332,7 @@ pub use lifetimes::{
 pub use images::*;
 #[cfg(feature = "input")]
 pub use input::*;
-pub use ids::{base_type_of, ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id, property_named, property_of, routed_event_of, type_of};
+pub use ids::{base_type_of, ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id, is_entered, property_named, property_of, routed_event_of, type_of};
 pub use markup::{ferro_markup_find, ferro_markup_load};
 #[cfg(feature = "operations")]
 pub use operation::{
@@ -395,6 +395,7 @@ pub use transfer::{
 };
 pub use tree::{ferro_add_child, ferro_remove_child};
 pub use api_types::*;
+pub use types::register_theme_units;
 pub use values::{
     ferro_clear, ferro_get_bool, ferro_get_bool_or, ferro_get_cstr, ferro_get_cstr_or, ferro_get_f64, ferro_get_f64_or,
     ferro_get_handle, ferro_get_i64, ferro_get_i64_or, ferro_get_str, ferro_set_bool, ferro_set_f64, ferro_set_handle,

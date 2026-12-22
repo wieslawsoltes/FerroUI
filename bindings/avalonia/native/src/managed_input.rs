@@ -6,16 +6,17 @@
 //! the member of the event, in place of the member of the FerroUI class, which `base.` runs; and after the
 //! class for its handlers, where it says it has some ([`ferro_avalonia_hears`]).
 
-use crate::managed::{address_of, callbacks, change_interest, interest_of, not_supported, peer_data, status_of};
+use crate::managed::{address_of, callbacks, change_interest, interest_of, leaf, not_supported, peer_data, status_of};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_events::{self as events, InputEvent};
-use crate::managed_transfer::data_of_drag;
+use crate::managed_media::give;
+use crate::managed_services::data_of_drag;
 use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::{
     ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, FocusManager, HoldingRoutedEventArgs, ICommand, IPointer,
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KeyboardDevice, MouseButton, NavigationMethod, PhysicalKey,
-    PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPressedEventArgs,
+    PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPoint, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerType, PointerWheelEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs,
     ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs, SwipeGestureEndedEventArgs, SwipeGestureEventArgs, TappedEventArgs,
     TextInputEventArgs, VectorEventArgs, XYFocusNavigationStrategy,
@@ -23,9 +24,9 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual, WeakRef};
-use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_capi_base::{FerroBasePointerPointProperties, FerroBaseRect};
-use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
+use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
+use ferroui_capi_base::{opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
+use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -57,6 +58,8 @@ const SHARED_INTEREST: i32 = 31;
 const HEARS_ELEMENTS: u32 = 1;
 const HEARS_CLASS: u32 = 2;
 const HEARS_END: u32 = 4;
+/// .NET has key bindings: it runs them before the event of the key (phase 4).
+const HEARS_KEYS: u32 = 16;
 /// The end of the route is told to [`route_finished`], which forgets the event.
 const FOLLOWED: u32 = 8;
 
@@ -64,8 +67,8 @@ ferroui_base::ferro_thread_local! {
     /// The events being routed, the innermost last.
     static ACTIVE: RefCell<Vec<Active>> = const { RefCell::new(Vec::new()) };
     static SEQUENCE: Cell<i64> = const { Cell::new(0) };
-    /// What .NET hears of an event, by the number of the event; 0: FerroUI does not call .NET for it.
-    static HEARD: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+    /// What both sides know of an event, by its number.
+    static EVENTS: RefCell<Vec<Option<&'static FerroRoutedEvent>>> = const { RefCell::new(Vec::new()) };
     /// The plain events .NET knows, in the order of their numbers.
     static PLAIN: RefCell<Vec<RoutedEvent>> = const { RefCell::new(Vec::new()) };
     static POINTERS: RefCell<Vec<(i32, Weak<dyn IPointer>)>> = const { RefCell::new(Vec::new()) };
@@ -135,6 +138,13 @@ pub(crate) fn read_pointer(event: &mut InputEvent, pointer: &Rc<dyn IPointer>) {
     event.is_primary = i32::from(pointer.is_primary());
 }
 
+/// The root of .NET, where it is another one than that of the arguments: a window of FerroUI is in a host, whose place the arguments have.
+fn root_of_net(args: &dyn IRoutedEventArgs) -> Option<Ref<Visual>> {
+    let source = args.as_routed_event_args().source()?;
+    let visual = source.downcast_ref::<Visual>()?;
+    visual_root(visual).filter(|root| visual.visual_root().is_none_or(|host| !host.ptr_eq(root)))
+}
+
 /// Reads the arguments of a pointer; the position is one in `root`, that of the arguments without one.
 fn read_pointer_args(event: &mut InputEvent, args: &PointerEventArgs, root: Option<&Ref<Visual>>) {
     read_pointer(event, args.pointer());
@@ -156,16 +166,12 @@ fn read_text(event: &mut InputEvent, text: Option<&String>) {
 /// What the arguments of an event carry.
 fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     let mut event = InputEvent { kind, sequence, ..empty_event() };
-    // The root of .NET, where it is another one: a window of FerroUI is in a host, whose place the arguments have.
-    let mut root = None;
     if let Some(source) = args.as_routed_event_args().source() {
         event.source = data_of(&source);
-        if let Some(visual) = source.downcast_ref::<Visual>() {
-            let known = visual_root(visual);
-            event.root = known.as_ref().and_then(|root| peer_data((**root).upcast())).unwrap_or(std::ptr::null_mut());
-            root = known.filter(|root| visual.visual_root().is_none_or(|host| !host.ptr_eq(root)));
-        }
+        let root = source.downcast_ref::<Visual>().and_then(visual_root);
+        event.root = root.as_ref().and_then(|root| peer_data((**root).upcast())).unwrap_or(std::ptr::null_mut());
     }
+    let root = root_of_net(args);
     let root = root.as_ref();
     if let Some(pointer) = args.downcast_ref::<PointerEventArgs>() {
         read_pointer_args(&mut event, pointer, root);
@@ -244,6 +250,9 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     } else if let Some(shown) = args.downcast_ref::<TransitionCompletedEventArgs>() {
         event.count = i32::from(shown.has_run_to_completion());
         event.contents = crate::managed_content::contents_of([shown.from(), shown.to()]);
+    } else if let Some(request) = args.downcast_ref::<RefreshRequestedEventArgs>() {
+        // The arguments .NET makes own the handle.
+        event.transfer = opaque::insert_rc(request.deferral().clone()) as i64;
     } else if let Some(drag) = args.downcast_ref::<DragEventArgs>() {
         // The position is one in the target, which is the source.
         if let Some(target) = args.as_routed_event_args().source().and_then(|source| source.cast::<Visual>()) {
@@ -268,11 +277,14 @@ fn active(args: &dyn IRoutedEventArgs, kind: i32) -> Rc<UnsafeCell<InputEvent>> 
     let address = address_of_args(args);
     let known = ACTIVE.with(|all| all.borrow().iter().rev().find(|active| active.is(address, kind)).map(|active| active.event.clone()));
     known.unwrap_or_else(|| {
-        let sequence = SEQUENCE.with(|next| {
-            next.set(next.get() + 1);
-            next.get()
-        });
-        activate(args, read(args, kind, sequence))
+        activate(args, read(args, kind, next_sequence()))
+    })
+}
+
+fn next_sequence() -> i64 {
+    SEQUENCE.with(|next| {
+        next.set(next.get() + 1);
+        next.get()
     })
 }
 
@@ -308,12 +320,58 @@ pub(crate) fn active_args(sequence: i64, body: impl FnOnce(&dyn IRoutedEventArgs
     }
 }
 
+/// The number of the event of arguments, by which .NET knows it.
+fn number_of_args(args: &dyn IRoutedEventArgs) -> Option<i32> {
+    let event = args.as_routed_event_args().routed_event()?;
+    (0..PLAIN_EVENTS).map_while(|number| Some((number, event_of(number)?))).find(|(_, known)| *known == event).map(|(number, _)| number)
+}
+
+/// Asks .NET something about an event, which it knows by the time of its route. `None`: .NET does not know such events.
+pub(crate) fn ask<T>(args: &dyn IRoutedEventArgs, body: impl FnOnce(*mut InputEvent) -> T) -> Option<T> {
+    let kind = number_of_args(args)?;
+    let address = address_of_args(args);
+    let count = ACTIVE.with(|all| all.borrow().len());
+    let is_routed = ACTIVE.with(|all| all.borrow().iter().any(|active| active.is(address, kind)));
+    let result = tell(args, kind, if is_routed { ON_ROUTE } else { ONCE }, body);
+    if !is_routed {
+        ACTIVE.with(|all| all.borrow_mut().truncate(count));
+    }
+    Some(result)
+}
+
+/// Gives `body` the arguments of an event of .NET: those of the route it is of, or for one an application made, with a position in the tree of `root`,
+/// arguments of their own. What is handled is taken from the event and written to it.
+///
+/// # Safety
+/// The text of the event has the bytes its length says.
+pub(crate) unsafe fn args_of<T>(event: &mut InputEvent, element: &Ref<Visual>, root: FerroHandle, body: impl FnOnce(&dyn IRoutedEventArgs) -> T) -> Option<T> {
+    let known = ACTIVE.with(|all| all.borrow().iter().rev().find(|active| active.sequence == event.sequence).map(|active| active.args));
+    let made;
+    let args = match known {
+        // SAFETY: the arguments of an event in the list live (`activate`).
+        Some(args) => unsafe { &*args },
+        None => {
+            let source = object_of(event.source as FerroHandle);
+            let root = object_of(root).and_then(|object| object.cast::<Visual>());
+            // SAFETY: the caller's.
+            made = unsafe { args_for(event, &element.cast::<Interactive>()?, root.as_ref()) }?;
+            made.as_routed_event_args().set_source(source);
+            &*made
+        }
+    };
+    let routed = args.as_routed_event_args();
+    routed.set_handled(event.handled & 1 != 0);
+    let result = body(args);
+    event.handled = i32::from(routed.handled());
+    Some(result)
+}
+
 /// Calls .NET for an event outside its route: for a recognizer, which gets those of a pointer it captured without one.
 pub(crate) fn deliver(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32) {
     let address = address_of_args(args);
     let count = ACTIVE.with(|all| all.borrow().len());
     let is_routed = ACTIVE.with(|all| all.borrow().iter().any(|active| active.is(address, kind)));
-    call(data, calls, args, kind, if is_routed { 1 } else { 3 });
+    call(data, calls, args, kind, if is_routed { ON_ROUTE } else { ONCE });
     if !is_routed {
         ACTIVE.with(|all| all.borrow_mut().truncate(count));
     }
@@ -321,7 +379,23 @@ pub(crate) fn deliver(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IR
 
 // ---- the route ----------------------------------------------------------------------------------
 
+/// The phase of an event .NET is asked about on its route, that of the end of one, and of an event it is asked about once.
+const ON_ROUTE: i32 = 1;
+const FINISHED: i32 = 2;
+const ONCE: i32 = 3;
+
 fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32, phase: i32) {
+    // SAFETY: .NET gave the function and the data; the event lives through the call.
+    tell(args, kind, phase, |event| unsafe {
+        // An exception ends the route for .NET. The controls of FerroUI finish theirs.
+        if (*event).threw == 0 || phase >= FINISHED {
+            (*event).threw |= i32::from((calls.input)(data, event) < 0);
+        }
+    });
+}
+
+/// Has `body` give .NET an event, and takes what it changed.
+fn tell<T>(args: &dyn IRoutedEventArgs, kind: i32, phase: i32, body: impl FnOnce(*mut InputEvent) -> T) -> T {
     let event = active(args, kind);
     // SAFETY: the two sides have the event one after the other, on one thread; what is lent here ends before .NET is called.
     let before = unsafe {
@@ -330,10 +404,10 @@ fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs
         write(args, event);
         event.handled
     };
-    // SAFETY: .NET gave the function and the data; the event lives through the call.
-    unsafe { (calls.input)(data, event.get()) };
+    let result = body(event.get());
     // SAFETY: as above, after the call.
     take(args, unsafe { &mut *event.get() }, before);
+    result
 }
 
 /// Whether a handler stopped what an event announces; `None` for one that cannot be stopped.
@@ -440,7 +514,7 @@ pub(crate) fn route_finished(args: &dyn IRoutedEventArgs, kind: i32) {
         // SAFETY: nobody has the event now (`call`).
         let source = unsafe { (*active(args, kind).get()).source };
         if !source.is_null() {
-            call(source, &calls, args, kind, 2);
+            call(source, &calls, args, kind, FINISHED);
         }
     }
     ACTIVE.with(|all| {
@@ -453,6 +527,17 @@ pub(crate) fn route_finished(args: &dyn IRoutedEventArgs, kind: i32) {
             all.truncate(position + usize::from(is_kept));
         }
     });
+}
+
+/// A key goes down: .NET runs the key bindings around the element with the focus, where it has any, before those of FerroUI and before the event.
+pub(crate) fn run_key_bindings(element: &Ref<InputElement>, args: &KeyEventArgs) {
+    if heard(events::KEY_DOWN) & HEARS_KEYS == 0 {
+        return;
+    }
+    let data = data_of((**element).upcast());
+    if let Some(calls) = callbacks().filter(|_| !data.is_null()) {
+        call(data, &calls, args, events::KEY_DOWN, 4);
+    }
 }
 
 /// Calls the member of the .NET class that overrides the one of the event. False: there is no object.
@@ -490,14 +575,33 @@ pub extern "C" fn ferro_avalonia_input_base(element: FerroHandle, kind: i32, seq
     routed.handled()
 }
 
-/// An event FerroUI has, for .NET.
+/// An event FerroUI has, for .NET, as long as the thread. Before .NET raises the event it looks whether anybody listens, on either side.
 #[repr(C)]
 pub struct FerroRoutedEvent {
-    /// How many handlers of its own FerroUI has for the event, which .NET reads before it raises the event: it calls nobody where nobody
-    /// listens.
+    /// How many handlers of its own FerroUI has for the event.
     pub listeners: *const u32,
     /// The number of the event.
     pub number: i32,
+    /// What .NET hears of the event (`how` of `ferro_avalonia_listen`); 0: FerroUI does not call .NET for it.
+    pub heard: Cell<u32>,
+}
+
+/// What both sides know of an event.
+fn shared(number: i32) -> Option<&'static FerroRoutedEvent> {
+    let at = usize::try_from(number).ok()?;
+    if let Some(known) = EVENTS.with(|all| all.borrow().get(at).copied().flatten()) {
+        return Some(known);
+    }
+    let listeners = event_of(number)?.listeners().as_ptr().cast_const();
+    let event: &'static FerroRoutedEvent = Box::leak(Box::new(FerroRoutedEvent { listeners, number, heard: Cell::new(0) }));
+    EVENTS.with(|all| {
+        let mut all = all.borrow_mut();
+        if all.len() <= at {
+            all.resize(at + 1, None);
+        }
+        all[at] = Some(event);
+    });
+    Some(event)
 }
 
 /// An event by its number.
@@ -524,7 +628,7 @@ fn plain_number(owner: &str, name: &str) -> Option<i32> {
     })
 }
 
-/// The event `name` of the class `owner`, asked for once, as what is there stays there; null where FerroUI has no such event. UI thread
+/// The event `name` of the class `owner`; null where FerroUI has no such event. UI thread
 /// only.
 ///
 /// # Safety
@@ -537,15 +641,12 @@ pub unsafe extern "C" fn ferro_avalonia_event_of(owner: *const u8, owner_length:
         return std::ptr::null();
     };
     let number = events::number_of(owner, name).or_else(|| plain_number(owner, name));
-    number.and_then(|number| Some(FerroRoutedEvent { listeners: event_of(number)?.listeners().as_ptr().cast_const(), number })).map_or(std::ptr::null(), |event| {
-        let event: *const FerroRoutedEvent = Box::into_raw(Box::new(event));
-        event
-    })
+    number.and_then(shared).map_or(std::ptr::null(), std::ptr::from_ref)
 }
 
 /// What .NET hears of an event.
 fn heard(number: i32) -> u32 {
-    HEARD.with(|heard| heard.borrow().get(number as usize).copied().unwrap_or(0))
+    EVENTS.with(|all| all.borrow().get(number as usize).copied().flatten()).map_or(0, |event| event.heard.get())
 }
 
 /// The bit of an event in the interest of an element.
@@ -554,7 +655,7 @@ fn interest_bit(number: i32) -> u32 {
 }
 
 /// Has FerroUI tell .NET an event: with `how` 1 at the elements that say they hear it ([`ferro_avalonia_hears`]), with 2 at every element
-/// of .NET, with 4 when its route is finished. UI thread only.
+/// of .NET, with 4 when its route is finished, and with 16 before the event of a key, for the key bindings. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_listen(number: i32, how: u32) {
     let Some((event, before)) = hear(number, how) else {
@@ -573,14 +674,8 @@ pub extern "C" fn ferro_avalonia_listen(number: i32, how: u32) {
 /// Adds to what .NET hears of an event, and follows its routes to their end. Returns the event, and what .NET heard of it before.
 fn hear(number: i32, how: u32) -> Option<(RoutedEvent, u32)> {
     let event = event_of(number)?;
-    let before = HEARD.with(|heard| {
-        let (mut heard, at) = (heard.borrow_mut(), number as usize);
-        if heard.len() <= at {
-            heard.resize(at + 1, 0);
-        }
-        let all = heard[at] | how | FOLLOWED;
-        std::mem::replace(&mut heard[at], all)
-    });
+    let heard = &shared(number)?.heard;
+    let before = heard.replace(heard.get() | how | FOLLOWED);
     if before & FOLLOWED == 0 {
         event.route_finished().subscribe(move |args| route_finished(args, number)).detach();
     }
@@ -612,6 +707,24 @@ pub(crate) fn overridden_member(object: &FerroObject, member: i32) -> bool {
     // SAFETY: .NET gave the function and the data.
     unsafe { (calls.member)(data, member) };
     true
+}
+
+/// Asks the member of the .NET class that overrides one of `members` that answers (`asks`). `None`: there is no object.
+pub(crate) fn asked_member(object: &FerroObject, member: i32) -> Option<bool> {
+    let (data, calls) = peer_data(object).zip(callbacks())?;
+    // SAFETY: .NET gave the function and the data.
+    Some(unsafe { (calls.member_is)(data, member) })
+}
+
+/// What the FerroUI class of an element answers for one of `members` that answers: `base.` of an override, or the member itself where nothing
+/// overrides it. False for an element without the member. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_member_is(element: FerroHandle, member: i32) -> bool {
+    let mut answer = false;
+    if let Some(object) = object_of(element) {
+        status_of(|| answer = events::member_is(&object, member));
+    }
+    answer
 }
 
 /// Tells .NET an event that has one number, which is above the one of the event.
@@ -941,6 +1054,9 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
     } else if known.event_args_is::<TransitionCompletedEventArgs>() {
         // The contents are in the arguments .NET made, which its handlers get; FerroUI has no handler that reads them.
         Box::new(TransitionCompletedEventArgs::new(None, None, event.count != 0))
+    } else if known.event_args_is::<RefreshRequestedEventArgs>() {
+        let deferral = opaque::get_rc::<RefreshCompletionDeferral>(event.transfer as FerroHandle);
+        Box::new(RefreshRequestedEventArgs::with_deferral(deferral.unwrap_or_else(|_| RefreshCompletionDeferral::from_action(None)), Some(&known)))
     } else if known.event_args_is::<SwipeGestureEventArgs>() {
         Box::new(SwipeGestureEventArgs::new(event.count, delta, place))
     } else if known.event_args_is::<SwipeGestureEndedEventArgs>() {
@@ -985,8 +1101,7 @@ pub(crate) unsafe fn press_of(element: FerroHandle, event: &InputEvent, root: Fe
     unsafe { args_for(&InputEvent { kind: events::POINTER_PRESSED, ..*event }, &target, root.as_ref()) }
 }
 
-/// Routes an event .NET raises on an element; its `sequence` is negative, and .NET finds its arguments by
-/// it. `root` is an element of the tree its position is one of the root of, 0 for the tree of the element. [`FERRO_NOT_SUPPORTED`](ferroui_capi::FERRO_NOT_SUPPORTED): only
+/// Routes an event .NET raises on an element, and gives it its `sequence`, a negative one; .NET finds its arguments by its `place`. `root` is an element of the tree its position is one of the root of, 0 for the tree of the element. [`FERRO_NOT_SUPPORTED`](ferroui_capi::FERRO_NOT_SUPPORTED): only
 /// FerroUI raises the event. UI thread only.
 ///
 /// # Safety
@@ -998,9 +1113,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
     }
     // SAFETY: the caller's.
     let event = unsafe { &mut *event };
-    if event.sequence >= 0 {
-        return FERRO_INVALID_ARGUMENT;
-    }
+    event.sequence = -next_sequence();
     let Some(object) = object_of(element) else {
         return FERRO_BAD_HANDLE;
     };
@@ -1039,12 +1152,60 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
 
 // ---- pointers and focus -------------------------------------------------------------------------
 
-/// Captures a pointer to an element; 0: releases it. UI thread only.
+/// A point a pointer was at.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FerroPointerPoint {
+    /// Where, in the element that was asked for.
+    pub x: f64,
+    pub y: f64,
+    /// What the pointer was like there.
+    pub properties: FerroBasePointerPointProperties,
+}
+
+/// All points of a pointer since the event before, for the event with the number `sequence` while it is routed: those the platform put
+/// together into one event, and the one of the event last. They are places in `relative_to`, for 0 in the root of the event. [`FERRO_NOT_SUPPORTED`](ferroui_capi::FERRO_NOT_SUPPORTED):
+/// there is no such event of a pointer. UI thread only.
+///
+/// # Safety
+/// `out` is writable; `ferro_slice_release` gives the points back.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_capture(pointer: i32, kind: i32, is_primary: bool, element: FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_pointer_points(sequence: i64, relative_to: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
+    let relative_to = object_of(relative_to).and_then(|object| object.cast::<Visual>());
+    let mut points = None;
+    let status = status_of(|| {
+        active_args(sequence, |args| {
+            let relative_to = relative_to.clone().or_else(|| root_of_net(args));
+            points = args.downcast_ref::<PointerEventArgs>().map(|args| args.get_intermediate_points(relative_to.as_deref()));
+        });
+    });
+    if status != FERRO_OK {
+        return status;
+    }
+    let Some(points) = points else {
+        return not_supported("there is no event of a pointer with this number");
+    };
+    let item = |point: &PointerPoint| FerroPointerPoint { x: point.position.x, y: point.position.y, properties: FerroBasePointerPointProperties::from_rust(&point.properties) };
+    // SAFETY: the caller's.
+    unsafe { give(points.iter().map(item).collect(), out) }
+}
+
+/// Captures a pointer to an element; 0: releases it, and forgets one .NET made. Whether another element has the pointer after it, itself or through
+/// one of its recognizers, which the platform of the pointer has to know. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_pointer_capture(pointer: i32, kind: i32, is_primary: bool, element: FerroHandle) -> bool {
     let pointer = pointer_for(&InputEvent { pointer, pointer_type: kind, is_primary: i32::from(is_primary), ..empty_event() });
     let element = object_of(element).and_then(|object| object.cast::<InputElement>());
-    status_of(|| pointer.capture(element.as_ref()))
+    let holder = || {
+        let recognizer = pointer.as_any().downcast_ref::<Pointer>().and_then(Pointer::captured_gesture_recognizer);
+        recognizer.and_then(|recognizer| recognizer.target()).or_else(|| pointer.captured())
+    };
+    let before = holder();
+    status_of(|| pointer.capture(element.as_ref()));
+    if element.is_none() {
+        forget(pointer.id());
+    }
+    holder() != before
 }
 
 /// The .NET object a pointer is captured to, null for none. UI thread only.
@@ -1064,9 +1225,21 @@ pub extern "C" fn ferro_avalonia_pointer_skip_gestures(pointer: i32, skip: i32) 
     })
 }
 
-/// Forgets a pointer .NET made. UI thread only.
+/// The pointer is gone: nobody has it any more, and nobody can capture it again. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_pointer_release(pointer: i32) {
+    if let Some(known) = pointer_with(pointer) {
+        status_of(|| {
+            if let Some(pointer) = known.as_any().downcast_ref::<Pointer>() {
+                pointer.dispose();
+            }
+        });
+    }
+    forget(pointer);
+}
+
+/// Forgets a pointer .NET made.
+fn forget(pointer: i32) {
     let own = OWN_POINTERS.with(|own| {
         let mut own = own.borrow_mut();
         let position = own.iter().position(|known| known.id() == pointer)?;
@@ -1098,6 +1271,7 @@ pub extern "C" fn ferro_avalonia_focus(element: FerroHandle, method: i32, modifi
 /// The .NET object of the element the pointer is over in the window of `element`, null for none. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_pointer_over(element: FerroHandle) -> *mut c_void {
+    let _leaf = leaf();
     let source = object_of(element).and_then(|object| object.cast::<InputElement>()).and_then(|element| element.presentation_source());
     data_of_element(source.and_then(|source| source.input_root().pointer_over_element()).as_ref())
 }
@@ -1145,7 +1319,7 @@ pub(crate) mod tests {
         // .NET is only for handlers of .NET, which get the arguments it made.
         let others = [events::HOLDING, events::DRAG_ENTER, events::DRAG_OVER, events::DRAG_LEAVE, events::DROP];
         let gestures = ["Pinch", "PinchEnded", "PullGesture", "PullGestureEnded", "ScrollGesture", "ScrollGestureEnded", "ScrollGestureInertiaStarting", "SwipeGesture", "SwipeGestureEnded"];
-        let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click")];
+        let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click"), ("RefreshVisualizer", "RefreshRequested")];
         let named = gestures.map(|name| ("InputElement", name)).into_iter().chain(named).map(|(owner, name)| plain_number(owner, name).unwrap_or_else(|| panic!("no {name}")));
         for kind in (0..=events::SIZE_CHANGED).filter(|kind| !others.contains(kind)).chain(named) {
             let known = event_of(kind).unwrap();
@@ -1153,6 +1327,48 @@ pub(crate) mod tests {
             let args = unsafe { args_for(&InputEvent { kind, sequence: -1, ..empty_event() }, &button, None) }.unwrap();
             assert!(args.query_args(known.event_args_type()).is_some(), "{} has arguments of another class", known.name());
         }
+    }
+
+    /// A move gives all points the platform put together into it, in the element that is asked for, and none once its route is over. Needs the UI thread.
+    pub(crate) fn a_move_gives_all_its_points() {
+        let button: Ref<Interactive> = ferroui_controls::Button::new().upcast();
+        let point = |x: f64, pressure: f32| {
+            let mut point = ferroui_base::input::raw::RawPointerPoint::new();
+            (point.position, point.pressure) = (Point::new(x, 1.0), pressure);
+            point
+        };
+        let before: ferroui_base::input::IntermediatePoints = Rc::new(std::cell::LazyCell::new(Box::new(move || Some(vec![point(1.0, 0.25), point(2.0, 0.75)]))));
+        let pointer: Rc<dyn IPointer> = Pointer::new(Pointer::get_next_free_id(), PointerType::Pen, true);
+        let moved = InputElement::pointer_moved_event();
+        let args = PointerEventArgs::new(Some(moved), button.clone().upcast::<FerroObject>(), pointer, None, Point::new(3.0, 1.0), 0, Default::default(), KeyModifiers::empty()).with_previous_points(Some(before));
+        let points = |sequence| {
+            let mut out = FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 };
+            // SAFETY: the list can be written; it is read before it goes back.
+            unsafe {
+                let status = ferro_avalonia_pointer_points(sequence, 0, &mut out);
+                let found: Vec<_> = crate::managed_media::slice(out.data as *const FerroPointerPoint, out.count).iter().map(|point| (point.x, point.y, point.properties.pressure)).collect();
+                if status == FERRO_OK {
+                    ferroui_capi_base::memory::ferro_slice_release(out.token);
+                }
+                (status, found)
+            }
+        };
+        // SAFETY: nobody else has the event.
+        let sequence = unsafe { (*active(&args, events::POINTER_MOVED).get()).sequence };
+        assert_eq!(points(sequence), (FERRO_OK, vec![(1.0, 1.0, 0.25), (2.0, 1.0, 0.75), (3.0, 1.0, 0.5)]));
+        route_finished(&args, events::POINTER_MOVED);
+        assert!(points(sequence).0 != FERRO_OK, "the event is over");
+    }
+
+    /// .NET reads what it hears of an event where FerroUI has it. Needs the UI thread.
+    pub(crate) fn what_dotnet_hears_of_an_event_is_there_for_both() {
+        // SAFETY: the texts have their lengths, and what is there stays there.
+        let of = || unsafe { &*ferro_avalonia_event_of(b"InputElement".as_ptr(), 12, b"Holding".as_ptr(), 7) };
+        let (event, before) = (of(), heard(events::HOLDING));
+        assert_eq!((event.number, event.heard.get()), (events::HOLDING, before));
+        ferro_avalonia_listen(events::HOLDING, HEARS_END);
+        assert_eq!(event.heard.get(), before | HEARS_END | FOLLOWED);
+        assert!(heard(events::HOLDING) == event.heard.get() && std::ptr::eq(event, of()));
     }
 
     #[test]

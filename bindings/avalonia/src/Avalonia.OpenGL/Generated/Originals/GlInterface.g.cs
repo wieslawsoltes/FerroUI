@@ -48,10 +48,6 @@ namespace Avalonia.OpenGL
             Initialize(getProcAddress, ContextInfo);
         }
 
-        public GlInterface(GlVersion version, Func<string, IntPtr> getProcAddress) : this(GlContextInfo.Create(version, getProcAddress), getProcAddress)
-        {
-        }
-
         public IntPtr GetProcAddress(string proc) => _getProcAddress(proc);
         public void ClearDepth(float value)
         {

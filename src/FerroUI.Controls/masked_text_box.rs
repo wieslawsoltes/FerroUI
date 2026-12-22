@@ -47,7 +47,7 @@ impl FerroObjectImpl for MaskedTextBox {
                 this.ascii_only(),
             ) {
                 Ok(provider) => provider,
-                Err(error) => panic!("{error}"),
+                Err(error) => ferroui_base::refuse!(Argument, return, "{error}"),
             };
             provider.set_reset_on_space(this.reset_on_space());
             provider.set_reset_on_prompt(this.reset_on_prompt());
@@ -65,22 +65,22 @@ impl FerroObjectImpl for MaskedTextBox {
         let provider = this.mask_provider();
 
         if property == Self::mask_property().as_property() {
-            update_mask_provider();
+            ferroui_base::unless_refused!(update_mask_provider(), return);
 
             if let Some(mask) = this.mask().filter(|mask| !mask.is_empty()) {
                 for c in mask.chars() {
                     if !MaskedTextProvider::is_valid_mask_char(c) {
-                        panic!("Specified mask contains characters that are not valid.");
+                        ferroui_base::refuse!(Argument, return, "Specified mask contains characters that are not valid.");
                     }
                 }
             }
         } else if property == TextBox::password_char_property().as_property() {
             if provider.is_some_and(|provider| provider.borrow().password_char() != this.password_char()) {
-                update_mask_provider();
+                ferroui_base::unless_refused!(update_mask_provider(), return);
             }
         } else if property == Self::prompt_char_property().as_property() {
             if provider.is_some_and(|provider| provider.borrow().prompt_char() != this.prompt_char()) {
-                update_mask_provider();
+                ferroui_base::unless_refused!(update_mask_provider(), return);
             }
         } else if property == Self::reset_on_prompt_property().as_property() {
             if let Some(provider) = provider {
@@ -95,7 +95,7 @@ impl FerroObjectImpl for MaskedTextBox {
             || (property == Self::culture_property().as_property()
                 && provider.as_ref().is_some_and(|provider| Some(provider.borrow().culture()) != this.culture().as_ref()))
         {
-            update_mask_provider();
+            ferroui_base::unless_refused!(update_mask_provider(), return);
         }
 
         Self::parent_on_property_changed(this, change);
@@ -417,13 +417,13 @@ impl MaskedTextBox {
 
     fn coerce_password_char(sender: &FerroObject, base_value: char) -> char {
         if !MaskedTextProvider::is_valid_password_char(base_value) {
-            panic!("'{base_value}' is not a valid value for PasswordChar.");
+            ferroui_base::refuse!(Argument, return sender.get_value(TextBox::password_char_property()), "'{base_value}' is not a valid value for PasswordChar.");
         }
         let textbox = sender.downcast_ref::<MaskedTextBox>().expect("the sender is not a masked text box");
         if let Some(mask_provider) = textbox.mask_provider() {
             if base_value == mask_provider.borrow().prompt_char() {
                 // Prompt and password chars must be different.
-                panic!("PasswordChar and PromptChar values cannot be the same.");
+                ferroui_base::refuse!(State, return sender.get_value(TextBox::password_char_property()), "PasswordChar and PromptChar values cannot be the same.");
             }
         }
 
@@ -432,10 +432,10 @@ impl MaskedTextBox {
 
     fn coerce_prompt_char(sender: &FerroObject, base_value: char) -> char {
         if !MaskedTextProvider::is_valid_input_char(base_value) {
-            panic!("'{base_value}' is not a valid value for PromptChar.");
+            ferroui_base::refuse!(Argument, return sender.get_value(Self::prompt_char_property()), "'{base_value}' is not a valid value for PromptChar.");
         }
         if base_value == sender.get_value(TextBox::password_char_property()) {
-            panic!("PasswordChar and PromptChar values cannot be the same.");
+            ferroui_base::refuse!(State, return sender.get_value(Self::prompt_char_property()), "PasswordChar and PromptChar values cannot be the same.");
         }
 
         base_value

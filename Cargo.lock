@@ -1813,8 +1813,6 @@ dependencies = [
  "ferroui-wayland",
  "ferroui-win32",
  "ferroui-x11",
- "serde",
- "serde_json",
  "skia-safe",
  "url",
  "xamlx",

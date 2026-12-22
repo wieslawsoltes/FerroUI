@@ -1,4 +1,6 @@
 use crate::collections::{CollectionChangedHandler, FerroList};
+#[cfg(feature = "language-binding")]
+use crate::language_binding::ClassesChange;
 use crate::styling::engine::{self, Mask};
 use crate::utilities::{HandlerList, OptionCell};
 use crate::{StyledElement, WeakRef};
@@ -173,7 +175,7 @@ impl Classes {
     /// Adds a style class to the collection. Only standard classes may be
     /// added via this method.
     pub fn add(&self, name: &str) {
-        Self::panic_if_pseudoclass(name, "added");
+        crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
         if !self.contains(name) {
             self.0.items.add(name.to_string());
             self.notify_of(name, true);
@@ -185,7 +187,7 @@ impl Classes {
         let mut to_add: Vec<String> = Vec::new();
         for name in names {
             let name = name.as_ref();
-            Self::panic_if_pseudoclass(name, "added");
+            crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
             if !self.contains(name) {
                 to_add.push(name.to_string());
             }
@@ -208,7 +210,7 @@ impl Classes {
 
     /// Inserts a style class into the collection.
     pub fn insert(&self, index: usize, name: &str) {
-        Self::panic_if_pseudoclass(name, "added");
+        crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
         if !self.contains(name) {
             self.0.items.insert(index, name.to_string());
             self.notify_changed();
@@ -220,7 +222,7 @@ impl Classes {
         let mut to_insert: Vec<String> = Vec::new();
         for name in names {
             let name = name.as_ref();
-            Self::panic_if_pseudoclass(name, "added");
+            crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
             if !self.contains(name) {
                 to_insert.push(name.to_string());
             }
@@ -233,7 +235,7 @@ impl Classes {
 
     /// Removes a style class from the collection.
     pub fn remove(&self, name: &str) -> bool {
-        Self::panic_if_pseudoclass(name, "removed");
+        crate::unless_refused!(Self::panic_if_pseudoclass(name, "removed"), return false);
         self.take(name)
     }
 
@@ -247,11 +249,34 @@ impl Classes {
         index.is_some()
     }
 
+    /// How the classes `wanted` differ from these. Nothing is made for it.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn change_to<'a>(&self, wanted: impl Iterator<Item = &'a str> + Clone) -> ClassesChange {
+        let items = self.snapshot();
+        let came = wanted.clone().enumerate().filter(|(_, name)| !items.iter().any(|known| known == name)).map(|(place, _)| ClassesChange::Came(place));
+        let went = items.iter().enumerate().filter(|(_, known)| !wanted.clone().any(|name| *known == name)).map(|(place, _)| ClassesChange::Went(place));
+        let mut all = came.chain(went);
+        match (all.next(), all.next()) {
+            (None, _) => ClassesChange::Nothing,
+            (Some(one), None) => one,
+            _ => ClassesChange::Some,
+        }
+    }
+
+    /// Removes the class at a place, of either kind.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn take_at(&self, index: usize) {
+        let name = self.0.items.take_at(index);
+        self.notify_of(&name, false);
+    }
+
     /// Removes style classes from the collection.
     pub fn remove_all<S: AsRef<str>>(&self, names: impl IntoIterator<Item = S>) {
         let mut to_remove: Vec<String> = Vec::new();
         for name in names {
-            Self::panic_if_pseudoclass(name.as_ref(), "removed");
+            crate::unless_refused!(Self::panic_if_pseudoclass(name.as_ref(), "removed"), return);
             to_remove.push(name.as_ref().to_string());
         }
         if !to_remove.is_empty() {
@@ -263,7 +288,7 @@ impl Classes {
     /// Removes the style class at the specified index.
     pub fn remove_at(&self, index: usize) {
         let name = self.0.items.get(index);
-        Self::panic_if_pseudoclass(&name, "removed");
+        crate::unless_refused!(Self::panic_if_pseudoclass(&name, "removed"), return);
         self.0.items.remove_at(index);
         self.notify_changed();
     }
@@ -277,7 +302,7 @@ impl Classes {
     /// Removes all non-pseudoclasses in the collection and adds a new set.
     pub fn replace<S: AsRef<str>>(&self, source: &[S]) {
         for name in source {
-            Self::panic_if_pseudoclass(name.as_ref(), "added");
+            crate::unless_refused!(Self::panic_if_pseudoclass(name.as_ref(), "added"), return);
         }
         let to_remove: Vec<String> = self.0.items.snapshot().iter().filter(|n| !n.starts_with(':')).cloned().collect();
         if !to_remove.is_empty() {
@@ -423,7 +448,7 @@ impl Classes {
 
     fn panic_if_pseudoclass(name: &str, operation: &str) {
         if name.starts_with(':') {
-            panic!("The pseudoclass '{name}' may only be {operation} by the control itself.");
+            crate::refuse!(Argument, return, "The pseudoclass '{name}' may only be {operation} by the control itself.");
         }
     }
 }
@@ -501,6 +526,26 @@ mod tests {
         target.add_pseudo(":baz");
         target.replace(&["qux"]);
         assert_eq!(*target.snapshot(), vec![":baz".to_string(), "qux".to_string()]);
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[test]
+    fn one_class_that_differs_is_found_without_a_list() {
+        let target = Classes::new();
+        target.add("foo");
+        target.add_pseudo(":bar");
+        let change = |wanted: &[&str]| target.change_to(wanted.iter().copied());
+        assert_eq!(change(&[":bar", "foo"]), ClassesChange::Nothing);
+        assert_eq!(change(&["foo", "more", ":bar"]), ClassesChange::Came(1));
+        assert_eq!(change(&["foo"]), ClassesChange::Went(1));
+        assert_eq!((change(&[]), change(&[":bar", "more"])), (ClassesChange::Some, ClassesChange::Some));
+        let heard = Rc::new(RefCell::new(Vec::new()));
+        let told = heard.clone();
+        target.tell_of(Rc::new(move |name, is_there| told.borrow_mut().push((name.to_string(), is_there))));
+        target.take_at(1);
+        target.add_pseudo(":baz");
+        assert_eq!(*target.snapshot(), ["foo", ":baz"]);
+        assert_eq!(*heard.borrow(), [(":bar".to_string(), false), (":baz".to_string(), true)]);
     }
 
     #[test]

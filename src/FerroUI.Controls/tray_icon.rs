@@ -164,7 +164,7 @@ impl TrayIcon {
                     Self::attach_icons(&new_value.to_vec());
                 }
             } else {
-                panic!("TrayIcon.Icons must be set on the Application.");
+                ferroui_base::refuse!(State, return, "TrayIcon.Icons must be set on the Application.");
             }
         }).detach();
 
@@ -278,7 +278,9 @@ impl TrayIcon {
     }
 
     fn shutdown_started() {
-        let app = Application::current().unwrap_or_else(|| panic!("Application not yet initialized."));
+        let Some(app) = Application::current() else {
+            ferroui_base::refuse!(State, return, "Application not yet initialized.");
+        };
         let tray_icons = Self::get_icons(&app);
 
         if let Some(tray_icons) = tray_icons {

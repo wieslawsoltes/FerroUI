@@ -15,7 +15,11 @@ namespace Avalonia.Controls
         {
             var calls = new PaletteCalls { ColorCount = &ColorCountCalled, ShadeCount = &ShadeCountCalled, GetColor = &GetColorCalled };
             FerroImports.PaletteCalls(&calls);
+            Started();
         }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int ColorCountCalled(FerroObjectForm* p0)
         {

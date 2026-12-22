@@ -348,6 +348,7 @@ pub unsafe extern "C" fn ferro_avalonia_canvas_render(canvas: *mut c_void, visua
 /// linked into `libferroui_avalonia.so` (or null if built without `skia` feature).
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_skia_api_table() -> *const c_void {
+    let _leaf = crate::managed::leaf();
     #[cfg(feature = "skia")]
     {
         ferroui_skia_capi::ferro_skia_api_table().cast::<c_void>()

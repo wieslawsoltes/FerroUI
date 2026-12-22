@@ -11,7 +11,7 @@ use std::ffi::c_void;
 use std::mem::{offset_of, size_of};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 
-/// The records of a block.
+/// The records of a block, of which .NET has the same number (`FerroTrees.Record`).
 const BLOCK: usize = 1024;
 
 /// Something is in a table by the address of the object: in a bit of `hooks` no member has.
@@ -63,7 +63,13 @@ impl Record {
     /// Whether somebody in .NET may listen to the property with a number on this object.
     #[inline]
     pub(crate) fn is_heard(&self, id: u32) -> bool {
-        Marks { low: self.heard.load(Ordering::Relaxed), high: self.heard_high.load(Ordering::Relaxed) }.have(id)
+        self.heard().have(id)
+    }
+
+    /// The properties somebody in .NET listens to on this object.
+    #[inline]
+    pub(crate) fn heard(&self) -> Marks {
+        Marks { low: self.heard.load(Ordering::Relaxed), high: self.heard_high.load(Ordering::Relaxed) }
     }
 
     /// The object, as long as .NET has not released it.
@@ -122,16 +128,34 @@ impl Record {
     }
 }
 
+/// Where the records of a thread are: `count` blocks of [`BLOCK`], in the order of the numbers. .NET reads the record of an object it has
+/// the address of there, by the number in the object (`ferroui_base::language_binding::TreePlaces::number`).
+#[repr(C)]
+pub struct RecordBlocks {
+    pub first: Cell<*const *const Record>,
+    pub count: Cell<usize>,
+}
+
+/// The records of the thread of the interface, for the life of the process.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_record_blocks() -> *const RecordBlocks {
+    BLOCKS.with(std::ptr::from_ref)
+}
+
 /// The records whose element left its tree (`has_left`), of all threads: .NET takes an element away where its object is gone.
-pub(crate) static LEFT: AtomicI32 = AtomicI32::new(0);
+pub(crate) static LEFT: &AtomicI32 = &WAITING[0];
+/// How many of them there may be until the collector is asked (`managed_collected`).
+pub(crate) static MOST: &AtomicI32 = &WAITING[1];
+/// Both, one behind the other, where .NET reads and writes them.
+pub(crate) static WAITING: [AtomicI32; 2] = [AtomicI32::new(0), AtomicI32::new(crate::managed_collected::LEAST)];
 
 ferroui_base::ferro_thread_local! {
-    /// The records of the blocks.
-    static RECORDS: RefCell<Vec<&'static [Record]>> = const { RefCell::new(Vec::new()) };
+    /// The first record of each block.
+    static RECORDS: RefCell<Vec<*const Record>> = const { RefCell::new(Vec::new()) };
     /// The records objects have now.
     static ALIVE: Cell<usize> = const { Cell::new(0) };
     /// Where the blocks are, for a look that borrows nothing.
-    static BLOCKS: Cell<(*const &'static [Record], usize)> = const { Cell::new((std::ptr::null(), 0)) };
+    static BLOCKS: RecordBlocks = const { RecordBlocks { first: Cell::new(std::ptr::null()), count: Cell::new(0) } };
 }
 
 /// The record of an object, none for one .NET has no object for.
@@ -149,14 +173,16 @@ pub(crate) fn numbered(number: u32) -> Option<&'static Record> {
     if number == 0 {
         return None;
     }
-    let (blocks, count) = BLOCKS.with(Cell::get);
-    let block = number as usize / BLOCK;
-    if block >= count {
-        return None;
-    }
-    // SAFETY: `blocks` are the `count` blocks of this thread, set whenever they move.
-    let record: &'static Record = unsafe { &(&*blocks.add(block))[number as usize % BLOCK] };
+    let record = place_of(number as usize)?;
     (!record.object.get().is_null()).then_some(record)
+}
+
+/// The record with a number, whoever has it, where there is a block with it.
+#[inline]
+fn place_of(number: usize) -> Option<&'static Record> {
+    let (blocks, count) = BLOCKS.with(|blocks| (blocks.first.get(), blocks.count.get()));
+    // SAFETY: `blocks` are the `count` blocks of this thread, set whenever they move, and none is given back.
+    (number / BLOCK < count).then(|| unsafe { &*(*blocks.add(number / BLOCK)).add(number % BLOCK) })
 }
 
 /// Gives an object a record, or the one it has. The object has a handle.
@@ -173,13 +199,7 @@ pub(crate) fn give_first_record(object: &FerroObject) -> &'static Record {
 fn new_record(object: &FerroObject, watch: Marks) -> &'static Record {
     let number = object.record_number() as usize;
     assert!(number != 0, "an object of .NET has a handle");
-    let (blocks, count) = BLOCKS.with(Cell::get);
-    let record: &'static Record = if number / BLOCK < count {
-        // SAFETY: as in `numbered`.
-        unsafe { &(&*blocks.add(number / BLOCK))[number % BLOCK] }
-    } else {
-        add_block(number)
-    };
+    let record = place_of(number).unwrap_or_else(|| add_block(number));
     ALIVE.with(|alive| alive.set(alive.get() + 1));
     record.object.set(object);
     record.add_watch(watch);
@@ -195,11 +215,14 @@ fn add_block(number: usize) -> &'static Record {
             // Before the first object has one: what hears of the objects writes to their records.
             crate::changes::listen();
             ferroui_capi::on_last_release(take_record);
-            records.push(Vec::leak((0..BLOCK).map(|_| Record::new()).collect()));
-            BLOCKS.with(|blocks| blocks.set((records.as_ptr(), records.len())));
+            records.push(Vec::leak((0..BLOCK).map(|_| Record::new()).collect()).as_ptr());
+            BLOCKS.with(|blocks| {
+                blocks.first.set(records.as_ptr());
+                blocks.count.set(records.len());
+            });
         }
-        &records[number / BLOCK][number % BLOCK]
-    })
+    });
+    place_of(number).expect("the block is there")
 }
 
 /// Something is in a table by the address of an object from now on, which is looked for when .NET lets go of it (`managed::forget`). One

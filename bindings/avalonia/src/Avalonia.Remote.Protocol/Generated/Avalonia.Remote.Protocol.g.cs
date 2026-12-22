@@ -44,6 +44,14 @@ namespace Avalonia.Remote.Protocol
     }
     internal partial class BsonStreamTransportConnection : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
     {
+        public void Start() { }
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    public partial class BsonTcpTransport : global::Avalonia.Remote.Protocol.TcpTransportBase
+    {
+        public BsonTcpTransport() : this(new global::Avalonia.Remote.Protocol.DefaultMessageTypeResolver(new global::System.Reflection.Assembly[] { global::System.Reflection.IntrospectionExtensions.GetTypeInfo(typeof(global::Avalonia.Remote.Protocol.BsonTcpTransport)).Assembly })) { }
+        public BsonTcpTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver) : base(resolver) { }
+        protected override global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection CreateTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver, global::System.IO.Stream stream, global::System.Action dispose) { var made0 = new global::Avalonia.Remote.Protocol.BsonStreamTransportConnection(resolver, stream, stream, dispose); made0.StartReading(); return new global::Avalonia.Remote.Protocol.TransportConnectionWrapper(made0); }
     }
     public partial class HtmlTransportStartedMessage
     {
@@ -648,6 +656,7 @@ namespace Metsys.Bson.Configuration
 {
     public static unsafe partial class ExpressionHelper
     {
+        public static string GetName(this global::System.Linq.Expressions.MemberExpression expression) => new global::Metsys.Bson.Configuration.ExpressionHelper.ExpressionNameVisitor().Visit(expression);
     }
     public partial interface ITypeConfiguration<T>
     {

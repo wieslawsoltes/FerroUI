@@ -3,7 +3,6 @@
 
 use crate::backend::cached_solid_brush;
 use crate::custom_draw::{end_drawing, solid_pen};
-use crate::managed_input::with_press;
 use crate::managed_pages::ManagedTransition;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::animation::easings::{Easing, SpringEasing};
@@ -20,16 +19,12 @@ use ferroui_capi_base::{memory, FerroSlice};
 use ferroui_capi::{
     shim, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
-use ferroui_controls::{NativeMenu, NativeMenuItemBase, Window, WindowEdge};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
-/// Runs `body`; a failure inside is `failed`.
-pub(crate) fn guarded<T>(failed: T, body: impl FnOnce() -> T) -> T {
-    catch_unwind(AssertUnwindSafe(body)).unwrap_or(failed)
-}
+/// Runs what FerroUI may refuse; a refusal is the first argument, and the last error says what it was.
+pub(crate) use ferroui_capi::guard as guarded;
 
 /// The values of a caller's array.
 ///
@@ -62,17 +57,13 @@ pub(crate) fn value_of<T: PropertyValue + Clone>(handle: FerroHandle) -> Option<
 
 // ---- collections --------------------------------------------------------------------------------
 
-/// Refuses an item a collection does not take, as one of another menu, before .NET adds it to its own. UI thread only.
+/// Whether the collection of an object takes a part: an item of a native menu that is in one is refused with what is wrong. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_part_check(owner: FerroHandle, part: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_part_allowed(owner: FerroHandle, part: FerroHandle) -> FerroStatus {
     let (Some(owner), Some(part)) = (object_of(owner), object_of(part)) else {
         return FERRO_BAD_HANDLE;
     };
-    crate::store::call(|| {
-        if let (Some(menu), Some(item)) = (owner.cast::<NativeMenu>(), part.cast::<NativeMenuItemBase>()) {
-            menu.check_item(&item);
-        }
-    })
+    crate::members_controls::allowed(&owner, &part)
 }
 
 /// Puts parts into the collection of an object in the place of `removed` others from `index`, of all for a negative
@@ -516,36 +507,4 @@ fn text_rendering_of(number: i32) -> TextRenderingMode {
         3 => TextRenderingMode::Alias,
         _ => TextRenderingMode::Unspecified,
     }
-}
-
-// ---- windows ------------------------------------------------------------------------------------
-
-fn window_of(handle: FerroHandle) -> Option<Ref<Window>> {
-    object_of(handle)?.cast::<Window>()
-}
-
-/// Lets the user move a window by the pointer that is pressed, or resize it by an edge.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_drag(window: FerroHandle, edge: i32) -> FerroStatus {
-    let Some(window) = window_of(window) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let edge = match edge {
-        0 => Some(WindowEdge::NorthWest),
-        1 => Some(WindowEdge::North),
-        2 => Some(WindowEdge::NorthEast),
-        3 => Some(WindowEdge::West),
-        4 => Some(WindowEdge::East),
-        5 => Some(WindowEdge::SouthWest),
-        6 => Some(WindowEdge::South),
-        7 => Some(WindowEdge::SouthEast),
-        _ => None,
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        let dragged = with_press(|pressed| match edge {
-            Some(edge) => window.begin_resize_drag(edge, pressed),
-            None => window.begin_move_drag(pressed),
-        });
-        if dragged.is_some() { FERRO_OK } else { FERRO_INVALID_ARGUMENT }
-    })
 }

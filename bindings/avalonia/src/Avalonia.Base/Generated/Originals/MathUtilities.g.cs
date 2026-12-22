@@ -9,7 +9,6 @@ namespace Avalonia.Utilities
     internal static partial class MathUtilities
     {
         internal const double DoubleEpsilon = 2.2204460492503131e-016;
-        internal const float FloatEpsilon = 1.192092896e-07F;
         public static bool AreClose(double value1, double value2)
         {
             if (value1 == value2)
@@ -27,73 +26,9 @@ namespace Avalonia.Utilities
             return (-eps < delta) && (eps > delta);
         }
 
-        public static bool AreClose(float value1, float value2)
-        {
-            if (value1 == value2)
-                return true;
-            float eps = (Math.Abs(value1) + Math.Abs(value2) + 10.0f) * FloatEpsilon;
-            float delta = value1 - value2;
-            return (-eps < delta) && (eps > delta);
-        }
-
-        public static bool LessThan(double value1, double value2)
-        {
-            return (value1 < value2) && !AreClose(value1, value2);
-        }
-
-        public static bool LessThan(float value1, float value2)
-        {
-            return (value1 < value2) && !AreClose(value1, value2);
-        }
-
-        public static bool GreaterThan(double value1, double value2)
-        {
-            return (value1 > value2) && !AreClose(value1, value2);
-        }
-
-        public static bool GreaterThan(float value1, float value2)
-        {
-            return (value1 > value2) && !AreClose(value1, value2);
-        }
-
-        public static bool LessThanOrClose(double value1, double value2)
-        {
-            return (value1 < value2) || AreClose(value1, value2);
-        }
-
-        public static bool LessThanOrClose(float value1, float value2)
-        {
-            return (value1 < value2) || AreClose(value1, value2);
-        }
-
-        public static bool GreaterThanOrClose(double value1, double value2)
-        {
-            return (value1 > value2) || AreClose(value1, value2);
-        }
-
-        public static bool GreaterThanOrClose(float value1, float value2)
-        {
-            return (value1 > value2) || AreClose(value1, value2);
-        }
-
-        public static bool IsOne(double value)
-        {
-            return Math.Abs(value - 1.0) < 10.0 * DoubleEpsilon;
-        }
-
-        public static bool IsOne(float value)
-        {
-            return Math.Abs(value - 1.0f) < 10.0f * FloatEpsilon;
-        }
-
         public static bool IsZero(double value)
         {
             return Math.Abs(value) < 10.0 * DoubleEpsilon;
-        }
-
-        public static bool IsZero(float value)
-        {
-            return Math.Abs(value) < 10.0f * FloatEpsilon;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -137,11 +72,6 @@ namespace Avalonia.Utilities
             {
                 return val;
             }
-        }
-
-        public static double Deg2Rad(double angle)
-        {
-            return angle * (Math.PI / 180d);
         }
 
         private static void ThrowCannotBeGreaterThanException<T>(T min, T max)

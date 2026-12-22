@@ -6,6 +6,6 @@ namespace Avalonia.Browser
     public static partial class BrowserAppBuilder
     {
         public static global::Avalonia.AppBuilder UseBrowser(this global::Avalonia.AppBuilder builder)
-            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.Browser, "FerroUI.Browser");
+            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.Browser, "FerroUI.Browser");
     }
 }

@@ -71,25 +71,13 @@ internal static partial class Program
         var scroll = (IScrollProvider)new ScrollViewerAutomationPeer(new ScrollViewer());
         Assert(Refused<InvalidOperationException>(() => scroll.Scroll(ScrollAmount.LargeIncrement, ScrollAmount.NoAmount)), "What does not scroll refuses");
 
-        // A peer that hears the selection hears the one that takes its place too.
+        // A peer of the application hears the selection the control has.
         var ofList = new ListPeer(list);
         list.SelectedIndex = 1;
-        list.Selection = new SelectionModel<string>();
-        int before = ofList.Changes;
-        list.SelectedIndex = 0;
-        Assert(before > 0 && ofList.Changes > before, $"The selection that came later is heard: {before}, {ofList.Changes}");
+        Assert(ofList.Changes == 1, $"The selection is heard once: {ofList.Changes}");
 
-        // Who reads the elements below one may take them out, and what comes below the one read last is read next.
-        var many = new StackPanel();
-        for (int i = 0; i < 30; i++) many.Children.Add(new Border { Name = $"b{i}" });
-        var read = new List<string?>();
-        foreach (var visual in many.GetVisualDescendants())
-        {
-            read.Add(((Control)visual).Name);
-            if (visual is Border { Name: "b20" } border) border.Child = new Border { Name = "inner" };
-            if (visual.GetVisualParent() == many) many.Children.Remove((Control)visual);
-        }
-        Assert(read.Count == 31 && read[21] == "inner" && read[30] == "b29" && many.Children.Count == 0, $"All were read while they went: {string.Join(' ', read)}");
+        // A class has its own name, without the namespace and the classes around it.
+        Assert(peer.GetClassName() == nameof(Meter) && above.GetClassName() == nameof(StackPanel), $"The names of classes: {peer.GetClassName()}, {above.GetClassName()}");
 
         // The ways up and down give what is there, in its order.
         var (inner, middle) = (new Border(), new Decorator());

@@ -25,8 +25,8 @@ if [ "$command" = start ]; then
     # Each turn is a process of its own. With CROSSGEN (the compiler of the run time's own packages) both programs are compiled ahead as well.
     out="$here/obj/start"; rm -rf "$out"; mkdir -p "$out"
     dotnet build -c Release -v q -nologo "$here/Official" | grep -E "error" && exit 1
-    dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1
-    official="$here/Official/bin/Release/net11.0"; ours="$here/bin/Release/net11.0"; programs="official ours"
+    dotnet build -c Release -v q -nologo "$here/Ours" | grep -E "error" && exit 1
+    official="$here/Official/bin/Release/net11.0"; ours="$here/Ours/bin/Release/net11.0"; programs="official ours"
     if [ -n "$CROSSGEN" ]; then
         "$here/ahead.sh" "$official" "$out/official-ahead"; "$here/ahead.sh" "$ours" "$out/ours-ahead"; programs="official ours official-ahead ours-ahead"
     fi
@@ -34,11 +34,11 @@ if [ "$command" = start ]; then
         # The first turn fills the caches of the disk.
         [ $turn = 1 ] && rm -f "$out"/*.txt
         for one in $programs; do
-            case $one in official) at="$official/Official";; ours) at="$ours/FerroUI.Avalonia.Budgets";; official-ahead) at="$out/$one/Official";; *) at="$out/$one/FerroUI.Avalonia.Budgets";; esac
+            case $one in official) at="$official/Official";; ours) at="$ours/Ours";; official-ahead) at="$out/$one/Official";; *) at="$out/$one/Ours";; esac
             FERROUI_AVALONIA_LIBRARY="$library" dotnet "$at.dll" start "$out/$one.txt"
         done
     done
-    exec dotnet "$ours/FerroUI.Avalonia.Budgets.dll" report $(for one in $programs; do echo "$out/$one.txt"; done)
+    exec dotnet "$ours/Ours.dll" report $(for one in $programs; do echo "$out/$one.txt"; done)
 fi
 dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1
 export FERROUI_AVALONIA_LIBRARY="$library"

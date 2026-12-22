@@ -64,7 +64,11 @@ impl ExpressionAnimation {
         let source = self.expression.borrow().clone().unwrap_or_default();
         let parsed = match ExpressionParser::parse(&source) {
             Ok(parsed) => std::sync::Arc::new(parsed),
-            Err(error) => panic!("{error}"),
+            Err(error) => crate::refuse!(
+                Argument,
+                return std::sync::Arc::new(ExpressionParser::parse("0").expect("a number is an expression")),
+                "{error}"
+            ),
         };
         *self.parsed_expression.borrow_mut() = Some(parsed.clone());
         parsed
@@ -95,7 +99,7 @@ impl ICompositionAnimation for ExpressionAnimation {
         let parameters = self.create_snapshot_source();
         let initial_values = match self.initial_value_expressions().parse_all() {
             Ok(initial_values) => initial_values,
-            Err(error) => panic!("{error}"),
+            Err(error) => crate::refuse!(Argument, Default::default(), "{error}"),
         };
         super::AnimationInstanceFactory::new(move || {
             let instance =

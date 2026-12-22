@@ -9,7 +9,9 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Markup.Xaml;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 
 namespace FerroUI.Avalonia.Tests;
@@ -77,8 +79,18 @@ internal static partial class Program
         var parsed = AvaloniaRuntimeXamlLoader.Parse<ColorPicker>("<ColorPicker xmlns='https://github.com/avaloniaui' Color='Lime'><ColorPicker.Palette><MaterialHalfColorPalette/></ColorPicker.Palette></ColorPicker>");
         Assert(parsed.Palette is MaterialHalfColorPalette half && parsed.PaletteColumnCount == half.ColorCount, $"A palette in XAML is one too: {parsed.Palette}, {parsed.PaletteColumnCount}");
 
-        var window = new Window { Width = 600, Height = 500, Content = view };
+        // An application includes the styles of the package for its theme, in markup or in code, and they are FerroUI's.
+        const string Documents = "avares://Avalonia.Controls.ColorPicker/Themes/";
+        var included = AvaloniaRuntimeXamlLoader.Parse<Styles>($"<Styles xmlns='https://github.com/avaloniaui'><StyleInclude Source='{Documents}Fluent/Fluent.xaml'/></Styles>");
+        var ofSimple = new StyleInclude((Uri?)null) { Source = new Uri(Documents + "Simple/Simple.xaml") };
+        Assert(ofSimple.Loaded is Styles && ofSimple.TryGetResource(typeof(ColorView), ThemeVariant.Light, out var theme) && theme is ControlTheme, $"The styles for the Simple theme have one for the view: {ofSimple.Loaded}");
+
+        // The tab with the text of the color is the third one: a tab control has what the selected one shows.
+        var window = new Window { Width = 600, Height = 500, Content = view, Styles = { included } };
         window.Show();
+        window.UpdateLayout();
+        Assert(window.GetVisualDescendants().OfType<TabControl>().Any(part => part.Name == "PART_TabControl"), "The view has the template of the included styles");
+        view.SelectedIndex = (int)ColorViewTab.Components;
         window.UpdateLayout();
         var hex = window.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(box => box.Name == "PART_HexTextBox");
         Assert(hex?.Text?.Contains("00ff00", StringComparison.OrdinalIgnoreCase) == true, $"The template shows the color: {hex?.Text ?? "no such part"}");
