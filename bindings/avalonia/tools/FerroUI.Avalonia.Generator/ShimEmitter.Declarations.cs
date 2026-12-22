@@ -151,14 +151,33 @@ internal sealed partial class ShimEmitter
         var owner = member.DeclaringType!.IsConstructedGenericType ? member.DeclaringType.GetGenericTypeDefinition() : member.DeclaringType;
         var key = GetTypeKey(owner);
         if (_kernel.LinkedTypes.Contains(key)) return true;
-        if (!_kernel.DeclaredTypes.Contains(key) && !Parts.Contains(key)) return false;
+        bool isDeclared = _kernel.DeclaredTypes.Contains(key) || Parts.Contains(key);
         bool Has(string name) => _kernel.ExplicitMembers.Contains(name) || _kernel.LeftMembers.Contains(name);
-        if (member is FieldInfo) return Has($"{key}::F:{member.Name}");
+        if (member is FieldInfo) return isDeclared && Has($"{key}::F:{member.Name}");
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         var m = owner.GetMethods(All).Cast<MethodBase>().Concat(owner.GetConstructors(All)).First(one => one.MetadataToken == member.MetadataToken);
-        if (m is ConstructorInfo made) return Has(ConstructorKey(owner, made));
-        if (m.IsSpecialName && NameOf(m) is var property && property != m.Name) return Has($"{key}::P:{property}");
-        return Has($"{key}::M:{m.Name}`{(m.IsGenericMethod ? m.GetGenericArguments().Length : 0)}({string.Join(",", m.GetParameters().Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))))})");
+        if (!isDeclared) return IsWrittenHere(owner, m);
+        if (m is ConstructorInfo made) return Has(ConstructorKey(owner, made)) || IsWrittenHere(owner, m);
+        if (m.IsSpecialName && NameOf(m) is var property && property != m.Name) return Has($"{key}::P:{property}") || IsWrittenHere(owner, m);
+        return IsWrittenHere(owner, m) || Has($"{key}::M:{m.Name}`{(m.IsGenericMethod ? m.GetGenericArguments().Length : 0)}({string.Join(",", m.GetParameters().Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))))})");
+    }
+
+    private readonly Dictionary<MethodBase, bool> _writtenHere = [];
+
+    /// <summary>Whether a member that is not public is known, and is written with the others of its type.</summary>
+    private bool IsWrittenHere(Type owner, MethodBase m)
+    {
+        if (_types.Length == 0 || owner.Module != _types[0].Module || !IsWritten(owner) || !IsMemberVisible(m) || m.IsSpecialName && m.Name.StartsWith("add_", StringComparison.Ordinal) | m.Name.StartsWith("remove_", StringComparison.Ordinal)) return false;
+        if (_writtenHere.TryGetValue(m, out bool isKnown)) return isKnown;
+        _writtenHere[m] = true;
+        bool isStruct = owner is { IsValueType: true, IsEnum: false };
+        return _writtenHere[m] = Certainly(new StringBuilder(), true, () =>
+        {
+            if (m is ConstructorInfo made) EmitConstructor(new StringBuilder(), owner, made, "", isStruct, false);
+            else if (m.IsSpecialName && owner.GetProperty(NameOf(m), BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly) is { } p)
+                EmitProperty(new StringBuilder(), owner, p, p.GetGetMethod(true), p.GetSetMethod(true), p.GetGetMethod(true) == m, p.GetSetMethod(true) == m, "", owner.IsInterface, isStruct, false, false, []);
+            else EmitMethod(new StringBuilder(), owner, (MethodInfo)m, "", owner.IsInterface, isStruct, false, []);
+        });
     }
 
     /// <summary>What an internal type names has to exist too: those with a part nobody knows go, then those that named them.</summary>
@@ -219,30 +238,6 @@ internal sealed partial class ShimEmitter
 
     private bool IsMissable(MethodBase m) => IsInternal(m) && !_table.Internals.Contains($"{m.DeclaringType!.FullName}.{m.Name}");
 
-    /// <summary>What a file declares that this would not write as it is: the members that are guesses, and types that nobody names or that are private.</summary>
-    public IEnumerable<string> MissingWithout(IReadOnlyCollection<string> types, Assembly assembly)
-    {
-        var (linked, declared) = (types.Where(_kernel.LinkedTypes.Remove).ToArray(), types.Where(_kernel.DeclaredTypes.Remove).ToArray());
-        int guesses = Guessed.Count, unsure = Unsure.Count, unbound = Binder?.Unbound.Count ?? 0;
-        var used = Binder?.Used.ToArray();
-        var missing = new List<string>();
-        foreach (var name in types)
-        {
-            if (assembly.GetType(name) is not { } type) { missing.Add($"{name} (not of this assembly)"); continue; }
-            if (type.IsNested && types.Contains(GetTypeKey(type.DeclaringType!))) continue;
-            if (IsWritten(type)) EmitType(new StringBuilder(), type, "");
-            else if (Named.Contains(StripArity(type.Name))) missing.Add($"{name} (private)");
-        }
-        missing.AddRange(Guessed.Skip(guesses).Concat(Unsure.Skip(unsure)).Concat(Binder?.Unbound.Skip(unbound) ?? []).Select(static line => line.Replace('\t', '.')).Distinct());
-        Guessed.RemoveRange(guesses, Guessed.Count - guesses);
-        Unsure.RemoveRange(unsure, Unsure.Count - unsure);
-        Binder?.Unbound.RemoveRange(unbound, Binder.Unbound.Count - unbound);
-        Binder?.Used.IntersectWith(used!);
-        _kernel.LinkedTypes.UnionWith(linked);
-        _kernel.DeclaredTypes.UnionWith(declared);
-        return missing;
-    }
-
     /// <summary>Whether all of an internal type is known: it is not written at all otherwise, nor what is within it.</summary>
     private bool IsWhole(Type t) => (!IsInternal(t) || Certainly(new StringBuilder(), true, () => EmitType(new StringBuilder(), t, ""))) && (t.DeclaringType is null || IsWhole(t.DeclaringType));
 
@@ -253,6 +248,7 @@ internal sealed partial class ShimEmitter
     {
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         FindPresent(assembly.GetTypes());
+        int unsure = Unsure.Count;
         var written = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var type in known.Select(static key => key[..key.IndexOf("::", StringComparison.Ordinal)]).Distinct().Select(name => assembly.GetType(name)).OfType<Type>().Where(t => IsWritten(t) && !_kernel.LinkedTypes.Contains(GetTypeKey(t)) && IsWhole(t)))
         {
@@ -282,7 +278,24 @@ internal sealed partial class ShimEmitter
                 else if (!m.IsSpecialName) Add($"{key}::M:{m.Name}`{(m.IsGenericMethod ? m.GetGenericArguments().Length : 0)}({types})", [m], () => EmitMethod(sb, type, m, "", type.IsInterface, isStruct, false, []));
             }
         }
+        // They are there, whether this knows them or not.
+        Unsure.RemoveRange(unsure, Unsure.Count - unsure);
         return written;
+    }
+
+    /// <summary>What is not known of the API that applications see. The rest of <see cref="Unsure"/> is internal, and shares its name with something that is used:
+    /// the compiler asks for what somebody calls.</summary>
+    public IEnumerable<string> Absent()
+    {
+        const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        foreach (var name in Unsure.Distinct().ToArray())
+        {
+            int end = name.IndexOf('(') is >= 0 and var open ? open : name.Length;
+            int split = name.IndexOf('\t') is >= 0 and var tab ? tab : name.LastIndexOf('.', end - 1);
+            if (split < 0 || TypeOf(name[..split]) is not { } type || !IsVisible(type)) continue;
+            var member = name[(split + 1)..];
+            if (type.GetConstructors(All).Cast<MethodBase>().Concat(type.GetMethods(All)).Any(m => (m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly) && !m.IsStatic | !m.IsConstructor && (Signature(m) == member || m.IsSpecialName && NameOf(m) == member) && !IsThere(m))) yield return name;
+        }
     }
 
     // ---- Nullable annotations ----------------------------------------------------------------------------------------------

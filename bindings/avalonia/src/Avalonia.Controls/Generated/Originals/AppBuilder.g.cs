@@ -101,7 +101,7 @@ namespace Avalonia
             _optionsInitializers += () =>
             {
                 AvaloniaLocator.CurrentMutable.Bind<T>().ToConstant(options);
-                (options as IRendererOptions)?.Give();
+                (options as IFerroOptions)?.Give();
             };
             return Self;
         }
@@ -111,8 +111,8 @@ namespace Avalonia
             _optionsInitializers += () =>
             {
                 AvaloniaLocator.CurrentMutable.Bind<T>().ToFunc(options);
-                if (typeof(T).IsAssignableTo(typeof(IRendererOptions)))
-                    (options() as IRendererOptions)?.Give();
+                if (typeof(T).IsAssignableTo(typeof(IFerroOptions)))
+                    (options() as IFerroOptions)?.Give();
             };
             return Self;
         }

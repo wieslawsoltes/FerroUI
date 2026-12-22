@@ -22,6 +22,7 @@ import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.LifetimeRules
 import FerroLean.Bindings.Avalonia.Lifetimes
+import FerroLean.Bindings.Avalonia.ListsFollowed
 import FerroLean.Bindings.Avalonia.LoadsAndWeights
 import FerroLean.Bindings.Avalonia.ObjectPlaceInvariant
 import FerroLean.Bindings.Avalonia.ObjectPlaceLaws
@@ -47,5 +48,6 @@ import FerroLean.Bindings.Avalonia.ToldWhenHeard
 import FerroLean.Bindings.Avalonia.ValuesByPlace
 import FerroLean.Bindings.Avalonia.TreesInPlace
 import FerroLean.Bindings.Avalonia.ValuesGivenBack
+import FerroLean.Bindings.Avalonia.JoinedTurns
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.WaitingTexts

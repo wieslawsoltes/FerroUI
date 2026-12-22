@@ -46,7 +46,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
             if (stack is not null)
             {
-                using var activity = Diagnostic.FindingResource()?.AddTag(Diagnostic.Tags.Key, resourceKey).AddTag(Diagnostic.Tags.ThemeVariant, themeVariant);
                 if (stack is IAvaloniaXamlIlEagerParentStackProvider eagerStack)
                 {
                     var enumerator = new EagerParentStackEnumerator(eagerStack);

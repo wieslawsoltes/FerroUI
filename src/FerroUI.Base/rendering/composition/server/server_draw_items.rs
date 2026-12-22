@@ -5,13 +5,19 @@
 //! composition visual of the nearest visual above it that has one: its drawing, where it is in
 //! that visual, and its size when it clips to it. The items and the child visuals are painted
 //! in one order: `child_positions` says how many items come before each child.
+//!
+//! The clip of an item cuts the items of the visuals under its own as well, which follow it
+//! (section 9.114). An item keeps the nearest one whose clip cuts it, its scope, and a clip what
+//! the clips around it leave of it: the bounds of an item are asked without a walk.
 
 use super::{IDirtyRectTracker, IServerRenderResource, IServerRenderResourceObserver, ServerCompositionVisual, ServerCompositor};
 use crate::platform::{IDrawingContextImpl, IDrawingFragment, LtrbRect};
 use crate::rendering::composition::drawing::ServerCompositionRenderData;
+use crate::rendering::composition::item_scopes::{place_scopes, ItemClip, ScopedItem, NO_SCOPE};
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::utilities::OptionCell;
-use crate::{Matrix, Rect};
+use crate::{CornerRadius, Matrix, Rect, RoundedRect};
+use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::rc::{Rc, Weak};
@@ -26,6 +32,8 @@ pub(crate) const DRAW_ITEM_OFFSET: u8 = 4;
 pub(crate) const DRAW_ITEM_CLIP: u8 = 8;
 /// What an update of an item carries: its effective visibility changed.
 pub(crate) const DRAW_ITEM_VISIBLE: u8 = 16;
+/// What an update of an item carries: its clip cuts another number of the items after it.
+pub(crate) const DRAW_ITEM_BELOW: u8 = 32;
 
 /// The rectangles of removed items that are kept apart; the ones after them are united with
 /// the last.
@@ -73,6 +81,28 @@ pub(super) fn draw_with_fragment(
     commands.render(canvas);
 }
 
+/// The product of a translation by `(x, y)` and `transform`: only the last row is another one.
+#[inline]
+fn moved((x, y): (f64, f64), transform: Matrix) -> Matrix {
+    Matrix {
+        m31: x * transform.m11 + y * transform.m21 + transform.m31,
+        m32: x * transform.m12 + y * transform.m22 + transform.m32,
+        m33: x * transform.m13 + y * transform.m23 + transform.m33,
+        ..transform
+    }
+}
+
+/// The clip of an item, which cuts its drawing and the items of the visuals under its own.
+struct ServerItemClip {
+    clip: ItemClip,
+    below: Cell<u32>,
+    /// What the clips around it leave of it, in the holder.
+    inner: Cell<Option<LtrbRect>>,
+    /// Another number for another clip or another place of it: the items it cuts are drawn again
+    /// when it is not the one they were placed with.
+    stamp: Cell<u32>,
+}
+
 /// The drawing of a visual without a composition visual, in the composition visual that
 /// shows it.
 pub struct ServerDrawItem {
@@ -83,8 +113,8 @@ pub struct ServerDrawItem {
     fragment: OptionCell<Rc<dyn IDrawingFragment>>,
     /// Where the drawing is in the holder.
     offset: Cell<(f64, f64)>,
-    /// The size the drawing is clipped to.
-    clip: Cell<Option<(f64, f64)>>,
+    /// The clip of a visual that clips to its bounds.
+    clip: OptionCell<Rc<ServerItemClip>>,
     /// The bounds the dirty region was last told of, in the holder.
     announced: Cell<Option<LtrbRect>>,
     /// Whether something of the item changed since.
@@ -94,6 +124,10 @@ pub struct ServerDrawItem {
     /// Where the item is among the items of its holder: the range it belongs to is told when
     /// its drawing changes.
     index: Cell<u32>,
+    /// The nearest item before this one whose clip cuts it ([`NO_SCOPE`]), and the stamp that
+    /// clip had when the item was placed in it, 0 for none.
+    scope: Cell<u32>,
+    scope_stamp: Cell<u32>,
     /// The frame of its last change, for the count of unchanged drawings (0 when the count is
     /// off; `unchanged_drawings`, #821).
     changed: super::unchanged_drawings::ChangedFrame,
@@ -110,17 +144,20 @@ impl ServerDrawItem {
             data: OptionCell::new(),
             fragment: OptionCell::new(),
             offset: Cell::new((0.0, 0.0)),
-            clip: Cell::new(None),
+            clip: OptionCell::new(),
             announced: Cell::new(None),
             dirty: Cell::new(true),
             visible: Cell::new(true),
             index: Cell::new(0),
+            scope: Cell::new(NO_SCOPE),
+            scope_stamp: Cell::new(0),
             changed: super::unchanged_drawings::ChangedFrame::now(),
         });
         item.read_data(compositor, reader);
         item.read_offset(reader);
         item.read_clip(reader);
         item.visible.set(reader.read::<u8>() != 0);
+        item.set_below(reader.read::<u32>());
         item
     }
 
@@ -149,27 +186,112 @@ impl ServerDrawItem {
     }
 
     fn read_clip(&self, reader: &mut BatchStreamReader<'_>) {
-        self.clip.set(if reader.read::<u8>() != 0 {
-            let width = reader.read::<f64>();
-            let height = reader.read::<f64>();
-            Some((width, height))
-        } else {
-            None
-        });
+        let kind = reader.read::<u8>();
+        if kind == 0 {
+            self.clip.set(None);
+            return;
+        }
+        let size = (reader.read::<f64>(), reader.read::<f64>());
+        let corners = if kind == 2 { reader.read::<CornerRadius>() } else { CornerRadius::default() };
+        self.clip.set(Some(Rc::new(ServerItemClip {
+            clip: ItemClip { size, corners },
+            below: Cell::new(self.below()),
+            inner: Cell::new(None),
+            stamp: Cell::new(0),
+        })));
     }
 
-    /// The bounds of the item in the holder, as it is now.
-    fn bounds(&self) -> Option<LtrbRect> {
+    fn set_below(&self, below: u32) {
+        self.clip.with(|clip| clip.into_iter().for_each(|clip| clip.below.set(below)));
+    }
+
+    /// The bounds of the item in the holder, as it is now: what its clip and those around it, of
+    /// other items of `items`, leave of its drawing. An item that did not change since the dirty
+    /// region was told of it has the bounds that were told.
+    #[inline]
+    fn bounds(&self, items: &[Rc<ServerDrawItem>]) -> Option<LtrbRect> {
+        if self.dirty.get() {
+            return self.clipped_bounds(items);
+        }
+        let told = self.announced.get();
+        debug_assert!(
+            [told, self.clipped_bounds(items)]
+                .map(|bounds| bounds.map(|b| [b.left, b.top, b.right, b.bottom].map(f64::to_bits)))
+                .windows(2)
+                .all(|two| two[0] == two[1]),
+            "the bounds of an item changed and it was not told: {told:?}"
+        );
+        told
+    }
+
+    /// What the clip of the item and those around it leave of its drawing.
+    fn clipped_bounds(&self, items: &[Rc<ServerDrawItem>]) -> Option<LtrbRect> {
+        let bounds = self.own_bounds()?;
+        match items.get(self.scope.get() as usize) {
+            Some(scope) => bounds.intersect_or_null(scope.clip.with(|clip| clip?.inner.get())?),
+            None => Some(bounds),
+        }
+    }
+
+    /// The bounds of the drawing in the holder, inside the clip of the item.
+    fn own_bounds(&self) -> Option<LtrbRect> {
         if !self.visible.get() {
             return None;
         }
         let bounds = self.data.get()?.bounds()?;
         let (x, y) = self.offset.get();
         let bounds = LtrbRect::new(bounds.left + x, bounds.top + y, bounds.right + x, bounds.bottom + y);
-        match self.clip.get() {
-            Some((width, height)) => bounds.intersect_or_null(LtrbRect::new(x, y, x + width, y + height)),
+        match self.clip.with(|clip| clip.map(|clip| clip.clip.rect((x, y)))) {
+            Some(clip) => bounds.intersect_or_null(clip),
             None => Some(bounds),
         }
+    }
+
+    /// The item is in the clip of the item `scope` of `items` ([`NO_SCOPE`] for none) from here
+    /// on. It is drawn again when that clip is another one than before. `next_stamp` gives a
+    /// number no clip of the list had.
+    fn place(&self, items: &[Rc<ServerDrawItem>], scope: u32, next_stamp: impl FnOnce() -> u32) -> bool {
+        self.scope.set(scope);
+        let around = items.get(scope as usize).and_then(|around| around.clip.get());
+        let stamp = around.as_ref().map_or(0, |around| around.stamp.get());
+        let is_new = self.scope_stamp.replace(stamp) != stamp;
+        self.clip.with(|clip| {
+            let Some(clip) = clip else { return };
+            let rect = clip.clip.rect(self.offset.get()).null_if_zero_size();
+            let inner = match &around {
+                Some(around) => around.inner.get().and_then(|around| around.intersect_or_null(rect?)),
+                None => rect,
+            };
+            if clip.inner.replace(inner) != inner || is_new || clip.stamp.get() == 0 {
+                clip.stamp.set(next_stamp());
+            }
+        });
+        if is_new {
+            self.dirty.set(true);
+            self.changed.note();
+        }
+        is_new
+    }
+
+    /// The transform of the item where `holder` is that of its holder.
+    #[inline]
+    fn transform(&self, holder: Matrix) -> Matrix {
+        moved(self.offset.get(), holder)
+    }
+
+    /// Clips `canvas`, whose transform is that of the item, to the clip of the item, if it has
+    /// one. Whether it has.
+    fn push_clip(&self, canvas: &mut dyn IDrawingContextImpl) -> bool {
+        self.clip.with(|clip| {
+            let Some(ItemClip { size: (width, height), corners }) = clip.map(|clip| clip.clip) else { return false };
+            let rect = Rect::new(0.0, 0.0, width, height);
+            if corners == CornerRadius::default() {
+                canvas.push_clip(rect);
+            } else {
+                canvas.push_clip_rounded(RoundedRect::from_corner_radius(rect, corners));
+            }
+            true
+        })
     }
 
     pub fn data(&self) -> Option<Rc<ServerCompositionRenderData>> {
@@ -181,7 +303,17 @@ impl ServerDrawItem {
     }
 
     pub fn clip(&self) -> Option<(f64, f64)> {
-        self.clip.get()
+        self.clip.with(|clip| clip.map(|clip| clip.clip.size))
+    }
+}
+
+impl ScopedItem for ServerDrawItem {
+    fn below(&self) -> u32 {
+        self.clip.with(|clip| clip.map_or(0, |clip| clip.below.get()))
+    }
+
+    fn scope(&self) -> u32 {
+        self.scope.get()
     }
 }
 
@@ -213,6 +345,8 @@ pub struct ServerDrawItems {
     /// and looks only at the items of those that changed or that it draws, where it looked at
     /// every item three times (their bounds, their changes, what of them meets the dirty area).
     ranges: RefCell<Vec<ItemRange>>,
+    /// The last stamp a clip was given ([`ServerItemClip::stamp`]).
+    stamps: Cell<u32>,
 }
 
 impl ServerDrawItems {
@@ -237,6 +371,9 @@ impl ServerDrawItems {
         let start = reader.read::<u32>() as usize;
         let remove = reader.read::<u32>() as usize;
         let count = reader.read::<u32>() as usize;
+        // The first of the items that are to be placed in the clips around them, when the list
+        // is another one.
+        let mut unplaced: Option<usize> = None;
         if remove != 0 || count != 0 {
             let mut added = Vec::with_capacity(count);
             for _ in 0..count {
@@ -263,6 +400,7 @@ impl ServerDrawItems {
             let mut ranges = self.ranges.borrow_mut();
             ranges.truncate(start / RANGE);
             ranges.resize(items.len().div_ceil(RANGE), ItemRange::CHANGED);
+            unplaced = Some(start);
         }
 
         if reader.read::<u8>() != 0 {
@@ -275,6 +413,8 @@ impl ServerDrawItems {
             }
         }
 
+        // The items whose clips changed, and those their clips cut before or cut now.
+        let mut clips: SmallVec<[Range<usize>; 4]> = SmallVec::new();
         let updates = reader.read::<u32>();
         for _ in 0..updates {
             let index = reader.read::<u32>() as usize;
@@ -289,8 +429,11 @@ impl ServerDrawItems {
             if bits & DRAW_ITEM_REDRAWN != 0 {
                 item.fragment.set(None);
             }
+            let cut = item.below();
             if bits & DRAW_ITEM_OFFSET != 0 {
                 item.read_offset(reader);
+                // Its clip is another one with it.
+                item.clip.with(|clip| clip.into_iter().for_each(|clip| clip.stamp.set(0)));
             }
             if bits & DRAW_ITEM_CLIP != 0 {
                 item.read_clip(reader);
@@ -298,13 +441,43 @@ impl ServerDrawItems {
             if bits & DRAW_ITEM_VISIBLE != 0 {
                 item.visible.set(reader.read::<u8>() != 0);
             }
-            item.dirty.set(true);
-            item.changed.note();
-            self.item_changed(index);
+            if bits & DRAW_ITEM_BELOW != 0 {
+                item.set_below(reader.read::<u32>());
+            }
+            if bits & (DRAW_ITEM_OFFSET | DRAW_ITEM_CLIP | DRAW_ITEM_BELOW) != 0 && (cut != 0 || item.clip.is_some()) {
+                clips.push(index..index + 1 + cut.max(item.below()) as usize);
+            }
+            // What the clip cuts is told by the items it cuts.
+            if bits != DRAW_ITEM_BELOW {
+                item.dirty.set(true);
+                item.changed.note();
+                self.item_changed(index);
+            }
+        }
+        let from = unplaced.unwrap_or(usize::MAX);
+        for cut in clips.into_iter().filter(|cut| cut.start < from) {
+            self.place(cut);
+        }
+        if from != usize::MAX {
+            self.place(from..usize::MAX);
         }
 
         visual.set_has_draw_items(!self.items.borrow().is_empty());
         visual.content_items_changed();
+    }
+
+    /// Places the items of `range` in the clips around them, whose items may be before it.
+    fn place(&self, range: Range<usize>) {
+        let items = self.items.borrow();
+        place_scopes(&items, range.start, range.end, |index, item, scope| {
+            let next_stamp = || {
+                self.stamps.set(self.stamps.get().wrapping_add(1).max(1));
+                self.stamps.get()
+            };
+            if item.place(&items, scope, next_stamp) {
+                self.item_changed(index);
+            }
+        });
     }
 
     /// The item `index` changed: what is kept of its range is not what the items have.
@@ -325,7 +498,7 @@ impl ServerDrawItems {
         let end = (start + RANGE).min(items.len());
         let mut bounds = None;
         for item in &items[start.min(end)..end] {
-            bounds = LtrbRect::full_union(bounds, item.bounds());
+            bounds = LtrbRect::full_union(bounds, item.bounds(items));
         }
         if let Some(kept) = self.ranges.borrow_mut().get_mut(range) {
             kept.bounds = bounds;
@@ -362,10 +535,11 @@ impl ServerDrawItems {
             }
             let start = range * RANGE;
             for item in &items[start..(start + RANGE).min(items.len())] {
-                if !item.dirty.replace(false) {
+                if !item.dirty.get() {
                     continue;
                 }
-                let bounds = item.bounds();
+                let bounds = item.bounds(&items);
+                item.dirty.set(false);
                 if let Some(old) = item.announced.replace(bounds) {
                     add(old);
                 }
@@ -416,6 +590,8 @@ impl ServerDrawItems {
             && canvas.prefers_primitive_batches()
             && canvas.as_drawing_context_impl_with_fragments().is_none();
         let mut moved = false;
+        // The items whose clips are pushed now, from the outermost.
+        let mut open: SmallVec<[u32; 8]> = SmallVec::new();
         let mut next = range.start.min(range.end);
         while next < range.end {
             // The items of `range` that are of one range of kept bounds: none of them is drawn
@@ -427,17 +603,30 @@ impl ServerDrawItems {
             if !self.range_bounds(&items, kept).is_some_and(meets) {
                 continue;
             }
-            for item in &items[part] {
-                if !item.bounds().is_some_and(meets) {
+            for index in part {
+                let item = &items[index];
+                if !item.bounds(&items).is_some_and(meets) {
                     continue;
                 }
                 let Some(data) = item.data.get() else { continue };
                 crate::perf_count!(RenderItemsDrawn);
-                let (x, y) = item.offset.get();
-                let item_transform = Matrix::create_translation(x, y) * transform;
-                let item_clip = item.clip.get().map(|(width, height)| Rect::new(0.0, 0.0, width, height));
+                // The clip of an item that cuts others is pushed for them all.
+                let clips_others = item.below() != 0;
+                let scope = if clips_others { index as u32 } else { item.scope.get() };
+                if open.last().copied().unwrap_or(NO_SCOPE) != scope {
+                    if let Some(acc) = batch_accumulator.as_deref_mut().filter(|acc| !acc.is_empty()) {
+                        acc.flush_to(canvas);
+                    }
+                    Self::change_scope(&items, &mut open, scope, canvas, transform);
+                    moved = true;
+                }
+                let item_transform = item.transform(transform);
+                let has_corners = !clips_others
+                    && item.clip.with(|clip| clip.is_some_and(|clip| clip.clip.corners != CornerRadius::default()));
 
-                if use_batches && item.fragment.get().is_none() {
+                if use_batches && !has_corners && item.fragment.get().is_none() {
+                    let item_clip = item.clip().filter(|_| !clips_others);
+                    let item_clip = item_clip.map(|(width, height)| Rect::new(0.0, 0.0, width, height));
                     if let Some(acc) = batch_accumulator.as_deref_mut() {
                         let batched = data
                             .with_stream(|stream| acc.try_accumulate_stream(stream, item_transform, item_clip, clip))
@@ -445,23 +634,21 @@ impl ServerDrawItems {
                         if batched {
                             continue;
                         }
-                        if !acc.is_empty() {
-                            acc.flush_to(canvas);
-                        }
                     }
+                }
+                if let Some(acc) = batch_accumulator.as_deref_mut().filter(|acc| !acc.is_empty()) {
+                    acc.flush_to(canvas);
                 }
 
                 canvas.set_transform(item_transform);
                 moved = true;
-                if let Some(clip_rect) = item_clip {
-                    canvas.push_clip(clip_rect);
-                }
+                let is_clipped = !clips_others && item.push_clip(canvas);
                 super::unchanged_drawings::replay(
                     item.changed.get(),
                     || data.recorded_bytes(),
                     || draw_with_fragment(&data, &item.fragment, canvas),
                 );
-                if item_clip.is_some() {
+                if is_clipped {
                     canvas.pop_clip();
                 }
             }
@@ -472,7 +659,40 @@ impl ServerDrawItems {
                 moved = true;
             }
         }
+        for _ in open {
+            canvas.pop_clip();
+        }
         moved
+    }
+
+    /// Pops the clips of `open` that do not cut what is in the clip of the item `scope`, and
+    /// pushes the ones it is in.
+    fn change_scope(
+        items: &[Rc<ServerDrawItem>],
+        open: &mut SmallVec<[u32; 8]>,
+        scope: u32,
+        canvas: &mut dyn IDrawingContextImpl,
+        transform: Matrix,
+    ) {
+        while let Some(&last) = open.last() {
+            if scope != NO_SCOPE && last <= scope && scope <= last + items[last as usize].below() {
+                break;
+            }
+            canvas.pop_clip();
+            open.pop();
+        }
+        let (pushed, outer) = (open.len(), open.last().copied().unwrap_or(NO_SCOPE));
+        let mut scope = scope;
+        while scope != outer && scope != NO_SCOPE {
+            open.push(scope);
+            scope = items[scope as usize].scope.get();
+        }
+        open[pushed..].reverse();
+        for index in &open[pushed..] {
+            let item = &items[*index as usize];
+            canvas.set_transform(item.transform(transform));
+            item.push_clip(canvas);
+        }
     }
 
     pub(super) fn clear_fragments(&self) {
@@ -486,5 +706,25 @@ impl ServerDrawItems {
         self.child_positions.borrow_mut().clear();
         self.removed.borrow_mut().clear();
         self.ranges.borrow_mut().clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_moved_transform_is_the_product_with_the_translation() {
+        let transforms = [
+            Matrix::IDENTITY,
+            Matrix::new(2.0, 0.0, 0.0, 2.0, 0.5, -7.25),
+            Matrix::new(1.25, 0.3, -0.7, 0.9, 1234.567, 0.1),
+            Matrix::new_3x3(1.0, 0.1, 0.001, 0.2, 1.1, 0.002, 30.0, 40.0, 0.9),
+        ];
+        for transform in transforms {
+            for offset in [(0.0, 0.0), (0.1, 17.3), (-1920.5, 1.0 / 3.0)] {
+                assert_eq!(Matrix::create_translation(offset.0, offset.1) * transform, moved(offset, transform));
+            }
+        }
     }
 }

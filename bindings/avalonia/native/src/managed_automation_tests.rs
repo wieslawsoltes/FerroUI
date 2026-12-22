@@ -5,6 +5,7 @@ use crate::managed::ferro_avalonia_managed_attach;
 use crate::managed::tests::of_ferro;
 use crate::managed_calls::{ManagedCallbacks, HOOK_PEER};
 use ferroui_capi::{ferro_init, ferro_release};
+use ferroui_capi_controls::{ferro_control_automation_peer_new, ferro_menu_item_automation_peer_new, ferro_text_box_automation_peer_new};
 
 const NAME: i32 = 17;
 const EXPAND: i32 = 43;
@@ -41,13 +42,16 @@ fn start() {
     unsafe { ferro_avalonia_peer_calls(&PeerCalls { answer, changed }) };
 }
 
-/// A peer of a class (`peers!`) for a new control: its handle, the peer and the control.
-fn peer_of(kind: i32, control: &str) -> (FerroHandle, Ref<AutomationPeer>, Ref<FerroObject>) {
+/// A function of the C ABI that makes a peer of a class for a control.
+type Makes = unsafe extern "C" fn(FerroHandle, *mut FerroHandle) -> FerroStatus;
+
+/// A peer of a class for a new control: its handle, the peer and the control.
+fn peer_of(make: Makes, control: &str) -> (FerroHandle, Ref<AutomationPeer>, Ref<FerroObject>) {
     let control = of_ferro(control);
     let owner = handle_of(control.clone()).unwrap();
     let mut handle = 0;
     // SAFETY: the handle lives through the call.
-    assert_eq!(unsafe { ferro_avalonia_peer_new(kind, owner, &mut handle) }, FERRO_OK);
+    assert_eq!(unsafe { make(owner, &mut handle) }, FERRO_OK);
     assert_eq!(ferro_release(owner), FERRO_OK);
     (handle, object_of(handle).unwrap().cast().unwrap(), control)
 }
@@ -55,7 +59,7 @@ fn peer_of(kind: i32, control: &str) -> (FerroHandle, Ref<AutomationPeer>, Ref<F
 /// What a class overrides is asked of .NET, and the rest is what the class of FerroUI has; that is also what a call of the base gives.
 pub(crate) fn a_peer_asks_what_a_class_of_net_overrides() {
     start();
-    let (handle, peer, _control) = peer_of(11, "Border");
+    let (handle, peer, _control) = peer_of(ferro_control_automation_peer_new, "Border");
     let kind = peer.get_automation_control_type();
     assert_eq!(peer.get_name(), "");
     assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, HOOK_PEER), FERRO_OK);
@@ -72,7 +76,7 @@ pub(crate) fn a_peer_asks_what_a_class_of_net_overrides() {
 /// A pattern a peer refuses now is still one of its class, and says why it does nothing.
 pub(crate) fn a_member_of_a_refused_pattern_says_why() {
     start();
-    let (handle, peer, _control) = peer_of(21, "MenuItem");
+    let (handle, peer, _control) = peer_of(ferro_menu_item_automation_peer_new, "MenuItem");
     assert!(ferro_avalonia_peer_refuses(handle, 1) && peer.get_provider::<dyn IExpandCollapseProvider>().is_none());
     assert!(!ferro_avalonia_peer_refuses(handle, 0) && !ferro_avalonia_peer_refuses(handle, 3), "it has the first, and its class not the other");
     let mut value = PeerValue::NONE;
@@ -85,7 +89,7 @@ pub(crate) fn a_member_of_a_refused_pattern_says_why() {
 /// .NET is told what FerroUI changes, and not what it raises itself.
 pub(crate) fn a_change_of_net_is_not_told_to_it_again() {
     start();
-    let (handle, peer, _control) = peer_of(11, "Border");
+    let (handle, peer, _control) = peer_of(ferro_control_automation_peer_new, "Border");
     assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, 0), FERRO_OK);
     let name = property_of(7).unwrap();
     let text = |text: &str| Some(Rc::new(text.to_owned()) as BoxedValue);
@@ -120,7 +124,7 @@ pub(crate) fn two_texts_cross_at_once() {
 /// .NET reads and hears the text of a password box as the box shows it, and the platform gets nothing of it.
 pub(crate) fn a_password_box_shows_its_mask() {
     start();
-    let (handle, peer, control) = peer_of(40, "TextBox");
+    let (handle, peer, control) = peer_of(ferro_text_box_automation_peer_new, "TextBox");
     let owner = control.cast::<TextBox>().unwrap();
     assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, HOOK_PEER), FERRO_OK);
     let read = || {
@@ -147,9 +151,9 @@ pub(crate) fn a_peer_is_of_a_control_of_its_class() {
     let mut handle = 0;
     // SAFETY: the handle lives through the call, and the text until the next.
     let text = unsafe {
-        assert_eq!(ferro_avalonia_peer_new(40, owner, &mut handle), FERRO_TYPE_MISMATCH);
+        assert_eq!(ferro_avalonia_peer_new(3, owner, &mut handle), FERRO_TYPE_MISMATCH);
         std::ffi::CStr::from_ptr(crate::errors::ferro_avalonia_error_text(FERRO_TYPE_MISMATCH)).to_str().unwrap()
     };
-    assert_eq!((handle, text), (0, "The automation peer is of a TextBox, and the control is Border."));
+    assert_eq!((handle, text), (0, "The automation peer is of a RangeBase, and the control is Border."));
     assert_eq!(ferro_release(owner), FERRO_OK);
 }

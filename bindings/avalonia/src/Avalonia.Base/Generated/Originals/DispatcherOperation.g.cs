@@ -26,7 +26,6 @@ public partial class DispatcherOperation
 
     protected internal object? Callback;
     protected object? TaskSource;
-    internal PriorityChain? Chain { get; set; }
     internal bool IsQueued => Chain != null;
 
     private EventHandler? _aborted;
@@ -145,7 +144,7 @@ public partial class DispatcherOperation
         GetTask().GetAwaiter().GetResult();
     }
 
-    private sealed class DispatcherOperationFrame : DispatcherFrame
+    private sealed partial class DispatcherOperationFrame : DispatcherFrame
     {
         public DispatcherOperationFrame(DispatcherOperation op, TimeSpan timeout) : base(false)
         {

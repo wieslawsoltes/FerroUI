@@ -3,43 +3,36 @@
 
 namespace Avalonia.Controls
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("AsyncPopulator", "FilterMode", "ItemFilter", "ItemSelector", "ItemTemplate", "ItemsSource", "SelectedItem", "TextFilter", "TextSelector", "ValueMemberBinding")] partial class AutoCompleteBox { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("DisplayDate", "DisplayMode")] partial class Calendar { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class CalendarDatePicker { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemTemplate", "SelectionBoxItemTemplate")] partial class ComboBox { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("PrimaryCommands", "SecondaryCommands")] partial class CommandBar { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class DatePicker { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemTemplate", "ItemsSource")] partial class ItemsControl { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("ItemsSource")] partial class MenuFlyout { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Pages")] partial class NavigationPage { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("FormatString", "Increment", "IsReadOnly", "Maximum", "Minimum", "NumberFormat", "Text", "TextConverter", "Value")] partial class NumericUpDown { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Content", "Page")] partial class PageNavigationHost { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedPageIndex")] partial class PipsPager { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedTime")] partial class TimePicker { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedItem", "SelectedItems")] partial class TreeView { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("IsVisible")] partial class Window { }
+    partial class AutoCompleteBox { internal override bool ReactsTo(string property) => property is "AsyncPopulator" or "FilterMode" or "ItemFilter" or "ItemSelector" or "ItemTemplate" or "ItemsSource" or "SelectedItem" or "TextSelector" or "ValueMemberBinding" || base.ReactsTo(property); }
+    partial class Calendar { internal override bool ReactsTo(string property) => property is "DisplayDate" or "DisplayMode" || base.ReactsTo(property); }
+    partial class CalendarDatePicker { internal override bool ReactsTo(string property) => property is "SelectedDate" || base.ReactsTo(property); }
+    partial class ComboBox { internal override bool ReactsTo(string property) => property is "DisplayMemberBinding" or "ItemTemplate" or "SelectionBoxItemTemplate" || base.ReactsTo(property); }
+    partial class CommandBar { internal override bool ReactsTo(string property) => property is "PrimaryCommands" or "SecondaryCommands" || base.ReactsTo(property); }
+    partial class DatePicker { internal override bool ReactsTo(string property) => property is "SelectedDate" || base.ReactsTo(property); }
+    partial class ItemsControl { internal override bool ReactsTo(string property) => property is "DisplayMemberBinding" or "ItemTemplate" or "ItemsSource" || base.ReactsTo(property); }
+    partial class MenuFlyout { internal override bool ReactsTo(string property) => property is "ItemsSource" || base.ReactsTo(property); }
+    partial class NavigationPage { internal override bool ReactsTo(string property) => property is "Pages" || base.ReactsTo(property); }
+    partial class NumericUpDown { internal override bool ReactsTo(string property) => property is "FormatString" or "Increment" or "IsReadOnly" or "Maximum" or "Minimum" or "NumberFormat" or "Text" or "TextConverter" or "Value" || base.ReactsTo(property); }
+    partial class PageNavigationHost { internal override bool ReactsTo(string property) => property is "Content" or "Page" || base.ReactsTo(property); }
+    partial class PipsPager { internal override bool ReactsTo(string property) => property is "SelectedPageIndex" || base.ReactsTo(property); }
+    partial class TimePicker { internal override bool ReactsTo(string property) => property is "SelectedTime" || base.ReactsTo(property); }
+    partial class TreeView { internal override bool ReactsTo(string property) => property is "SelectedItem" or "SelectedItems" || base.ReactsTo(property); }
 }
 
 namespace Avalonia.Controls.Documents
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("Inlines")] partial class Span { }
+    partial class Span { internal override bool ReactsTo(string property) => property is "Inlines" || base.ReactsTo(property); }
 }
 
 namespace Avalonia.Controls.Presenters
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("TemplatedParent")] partial class ItemsPresenter { }
+    partial class ItemsPresenter { internal override bool ReactsTo(string property) => property is "TemplatedParent" || base.ReactsTo(property); }
 }
 
 namespace Avalonia.Controls.Primitives
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("Value")] partial class RangeBase { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedValue", "SelectedValueBinding")] partial class SelectingItemsControl { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Template")] partial class TemplatedControl { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("IsChecked")] partial class ToggleButton { }
-}
-
-namespace Avalonia.Controls.Shapes
-{
-    [global::FerroUI.Avalonia.Interop.FerroHears("Points")] partial class Polygon { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Points")] partial class Polyline { }
+    partial class RangeBase { internal override bool ReactsTo(string property) => property is "Value" || base.ReactsTo(property); }
+    partial class SelectingItemsControl { internal override bool ReactsTo(string property) => property is "SelectedValue" or "SelectedValueBinding" || base.ReactsTo(property); }
+    partial class TemplatedControl { internal override bool ReactsTo(string property) => property is "Template" || base.ReactsTo(property); }
+    partial class ToggleButton { internal override bool ReactsTo(string property) => property is "IsChecked" || base.ReactsTo(property); }
 }

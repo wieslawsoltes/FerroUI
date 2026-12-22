@@ -63,7 +63,16 @@ ferroui_base::ferro_class_info!(TabControl { new: TabControl::new });
 
 ferro_impl_classes!(TabControl: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
-impl FerroObjectImpl for TabControl {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for TabControl {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "TabStripPlacement" | "IndicatorTemplate" | "ContentTemplate" | "TabOnceActiveElement"
+        )
+        .into()
+    };
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -91,7 +100,7 @@ impl FerroObjectImpl for TabControl {
             }
         }
     }
-}
+} }
 
 impl VisualImpl for TabControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

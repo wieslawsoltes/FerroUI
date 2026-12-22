@@ -112,6 +112,13 @@ internal static class CrateCatalogEmitter
         sb.AppendLine("        foreach (var c in All) if (string.Equals(c.Category, category, StringComparison.OrdinalIgnoreCase)) yield return c;");
         sb.AppendLine("    }");
         sb.AppendLine("}");
+        sb.AppendLine();
+        sb.AppendLine("public static partial class FerroWorkspace");
+        sb.AppendLine("{");
+        var known = propNames.ToDictionary(static one => one.Elem.GetProperty("name").GetString()!, static one => one.Prop, StringComparer.Ordinal);
+        foreach (var group in root.GetProperty("groups").EnumerateObject())
+            sb.AppendLine($"    public static IReadOnlyList<FerroCrateDescriptor> {group.Name} => field ??= [{string.Join(", ", group.Value.EnumerateArray().Select(one => "FerroCratesCatalog." + known[one.GetString()!]))}];");
+        sb.AppendLine("}");
 
         Directory.CreateDirectory(Path.GetDirectoryName(outFile)!);
         File.WriteAllText(outFile, sb.ToString());

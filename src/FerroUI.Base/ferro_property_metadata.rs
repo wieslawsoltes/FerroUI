@@ -2,7 +2,7 @@ use crate::data::BindingMode;
 use crate::property_store::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
 use crate::{FerroObject, StyledValue, TypeInfo};
 use std::any::{Any, TypeId};
-use std::cell::{OnceCell, RefCell};
+use std::cell::RefCell;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
@@ -381,18 +381,6 @@ pub struct StyledPropertyMetadata<T> {
     base: FerroPropertyMetadata,
     default_value: Option<T>,
     coerce: Option<Coercion<T>>,
-    /// The metadata of the storage type of a value type that is not its own storage type
-    /// ([`StyledValue::Storage`]): what the property store reads, made the first time it is
-    /// asked for (`for_storage`). Empty for a type that is its own storage type.
-    storage: OnceCell<StorageMetadata>,
-}
-
-/// The metadata of the storage type of a value type: the one of an enumeration named as what it
-/// is, so that the store reads it with no call to find its type (the check of the type is decided
-/// when `for_storage` is compiled), any other as a value of any type.
-enum StorageMetadata {
-    Enumeration(Rc<StyledPropertyMetadata<crate::EnumValue>>),
-    Other(Rc<dyn Any>),
 }
 
 impl<T: Clone> Clone for StyledPropertyMetadata<T> {
@@ -401,7 +389,6 @@ impl<T: Clone> Clone for StyledPropertyMetadata<T> {
             base: self.base.clone(),
             default_value: self.default_value.clone(),
             coerce: self.coerce.clone(),
-            storage: OnceCell::new(),
         }
     }
 }
@@ -421,7 +408,6 @@ impl<T: Clone + 'static> StyledPropertyMetadata<T> {
             base: FerroPropertyMetadata::new(BindingMode::Default, Some(false)),
             default_value,
             coerce: None,
-            storage: OnceCell::new(),
         }
     }
 
@@ -497,67 +483,65 @@ impl<T: StyledValue> StyledPropertyMetadata<T> {
     /// `FerroObject::reset_coercion` applies to a property whose coercion is explicit.
     pub fn with_coerce_on_reevaluation(mut self, value: bool) -> Self {
         if !value {
-            // The tables of the value type and of its storage type, which the store reads.
-            register_explicit_table(crate::property_store::ExplicitFns::<T>::get());
+            // The store holds the values of the storage type, and reads the table of that type.
             register_explicit_table(crate::property_store::ExplicitFns::<T::Storage>::get());
-            // The store holds the values of the storage type.
             register_explicit_reset(TypeId::of::<EffectiveValue<T::Storage>>(), EffectiveValue::<T::Storage>::reset_erased);
         }
         self.base.reevaluation = Some(value);
         self
     }
 
-    /// The metadata as the property store reads it, of the storage type of `T`: this metadata
-    /// itself for a type that is its own storage type, else a copy with the default value
-    /// converted and the coercion callback wrapped once, made the first time it is asked for.
-    #[inline]
-    pub(crate) fn for_storage(self: Rc<Self>) -> Rc<StyledPropertyMetadata<T::Storage>> {
+    /// The metadata as the property keeps it, with values of the storage type of `T`: this
+    /// metadata itself for a type that is its own storage type, else one with the default value
+    /// converted and the coercion callback wrapped.
+    pub(crate) fn into_stored(self) -> StyledPropertyMetadata<T::Storage> {
         // Decided when the function is compiled: the two types are the same or not.
-        if std::any::TypeId::of::<T>() == std::any::TypeId::of::<T::Storage>() {
-            let this: Rc<dyn Any> = self;
-            return match this.downcast::<StyledPropertyMetadata<T::Storage>>() {
+        if TypeId::of::<T>() == TypeId::of::<T::Storage>() {
+            let mut this = Some(self);
+            let this: &mut dyn Any = &mut this;
+            return this
+                .downcast_mut::<Option<StyledPropertyMetadata<T::Storage>>>()
+                .and_then(Option::take)
+                .expect("a type that is its own storage type");
+        }
+        StyledPropertyMetadata {
+            base: self.base,
+            default_value: self.default_value.map(T::into_storage),
+            coerce: self.coerce.map(|coerce| Coercion::new(stored_coercion::<T>(coerce.callback))),
+        }
+    }
+
+    /// The metadata a property keeps, with values of the value type `T`: `stored` itself for a
+    /// type that is its own storage type, else a copy.
+    pub(crate) fn from_stored(stored: Rc<StyledPropertyMetadata<T::Storage>>) -> Rc<Self> {
+        // As above.
+        if TypeId::of::<T>() == TypeId::of::<T::Storage>() {
+            let stored: Rc<dyn Any> = stored;
+            return match stored.downcast::<Self>() {
                 Ok(same) => same,
                 Err(_) => unreachable!("a type that is its own storage type"),
             };
         }
-        let copy = match self.storage.get() {
-            Some(copy) => copy,
-            None => self.make_storage_copy(),
-        };
-        let copy = match copy {
-            // Of a type known here: the downcast is decided when the function is compiled.
-            StorageMetadata::Enumeration(copy) => (copy.clone() as Rc<dyn Any>).downcast(),
-            StorageMetadata::Other(copy) => copy.clone().downcast(),
-        };
-        match copy {
-            Ok(copy) => copy,
-            Err(_) => unreachable!("the storage metadata has the storage type"),
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn make_storage_copy(&self) -> &StorageMetadata {
-        self.storage.get_or_init(|| {
-            let coerce = self.coerce.as_ref().map(|coerce| {
-                let callback = coerce.callback().clone();
-                // SAFETY: coercion is only invoked on values produced by `T::into_storage`.
-                let wrapped: CoerceValueCallback<T::Storage> =
-                    Rc::new(move |owner, value| T::into_storage(callback(owner, unsafe { T::from_storage_trusted(value) })));
-                Coercion::new(wrapped)
-            });
-            let copy = Rc::new(StyledPropertyMetadata::<T::Storage> {
-                base: self.base.clone(),
-                default_value: self.default_value.clone().map(T::into_storage),
-                coerce,
-                storage: OnceCell::new(),
-            }) as Rc<dyn Any>;
-            match copy.downcast() {
-                Ok(enumeration) => StorageMetadata::Enumeration(enumeration),
-                Err(other) => StorageMetadata::Other(other),
-            }
+        let coerce = stored.coerce.as_ref().map(|coerce| {
+            let callback = coerce.callback().clone();
+            // SAFETY: the callback gives values `T::into_storage` made (`stored_coercion`).
+            let typed: CoerceValueCallback<T> =
+                Rc::new(move |owner, value| unsafe { T::from_storage_trusted(callback(owner, value.into_storage())) });
+            Coercion::new(typed)
+        });
+        Rc::new(Self {
+            base: stored.base.clone(),
+            // SAFETY: a property of `T` keeps values `T::into_storage` made.
+            default_value: stored.default_value.clone().map(|value| unsafe { T::from_storage_trusted(value) }),
+            coerce,
         })
     }
+}
+
+/// `callback`, for the values of `T` as the property store keeps them.
+pub(crate) fn stored_coercion<T: StyledValue>(callback: CoerceValueCallback<T>) -> CoerceValueCallback<T::Storage> {
+    // SAFETY: the store calls it with values `T::into_storage` made.
+    Rc::new(move |owner, value| T::into_storage(callback(owner, unsafe { T::from_storage_trusted(value) })))
 }
 
 /// Metadata for direct properties.

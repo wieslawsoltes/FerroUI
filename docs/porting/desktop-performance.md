@@ -2345,11 +2345,8 @@ that is in the list when the invalidation starts, once.
 it after each (`PaintWrapper::dispose`), which is a destruction and a construction of a
 `SkPaint`. A solid colour fill sets two things on the paint, the anti-aliasing and the colour,
 and every fill sets both before anything else. So the paint of a solid fill goes back
-unreset (`PaintWrapper::release_fill`) and the next fill starts from it. The wrapper knows
-that it is still such a paint because its paint is private: `paint_mut`, the only way to
-configure it further, clears the mark, and a fill with a shader, a stroke, a blend mode or
-anything else is reset as before. The one other user of the kept paint, the acrylic material
-rectangle, resets what it takes. No Skia behaviour is replaced and no Skia call is made that
+unreset and the next fill starts from it; a fill with a shader, a stroke, a blend mode or
+anything else is reset as before (since section 9.115 such a fill has a paint of its own). No Skia behaviour is replaced and no Skia call is made that
 was not made before; one call is left out where its result is already there.
 
 What it measures (M3 Pro, gauntlet at tier 16, Graphite stage on its own threads, the same
@@ -3382,8 +3379,8 @@ it until it leaves the tree, when one of these holds (`Visual::needs_own_composi
 
 - it is the root of its presentation source;
 - its recording is not empty (`RenderDataDrawingContext::recorded_nothing`);
-- it sets something the compositor applies: an opacity other than one, a clip (to its bounds or a
-  geometry), an opacity mask, an effect, a cache mode, a render transform, a mirror or manipulation transform,
+- it sets something the compositor applies: an opacity other than one, a clip (to its bounds, unless
+  it is around a few drawings, section 9.114, or a geometry), an opacity mask, an effect, a cache mode, a render transform, a mirror or manipulation transform,
   render or text options other than the defaults, or it is not visible;
 - it has composition extras (a layer, unloading visuals, facades, a translation, implicit
   animations) or a child composition visual, or it casts a theme shadow (the shadow asks
@@ -3504,11 +3501,9 @@ the size of the element when it clips to its bounds. `Visual::has_composition_it
 that an element is shown this way.
 
 - **Which elements.** The rule of section 9.41 without its second line. An element that
-  clips to its bounds is an item while nothing is under it: the clip of an item is the
-  rectangle of its size, and an element that clips its children keeps its composition
-  visual, which clips them. A class whose drawing needs its composition visual says so
-  with `requires_composition_visual`: a `Border` that clips to its bounds (the clip follows
-  its corner radius) and the selection indicator (its content draws it) do.
+  clips to its bounds is an item while nothing is under it, or a few drawings (section
+  9.114). A class whose drawing needs its composition visual says so with
+  `requires_composition_visual`: the selection indicator (its content draws it) does.
 - **Which holders.** A draw-list visual, with or without an extension that says it shows
   items (`ICompositionDrawListVisualExtension::holds_drawing_items`, `false` by default;
   the border's says `true`). A visual that draws acrylic, or one with another extension,
@@ -8939,3 +8934,109 @@ bottlenecks (the same class of issue documented in Avalonia #23004):
 `scripts/perf/gate.py`), alongside `styling_subsystem::ThemeSwitch` in `tests/FerroUI.Benchmarks`
 and `theme_switch_benchmark` + `theme_switch_updates_rendered_pixels_on_catalog_pages` in
 `samples/ControlCatalog`.
+
+### 9.113 The drawing context tells Skia less: clips that cut nothing, text drawn together
+
+The render thread walks the visuals, and the threads of the bands play what it recorded. A page of
+small controls costs most where nothing can be seen: a control clips to its bounds and draws only
+inside, and a caption is a draw of its own. The drawing context of the Skia backend keeps both back
+until a draw needs them. What it keeps back and why the pixels are the same is in
+`docs/avalonia-shim-architecture.md`, "What the Renderer Is Not Told"; the laws are in
+`formal/FerroLean/Src/Skia/FerroUISkia/HeldDrawing.lean`.
+
+### 9.114 A clip around a few drawings is a drawing item
+
+An element that clips to its bounds and has something under it had a composition visual, and a
+`Border` that clips had one always, for its corners. That is the most common reason for a
+composition visual that is left: 225 of the 683 of the gauntlet, and every tile of a wall whose
+tiles clip, 28,000 of them in the wall of the comparison as .NET builds it. Each is two objects
+and a draw list (1.7 KB), a step of the walk of the render thread, and a clip that is pushed and
+popped whether its drawings need it or not.
+
+The items of a composition visual are in the order of the visual tree, each element before what is
+under it. So what an element clips follows it in the list, with nothing else between, and one
+number says all of it: how many items after its own its clip cuts.
+
+- **Which elements.** One that clips to its bounds and needs a composition visual for nothing else,
+  with 1 to 32 elements under it that are all items. More of them are better left out as one, by
+  a composition visual that is outside the changed area. When a composition visual comes to be
+  under it (an opacity, a caller that asks for one), it gets one as well, and so does every
+  element above that clips, up to the nearest composition visual: an item cuts items only.
+- **The item.** `ItemClip`: the size, and the corners a `Border` or a `ContentPresenter` clips with
+  (`clip_to_bounds_radius`). An element that clips and draws nothing has an item without a
+  drawing, made when the holder lists what is below it, and gone when it clips nothing.
+- **The scope.** `place_scopes` goes over the list once and gives each item the nearest one whose
+  clip cuts it. The UI thread asks for it in a hit test, which tests the rectangles of the clips
+  around a drawing that was hit, up to the element the test began at. Corners are painted and not
+  hit, as before. The law is `ItemScopes.lean`: for every tree the walk finds the nearest element
+  above that clips.
+- **The render thread.** A clip keeps what the clips around it leave of it, so the bounds of an item
+  need no walk, and an item that a clip leaves nothing of is not drawn. A frame pushes a clip
+  before the first item that is drawn in it and pops it before the first one outside; a clip
+  nothing is drawn in is never pushed. Primitive batches end where a clip begins or ends.
+- **What is drawn again.** A clip has a number that is another one when its size, its place, its
+  corners or a clip around it changed. An item placed in a clip with another number than before
+  is drawn again; what the clip does not cut is not.
+- **Size.** An item is 64 bytes on the UI thread, as before, and 112 on the render thread (120
+  before): its clip is in a box of its own. A clip is 56 and 96 bytes.
+
+What is observable is what section 9.42 says for an element that draws: the composition tree has no
+visual for it until it is asked for. The scenes `wall`, `moves`, `recolor` and `grow` of the frame
+benchmarks and the start `tiles` have tiles that clip.
+
+Not measured yet.
+
+### 9.115 The paints of solid draws stay where they are
+
+The Skia drawing context keeps one paint for solid fills and one for solid strokes and sets only the
+values that differ from the draw before (section 9.31). Each draw still took the paint out of the
+context, put it into a wrapper with room for three things to release, and brought it back: about 200
+bytes moved twice and three optional closures looked at, for a rectangle of one colour. In a profile
+of the patchwork (tier 20, Rust) that was 7.5 % of the render thread's own time (`create_paint` 3.6,
+`release_fill` 2.4, the wrapper's end 1.5), a third of what the thread spends in the drawing context.
+
+A solid draw now sets the values on the kept paint where it is (`KeptPaint`) and draws with a
+reference to it. Only a draw with a shader or dashes has a paint of its own (`DrawPaint::Own`), from
+the cache of paints and back to it, reset. A kept paint never has anything but the values of a solid
+draw, so nothing has to be reset or remembered as unknown between two of them.
+
+No call of Skia is added; the values and their order are the same. Tests: those of section 9.31 and
+`kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_option_changes`.
+
+Not measured yet.
+
+### 9.116 The bounds and the transform of a drawing item
+
+After section 9.114 a page of tiles is one composition visual with an item for each drawing, so what
+the render walk does for one item it does tens of thousands of times a frame. In the profile of
+section 9.115 the bounds of the items and the test of them against the clip and the dirty area were
+7 % of the render thread's own time. Three of the costs were for numbers that were known:
+
+- **The bounds of an item that did not change.** The update pass tells the dirty region the bounds of
+  each changed item and keeps them (`announced`); the walk made them again from the drawing, the
+  offset, the clip and the clips around it. An item that is not marked changed now answers with the
+  kept ones. The mark is the one the dirty region already goes by: an item whose bounds change without
+  it would not be drawn again either. Builds with debug assertions compare both on every question.
+- **Bounds under a transform that only scales and moves** (`LtrbRect::transform_to_aabb`): two corners
+  instead of four, without the products with zero. The rest of the compositor asks the same function.
+- **The transform of an item** is a translation before that of its holder, which changes the last row
+  of the matrix alone: six products instead of 27.
+
+Each gives the number it gave before, bit for bit.
+
+Tests: `a_transform_that_scales_and_moves_gives_the_bounds_of_the_corners` (seven scales, six
+translations and six rectangles, with infinities and edges that are not numbers, against the four
+corners), `a_moved_transform_is_the_product_with_the_translation`, and the assertion in
+`ServerDrawItem::bounds` in every test of the compositor.
+
+**Considered and left out:**
+
+- *The transform folded into the coordinates of a draw*, so that a rectangle at another place needs
+  no `setMatrix`. The device coordinates are the same where the numbers are exact, but the GPU
+  computes the edge of a rounded rectangle from the local coordinates in single precision, and larger
+  ones leave fewer bits for it: some pixels of the edges would be another level.
+- *Rectangles in a list of our own, drawn by the bands without a picture.* It would spare the render
+  thread the recorder for them, by estimate a tenth of its time, and would be a second recorder beside
+  the one of Skia, with its own rules for clips and order.
+
+Not measured yet.

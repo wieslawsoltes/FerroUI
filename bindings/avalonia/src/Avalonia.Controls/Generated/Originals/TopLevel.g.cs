@@ -36,10 +36,19 @@ namespace Avalonia.Controls
     {
         private IStorageProvider? _storageProvider;
         private Screens? _screens;
+        private IClipboard? _clipboard;
         public IStorageProvider StorageProvider => _storageProvider ??= AvaloniaLocator.Current.GetService<IStorageProviderFactory>()?.CreateProvider(this) ?? PlatformImpl?.TryGetFeature<IStorageProvider>() ?? new BclStorageProvider(() => FerroHandle);
         public IInsetsManager? InsetsManager => PlatformImpl?.TryGetFeature<IInsetsManager>();
         public IInputPane? InputPane => PlatformImpl?.TryGetFeature<IInputPane>();
         public ILauncher Launcher => PlatformImpl?.TryGetFeature<ILauncher>() ?? new FerroLauncher(() => FerroHandle);
+        public IClipboard? Clipboard => TryGetClipboard(ClipboardType.Default);
+
+        public IClipboard? TryGetClipboard(ClipboardType type)
+        {
+            if (PlatformImpl?.TryGetFeature<IPlatformClipboardManagerImpl>()is { } clipboardManager)
+                return clipboardManager.TryGetClipboard(type);
+            return type == ClipboardType.Default ? PlatformImpl?.TryGetFeature<IClipboard>() ?? (_clipboard ??= new FerroClipboard(() => FerroHandle)) : null;
+        }
 
         public async Task<IDisposable> RequestPlatformInhibition(PlatformInhibitionType type, string reason)
         {

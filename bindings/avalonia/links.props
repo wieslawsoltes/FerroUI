@@ -45,8 +45,6 @@
     <Linked Include="Avalonia.Base/Data/Core/Plugins/TaskStreamPlugin`1.cs" />
     <Linked Include="Avalonia.Base/Data/Core/TargetTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Data/Core/UntypedObservableBindingExpression.cs" />
-    <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Activities.cs" />
-    <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Consts.cs" />
     <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferExtensions.cs" />
@@ -65,10 +63,7 @@
     <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
-    <Linked Include="Avalonia.Base/Logging/StringLogSink.cs" />
-    <Linked Include="Avalonia.Base/LogicalTree/ChildIndexChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/ControlLocator.cs" />
-    <Linked Include="Avalonia.Base/LogicalTree/LogicalTreeAttachmentEventArgs.cs" />
     <Linked Include="Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs" />
     <Linked Include="Avalonia.Base/Media/TextNoneTrimming.cs" />
@@ -89,7 +84,6 @@
     <Linked Include="Avalonia.Base/Reactive/LightweightObservableBase.cs" />
     <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
-    <Linked Include="Avalonia.Base/Rendering/RendererDiagnostics.cs" />
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
@@ -112,7 +106,6 @@
     <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
     <Linked Include="Avalonia.Base/Threading/ThreadSafeObjectPool.cs" />
     <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
-    <Linked Include="Avalonia.Base/Utilities/CharacterReader.cs" />
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/StringBuilderCache.cs" />
     <Linked Include="Avalonia.Base/Utilities/SynchronousCompletionAsyncResult.cs" />
@@ -134,6 +127,7 @@
     <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
+    <Linked Include="Avalonia.Controls/SystemFontAppBuilderExtension.cs" />
     <Linked Include="Avalonia.Controls/Templates/DataTemplateExtensions.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate`2.cs" />
@@ -165,9 +159,15 @@
     <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="Avalonia.Dialogs.AboutAvaloniaDialog.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Fonts.Inter'">
+    <Linked Include="Avalonia.Fonts.Inter/AppBuilderExtension.cs" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Bold.ttf" Address="/Assets/Inter-Bold.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Light.ttf" Address="/Assets/Inter-Light.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Medium.ttf" Address="/Assets/Inter-Medium.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf" Address="/Assets/Inter-Regular.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-SemiBold.ttf" Address="/Assets/Inter-SemiBold.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Thin.ttf" Address="/Assets/Inter-Thin.ttf" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Headless'">
-    <Linked Include="Headless/Avalonia.Headless/HeadlessUnitTestSession.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.LinuxFramebuffer'">
   </ItemGroup>

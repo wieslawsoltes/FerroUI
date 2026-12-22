@@ -178,7 +178,17 @@ ferroui_base::ferro_class_info!(SelectingItemsControl { new: SelectingItemsContr
 
 ferro_impl_classes!(SelectingItemsControl: LayoutableImpl, InteractiveImpl, ControlImpl);
 
-impl FerroObjectImpl for SelectingItemsControl {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for SelectingItemsControl {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "AutoScrollToSelectedItem" | "IsVisible" | "SelectionMode" | "WrapSelection" | "SelectedValue"
+                | "SelectedValueBinding"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -254,7 +264,7 @@ impl FerroObjectImpl for SelectingItemsControl {
             this.set_current_value(Self::selected_value_property(), binding_evaluator.evaluate(&selected_item));
         }
     }
-}
+} }
 
 impl StyledElementImpl for SelectingItemsControl {
     fn begin_init(this: &Self) {

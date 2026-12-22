@@ -3,46 +3,24 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        /// <summary>What few controls have (<see cref="ElementExtra"/>).</summary>
-        private sealed class ControlExtra
-        {
-            /// <summary>What templates of .NET built last as parts of the control: FerroUI alone has them in its tree. A calendar has seven titles of days.</summary>
-            public Queue<Control>? Parts;
-            public Templates.DataTemplates? DataTemplates;
-            public Avalonia.Automation.Peers.AutomationPeer? AutomationPeer;
-        }
+        private Templates.DataTemplates? _dataTemplates { get => _extra?.DataTemplates as Templates.DataTemplates; set => Extra.DataTemplates = Templates.NativeContent.Tie(this, value!); }
 
-        private ControlExtra? OfControl => _extra?.OfControl as ControlExtra;
-        private ControlExtra MakeOfControl() => (ControlExtra)(Extra.OfControl ??= new ControlExtra());
-
-        internal Avalonia.Automation.Peers.AutomationPeer? GetAutomationPeer() => OfControl?.AutomationPeer;
+        internal Avalonia.Automation.Peers.AutomationPeer? GetAutomationPeer() => _extra?.AutomationPeer as Avalonia.Automation.Peers.AutomationPeer;
         internal Avalonia.Automation.Peers.AutomationPeer GetOrCreateAutomationPeer() => GetAutomationPeer() ?? Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(this);
-        internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => MakeOfControl().AutomationPeer = OnCreateAutomationPeer();
+        internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => (Avalonia.Automation.Peers.AutomationPeer)(Extra.AutomationPeer = OnCreateAutomationPeer());
 
         internal override ulong ElementCreatePeer() => MakeAutomationPeer().FerroHandle;
 
         static Control() => Templates.NativeContent.Start();
 
-        /// <summary>Builds a part of the control, as an adorner or the panel of its items.</summary>
+        /// <summary>Builds a part of the control, as an adorner or the panel of its items. FerroUI alone has it in its tree, so the last ones are kept here: a calendar has seven titles of days.</summary>
         internal override ulong ElementBuildTemplate(object? template, long scope)
         {
             if ((template as Styling.ITemplate)?.Build() is not Control part) return 0;
-            var parts = MakeOfControl().Parts ??= new();
+            var parts = (Queue<Control>)(Extra.Parts ??= new Queue<Control>(8));
             if (parts.Count == 8) parts.Dequeue();
             parts.Enqueue(part);
             return part.FerroHandle;
         }
-    }
-
-    public partial class WindowIcon : IFerroOwned
-    {
-        private readonly Media.Imaging.Bitmap _bitmap;
-        private FerroOwned? _made;
-
-        public WindowIcon(Media.Imaging.Bitmap bitmap) => _bitmap = bitmap;
-        ulong IFerroOwned.FerroHandle => (_made ??= new(FerroImports.IconOf(_bitmap.FerroHandle))).Handle;
-        public WindowIcon(string fileName) : this(new Media.Imaging.Bitmap(fileName)) { }
-        public WindowIcon(System.IO.Stream stream) : this(new Media.Imaging.Bitmap(stream)) { }
-        public void Save(System.IO.Stream stream) => _bitmap.Save(stream);
     }
 }

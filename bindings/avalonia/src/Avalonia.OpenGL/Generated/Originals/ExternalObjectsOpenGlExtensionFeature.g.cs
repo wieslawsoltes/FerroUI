@@ -139,7 +139,7 @@ public partial class ExternalObjectsOpenGlExtensionFeature : IGlContextExternalO
     public byte[]? DeviceLuid { get; }
     public byte[]? DeviceUuid { get; }
 
-    private unsafe class ExternalSemaphore : IGlExternalSemaphore
+    private unsafe partial class ExternalSemaphore : IGlExternalSemaphore
     {
         private readonly IGlContext _context;
         private readonly ExternalObjectsInterface _ext;
@@ -187,7 +187,7 @@ public partial class ExternalObjectsOpenGlExtensionFeature : IGlContextExternalO
         }
     }
 
-    private class ExternalImageTexture : IGlExternalImageTexture
+    private partial class ExternalImageTexture : IGlExternalImageTexture
     {
         private readonly IGlContext _context;
         private readonly ExternalObjectsInterface _ext;

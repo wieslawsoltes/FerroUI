@@ -11,14 +11,17 @@ internal sealed partial class ShimEmitter
 {
     private const string Peers = "Avalonia.Automation.Peers", Patterns = "Avalonia.Automation.Provider";
 
-    /// <summary>The peers of FerroUI and their members, by their names in <c>PeerKind</c> and <c>PeerMember</c>.</summary>
+    /// <summary>The peers of FerroUI that are only bases, and the members of all, by their names in <c>PeerKind</c> and <c>PeerMember</c>.</summary>
     public RuntimeKernelIndex PeerNumbers { get; init; } = new();
 
-    /// <summary>The class of FerroUI an object of a class of peers has, and what it hears of its control.</summary>
+    /// <summary>How the peer of FerroUI is made that an object of a class of peers has, and what it hears of its control. The function is that of the class,
+    /// so that a program has the peers it uses.</summary>
     private void EmitPeerKind(StringBuilder sb, Type t, string indent)
     {
-        if (t.Name == "AutomationPeer" || !AbiBinder.IsPeer(t) || !PeerNumbers.ExplicitMembers.Contains($"{Peers}.PeerKind::V:{t.Name}")) return;
-        sb.AppendLine($"{indent}private protected override global::{Peers}.PeerKind Kind => global::{Peers}.PeerKind.{t.Name};");
+        if (t.Name == "AutomationPeer" || !AbiBinder.IsPeer(t)) return;
+        var makes = PeerNumbers.ExplicitMembers.Contains($"{Peers}.PeerKind::V:{t.Name}") ? $"global::FerroUI.Avalonia.Interop.FerroImports.PeerNew((int)global::{Peers}.PeerKind.{t.Name}, " : Binder?.MakesPeer(t) is { } function ? $"FerroAbi.{function}(" : null;
+        if (makes is null) return;
+        sb.AppendLine($"{indent}private protected override unsafe int New(ulong owner, ulong* made) => {makes}owner, made);");
         if (!t.IsAbstract) sb.AppendLine($"{indent}private protected override bool IsOfApplication => GetType() != typeof({FormatType(t)});");
         // A member that hears the control, which a class of an application overrides.
         if (t.GetMethod("OwnerPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly) is { IsFamily: true } hears && hears.Attributes.HasFlag(MethodAttributes.NewSlot)

@@ -71,7 +71,6 @@ public partial class Dispatcher : IDispatcher
         AvaloniaSynchronizationContext avaloniaContext => avaloniaContext.ToTaskScheduler(),
         _ => ToTaskScheduler(DispatcherPriority.Default),
     };
-    public TaskScheduler ToTaskScheduler(DispatcherPriority priority) => GetContextWithPriority(priority).ToTaskScheduler();
     [PrivateApi]
     public IDispatcherImpl PlatformImpl => _impl;
 

@@ -117,7 +117,7 @@ fn unread(_: std::io::Error) -> shim::Fault {
     shim::fault(FERRO_INVALID_ARGUMENT, "Unable to load bitmap from provided data")
 }
 
-fn out_of_range(what: &'static str) -> shim::Fault {
+pub(crate) fn out_of_range(what: &'static str) -> shim::Fault {
     shim::fault(FERRO_INVALID_ARGUMENT, what)
 }
 
@@ -632,4 +632,37 @@ pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_create_drawing_cont
         }));
         Ok(())
     })
+}
+
+// ---- icons of windows ---------------------------------------------------------------------------
+
+/// The icon of a window with the picture of an encoded one. Any thread.
+///
+/// # Safety
+/// As [`ferro_avalonia_bitmap_new`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_window_icon_new(stream: *const u8, stream_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { ferro_avalonia_bitmap_new(stream, stream_count, out) }
+}
+
+/// The icon of a window with the picture of a bitmap, which it keeps when that is released. The platform gets it with the window it is set for. Any
+/// thread.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_window_icon_new_bitmap(bitmap: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { made(out, || with(bitmap, |known| Ok((Pixels::Fixed(Bitmap::from_ref(known.bitmap().platform_impl())), known.is_transcoded)))) }
+}
+
+/// Encodes the picture of an icon as PNG. The bytes are the caller's (`ferro_slice_release`). Any thread.
+///
+/// # Safety
+/// As [`ferro_avalonia_bitmap_save`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_window_icon_save(this: FerroHandle, stream: *mut FerroSlice) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { ferro_avalonia_bitmap_save(this, false, 0, stream) }
 }

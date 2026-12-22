@@ -16,7 +16,7 @@
 //! - The pixels of the runs that wait are known ([`Coverage`]), and no draw that touches one of them, a run
 //!   included, passes them. Draws that share no pixel give the same picture in either order.
 
-use crate::drawing_context_impl::SolidFillState;
+use crate::drawing_context_impl::{SolidFillState, SolidState};
 use crate::glyph_run_impl::GlyphRunImpl;
 use crate::held_clips::DeviceRect;
 use crate::sk_text_blob_builder_cache::SkTextBlobBuilderCache;

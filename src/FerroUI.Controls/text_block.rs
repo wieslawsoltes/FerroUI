@@ -141,7 +141,8 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
                     | "DesignTextEnvironment"
             ))
         .into()
-    });
+    })
+    .for_every_property();
 
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

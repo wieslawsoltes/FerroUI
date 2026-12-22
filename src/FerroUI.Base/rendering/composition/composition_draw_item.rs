@@ -7,24 +7,29 @@
 //! an item of that visual, the holder. The items and the child visuals of a holder are painted
 //! in one order, that of the visual tree below it.
 //!
+//! The clip of an item cuts what is under its visual too, where that is items: they follow the
+//! item in the list, and it has their number (section 9.114). A visual that clips others and
+//! draws nothing itself has an item without a drawing.
+//!
 //! Deviation (DEVIATIONS.md, Composition visuals): upstream creates a composition visual for
 //! every visual.
 
 use super::drawing::CompositionRenderData;
+use super::item_scopes::{place_scopes, ItemClip, ScopedItem, NO_SCOPE};
 use super::server::{
-    DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
+    DRAW_ITEM_BELOW, DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
 };
 use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use super::CompositionVisual;
 use crate::platform::LtrbRect;
 use crate::utilities::OptionCell;
-use crate::{Ref, Visual, WeakRef};
+use crate::{CornerRadius, Ref, Visual, WeakRef};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 /// What the server is told of an item: one of the `DRAW_ITEM_*` bits each.
 const CHANGES: u8 =
-    DRAW_ITEM_CONTENT | DRAW_ITEM_REDRAWN | DRAW_ITEM_OFFSET | DRAW_ITEM_CLIP | DRAW_ITEM_VISIBLE;
+    DRAW_ITEM_CONTENT | DRAW_ITEM_REDRAWN | DRAW_ITEM_OFFSET | DRAW_ITEM_CLIP | DRAW_ITEM_VISIBLE | DRAW_ITEM_BELOW;
 /// The item is in the list of its holder and the server was not told of it yet, or was told of
 /// it as an item of another holder: it is written whole.
 const FRESH: u8 = 0x40;
@@ -53,10 +58,14 @@ const NO_INDEX: u32 = u32::MAX;
 
 /// The visual left its visual tree and the item is kept for its return (section 9.32).
 const DEPARTED: u8 = 1;
-/// The drawing is clipped to `clip`.
-const CLIPPED: u8 = 2;
 /// The item's visual is not effectively visible.
 const HIDDEN: u8 = 4;
+
+/// The clip of an item, and how many of the items after it are cut by it as well.
+struct HeldClip {
+    clip: Cell<ItemClip>,
+    below: Cell<u32>,
+}
 
 /// What a visual without a composition visual drew, as the composition visual above shows it.
 pub(crate) struct CompositionDrawItem {
@@ -64,12 +73,14 @@ pub(crate) struct CompositionDrawItem {
     data: OptionCell<Rc<CompositionRenderData>>,
     /// Where the drawing is in the holder.
     offset: Cell<(f64, f64)>,
-    /// The size the drawing is clipped to, when `CLIPPED` is set.
-    clip: Cell<(f64, f64)>,
+    /// The clip of a visual that clips to its bounds.
+    clip: OptionCell<Box<HeldClip>>,
     /// The composition visual whose list the item is in.
     holder: OptionCell<Weak<CompositionVisual>>,
     /// Where the item is in the list of its holder.
     index: Cell<u32>,
+    /// The nearest item of the list whose clip cuts this one ([`NO_SCOPE`]).
+    scope: Cell<u32>,
     /// What changed since the server was told: `DRAW_ITEM_*`, `FRESH` and `COLLECTED`.
     pending: Cell<u8>,
     flags: Cell<u8>,
@@ -78,21 +89,23 @@ pub(crate) struct CompositionDrawItem {
 impl CompositionDrawItem {
     pub(crate) fn new(
         element: &Visual,
-        data: Rc<CompositionRenderData>,
+        data: Option<Rc<CompositionRenderData>>,
         offset: (f64, f64),
-        clip: Option<(f64, f64)>,
+        clip: Option<ItemClip>,
     ) -> Rc<CompositionDrawItem> {
         let item = CompositionDrawItem {
             element: element.to_ref().downgrade(),
             data: OptionCell::new(),
             offset: Cell::new(offset),
-            clip: Cell::new(clip.unwrap_or_default()),
+            clip: OptionCell::new(),
             holder: OptionCell::new(),
             index: Cell::new(NO_INDEX),
+            scope: Cell::new(NO_SCOPE),
             pending: Cell::new(0),
-            flags: Cell::new(if clip.is_some() { CLIPPED } else { 0 }),
+            flags: Cell::new(0),
         };
-        item.data.set(Some(data));
+        item.data.set(data);
+        item.clip.set(clip.map(HeldClip::boxed));
         Rc::new(item)
     }
 
@@ -105,12 +118,28 @@ impl CompositionDrawItem {
         self.data.get()
     }
 
+    /// Whether the visual drew something: an item without a drawing is there for its clip.
+    #[inline]
+    pub(crate) fn has_data(&self) -> bool {
+        self.data.is_some()
+    }
+
     pub(crate) fn offset(&self) -> (f64, f64) {
         self.offset.get()
     }
 
+    /// The size the visual clips to.
     pub(crate) fn clip(&self) -> Option<(f64, f64)> {
-        (self.flags.get() & CLIPPED != 0).then(|| self.clip.get())
+        self.item_clip().map(|clip| clip.size)
+    }
+
+    fn item_clip(&self) -> Option<ItemClip> {
+        self.clip.with(|held| held.map(|held| held.clip.get()))
+    }
+
+    /// Where the item is in the list of its holder.
+    pub(crate) fn index(&self) -> u32 {
+        self.index.get()
     }
 
     /// Whether the visual left its tree and the item is kept for its return: it is neither
@@ -155,8 +184,8 @@ impl CompositionDrawItem {
             return None;
         }
         let (x, y) = self.offset.get();
-        if let Some((width, height)) = self.clip() {
-            return self.data.is_some().then(|| LtrbRect::new(x, y, x + width, y + height));
+        if let Some(clip) = self.item_clip() {
+            return self.has_data().then(|| clip.rect((x, y)));
         }
         let bounds = self.data.get()?.bounds()?;
         Some(LtrbRect::new(bounds.left + x, bounds.top + y, bounds.right + x, bounds.bottom + y))
@@ -183,13 +212,32 @@ impl CompositionDrawItem {
         }
     }
 
-    pub(crate) fn set_clip(self: &Rc<Self>, clip: Option<(f64, f64)>) {
-        if self.clip() != clip {
-            let flags = self.flags.get();
-            self.flags.set(if clip.is_some() { flags | CLIPPED } else { flags & !CLIPPED });
-            self.clip.set(clip.unwrap_or_default());
-            self.mark(DRAW_ITEM_CLIP);
+    /// Another clip, which cuts the items the one before cut.
+    pub(crate) fn set_clip(self: &Rc<Self>, clip: Option<ItemClip>) {
+        if self.item_clip() == clip {
+            return;
         }
+        match clip {
+            Some(clip) if self.clip.is_some() => {
+                self.clip.with(|held| held.into_iter().for_each(|held| held.clip.set(clip)));
+            }
+            Some(clip) => self.clip.set(Some(HeldClip::boxed(clip))),
+            None => {
+                self.set_below(0);
+                self.clip.set(None);
+            }
+        }
+        self.mark(DRAW_ITEM_CLIP);
+    }
+
+    /// How many of the items after this one its clip cuts: those of the visuals under its own.
+    pub(crate) fn set_below(self: &Rc<Self>, below: u32) {
+        if self.below() == below {
+            return;
+        }
+        debug_assert!(self.clip.is_some(), "only a clip cuts what is below");
+        self.clip.with(|held| held.into_iter().for_each(|held| held.below.set(below)));
+        self.mark(DRAW_ITEM_BELOW);
     }
 
     /// Takes the drawing out of the item, for the composition visual its visual gets.
@@ -213,6 +261,9 @@ impl CompositionDrawItem {
         let Some(list) = holder.draw_items() else { return };
         // It may be hit elsewhere.
         list.invalidate_hit_bounds(self.index.get());
+        if bits & DRAW_ITEM_BELOW != 0 {
+            list.scopes_changed.set(true);
+        }
         // With something pending it is already among the updates of its holder, or written
         // whole with its list.
         if pending == 0 {
@@ -222,11 +273,15 @@ impl CompositionDrawItem {
     }
 
     fn write_clip(&self, writer: &mut BatchStreamWriter<'_>) {
-        match self.clip() {
-            Some((width, height)) => {
-                writer.write(1u8);
+        match self.item_clip() {
+            Some(ItemClip { size: (width, height), corners }) => {
+                let is_rounded = corners != CornerRadius::default();
+                writer.write(if is_rounded { 2u8 } else { 1u8 });
                 writer.write(width);
                 writer.write(height);
+                if is_rounded {
+                    writer.write(corners);
+                }
             }
             None => writer.write(0u8),
         }
@@ -239,6 +294,23 @@ impl CompositionDrawItem {
         writer.write(y);
         self.write_clip(writer);
         writer.write(u8::from(self.is_visible()));
+        writer.write(self.below());
+    }
+}
+
+impl HeldClip {
+    fn boxed(clip: ItemClip) -> Box<HeldClip> {
+        Box::new(HeldClip { clip: Cell::new(clip), below: Cell::new(0) })
+    }
+}
+
+impl ScopedItem for CompositionDrawItem {
+    fn below(&self) -> u32 {
+        self.clip.with(|held| held.map_or(0, |held| held.below.get()))
+    }
+
+    fn scope(&self) -> u32 {
+        self.scope.get()
     }
 }
 
@@ -268,6 +340,8 @@ pub(crate) struct DrawItemList {
     /// The list the server has, when `items` is another one.
     sent: RefCell<Option<Vec<Rc<CompositionDrawItem>>>>,
     positions_changed: Cell<bool>,
+    /// An item cuts another number of the items after it than when the scopes were placed.
+    scopes_changed: Cell<bool>,
     /// The items the server has that changed.
     updated: RefCell<Vec<Rc<CompositionDrawItem>>>,
     /// The bounds of every `HIT_TEST_ITEM_CHUNK` items, once a hit test asked for them: a list
@@ -397,7 +471,12 @@ impl DrawItemList {
                 *sent = Some(old);
             }
             self.invalidate_hit_bounds_from(kept);
+            self.scopes_changed.set(true);
             changed = true;
+        }
+        if self.scopes_changed.replace(false) {
+            let items = self.items.borrow();
+            place_scopes(&items, 0, items.len(), |_, item, scope| item.scope.set(scope));
         }
         if *self.child_positions.borrow() != positions {
             *self.child_positions.borrow_mut() = positions;
@@ -488,6 +567,9 @@ impl DrawItemList {
             }
             if bits & DRAW_ITEM_VISIBLE != 0 {
                 writer.write(u8::from(item.is_visible()));
+            }
+            if bits & DRAW_ITEM_BELOW != 0 {
+                writer.write(item.below());
             }
         }
     }

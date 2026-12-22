@@ -81,7 +81,6 @@ public enum FerroCapabilities : ulong
     ThemeWinUI = 1UL << 18,
     ThemeMaterial = 1UL << 19,
     ThemeMacOS = 1UL << 20,
-    FontsInter = 1UL << 21,
     ColorPicker = 1UL << 22,
     RuntimeMarkup = 1UL << 24,
     SkiaCapi = 1UL << 25,
@@ -716,6 +715,16 @@ public sealed unsafe partial class FerroSharedFrameBuffer
         ref long words = ref Record(OpMemo, 2);
         words = version;
         Unsafe.Add(ref words, 1) = tagBase;
+    }
+}
+
+unsafe partial class FerroCulture
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnAsked()
+    {
+        try { Give(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
     }
 }
 

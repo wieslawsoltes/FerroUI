@@ -69,7 +69,7 @@ impl From<Rc<dyn IImageLoaderService>> for ImageLoaderRef {
     }
 }
 
-ferroui_base::styled_value!(ImageLoaderRef);
+ferroui_base::styled_value!(shared ImageLoaderRef);
 
 /// Core service interface implemented by [`VirtualImagePipeline`] and mock test pipelines.
 pub trait IImageLoaderService {

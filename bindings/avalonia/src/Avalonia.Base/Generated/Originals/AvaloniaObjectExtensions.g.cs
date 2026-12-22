@@ -60,7 +60,7 @@ namespace Avalonia
                 _ => throw new NotSupportedException("Unsupported AvaloniaProperty type.")};
         }
 
-        private class BindingAdaptor : BindingBase
+        private partial class BindingAdaptor : BindingBase
         {
             private readonly IObservable<object?> _source;
             public BindingAdaptor(IObservable<object?> source)
@@ -74,7 +74,7 @@ namespace Avalonia
             }
         }
 
-        private class ClassHandlerObserver<TTarget, TValue> : IObserver<AvaloniaPropertyChangedEventArgs<TValue>>
+        private partial class ClassHandlerObserver<TTarget, TValue> : IObserver<AvaloniaPropertyChangedEventArgs<TValue>>
         {
             private readonly Action<TTarget, AvaloniaPropertyChangedEventArgs<TValue>> _action;
             public ClassHandlerObserver(Action<TTarget, AvaloniaPropertyChangedEventArgs<TValue>> action)
@@ -99,7 +99,7 @@ namespace Avalonia
             }
         }
 
-        private class ClassHandlerObserver<TTarget> : IObserver<AvaloniaPropertyChangedEventArgs>
+        private partial class ClassHandlerObserver<TTarget> : IObserver<AvaloniaPropertyChangedEventArgs>
         {
             private readonly Action<TTarget, AvaloniaPropertyChangedEventArgs> _action;
             public ClassHandlerObserver(Action<TTarget, AvaloniaPropertyChangedEventArgs> action)

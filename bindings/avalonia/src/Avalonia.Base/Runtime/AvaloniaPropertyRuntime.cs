@@ -166,8 +166,8 @@ namespace Avalonia
 
         /// <summary>Whether anything observes the changes of this property on every object.</summary>
         internal abstract bool HasChangedObservers { get; }
-        /// <summary>Somebody asked once for where all elements are: a new element looks only then whether he still listens.</summary>
-        internal static bool IsPlaceHeard { get; private set; }
+        /// <summary>What somebody hears of all elements: where they are. Few ask for it, and they go on for as long as the program.</summary>
+        internal static FerroHooks HeardOfAll { get; private set; }
         /// <summary>What FerroUI has to know for an answer (<see cref="FerroImports.Quiet"/>).</summary>
         private protected virtual uint About => 0;
 
@@ -177,7 +177,7 @@ namespace Avalonia
         {
             if (_isHeard) return;
             _isHeard = true;
-            IsPlaceHeard |= Name is "Parent" or "TemplatedParent" or "VisualParent" or "Bounds";
+            HeardOfAll |= Name switch { "Bounds" => FerroHooks.Bounds, "Parent" or "TemplatedParent" or "VisualParent" => FerroHooks.Places, _ => 0 };
             Interlocked.MemoryBarrier();
             var answers = _answers != null ? _answers : _place.Slot.Answers;
             if (answers != null) FerroImports.Heard(answers);
@@ -205,18 +205,7 @@ namespace Avalonia
         }
 
         /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
-        private bool IsHeardBy(AvaloniaObject target)
-        {
-            if (target.HearsInApplication || target.OverridesMemberFor(this)) return true;
-            for (var type = target.GetType(); type != null && type != typeof(AvaloniaObject); type = type.BaseType)
-                if (OwnAssemblies.Contains(type))
-                {
-                    if (FerroHearsOfAttribute.Hears(type, Name)) return true;
-                    foreach (var own in type.GetCustomAttributes(typeof(FerroHearsAttribute), false))
-                        if (((FerroHearsAttribute)own).Hears(Name)) return true;
-                }
-            return false;
-        }
+        private bool IsHeardBy(AvaloniaObject target) => target.HearsInApplication || target.OverridesMemberFor(this) || target.ReactsTo(Name);
     }
 
     public abstract partial class AvaloniaProperty<TValue>
@@ -295,7 +284,7 @@ namespace Avalonia
 
         /// <summary>Gives an object the value of a binding as its local one.</summary>
         internal override void RouteSetDirectValueUnchecked(AvaloniaObject target, PropertyStore.IValueEntry entry)
-            => target.GetValueStore().SetLocalValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
+            => target.SetValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
 
         internal override void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => target.Follow(this, expression, priority, number, answer);
 

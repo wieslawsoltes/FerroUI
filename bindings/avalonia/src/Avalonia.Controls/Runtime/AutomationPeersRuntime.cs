@@ -16,7 +16,13 @@ namespace Avalonia.Automation.Peers
 
         private protected AutomationPeer(Control? owner)
         {
-            if (!FerroObjects.IsFor(out var peer)) FerroCalls.PeerNew((int)Kind, owner?.FerroHandle ?? 0, &peer);
+            if (!FerroObjects.IsFor(out var peer))
+            {
+                FerroElementBridge.Enter();
+                int made = New(owner?.FerroHandle ?? 0, &peer);
+                FerroElementBridge.Leave();
+                FerroNative.Check(made);
+            }
             FerroHandle = peer;
             var weak = FerroWeak.For(this);
             FerroElements.Add(GCHandle.ToIntPtr(weak), FerroHandle);

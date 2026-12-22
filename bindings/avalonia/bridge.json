@@ -416,6 +416,46 @@
     "InputElement": [
       "ferroui_base::input",
       "Avalonia.Input"
+    ],
+    "Page": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "MenuBase": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "Menu": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "MenuFlyoutPresenter": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "NumericUpDown": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "NativeControlHost": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "Track": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
+    ],
+    "SelectingMultiPage": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "CarouselPage": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "TabbedPage": [
+      "ferroui_controls",
+      "Avalonia.Controls"
     ]
   },
   "members": [
@@ -608,12 +648,6 @@
       "call": "sealed override"
     },
     {
-      "class": "ContextMenu",
-      "slot": "close",
-      "name": "Close",
-      "call": "override"
-    },
-    {
       "class": "OpenGlControlBase",
       "slot": "on_open_gl_init",
       "name": "OnOpenGlInit",
@@ -732,6 +766,131 @@
       "name": "BypassFlowDirectionPolicies",
       "asks": "bool",
       "hook": "Mirror"
+    },
+    {
+      "class": "MenuBase",
+      "slot": "open",
+      "name": "Open",
+      "access": "public abstract",
+      "overrides": [
+        "Menu",
+        "MenuFlyoutPresenter"
+      ]
+    },
+    {
+      "class": "MenuBase",
+      "slot": "close",
+      "name": "Close",
+      "access": "public abstract",
+      "overrides": [
+        "ContextMenu",
+        "Menu",
+        "MenuFlyoutPresenter"
+      ]
+    },
+    {
+      "class": "Page",
+      "slot": "update_active_page",
+      "name": "UpdateActivePage"
+    },
+    {
+      "class": "Page",
+      "slot": "update_content_safe_area_padding",
+      "name": "UpdateContentSafeAreaPadding"
+    },
+    {
+      "class": "Page",
+      "slot": "on_system_back_button_pressed",
+      "name": "OnSystemBackButtonPressed",
+      "answers": "bool"
+    },
+    {
+      "class": "MultiPage",
+      "slot": "update_active_page_with",
+      "name": "UpdateActivePage",
+      "given": "navigation_type: NavigationType"
+    },
+    {
+      "class": "Track",
+      "slot": "value_from_point",
+      "name": "ValueFromPoint",
+      "access": "public",
+      "given": "point: Point",
+      "answers": "f64"
+    },
+    {
+      "class": "Track",
+      "slot": "value_from_distance",
+      "name": "ValueFromDistance",
+      "access": "public",
+      "given": "horizontal: f64, vertical: f64",
+      "answers": "f64"
+    },
+    {
+      "class": "Expander",
+      "slot": "on_coerce_is_expanded",
+      "name": "OnCoerceIsExpanded",
+      "given": "value: bool",
+      "answers": "bool"
+    },
+    {
+      "class": "SplitView",
+      "slot": "on_coerce_is_pane_open",
+      "name": "OnCoerceIsPaneOpen",
+      "given": "value: bool",
+      "answers": "bool"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_increment",
+      "name": "OnCoerceIncrement",
+      "given": "base_value: Decimal",
+      "answers": "Decimal"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_maximum",
+      "name": "OnCoerceMaximum",
+      "given": "base_value: Decimal",
+      "answers": "Decimal"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_minimum",
+      "name": "OnCoerceMinimum",
+      "given": "base_value: Decimal",
+      "answers": "Decimal"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_value",
+      "name": "OnCoerceValue",
+      "given": "base_value: Option<Decimal>",
+      "answers": "Option<Decimal>"
+    },
+    {
+      "class": "SelectingMultiPage",
+      "slot": "apply_selected_index",
+      "name": "ApplySelectedIndex",
+      "access": "protected abstract",
+      "given": "index: i32",
+      "overrides": [
+        "CarouselPage",
+        "TabbedPage"
+      ]
+    },
+    {
+      "class": "NativeControlHost",
+      "slot": "create_native_control_core",
+      "name": "CreateNativeControlCore",
+      "given": "parent: PlatformHandle",
+      "answers": "PlatformHandle"
+    },
+    {
+      "class": "NativeControlHost",
+      "slot": "destroy_native_control_core",
+      "name": "DestroyNativeControlCore",
+      "given": "control: PlatformHandle"
     }
   ],
   "kept": {
@@ -947,6 +1106,11 @@
       "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."
     ],
     [
+      "routed_event",
+      "data",
+      "The event itself in .NET, null where .NET did not ask for it yet."
+    ],
+    [
       "sequence",
       "i64",
       "The same for all calls of one event; negative where .NET raised it."
@@ -990,6 +1154,11 @@
       "pointer",
       "i32",
       "The number of the pointer."
+    ],
+    [
+      "pointer_object",
+      "data",
+      "The weak handle of the .NET object of the pointer, null where there is none yet."
     ],
     [
       "pointer_type",
@@ -1135,6 +1304,11 @@
       "contents",
       "data",
       "The content before and the one that came: two `ValueForm`, which live until the next event of the kind."
+    ],
+    [
+      "client",
+      "form",
+      "The client of a text control for the input method: an object of .NET, or with the serial 0 the handle of one of FerroUI. Both sides write it."
     ],
     [
       "threw",
@@ -1428,7 +1602,13 @@
         "_refreshCompletionDeferral RefreshCompletionDeferral transfer",
         "event"
       ]
-    }
+    },
+    "TextInputMethodClientRequestedEventArgs": {
+      "change": [
+        "Client TextInputMethodClient? client"
+      ]
+    },
+    "TextInputMethodClientRequeryRequestedEventArgs": {}
   },
   "raw": {
     "RawKeyEventArgs": [
@@ -1496,6 +1676,24 @@
     }
   },
   "lists": {
+    "Avalonia.Controls.CommandBar": {
+      "PrimaryCommands": {
+        "gives": true,
+        "which": "Primary"
+      },
+      "SecondaryCommands": {
+        "gives": true,
+        "which": "Secondary"
+      },
+      "VisiblePrimaryCommands": {
+        "fills": "_visiblePrimaryCommands",
+        "which": "Shown"
+      },
+      "OverflowItems": {
+        "fills": "_overflowItems",
+        "which": "Overflow"
+      }
+    },
     "Avalonia.Controls.Documents.Span": {
       "Inlines": {
         "list": "InlineCollection",
@@ -1698,18 +1896,6 @@
       }
     },
     "Avalonia.Controls": {
-      "Avalonia.Controls.AutoCompleteBox": {
-        "ItemsSource": "ShowItems(now)",
-        "SelectedItem": "Select(now)",
-        "FilterMode": "SetCurrentValue(TextFilterProperty, FilterOf(now))",
-        "TextFilter": "UseFilter(now)",
-        "ItemFilter": "Use:FerroSearch",
-        "TextSelector": "Use:FerroSearch",
-        "ItemSelector": "Use:FerroSearch",
-        "AsyncPopulator": "Use:FerroSearch",
-        "ItemTemplate": "OnItemTemplatePropertyChanged(change)",
-        "ValueMemberBinding": "OnValueMemberBindingChanged(now)"
-      },
       "Avalonia.Controls.Calendar": {
         "DisplayDate": "DisplayDateChanged CalendarDateChangedEventArgs",
         "DisplayMode": "DisplayModeChanged CalendarModeChangedEventArgs"
@@ -1719,11 +1905,6 @@
       },
       "Avalonia.Controls.DatePicker": {
         "SelectedDate": "SelectedDateChanged DatePickerSelectedValueChangedEventArgs"
-      },
-      "Avalonia.Controls.ItemsControl": {
-        "ItemsSource": "OnItemsSourceChanged(now)",
-        "ItemTemplate": "OnItemTemplateChanged(isTemplate: true)",
-        "DisplayMemberBinding": "OnItemTemplateChanged(isTemplate: false)"
       },
       "Avalonia.Controls.NumericUpDown": {
         "NumberFormat": "OnNumberFormatChanged",
@@ -1748,8 +1929,12 @@
       "Avalonia.Controls.TimePicker": {
         "SelectedTime": "OnSelectedTimeChanged"
       },
-      "Avalonia.Controls.Primitives.TemplatedControl": {
-        "Template": "OnTemplateChanged(change)"
+      "Avalonia.Controls.TreeView": {
+        "SelectedItem": "Select(now is { } item ? new[] { item } : [], null)",
+        "SelectedItems": [
+          "+= OnSelectedItemsChanged",
+          "Select(now, null)"
+        ]
       },
       "Avalonia.Controls.Primitives.RangeBase": {
         "Value": "RaiseEvent RangeBaseValueChangedEventArgs:ValueChangedEvent first"
@@ -1759,6 +1944,26 @@
       },
       "Avalonia.Controls.Presenters.ItemsPresenter": {
         "TemplatedParent": "(now as ItemsControl)?.OnPresenterChanged()"
+      },
+      "Avalonia.Controls.AutoCompleteBox": {
+        "ItemsSource": "ShowItems(now)",
+        "SelectedItem": "Select(now)",
+        "FilterMode": "SetCurrentValue(TextFilterProperty, FilterOf(now))",
+        "TextFilter": "UseFilter(now)",
+        "ItemFilter": "Use:FerroSearch",
+        "TextSelector": "Use:FerroSearch",
+        "ItemSelector": "Use:FerroSearch",
+        "AsyncPopulator": "Use:FerroSearch",
+        "ItemTemplate": "OnItemTemplatePropertyChanged(change)",
+        "ValueMemberBinding": "OnValueMemberBindingChanged(now)"
+      },
+      "Avalonia.Controls.ItemsControl": {
+        "ItemsSource": "OnItemsSourceChanged(now)",
+        "ItemTemplate": "OnItemTemplateChanged(isTemplate: true)",
+        "DisplayMemberBinding": "OnItemTemplateChanged(isTemplate: false)"
+      },
+      "Avalonia.Controls.Primitives.TemplatedControl": {
+        "Template": "OnTemplateChanged(change)"
       }
     }
   },
@@ -1800,7 +2005,7 @@
     },
     "ItemsControl": {
       "Items": "true",
-      "Containers": "HasOwnContainers",
+      "Containers": "NeedsContainerOverride(*) PrepareContainerForItemOverride(*) ClearContainerForItemOverride(*)",
       "Prepared": "ContainerForItemPreparedOverride(Control,object,int) ContainerIndexChangedOverride(Control,int,int)"
     },
     "TreeViewItem": {
@@ -1881,15 +2086,15 @@
     "ItemsControl": {
       "ContainerPrepared": [
         "ContainerPreparedEventArgs",
-        "HearContainers()"
+        "RequestHooks(FerroHooks.Prepared)"
       ],
       "ContainerIndexChanged": [
         "ContainerIndexChangedEventArgs",
-        "HearContainers()"
+        "RequestHooks(FerroHooks.Prepared)"
       ],
       "ContainerClearing": [
         "ContainerClearingEventArgs",
-        "HearContainers()"
+        "RequestHooks(FerroHooks.Prepared)"
       ]
     },
     "TopLevel": {
@@ -2139,7 +2344,8 @@
         "prepare": "Prepare(Animation, AvaloniaObject)",
         "step": "IAnimator.Step(int, double, nint, nint, nint)",
         "ease": "Easings.Easing.Ease(double) else 1",
-        "ended": "Ended(long)"
+        "ended": "Ended(long)",
+        "begin": "Begin(TransitionBase, nint)"
       }
     ],
     "Avalonia.Animation.OwnTransitions": [
@@ -2169,7 +2375,7 @@
     "Avalonia.Media.ImmediateDrawingContext": [
       "custom_draw.rs",
       {
-        "render": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)",
+        "render": "Render(Rendering.SceneGraph.ICustomDrawOperation, FerroImmediateDrawing*)",
         "hit_test": "Rendering.SceneGraph.ICustomDrawOperation.HitTest(Point)",
         "dispose": "Rendering.SceneGraph.ICustomDrawOperation.Dispose() last"
       }
@@ -2241,6 +2447,22 @@
       {
         "CapturedFn": "Pointer.PlatformCapture(IInputElement?)"
       }
+    ],
+    "Avalonia.Input.TextInput.NativeTextInput": [
+      "managed_text_input.rs",
+      {
+        "view": "get TextInputMethodClient.TextViewVisual() handle",
+        "supports_preedit": "get TextInputMethodClient.SupportsPreedit()",
+        "supports_surrounding": "get TextInputMethodClient.SupportsSurroundingText()",
+        "surrounding": "get TextInputMethodClient.SurroundingText() gives TextClientText",
+        "cursor": "get TextInputMethodClient.CursorRectangle() to Rect",
+        "selection": "get TextInputMethodClient.Selection() to TextSelection",
+        "select": "set TextInputMethodClient.Selection(TextSelection*)",
+        "preedit": "TextInputMethodClient.SetPreeditText(string?)",
+        "preedit_at": "TextInputMethodClient.SetPreeditText(string?, int?)",
+        "act": "TextInputMethodClient.ExecuteContextMenuAction(ContextMenuAction)",
+        "hear": "TextInputMethodClient.TextViewVisualChanged|CursorRectangleChanged|SurroundingTextChanged|SelectionChanged|ResetRequested|InputPaneActivationRequested += TextClientChanged"
+      }
     ]
   },
   "control_receivers": {
@@ -2249,6 +2471,12 @@
       {
         "answer": "AutomationPeer.Answer(int, PeerValue*)",
         "changed": "AutomationPeer.Changed(int, PeerValue*, PeerValue*)"
+      }
+    ],
+    "Avalonia.Controls.NativeControlHost": [
+      "managed_hosts.rs",
+      {
+        "DestroyFn": "Platform.INativeControlHostDestroyableControlHandle.Destroy()"
       }
     ]
   },
@@ -2291,15 +2519,74 @@
       ]
     }
   },
+  "options": {
+    "Avalonia.Base": {
+      "Avalonia.Media.FontManagerOptions": {
+        "is": "ferroui_base::media::FontManagerOptions",
+        "fields": { "DefaultFamilyName": "text?", "FontFallbacks": "fallbacks", "FontFamilyMappings": "mappings" }
+      },
+      "Avalonia.Rendering.Composition.CompositionOptions": {
+        "is": "ferroui_base::rendering::composition::CompositionOptions",
+        "fields": { "UseRegionDirtyRectClipping": "bool?", "MaxDirtyRects": "int?", "DirtyRectMergeEagerness": "double?", "UseSaveLayerRootClip": "bool?" }
+      },
+      "Avalonia.Threading.DispatcherOptions": {
+        "is": "ferroui_base::threading::DispatcherOptions",
+        "fields": { "InputStarvationTimeout": "time" }
+      }
+    },
+    "Avalonia.Skia": {
+      "Avalonia.SkiaOptions": {
+        "is": "ferroui_skia::SkiaOptions", "where": "feature = \"skia\"",
+        "fields": { "MaxGpuResourceSizeBytes": "long? unless 29491200", "UseOpacitySaveLayer": "bool", "UseStencilBuffers": "bool?" }
+      }
+    },
+    "Avalonia.Wayland": {
+      "Avalonia.WaylandPlatformOptions": {
+        "is": "ferroui_wayland::WaylandPlatformOptions", "where": "all(target_os = \"linux\", feature = \"wayland\")",
+        "fields": {
+          "AppId": "text?", "WlDisplayName": "text?", "DisplayFd": "int?",
+          "EnableReconnects": "bool?", "ForceDrawnDecorations": "bool", "GlProfiles": "versions", "UseDmabufSwapchain": "bool?", "UsePartialPresentation": "bool?",
+          "UseGLibMainLoop": "bool"
+        },
+        "without": { "ExternalGLibMainLoopExceptionLogger": "What a handler of .NET throws goes to the dispatcher, whichever loop runs." }
+      }
+    },
+    "Avalonia.LinuxFramebuffer": {
+      "Avalonia.LinuxFramebuffer.LinuxFramebufferPlatformOptions": {
+        "is": "ferroui_linuxframebuffer::LinuxFramebufferPlatformOptions", "where": "all(target_os = \"linux\", feature = \"linuxfb\")",
+        "fields": { "Fps": "int", "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread" }
+      }
+    },
+    "Avalonia.Win32": {
+      "Avalonia.Win32PlatformOptions": {
+        "is": "ferroui_win32::Win32PlatformOptions", "where": "all(windows, feature = \"win32\")",
+        "fields": {
+          "OverlayPopups": "bool", "RenderingMode": "all ferroui_win32::Win32RenderingMode Software AngleEgl Wgl Vulkan unless 2 1",
+          "CompositionMode": "all ferroui_win32::Win32CompositionMode WinUIComposition DirectComposition LowLatencyDxgiSwapChain RedirectionSurface",
+          "WinUICompositionBackdropCornerRadius": "float? as win_ui_composition_backdrop_corner_radius", "UseCompositionSwapChain": "bool?",
+          "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread", "WglProfiles": "versions",
+          "DpiAwareness": "one ferroui_win32::Win32DpiAwareness Unaware SystemDpiAware PerMonitorDpiAware"
+        },
+        "without": {
+          "CustomPlatformGraphics": "The renderers of FerroUI draw with the graphics of its platforms.",
+          "GraphicsAdapterSelectionCallback": "FerroUI takes the adapter of the system."
+        }
+      },
+      "Avalonia.Win32.AngleOptions": {
+        "is": "ferroui_win32::AngleOptions", "where": "all(windows, feature = \"win32\")",
+        "fields": { "GlProfiles": "versions", "AllowedPlatformApis": "some ferroui_win32::PlatformApi DirectX9 DirectX11" }
+      }
+    }
+  },
   "imports": {
+    "bindings/avalonia/native/src/given_options.rs": [],
     "bindings/avalonia/native/src/cells.rs": [],
     "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": [
       "FontFeatureForm",
       "ferro_avalonia_font_features",
       "ferro_avalonia_points",
-      "ferro_avalonia_set_numbers",
-      "ferro_avalonia_icon_of"
+      "ferro_avalonia_set_numbers"
     ],
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
@@ -2314,7 +2601,8 @@
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
       "ferro_avalonia_member_is",
-      "ferro_avalonia_pointer_of"
+      "ferro_avalonia_pointer_of",
+      "ferro_avalonia_event_text"
     ],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
@@ -2371,6 +2659,7 @@
     ],
     "bindings/avalonia/native/src/managed_lists.rs": [],
     "bindings/avalonia/native/src/managed_hits.rs": [],
+    "bindings/avalonia/native/src/managed_hosts.rs": [],
     "bindings/avalonia/native/src/managed_selection.rs": [],
     "bindings/avalonia/native/src/by_event.rs": [],
     "bindings/avalonia/native/src/managed_panels.rs": [],
@@ -2428,7 +2717,6 @@
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/offered.rs": [
-      "ferro_avalonia_offer_fonts_inter",
       "ferro_avalonia_offer_controls_color_picker",
       "ferro_avalonia_classes_entered"
     ],
@@ -2443,8 +2731,8 @@
     "bindings/avalonia/native/src/drawing.rs": [
       "FerroDrawRecord"
     ],
+    "bindings/avalonia/native/src/immediate_drawing.rs": [],
     "bindings/avalonia/native/src/backend.rs": [
-      "FerroAvaloniaFramebuffer",
       "ferro_avalonia_theme_type"
     ],
     "src/FerroUI.CApi/signals.rs": [
@@ -2479,6 +2767,7 @@
     "bindings/avalonia/native/src/members_input.rs": [
       "ferro_avalonia_pointer_new"
     ],
+    "bindings/avalonia/native/src/managed_text_input.rs": [],
     "bindings/avalonia/native/src/members_bitmaps.rs": [
       "ferro_avalonia_bitmap_save",
       "ferro_avalonia_bitmap_shown"
@@ -2489,15 +2778,12 @@
     "animation_run": "operation",
     "animation_set": "operation",
     "animation_setter": "operation",
-    "application": "",
-    "application_variant": "",
     "canvas_render": "",
     "classes_set": "",
     "command_changed": "",
     "clear_container": "numbers",
     "by_event": "",
     "container_step": "numbers",
-    "data_templates": "",
     "dictionary_ask": "",
     "dictionary_put": "",
     "document": "",
@@ -2532,13 +2818,15 @@
     "styled_element_apply_styling": "",
     "theme_dictionary": "operation",
     "transition_run": "operation",
+    "transitions_set": "",
     "transition_update": "operation",
     "tree_change": "",
     "tree_move": "",
     "tree_notify": "",
     "tree_parent": "",
     "tree_select": "",
-    "variant_request": ""
+    "variant_request": "",
+    "text_client_changed": ""
   },
   "control_answers": {
     "bindings/avalonia/native/src/managed_content.rs": {
@@ -2553,23 +2841,23 @@
   "described": {
     "1": [
       "ImmutableSolidColorBrush",
-      "opacity:Next color:Color turned:Turned?",
-      "color, opacity, turned?.By"
+      "opacity:Next color:Color turned:Turned? within:Within?",
+      "color, opacity, turned?.By, within"
     ],
     "2": [
       "ImmutableLinearGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Turned?",
-      "stops, opacity, turned?.By, turned?.Origin, spread, start, end"
+      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Turned? within:Within?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, start, end, within"
     ],
     "3": [
       "ImmutableRadialGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Turned?",
-      "stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y"
+      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Turned? within:Within?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y, within"
     ],
     "4": [
       "ImmutableConicGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Turned?",
-      "stops, opacity, turned?.By, turned?.Origin, spread, center, angle"
+      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Turned? within:Within?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, angle, within"
     ],
     "10": [
       "ImmutableBlurEffect",
@@ -2635,7 +2923,26 @@
       "(ImmutableTransform By, RelativePoint Origin)",
       "by:Matrix origin:Point",
       "=(new ImmutableTransform(by), origin)"
+    ],
+    "Within": [
+      "ImmutableTransform",
+      "by:Matrix",
+      "by"
     ]
+  },
+  "written": {
+    "1": ["ISolidColorBrush", "it.Opacity, it.Color.ToUInt32(), .. Turned(it)"],
+    "2": ["ILinearGradientBrush", "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it), .. Turned(it)"],
+    "3": ["IRadialGradientBrush", "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it), .. Turned(it)"],
+    "4": ["IConicGradientBrush", "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it), .. Turned(it)"],
+    "5": ["IImageBrush", "it.Opacity, (int)it.AlignmentX, (int)it.AlignmentY, .. Area(it.DestinationRect), .. Area(it.SourceRect), (int)it.Stretch, (int)it.TileMode, .. Turned(it)"],
+    "6": ["IPen", "it.Thickness, (int)it.LineCap, (int)it.LineJoin, it.MiterLimit, .. it.DashStyle is { Dashes: { Count: > 0 } dashes } style ? [1, dashes.Count, .. dashes, style.Offset] : (double[])[0]"],
+    "Point": ["RelativePoint", "it.Point.X, it.Point.Y, (int)it.Unit"],
+    "Scalar": ["RelativeScalar", "it.Scalar, (int)it.Unit"],
+    "Area": ["RelativeRect", "it.Rect.X, it.Rect.Y, it.Rect.Width, it.Rect.Height, (int)it.Unit"],
+    "Matrix": ["Matrix", "it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33"],
+    "Stops": ["IGradientBrush", "it.GradientStops.Count, .. it.GradientStops.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"],
+    "Turned": ["IBrush", ".. it.Transform is { } by ? [1, .. Matrix(by.Value), .. Point(it.TransformOrigin)] : (double[])[0], .. it.RelativeTransform is { } within ? [1, .. Matrix(within.Value)] : (double[])[0]"]
   },
   "path_nodes": {
     "property": [
@@ -2760,6 +3067,7 @@
         "members": [
           "Resources",
           "TryGetResource(key,theme,value)",
+          "ActualThemeVariant",
           "ResourcesChanged",
           "ActualThemeVariantChanged"
         ]
@@ -3422,6 +3730,12 @@
   ],
   "entries": [
     {
+      "in": "FerroCulture",
+      "name": "OnAsked",
+      "type": "FerroConventionsFn",
+      "calls": "Give"
+    },
+    {
       "in": "FerroNative",
       "name": "OnTurn",
       "type": "FerroAnimFrameFn",
@@ -3510,18 +3824,6 @@
       "window_show"
     ],
     [
-      "HeadlessMouse",
-      "headless_mouse"
-    ],
-    [
-      "HeadlessWheel",
-      "headless_wheel"
-    ],
-    [
-      "HeadlessTouch",
-      "headless_touch"
-    ],
-    [
       "CallInputMember",
       "input_base"
     ],
@@ -3562,19 +3864,6 @@
       "BaseArrange",
       "base_arrange",
       "pair"
-    ],
-    [
-      "HeadlessKey",
-      "headless_key"
-    ],
-    [
-      "HeadlessText",
-      "headless_text_input"
-    ],
-    [
-      "PointerOver",
-      "pointer_over",
-      "reads"
     ],
     [
       "GetBool",
@@ -3695,11 +3984,6 @@
           "plain"
         ],
         [
-          "Tick",
-          "headless_tick",
-          "reads"
-        ],
-        [
           "InitBackend",
           "init_backend",
           "plain"
@@ -3709,13 +3993,6 @@
           "set_theme",
           "ignore",
           "plain"
-        ],
-        [
-          "Capture",
-          "window_render_capture",
-          "value",
-          "ignore",
-          "reads"
         ],
         [
           "BatchCreate",
@@ -3785,12 +4062,6 @@
           "property"
         ],
         [
-          "Place",
-          "post_job",
-          "plain",
-          "did"
-        ],
-        [
           "SetTimer",
           "job_timer",
           "plain"
@@ -3858,6 +4129,12 @@
           "PreviousArrange",
           "previous_arrange",
           "FerroRect"
+        ],
+        [
+          "Valid",
+          "flags",
+          "byte",
+          "still"
         ],
         [
           "IsMeasureValid",

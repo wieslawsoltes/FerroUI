@@ -10,6 +10,7 @@ use ferroui_capi::{ferro_post, shim, FerroHandle, FerroStatus, FERRO_INVALID_ARG
 use ferroui_controls::Window;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU32};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -34,7 +35,7 @@ ferroui_base::ferro_thread_local! {
 }
 
 fn place(priority: DispatcherPriority) {
-    Dispatcher::ui_thread().post(move || turn(priority), priority);
+    Dispatcher::ui_thread().post_turn(priority, turn);
 }
 
 /// The first job of a priority runs, unless one before it failed.
@@ -75,6 +76,10 @@ fn run(runner: Runner, jobs: impl FnOnce(&Dispatcher)) -> FerroStatus {
     });
     JOBS.with_borrow_mut(|jobs| jobs.runners.push(runner));
     let status = status_of(|| refusal::for_caller(end, || jobs(&Dispatcher::ui_thread())));
+    if status != FERRO_OK {
+        // Jobs may wait that nobody is awake for: the next one of .NET has to come here.
+        Dispatcher::ui_thread().close_turns();
+    }
     let waiting = JOBS.with_borrow_mut(|jobs| {
         jobs.runners.pop();
         jobs.has_failed = false;
@@ -84,8 +89,8 @@ fn run(runner: Runner, jobs: impl FnOnce(&Dispatcher)) -> FerroStatus {
     status
 }
 
-/// Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs of this priority queued before are done.
-/// Nothing is queued before there is a UI thread. Any thread.
+/// Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs of this priority queued before are done. Where the last
+/// item of the queue has turns of this priority, .NET adds one itself ([`JobPlaces::last_turns`]). Nothing is queued before there is a UI thread. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_post_job(priority: i32) -> FerroStatus {
     if !crate::backend::is_running() {
@@ -97,29 +102,36 @@ pub extern "C" fn ferro_avalonia_post_job(priority: i32) -> FerroStatus {
     })
 }
 
-/// The highest priority a job waits with, one below the lowest where none does. UI thread only.
+/// Where .NET reads what waits for the thread of the interface, and adds turns for its own jobs.
+#[repr(C)]
+pub struct JobPlaces {
+    /// A bit for each priority a job waits with, the lowest for `first`.
+    pub waiting: *const AtomicU32,
+    /// The number of the turns of .NET that the last item of the queue has, from bit 24 on their priority, 1 for `first`, and bit 31 where no other
+    /// item of this priority is before it; 0 where it has none.
+    pub last_turns: *const AtomicU32,
+    /// 1 while a turn runs that another one of the same item may follow without a return to FerroUI.
+    pub goes_on: *const AtomicU32,
+    /// Whether handles wait to be taken back: what goes with one may make jobs, so that comes first.
+    pub has_released: *const AtomicBool,
+    pub first: i32,
+    /// The highest priority.
+    pub last: i32,
+}
+
+/// Where .NET reads the jobs that wait, for the life of the process. Any thread, once there is a UI thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_next_job() -> i32 {
-    if crate::managed_released::is_waiting() {
-        // What goes with a handle may make jobs: those are run after it.
-        return DispatcherPriority::MAX_VALUE.value();
+pub extern "C" fn ferro_avalonia_job_places() -> JobPlaces {
+    // SAFETY: the words are never given back.
+    let words = unsafe { &*Arc::into_raw(Dispatcher::ui_thread().queue_words()) };
+    JobPlaces {
+        waiting: &words.waiting,
+        last_turns: &words.last_turns,
+        goes_on: &words.goes_on,
+        has_released: crate::managed_released::waiting_place(),
+        first: DispatcherPriority::INVALID.value(),
+        last: DispatcherPriority::MAX_VALUE.value(),
     }
-    let dispatcher = Dispatcher::ui_thread();
-    let has_jobs =
-        |priority: i32| dispatcher.has_jobs_with_priority(DispatcherPriority::from_value(priority));
-    let (mut low, mut high) = (
-        DispatcherPriority::INACTIVE.value(),
-        DispatcherPriority::MAX_VALUE.value(),
-    );
-    while low < high {
-        let middle = low + (high - low + 1) / 2;
-        if has_jobs(middle) {
-            low = middle;
-        } else {
-            high = middle - 1;
-        }
-    }
-    low
 }
 
 /// Calls `function` once with `token`: with the time of the next frame of the window `top_level`, or with `is_end` when the dialog it is
@@ -221,9 +233,18 @@ pub(crate) mod tests {
     use super::*;
     use crate::managed_calls::ManagedCallbacks;
     use std::ffi::c_void;
+    use std::sync::atomic::Ordering;
 
     ferroui_base::ferro_thread_local! {
         static TURNS: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// The highest priority a job waits with, as .NET reads it (`FerroJobs.Next`).
+    fn next() -> i32 {
+        let places = ferro_avalonia_job_places();
+        // SAFETY: both live as long as the process.
+        let (waiting, has_released) = unsafe { ((*places.waiting).load(Ordering::Acquire), (*places.has_released).load(Ordering::Acquire)) };
+        if has_released { places.last } else { places.first + 31 - waiting.max(1).leading_zeros() as i32 }
     }
 
     unsafe extern "C" fn note(_: *mut c_void, priority: i32) -> FerroStatus {
@@ -256,7 +277,7 @@ pub(crate) mod tests {
         ] {
             place(priority);
         }
-        assert_eq!(ferro_avalonia_next_job(), DispatcherPriority::SEND.value());
+        assert_eq!(next(), DispatcherPriority::SEND.value());
         assert_eq!(
             ferro_avalonia_run_jobs(DispatcherPriority::INPUT.value()),
             FERRO_OK
@@ -269,15 +290,12 @@ pub(crate) mod tests {
                 DispatcherPriority::NORMAL.value()
             ]
         );
-        assert_eq!(ferro_avalonia_next_job(), DispatcherPriority::INPUT.value());
+        assert_eq!(next(), DispatcherPriority::INPUT.value());
         assert_eq!(
             ferro_avalonia_run_jobs(DispatcherPriority::BACKGROUND.value()),
             FERRO_OK
         );
         assert_eq!(TURNS.with_borrow(Vec::len), 4);
-        assert_eq!(
-            ferro_avalonia_next_job(),
-            DispatcherPriority::INACTIVE.value()
-        );
+        assert!(next() < DispatcherPriority::MINIMUM_ACTIVE_VALUE.value());
     }
 }
