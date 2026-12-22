@@ -873,7 +873,7 @@ impl Laid for ferroui_controls::NavigationType {
 impl Laid for ferroui_base::Point {
     const NUMBERS: usize = 2;
     fn lay(self, room: &mut [f64]) {
-        (room[0], room[1]) = (self.x(), self.y());
+        (room[0], room[1]) = (self.x, self.y);
     }
     fn taken(room: &[f64]) -> Option<Self> {
         Some(ferroui_base::Point::new(room[0], room[1]))
