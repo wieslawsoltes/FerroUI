@@ -2926,6 +2926,14 @@ impl Visual {
         self.with_subscriptions(|subscriptions| subscriptions.affects_render.push((property, subscription)));
     }
 
+    /// Whether the handler of [`affects_render`](Self::affects_render) does more for a change of a property to `value` than make the visual invalid:
+    /// it listens to a value that can change, and stops listening to the one before.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn follows_value(&self, property: &'static FerroProperty, value: &dyn std::any::Any) -> bool {
+        let listens = self.change_subscriptions(|subscriptions| subscriptions.affects_render.iter().any(|(known, _)| *known == property));
+        listens == Some(true) || crate::media::invalidation_list_of_value(value).is_some() || affects_render_source(value).is_some()
+    }
+
     /// The handler that invalidates the visual, made once.
     fn invalidate_handler(&self) -> Rc<dyn Fn()> {
         self.with_subscriptions(|subscriptions| {

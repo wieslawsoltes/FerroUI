@@ -49,6 +49,40 @@ fn a_brush_is_told_but_may_wait() {
     assert!(!may_wait(&drawn, Drawn::fill_property(), |_| false));
 }
 
+/// A visual that draws a brush, apart from the one whose property others hear.
+#[repr(C)]
+struct Painted {
+    base: Visual,
+}
+
+ferro_class!(Painted: Visual);
+ferro_impl_classes!(Painted: FerroObjectImpl, StyledElementImpl, VisualImpl);
+
+impl Painted {
+    ferro_property!(fn paint_property() -> StyledProperty<Option<Rc<dyn crate::media::IBrush>>> {
+        FerroProperty::register::<Painted, _>("Paint", None)
+    });
+}
+
+#[test]
+fn a_brush_is_told_where_somebody_begins_or_ends_to_listen_to_it() {
+    use crate::media::{immutable::ImmutableSolidColorBrush, Colors, IBrush, SolidColorBrush};
+    Visual::affects_render::<Painted>(&[Painted::paint_property().as_property()]);
+    let questions = count_questions();
+    let painted = instantiate(Painted { base: Visual::construct() });
+    let set = |brush: Option<Rc<dyn IBrush>>| {
+        painted.set_value(Painted::paint_property(), brush);
+        (questions(), painted.has_subscriptions())
+    };
+    let one = |color| -> Option<Rc<dyn IBrush>> { Some(Rc::new(ImmutableSolidColorBrush::new(color))) };
+    assert_eq!(set(one(Colors::RED)), (1, false), "settled: the binding was asked");
+    assert_eq!(set(one(Colors::BLUE)), (1, false));
+    let brush = SolidColorBrush::new();
+    assert_eq!(set(Some((&brush).into())), (0, true), "told: the visual listens to a brush that may get another color");
+    assert_eq!(set(one(Colors::RED)), (0, true), "told: it stops to listen");
+    assert_eq!(set(None), (1, true), "what it keeps for others stays");
+}
+
 #[test]
 fn a_handler_of_the_property_is_heard_until_it_is_gone() {
     let element = element();
