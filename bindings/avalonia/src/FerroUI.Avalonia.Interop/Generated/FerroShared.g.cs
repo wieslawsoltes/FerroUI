@@ -274,22 +274,37 @@ public enum FerroScrollMember
     Listen = 13,
 }
 
-/// <summary>What a number in the JSON of a message stands for (<c>FERRO_BSON_*</c>).</summary>
+/// <summary>What a record of a message is (<c>FERRO_BSON_*</c>).</summary>
 public enum FerroBson
 {
-    /// <summary>The bits of a <c>double</c>.</summary>
-    Double = 1,
-    /// <summary>The place of the 16 bytes of a <c>Guid</c>.</summary>
-    Guid = 3,
-    /// <summary>The place of bytes.</summary>
-    Bytes = 5,
-    /// <summary>The milliseconds since 1970 of a time.</summary>
-    Time = 9,
-    /// <summary>The place of the text of a regular expression: the number of its options, a zero, the
-    /// pattern.</summary>
-    Regex = 11,
+    /// <summary>Nothing.</summary>
+    Null = 0,
+    /// <summary>No more items or members.</summary>
+    End = 1,
+    /// <summary>A <c>bool</c>, as a <c>long</c>.</summary>
+    Boolean = 3,
+    /// <summary>An <c>int</c>, as a <c>long</c>.</summary>
+    Int32 = 9,
     /// <summary>A <c>long</c>.</summary>
-    Int64 = 18,
+    Int64 = 11,
+    /// <summary>A <c>float</c>, as a <c>double</c>.</summary>
+    Single = 13,
+    /// <summary>A <c>double</c>.</summary>
+    Double = 14,
+    /// <summary>The milliseconds since 1970 of a time.</summary>
+    Time = 16,
+    /// <summary>A text.</summary>
+    Text = 18,
+    /// <summary>Bytes behind their number.</summary>
+    Bytes = 20,
+    /// <summary>The 16 bytes of a <c>Guid</c>.</summary>
+    Guid = 21,
+    /// <summary>The text of a regular expression and the number of its options.</summary>
+    Regex = 22,
+    /// <summary>The items of an array.</summary>
+    Array = 23,
+    /// <summary>The members of an object.</summary>
+    Object = 24,
 }
 
 /// <summary>What is asked of a file or a folder (<c>FERRO_STORAGE_*</c>).</summary>

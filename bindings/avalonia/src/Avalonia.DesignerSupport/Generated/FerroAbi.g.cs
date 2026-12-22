@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_DesignerSupport
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(1372341326132265273UL);
+        private static readonly nint* s_table = FerroBound.Table(16508732637045163249UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }

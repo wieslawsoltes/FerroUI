@@ -1543,6 +1543,10 @@ RECEIVERS = [
 ]
 
 
+# What the project files of the packages that have no `using` for all their files leave to a file.
+PACKAGE = [f"using {name};" for name in ("System", "System.Runtime.CompilerServices", "System.Runtime.InteropServices", "FerroUI.Avalonia.Interop")]
+
+
 def csharp_receivers(receivers: dict, before: list) -> str:
     """What FerroUI calls in .NET through a function it was given: one that takes what crosses, turns it into what the method of .NET
     takes, and keeps what that throws from crossing back. An object is given by its weak handle or by its form; the method is not called for
@@ -1571,7 +1575,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
                 call = "".join(f"if ({' && '.join(patterns)}) " if patterns else "") + call + ";"
             else:
                 call = f"return {' && '.join(patterns)} ? {f'({call})' if returned == 'byte' else call} : {missing};" if patterns else f"return {call};"
-            parameters = ", ".join(f"{imported(kind)} p{i}" for i, kind in enumerate(rust))
+            parameters = ", ".join(f"{'byte' if kind == 'bool' else imported(kind)} p{i}" for i, kind in enumerate(rust))
             out += ["        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]", f"        private static {returned} {method}Called({parameters})", "        {",
                     f"            try {{ {call} }}", f"            catch (Exception e) {{ FerroElementBridge.Failed(e);{'' if returned == 'void' else f' return {missing};'} }}", "        }"]
         out += ["    }", "}"]
@@ -1603,6 +1607,7 @@ def main() -> int:
                        (CSHARP_CONTROL_ARGUMENTS, csharp_arguments(table, "Avalonia.Controls")), (CSHARP_TABLE, csharp_table(table)), (CSHARP_KINDS, csharp_kinds()),
                        (CSHARP_DRAWING, csharp_drawing()), (CSHARP_RECEIVERS, csharp_receivers(table["receivers"], RECEIVERS)), (CSHARP_ANSWERS, csharp_answers(table["answers"])),
                        (CSHARP_CONTROL_RECEIVERS, csharp_receivers(table["control_receivers"], ["using System.Runtime.InteropServices;"])),
+                       *((CSHARP_SOURCES / package / "Runtime/Receivers.g.cs", csharp_receivers(receivers, PACKAGE)) for package, receivers in table["package_receivers"].items()),
                        (CSHARP_CONTROL_ANSWERS, csharp_answers(table["control_answers"])), (CSHARP_LISTS, csharp_lists(table)),
                        (CSHARP_SOURCES / "Avalonia.Base/Runtime/PlainValues.g.cs", csharp_plain(table)), (CSHARP_SOURCES / "Avalonia.Base/Runtime/Described.g.cs", csharp_described(table)),
                        *((CSHARP_SOURCES / package / "Runtime/ResourceMembers.g.cs", csharp_resources(table, package)) for package in table["resources"]),

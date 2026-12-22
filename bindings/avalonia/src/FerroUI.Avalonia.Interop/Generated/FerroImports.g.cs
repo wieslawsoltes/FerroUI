@@ -1456,7 +1456,13 @@ public static unsafe partial class FerroImports
 
     /// <summary>The next frame of the page. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport_frame")]
-    public static partial int HtmlTransportFrame(ulong transport, long number, int* size, double* dpi, byte* data, long count);
+    public static partial int HtmlTransportFrame(ulong transport, long sequenceId, int width, int height, int stride, double dpiX, double dpiY, byte* data, long dataLength);
+
+    /// <summary>The next frame of the page. Any thread.</summary>
+    public static int HtmlTransportFrame(ulong transport, long sequenceId, int width, int height, int stride, double dpiX, double dpiY, ReadOnlySpan<byte> data)
+    {
+        fixed (byte* __data = &MemoryMarshal.GetReference(data)) return HtmlTransportFrame(transport, sequenceId, width, height, stride, dpiX, dpiY, __data, data.Length);
+    }
 
     /// <summary>Tells the application what the page takes, or ends the server and its socket. Any
     /// thread.</summary>
@@ -1482,27 +1488,23 @@ public static unsafe partial class FerroImports
         fixed (byte* __volumes = volumes is null ? default : FerroBound.Utf8(volumes, stackalloc byte[256], out __length)) return MountedVolumes(__volumes, __length);
     }
 
-    /// <summary>The BSON of a message that .NET wrote as <c>json</c>, with its bytes in <c>bytes</c>. Any
-    /// thread.</summary>
+    /// <summary>The BSON of a message .NET wrote as records. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bson_write")]
-    public static partial int BsonWrite(byte* json, long jsonLength, byte* bytes, long bytesLength, FerroSlice* @out);
+    public static partial int BsonWrite(byte* records, long recordsLength, FerroSlice* @out);
 
-    /// <summary>The BSON of a message that .NET wrote as <c>json</c>, with its bytes in <c>bytes</c>. Any
-    /// thread.</summary>
-    public static T[] BsonWrite<T>(ReadOnlySpan<byte> json, ReadOnlySpan<byte> bytes) where T : unmanaged
+    /// <summary>The BSON of a message .NET wrote as records. Any thread.</summary>
+    public static T[] BsonWrite<T>(ReadOnlySpan<byte> records) where T : unmanaged
     {
         FerroSlice items;
-        fixed (byte* __json = &MemoryMarshal.GetReference(json)) fixed (byte* __bytes = &MemoryMarshal.GetReference(bytes)) FerroNative.Check(BsonWrite(__json, json.Length, __bytes, bytes.Length, &items));
+        fixed (byte* __records = &MemoryMarshal.GetReference(records)) FerroNative.Check(BsonWrite(__records, records.Length, &items));
         return items.Take<T>();
     }
 
-    /// <summary>The message of a BSON document: the length of its JSON in the first four bytes, the JSON,
-    /// and the bytes of the message, whose places count from the start of the answer. Any thread.</summary>
+    /// <summary>The records of the message in a BSON document. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bson_read")]
     public static partial int BsonRead(byte* document, long documentLength, FerroSlice* @out);
 
-    /// <summary>The message of a BSON document: the length of its JSON in the first four bytes, the JSON,
-    /// and the bytes of the message, whose places count from the start of the answer. Any thread.</summary>
+    /// <summary>The records of the message in a BSON document. Any thread.</summary>
     public static T[] BsonRead<T>(ReadOnlySpan<byte> document) where T : unmanaged
     {
         FerroSlice items;

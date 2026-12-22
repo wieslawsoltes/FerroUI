@@ -247,6 +247,9 @@
     "Avalonia.Dialogs/ManagedFileDialogExtensions.cs": {"without": ["ManagedFileDialogExtensions.ManagedStorageProviderFactory"], "replace": {"AvaloniaLocator.CurrentMutable.Bind<IStorageProviderFactory>()\n                    .ToConstant(new ManagedStorageProviderFactory(options));": "Use(options);"}},
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {"replace": {"AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(this);"}}
   },
+  "Avalonia.DesignerSupport": {
+    "Avalonia.DesignerSupport/Remote/HtmlTransport/HtmlTransport.cs": {"only": {"HtmlWebSocketTransport": "_signalTransport _lock _onMessage _onException new OnMessage OnSignalTransportMessage OnException OnSignalTransportException Send Start Dispose"}, "replace": {"_listenUri = listenUri;…listenUri.Port + \"/\" });": "_signalTransport = signalTransport; _ferro = Listen(listenUri.OriginalString);", "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));", "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));", "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"}}
+  },
   "Avalonia.Themes.Fluent": {
     "Avalonia.Themes.Fluent/ColorPaletteResources.Properties.cs": {}
   },

@@ -32,6 +32,7 @@ import FerroLean.Bindings.Avalonia.PropertyTables
 import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.SeenValues
+import FerroLean.Bindings.Avalonia.SharedOptions
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.TakenObjects
