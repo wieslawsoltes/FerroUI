@@ -27,6 +27,8 @@ pub enum RefusalKind {
     State,
     /// An argument is not one the operation takes.
     Argument,
+    /// An argument lies outside of what the operation takes: an index, a size, a date. Its status is that of an argument.
+    Range,
     /// The object has no such operation.
     NotSupported,
 }

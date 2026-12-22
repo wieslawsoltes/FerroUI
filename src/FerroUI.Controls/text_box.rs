@@ -2899,7 +2899,7 @@ impl TextBox {
         let text_layout = presenter.text_layout();
 
         if line_index < 0 || line_index >= text_layout.text_lines().len() as i32 {
-            ferroui_base::refuse!(Argument, return, "Specified argument was out of the range of valid values. (Parameter 'lineIndex')");
+            ferroui_base::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'lineIndex')");
         }
 
         let text_position = text_layout.text_lines()[line_index as usize].first_text_source_index();

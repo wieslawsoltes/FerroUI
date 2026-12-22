@@ -130,6 +130,8 @@ mod imp {
         input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
         on_input: RefCell<Option<Rc<dyn Fn(RawEvent)>>>,
         mapping: RefCell<LibInputState>,
+        /// The library, until the thread that reads the events has it.
+        library: RefCell<Option<LibInput>>,
         mouse: Rc<MouseDevice>,
         touch: Rc<TouchDevice>,
     }
@@ -301,10 +303,22 @@ mod imp {
                     input_root: RefCell::new(None),
                     on_input: RefCell::new(None),
                     mapping: RefCell::new(LibInputState::new()),
+                    library: RefCell::new(None),
                     mouse: MouseDevice::new(),
                     touch: TouchDevice::new(),
                 }),
             }
+        }
+
+        /// Loads the library, which [`initialize`](IInputBackend::initialize)
+        /// does when nobody did before. An addition: a machine without it is
+        /// an error here.
+        #[doc(hidden)]
+        pub fn open(&self) -> Result<(), String> {
+            if self.state.library.borrow().is_none() {
+                *self.state.library.borrow_mut() = Some(load_library(c"libinput.so.10", LibInput::load)?);
+            }
+            Ok(())
         }
     }
 
@@ -323,7 +337,8 @@ mod imp {
                 .map_or(SurfaceOrientation::Rotation0, |surface_orientation| surface_orientation.orientation());
             *self.state.screen.borrow_mut() = Some(screen);
             *self.state.on_input.borrow_mut() = Some(on_input);
-            let lib = load_library(c"libinput.so.10", LibInput::load).unwrap_or_else(|error| panic!("{error}"));
+            self.open().unwrap_or_else(|error| panic!("{error}"));
+            let lib = self.state.library.take().expect("the library was loaded");
             let events = event_devices(self.options.as_ref());
             if let Some(logger) = Logger::try_get(LogEventLevel::Debug, "LinuxFramebuffer/Input/LibInput") {
                 logger.log(None, &format!("{} event devices", events.len()));

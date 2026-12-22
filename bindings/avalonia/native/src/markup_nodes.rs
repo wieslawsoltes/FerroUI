@@ -212,11 +212,6 @@ impl ForeignBackEnd for ManagedBackEnd {
     }
     fn can_load(&self, absolute_uri: &str) -> bool {
         let is_there = || {
-            let loader = boxed(ManagedMember(type_named("Avalonia.Markup.Xaml.AvaloniaXamlLoader+IRuntimeXamlLoader")));
-            let services = ask("Avalonia.AvaloniaLocator", "get_Current", &[], &[])?;
-            if ask("Avalonia.IAvaloniaDependencyResolver", "GetService", &["System.Type"], &[services, loader])?.is_none() {
-                return Ok(None);
-            }
             let uri = ask("System.Uri", ".ctor", &["System.String"], &[boxed(absolute_uri.to_string())])?;
             ask("Avalonia.Platform.AssetLoader", "Exists", &[""; 2], &[uri, None])
         };

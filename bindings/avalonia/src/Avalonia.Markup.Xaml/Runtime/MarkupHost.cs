@@ -1,6 +1,5 @@
 #nullable enable
 using System.Collections.Concurrent;
-using System.IO;
 using System.Reflection.Metadata;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
@@ -123,23 +122,6 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             if (status < 0) ExceptionDispatchInfo.Throw(value as Exception ?? new XamlLoadException());
             return value;
         }
-
-        internal static object Load(RuntimeXamlLoaderDocument document, RuntimeXamlLoaderConfiguration configuration) => LoadGroup([document], configuration)[0];
-
-        /// <summary>Loads documents, which may include each other. U+001F, which no document can have, is between the texts.</summary>
-        internal static IReadOnlyList<object> LoadGroup(IReadOnlyCollection<RuntimeXamlLoaderDocument> documents, RuntimeXamlLoaderConfiguration configuration)
-        {
-            if (documents.Count == 0) return [];
-            StringBuilder texts = new(configuration.LocalAssembly?.GetName().Name);
-            List<object?> given = [configuration.DiagnosticHandler, configuration.UseCompiledBindingsByDefault, configuration.DesignMode, configuration.CreateSourceInfo];
-            foreach (var document in documents)
-            {
-                using var reader = new StreamReader(document.XamlStream);
-                texts.Append('\u001f').Append(reader.ReadToEnd()).Append('\u001f').Append(document.Document).Append('\u001f').Append(document.BaseUri);
-                given.AddRange(XamlIlRuntimeHelpers.CreateRootServiceProviderV3(document.ServiceProvider), document.RootInstance);
-            }
-            return (object[])Build(null, texts.ToString(), [.. given])!;
-        }
     }
 
     /// <summary>Content FerroUI builds when somebody asks for it, by its handle: that of a template or of a resource, with what is around it, or a document
@@ -148,7 +130,8 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     {
         private readonly FerroOwned _content = new((ulong)content);
         public object Build(IServiceProvider services) => MarkupHost.Build(_content, null, services, null)!;
-        public void Populate(object target) => MarkupHost.Build(_content, null, null, target);
+        public void Populate(object target) => Populate(target, null);
+        public void Populate(object target, IServiceProvider? services) => MarkupHost.Build(_content, null, services, target);
     }
 
     /// <summary>A method as the delegates of a compiled path call it, with the values it always gets after or before theirs.</summary>

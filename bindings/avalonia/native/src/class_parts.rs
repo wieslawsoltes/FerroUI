@@ -19,7 +19,7 @@ use ferroui_base::{FerroObject, ObjectType, Ref, TypeIdentity, TypeInfo};
 use ferroui_controls::primitives::{FlyoutBase, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, NavigationPage, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBox,
+    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, NavigationPage, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBox,
     ToolTip, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingPanel,
 };
 use std::rc::Rc;
@@ -142,6 +142,9 @@ class_parts! {
     ferro_avalonia_class_auto_complete_box: AutoCompleteBox {
         events: &[("TextChanged", || AutoCompleteBox::text_changed_event().as_routed_event())],
         connect: Some(|object| if let Some(control) = object.downcast_ref::<AutoCompleteBox>() { crate::managed_search::connect(object, control); }),
+    }
+    ferro_avalonia_class_calendar_date_picker: CalendarDatePicker {
+        connect: Some(|object| if let Some(picker) = object.downcast_ref::<CalendarDatePicker>() { crate::managed_search::connect_picker(object, picker); }),
     }
     ferro_avalonia_class_carousel: Carousel { page_transition: Some(transitions_of) }
     ferro_avalonia_class_carousel_page: CarouselPage { page_transition: Some(transitions_of) }

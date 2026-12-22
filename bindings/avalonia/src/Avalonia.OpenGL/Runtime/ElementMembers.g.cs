@@ -8,7 +8,7 @@ namespace Avalonia.OpenGL.Controls
 {
     public partial class OpenGlControlBase
     {
-        public void RequestNextFrameRendering() => FerroElementBridge.CallMember(FerroHandle, 35);
+        public void RequestNextFrameRendering() => FerroElementBridge.CallMember(FerroHandle, 36);
 
         /// <summary>The functions of the context FerroUI draws with, while the control has one.</summary>
         private GlInterface? _gl;
@@ -21,10 +21,10 @@ namespace Avalonia.OpenGL.Controls
             long value = System.BitConverter.DoubleToInt64Bits(values[0]);
             switch (member)
             {
-                case 31: OnOpenGlInit(_gl = new GlInterface(new GlVersion((GlProfileType)(value & 255), (int)(value >> 8 & 255), (int)(value >> 16 & 255), value >> 24 != 0), static name => FerroImports.GlAddress(System.Text.Encoding.UTF8.GetBytes(name)))); break;
-                case 32: OnOpenGlDeinit(_gl!); _gl = null; break;
-                case 33: OnOpenGlLost(); _gl = null; break;
-                case 34: OnOpenGlRender(_gl!, (int)value); break;
+                case 32: OnOpenGlInit(_gl = new GlInterface(new GlVersion((GlProfileType)(value & 255), (int)(value >> 8 & 255), (int)(value >> 16 & 255), value >> 24 != 0), static name => FerroImports.GlAddress(System.Text.Encoding.UTF8.GetBytes(name)))); break;
+                case 33: OnOpenGlDeinit(_gl!); _gl = null; break;
+                case 34: OnOpenGlLost(); _gl = null; break;
+                case 35: OnOpenGlRender(_gl!, (int)value); break;
                 default: base.ElementMemberWith(member, values); break;
             }
         }

@@ -709,7 +709,12 @@
     "Avalonia.Base/PropertyStore/IValueEntry.cs": {},
     "Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs": {},
     "Avalonia.Base/Platform/Internal/AssetDescriptor.cs": {},
-    "Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs": {},
+    "Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs": {
+      "replace": {
+        "        Name = assembly.GetName().Name;": "        AvaloniaResources = Resources.Where(static one => one.Key.StartsWith('/')).ToDictionary();\n        Name = assembly.GetName().Name;",
+        "            AvaloniaResources = index.ToDictionary(GetPathRooted, r => (IAssetDescriptor)\n                new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size));": "            foreach (var r in index) AvaloniaResources[GetPathRooted(r)] = new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size);"
+      }
+    },
     "Avalonia.Base/Utilities/IWeakEventSubscriber.cs": {},
     "Avalonia.Base/Media/TextLeadingPrefixTrimming.cs": {},
     "Avalonia.Base/Media/TextPathSegmentTrimming.cs": {},
@@ -1099,7 +1104,11 @@
         "AvaloniaXamlLoader": "IRuntimeXamlLoader Load(object) Load(IServiceProvider?,object) Load(IServiceProvider?,Uri,Uri?)"
       },
       "replace": {
+        "public static void Load(object obj)\n        {": "public static void Load(object obj)\n        {\n            if (OwnMarkup.LoadsMarkup && OwnMarkup.Load(null, obj))\n                return;",
+        "public static void Load(IServiceProvider? sp, object obj)\n        {": "public static void Load(IServiceProvider? sp, object obj)\n        {\n            if (OwnMarkup.LoadsMarkup && OwnMarkup.Load(sp, obj))\n                return;",
         "public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)": "public static unsafe object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)",
+        "if (runtimeLoader != null)": "if (runtimeLoader != null || OwnMarkup.LoadsMarkup && assetLocator.Exists(uri, baseUri))",
+        "return runtimeLoader.Load(document, configuration);": "return runtimeLoader != null ? runtimeLoader.Load(document, configuration) : OwnMarkup.LoadsMarkup ? AvaloniaRuntimeXamlLoader.Load(document, configuration) : null!;",
         "            var compiledLoader = assetLocator": "            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
       }
     },
@@ -1254,7 +1263,7 @@
     },
     "Markup/Avalonia.Markup.Xaml.Loader/AvaloniaRuntimeXamlLoader.cs": {
       "replace": {
-        "using Avalonia.Markup.Xaml.XamlIl.CompilerExtensions;": "using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;\nusing XamlX = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;"
+        "using Avalonia.Markup.Xaml.XamlIl.CompilerExtensions;": "using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.OwnMarkup;\nusing XamlX = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;"
       }
     }
   },
@@ -1269,7 +1278,7 @@
     },
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {
       "replace": {
-        "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(this);"
+        "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(null, this);"
       }
     }
   },
@@ -1360,6 +1369,17 @@
     "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatformOptions.cs": {
       "only": {
         "LinuxFramebufferPlatformOptions": "Fps"
+      }
+    },
+    "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatform.cs": {
+      "without": [
+        "LinuxFramebufferIconLoaderStub",
+        "LinuxFramebufferPlatform"
+      ],
+      "replace": {
+        "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "var output = outputBackend switch { FbdevOutput one => one._ferro, DrmOutput one => one._ferro, _ => throw new NotSupportedException(\"FerroUI draws on the output itself: it has none of .NET.\") };\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", output);\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, inputBackend);",
+        "private void EnsureTopLevel()": "private unsafe void EnsureTopLevel()",
+        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            if (inputBackend is not FerroUI.Avalonia.Interop.IFerroOwned input) throw new NotSupportedException(\"FerroUI reads the input itself: events of .NET do not get to its window.\");\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;"
       }
     }
   },

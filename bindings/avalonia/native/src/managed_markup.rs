@@ -418,12 +418,18 @@ fn markup() -> &'static Markup {
     })
 }
 
-/// Keeps the builder of content until .NET releases its handle, and gives .NET a delegate of a type that calls it: the method `name` of the
-/// class for such content.
-pub(crate) fn content(build: Build, type_: &dyn IXamlType, name: &'static str) -> XamlResult<(FerroHandle, MarkupValue)> {
-    const CONTENT: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupContent";
+const CONTENT: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupContent";
+
+/// Keeps the builder of content until .NET releases its handle, and gives .NET the object that has the handle.
+fn keep(build: Build) -> XamlResult<(FerroHandle, MarkupValue)> {
     let kept = opaque::insert(Content(build));
-    let made = ask(CONTENT, ".ctor", &["System.Int64"], &[boxed(kept as i64)])?;
+    Ok((kept, ask(CONTENT, ".ctor", &["System.Int64"], &[boxed(kept as i64)])?))
+}
+
+/// Keeps the builder of content as [`keep`] does, and gives .NET a delegate of a type that calls it: the method `name` of the class for such
+/// content.
+pub(crate) fn content(build: Build, type_: &dyn IXamlType, name: &'static str) -> XamlResult<(FerroHandle, MarkupValue)> {
+    let (kept, made) = keep(build)?;
     Ok((kept, calling(type_, CONTENT, made, name, 1)?))
 }
 
@@ -543,7 +549,8 @@ fn diagnose(handler: &MarkupValue, diagnostic: &RuntimeXamlDiagnostic) -> XamlRe
 /// `texts` are the name of the assembly of names without one, and for each document itself, its name in diagnostics and its address, none of
 /// which has the U+001F between them. `given` are the delegate that is told what is found in the documents, whether bindings are compiled by
 /// default, the design mode, whether the objects have their places in their documents, and for each document the services around it and the
-/// object it sets up, or nothing for one that makes its own.
+/// object it sets up, or nothing for one that makes its own. For a type in the place of the object the document is kept: the result has the
+/// content that sets up the objects of the type.
 fn load(texts: &str, given: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
     let mut texts = texts.split('\u{1f}');
     let mut text = || texts.next().filter(|text| !text.is_empty()).map(String::from);
@@ -563,7 +570,8 @@ fn load(texts: &str, given: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
     let (mut documents, mut places) = (Vec::new(), Vec::new());
     while let Some(services) = given.next() {
         let root = given.next().flatten();
-        let root_type = root.as_ref().map(|root| Types(markup.types.clone()).type_of(root));
+        let class = root.as_ref().and_then(|root| root.downcast_ref::<RuntimeTypeValue>()).map(|class| class.type_().clone());
+        let root_type = class.or_else(|| root.as_ref().map(|root| Types(markup.types.clone()).type_of(root)));
         documents.push(ForeignDocument { xaml: ferro_markup(text().unwrap_or_default()), root_type, name: text(), base_uri: text() });
         places.push((services, root));
     }
@@ -576,6 +584,10 @@ fn load(texts: &str, given: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
     let mut built = Vec::new();
     for (index, (services, root)) in places.into_iter().enumerate() {
         built.push(match root {
+            Some(root) if root.downcast_ref::<RuntimeTypeValue>().is_some() => {
+                let group = group.clone();
+                keep(Rc::new(move |services, target| group.populate(index, services, &target).map(|()| None)))?.1
+            }
             Some(root) => {
                 let root = Some(root);
                 group.populate(index, provider(services), &root)?;
@@ -583,9 +595,13 @@ fn load(texts: &str, given: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
             }
             None => {
                 let type_ = group.root_type(index)?;
+                let populate = populating(&group, index, &services);
                 match own_markup(&type_) {
-                    Some(field) => replaced(&group, index, services, &*type_, &*field)?,
-                    None => group.build(index, provider(services))?,
+                    Some(field) => replaced(populate, &*type_, &*field)?,
+                    None => match of_class(populate, &*type_, services.clone())? {
+                        None => group.build(index, provider(services))?,
+                        made => made,
+                    },
                 }
             }
         });
@@ -598,14 +614,27 @@ fn own_markup(type_: &Rc<dyn IXamlType>) -> Option<Rc<dyn IXamlField>> {
     type_.fields().into_iter().find(|field| field.is_static() && field.name() == "!XamlIlPopulateOverride")
 }
 
-/// Makes the object of a class with markup of its own, which takes a document of a group in place of it.
-fn replaced(group: &Rc<ForeignGroup>, index: usize, services: MarkupValue, type_: &dyn IXamlType, field: &dyn IXamlField) -> XamlResult<MarkupValue> {
+/// What sets up an object from a document of a group, with the services around that.
+fn populating(group: &Rc<ForeignGroup>, index: usize, services: &MarkupValue) -> Build {
+    let (group, services) = (group.clone(), services.clone());
+    Rc::new(move |_, target| group.populate(index, provider(services.clone()), &target).map(|()| None))
+}
+
+/// Makes the object of a class that asks for the document of its name when it is made (`AvaloniaXamlLoader.Load(this)`), and takes another one
+/// in place of it. Nothing for a class without a document.
+fn of_class(populate: Build, type_: &dyn IXamlType, services: MarkupValue) -> XamlResult<MarkupValue> {
+    let (kept, content) = keep(populate)?;
+    let made = ask("Avalonia.Markup.Xaml.OwnMarkup", "Make", &[""; 3], &[boxed(ManagedMember(ManagedType::number_of(type_))), content, services]);
+    drop(opaque::take::<Content>(kept));
+    made
+}
+
+/// Makes the object of a class with markup of its own, compiled into it, which takes a document in place of that.
+fn replaced(populate: Build, type_: &dyn IXamlType, field: &dyn IXamlField) -> XamlResult<MarkupValue> {
     let place = field.as_any().downcast_ref::<Field>().map_or(0, Field::number);
     let set = |action: MarkupValue| {
         ask("System.Reflection.FieldInfo", "SetValue", &["System.Object", "System.Object"], &[boxed(ManagedMember(place)), None, action])
     };
-    let group = group.clone();
-    let populate: Build = Rc::new(move |_, target| group.populate(index, provider(services.clone()), &target).map(|()| None));
     let (kept, action) = content(populate, &*field.field_type(), "Populate")?;
     let made = set(action).and_then(|_| {
         let made = ask("System.Activator", "CreateInstance", &["System.Type"], &[boxed(ManagedMember(ManagedType::number_of(type_)))]);
