@@ -1290,11 +1290,13 @@ public static unsafe partial class FerroImports
     /// <summary>Has a device process a raw event of .NET, and tells whether it is handled; or with
     /// <c>asks</c> only finds the pointer the device has for it, whose number is <c>pointer</c> then, −1 for
     /// none. <c>root</c> and <c>focus</c> are the elements of the root the event names, 0 for one .NET does
-    /// not know: the one the input goes to and the one that gets the keys where nothing has the focus.
-    /// <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI has no such event;
+    /// not know: the one the input goes to and the one that gets the keys where nothing has the focus. With
+    /// <c>window</c> the event is one of the platform that window has in .NET: it takes the way of the
+    /// events of its own platform, by the element at the place and the input manager; one that is closed
+    /// takes none. <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI has no such event;
     /// <c>FERRO_TYPE_MISMATCH</c>: it is none for the device. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_device_process")]
-    public static partial int DeviceProcess(ulong device, FerroInputEvent* @event, ulong root, ulong focus, [MarshalAs(UnmanagedType.U1)] bool asks);
+    public static partial int DeviceProcess(ulong device, FerroInputEvent* @event, ulong root, ulong focus, ulong window, [MarshalAs(UnmanagedType.U1)] bool asks);
 
     /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
     /// thread only.</summary>

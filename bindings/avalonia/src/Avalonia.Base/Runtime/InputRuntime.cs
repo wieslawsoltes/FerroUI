@@ -188,13 +188,14 @@ namespace Avalonia.Input
             if (e.Sequence != 0) e.Handled = FerroElementBridge.CallInputMember(FerroHandle, (int)kind, e.Sequence, e.Handled);
         }
 
-        /// <summary>Has a device of FerroUI process a raw event, or only find the pointer it has for one.</summary>
-        internal static unsafe Pointer? Process(IFerroOwned device, Raw.RawInputEventArgs e, bool asks = false)
+        /// <summary>Has a device of FerroUI process a raw event, of the platform of a window by its way, or only find the pointer it has for one. A device of the application does it itself.</summary>
+        internal static unsafe Pointer? Process(IInputDevice given, Raw.RawInputEventArgs e, bool asks = false, Visual? window = null)
         {
             var input = new FerroInputEvent();
+            if (given is not IFerroOwned device) { given.ProcessRawEvent(e); return null; }
             if (!Interactivity.InputArguments.Raw(e, ref input)) return null;
             FerroElementBridge.Enter();
-            int status = FerroImports.DeviceProcess(device.FerroHandle, &input, (ulong)HandleOf(e.Root.RootElement), (ulong)HandleOf(e.Root.FocusRoot), asks);
+            int status = FerroImports.DeviceProcess(device.FerroHandle, &input, (ulong)HandleOf(e.Root.RootElement), (ulong)HandleOf(e.Root.FocusRoot), (ulong)HandleOf(window), asks);
             FerroElementBridge.Leave();
             GC.KeepAlive(device);
             FerroNative.Check(status);
