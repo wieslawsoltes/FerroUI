@@ -694,6 +694,7 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 | Struct | A struct with the layout of C | `Point`, `Color`, `Codepoint`, `PixelFormat` |
 | Inline | A class with such a struct in it | `KeyGesture` |
 | Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
+| Known | An owned object that stays the same one as long as .NET refers to it: FerroUI has a weak handle of it beside its own object, and gives that object back wherever it is a result. One that is gone is made again, of the class FerroUI has the number of (`known` of `bind.json`, `FerroKnown`, `members_composition.rs`) | the visuals, brushes and animations of the composition |
 | Backed | An abstract class, and a class of the shim behind it that owns the object of FerroUI and has the members the abstract class leaves open | `TextLine` |
 | Measured | An object whose measures cross at once, as a struct it keeps | the lines of a text |
 | Recorded | An abstract class or an interface whose calls are data: the class of the shim behind it writes each call as its number and the numbers of its parameters, into the ring or into a list that crosses once | `DrawingContext`, `IGeometryContext` |

@@ -1303,6 +1303,19 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
+    /// <summary>The weak handle of the object of .NET for what a handle is of, 0 where there was none, and
+    /// the number of its class, 0 for a handle of something else. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_known_peer")]
+    [SuppressGCTransition]
+    public static partial nint KnownPeer(ulong handle, int* @class);
+
+    /// <summary>Records the weak handle of a new object of .NET. With 0 it gives the one that is there for
+    /// it, which .NET lets know the new object: that of the object before, or of one nobody has any more; 0
+    /// when there is none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_known_as")]
+    [SuppressGCTransition]
+    public static partial nint KnownAs(ulong handle, nint weak);
+
     /// <summary>Has a device process a raw event of .NET, and tells whether it is handled; or with
     /// <c>asks</c> only finds the pointer the device has for it, whose number is <c>pointer</c> then, −1 for
     /// none. <c>root</c> and <c>focus</c> are the elements of the root the event names, 0 for one .NET does

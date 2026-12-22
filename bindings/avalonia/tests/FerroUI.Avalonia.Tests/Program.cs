@@ -139,6 +139,8 @@ internal static partial class Program
         Run("100. The Outline of a Glyph Is a Geometry", TestOutlines);
         Run("101. The Typefaces of the Platform", TestPlatformTypefaces);
         Run("102. Access Keys Come to an Override", TestAccessKeys);
+        Run("103. Visuals of the Composition Are FerroUI's", TestVisualsOfComposition);
+        Run("104. Lists and Animations of the Composition", TestListsOfComposition);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
