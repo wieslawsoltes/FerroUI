@@ -35,9 +35,9 @@ namespace Avalonia
         private long FindFerroId()
         {
             if (!OwnAssemblies.Contains(OwnerType)) return _ferroId = 0;
-            if (!FerroIds.PropertyByName.TryGetValue($"{OwnerType.Name}.{Name}", out var known) && !FerroIds.PropertyByName.TryGetValue(Name, out known)) return _ferroId = FerroImports.TypeBeside(OwnerType.Name) > 0 ? FerroNative.ResolvePropertyId(Name) : 0;
-            FerroKind = known.Kind;
-            return _ferroId = known.Id;
+            if (!FerroIds.TryGetProperty(OwnerType.Name, Name, out long id, out var kind) && !FerroIds.TryGetProperty([], Name, out id, out kind)) return _ferroId = FerroImports.TypeBeside(OwnerType.Name) > 0 ? FerroNative.ResolvePropertyId(Name) : 0;
+            FerroKind = kind;
+            return _ferroId = id;
         }
 
         /// <summary>FerroUI is not given this property: what it is about, only .NET knows.</summary>

@@ -682,10 +682,11 @@ def csharp_events(table: dict) -> str:
     for event in members:
         out += [f"        protected virtual void On{pascal(event['name'])}({event['args']} e) => CallElementMember(FerroInput.{pascal(event['name'])}, e);"]
     out += ["    }", "}", "", *csharp_overrides(table, "ferroui_base"), "namespace Avalonia", "{", "    /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>",
-            "    internal static class ReportedProperties", "    {", "        public static string[] Of(string type) => type switch", "        {"]
-    for owner, names in table["reports"].items():
-        out.append(f"            \"{owner}\" => [{', '.join(chr(34) + name + chr(34) for name in names)}],")
-    out += ["            _ => [],", "        };", "",
+            "    internal static class ReportedProperties", "    {", "        /// <summary>The classes, each with its properties: a text, which a program need not compile.</summary>", "        private const string Known ="]
+    known = [f"|{owner}={','.join(names)}" for owner, names in table["reports"].items()]
+    out += [*(f'            "{"".join(known[at:at + 5])}" +' for at in range(0, len(known), 5)), '            "|";', "",
+            "        public static string[] Of(string type)", "        {", "            int at = Known.IndexOf($\"|{type}=\", StringComparison.Ordinal) + type.Length + 2;",
+            "            return at < type.Length + 2 ? [] : Known[at..Known.IndexOf('|', at)].Split(',');", "        }", "",
             "        /// <summary>The value a property had before a change, and the one it has now.</summary>",
             "        internal static (T Before, T Now) ValuesOf<T>(this AvaloniaPropertyChangedEventArgs change, AvaloniaProperty<T> _) => change.GetOldAndNewValue<T>();", "    }"]
     out += ["}", ""]
@@ -768,10 +769,13 @@ def csharp_arguments(table: dict, package: str) -> str:
                 "        internal delegate bool Reader(RoutedEventArgs args, ref FerroInputEvent input, ref string? text, ref Visual? root);",
                 "        internal delegate void Taker(RoutedEventArgs args, in FerroInputEvent input);",
                 "        internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);", "",
-                "        internal static readonly Dictionary<Type, InputArguments> Of = new()", "        {"]
+                "        /// <summary>Those of the packages above.</summary>", "        internal static event Func<Type, InputArguments?>? Others;", ""]
     else:
         out += [f"namespace {package}", "{", "    internal static unsafe class InputArgumentsOfControls", "    {", "        [ModuleInitializer]", "        internal static void Register()", "        {",
-                "            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;"]
+                "            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;", "            InputArguments.Others += Of;", "        }", ""]
+    out += ["        /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>",
+            f"        {'internal' if is_base else 'private'} static InputArguments? Of(Type type) =>",
+            *(f"            type == typeof({name}) ? Of{name}() :" for name in own), f"            {'Others?.Invoke(type)' if is_base else 'null'};"]
     for name, entry in own.items():
         given = entry.get("new", [])
         make = entry.get("make") or (f"input.HasPosition == 0 ? new {name}() : new {name}({made('last')})" if given == ["last?"] else f"new {name}({', '.join(made(part) for part in given)})")
@@ -793,9 +797,8 @@ def csharp_arguments(table: dict, package: str) -> str:
                 member, word = entry["gives"].split()
                 gives += f"if (InputElement.ElementOf(input.{pascal(word)}) != e.{member}) (input.{pascal(word)}, input.Handled) = (InputElement.HandleOf(e.{member}), input.Handled | 4); "
             parts += [f"static (args, in input) => {{ var e = ({name})args; {takes}}}", f"static (args, ref input) => {{ var e = ({name})args; {gives}}}"]
-        out += [f"            {f'[typeof({name})] = new(' if is_base else f'InputArguments.Of[typeof({name})] = new('}", *(f"                {part}," for part in parts[:-1]),
-                f"                {parts[-1]}){',' if is_base else ';'}"]
-    return "\n".join([*out, "        };" if is_base else "        }", "    }", "}", ""])
+        out += ["", f"        private static InputArguments Of{name}() => new(", *(f"            {part}," for part in parts[:-1]), f"            {parts[-1]});"]
+    return "\n".join([*out, "    }", "}", ""])
 
 
 def code(text: str) -> str:

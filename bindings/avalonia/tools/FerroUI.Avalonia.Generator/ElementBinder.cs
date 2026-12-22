@@ -106,6 +106,9 @@ internal static partial class ElementBinder
         }
     }
 
+    /// <summary>How many classes a method makes the objects of.</summary>
+    private const int Group = 8;
+
     /// <summary>What makes the objects of the classes of elements, by the number FerroUI has for a class: for those it made itself. Classes
     /// whose source is linked do in .NET what they do: FerroUI has no objects of them, and they are named to the runtime.</summary>
     public static string EmitClasses(Assembly assembly, AbiBinder binder, FerroApiModel ferro, Func<Type, string> format, IReadOnlySet<string> linked)
@@ -124,13 +127,26 @@ internal static partial class ElementBinder
                     internal static void Add()
                     {
                         global::Avalonia.OwnAssemblies.Linked([{{string.Join(", ", own.Select(t => $"typeof({format(t)})"))}}]);
-                        global::Avalonia.FerroObjects.Filling += Fill;
+                        global::Avalonia.FerroObjects.Add(Of);
                     }
 
-                    private static void Fill(global::System.Collections.Generic.Dictionary<long, global::System.Func<global::Avalonia.AvaloniaObject>> classes)
+                    {{(classes.Any(binder.IsBeside) ? "private static readonly long[] Numbers =" : "private static global::System.ReadOnlySpan<long> Numbers =>")}} [{{string.Join(", ", classes.Select(t =>
+                        binder.IsBeside(t) ? $"global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside(\"{t.Name}\")" : "global::FerroUI.Avalonia.Interop.FerroIds.Types." + FerroApiModel.SanitizeIdent(t.Name)))}}];
+
+                    /// <summary>What makes the objects of a class: they are in groups, so that a program compiles those it has objects of.</summary>
+                    private static global::System.Func<global::Avalonia.AvaloniaObject>? Of(long type) => global::System.MemoryExtensions.IndexOf<long>(Numbers, type) switch
                     {
-            {{string.Concat(classes.Select(t => $"            classes[{(binder.IsBeside(t) ? $"global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside(\"{t.Name}\")" : $"global::FerroUI.Avalonia.Interop.FerroIds.Types.{FerroApiModel.SanitizeIdent(t.Name)}")}] = static () => new {format(t)}();\n"))}}        }
-                }
+                        < 0 => null,
+            {{string.Concat(classes.Chunk(Group).Select(static (_, at) => $"            < {(at + 1) * Group} and var one => Of{at}(one),\n"))}}            _ => null,
+                    };
+
+            {{string.Concat(classes.Chunk(Group).Select((group, at) => $$"""
+                    private static global::System.Func<global::Avalonia.AvaloniaObject>? Of{{at}}(int one) => one switch
+                    {
+            {{string.Concat(group.Select((t, place) => $"            {at * Group + place} => static () => new {format(t)}(),\n"))}}            _ => null,
+                    };
+
+            """))}}    }
             }
 
             """;
