@@ -677,6 +677,9 @@ impl FerroObject {
         {
             crate::controls::element_answers_changed();
             self.place_changed();
+            if let Some(element) = self.downcast_ref::<crate::StyledElement>() {
+                element.styling_parent_changed();
+            }
         }
         if let Some(new) = value {
             let mut children = new.inheritance_children.get_or_init(Default::default).borrow_mut();
@@ -690,10 +693,16 @@ impl FerroObject {
         self.values.set_inheritance_parent(self, value);
     }
 
+    /// Whether an object inherits from this one, or did when it was dropped.
+    #[inline]
+    pub(crate) fn has_inheritance_children(&self) -> bool {
+        self.inheritance_children.get().is_some_and(|children| !children.borrow().is_empty())
+    }
+
     /// The object has another one above it than before, which matters to the elements below.
     #[cfg(feature = "language-binding")]
     pub(crate) fn place_changed(&self) {
-        if self.inheritance_children.get().is_some_and(|children| !children.borrow().is_empty()) {
+        if self.has_inheritance_children() {
             crate::controls::shared_lookups::places_changed();
         }
     }
@@ -723,7 +732,16 @@ impl FerroObject {
     /// of the children for every object a change propagates through. A child
     /// that was dropped without being detached is skipped.
     pub(crate) fn for_each_inheritance_child(&self, mut f: impl FnMut(&Ref<FerroObject>)) {
-        let Some(children) = self.inheritance_children.get() else { return };
+        self.all_inheritance_children(|child| {
+            f(child);
+            true
+        });
+    }
+
+    /// Whether `f` is true for all inheritance children, asked as in [`for_each_inheritance_child`](Self::for_each_inheritance_child) up to the first it
+    /// is false for.
+    pub(crate) fn all_inheritance_children(&self, mut f: impl FnMut(&Ref<FerroObject>) -> bool) -> bool {
+        let Some(children) = self.inheritance_children.get() else { return true };
         let count = children.borrow().len();
         for index in 0..count {
             // Deviation (DEVIATIONS.md, Property system): upstream's
@@ -734,10 +752,11 @@ impl FerroObject {
                 Some(child) => child.upgrade(),
                 None => break,
             };
-            if let Some(child) = child {
-                f(&child);
+            if child.is_some_and(|child| !f(&child)) {
+                return false;
             }
         }
+        true
     }
 
     /// The number of entries of the list of inheritance children, children dropped and not yet
@@ -1481,7 +1500,7 @@ impl FerroObject {
         if is_effective_value {
             if property.inherits() {
                 crate::property_store::inherited_value_changes();
-            } else if crate::language_binding::settle(self, property) {
+            } else if crate::language_binding::settle(self, property, new_value) {
                 return;
             }
         }
