@@ -910,10 +910,12 @@ impl StyledElement {
                 || !self.theme_applied.get()
                 || !self.templated_parent_theme_applied.get())
         {
+            #[cfg(feature = "language-binding")]
+            if self.apply_known_styles() {
+                return Ok(true);
+            }
             if self.has_no_rules() {
-                self.theme_applied.set(true);
-                self.templated_parent_theme_applied.set(true);
-                self.styles_applied.set(true);
+                self.set_applied();
                 return Ok(true);
             }
             let values = self.values();
@@ -1251,11 +1253,13 @@ impl StyledElement {
         if self.styles_applied.get() && self.theme_applied.get() && self.templated_parent_theme_applied.get() {
             return Ok(true);
         }
+        #[cfg(feature = "language-binding")]
+        if self.apply_known_styles() {
+            return Ok(true);
+        }
         let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
         if !has_own_styles && self.has_no_rules() {
-            self.theme_applied.set(true);
-            self.templated_parent_theme_applied.set(true);
-            self.styles_applied.set(true);
+            self.set_applied();
             return Ok(true);
         }
         if !has_own_styles
@@ -1265,9 +1269,7 @@ impl StyledElement {
             && self.implicit_theme_known.get()
             && self.implicit_theme.get().is_none()
         {
-            self.theme_applied.set(true);
-            self.templated_parent_theme_applied.set(true);
-            self.styles_applied.set(true);
+            self.set_applied();
             return Ok(true);
         }
 
@@ -1429,6 +1431,43 @@ impl StyledElement {
     #[cfg(feature = "language-binding")]
     fn surrounding_theme(&self, above: &surroundings::Surroundings) -> Option<Ref<ControlTheme>> {
         above.theme(std::ptr::from_ref(self.style_key()) as usize, || self.find_implicit_theme())
+    }
+
+    /// The rules of the element are applied, as far as it has any.
+    fn set_applied(&self) {
+        self.theme_applied.set(true);
+        self.templated_parent_theme_applied.set(true);
+        self.styles_applied.set(true);
+    }
+
+    /// Applies what is not applied yet in one step, where an element like this one was given the same: it has no rules, and those that come are of a set
+    /// whose elements keep nothing but their state. Whether that was so; [`apply_shared_styles`](Self::apply_shared_styles) finds the same for all others,
+    /// one after the other.
+    #[cfg(feature = "language-binding")]
+    fn apply_known_styles(&self) -> bool {
+        if !engine::is_enabled() || self.is_styles_initialized() {
+            return false;
+        }
+        #[cfg(test)]
+        if engine::ONE_BY_ONE.with(Cell::get) {
+            return false;
+        }
+        let theme = if self.theme_applied.get() { None } else { self.get_effective_theme() };
+        let parent_theme = if self.templated_parent_theme_applied.get() || !self.templated_parent.is_some() {
+            None
+        } else {
+            self.templated_parent().and_then(|parent| parent.downcast_ref::<StyledElement>().and_then(StyledElement::get_effective_theme))
+        };
+        let surroundings = self.surroundings();
+        let lists: &[u32] = if self.styles_applied.get() { &[] } else { surroundings.lists() };
+        match engine::known_set(self, theme.as_ref(), parent_theme.as_ref(), lists) {
+            Some(Some(set)) => self.values().begin_with(self, set, || self.set_applied()),
+            Some(None) => {
+                self.set_applied();
+                true
+            }
+            None => false,
+        }
     }
 
     /// Whether nothing of what is not applied yet has a rule for the element: it has no theme, no templated parent and no
