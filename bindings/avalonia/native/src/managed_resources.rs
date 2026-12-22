@@ -404,7 +404,7 @@ struct ManagedResource {
 }
 
 impl AnyValue for ManagedResource {
-    fn any_value_as_any(&self) -> &dyn Any {
+    fn any_value_held(&self) -> Option<&dyn Any> {
         let native = self.native.get_or_init(|| {
             let mut given = ValueForm::none();
             // SAFETY: .NET gave the function; both forms live through the call, and the text until the next one.
@@ -417,11 +417,11 @@ impl AnyValue for ManagedResource {
             }
             native
         });
-        native.as_ref().map_or(&self.object, |native| native.as_any())
+        Some(native.as_ref().map_or(&self.object, |native| native.as_any()))
     }
 
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        if let Some(asked) = other.any_value_as_any().downcast_ref::<Asked>() {
+        if let Some(asked) = other.downcast_ref::<Asked>() {
             *asked.0.borrow_mut() = self.object.clone();
             return true;
         }

@@ -109,6 +109,7 @@ impl PreviewerWindowImpl {
         self.base.set_render_scaling(value)
     }
 
+    #[cfg(feature = "previewer")]
     pub(crate) fn request_frame(&self) -> i64 {
         self.base.request_frame()
     }

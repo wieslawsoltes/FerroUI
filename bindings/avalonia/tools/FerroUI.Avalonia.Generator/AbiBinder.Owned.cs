@@ -179,6 +179,7 @@ internal sealed partial class AbiBinder
         // An object that is known and nobody sets stays the same one.
         if (!IsOwned(owner) || !IsImmutable(FormOf(owner).Type!) && !(p.GetSetMethod() == null && IsKnown(owner) && IsKnown(p.PropertyType)) || !IsKept(p.PropertyType)) return [];
         int place = PlaceOf(owner, p);
+        if (place < 0) return [];
         var ferro = owner.IsValueType ? "Ferro" : "_ferro";
         List<string> reader = [$"private {type} Read{p.Name}() {read}"];
         read = $"=> {ferro}.Kept({place}) is {type} known ? known : {ferro}.Keep({place}, Read{p.Name}());";

@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-skia"
-description = "The Skia render backend of FerroUI: Graphite on Metal, Ganesh on WebGL and raster"
+description = "The Skia render backend facade of FerroUI: modular Graphite, Dawn, Ganesh, and raster core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -21,161 +21,96 @@ path = "lib.rs"
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls = { workspace = true, optional = true }
+ferroui-skia-core = { workspace = true, default-features = false }
 ferroui-opengl = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
 ferroui-dawn = { workspace = true, optional = true }
-skia-safe.workspace = true
-# Stack buffers for gradient stops and dash intervals (already a dependency of ferroui-base).
-smallvec.workspace = true
-# The outlines of glyphs read from the bytes of a font, the same on every platform (feature
-# `outline-text`, #2042): the deterministic text of the headless renderer of the C ABI.
-skrifa = { workspace = true, optional = true }
-# The CPU reference of 3D scenes (`Viewport3D`, #608), drawn as an image where the backend has no GPU
-# executor (feature `media3d`; Graphite draws them with the Metal executor of `ferroui-metal`).
-ferroui-render3d = { workspace = true, optional = true }
-# The native functions of the bindings that Graphite on Vulkan uses (feature `graphite-vulkan`):
-# the Graphite Vulkan backend textures of the patched bindings and the context option skia-safe has
-# no setter for. Apple targets with Graphite depend on the bindings below in any case.
-skia-bindings = { version = "=0.153.3", default-features = false, optional = true }
+ferroui-skia-graphite = { workspace = true, default-features = false, optional = true }
+ferroui-skia-dawn = { workspace = true, default-features = false, optional = true }
+ferroui-skia-ganesh = { workspace = true, default-features = false, optional = true }
 
-[dev-dependencies]
-ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
-# `url::Url`, the keys and sources of the font collections of the tests (C5 of #423).
-url.workspace = true
-ferroui-fonts-inter.workspace = true
-ferroui-harfbuzz.workspace = true
-
-# Compiles emscripten/emscripten_sjlj.cpp for the browser target (see build.rs).
-[build-dependencies]
-cc.workspace = true
-
-# The GPU back end of Skia is chosen per target, because the published Skia
-# binaries carry one of them: Graphite on Metal for Apple platforms, Ganesh on
-# WebGL for the browser, Ganesh on OpenGL ES (ANGLE) for Windows, Ganesh on
-# OpenGL (GLX or EGL) for Linux, Ganesh on OpenGL ES (EGL) for Android. Raster
-# is always present. `build.rs` mirrors the tables with Ganesh on OpenGL as the
-# `ferro_skia_ganesh_gl` configuration.
+# Default GPU driver crate per target, matching published prebuilt `skia-bindings` archives:
+# Graphite on Metal for Apple platforms, Ganesh on OpenGL + Vulkan for Linux, Ganesh on OpenGL/ES
+# for Windows, Android, and Browser (Emscripten). Applications that want a specific GPU driver
+# without the target defaults can depend directly on `ferroui-skia-core` plus any combination of
+# `ferroui-skia-graphite`, `ferroui-skia-dawn`, and `ferroui-skia-ganesh` (#2423).
 [target.'cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))'.dependencies]
-skia-safe = { workspace = true, features = ["graphite", "metal"] }
-# The native Graphite context options, for the option skia-safe has no setter for
-# (`fRequireOrderedRecordings`, desktop-performance.md section 9.17). The features are skia-safe's.
-skia-bindings = { version = "=0.153.3", default-features = false }
+ferroui-skia-graphite = { workspace = true, default-features = false, features = ["metal"] }
 
-# Apple targets with OpenGL: the rendering mode OpenGL of the macOS backend (CGL) and of the iOS
-# backend (EAGL) needs Ganesh on OpenGL, and no published binary of Skia has Ganesh on OpenGL next
-# to Graphite (docs/porting/apple-opengl.md, section 2). The configuration
-# `ferro_skia_apple_ganesh`, given with `RUSTFLAGS="--cfg ferro_skia_apple_ganesh"`, builds the
-# backend with Ganesh on OpenGL and on Metal instead: the binary `ganesh-gl-jpegd-jpege-metal-pdf`
-# is published for both macOS targets and for the iOS targets. Cargo evaluates the configuration
-# of a target table with the flags of the compiler, so the flag picks the table.
+# Legacy Apple Ganesh configuration (`RUSTFLAGS="--cfg ferro_skia_apple_ganesh"`). Prefer depending
+# directly on `ferroui-skia-ganesh` with `features = ["gl", "metal"]` which needs no `RUSTFLAGS`.
 [target.'cfg(all(target_vendor = "apple", ferro_skia_apple_ganesh))'.dependencies]
-skia-safe = { workspace = true, features = ["gl", "metal"] }
+ferroui-skia-ganesh = { workspace = true, default-features = false, features = ["gl", "metal"] }
 
-[target.'cfg(target_os = "emscripten")'.dependencies]
-skia-safe = { workspace = true, features = ["gl"] }
-
-# Windows: the bindings have no Direct3D back end of Graphite, and the rendering mode the Windows
-# backend offers first is OpenGL ES through ANGLE (docs/porting/win32-platform.md, section 6.2).
-# A binary of Skia with this feature set is published for the target (the Windows job of CI asks).
-[target.'cfg(windows)'.dependencies]
-skia-safe = { workspace = true, features = ["gl"] }
-
-# Linux: the rendering modes of the X11 backend are GLX, EGL and Vulkan (docs/porting/x11-platform.md,
-# section 4; docs/porting/vulkan.md, section 2). `gl` and `vulkan`, not the features `x11`, `egl`
-# and `wayland` of the bindings: those add the window system libraries Skia would create its own
-# interface with, and the backend gives Skia the entry points of the context or device the
-# platform created. A binary of Skia with this feature set is published for x86-64 and for ARM64
-# (the job `x11` of CI asks). `build.rs` mirrors `vulkan` as the `ferro_skia_vulkan` configuration.
 [target.'cfg(target_os = "linux")'.dependencies]
-skia-safe = { workspace = true, features = ["gl", "vulkan"] }
+ferroui-skia-ganesh = { workspace = true, default-features = false, features = ["gl", "vulkan"] }
 
-# Android: the rendering mode the Android backend offers first is OpenGL ES through the EGL of the
-# system (docs/porting/android-platform.md, section 6). A binary of Skia with this feature set is
-# published for the target.
-[target.'cfg(target_os = "android")'.dependencies]
-skia-safe = { workspace = true, features = ["gl"] }
-
-# The Vulkan GPU on a headless surface of the Vulkan implementation of the machine. An empty test
-# without the `ferro_skia_vulkan` configuration.
-[[test]]
-name = "vulkan_frames"
-path = "gpu/vulkan/frames_test.rs"
-required-features = ["vulkan-interop"]
-
-[[test]]
-name = "graphite_vulkan"
-path = "gpu/vulkan/graphite_vulkan_test.rs"
-required-features = ["graphite-vulkan"]
-
-[[test]]
-name = "graphite_dawn"
-path = "gpu/dawn/graphite_dawn_test.rs"
-required-features = ["graphite-dawn"]
+[target.'cfg(any(windows, target_os = "android", target_os = "emscripten"))'.dependencies]
+ferroui-skia-ganesh = { workspace = true, default-features = false, features = ["gl"] }
 
 [features]
 default = ["app-builder", "opengl", "metal", "vulkan-interop", "async-bitmap-decode"]
 # Enables `AppBuilder::use_skia()` extension (`ferroui-controls`). Disable with
 # `default-features = false` to embed `ferroui-skia` standalone without `ferroui-controls`.
-app-builder = ["dep:ferroui-controls"]
-# The path data of the geometries (`IGeometryImpl::try_get_path_data`), which the vector output of
-# printing reads (`ferroui-printing`, docs/porting/printing.md). Off by default, so that an
-# application that does not print links none of it; the `printing` features of `ferroui` and
-# `ferroui-desktop` turn it on. Without it the geometries of a printed page are left out of its
-# vector output.
-printing = []
-# Off-UI-thread bitmap decoding hook (`set_backend_bitmap_decoder`, #1908). On by default for Rust
-# apps (fat LTO strips it when unused); disabled in by-use C ABI builds without the `images` area.
-async-bitmap-decode = []
+app-builder = ["dep:ferroui-controls", "ferroui-skia-graphite?/app-builder", "ferroui-skia-dawn?/app-builder", "ferroui-skia-ganesh?/app-builder"]
+# Geometry path data extraction for vector printing (`ferroui-printing`).
+printing = ["ferroui-skia-core/printing"]
+# Off-UI-thread bitmap decoding hook (`set_backend_bitmap_decoder`, #1908).
+async-bitmap-decode = ["ferroui-skia-core/async-bitmap-decode"]
 # What only the binding of another language asks of the renderer: the canvas of a lease until it ends, without a function
 # that draws on it. Off, so that no application of Rust has it.
-language-binding = []
-# OpenGL / OpenGL ES / WebGL GPU interop contracts (`ferroui-opengl`). Disable with
-# `default-features = false` on platforms or software-only builds that do not use Ganesh on OpenGL.
+language-binding = ["ferroui-skia-core/language-binding"]
+# OpenGL / OpenGL ES / WebGL GPU interop contracts (`ferroui-opengl`).
 opengl = ["dep:ferroui-opengl"]
-# Metal GPU interop contracts and precompiled shader library registry (`ferroui-metal`). Disable
-# on non-Apple targets or software-only builds that do not use Metal.
+# Metal GPU interop contracts (`ferroui-metal`).
 metal = ["dep:ferroui-metal"]
-# Vulkan GPU interop contracts (`ferroui-vulkan`, `ash`). Disable with `default-features = false`
-# on targets that do not use Vulkan (e.g. macOS Metal-only, Windows ANGLE-only, or browser builds).
+# Vulkan GPU interop contracts (`ferroui-vulkan`).
 vulkan-interop = ["dep:ferroui-vulkan"]
-# Text drawn as outlines (`set_text_as_outlines`, #2042): the deterministic text of the headless
-# renderer of the C ABI, whose feature `headless` turns it on. The outlines of its glyphs are read
-# from the bytes of the font with `skrifa`, the same on every platform, instead of from the font
-# scaler of the system (CoreText, DirectWrite and FreeType each give their own rounding). Off by
-# default, so that the draw of a glyph run on any other renderer has no check of it.
-outline-text = ["dep:skrifa"]
-# GPU-accelerated golden-test frame comparison on `SurfaceRenderTarget` (#2368). Off by default so
-# applications that do not capture or compare frames link none of it.
-frame-capture = ["ferroui-base/frame-capture"]
+# Deterministic outline text rendering (`set_text_as_outlines`, #2042).
+outline-text = ["ferroui-skia-core/outline-text"]
+# GPU-accelerated golden-test frame comparison on `SurfaceRenderTarget` (#2368).
+frame-capture = ["ferroui-base/frame-capture", "ferroui-skia-core/frame-capture"]
 # Development-only independent native GPU fixtures.
-native-frame-tests = []
-# The Vulkan GPU of the backend (`gpu/vulkan`) on a target whose table above does not have it: Skia
-# with Ganesh on Vulkan. Off by default. On Linux the GPU is always built (with `vulkan-interop`)
-# and the feature changes nothing. A binary of Skia with the resulting feature set is published for
-# Android; on Windows and on Apple targets there is none, and the bindings then compile Skia from
-# source (docs/porting/vulkan.md, section 2).
-vulkan = ["vulkan-interop", "skia-safe/vulkan", "skia-safe/ganesh"]
-# 3D scenes (`DrawScene3D` of `Viewport3D`, #608, docs/porting/media3d.md): on Graphite (Metal) drawn on
-# the GPU by the Metal executor of `ferroui-metal` (its feature `scene3d`, step D5); on raster drawn by
-# the CPU reference of `ferroui-render3d` as an image, and on the other GPU surfaces (Ganesh) the same,
-# counted as the last resort until their executors land. Off by default, so an application without 3D
-# links none of it; the facade's `media3d` turns it on. Without it a scene draws nothing and is
-# counted (`rendering::scene3d::scenes_not_drawn`).
-media3d = ["dep:ferroui-render3d", "ferroui-metal?/scene3d", "ferroui-opengl?/scene3d", "ferroui-vulkan?/scene3d", "ferroui-dawn?/scene3d"]
-# Graphite on the Vulkan device (`gpu/vulkan/graphite_vulkan.rs`, #1365): Skia with Graphite and
-# Vulkan, which no published binary of Skia has, so the bindings compile Skia from source (with the
-# patched bindings' Graphite Vulkan backend textures, FERROUI-PATCH.md). Off by default; the CI job
-# `graphite-vulkan.yml` builds and tests it. Ganesh stays the GPU of the default build.
-graphite-vulkan = ["vulkan", "skia-safe/graphite", "dep:skia-bindings"]
-# Dawn (WebGPU) platform graphics interop contracts (`ferroui-dawn`, #2415). Off by default.
-dawn-interop = ["dep:ferroui-dawn"]
-# Skia Graphite on Google Dawn / WebGPU (`gpu/dawn/`, #2416): opt-in native and browser WebGPU
-# Graphite backend built with FerroUI's patched `skia-bindings` (`FERROUI_SKIA_DAWN=1` or
-# `skia-bindings/dawn`). Off by default.
-graphite-dawn = ["dawn-interop", "ferroui-dawn?/offscreen", "skia-safe/graphite", "dep:skia-bindings"]
+native-frame-tests = ["ferroui-skia-graphite?/native-frame-tests"]
+# Opt-in Ganesh Vulkan driver on non-Linux targets (Linux enables Ganesh Vulkan by default).
+vulkan = ["vulkan-interop", "dep:ferroui-skia-ganesh", "ferroui-skia-ganesh/vulkan"]
+# 3D scenes (`Viewport3D`, #608): CPU reference plus GPU executors for all compiled drivers.
+media3d = [
+    "ferroui-skia-core/media3d",
+    "ferroui-skia-graphite?/media3d",
+    "ferroui-skia-dawn?/media3d",
+    "ferroui-skia-ganesh?/media3d",
+    "ferroui-metal?/scene3d",
+    "ferroui-opengl?/scene3d",
+    "ferroui-vulkan?/scene3d",
+    "ferroui-dawn?/scene3d",
+]
+# Opt-in Skia Graphite on Vulkan (#1365).
+graphite-vulkan = [
+    "vulkan",
+    "dep:ferroui-skia-graphite",
+    "ferroui-skia-graphite/vulkan",
+]
+# Dawn (WebGPU) platform graphics interop contracts (`ferroui-dawn`, #2415).
+dawn-interop = ["dep:ferroui-dawn", "ferroui-skia-core/dawn-interop"]
+# Opt-in Skia Graphite on Google Dawn / WebGPU (#2416). Requires FerroUI's patched `skia-bindings`
+# built with `FERROUI_SKIA_DAWN=1` (or `skia-bindings/dawn`).
+graphite-dawn = [
+    "dawn-interop",
+    "dep:ferroui-skia-graphite",
+    "dep:ferroui-skia-dawn",
+]
+# Opt-in Skia Ganesh OpenGL driver on targets where it is not the default.
+ganesh = ["opengl", "dep:ferroui-skia-ganesh", "ferroui-skia-ganesh/gl"]
+# Opt-in Skia Ganesh OpenGL + Metal driver on Apple targets without `RUSTFLAGS` (#2423).
+ganesh-apple = [
+    "opengl",
+    "metal",
+    "dep:ferroui-skia-ganesh",
+    "ferroui-skia-ganesh/gl",
+    "ferroui-skia-ganesh/metal",
+]
 
-# The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
 group = "rendering"

@@ -22,6 +22,7 @@ namespace Avalonia.Media
     {
         void global::Avalonia.IFerroOptions.Give()
         {
+            if (DefaultFamilyName != null) Fonts.FontAssets.Start();
             FerroNative.Check(FerroImports.FontManagerOptions(DefaultFamilyName, FontFallbacks is null ? null : (ulong[])[.. FontFallbacks.SelectMany(static one => (ulong[])[one.FontFamily.FerroHandle, one.UnicodeRange.FerroHandle])], FontFamilyMappings is null ? null : (ulong[])[.. FontFamilyMappings.Values.Select(static one => one.FerroHandle)], FontFamilyMappings is null ? null : string.Join('\n', FontFamilyMappings.Keys)));
             GC.KeepAlive(this);
         }

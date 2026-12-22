@@ -136,7 +136,7 @@ namespace Avalonia.Data
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void BindCalled(FerroObjectForm* p0, void* p1, void* p2, int p3, FerroObjectForm* p4)
         {
-            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Bind(o0, o1, AvaloniaObject.At((nint)p2), p3, p4); }
+            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Bind(o0, o1, AvaloniaObject.At((nint)p2)!, p3, p4); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -517,7 +517,7 @@ namespace Avalonia.Styling
     {
         static NativeStyles()
         {
-            var calls = new StyleCalls { Setters = &GiveCalled, Build = &BuildCalled, Apply = &ApplyToCalled, Equal = &IsEqualCalled };
+            var calls = new StyleCalls { Setters = &GiveCalled, Build = &BuildCalled, Apply = &ApplyToCalled, Known = &KnownCalled, Equal = &IsEqualCalled };
             FerroImports.StyleCalls(&calls);
             Started();
         }
@@ -533,13 +533,19 @@ namespace Avalonia.Styling
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void BuildCalled(FerroObjectForm* p0, void* p1, int p2, void* p3)
         {
-            try { if (default(FerroHeld).Read(in *p0, 0) is ITemplate o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Build(o0, o1, p2, p3); }
+            try { if (default(FerroHeld).Read(in *p0, 0) is ITemplate o0) Build(o0, AvaloniaObject.At((nint)p1)!, p2, p3); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void ApplyToCalled(FerroObjectForm* p0, void* p1, byte p2)
         {
-            try { if (default(FerroHeld).Read(in *p0, 0) is Setter o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) o0.ApplyTo(o1, p2 != 0); }
+            try { if (default(FerroHeld).Read(in *p0, 0) is Setter o0) o0.ApplyTo(AvaloniaObject.At((nint)p1)!, p2 != 0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void KnownCalled(void* p0)
+        {
+            try { Known(AvaloniaObject.At((nint)p0)!); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

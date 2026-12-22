@@ -39,6 +39,8 @@ pub const FERRO_WINDOWING_BROWSER: i32 = 8;
 pub const FERRO_WINDOWING_LINUX_FRAMEBUFFER: i32 = 9;
 pub const FERRO_WINDOWING_HEADLESS_VNC: i32 = 10;
 pub const FERRO_WINDOWING_WINUI: i32 = 11;
+/// The window of a previewer, whose frames go to the designer over the connection of .NET (`managed_previewer.rs`).
+pub const FERRO_WINDOWING_PREVIEWER: i32 = 12;
 /// From this bit on `windowing` of [`ferro_avalonia_init_backend`] has the number, and one, of the window system that is used where the first one
 /// cannot be started; 0 for none.
 const WINDOWING_OR_SHIFT: i32 = 16;
@@ -383,7 +385,7 @@ fn renderer(number: i32) -> Option<&'static Renderer> {
 /// Wayland where there is no compositor. What cannot be started otherwise is the status, with the reason as its text.
 ///
 /// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), the output
-/// an application is shown on without a window system (`members_framebuffer.rs`), or 0.
+/// an application is shown on without a window system (`members_framebuffer.rs`), the connection of a previewer (`managed_previewer.rs`), or 0.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_init_backend(
     windowing: i32,
