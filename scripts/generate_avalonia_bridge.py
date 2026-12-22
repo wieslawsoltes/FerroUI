@@ -772,7 +772,8 @@ def csharp_elements(members: dict, calls: list) -> list:
             body = [f"RaisePropertyChanged({member[1:]}Property, {', '.join(f'Unsafe.BitCast<{kind[2].split()[-1]}, {taken}>({camel(name)})' for name, kind in call.told)});"]
         else:
             body = [f"using var made = new Ferro{taken}({given[0]});", f"{member}(made);"]
-        out += ["", f"        internal override void {call.member()}", "        {", *(f"            {line}" for line in body), "        }"]
+        args = ", ".join(f"{kind[2]} {camel(name)}" for name, kind in call.told)
+        out += ["", f"        internal override void Element{pascal(call.name)}({args})", "        {", *(f"            {line}" for line in body), "        }"]
     return out
 
 
@@ -1622,7 +1623,7 @@ def csharp_culture() -> list:
     return [*out, "}", ""]
 
 
-def snake(name: str) -> str:
+def constant_words(name: str) -> str:
     """The words of a constant as the functions of Rust have them, by its name in C# (`WORDS`)."""
     known = {word: written.lower() for written, word in WORDS.items()}
     return "_".join(known.get(word, word.lower()) for word in re.findall("|".join(sorted(known, key=len, reverse=True)) + r"|[A-Z][a-z0-9]*", name))
@@ -1635,7 +1636,7 @@ def csharp_offers(table: dict) -> list:
         if "offers" not in entry:
             continue
         kind, offers = entry["name"], entry["offers"]
-        parts = {name: None if name in offers["without"] else offers.get("as", {}).get(name, snake(name)) for _, name, _ in constants(entry)}
+        parts = {name: None if name in offers["without"] else offers.get("as", {}).get(name, constant_words(name)) for _, name, _ in constants(entry)}
         functions = {part: f"ferro_avalonia_offer_{offers['kind']}_{part}" for part in parts.values() if part}
         out += ["", f"/// <summary>{code(entry['doc'])} An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>",
                 f"public static class {offers['in']}", "{"]
