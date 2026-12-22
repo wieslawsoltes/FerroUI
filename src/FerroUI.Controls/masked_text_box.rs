@@ -65,7 +65,7 @@ impl FerroObjectImpl for MaskedTextBox {
         let provider = this.mask_provider();
 
         if property == Self::mask_property().as_property() {
-            update_mask_provider();
+            ferroui_base::unless_refused!(update_mask_provider(), return);
 
             if let Some(mask) = this.mask().filter(|mask| !mask.is_empty()) {
                 for c in mask.chars() {
@@ -76,11 +76,11 @@ impl FerroObjectImpl for MaskedTextBox {
             }
         } else if property == TextBox::password_char_property().as_property() {
             if provider.is_some_and(|provider| provider.borrow().password_char() != this.password_char()) {
-                update_mask_provider();
+                ferroui_base::unless_refused!(update_mask_provider(), return);
             }
         } else if property == Self::prompt_char_property().as_property() {
             if provider.is_some_and(|provider| provider.borrow().prompt_char() != this.prompt_char()) {
-                update_mask_provider();
+                ferroui_base::unless_refused!(update_mask_provider(), return);
             }
         } else if property == Self::reset_on_prompt_property().as_property() {
             if let Some(provider) = provider {
@@ -95,7 +95,7 @@ impl FerroObjectImpl for MaskedTextBox {
             || (property == Self::culture_property().as_property()
                 && provider.as_ref().is_some_and(|provider| Some(provider.borrow().culture()) != this.culture().as_ref()))
         {
-            update_mask_provider();
+            ferroui_base::unless_refused!(update_mask_provider(), return);
         }
 
         Self::parent_on_property_changed(this, change);

@@ -1664,11 +1664,13 @@ impl Window {
 
         let platform = FerroLocator::current().get_required_service::<dyn IWindowingPlatform>();
 
-        let window_impls: Vec<Rc<dyn IWindowImpl>> = windows
-            .iter()
-            .enumerate()
-            .map(|(i, window)| window.platform_impl().unwrap_or_else(|| ferroui_base::refuse!(Argument, return, "Invalid window at index {i}")))
-            .collect();
+        let mut window_impls: Vec<Rc<dyn IWindowImpl>> = Vec::with_capacity(windows.len());
+        for (i, window) in windows.iter().enumerate() {
+            let Some(window_impl) = window.platform_impl() else {
+                ferroui_base::refuse!(Argument, return, "Invalid window at index {i}");
+            };
+            window_impls.push(window_impl);
+        }
 
         let mut z_order = vec![0i64; windows.len()];
         platform.get_windows_z_order(&window_impls, &mut z_order);
