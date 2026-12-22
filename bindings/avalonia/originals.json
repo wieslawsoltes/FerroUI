@@ -1027,6 +1027,11 @@
     "Avalonia.Controls/Window.cs": {
       "only": {
         "Window": "PlatformImpl _dialogResult Show() Show(Window) ShowDialog(Window) Close() Close(object?)"
+      },
+      "replace": {
+        "ShowCore<object>(null, false);": "ShowCore(null);",
+        "ShowCore<object>(owner, false);": "ShowCore(owner);",
+        "ShowCore<TResult>(owner, true)!;": "ShowDialogCore<TResult>(owner);"
       }
     },
     "Avalonia.Controls/WindowBase.cs": {

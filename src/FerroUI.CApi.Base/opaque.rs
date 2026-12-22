@@ -96,11 +96,11 @@ const THREADS: usize = 1 << (31 - GENERATION_BITS);
 /// The number of the values that belong to no thread.
 const ANY_THREAD: u32 = THREADS as u32 - 1;
 
-/// What other threads know of the thread of a number.
+/// What other threads know of the thread of a number. All of it is zero at first: the table is no part of the file of the library then (it is 16 kB).
 struct Owner {
     is_taken: AtomicBool,
-    /// The generation the next thread of the number starts with.
-    first: AtomicU32,
+    /// The last generation of the threads that had the number before.
+    last: AtomicU32,
     returned: AtomicPtr<Returned>,
 }
 
@@ -113,7 +113,7 @@ struct Returned {
 static OWNERS: [Owner; THREADS] = [const {
     Owner {
         is_taken: AtomicBool::new(false),
-        first: AtomicU32::new(1),
+        last: AtomicU32::new(0),
         returned: AtomicPtr::new(null_mut()),
     }
 }; THREADS];
@@ -127,7 +127,7 @@ impl OpaqueTable {
             slots: Vec::new(),
             free: Vec::new(),
             thread: thread as u32,
-            first: OWNERS[thread].first.load(Ordering::Relaxed),
+            first: next_generation(OWNERS[thread].last.load(Ordering::Relaxed)),
         }
     }
 
@@ -153,7 +153,7 @@ impl Drop for OpaqueTable {
         }
         let owner = &OWNERS[self.thread as usize];
         let last = self.slots.iter().map(|slot| slot.generation).max().unwrap_or(self.first);
-        owner.first.store(next_generation(last), Ordering::Relaxed);
+        owner.last.store(last, Ordering::Relaxed);
         owner.is_taken.store(false, Ordering::Release);
     }
 }

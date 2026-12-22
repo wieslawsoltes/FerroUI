@@ -691,6 +691,12 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the element at an address the value of a setter whose property .NET keeps; the last
     /// argument says whether the style has an activator.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
+}
+
+/// <summary>What .NET answers about the objects FerroUI keeps for it, with a style of .NET or without one: a
+/// program without one has no code for <c>StyleCalls</c>.</summary>
+public unsafe partial struct KeptCalls
+{
     /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Known;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
@@ -1421,14 +1427,14 @@ public static unsafe partial class FerroImports
     }
 
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
-    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
-    /// what follows it has to know. UI thread only.</summary>
+    /// two numbers each. With <c>is_change</c> the list it has gets other numbers, as what follows it has to
+    /// know. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
     public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
 
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
-    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
-    /// what follows it has to know. UI thread only.</summary>
+    /// two numbers each. With <c>is_change</c> the list it has gets other numbers, as what follows it has to
+    /// know. UI thread only.</summary>
     public static int SetNumbers(ulong @object, long property, ReadOnlySpan<double> numbers, bool isChange)
     {
         fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
@@ -3676,6 +3682,11 @@ public static unsafe partial class FerroImports
     /// <summary>Sets what .NET does for its styles. Once, before the first style. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_calls")]
     public static partial void StyleCalls(StyleCalls* calls);
+
+    /// <summary>Sets what .NET answers about the objects FerroUI keeps for it. Once, before the first of
+    /// them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_kept_calls")]
+    public static partial void KeptCalls(KeptCalls* calls);
 
     /// <summary>The setters of a style changed after it gave them. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_changed")]

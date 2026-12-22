@@ -3160,7 +3160,12 @@
       {
         "setters": "StyleBase.Give(void*)",
         "build": "Build(ITemplate, AvaloniaObject, int, void*)",
-        "apply": "Setter.ApplyTo(AvaloniaObject, bool)",
+        "apply": "Setter.ApplyTo(AvaloniaObject, bool)"
+      }
+    ],
+    "Avalonia.KeptValues": [
+      "managed_styles.rs",
+      {
         "known": "Known(AvaloniaObject)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
@@ -4810,6 +4815,10 @@
     [
       "ShowWindow",
       "window_show"
+    ],
+    [
+      "ShowDialog",
+      "window_show_dialog"
     ],
     [
       "CallInputMember",

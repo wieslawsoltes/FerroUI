@@ -366,14 +366,24 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Shows a window, over <c>owner</c> unless that is <c>0</c>; a modal one takes the input of
-    /// its owner until it closes. The jobs that wait run later, as in the original: some are of the
-    /// application. A window of the headless platform is active and drawn at once, as nothing runs its jobs
-    /// but the application; one with an owner waits for them. UI thread only.</summary>
-    public static void ShowWindow(ulong window, ulong owner, bool isModal)
+    /// <summary>Shows a window, over <c>owner</c> unless that is <c>0</c>. The jobs that wait run later, as
+    /// in the original: some are of the application. A window of the headless platform is active and drawn
+    /// at once, as nothing runs its jobs but the application; one with an owner waits for them. UI thread
+    /// only.</summary>
+    public static void ShowWindow(ulong window, ulong owner)
     {
         FerroElementBridge.Enter();
-        int status = FerroNative.Api->WindowShow(window, owner, isModal ? (byte)1 : (byte)0);
+        int status = FerroNative.Api->WindowShow(window, owner);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
+    }
+
+    /// <summary>Shows a window as a dialog of <c>owner</c>, whose input it takes until it closes. The jobs
+    /// that wait run later. UI thread only.</summary>
+    public static void ShowDialog(ulong window, ulong owner)
+    {
+        FerroElementBridge.Enter();
+        int status = FerroNative.Api->WindowShowDialog(window, owner);
         FerroElementBridge.Leave();
         FerroNative.Check(status);
     }

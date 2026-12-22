@@ -405,14 +405,32 @@ namespace Avalonia
             else SyncObjectToFerro(property, typeof(T).IsValueType ? null : (object?)old, value);
         }
 
+        /// <summary>What gives FerroUI the parts of a collection, and the conventions for numbers, and what has it call converters: they come with the first property that
+        /// has such values (<c>brought</c> in bind.json), so that a program without one has no code for them.</summary>
+        internal static Func<AvaloniaObject, AvaloniaProperty, object?, object?, bool>? GivesParts;
+        private static Action<ulong, long, NumberFormatInfo>? s_givesNumberFormat;
+        private static Action? s_startsConverters;
+
+        internal static T BringNumberFormats<T>(T property) where T : AvaloniaProperty
+        {
+            s_givesNumberFormat = FerroCulture.Give;
+            return property;
+        }
+
+        internal static T BringConverters<T>(T property) where T : AvaloniaProperty
+        {
+            s_startsConverters = Data.NativeBindings.Start;
+            return property;
+        }
+
         private void SyncObjectToFerro(AvaloniaProperty property, object? old, object? value)
         {
-            if (property.Place.OwnKind != 0 && GivesBeside(property, value) || Media.MediaParts.Give(this, property, old, value)) return;
+            if (property.Place.OwnKind != 0 && GivesBeside(property, value) || GivesParts?.Invoke(this, property, old, value) == true) return;
             switch (value)
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
-                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); FerroCulture.Give(_ferroHandle, property.FerroPropertyId, numbers); break;
-                case Data.Converters.IValueConverter: Data.NativeBindings.Start(); goto default;
+                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); s_givesNumberFormat?.Invoke(_ferroHandle, property.FerroPropertyId, numbers); break;
+                case Data.Converters.IValueConverter: s_startsConverters?.Invoke(); goto default;
                 default: GivesBeside(property, value); break;
             }
         }

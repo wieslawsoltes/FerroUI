@@ -1,29 +1,39 @@
 #nullable enable
 using Avalonia.Animation;
 
+namespace Avalonia
+{
+    /// <summary>The values FerroUI has of .NET that no object keeps, as those of selectors and keys: it gives them back when it drops them.</summary>
+    internal static partial class KeptValues
+    {
+        internal static readonly AvaloniaObject All = new();
+
+        /// <summary>The place of an object that is asked about, for as long as FerroUI has it.</summary>
+        internal static FerroObjectForm Keep(object value) => All.KeepValue(value);
+
+        /// <summary>An element FerroUI made has its object now, which keeps what a template of a style makes for it.</summary>
+        private static void Known(AvaloniaObject element) { }
+
+        private static bool IsEqual(object? one, object? other, AvaloniaObject? element, int property) => Equals(property == 0 ? one : element?.GetValue(AvaloniaProperty.OfNumber(property)), other);
+    }
+}
+
 namespace Avalonia.Styling
 {
     /// <summary>What FerroUI asks .NET for its styles (<c>managed_styles.rs</c>).</summary>
     internal static unsafe partial class NativeStyles
     {
-        /// <summary>Keeps the values of selectors, which FerroUI gives back when it drops them.</summary>
-        internal static readonly AvaloniaObject Values = new();
-
-        /// <summary>The place of an object that is asked about, for as long as FerroUI has it.</summary>
-        internal static FerroObjectForm Keep(object value) => Values.KeepValue(value);
+        static partial void Started() => KeptValues.Start();
 
         internal static Selector PropertyEquals(Selector? previous, AvaloniaProperty property, object? value)
         {
             ArgumentNullException.ThrowIfNull(property);
             ulong* room = stackalloc ulong[4];
-            uint kind = property.WriteGiven(Values, value, room);
+            uint kind = property.WriteGiven(KeptValues.All, value, room);
             int number = property.IsDirect ? property.Id : 0;
             fixed (byte* text = FerroBound.Utf8(value?.ToString(), stackalloc byte[128], out long length))
                 return new KnownSelector(FerroImports.SelectorProperty(previous?.FerroHandle ?? 0, (void*)property.Watched, kind, room, text, (int)length, number));
         }
-
-        /// <summary>An element FerroUI made has its object now, which keeps what a template of a style makes for it.</summary>
-        private static void Known(AvaloniaObject element) { }
 
         private static void Build(ITemplate template, AvaloniaObject element, int property, void* built)
         {
@@ -32,8 +42,6 @@ namespace Avalonia.Styling
             if (of.IsElement) element.KeepValue(value);
             of.WriteGiven(element, value, built);
         }
-
-        private static bool IsEqual(object? one, object? other, AvaloniaObject? element, int property) => Equals(property == 0 ? one : element?.GetValue(AvaloniaProperty.OfNumber(property)), other);
     }
 
     public partial class Setter

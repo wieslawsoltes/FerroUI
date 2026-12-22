@@ -653,7 +653,7 @@ mod tests {
         assert_eq!((t.element_measure)(win, 120.0, 120.0), ferroui_capi::FERRO_OK);
         assert_eq!((t.element_arrange)(win, 0.0, 0.0, 120.0, 120.0), ferroui_capi::FERRO_OK);
         ferroui_base::threading::Dispatcher::ui_thread().run_jobs(None);
-        assert_eq!((t.window_show)(win, 0, false), ferroui_capi::FERRO_OK);
+        assert_eq!((t.window_show)(win, 0), ferroui_capi::FERRO_OK);
 
         let top = ferroui_capi::object_of(win).and_then(|window| window.cast::<ferroui_controls::TopLevel>()).unwrap();
         let locked = ferroui_headless::HeadlessWindowExtensions::capture_rendered_frame(&*top).expect("a frame").lock();
