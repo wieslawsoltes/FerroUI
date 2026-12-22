@@ -23,7 +23,6 @@ use crate::managed::*;
 use crate::managed_events::InputEvent;
 use crate::managed_input::*;
 use crate::errors::ferro_avalonia_error_text;
-use crate::managed_popups::*;
 use crate::managed_reports::{ferro_avalonia_report, ferro_avalonia_watch_classes};
 use crate::managed_scroll::ferro_avalonia_scroll_invalidated;
 use crate::ring::{ferro_avalonia_ring_flush, ferro_avalonia_ring_init, FerroAvaloniaRing};
@@ -34,7 +33,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 20;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 21;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -152,7 +151,6 @@ pub struct FerroAvaloniaApiTable {
     pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32, i32, i32) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_close: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub window_hide: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_set_scaling: extern "C" fn(FerroHandle, f64) -> FerroStatus,
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
@@ -166,8 +164,6 @@ pub struct FerroAvaloniaApiTable {
     pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub command: extern "C" fn(FerroHandle, bool) -> FerroStatus,
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub flyout_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
-    pub flyout_hide: extern "C" fn(FerroHandle, bool) -> FerroStatus,
     pub report: extern "C" fn(FerroHandle, i64, i32, bool) -> FerroStatus,
     pub headless_wheel: extern "C" fn(FerroHandle, f64, f64, f64, f64, u32) -> FerroStatus,
     pub headless_touch: extern "C" fn(FerroHandle, i32, i32, f64, f64, u32) -> FerroStatus,
@@ -246,7 +242,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     items_changed: ferro_avalonia_items_changed,
     scroll_invalidated: ferro_avalonia_scroll_invalidated,
     window_close: ferro_avalonia_window_close,
-    window_hide: ferro_avalonia_window_hide,
     window_set_scaling: ferro_avalonia_window_set_scaling,
     input_base: ferro_avalonia_input_base,
     input_raise: ferro_avalonia_input_raise,
@@ -259,8 +254,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     member: ferro_avalonia_member,
     command: ferro_avalonia_command,
     watch_classes: ferro_avalonia_watch_classes,
-    flyout_show: ferro_avalonia_flyout_show,
-    flyout_hide: ferro_avalonia_flyout_hide,
     report: ferro_avalonia_report,
     headless_wheel: ferro_avalonia_headless_wheel,
     headless_touch: ferro_avalonia_headless_touch,

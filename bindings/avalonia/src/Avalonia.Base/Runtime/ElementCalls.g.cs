@@ -151,8 +151,8 @@ namespace Avalonia
         /// <summary>A pseudo class of an element whose classes are watched.</summary>
         internal virtual void ElementClassChanged(ReadOnlySpan<byte> name, bool has) { }
 
-        /// <summary>What a box that completes the text asks or tells (<c>managed_search</c>), with a text (-1 bytes for none) and numbers; a text it asks for is written as <c>item_text</c> does.</summary>
-        internal virtual int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) { return default; }
+        /// <summary>What a box that completes the text asks or tells (<c>managed_search</c>), with the text it searches for, that of an item (-1 bytes for none) and numbers; a text it asks for is written as <c>item_text</c> does.</summary>
+        internal virtual int ElementSearch(int what, ReadOnlySpan<byte> search, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) { return default; }
 
         /// <summary>FerroUI changed the pages of a pager (1) or the screens (6).</summary>
         internal virtual void ElementMade(int what) { }
@@ -531,9 +531,9 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int OnSearch(void* data, int what, byte* text, int length, int* numbers, int count, byte* reply, int capacity)
+        private static int OnSearch(void* data, int what, byte* search, int searchLength, byte* text, int length, int* numbers, int count, byte* reply, int capacity)
         {
-            try { return Of(data)?.ElementSearch(what, new ReadOnlySpan<byte>(text, Math.Max(length, 0)), new ReadOnlySpan<int>(numbers, Math.Max(count, 0)), new Span<byte>(reply, Math.Max(capacity, 0))) ?? 0; }
+            try { return Of(data)?.ElementSearch(what, new ReadOnlySpan<byte>(search, Math.Max(searchLength, 0)), new ReadOnlySpan<byte>(text, Math.Max(length, 0)), new ReadOnlySpan<int>(numbers, Math.Max(count, 0)), new Span<byte>(reply, Math.Max(capacity, 0))) ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 

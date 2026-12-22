@@ -1757,8 +1757,69 @@
       ]
     }
   },
+  "called": {
+    "Avalonia.Controls.AutoCompleteBox": {
+      "item_text": "FormatValue item:index > text",
+      "search": {
+        "FerroSearch.TextFilter": "TextFilter? string:search string:text > bool",
+        "FerroSearch.ItemFilter": "ItemFilter? string:search item:numbers > bool",
+        "FerroSearch.TextSelector": "TextSelector? string:search string:text > text",
+        "FerroSearch.ItemSelector": "ItemSelector? string:search item:numbers > text",
+        "FerroSearch.AsyncPopulator": "TryPopulateAsync string:search > bool",
+        "FerroSearch.Cancel": "_populationCancellationTokenSource?.Cancel > 0",
+        "FerroSearch.Populating": "OnPopulating PopulatingEventArgs string:search > Cancel",
+        "FerroSearch.Populated": "OnPopulated PopulatedEventArgs this:Found > 0",
+        "FerroSearch.Opening": "OnDropDownOpening CancelEventArgs > Cancel",
+        "FerroSearch.Closing": "OnDropDownClosing CancelEventArgs > Cancel",
+        "FerroSearch.View": "Find numbers > 0",
+        "FerroSearch.Selected": "SelectedInList",
+        "FerroSearch.Select": "SelectInList first:numbers > 0",
+        "FerroSearch.Key": "GiveKey numbers > bool"
+      }
+    },
+    "Avalonia.Controls.ItemsControl": {
+      "container_prepared": "ItemContainerPrepared Control:container item:index index",
+      "container_index_changed": "ItemContainerIndexChanged Control:container old_index new_index",
+      "item_control": "ItemAt index > Control"
+    },
+    "Avalonia.Controls.ScrollViewer": {
+      "scroll_changed": "OnScrollChanged ScrollChangedEventArgs Vector:width,height Vector:x,y Vector:viewport_width,viewport_height"
+    },
+    "Avalonia.Controls.TopLevel": {
+      "made": {
+        "6": "_ownScreens?.Changed?"
+      }
+    },
+    "Avalonia.Controls.Window": {
+      "closing": "OnClosing WindowClosingEventArgs WindowCloseReason:reason is_programmatic > Cancel"
+    },
+    "Avalonia.Controls.Primitives.FlyoutBase": {
+      "popup_event": {
+        "1": "OnOpened > false",
+        "3": "OnClosed > false"
+      }
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase": {
+      "popup_event": {
+        "0": "CancelOpening",
+        "2": "CancelClosing"
+      }
+    }
+  },
   "changed": {
     "Avalonia.Controls": {
+      "Avalonia.Controls.AutoCompleteBox": {
+        "ItemsSource": "ShowItems(now)",
+        "SelectedItem": "Select(now)",
+        "FilterMode": "SetCurrentValue(TextFilterProperty, FilterOf(now))",
+        "TextFilter": "UseFilter(now)",
+        "ItemFilter": "Use:FerroSearch",
+        "TextSelector": "Use:FerroSearch",
+        "ItemSelector": "Use:FerroSearch",
+        "AsyncPopulator": "Use:FerroSearch",
+        "ItemTemplate": "OnItemTemplatePropertyChanged(change)",
+        "ValueMemberBinding": "OnValueMemberBindingChanged(now)"
+      },
       "Avalonia.Controls.Calendar": {
         "DisplayDate": "DisplayDateChanged CalendarDateChangedEventArgs",
         "DisplayMode": "DisplayModeChanged CalendarModeChangedEventArgs"
@@ -1768,6 +1829,11 @@
       },
       "Avalonia.Controls.DatePicker": {
         "SelectedDate": "SelectedDateChanged DatePickerSelectedValueChangedEventArgs"
+      },
+      "Avalonia.Controls.ItemsControl": {
+        "ItemsSource": "OnItemsSourceChanged(now)",
+        "ItemTemplate": "OnItemTemplateChanged(isTemplate: true)",
+        "DisplayMemberBinding": "OnItemTemplateChanged(isTemplate: false)"
       },
       "Avalonia.Controls.NumericUpDown": {
         "NumberFormat": "OnNumberFormatChanged",
@@ -1793,8 +1859,10 @@
         "SelectedTime": "OnSelectedTimeChanged"
       },
       "Avalonia.Controls.Window": {
-        "IsVisible": "OnIsVisibleChanged",
-        "Owner": "OnOwnerChanged"
+        "IsVisible": "OnIsVisibleChanged(now)"
+      },
+      "Avalonia.Controls.Primitives.TemplatedControl": {
+        "Template": "OnTemplateChanged(change)"
       },
       "Avalonia.Controls.Primitives.RangeBase": {
         "Value": "RaiseEvent RangeBaseValueChangedEventArgs:ValueChangedEvent first"
@@ -2396,8 +2464,6 @@
       "FerroSignalTable"
     ],
     "bindings/avalonia/native/src/managed_popups.rs": [
-      "ferro_avalonia_flyout_popup",
-      "ferro_avalonia_flyout_target",
       "ferro_avalonia_layer"
     ],
     "src/FerroUI.CApi/area_types.rs": [
@@ -3082,6 +3148,8 @@
       "name": "search",
       "args": [
         "what i32",
+        "search utf8(search_length)",
+        "search_length i32",
         "text utf8(length)",
         "length i32",
         "numbers ints(count)",
@@ -3090,7 +3158,7 @@
         "capacity i32"
       ],
       "returns": "i32",
-      "doc": "What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does."
+      "doc": "What a box that completes the text asks or tells (`managed_search`), with the text it searches for, that of an item (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does."
     },
     {
       "name": "made",
@@ -3447,11 +3515,6 @@
       "window_set_scaling"
     ],
     [
-      "HideWindow",
-      "window_hide",
-      "ignore"
-    ],
-    [
       "ShowWindow",
       "window_show"
     ],
@@ -3503,15 +3566,6 @@
       "ReleasePointer",
       "pointer_release",
       "plain"
-    ],
-    [
-      "ShowFlyout",
-      "flyout_show"
-    ],
-    [
-      "HideFlyout",
-      "flyout_hide",
-      "ignore"
     ],
     [
       "WatchClasses",

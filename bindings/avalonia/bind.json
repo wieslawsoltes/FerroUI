@@ -98,7 +98,6 @@
     "Avalonia.Styling.Selectors.Not(Selector,Func`2)": "=> previous.Not(argument(null));",
     "Avalonia.Styling.Selectors.PropertyEquals(Selector,AvaloniaProperty`1,Object)": "=> NativeStyles.PropertyEquals(previous, property, value);",
     "Avalonia.Styling.Selectors.PropertyEquals(Selector,AvaloniaProperty,Object)": "=> NativeStyles.PropertyEquals(previous, property, value);",
-    "Avalonia.Controls.Primitives.FlyoutBase.set_Target()": "{ global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.FlyoutTarget(FerroHandle, value?.FerroHandle ?? 0)); }",
     "Avalonia.Media.FormattedText.Trimming()": "=> _ferro.Kept(7) as global::Avalonia.Media.TextTrimming ?? global::Avalonia.Media.TextTrimming.WordEllipsis;",
     "Avalonia.Controls.Primitives.SelectingItemsControl.UpdateSelection(Control,Boolean,Boolean,Boolean,Boolean,Boolean)": "=> UpdateSelection(IndexFromContainer(container), select, rangeModifier, toggleModifier, rightButton, fromFocus);",
     "Avalonia.Controls.Primitives.SelectingItemsControl.UpdateSelectionFromEventSource(Object,Boolean,Boolean,Boolean,Boolean,Boolean)": "{ var container = GetContainerFromEventSource(eventSource); if (container != null) UpdateSelection(container, select, rangeModifier, toggleModifier, rightButton, fromFocus); return container != null; }",
@@ -488,6 +487,7 @@
     "Avalonia.Controls.MenuItem": "MenuItem Separator"
   },
   "defaults": {
+    "Avalonia.Controls.AutoCompleteBox.TextFilterProperty": "FilterOf(global::Avalonia.Controls.AutoCompleteFilterMode.StartsWith)",
     "Avalonia.Controls.TransitioningContentControl.PageTransitionProperty": "new global::Avalonia.Animation.CrossFade(global::System.TimeSpan.FromMilliseconds(125))"
   },
   "absent": {
@@ -564,7 +564,8 @@
   ],
   "kept": {
     "Avalonia.Input.InputElement.GestureRecognizers": "Extra.GestureRecognizers",
-    "Avalonia.Controls.TopLevel.FocusManager": "field"
+    "Avalonia.Controls.TopLevel.FocusManager": "field",
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.Popup": "field"
   },
   "there": [
     "Avalonia.Controls.MenuBase.IsOpen",

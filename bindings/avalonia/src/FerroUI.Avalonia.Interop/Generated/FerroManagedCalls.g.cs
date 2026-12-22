@@ -211,7 +211,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int> SelectionCall;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
-    public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
+    public delegate* unmanaged[Cdecl]<void*, int, byte*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, void*, int> PageEvent;
     public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
@@ -352,14 +352,6 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Hides a window. UI thread only.</summary>
-    public static void HideWindow(ulong window)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->WindowHide(window);
-        FerroElementBridge.Leave();
-    }
-
     /// <summary>Shows a window, over <c>owner</c> unless that is <c>0</c>; a modal one takes the input of
     /// its owner until it closes. The jobs that wait run later, as in the original: some are of the
     /// application. A window of the headless platform is active and drawn at once, as nothing runs its jobs
@@ -461,23 +453,6 @@ public static unsafe partial class FerroElementBridge
     /// <summary>The pointer is gone: nobody has it any more, and nobody can capture it again. UI thread
     /// only.</summary>
     public static void ReleasePointer(int pointer) { FerroNative.Api->PointerRelease(pointer); }
-
-    /// <summary>Shows a flyout at a control, or a context menu. UI thread only.</summary>
-    public static void ShowFlyout(ulong flyout, ulong target, bool atPointer)
-    {
-        FerroElementBridge.Enter();
-        int status = FerroNative.Api->FlyoutShow(flyout, target, atPointer ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-        FerroNative.Check(status);
-    }
-
-    /// <summary>Hides a flyout, which may refuse with <c>can_cancel</c>. UI thread only.</summary>
-    public static void HideFlyout(ulong flyout, bool canCancel)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->FlyoutHide(flyout, canCancel ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-    }
 
     /// <summary>Tells .NET the classes an element has, and from now on each change of its pseudo classes.
     /// Once for an element. UI thread only.</summary>

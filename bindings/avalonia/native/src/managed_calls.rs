@@ -156,9 +156,9 @@ pub struct ManagedCallbacks {
     pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, controls: i32, places: *const i32, added: i32, removed: i32),
     /// A pseudo class of an element whose classes are watched.
     pub class_changed: unsafe extern "C" fn(*mut c_void, name: *const u8, length: i32, has: bool),
-    /// What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none)
-    /// and numbers; a text it asks for is written as `item_text` does.
-    pub search: unsafe extern "C" fn(*mut c_void, what: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
+    /// What a box that completes the text asks or tells (`managed_search`), with the text it searches for,
+    /// that of an item (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does.
+    pub search: unsafe extern "C" fn(*mut c_void, what: i32, search: *const u8, search_length: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
     /// FerroUI changed the pages of a pager (1) or the screens (6).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
     /// Something happened to a page (`FerroPageEvent` in `managed_pages`): 1 for a page that stays where it
@@ -261,7 +261,7 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn tree_selection_changed(_: *mut c_void, _: *const c_void, _: i32, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}
-        unsafe extern "C" fn search(_: *mut c_void, _: i32, _: *const u8, _: i32, _: *const i32, _: i32, _: *mut u8, _: i32) -> i32 {
+        unsafe extern "C" fn search(_: *mut c_void, _: i32, _: *const u8, _: i32, _: *const u8, _: i32, _: *const i32, _: i32, _: *mut u8, _: i32) -> i32 {
             0
         }
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}

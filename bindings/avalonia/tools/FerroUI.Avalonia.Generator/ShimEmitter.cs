@@ -81,11 +81,11 @@ internal sealed partial class ShimEmitter
     /// <summary>Whether FerroUI is asked by the members of a class that has its properties in .NET: a peer of a control, or an object of the media.</summary>
     private bool IsAsked(Type t) => AbiBinder.IsPeer(t) || _table.Asked.Contains(t.FullName ?? "") || _table.Views.ContainsKey(t.FullName ?? "");
 
-    /// <summary>Whether a class that is no control has a command: controls have one by <c>ICommandSource</c>.</summary>
+    /// <summary>Whether a class has a command of its own.</summary>
     private bool HasCommand(Type t)
     {
         const BindingFlags Own = BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly;
-        return _asmName == "Avalonia.Controls" && DerivesFrom(t, "Avalonia.AvaloniaObject") && !DerivesFrom(t, "Avalonia.Controls.Control") && t.GetField("CommandProperty", Own) != null && t.GetField("CommandParameterProperty", Own) != null;
+        return _asmName == "Avalonia.Controls" && DerivesFrom(t, "Avalonia.AvaloniaObject") && t.GetField("CommandProperty", Own) != null && t.GetField("CommandParameterProperty", Own) != null;
     }
 
     /// <summary>Whether a static class is one FerroUI has too: its members are calls where they can be.</summary>
@@ -256,6 +256,19 @@ internal sealed partial class ShimEmitter
         return $"private unsafe void Hear({FormatType(platform)} platform) {{{says} }}";
     }
 
+    /// <summary>What a constructor of a window of .NET does with the platform it is given (<c>heard</c>): the class that has the platform keeps it, and FerroUI
+    /// is told what it says. One that takes more is the same.</summary>
+    private string? Heard(Type t, ConstructorInfo c)
+    {
+        if (!_table.Heard.TryGetValue(t.FullName ?? "", out var by) || c.GetParameters() is not [{ } given, .. var more] || given.ParameterType.FullName != by) return null;
+        var platform = Esc(given.Name!);
+        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}if ({platform} != null) Hear({platform}); }}";
+    }
+
+    /// <summary>The property of a window that keeps its platform; those of the classes below show it.</summary>
+    private PropertyInfo? PlatformOf(Type t)
+        => _table.Heard.TryGetValue(t.FullName ?? "", out var by) ? t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(p => p.PropertyType.FullName == by && p.SetMethod != null) : null;
+
     /// <summary>The class behind an abstract class or an interface: it owns the object of FerroUI and asks it for what that leaves open.</summary>
     private void EmitBacked(StringBuilder sb, Type t, string name, string indent)
     {
@@ -403,8 +416,12 @@ internal sealed partial class ShimEmitter
         // A command crosses as itself: FerroUI asks whether it can run, and runs it.
         if (HasCommand(t))
         {
-            sb.AppendLine($"{mIndent}private global::Avalonia.Controls.CommandLink _command;");
-            sb.AppendLine($"{mIndent}private protected override void OnOwnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) {{ base.OnOwnPropertyChanged(change); global::Avalonia.Controls.CommandLink.Changed(this, ref _command, change); }}");
+            sb.AppendLine($"{mIndent}private global::Avalonia.Controls.CommandLink? _command;");
+            sb.AppendLine($"{mIndent}private protected override void OnOwnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change)").AppendLine($"{mIndent}{{");
+            sb.AppendLine($"{mIndent}    base.OnOwnPropertyChanged(change);");
+            sb.AppendLine($"{mIndent}    if (change.Property == CommandProperty) global::Avalonia.Controls.CommandLink.Follow(this, ref _command, change);");
+            sb.AppendLine($"{mIndent}    else if (_command != null && change.Property == CommandParameterProperty) global::FerroUI.Avalonia.Interop.FerroElementBridge.SetCommand(FerroHandle, true);");
+            sb.AppendLine($"{mIndent}}}");
             sb.AppendLine($"{mIndent}internal override bool ElementCommand(bool execute) => global::Avalonia.Controls.CommandLink.Run(Command, CommandParameter, execute);");
         }
         if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection) && t.GetField(collection + "Property", BindingFlags.Public | BindingFlags.Static) != null)
@@ -785,6 +802,11 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}){listed}");
             return;
         }
+        if (Heard(owner, c) is { } heard)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}){heard}");
+            return;
+        }
         if (IsBound(owner) && Binder!.Constructor(owner, c) is { } called)
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}) {called}");
@@ -1155,6 +1177,12 @@ internal sealed partial class ShimEmitter
             if (gVis) accs.Add(AccessorPrefix(getter!, propVis) + Does(getter!, "get"));
             if (sVis) accs.Add(AccessorPrefix(setter!, propVis) + Does(setter!, isInitOnly ? "init" : "set"));
             sb.AppendLine($"{indent}{header} {{ {string.Join(" ", accs)} }}");
+            return;
+        }
+
+        if (PlatformOf(owner)?.Name == p.Name)
+        {
+            sb.AppendLine($"{indent}{header} {{ get; }}");
             return;
         }
 

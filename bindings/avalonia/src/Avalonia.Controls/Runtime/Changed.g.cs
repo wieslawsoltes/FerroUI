@@ -5,6 +5,66 @@ using Avalonia;
 
 namespace Avalonia.Controls
 {
+    public partial class AutoCompleteBox
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == ItemsSourceProperty)
+            {
+                var (before, now) = change.ValuesOf(ItemsSourceProperty);
+                ShowItems(now);
+            }
+            if (change.Property == SelectedItemProperty)
+            {
+                var (before, now) = change.ValuesOf(SelectedItemProperty);
+                Select(now);
+            }
+            if (change.Property == FilterModeProperty)
+            {
+                var (before, now) = change.ValuesOf(FilterModeProperty);
+                SetCurrentValue(TextFilterProperty, FilterOf(now));
+            }
+            if (change.Property == TextFilterProperty)
+            {
+                var (before, now) = change.ValuesOf(TextFilterProperty);
+                UseFilter(now);
+            }
+            if (change.Property == ItemFilterProperty)
+            {
+                var (before, now) = change.ValuesOf(ItemFilterProperty);
+                Use(FerroSearch.ItemFilter, now);
+            }
+            if (change.Property == TextSelectorProperty)
+            {
+                var (before, now) = change.ValuesOf(TextSelectorProperty);
+                Use(FerroSearch.TextSelector, now);
+            }
+            if (change.Property == ItemSelectorProperty)
+            {
+                var (before, now) = change.ValuesOf(ItemSelectorProperty);
+                Use(FerroSearch.ItemSelector, now);
+            }
+            if (change.Property == AsyncPopulatorProperty)
+            {
+                var (before, now) = change.ValuesOf(AsyncPopulatorProperty);
+                Use(FerroSearch.AsyncPopulator, now);
+            }
+            if (change.Property == ItemTemplateProperty)
+            {
+                OnItemTemplatePropertyChanged(change);
+            }
+            if (change.Property == ValueMemberBindingProperty)
+            {
+                var (before, now) = change.ValuesOf(ValueMemberBindingProperty);
+                OnValueMemberBindingChanged(now);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class Calendar
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -51,6 +111,30 @@ namespace Avalonia.Controls
             {
                 var (before, now) = change.ValuesOf(SelectedDateProperty);
                 SelectedDateChanged?.Invoke(this, new DatePickerSelectedValueChangedEventArgs(before, now));
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class ItemsControl
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == ItemsSourceProperty)
+            {
+                var (before, now) = change.ValuesOf(ItemsSourceProperty);
+                OnItemsSourceChanged(now);
+            }
+            if (change.Property == ItemTemplateProperty)
+            {
+                OnItemTemplateChanged(isTemplate: true);
+            }
+            if (change.Property == DisplayMemberBindingProperty)
+            {
+                OnItemTemplateChanged(isTemplate: false);
             }
         }
     }
@@ -171,12 +255,22 @@ namespace Avalonia.Controls
             if (change.Property == IsVisibleProperty)
             {
                 var (before, now) = change.ValuesOf(IsVisibleProperty);
-                OnIsVisibleChanged(before, now);
+                OnIsVisibleChanged(now);
             }
-            if (change.Property == OwnerProperty)
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class TemplatedControl
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == TemplateProperty)
             {
-                var (before, now) = change.ValuesOf(OwnerProperty);
-                OnOwnerChanged(before, now);
+                OnTemplateChanged(change);
             }
         }
     }

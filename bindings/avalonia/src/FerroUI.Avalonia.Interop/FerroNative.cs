@@ -178,17 +178,21 @@ public static unsafe partial class FerroNative
     /// <summary>Calls back with the time of the next frame of a window.</summary>
     public static void RequestAnimationFrame(ulong topLevel, Action<TimeSpan> callback)
     {
+        FerroChanges.TakeIfPending();
         if (topLevel != 0) CallOnce(topLevel, callback);
     }
+
+    /// <summary>Calls back when the dialog a window is ends, however it does; at once when it did.</summary>
+    public static void WhenDialogEnds(ulong window, Action callback) => CallOnce(window, _ => callback(), true);
 
     public static void PostToUiThread(Action callback) => CallOnce(0, _ => callback());
 
     /// <summary>Has FerroUI call back once: the handle that keeps the callback until then is its number.</summary>
-    private static void CallOnce(ulong topLevel, Action<TimeSpan> callback)
+    private static void CallOnce(ulong topLevel, Action<TimeSpan> callback, bool isEnd = false)
     {
         if (!IsAvailable) return;
         var kept = GCHandle.Alloc(callback);
-        if (FerroImports.CallOnce(topLevel, &OnTurn, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
+        if (FerroImports.CallOnce(topLevel, isEnd, &OnTurn, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
     }
 
     private static void Turn(long number, long ticks)

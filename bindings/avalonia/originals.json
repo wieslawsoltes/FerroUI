@@ -707,7 +707,7 @@
     },
     "Avalonia.Controls/CommandBar/CommandBar.cs": {
       "only": {
-        "CommandBar": "PrimaryCommands SecondaryCommands _visiblePrimaryCommands _overflowItems VisiblePrimaryCommands OverflowItems new() OnPropertyChanged(AvaloniaPropertyChangedEventArgs) OnPrimaryCommandsChanged OnSecondaryCommandsChanged"
+        "CommandBar": "PrimaryCommands SecondaryCommands _visiblePrimaryCommands _overflowItems VisiblePrimaryCommands OverflowItems new() OnPropertyChanged(AvaloniaPropertyChangedEventArgs) OnPrimaryCommandsChanged OnSecondaryCommandsChanged RemoveMissingCommands ArrangeCommands IndexOfCommand"
       },
       "branches": {
         "CommandBar.OnPropertyChanged": "PrimaryCommandsProperty SecondaryCommandsProperty"

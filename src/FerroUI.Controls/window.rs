@@ -1399,6 +1399,16 @@ impl Window {
         }
     }
 
+    /// Calls `ended` when the dialog the window is shown as ends, however it does: after what FerroUI does then. At once when the
+    /// window is no dialog, or no longer.
+    #[cfg(feature = "language-binding")]
+    pub fn when_dialog_ends(&self, ended: impl FnOnce() + 'static) {
+        let dialog = self.modal_subscription.borrow().clone();
+        let Some(dialog) = dialog else { return ended() };
+        *self.modal_subscription.borrow_mut() =
+            Some(Rc::new(CompositeDisposable::from_disposables([dialog, Disposable::create(ended)])));
+    }
+
     fn show_core(&self, owner: Option<&Window>, modal: bool) -> Option<DialogCompletion> {
         let _freeze = self.freeze_visibility_change_handling();
 
