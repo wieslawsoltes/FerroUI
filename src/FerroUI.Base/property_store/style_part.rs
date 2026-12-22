@@ -761,7 +761,52 @@ impl ValueStore {
 
     /// The classes of the element or of its templated parent changed.
     pub(crate) fn style_classes_changed(&self, owner: &FerroObject) {
+        #[cfg(feature = "language-binding")]
+        if self.turn(owner) {
+            return;
+        }
         self.style_changed(owner, None, None);
+    }
+
+    /// The classes of the element that selectors name, unless one is there twice.
+    #[cfg(feature = "language-binding")]
+    fn own_classes(owner: &FerroObject) -> Option<engine::Mask> {
+        let (own, is_twice) = owner.downcast_ref::<StyledElement>()?.classes_if_created()?.mask();
+        (!is_twice).then_some(own)
+    }
+
+    /// Goes to the state another element went to from the one this is in when its classes became those of this one, where that is known and
+    /// nobody hears what changes: the state is put in place of the one there is, and the effects are given together. Whether that was so.
+    ///
+    /// It is what [`style_changed`](Self::style_changed) does in this case, without what is the same for every element: the look-up of the state
+    /// and of the edge, and the questions about rules that ask for more than classes. An element with frames, or with values that a look may
+    /// change, goes the way where each is asked.
+    #[cfg(feature = "language-binding")]
+    fn turn(&self, owner: &FerroObject) -> bool {
+        let Some(from) = self.style_now() else { return true };
+        if !from.set().goes_by_own || self.styling_count() > 0 || self.flag(FLAG_STYLE_GOING) || self.has_frames() || self.has_rare_values() || from.set().is_stale() {
+            return false;
+        }
+        let Some((to, edge)) = Self::own_classes(owner).and_then(|own| from.turn(own)) else { return false };
+        debug_assert!(std::ptr::eq(&*engine::state(&from.set_rc(), owner, None, SmallVec::new()), to.as_ptr()), "the state its classes lead to");
+        let Some(edge) = edge else { return true };
+        let effects = if edge.changes.is_empty() { 0 } else {
+            let Some(effects) = self.quiet_changes(owner, &edge).and_then(|quiet| quiet.all) else { return false };
+            effects
+        };
+        #[cfg(any(test, feature = "testing"))]
+        {
+            testing_note([false; 3]);
+            TURNS.with(|turns| turns.set(turns.get() + 1));
+        }
+        crate::perf_count!(FullValueReevaluations);
+        // SAFETY: a state only knows ways to those of its set. Nothing uses the state there was any more.
+        unsafe { self.rare.turn_state(to) };
+        self.bump_frame_generation();
+        self.advance_value_generation();
+        self.rebuild_bloom_mask();
+        crate::language_binding::apply_effects(owner, effects);
+        true
     }
 
     /// What turns the rules of the element changed. `only`: the rule whose activator said so. On the way to another
@@ -781,6 +826,10 @@ impl ValueStore {
             }
         }
         let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_ref(), self.open_rules(state.set()));
+        #[cfg(feature = "language-binding")]
+        if let Some(own) = Self::own_classes(owner).filter(|_| state.set().goes_by_own) {
+            state.remember_turn(own, &next);
+        }
         if self.flag(FLAG_STYLE_GOING) {
             self.go_on_the_way(owner, Some(next), true, only);
         } else if next != state {
@@ -1841,6 +1890,17 @@ impl ValueStore {
 #[cfg(any(test, feature = "testing"))]
 crate::ferro_thread_local! {
     static GOING_BY: Cell<[u32; 5]> = const { Cell::new([0; 5]) };
+}
+
+#[cfg(all(feature = "language-binding", any(test, feature = "testing")))]
+crate::ferro_thread_local! {
+    static TURNS: Cell<u32> = const { Cell::new(0) };
+}
+
+/// How often an element took the way another one had found; the count begins anew.
+#[cfg(all(feature = "language-binding", test))]
+pub(crate) fn take_turns() -> u32 {
+    TURNS.with(|turns| turns.replace(0))
 }
 
 #[cfg(any(test, feature = "testing"))]

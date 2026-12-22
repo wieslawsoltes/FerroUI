@@ -9,11 +9,11 @@ use crate::managed_resources::{write, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
-use crate::store::{both, call, give_untold, net_beside, tell_given};
+use crate::store::{both, call, give_untold, net_beside, taking, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
+use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast, Visual};
 use ferroui_capi::{
     ferro_get_value, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH, FERRO_VALUE_TEXT,
 };
@@ -395,10 +395,48 @@ pub unsafe extern "C" fn ferro_avalonia_prepare_container(
         None if !text.is_null() => Some(Rc::new(crate::values::text_of(unsafe { std::slice::from_raw_parts(text, length.max(0) as usize) }))),
         None => (known.form().number != 0).then(|| Rc::new(known.clone()) as BoxedValue),
     };
-    let above = PREPARED.with(|prepared| prepared.replace(known));
-    let status = call(|| (original_table(control).prepare_container_for_item_override)(control, &container, &own, index));
-    PREPARED.with(|prepared| prepared.replace(above));
-    status
+    call(|| prepare(control, &container, known, &own, index))
+}
+
+/// Has the class of FerroUI prepare a container with an item as .NET has it (`known`) and as FerroUI has it.
+fn prepare(control: &ItemsControl, container: &Ref<Control>, known: ManagedObject, own: &Option<BoxedValue>, index: i32) {
+    /// The item of the container around this one, also when a handler panics.
+    struct Above(ManagedObject);
+    impl Drop for Above {
+        fn drop(&mut self) {
+            PREPARED.with(|prepared| prepared.replace(std::mem::take(&mut self.0)));
+        }
+    }
+    let _above = Above(PREPARED.with(|prepared| prepared.replace(known)));
+    (original_table(control).prepare_container_for_item_override)(control, container, own, index);
+}
+
+/// Gives a container an item .NET keeps for it: its data context, and what it shows, as the class of FerroUI does. `item` is none where there is no
+/// item, and has the number 0 for the one that is the data context of the container already. `text` is there for an item that is one: with no bytes the
+/// text is longer than there was room for.
+pub(crate) fn give_item(control: &ItemsControl, container: &Ref<Control>, item: Option<Form>, text: Option<Option<&[u8]>>, index: i32) {
+    let context = beside(StyledElement::data_context_property().as_property());
+    let known = match (item, context) {
+        (Some(form), Some(context)) if form.number == 0 => container.get_value(context),
+        (item, _) => ManagedObject::new(item.unwrap_or_default()),
+    };
+    if let Some(context) = context {
+        container.set_value(context, known.clone());
+    }
+    let own: Option<BoxedValue> = match text {
+        Some(text) => Some(Rc::new(text.map_or_else(|| known.to_string(), |text| String::from_utf8_lossy(text).into_owned()))),
+        None => (known.form().number != 0).then(|| Rc::new(known.clone()) as BoxedValue),
+    };
+    prepare(control, container, known, &own, index);
+}
+
+/// Gives the property of .NET whether a container is seen, when its panel hides it for later or shows it again: the property of FerroUI beside it is
+/// the panel's to set.
+pub(crate) fn show_container(container: &Control, is_visible: bool) {
+    let object: &FerroObject = container.upcast();
+    let Some(property) = net_beside(Visual::is_visible_property().as_property()) else { return };
+    let Some(net) = property.as_styled::<bool>().filter(|net| object.get_value(*net) != is_visible) else { return };
+    taking(object, property, || object.set_current_value(net, is_visible));
 }
 
 /// Takes away from a container what it shows of an item, as the class of FerroUI does. UI thread only.
@@ -548,33 +586,43 @@ pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64
 /// What a property of an element of FerroUI has, as .NET reads it (`NativeResources.Read`): a value both sides know, the number of a member of an
 /// enumeration, an object, or a text for a value that has one it can be read from. What `form` has the address of lives until the next call.
 /// False: there is nothing .NET can have.
-pub(crate) fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
+fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
+    // Its class may be one without the property.
+    let Some((object, property)) = object_of(element).and_then(|object| property_of(&object, id).map(|property| (object, property))) else { return false };
+    read_value(&object, property, form).unwrap_or_else(|| read_text(element, id, form))
+}
+
+/// [`read_own`] for a property that is known; `None` for a value that only has a text ([`read_text`]).
+pub(crate) fn read_value(object: &FerroObject, property: &'static FerroProperty, form: &mut ValueForm) -> Option<bool> {
     /// The kinds of the numbers of 64 and of 32 bits (`slots.rs`).
     const LONG: i32 = 12;
     const INT: i32 = 4;
-    // Its class may be one without the property.
-    let Some((object, property)) = object_of(element).and_then(|object| property_of(&object, id).map(|property| (object, property))) else { return false };
     let (value, kind) = (object.get_value_untyped(property), kind_of(property));
     if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
         if let Some(data) = template.as_ref().and_then(data_of_template) {
             (form.what, form.value) = (7, data as u64);
         }
-        return form.what != 0;
+        return Some(form.what != 0);
     }
     // SAFETY: four numbers have room for a value of every kind.
     if (kind == ENUMERATION || kind >= FLAGS) && unsafe { give(property, kind, (*value).as_any(), std::ptr::addr_of_mut!(form.value).cast()) } {
         (form.what, form.kind) = (1, if kind == ENUMERATION { LONG } else { INT });
-        return true;
+        return Some(true);
     }
     if crate::beside::kind_of_property(property.property_type()) != 0 {
-        return crate::beside::write((*value).as_any(), form) && form.what != 0;
+        return Some(crate::beside::write((*value).as_any(), form) && form.what != 0);
     }
     let value = ValueTypes::normalize(value);
     if write(&value, form) {
         let before = LAST.with(|last| last.replace(value));
         drop(before);
-        return true;
+        return Some(true);
     }
+    None
+}
+
+/// Writes the text a value has that has no other form: whether there is one.
+pub(crate) fn read_text(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
     let mut text = FerroValue { kind: FERRO_VALUE_TEXT, reserved: 0, data: FerroValueData { integer: 0 } };
     // SAFETY: `text` is one value, and the kind names its member.
     unsafe {

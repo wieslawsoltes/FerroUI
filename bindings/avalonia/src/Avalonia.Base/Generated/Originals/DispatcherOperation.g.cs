@@ -241,7 +241,6 @@ public partial class DispatcherOperation
         }
     }
 
-    internal virtual object? GetResult() => null;
     protected virtual void AbortTask()
     {
         object? taskSource;
@@ -288,7 +287,6 @@ public partial class DispatcherOperation<T> : DispatcherOperation
 
     private TaskCompletionSource<T> TaskCompletionSource => (TaskCompletionSource<T>)TaskSource!;
 
-    internal override object? GetResult() => GetTask().Result;
     protected override void InvokeCore()
     {
         try

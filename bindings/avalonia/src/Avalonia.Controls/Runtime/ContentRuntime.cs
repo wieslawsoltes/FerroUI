@@ -7,7 +7,7 @@ namespace Avalonia.Controls.Templates
     {
         /// <summary>FerroUI can show objects of .NET from now on. It writes these, whether somebody in .NET has done so or not.</summary>
         internal static void Start() => _ = (StyledElement.DataContextProperty.Slot, StyledElement.ThemeProperty.Slot, ContentControl.ContentProperty.Slot, ContentControl.ContentTemplateProperty.Slot,
-            HeaderedContentControl.HeaderProperty.Slot, HeaderedContentControl.HeaderTemplateProperty.Slot, ItemsControl.ItemTemplateProperty.Slot, ItemsControl.ItemContainerThemeProperty.Slot);
+            HeaderedContentControl.HeaderProperty.Slot, HeaderedContentControl.HeaderTemplateProperty.Slot, ItemsControl.ItemTemplateProperty.Slot, ItemsControl.ItemContainerThemeProperty.Slot, Visual.IsVisibleProperty.Slot);
 
         private static int Show(object? template, ShownForm* form)
         {
@@ -28,6 +28,8 @@ namespace Avalonia.Controls.Templates
             form->Built = (void*)(built?.NativeAddress ?? 0);
             if (FerroElementBridge.ElementOfData((nint)form->Keeper) is not AvaloniaObject keeper) return answer;
             if (built != null && !ReferenceEquals(built, before)) form->Kept = keeper.KeepValue(built);
+            // What the keeper showed before may be in no tree any more.
+            FerroElements.Weigh();
             if (form->Data.What is not (0 or 2)) form->Object = keeper.KeepValue(data);
             return answer;
         }

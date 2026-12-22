@@ -87,19 +87,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         return IsDataValidationEnabled;
     }
 
-    private protected override bool HasValue()
-    {
-        Start(produceValue: false);
-        return true;
-    }
-
-    private protected override object? GetUntypedValue()
-    {
-        Start(produceValue: false);
-        return GetValueOrDefault();
-    }
-
-    private protected override void Unsubscribe() => Stop();
     internal override void Attach(IBindingExpressionSink sink, object? frame, AvaloniaObject target, AvaloniaProperty? targetProperty, BindingPriority priority)
     {
         if (_sink is not null)
@@ -130,19 +117,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         }
     }
 
-    internal IAvaloniaSubject<object?> ToObservable(AvaloniaObject? target = null)
-    {
-        if (_sink is ObservableSink s)
-            return s;
-        if (_sink is not null)
-            throw new InvalidOperationException("Cannot call AsObservable on a to binding expression which is already " + "instantiated on an AvaloniaObject.");
-        var o = new ObservableSink(this);
-        _sink = o;
-        _target = target is not null ? new(target) : null;
-        return o;
-    }
-
-    internal virtual bool WriteValueToSource(object? value) => false;
     private protected object? Convert(IValueConverter converter, CultureInfo? converterCulture, object? converterParameter, object? value, Type targetType, ref BindingError? error)
     {
         try
@@ -275,57 +249,5 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         }
 
         return AvaloniaProperty.UnsetValue;
-    }
-
-    private sealed class ObservableSink : LightweightObservableBase<object?>, IBindingExpressionSink, IAvaloniaSubject<object?>
-    {
-        private readonly UntypedBindingExpressionBase _expression;
-        private object? _value = AvaloniaProperty.UnsetValue;
-        public ObservableSink(UntypedBindingExpressionBase expression) => _expression = expression;
-        void IBindingExpressionSink.OnChanged(BindingExpressionBase instance, bool hasValueChanged, bool hasErrorChanged)
-        {
-            var expression = (UntypedBindingExpressionBase)instance;
-            var error = expression._error;
-            var value = expression.GetValueOrDefault();
-            if (expression.IsDataValidationEnabled || error is not null)
-            {
-                BindingNotification notification;
-                if (error?.ErrorType == BindingErrorType.Error)
-                    notification = new(error.Exception, BindingErrorType.Error, value);
-                else if (error?.ErrorType == BindingErrorType.DataValidationError)
-                    notification = new(error.Exception, BindingErrorType.DataValidationError, value);
-                else
-                    notification = new(value);
-                PublishNext(notification);
-            }
-            else if (hasValueChanged)
-            {
-                PublishNext(value);
-            }
-        }
-
-        void IBindingExpressionSink.OnCompleted(BindingExpressionBase instance) => PublishCompleted();
-        void IObserver<object?>.OnCompleted()
-        {
-        }
-
-        void IObserver<object?>.OnError(Exception error)
-        {
-        }
-
-        void IObserver<object?>.OnNext(object? value) => _expression.WriteValueToSource(value);
-        protected override void Initialize() => _expression.Start(produceValue: true);
-        protected override void Deinitialize() => _expression.Stop();
-        protected override void Subscribed(IObserver<object> observer, bool first)
-        {
-            if (!first && _value != AvaloniaProperty.UnsetValue)
-                base.PublishNext(_value);
-        }
-
-        private new void PublishNext(object? value)
-        {
-            _value = value;
-            base.PublishNext(value);
-        }
     }
 }

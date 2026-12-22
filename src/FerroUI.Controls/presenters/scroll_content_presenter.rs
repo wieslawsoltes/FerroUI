@@ -49,6 +49,8 @@ pub struct ScrollContentPresenter {
     zoom: Cell<f64>,
 }
 
+ferroui_base::ferro_cells!(ScrollContentPresenter { extent, viewport });
+
 /// What a scroll content presenter keeps beside its extent, viewport and zoom: the logical
 /// scrolling, the gestures, the scroll anchor, the snap points and the owner
 /// (`ScrollContentPresenter::state`).

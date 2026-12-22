@@ -295,6 +295,8 @@ pub struct CommandBar {
     opened_via_keyboard: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(CommandBar { has_secondary_commands, is_overflow_button_visible });
+
 ferro_class!(CommandBar: TemplatedControl);
 
 ferro_class_info!(CommandBar {

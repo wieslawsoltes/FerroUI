@@ -68,7 +68,7 @@
     ],
     [
       "Signals",
-      "FerroUI raises events of the class that have no arguments (`signal` in `members`)."
+      "The class overrides a member FerroUI calls for one of its events (`signal` in `members` with a name)."
     ],
     [
       "Gestures",
@@ -119,12 +119,28 @@
       "The class overrides `BypassFlowDirectionPolicies`."
     ],
     [
+      "Containers",
+      "The class says itself which containers its items have, or what one shows of its item."
+    ],
+    [
+      "Prepared",
+      "Somebody hears when a container has its item, gets another index or is cleared."
+    ],
+    [
       "Children",
       "The class overrides `LogicalChildrenCollectionChanged`: it hears its children from the first on."
     ],
     [
       "Defaults",
       "The class is one of an application, whose properties may have defaults of its own."
+    ],
+    [
+      "Closing",
+      "Somebody may keep a window from closing, or hears that it has closed: its class overrides `OnClosing` or `OnClosed`, an event has a handler, or a dialog waits."
+    ],
+    [
+      "Updating",
+      "No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it."
     ]
   ],
   "properties_of_net": [
@@ -286,6 +302,10 @@
     "Popup": [
       "ferroui_controls::primitives",
       "Avalonia.Controls.Primitives"
+    ],
+    "Window": [
+      "ferroui_controls",
+      "Avalonia.Controls"
     ],
     "WindowBase": [
       "ferroui_controls",
@@ -824,7 +844,8 @@
       "class": "Popup",
       "slot": "closed",
       "name": "Closed",
-      "signal": true
+      "signal": true,
+      "handler": "System.EventHandler<System.EventArgs>"
     },
     {
       "class": "ContentPresenter",
@@ -1234,11 +1255,6 @@
       "Mouse, touch or pen."
     ],
     [
-      "is_primary",
-      "i32",
-      "Whether the pointer is the primary one."
-    ],
-    [
       "button",
       "i32",
       "The button a release began with."
@@ -1309,6 +1325,61 @@
       "The bytes of the text."
     ],
     [
+      "key_text",
+      "text",
+      "The text the key types, as UTF-8; null where there is none. The texts live as long as the arguments."
+    ],
+    [
+      "key_text_length",
+      "i64",
+      "The bytes of that text."
+    ],
+    [
+      "alternate_text",
+      "text",
+      "The text the key has without the modifiers the layout takes for others; null where there is none."
+    ],
+    [
+      "alternate_text_length",
+      "i64",
+      "The bytes of that text."
+    ],
+    [
+      "consumed",
+      "i32",
+      "The modifiers the layout used for the text, −1 where the platform does not say it."
+    ],
+    [
+      "reported",
+      "i32",
+      "What the platform says of the key: 1 its name, 2 the scan code, 4 its own number of the key, 8 the modifiers; 0: nothing."
+    ],
+    [
+      "scan_code",
+      "u32",
+      "The scan code."
+    ],
+    [
+      "virtual_key",
+      "u32",
+      "The number the platform has for the key."
+    ],
+    [
+      "platform_modifiers",
+      "u64",
+      "The modifiers as the platform has them."
+    ],
+    [
+      "platform",
+      "text",
+      "The name of the platform, as UTF-8."
+    ],
+    [
+      "platform_length",
+      "i64",
+      "The bytes of the name."
+    ],
+    [
       "old_focus",
       "data",
       "The .NET object that had the focus; its handle where .NET raises the event."
@@ -1359,7 +1430,11 @@
         "PhysicalKey PhysicalKey physical_key",
         "KeyModifiers KeyModifiers modifiers",
         "KeyDeviceType KeyDeviceType device",
-        "KeySymbol string text"
+        "KeySymbol string text",
+        "KeyText string key_text",
+        "AlternateKeyText string alternate_text",
+        "ConsumedModifiers KeyModifiers? consumed",
+        "PlatformKeyInfo PlatformKeyInfo? platform"
       ]
     },
     "TextInputEventArgs": {
@@ -1567,7 +1642,6 @@
     },
     "TextChangingEventArgs": {
       "in": "Avalonia.Controls",
-      "reads": "TextBox.Text",
       "new": [
         "event",
         "source"
@@ -1613,6 +1687,40 @@
         "event"
       ]
     }
+  },
+  "raw": {
+    "RawKeyEventArgs": [
+      "Type RawKeyEventType count",
+      "Key Key key",
+      "Modifiers RawInputModifiers modifiers",
+      "PhysicalKey PhysicalKey physical_key",
+      "KeySymbol string text",
+      "KeyDeviceType KeyDeviceType device",
+      "KeyText string key_text",
+      "AlternateKeyText string alternate_text",
+      "ConsumedModifiers RawInputModifiers? consumed",
+      "PlatformKeyInfo PlatformKeyInfo? platform"
+    ],
+    "RawTextInputEventArgs": [
+      "Text string text"
+    ],
+    "RawMouseWheelEventArgs": [
+      "Delta Vector delta",
+      "RawPointerEventArgs"
+    ],
+    "RawPointerGestureEventArgs": [
+      "Delta Vector delta",
+      "RawPointerEventArgs"
+    ],
+    "RawPointerEventArgs": [
+      "Type RawPointerEventType count",
+      "InputModifiers RawInputModifiers modifiers",
+      "Position Point position",
+      "Point RawPointerPoint point",
+      "RawPointerId long transfer",
+      "InputHitTestResult.Item1 Visual old_focus",
+      "InputHitTestResult.Item2 Visual new_focus"
+    ]
   },
   "navigates": {
     "Avalonia.Controls.NavigationPage": {
@@ -1842,7 +1950,6 @@
         ]
       },
       "Avalonia.Controls.Window": {
-        "IsVisible": "OnIsVisibleChanged",
         "Owner": "OnOwnerChanged"
       },
       "Avalonia.Controls.Primitives.RangeBase": {
@@ -1850,12 +1957,6 @@
       },
       "Avalonia.Controls.Primitives.ToggleButton": {
         "IsChecked": "OnIsCheckedChanged RoutedEventArgs:IsCheckedChangedEvent"
-      },
-      "Avalonia.Controls.Shapes.Polygon": {
-        "Points": "+="
-      },
-      "Avalonia.Controls.Shapes.Polyline": {
-        "Points": "+="
       },
       "Avalonia.Controls.Presenters.ItemsPresenter": {
         "TemplatedParent": "(now as ItemsControl)?.OnPresenterChanged()"
@@ -1899,7 +2000,13 @@
       "Presenters": "RegisterContentPresenter(ContentPresenter):bool"
     },
     "ItemsControl": {
-      "Items": "true"
+      "Items": "true",
+      "Containers": "HasOwnContainers",
+      "Prepared": "ContainerForItemPreparedOverride(Control,object,int) ContainerIndexChangedOverride(Control,int,int)"
+    },
+    "TreeViewItem": {
+      "Containers": "true",
+      "Prepared": "true"
     },
     "ItemsPresenter": {
       "Places": "true"
@@ -1909,11 +2016,10 @@
       "Virtualizing": "ScrollIntoView(int):Control ContainerFromIndex(int):Control IndexFromContainer(Control):int GetRealizedContainers():IEnumerable<Control> GetControl(NavigationDirection,IInputElement,bool):IInputElement OnItemsChanged(IReadOnlyList<object>,NotifyCollectionChangedEventArgs)"
     },
     "SelectingItemsControl": {
-      "DataContext": "true",
-      "Trees": "true",
       "Selecting": "UpdateSelectionFromEvent(Control,RoutedEventArgs):bool ShouldTriggerSelection(Visual,PointerEventArgs):bool ShouldTriggerSelection(Visual,KeyEventArgs):bool"
     },
     "TreeView": {
+      "Prepared": "true",
       "Selecting": "UpdateSelectionFromEvent(Control,RoutedEventArgs):bool ShouldTriggerSelection(Visual,PointerEventArgs):bool ShouldTriggerSelection(Visual,KeyEventArgs):bool"
     },
     "TemplatedControl": {
@@ -1921,6 +2027,9 @@
     },
     "WindowNotificationManager": {
       "Template": "true"
+    },
+    "Window": {
+      "Closing": "OnClosing(WindowClosingEventArgs) OnClosed(EventArgs)"
     },
     "GestureRecognizer": {
       "Gestures": "PointerPressed(PointerPressedEventArgs) PointerMoved(PointerEventArgs) PointerReleased(PointerReleasedEventArgs) PointerCaptureLost(IPointer)"
@@ -1969,6 +2078,32 @@
         "FerroElementBridge.LayoutEvents(FerroHandle, 2, true)",
         "FerroElementBridge.LayoutEvents(FerroHandle, 2, false)"
       ]
+    },
+    "ItemsControl": {
+      "ContainerPrepared": [
+        "ContainerPreparedEventArgs",
+        "HearContainers()"
+      ],
+      "ContainerIndexChanged": [
+        "ContainerIndexChangedEventArgs",
+        "HearContainers()"
+      ],
+      "ContainerClearing": [
+        "ContainerClearingEventArgs",
+        "HearContainers()"
+      ]
+    },
+    "TopLevel": {
+      "Closed": [
+        "",
+        "RequestHooks(FerroHooks.Closing)"
+      ]
+    },
+    "Window": {
+      "Closing": [
+        "WindowClosingEventArgs",
+        "RequestHooks(FerroHooks.Closing)"
+      ]
     }
   },
   "by_event": {
@@ -1988,6 +2123,12 @@
     },
     "Layoutable": {
       "ElementLayoutUpdated": "LayoutUpdated"
+    },
+    "TopLevel": {
+      "OnClosed": "Closed EventArgs"
+    },
+    "Window": {
+      "OnClosing": "Closing WindowClosingEventArgs"
     },
     "Visual": {
       "OnAttachedToVisualTreeCore": "AttachedToVisualTree VisualTreeAttachmentEventArgs OnAttachedToVisualTree",
@@ -2011,6 +2152,12 @@
     },
     "ContentPresenter": {
       "8": "=Child Control"
+    },
+    "SelectingItemsControl": {
+      "11": "EndUpdating"
+    },
+    "Window": {
+      "12": "KeepOpen"
     }
   },
   "elements": {
@@ -2020,6 +2167,9 @@
     }
   },
   "reports": {
+    "Control": [
+      "DataContext"
+    ],
     "ScrollViewer": [
       "Offset"
     ],
@@ -2188,8 +2338,8 @@
       "managed_animations.rs",
       {
         "prepare": "Prepare(Animation, AvaloniaObject)",
-        "step": "Step(IAnimator, int, double, nint, nint, nint)",
-        "ease": "Ease(Easings.Easing, double) else 1",
+        "step": "IAnimator.Step(int, double, nint, nint, nint)",
+        "ease": "Easings.Easing.Ease(double) else 1",
         "ended": "Ended(long)"
       }
     ],
@@ -2220,9 +2370,9 @@
     "Avalonia.Media.ImmediateDrawingContext": [
       "custom_draw.rs",
       {
-        "FerroCustomDrawRenderFn": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)",
-        "FerroCustomDrawHitTestFn": "HitTest(Rendering.SceneGraph.ICustomDrawOperation, double, double)",
-        "FerroCustomDrawDisposeFn": "Drop(long)"
+        "render": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)",
+        "hit_test": "Rendering.SceneGraph.ICustomDrawOperation.HitTest(Point)",
+        "dispose": "Rendering.SceneGraph.ICustomDrawOperation.Dispose() last"
       }
     ],
     "Avalonia.Input.FerroData": [
@@ -2286,6 +2436,12 @@
         "apply": "Setter.ApplyTo(AvaloniaObject, bool)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
+    ],
+    "Avalonia.Input.Pointer": [
+      "members_input.rs",
+      {
+        "CapturedFn": "Pointer.PlatformCapture(IInputElement?)"
+      }
     ]
   },
   "control_receivers": {
@@ -2337,6 +2493,7 @@
     }
   },
   "imports": {
+    "bindings/avalonia/native/src/cells.rs": [],
     "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": [
       "FontFeatureForm",
@@ -2344,6 +2501,9 @@
       "ferro_avalonia_points",
       "ferro_avalonia_set_numbers",
       "ferro_avalonia_icon_of"
+    ],
+    "bindings/avalonia/native/src/managed_raw.rs": [
+      "ferro_avalonia_device_process"
     ],
     "bindings/avalonia/native/src/managed_input.rs": [
       "ferro_avalonia_focus_options",
@@ -2354,7 +2514,8 @@
       "FerroRoutedEvent",
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
-      "ferro_avalonia_member_is"
+      "ferro_avalonia_member_is",
+      "ferro_avalonia_pointer_of"
     ],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
@@ -2374,7 +2535,10 @@
     ],
     "bindings/avalonia/native/src/managed_media.rs": [],
     "bindings/avalonia/native/src/custom_draw.rs": [
-      "ferro_avalonia_canvas_render"
+      "ferro_avalonia_canvas_render",
+      "ferro_avalonia_custom_draw",
+      "ferro_avalonia_custom_draw_calls",
+      "CustomDrawCalls"
     ],
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_typefaces.rs": [],
@@ -2390,6 +2554,7 @@
       "ferro_avalonia_classes_set"
     ],
     "bindings/avalonia/native/src/managed.rs": [
+      "ferro_avalonia_hear_signal",
       "Made",
       "ferro_avalonia_template",
       "ferro_avalonia_scope_fill",
@@ -2512,7 +2677,14 @@
     "src/FerroUI.Base/collections/ferro_list.rs": [
       "ListView"
     ],
-    "bindings/avalonia/native/src/managed_services.rs": []
+    "bindings/avalonia/native/src/managed_services.rs": [],
+    "bindings/avalonia/native/src/members_input.rs": [
+      "ferro_avalonia_pointer_new"
+    ],
+    "bindings/avalonia/native/src/members_bitmaps.rs": [
+      "ferro_avalonia_bitmap_save",
+      "ferro_avalonia_bitmap_shown"
+    ]
   },
   "guarded": {
     "animation_frame": "operation",
@@ -2889,8 +3061,7 @@
     {
       "name": "create_container",
       "args": [
-        "index i32",
-        "recycle_key i64"
+        "index i32"
       ],
       "returns": "handle",
       "doc": "Makes the container of item `index`."
@@ -2899,9 +3070,13 @@
       "name": "prepare_container",
       "args": [
         "container memory",
-        "index i32"
+        "index i32",
+        "item form",
+        "text out u8(capacity)",
+        "capacity i32"
       ],
-      "doc": "Gives a container what it shows of item `index`."
+      "returns": "i32",
+      "doc": "What a container shows of item `index`, which it keeps from now on: the length of a text, -1 for another object and -2 for none. An item with the number 0 is the data context the container has. -3: the container has got it here."
     },
     {
       "name": "container_prepared",
@@ -2930,9 +3105,10 @@
     {
       "name": "clear_container",
       "args": [
-        "container memory"
+        "container memory",
+        "is_reused bool"
       ],
-      "doc": "A container shows its item no longer."
+      "doc": "A container shows its item no longer; `is_reused` where its panel has it for another one."
     },
     {
       "name": "effective_viewport_changed",
@@ -3057,7 +3233,7 @@
         "other memory",
         "source memory"
       ],
-      "doc": "What happened to an element in a tree (`HOOK_TREES`, `HOOK_PLACES`), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), or a content presenter another child (8), with the one before and the new one."
+      "doc": "What happened to an element in a tree (`HOOK_TREES`, `HOOK_PLACES`), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), or a content presenter another child (8), with the one before and the new one; the updates of a selecting control .NET waited for are over (11)."
     },
     {
       "name": "children_changed",
@@ -3204,13 +3380,14 @@
       "doc": "Asks the member a class overrides that answers yes or no, by its number in `members` (`asks`)."
     },
     {
-      "name": "property_changed",
+      "name": "given_back",
       "args": [
         "property i32",
         "value memory"
       ],
-      "doc": "FerroUI gave a property another value (`reports`), which is a `ValueForm`; the number is the one .NET gave the property.",
-      "does": "AvaloniaProperty.OfNumber(property).Adopt(this, global::Avalonia.Controls.NativeResources.Read((ValueForm*)value))"
+      "returns": "i32",
+      "doc": "Makes what a class of FerroUI gave the object, a `ValueForm`, a value of the property with the number .NET gave it, which the object keeps: 2 for the one written in its place, 0 where there is none, or it has that value.",
+      "does": "global::Avalonia.Controls.NativeResources.Adapt(this, property, (ValueForm*)value)"
     }
   ],
   "enums": [
@@ -3220,7 +3397,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_WINDOWING_",
-      "backend": "SetWindowing",
+      "backend": "UseFerroWindowing",
       "offers": {
         "in": "FerroWindowings",
         "kind": "windowing",
@@ -3238,7 +3415,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_RENDERER_",
-      "backend": "SetRenderer",
+      "backend": "UseFerroRendering",
       "offers": {
         "in": "FerroRenderers",
         "kind": "renderer",
@@ -3360,6 +3537,14 @@
       "doc": "What happens to a selection (`managed_selection.rs`)."
     },
     {
+      "name": "FerroItemList",
+      "of": [
+        "bindings/avalonia/native/src/managed.rs"
+      ],
+      "prefix": "LIST_",
+      "doc": "The list a control has its items from (`managed.rs`)."
+    },
+    {
       "name": "FerroChange",
       "of": [
         "bindings/avalonia/native/src/managed_selection.rs"
@@ -3459,6 +3644,13 @@
     },
     {
       "in": "FerroEvent",
+      "name": "OnNamed",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, name: *const u8, length: i64)",
+      "object": "FerroEvent",
+      "calls": "Raise"
+    },
+    {
+      "in": "FerroEvent",
       "name": "OnRun",
       "type": "FerroPostDataFn",
       "object": "Action",
@@ -3501,7 +3693,7 @@
     [
       "CloseWindow",
       "window_close",
-      "ignore"
+      "number"
     ],
     [
       "ScrollInvalidated",
@@ -3542,28 +3734,14 @@
       "member"
     ],
     [
+      "HearSignal",
+      "hear_signal",
+      "plain"
+    ],
+    [
       "AskMember",
       "member_is",
       "reads"
-    ],
-    [
-      "CapturePointer",
-      "pointer_capture"
-    ],
-    [
-      "PointerCaptured",
-      "pointer_captured",
-      "plain"
-    ],
-    [
-      "SkipGestures",
-      "pointer_skip_gestures",
-      "plain"
-    ],
-    [
-      "ReleasePointer",
-      "pointer_release",
-      "plain"
     ],
     [
       "ShowFlyout",
@@ -3607,10 +3785,6 @@
       "headless_text_input"
     ],
     [
-      "Focus",
-      "input_focus"
-    ],
-    [
       "PointerOver",
       "pointer_over",
       "reads"
@@ -3623,12 +3797,6 @@
     [
       "Release",
       "release",
-      "ignore",
-      "plain"
-    ],
-    [
-      "Report",
-      "report",
       "ignore",
       "plain"
     ],

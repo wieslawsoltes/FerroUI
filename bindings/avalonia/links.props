@@ -3,13 +3,6 @@
        Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
        (docs/avalonia-shim-architecture.md, section 4.5). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
-    <Linked Include="Avalonia.Base/Animation/Animators/ByteAnimator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/DecimalAnimator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/FloatAnimator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/Int16Animator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/UInt16Animator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/UInt32Animator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/UInt64Animator.cs" />
     <Linked Include="Avalonia.Base/AvaloniaLocator.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyMetadata.cs" />
@@ -61,6 +54,7 @@
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/DataFormat.cs" />
+    <Linked Include="Avalonia.Base/Input/DataFormatOfT.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
@@ -127,6 +121,8 @@
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs" />

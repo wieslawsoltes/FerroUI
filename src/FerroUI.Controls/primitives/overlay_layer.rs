@@ -17,6 +17,8 @@ pub struct OverlayLayer {
     adorner_layer: RefCell<Option<Ref<AdornerLayer>>>,
 }
 
+ferroui_base::ferro_cells!(OverlayLayer { available_size });
+
 ferro_class!(OverlayLayer: Canvas);
 ferro_impl_classes!(
     OverlayLayer: FerroObjectImpl,
