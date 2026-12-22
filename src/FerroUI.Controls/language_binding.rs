@@ -1,5 +1,5 @@
 //! What a binding of another language hears of the selections of its controls (docs/c-abi.md): the feature `language-binding`. What a content
-//! presenter leaves to it is in [`content`].
+//! presenter leaves to it is in [`content`], and the handler of the input of a menu in [`menus`].
 //!
 //! The items of a binding are its own, and FerroUI knows them by their places. So a binding is told a change of a selection in one call, by
 //! the ranges of the indexes that joined it and left it: neither a list of items nor the arguments of an event are made for it. The selection
@@ -9,6 +9,7 @@
 //! when the items are others ([`InternalSelectionModel::leave_items`](crate::selection::InternalSelectionModel)).
 
 pub mod content;
+pub mod menus;
 
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};

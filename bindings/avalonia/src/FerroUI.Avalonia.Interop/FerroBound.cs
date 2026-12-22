@@ -195,5 +195,8 @@ public sealed class FerroOwned(ulong handle)
         _handle = 0;
     }
 
+    /// <summary>Runs what FerroUI gave for later. Who has it can run it again.</summary>
+    public void Run() { FerroCalls.Run(Handle); GC.KeepAlive(this); }
+
     ~FerroOwned() => FerroHandleRegistry.ScheduleRelease(_handle & ~InRecord);
 }

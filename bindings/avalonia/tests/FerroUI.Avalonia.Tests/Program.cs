@@ -152,6 +152,7 @@ internal static partial class Program
         Run("111. A Class Makes and Draws the Layout of Its Text", TestLayoutsOfTexts);
         Run("112. Handlers and Gradients of the Composition", TestHandlersOfComposition);
         Run("113. Key Gestures and Settings of an Application", TestSettingsOfAnApplication);
+        Run("114. Handlers of the Input of Menus", TestHandlersOfMenus);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
