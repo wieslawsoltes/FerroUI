@@ -685,6 +685,56 @@ fn setter_binding_expression_is_the_expression_of_the_property() {
     assert_eq!(binding.created.get(), 1);
 }
 
+/// A reference to a resource, which an element looks up itself: an expression is for whoever asks for it.
+struct Reference(Rc<CountingBinding>);
+
+impl crate::data::BindingBase for Reference {
+    fn create_instance(
+        &self,
+        target: &crate::FerroObject,
+        target_property: Option<&'static FerroProperty>,
+        anchor: Option<&Ref<crate::FerroObject>>,
+    ) -> Rc<dyn crate::data::BindingExpressionBase> {
+        self.0.create_instance(target, target_property, anchor)
+    }
+
+    fn is_resource_reference(&self) -> bool {
+        true
+    }
+
+    fn resolve_resource(
+        &self,
+        _target: &StyledElement,
+        _property: &'static FerroProperty,
+        _found: &mut crate::data::ResourceFound,
+    ) -> Option<Option<BoxedValue>> {
+        Some(Some(FerroProperty::unset_value()))
+    }
+}
+
+#[test]
+fn setter_of_a_resource_has_an_expression_while_it_gives_the_value() {
+    let binding = CountingBinding::new(ReflectionBinding::new("Bar"));
+    let property = Border::background_property().as_property();
+    let root = TestRoot::new();
+    let setter = Setter::new_binding_base(property, Rc::new(Reference(binding.clone())));
+    root.styles().add(Style::with_setters(Selectors::of_type::<Border>().class("foo"), [setter]));
+    let control = Border::new();
+    set_child(&root, &control);
+    let expression = || crate::data::BindingOperations::get_binding_expression_base(&control, property);
+    assert!(expression().is_none());
+
+    control.classes().add("foo");
+    assert!(control.background().is_none());
+    assert_eq!(binding.created.get(), 0);
+    let given = expression().expect("expression");
+    assert_eq!(given.priority(), BindingPriority::StyleTrigger);
+    assert!(given.target_property().is_some_and(|target| target.id() == property.id()));
+
+    control.classes().remove("foo");
+    assert!(expression().is_none());
+}
+
 #[test]
 fn setter_binding_entry_is_a_small_record() {
     // The entry is what a style attach creates for every setter with a

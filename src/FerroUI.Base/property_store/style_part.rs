@@ -1789,33 +1789,26 @@ impl ValueStore {
                     }
                 }
                 Giver::Rule(rule, place) => {
-                    return Some(self.rule_entry(owner, &state, rule, place).and_then(|entry| entry.as_binding_expression()));
+                    let entry = self.rule_entry(owner, &state, rule, place);
+                    let expression = entry.and_then(|entry| entry.as_binding_expression());
+                    return Some(expression.or_else(|| Self::reference_expression(owner, &state, rule, place)));
                 }
             }
         }
         None
     }
 
-    /// The priority of the setter that gives the property a resource, where one does: the element keeps what was found, and has no expression for it.
-    #[cfg(feature = "language-binding")]
-    pub(crate) fn resource_priority(&self, property: &'static FerroProperty) -> Option<BindingPriority> {
-        let state = self.rare.state()?;
-        for (rank, giver) in self.givers(Some(property), false).into_iter().rev() {
-            if rank.to_binding_priority() > BindingPriority::LocalValue && self.has_local_value_binding(property) {
-                return None;
-            }
-            match giver {
-                Giver::Frame(frame) if frame.try_get_entry_if_active(property).0.is_none() => {}
-                Giver::Frame(_) => return None,
-                Giver::Rule(rule, place) => {
-                    let rule = &state.set().rules[rule as usize];
-                    let EntryKind::Own(setter) = &rule.entries[place as usize].kind else { return None };
-                    let is_resource = matches!(setter.value(), Some(SetterValue::BindingBase(binding)) if binding.is_resource_reference());
-                    return is_resource.then_some(rule.priority);
-                }
-            }
+    /// The expression of a setter that follows a resource: the element has the resource itself and no expression for it
+    /// (`resource_entry`, `engine::found`), so whoever asks gets one of the binding that was not started.
+    fn reference_expression(owner: &FerroObject, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn BindingExpressionBase>> {
+        let of = &state.set().rules[rule as usize];
+        let entry = &of.entries[place as usize];
+        let EntryKind::Own(setter) = &entry.kind else { return None };
+        let SetterValue::BindingBase(binding) = setter.value()? else { return None };
+        if !binding.is_resource_reference() {
+            return None;
         }
-        None
+        SetterBindingEntry::new(owner, entry.property, binding, of.priority).as_binding_expression()
     }
 
     /// `reevaluate_effective_value` for an element with a state.
