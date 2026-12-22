@@ -7,10 +7,10 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
-use crate::input::input_extensions;
+use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;
 use crate::type_system::ChangeHandlerLayer;
-use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use crate::{FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -170,6 +170,9 @@ pub struct Hooks {
     /// each line. None for what it does not have. It is asked for the scheme [`ASSET_SCHEME`] and for embedded resources (`resm:`),
     /// before the assets of the crates.
     pub assets: fn(&url::Url, bool) -> Option<Vec<u8>>,
+    /// A key goes down: the binding runs the key bindings it has on the element with the focus and around it, before those of FerroUI and before
+    /// the event. One that takes the key marks the event as handled.
+    pub keys: fn(&Ref<InputElement>, &KeyEventArgs),
 }
 
 /// The scheme of the assets of a binding.
@@ -181,6 +184,13 @@ pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
         return None;
     }
     HOOKS.with(Cell::get).and_then(|hooks| (hooks.assets)(uri, is_folder))
+}
+
+/// Has the binding run its key bindings ([`Hooks::keys`]).
+pub(crate) fn run_key_bindings(element: &Ref<InputElement>, args: &KeyEventArgs) {
+    if let Some(hooks) = HOOKS.with(Cell::get) {
+        (hooks.keys)(element, args);
+    }
 }
 
 /// A poll of a task that waits for its turn.
@@ -256,6 +266,14 @@ pub(crate) fn settle(object: &FerroObject, property: &'static FerroProperty) -> 
         apply_effects(object, effects);
     }
     true
+}
+
+/// Whether the binding is the last one that hears of a change of `property` on an object, and nothing is done about it after that: what
+/// [`settle`] asks, and that the change has no effect. The binding may tell it when the write that made it is over then.
+pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    HOOKS.with(Cell::get).is_some_and(|hooks| property.changed().effects_on_class(object.get_type(), property, hooks.is_own) == Some(0))
+        && !object.is_listened_to(property)
+        && !starts_transitions(object)
 }
 
 /// The changes of an edge of the style engine (`styling::engine`) that nobody hears on the objects of a class but the layout and the drawing.

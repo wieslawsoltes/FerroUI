@@ -572,7 +572,7 @@ impl ManagedFileChooserViewModel {
     /// original); see [`try_navigate`](Self::try_navigate).
     pub fn navigate(&self, path: Option<&str>, initial_selection_name: Option<&str>) {
         if let Err(error) = self.try_navigate(path, initial_selection_name) {
-            panic!("{}: {error}", path.unwrap_or_default());
+            ferroui_base::refuse!(State, return, "{}: {error}", path.unwrap_or_default());
         }
     }
 

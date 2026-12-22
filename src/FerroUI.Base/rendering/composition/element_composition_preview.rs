@@ -32,7 +32,7 @@ impl ElementComposition {
     pub fn set_element_child_visual(visual: &Visual, composition_visual: Option<Rc<CompositionVisual>>) {
         if let (Some(child), Some(own)) = (&composition_visual, visual.composition_visual()) {
             if !Rc::ptr_eq(child.compositor(), own.compositor()) {
-                panic!("Composition visuals belong to different compositor instances");
+                crate::refuse!(State, return, "Composition visuals belong to different compositor instances");
             }
         }
 

@@ -13,7 +13,7 @@ impl AndQuery {
     /// Creates the query from the queries to AND.
     pub fn new(queries: Vec<StyleQuery>) -> Self {
         if queries.len() <= 1 {
-            panic!("Need more than one query to AND.");
+            crate::refuse!(Argument, (), "Need more than one query to AND.");
         }
         Self { queries, query_string: OnceCell::new() }
     }

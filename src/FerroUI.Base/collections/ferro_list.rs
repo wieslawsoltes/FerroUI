@@ -337,7 +337,7 @@ impl<T: Clone> FerroList<T> {
     where
         T: PartialEq,
     {
-        self.validate_item(&value);
+        crate::unless_refused!(self.validate_item(&value), return);
         let old = self.get(index);
         if old != value {
             self.modify(|items| items[index] = value.clone());
@@ -382,7 +382,7 @@ impl<T: Clone> FerroList<T> {
 
     /// Adds an item to the collection.
     pub fn add(&self, item: T) {
-        self.validate_item(&item);
+        crate::unless_refused!(self.validate_item(&item), return);
         let index = self.count();
         // Nobody hears of the item: the list has the only one.
         #[cfg(feature = "language-binding")]
@@ -402,7 +402,7 @@ impl<T: Clone> FerroList<T> {
 
     /// Inserts an item at the specified index.
     pub fn insert(&self, index: usize, item: T) {
-        self.validate_item(&item);
+        crate::unless_refused!(self.validate_item(&item), return);
         self.modify(|items| items.insert(index, item.clone()));
         self.notify_add(std::slice::from_ref(&item), index);
     }
@@ -427,9 +427,11 @@ impl<T: Clone> FerroList<T> {
         if added.is_empty() {
             return;
         }
-        for item in added {
-            self.validate_item(item);
-        }
+        crate::unless_refused!({
+            for item in added {
+                self.validate_item(item);
+            }
+        }, return);
         self.modify(|list| {
             list.splice(index..index, added.iter().cloned());
         });
@@ -558,9 +560,11 @@ impl<T: Clone> FerroList<T> {
         if old.as_slice() == items.as_slice() {
             return false;
         }
-        for item in &items {
-            self.validate_item(item);
-        }
+        crate::unless_refused!({
+            for item in &items {
+                self.validate_item(item);
+            }
+        }, return false);
         let count_changed = old.len() != items.len();
         let items = Rc::new(items);
         self.show_changed(&items);
@@ -739,15 +743,15 @@ pub(super) fn raise_collection_changed<T>(
         old_starting_index: e.old_starting_index,
         old_count: e.old_items.len(),
     };
-    let (mut i, mut j) = (0, 0);
-    while i < typed.len() || j < untyped.len() {
-        if j == untyped.len() || (i < typed.len() && typed[i].0 < untyped[j].0) {
-            (typed[i].1)(e);
-            i += 1;
-        } else {
-            (untyped[j].1)(&change);
-            j += 1;
+    let mut untyped = untyped.iter().peekable();
+    for (token, handler) in typed.iter() {
+        while let Some((_, earlier)) = untyped.next_if(|(other, _)| *other < token) {
+            earlier(&change);
         }
+        handler(e);
+    }
+    for (_, handler) in untyped {
+        handler(&change);
     }
 }
 

@@ -128,9 +128,6 @@
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
-    <Linked Include="Avalonia.Controls.ColorPicker/Automation/Peers/ColorSpectrumAutomationPeer.cs" />
-  </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs" />
     <Linked Include="Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs" />
@@ -183,7 +180,6 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup.Xaml'">
-    <Linked Include="Markup/Avalonia.Markup.Xaml.Loader/AvaloniaRuntimeXamlLoader.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/EagerParentStackEnumerator.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Extensions.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/FunctionPointerPropertyInfo.cs" />

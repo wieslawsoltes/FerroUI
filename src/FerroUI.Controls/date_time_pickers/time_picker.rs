@@ -331,9 +331,9 @@ impl TimePicker {
         self.set_value(Self::minute_increment_property(), value)
     }
 
-    fn coerce_minute_increment(_sender: &FerroObject, value: i32) -> i32 {
+    fn coerce_minute_increment(sender: &FerroObject, value: i32) -> i32 {
         if !(1..=59).contains(&value) {
-            panic!("1 >= MinuteIncrement <= 59");
+            ferroui_base::refuse!(Argument, return sender.get_value(Self::minute_increment_property()), "1 >= MinuteIncrement <= 59");
         }
 
         value
@@ -348,9 +348,9 @@ impl TimePicker {
         self.set_value(Self::second_increment_property(), value)
     }
 
-    fn coerce_second_increment(_sender: &FerroObject, value: i32) -> i32 {
+    fn coerce_second_increment(sender: &FerroObject, value: i32) -> i32 {
         if !(1..=59).contains(&value) {
-            panic!("1 >= SecondIncrement <= 59");
+            ferroui_base::refuse!(Argument, return sender.get_value(Self::second_increment_property()), "1 >= SecondIncrement <= 59");
         }
 
         value
@@ -365,9 +365,9 @@ impl TimePicker {
         self.set_value(Self::clock_identifier_property(), value.to_string())
     }
 
-    fn coerce_clock_identifier(_sender: &FerroObject, value: String) -> String {
+    fn coerce_clock_identifier(sender: &FerroObject, value: String) -> String {
         if !(value.is_empty() || value == "12HourClock" || value == "24HourClock") {
-            panic!("Invalid ClockIdentifier");
+            ferroui_base::refuse!(Argument, return sender.get_value(Self::clock_identifier_property()), "Invalid ClockIdentifier");
         }
 
         value
@@ -538,10 +538,10 @@ impl TimePicker {
             return;
         }
         let Some(presenter) = self.presenter.borrow().clone() else {
-            panic!("No DatePickerPresenter found.");
+            ferroui_base::refuse!(State, return, "No DatePickerPresenter found.");
         };
         let Some(popup) = self.popup.borrow().clone() else {
-            panic!("No Popup found.");
+            ferroui_base::refuse!(State, return, "No Popup found.");
         };
 
         presenter.set_time(self.selected_time().unwrap_or_else(|| DateTime::now().time_of_day()));

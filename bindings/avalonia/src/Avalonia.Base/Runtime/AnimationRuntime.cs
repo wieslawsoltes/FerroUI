@@ -77,7 +77,7 @@ namespace Avalonia.Animation
                 if (form.Value == 0 && value is not null) text = AvaloniaObject.TextOf(value) ?? throw new InvalidOperationException($"{value} is no value {property} is animated to.");
                 form.What = text is null ? 5u : 6u;
                 // The value of .NET is that of FerroUI while it animates it.
-                if (form.Kind == FerroSlots.Object && property.NeedsSync) animator = Media.ValueInFerro.Instance;
+                if (form.Kind == FerroSlots.Object && property.NeedsSync) animator = AvaloniaProperty.UnsetValue;
             }
             var own = animator is null ? default : animation.KeepValue(animator);
             FerroCalls.AnimationSetter(animation.FerroHandle, target.FerroHandle, &form, &own, text);

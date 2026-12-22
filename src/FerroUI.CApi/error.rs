@@ -2,7 +2,8 @@
 //! function goes through: a framework error becomes a status, and a panic never unwinds into the
 //! caller.
 
-use crate::{FerroStatus, FERRO_OK, FERRO_PANIC};
+use crate::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_OK, FERRO_PANIC};
+use ferroui_base::refusal::{self, RefusalKind};
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_char;
@@ -119,15 +120,49 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     }
 }
 
-/// Runs the body of an exported function: a panic is recorded as [`FERRO_PANIC`] and `on_panic`
-/// is returned in place of the result, so nothing unwinds across the boundary.
-#[inline]
-pub(crate) fn guard<R>(on_panic: R, body: impl FnOnce() -> R) -> R {
-    match catch_unwind(AssertUnwindSafe(body)) {
-        Ok(result) => result,
+/// Records what the framework refused since the counter was at `before`, the first of it, and returns its status; `None` where it was refused on
+/// another thread.
+#[cold]
+fn record_refusal(before: u64) -> Option<FerroStatus> {
+    let refusal = refusal::take(before)?;
+    let code = match refusal.kind {
+        RefusalKind::State => FERRO_INVALID_STATE,
+        RefusalKind::Argument => FERRO_INVALID_ARGUMENT,
+        RefusalKind::NotSupported => FERRO_NOT_SUPPORTED,
+    };
+    record(code, &refusal.text);
+    Some(code)
+}
+
+/// What a body that failed gives: what was refused in it, which came before what the function made of it, its own error, or its panic. Once for all
+/// exported functions, which hold only the question whether there is one.
+#[cold]
+#[inline(never)]
+fn failed(before: u64, result: std::thread::Result<Result<()>>) -> FerroStatus {
+    if let Some(status) = record_refusal(before) {
+        return status;
+    }
+    match result {
+        Ok(Ok(())) => FERRO_OK,
+        Ok(Err(error)) => error.record(),
         Err(payload) => {
             record(FERRO_PANIC, &panic_message(&*payload));
-            on_panic
+            FERRO_PANIC
+        }
+    }
+}
+
+/// Runs the body of an exported function: what the framework refuses is recorded with its status, a panic of a build that unwinds as
+/// [`FERRO_PANIC`], and `on_failure` is returned in place of the result, so nothing unwinds across the boundary.
+#[inline]
+pub fn guard<R>(on_failure: R, body: impl FnOnce() -> R) -> R {
+    let before = refusal::count();
+    match catch_unwind(AssertUnwindSafe(body)) {
+        Ok(result) if refusal::count() == before || failed(before, Ok(Ok(()))) == FERRO_OK => result,
+        Ok(_) => on_failure,
+        Err(payload) => {
+            failed(before, Err(payload));
+            on_failure
         }
     }
 }
@@ -136,10 +171,11 @@ pub(crate) fn guard<R>(on_panic: R, body: impl FnOnce() -> R) -> R {
 /// its code returned.
 #[inline]
 pub(crate) fn status(body: impl FnOnce() -> Result<()>) -> FerroStatus {
-    guard(FERRO_PANIC, || match body() {
-        Ok(()) => FERRO_OK,
-        Err(error) => error.record(),
-    })
+    let before = refusal::count();
+    match catch_unwind(AssertUnwindSafe(body)) {
+        Ok(Ok(())) if refusal::count() == before => FERRO_OK,
+        result => failed(before, result),
+    }
 }
 
 /// Runs `body`, which calls code that may panic, for an exported function of another crate: a panic is
@@ -154,10 +190,11 @@ pub fn call(body: impl FnOnce()) -> FerroStatus {
 /// [`guard`] for a function that returns a positive integer (an ID, a token) or a negative status.
 #[inline]
 pub(crate) fn status_or_value(body: impl FnOnce() -> Result<i64>) -> i64 {
-    guard(i64::from(FERRO_PANIC), || match body() {
-        Ok(value) => value,
-        Err(error) => i64::from(error.record()),
-    })
+    let mut value = 0;
+    match status(|| body().map(|result| value = result)) {
+        FERRO_OK => value,
+        status => i64::from(status),
+    }
 }
 
 /// The message of the last failure of the calling thread.

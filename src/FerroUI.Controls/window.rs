@@ -1381,39 +1381,39 @@ impl Window {
 
     fn ensure_state_before_show(&self) {
         if self.platform_impl().is_none() {
-            panic!("Cannot re-show a closed window.");
+            ferroui_base::refuse!(State, return, "Cannot re-show a closed window.");
         }
     }
 
     fn ensure_parent_state_before_show(&self, owner: &Window) {
         if owner.platform_impl().is_none() {
-            panic!("Cannot show a window with a closed owner.");
+            ferroui_base::refuse!(State, return, "Cannot show a window with a closed owner.");
         }
 
         if std::ptr::eq(owner, self) {
-            panic!("A Window cannot be its own owner.");
+            ferroui_base::refuse!(State, return, "A Window cannot be its own owner.");
         }
 
         if !owner.is_visible() {
-            panic!("Cannot show window with non-visible owner.");
+            ferroui_base::refuse!(State, return, "Cannot show window with non-visible owner.");
         }
     }
 
     fn show_core(&self, owner: Option<&Window>, modal: bool) -> Option<DialogCompletion> {
         let _freeze = self.freeze_visibility_change_handling();
 
-        self.ensure_state_before_show();
+        ferroui_base::unless_refused!(self.ensure_state_before_show(), return None);
 
         if modal && owner.is_none() {
-            panic!("A dialog requires an owner.");
+            ferroui_base::refuse!(Argument, return None, "A dialog requires an owner.");
         }
         if let Some(owner) = owner {
-            self.ensure_parent_state_before_show(owner);
+            ferroui_base::unless_refused!(self.ensure_parent_state_before_show(owner), return None);
         }
 
         if self.shown.get() {
             if modal {
-                panic!("The window is already being shown.");
+                ferroui_base::refuse!(State, return None, "The window is already being shown.");
             }
             return None;
         }
@@ -1657,7 +1657,7 @@ impl Window {
         let window_impls: Vec<Rc<dyn IWindowImpl>> = windows
             .iter()
             .enumerate()
-            .map(|(i, window)| window.platform_impl().unwrap_or_else(|| panic!("Invalid window at index {i}")))
+            .map(|(i, window)| window.platform_impl().unwrap_or_else(|| ferroui_base::refuse!(Argument, return, "Invalid window at index {i}")))
             .collect();
 
         let mut z_order = vec![0i64; windows.len()];

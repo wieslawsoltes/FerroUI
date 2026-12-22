@@ -6,13 +6,17 @@ namespace Avalonia
     /// <summary>The assemblies of this package: what they declare is a member of FerroUI.</summary>
     internal static class OwnAssemblies
     {
-        private static readonly ConcurrentDictionary<System.Reflection.Assembly, bool> s_known = new();
-        private static readonly HashSet<Type> s_linked = new();
+        private static readonly ConcurrentDictionary<Type, bool> s_known = new();
+        private static readonly HashSet<string> s_linked = new(StringComparer.Ordinal);
 
-        /// <summary>Takes the classes of an assembly that are the source of Avalonia: they do in .NET what they do, as those of an application.</summary>
-        public static void Linked(Type[] types) => s_linked.UnionWith(types);
+        /// <summary>Takes the names of the classes of an assembly that are the source of Avalonia: they do in .NET what they do, as those of an application.</summary>
+        public static void Linked(string[] types)
+        {
+            s_linked.UnionWith(types);
+            s_known.Clear();
+        }
 
-        public static bool Contains(Type type) => !s_linked.Contains(type) && s_known.GetOrAdd(type.Assembly, static a => a.GetName().Name
+        public static bool Contains(Type type) => s_known.GetOrAdd(type, static type => !s_linked.Contains(type.FullName ?? "") && type.Assembly.GetName().Name
             is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Dialogs" or "Avalonia.Markup" or "Avalonia.Markup.Xaml"
             or "Avalonia.Themes.Fluent" or "Avalonia.Themes.Simple" or "Avalonia.Desktop" or "Avalonia.Headless" or "Avalonia.OpenGL");
     }
@@ -182,6 +186,8 @@ namespace Avalonia
             Interlocked.MemoryBarrier();
             var answers = _answers != null ? _answers : _place.Slot.Answers;
             if (answers != null) FerroImports.Heard(answers);
+            // FerroUI tells one that was added to another class under the number of the first.
+            if (IsDirect) OfNumber(Id).Heard();
         }
 
         /// <summary>What a change has an effect on, where .NET may write the value itself; negative where FerroUI has to hear it at once.</summary>

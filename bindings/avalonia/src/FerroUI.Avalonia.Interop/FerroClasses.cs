@@ -28,12 +28,20 @@ public static unsafe class FerroClasses
     public static Type? ClassOf(nint type) => s_classes.GetValueOrDefault(type);
 
     /// <summary>A handle of the type of a class, for the calls that take one.</summary>
-    public static ulong HandleOf(Type type) => s_handles.GetOrAdd(type, static type => FerroImports.TypeHandle((void*)Of(type)));
+    public static ulong HandleOf(Type? type) => type is null ? 0 : s_handles.GetOrAdd(type, static type => FerroImports.TypeHandle((void*)Of(type)));
+
+    /// <summary>The class such a handle is of.</summary>
+    public static Type? TypeOf(ulong handle) => ClassOf((nint)FerroImports.TypeOf(handle));
 
     private static nint Find(Type type)
     {
         bool isOwn = IsOwn?.Invoke(type) == true;
-        if (isOwn && FerroIds.TryGetType(type.Name, out long id) && id != 0) return (nint)FerroImports.Type(id);
+        if (isOwn && FerroIds.TryGetType(type.Name, out long id) && id != 0)
+        {
+            nint found = (nint)FerroImports.Type(id);
+            // FerroUI would make an object of the class above it.
+            return found != 0 || !FerroNative.IsLinked ? found : throw new InvalidOperationException($"The program does not have the class '{type.FullName}' of FerroUI: it was not in use when the program was compiled.");
+        }
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
         if (!isOwn) return Derive(type, Of(parent));

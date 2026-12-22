@@ -2,7 +2,7 @@
 //! the elements ([`ferro_avalonia_tree_places`]), and keeps a list of the children only where somebody asked for one. What happens in a
 //! tree .NET hears where its class overrides the member for that, or somebody listens (`HOOK_TREES`).
 
-use crate::managed::{class_of, managed_of, original_table, status_of};
+use crate::managed::{class_of, leaf, managed_of, original_table, status_of};
 use crate::managed_calls::HOOK_ROOT;
 use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
@@ -58,6 +58,8 @@ const DETACHED_VISUAL: i32 = 3;
 const INITIALIZED: i32 = 4;
 const PLACED: i32 = 5;
 const CHILD: i32 = 8;
+pub(crate) const DATA_CONTEXT_BEGINS: i32 = 9;
+pub(crate) const DATA_CONTEXT_ENDS: i32 = 10;
 
 /// There is an element, and .NET has no object for it.
 const UNKNOWN: isize = 1;
@@ -158,6 +160,7 @@ fn data_or_unknown(object: &FerroObject) -> isize {
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_above(object: *const FerroObject, what: i32) -> *const FerroObject {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     above_in_net(unsafe { &*object }, what).map_or(std::ptr::null(), |found| &*found)
 }
@@ -169,6 +172,7 @@ pub unsafe extern "C" fn ferro_avalonia_above(object: *const FerroObject, what: 
 /// `object` is the address of an object, and `class` a type this library gave.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_find(object: *const FerroObject, is_visual: bool, class: *const TypeInfo) -> *const FerroObject {
+    let _leaf = leaf();
     /// `list` has the children of an element. What is still to be gone through waits as the lists and the places in them.
     fn find<T: ObjectType + Upcast<FerroObject>>(from: &T, class: &TypeInfo, list: fn(&T) -> Option<Rc<Vec<Ref<T>>>>) -> *const FerroObject {
         let mut way: Vec<(Rc<Vec<Ref<T>>>, usize)> = list(from).map(|all| (all, 0)).into_iter().collect();
@@ -204,6 +208,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_find(object: *const FerroObject, is
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_owner_of(object: *const FerroObject) -> isize {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let mut at = unsafe { &*object }.to_ref();
     loop {
@@ -256,6 +261,7 @@ fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
 /// `object` is the address of an object; `children` has room for `room`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject, which: i32, from: i32, children: *mut TreeChild, room: i32) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let (from, room) = (from as usize, room as usize);
@@ -375,7 +381,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         }
         for child in &coming {
             leave_host((**child).upcast());
-            refuse(child);
+            ferroui_base::unless_refused!(refuse(child), return);
         }
         if coming.len() == 1 {
             list.insert(at.min(list.count()), coming.remove(0));
@@ -417,7 +423,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
             // Before the list changes: a panel takes each child into three lists, and would have a refused one in the first of them.
             let refuse = |child: &Ref<Control>| {
                 if let Some(parent) = child.visual_parent() {
-                    panic!("The control {child:?} already has a visual parent {parent:?} while trying to add it as a child of {object:?}.");
+                    ferroui_base::refuse!(State, (), "The control {child:?} already has a visual parent {parent:?} while trying to add it as a child of {object:?}.");
                 }
             };
             Ok(status_of(|| change(&panel.children(), at, gone, coming, refuse)))
@@ -495,6 +501,7 @@ pub unsafe extern "C" fn ferro_avalonia_mirror(object: *const FerroObject) -> Fe
 /// The number of the class the class with the number `class` derives from, 0 for none. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_base_type(class: i64) -> i64 {
+    let _leaf = leaf();
     ferroui_capi::base_type_of(class)
 }
 
@@ -522,7 +529,7 @@ fn address<T: ObjectType + Upcast<FerroObject>>(object: Option<&Ref<T>>) -> *con
 }
 
 /// Tells .NET what happened to an element, with the addresses of up to three others.
-fn tell(this: &FerroObject, what: i32, others: [*const FerroObject; 3]) {
+pub(crate) fn tell(this: &FerroObject, what: i32, others: [*const FerroObject; 3]) {
     if let Some((data, calls)) = managed_of(this) {
         // SAFETY: .NET gave the function and the data; the objects live through the call.
         unsafe { (calls.tree)(data, what, others[0].cast(), others[1].cast(), others[2].cast()) };

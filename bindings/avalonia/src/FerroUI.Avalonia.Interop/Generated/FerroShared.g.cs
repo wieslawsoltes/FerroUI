@@ -5,6 +5,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 
 namespace FerroUI.Avalonia.Interop;
 
@@ -113,48 +114,6 @@ public enum FerroSignalKind
     /// <summary>A slot of a text: the text is in the library, the slot value is its length in
     /// bytes.</summary>
     Text = 5,
-}
-
-/// <summary>The kind of a value (<c>FERRO_VALUE_*</c>).</summary>
-public enum FerroValueKind
-{
-    /// <summary><c>FerroValue</c>: no value. Written, it writes null (an object property, a text property
-    /// that can be null). On input to <c>ferro_get_values</c> it asks for the value in the kind of the
-    /// property.</summary>
-    Null = 0,
-    /// <summary><c>FerroValue</c>: a boolean in <c>data.integer</c> (<c>0</c> false, any other value true;
-    /// the library writes <c>0</c> or <c>1</c>).</summary>
-    Bool = 1,
-    /// <summary><c>FerroValue</c>: an integer in <c>data.integer</c>.</summary>
-    I64 = 2,
-    /// <summary><c>FerroValue</c>: a number in <c>data.number</c>.</summary>
-    F64 = 3,
-    /// <summary><c>FerroValue</c>: UTF-8 text in <c>data.text</c> (a pointer and a length in bytes; a
-    /// negative length means NUL-terminated). Text the library writes is NUL-terminated as well.</summary>
-    Text = 4,
-    /// <summary><c>FerroValue</c>: an object in <c>data.handle</c> (<c>0</c> is null).</summary>
-    Handle = 5,
-    /// <summary><c>FerroValue</c>: a colour in <c>data.integer</c> as <c>0xAARRGGBB</c>.</summary>
-    Color = 6,
-    /// <summary><c>FerroValue</c>: a thickness in <c>data.thickness</c> (also the four radii of a corner
-    /// radius, clockwise from the top left).</summary>
-    Thickness = 7,
-    /// <summary><c>FerroValue</c>: a point in <c>data.point</c>.</summary>
-    Point = 8,
-    /// <summary><c>FerroValue</c>: a size in <c>data.size</c>.</summary>
-    Size = 9,
-    /// <summary><c>FerroValue</c>: a rectangle in <c>data.rect</c>.</summary>
-    Rect = 10,
-    /// <summary><c>FerroValue</c>: the member of an enumeration with the value <c>data.integer</c> (the bits
-    /// of a set of flags).</summary>
-    Enum = 11,
-    /// <summary><c>FerroValue</c>: a view of memory in <c>data.buffer</c>, the shape of the shared buffers
-    /// of the ABI (the address, the length in bytes and the lock that maps it). Calls that pass memory use
-    /// it; no property takes or gives one in this version (<c>FERRO_TYPE_MISMATCH</c>).</summary>
-    Buffer = 12,
-    /// <summary><c>FerroValue</c>: written, clears the local value of the property (as <c>ferro_clear</c>),
-    /// which then has its styled, inherited or default value again.</summary>
-    Unset = 13,
 }
 
 /// <summary>What a box that completes the text asks or tells .NET (<c>managed_search.rs</c>).</summary>
@@ -432,6 +391,9 @@ public enum FerroStatus
     /// <summary>The platform or the user does not allow the operation (a read of the clipboard,
     /// notifications that are turned off, a file the application may not open).</summary>
     AccessDenied = -18,
+    /// <summary>What a write returns when its change waits in the memory .NET gave for it: .NET reads it
+    /// there and tells it.</summary>
+    Told = 100,
     /// <summary>What a write returns when a handler of .NET threw: .NET has the exception, and throws it to
     /// who wrote the value.</summary>
     Thrown = -100,
@@ -486,6 +448,86 @@ public enum FerroStorage
     Bookmark = 3,
     /// <summary>The first folder of the system: this and the number of a <c>WellKnownFolder</c>.</summary>
     KnownFolder = 4,
+}
+
+/// <summary>What is asked of a service, an item or data (<c>FERRO_ASKS_*</c>).</summary>
+public enum FerroAsks
+{
+    /// <summary><c>ILauncher.LaunchUriAsync</c>: the address, or nothing for one that is not
+    /// absolute.</summary>
+    LaunchUri = 0,
+    /// <summary><c>ILauncher.LaunchFileAsync</c>: the path of the item.</summary>
+    LaunchFile = 1,
+    /// <summary><c>IStorageProvider.CanOpen</c>.</summary>
+    CanOpen = 2,
+    /// <summary><c>IStorageProvider.CanSave</c>.</summary>
+    CanSave = 3,
+    /// <summary><c>IStorageProvider.CanPickFolder</c>.</summary>
+    CanPickFolder = 4,
+    /// <summary><c>IStorageProvider.OpenFilePickerAsync</c>: the options. The number of the answer is that
+    /// of the file type somebody chose, from 1 on.</summary>
+    OpenFilePicker = 5,
+    /// <summary><c>IStorageProvider.SaveFilePickerAsync</c>, as the one that opens.</summary>
+    SaveFilePicker = 6,
+    /// <summary><c>IStorageProvider.OpenFolderPickerAsync</c>: the options.</summary>
+    OpenFolderPicker = 7,
+    /// <summary><c>IClipboard.ClearAsync</c>.</summary>
+    Clear = 8,
+    /// <summary><c>IClipboard.SetDataAsync</c>: the data as <c>Given</c> reads it, or nothing.</summary>
+    SetData = 9,
+    /// <summary><c>IClipboard.FlushAsync</c>.</summary>
+    Flush = 10,
+    /// <summary><c>IClipboard.TryGetDataAsync</c>: a number of the data, 0 for none, and the formats of each
+    /// item, with a line for each. .NET disposes it.</summary>
+    TryGetData = 11,
+    /// <summary><c>IClipboard.TryGetInProcessDataAsync</c>: the object of .NET that is on the clipboard, as
+    /// a negative number.</summary>
+    TryGetInProcessData = 12,
+    /// <summary><c>IStorageProvider.OpenFileBookmarkAsync</c>: the bookmark.</summary>
+    OpenFileBookmark = 20,
+    /// <summary><c>IStorageProvider.OpenFolderBookmarkAsync</c>: the bookmark.</summary>
+    OpenFolderBookmark = 21,
+    /// <summary><c>IStorageProvider.TryGetFileFromPathAsync</c>: the address, or nothing for one that is not
+    /// absolute.</summary>
+    TryGetFileFromPath = 22,
+    /// <summary><c>IStorageProvider.TryGetFolderFromPathAsync</c>, as the one of a file.</summary>
+    TryGetFolderFromPath = 23,
+    /// <summary><c>IStorageProvider.TryGetWellKnownFolderAsync</c>: the number of the folder.</summary>
+    TryGetWellKnownFolder = 24,
+    /// <summary>Data of a drag by its number, as <c>FERRO_ASKS_TRY_GET_DATA</c> gives that of the
+    /// clipboard.</summary>
+    Dragged = 50,
+    /// <summary><c>IAsyncDataTransferItem.TryGetRawAsync</c> of data by its number: which item, and the
+    /// format. The bytes of the value, and 1 for one that is there.</summary>
+    TryGetRaw = 51,
+    /// <summary><c>IDisposable.Dispose</c> of data by its number.</summary>
+    Dispose = 52,
+}
+
+/// <summary>The character before the path of an item (<c>FERRO_FOUND_*</c>).</summary>
+public enum FerroFound
+{
+    /// <summary>The character before the path of a file.</summary>
+    File = 1,
+    /// <summary>The character before the path of a folder.</summary>
+    Folder = 2,
+}
+
+/// <summary>What the value of a format is (<c>FERRO_GIVES_*</c>).</summary>
+public enum FerroGives
+{
+    /// <summary>The value of a format is not there.</summary>
+    Nothing = 0,
+    /// <summary>The value is these bytes.</summary>
+    Bytes = 1,
+    /// <summary>The value is this text.</summary>
+    Text = 2,
+    /// <summary>The value is the file or the folder with this path.</summary>
+    File = 3,
+    /// <summary>The value is the bitmap of the handle.</summary>
+    Picture = 4,
+    /// <summary>The application failed to make the value, and this is why.</summary>
+    Failure = 5,
 }
 
 unsafe partial class FerroNative
@@ -717,4 +759,93 @@ unsafe partial class FerroEvent
 
     /// <summary>The address of <see cref="OnReleased"/>.</summary>
     public static void* Released => (delegate* unmanaged[Cdecl]<void*, void>)&OnReleased;
+}
+
+/// <summary>The platform the windows are of (<c>FERRO_WINDOWING_*</c>). An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>
+public static class FerroWindowings
+{
+    public static FerroWindowingBackend Auto { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_auto(); return FerroWindowingBackend.Auto; } }
+    public static FerroWindowingBackend Headless { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.Headless; } }
+    public static FerroWindowingBackend X11 { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_x11(); return FerroWindowingBackend.X11; } }
+    public static FerroWindowingBackend Wayland { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_wayland(); return FerroWindowingBackend.Wayland; } }
+    public static FerroWindowingBackend Win32 { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_win32(); return FerroWindowingBackend.Win32; } }
+    public static FerroWindowingBackend MacOSNative { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_macos_native(); return FerroWindowingBackend.MacOSNative; } }
+    public static FerroWindowingBackend Android { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_android(); return FerroWindowingBackend.Android; } }
+    public static FerroWindowingBackend IOS { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_ios(); return FerroWindowingBackend.IOS; } }
+    public static FerroWindowingBackend Browser { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_browser(); return FerroWindowingBackend.Browser; } }
+    public static FerroWindowingBackend LinuxFramebuffer { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_linux_fb(); return FerroWindowingBackend.LinuxFramebuffer; } }
+    public static FerroWindowingBackend HeadlessVnc { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.HeadlessVnc; } }
+    public static FerroWindowingBackend WinUI { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.WinUI; } }
+
+    /// <summary>One that is not known before the program runs: it has all of them.</summary>
+    public static FerroWindowingBackend Of(FerroWindowingBackend one) => !FerroAbi.IsLinked ? one : one switch { FerroWindowingBackend.Auto => Auto, FerroWindowingBackend.Headless => Headless, FerroWindowingBackend.X11 => X11, FerroWindowingBackend.Wayland => Wayland, FerroWindowingBackend.Win32 => Win32, FerroWindowingBackend.MacOSNative => MacOSNative, FerroWindowingBackend.Android => Android, FerroWindowingBackend.IOS => IOS, FerroWindowingBackend.Browser => Browser, FerroWindowingBackend.LinuxFramebuffer => LinuxFramebuffer, FerroWindowingBackend.HeadlessVnc => HeadlessVnc, FerroWindowingBackend.WinUI => WinUI, _ => one };
+
+    private static class Linked
+    {
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_auto();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_headless();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_x11();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_wayland();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_win32();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_macos_native();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_android();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_ios();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_browser();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_linux_fb();
+    }
+}
+
+/// <summary>What draws (<c>FERRO_RENDERER_*</c>). An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>
+public static class FerroRenderers
+{
+    public static FerroRenderingBackend Auto { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_auto(); return FerroRenderingBackend.Auto; } }
+    public static FerroRenderingBackend Skia { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_skia(); return FerroRenderingBackend.Skia; } }
+    public static FerroRenderingBackend VelloCpu { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_vello(); return FerroRenderingBackend.VelloCpu; } }
+    public static FerroRenderingBackend VelloHybrid { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_vello(); return FerroRenderingBackend.VelloHybrid; } }
+    public static FerroRenderingBackend VelloGpu { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_vello(); return FerroRenderingBackend.VelloGpu; } }
+    public static FerroRenderingBackend ProGPU { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_progpu(); return FerroRenderingBackend.ProGPU; } }
+    public static FerroRenderingBackend ProGPURust { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_progpu_rust(); return FerroRenderingBackend.ProGPURust; } }
+    public static FerroRenderingBackend Quartz { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_quartz(); return FerroRenderingBackend.Quartz; } }
+    public static FerroRenderingBackend Direct2D { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_direct2d(); return FerroRenderingBackend.Direct2D; } }
+    public static FerroRenderingBackend Vulkan { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_auto(); return FerroRenderingBackend.Vulkan; } }
+    public static FerroRenderingBackend Metal { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_auto(); return FerroRenderingBackend.Metal; } }
+    public static FerroRenderingBackend OpenGL { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_auto(); return FerroRenderingBackend.OpenGL; } }
+    public static FerroRenderingBackend HeadlessStub { get { return FerroRenderingBackend.HeadlessStub; } }
+
+    /// <summary>One that is not known before the program runs: it has all of them.</summary>
+    public static FerroRenderingBackend Of(FerroRenderingBackend one) => !FerroAbi.IsLinked ? one : one switch { FerroRenderingBackend.Auto => Auto, FerroRenderingBackend.Skia => Skia, FerroRenderingBackend.VelloCpu => VelloCpu, FerroRenderingBackend.VelloHybrid => VelloHybrid, FerroRenderingBackend.VelloGpu => VelloGpu, FerroRenderingBackend.ProGPU => ProGPU, FerroRenderingBackend.ProGPURust => ProGPURust, FerroRenderingBackend.Quartz => Quartz, FerroRenderingBackend.Direct2D => Direct2D, FerroRenderingBackend.Vulkan => Vulkan, FerroRenderingBackend.Metal => Metal, FerroRenderingBackend.OpenGL => OpenGL, FerroRenderingBackend.HeadlessStub => HeadlessStub, _ => one };
+
+    private static class Linked
+    {
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_auto();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_skia();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_vello();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_progpu();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_progpu_rust();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_quartz();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_direct2d();
+    }
+}
+
+/// <summary>A theme of FerroUI (<c>FERRO_THEME_*</c>). An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>
+public static class FerroThemes
+{
+    public static FerroThemeKind None { get { return FerroThemeKind.None; } }
+    public static FerroThemeKind Fluent { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_fluent(); return FerroThemeKind.Fluent; } }
+    public static FerroThemeKind Simple { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_simple(); return FerroThemeKind.Simple; } }
+    public static FerroThemeKind WinUI { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_winui(); return FerroThemeKind.WinUI; } }
+    public static FerroThemeKind Material { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_material(); return FerroThemeKind.Material; } }
+    public static FerroThemeKind MacOS { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_macos(); return FerroThemeKind.MacOS; } }
+
+    /// <summary>One that is not known before the program runs: it has all of them.</summary>
+    public static FerroThemeKind Of(FerroThemeKind one) => !FerroAbi.IsLinked ? one : one switch { FerroThemeKind.None => None, FerroThemeKind.Fluent => Fluent, FerroThemeKind.Simple => Simple, FerroThemeKind.WinUI => WinUI, FerroThemeKind.Material => Material, FerroThemeKind.MacOS => MacOS, _ => one };
+
+    private static class Linked
+    {
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_fluent();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_simple();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_winui();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_material();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_macos();
+    }
 }

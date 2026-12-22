@@ -9,7 +9,6 @@ namespace Avalonia.Styling
 {
     public partial class Style
     {
-        private Selector? _selector;
         public Style()
         {
         }

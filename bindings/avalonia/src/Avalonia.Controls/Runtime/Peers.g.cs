@@ -136,6 +136,7 @@ namespace Avalonia.Automation.Peers
         UserControlAutomationPeer = 48,
         WindowAutomationPeer = 49,
         WindowBaseAutomationPeer = 50,
+        ColorSpectrumAutomationPeer = 51,
     }
 
     unsafe partial class AutomationPeer
@@ -162,7 +163,7 @@ namespace Avalonia.Automation.Peers
         }
 
         /// <summary>What a member that refused throws.</summary>
-        private static Exception Refused(in PeerValue value) => value.Kind switch { 4 => new NotSupportedException(TextOf(value)!), 3 => new ArgumentOutOfRangeException(TextOf(value)!), 2 => new ElementNotEnabledException(TextOf(value)!), _ => new InvalidOperationException(TextOf(value)!) };
+        private static Exception Refused(in PeerValue value) => value.Kind switch { 5 => new FormatException(TextOf(value)!), 4 => new NotSupportedException(TextOf(value)!), 3 => new ArgumentOutOfRangeException(TextOf(value)!), 2 => new ElementNotEnabledException(TextOf(value)!), _ => new InvalidOperationException(TextOf(value)!) };
     }
 
     unsafe partial class AutomationPeer

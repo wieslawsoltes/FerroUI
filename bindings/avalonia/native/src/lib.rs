@@ -60,11 +60,11 @@ mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
+mod managed_services;
 mod managed_storage;
 mod managed_text;
 pub mod managed_resources;
 pub mod managed_styles;
-mod managed_transfer;
 pub mod managed_trees;
 mod managed_typefaces;
 mod markup_nodes;
@@ -202,6 +202,7 @@ pub unsafe extern "C" fn ferro_avalonia_create_by_name(name: *const c_char, leng
 /// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_registered_type_count() -> i64 {
+    let _leaf = crate::managed::leaf();
     ferroui_base::metadata::MarkupType::registered_types().len() as i64
 }
 
@@ -219,6 +220,7 @@ mod tests {
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
+        store::tests::an_answer_is_what_a_callback_tells();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
@@ -235,6 +237,7 @@ mod tests {
         managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_input::tests::a_move_gives_all_its_points();
+        managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();

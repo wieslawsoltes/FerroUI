@@ -15,6 +15,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -655,6 +656,21 @@ internal static partial class Program
             window.Close();
         }
 
+        // The expression of a setter, which FerroUI follows itself, is there while the setter gives the value.
+        var styled = new Border { Classes = { "on" } };
+        var around = new Window { Content = styled, Resources = { ["key"] = 5.0 } };
+        around.Styles.Add(new Style(static x => x.OfType<Border>().Class("on")) { Setters = { new Setter(Layoutable.MinHeightProperty, new DynamicResourceExtension("key")), new Setter(Layoutable.MinWidthProperty, new TemplateBinding(Layoutable.MinWidthProperty)) } });
+        around.Show();
+        foreach (var property in new[] { Layoutable.MinHeightProperty, Layoutable.MinWidthProperty })
+        {
+            Assert(BindingOperations.GetBindingExpressionBase(styled, property) is not null, $"The expression of {property} in a setter");
+            Assert(BindingOperations.GetBindingExpressionBase(around, property) is null, $"No expression where nothing gives {property}");
+        }
+        Assert(styled.MinHeight == 5, $"The resource, got {styled.MinHeight}");
+        styled.Classes.Clear();
+        Assert(BindingOperations.GetBindingExpressionBase(styled, Layoutable.MinHeightProperty) is null, "No expression without the style");
+        around.Close();
+
         // A brush that takes the place of another: its color waits until FerroUI looks, and goes with a value that is taken away before.
         var shown = new Border { Background = Brushes.Red };
         var frame = new Window { Width = 40, Height = 40, Content = shown };
@@ -729,6 +745,177 @@ internal static partial class Program
             Assert(read(button.FerroHandle, FerroIds.Properties.MinHeight, &height) == 0, "The height is a number");
             return height;
         }
+    }
+
+    private static readonly StyledProperty<object?> s_note = AvaloniaProperty.Register<Border, object?>("Note");
+    private static readonly StyledProperty<double> s_number = AvaloniaProperty.Register<Border, double>("Number");
+
+    /// <summary>A handler sees every value as it is when its change happens, also one that writes again: the change of a write comes with the answer of
+    /// it, where FerroUI does nothing after it (<c>tell</c> in <c>store.rs</c>), and by a call where it does.</summary>
+    private static void TestHandlersOfWrites()
+    {
+        var border = new Border();
+        var window = new Window { Width = 40, Height = 40, Content = border };
+        window.Show();
+        var heard = new List<string>();
+        bool refuses = false;
+        border.PropertyChanged += (_, e) =>
+        {
+            if (e.Property.Name is not ("Background" or "Note" or "Number" or "Width")) return;
+            heard.Add($"{e.Property.Name} {Text(e.OldValue)}>{Text(e.NewValue)} {e.Priority}: {Text(border.Background)} {HasBrush()} {Text(border.GetValue(s_note))} {border.GetValue(s_number)} {border.Width}");
+            // One that writes the same property again, and one that writes another.
+            if (e.Property == Border.BackgroundProperty && e.NewValue == Brushes.Red) border.SetValue(s_note, "red");
+            if (e.Property == s_note && e.NewValue is "red") border.Background = Brushes.Green;
+            if (e.Property == s_number && e.NewValue is 2d) border.Width = 5;
+            if (refuses) throw new InvalidOperationException("refused by a handler");
+        };
+        border.Background = Brushes.Red;
+        Heard("Background none>Red LocalValue: Red True none 0 NaN", "Note none>red LocalValue: Red True red 0 NaN", "Background Red>Green LocalValue: Green True red 0 NaN");
+        border.SetValue(s_number, 2);
+        Heard("Number 0>2 LocalValue: Green True red 2 NaN", "Width NaN>5 LocalValue: Green True red 2 5");
+        border.Background = Brushes.Green;
+        border.SetValue(s_note, "red");
+        border.SetValue(s_number, 2);
+        Heard();
+        border.ClearValue(Border.BackgroundProperty);
+        border.ClearValue(s_note);
+        border.ClearValue(s_number);
+        Heard("Background Green>none Unset: none False red 2 5", "Note red>none Unset: none False none 2 5", "Number 2>0 Unset: none False none 0 5");
+
+        // What a source gives, and what stays when it ends.
+        border.SetValue(s_note, "own");
+        heard.Clear();
+        var source = new Giver();
+        using (border.Bind(Border.BackgroundProperty, source, BindingPriority.Style))
+        using (border.Bind(s_note, source, BindingPriority.Animation))
+        {
+            source.Give(Brushes.Blue);
+            Heard("Background none>Blue Style: Blue True own 0 5", "Note own>Blue Animation: Blue True Blue 0 5");
+            source.Give(null);
+            Heard("Background Blue>none Style: none False Blue 0 5", "Note Blue>none Animation: none False none 0 5");
+            source.Give(Brushes.Blue);
+            heard.Clear();
+        }
+        Heard("Note Blue>own LocalValue: Blue True own 0 5", "Background Blue>none Unset: none False own 0 5");
+
+        // What a handler throws comes to the one that wrote; the value is there, and the next write is as any other.
+        foreach (var write in (Action[])[() => border.Background = Brushes.Lime, () => border.SetValue(s_note, "thrown"), () => border.SetValue(s_number, 3)])
+        {
+            refuses = true;
+            string thrown = "";
+            try { write(); }
+            catch (InvalidOperationException e) { thrown = e.Message; }
+            refuses = false;
+            Assert(thrown == "refused by a handler", $"What a handler throws, got '{thrown}'");
+        }
+        Assert((border.Background, border.GetValue(s_note), border.GetValue(s_number)) == (Brushes.Lime, "thrown", 3d) && HasBrush(), "The value is there, whatever a handler threw");
+        heard.Clear();
+        border.Background = null;
+        Heard("Background Lime>none LocalValue: none False thrown 3 5");
+        window.Close();
+
+        void Heard(params string[] wanted)
+        {
+            Assert(heard.SequenceEqual(wanted), $"The handler heard\n  {string.Join("\n  ", heard)}\nand not\n  {string.Join("\n  ", wanted)}");
+            heard.Clear();
+        }
+
+        unsafe bool HasBrush()
+        {
+            ulong brush = 0;
+            var read = (delegate* unmanaged<ulong, long, ulong*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_handle");
+            return read(border.FerroHandle, FerroIds.Properties.Background, &brush) != 0 || brush != 0;
+        }
+
+        static string Text(object? value) => value is ISolidColorBrush brush ? brush.Color == Colors.Red ? "Red" : brush.Color == Colors.Green ? "Green" : brush.Color == Colors.Blue ? "Blue" : "Lime" : value?.ToString() ?? "none";
+    }
+
+    private sealed class HearingButton : Button
+    {
+        public readonly List<string> Heard = [];
+        protected override Type StyleKeyOverride => typeof(Button);
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property.IsDirect) Heard.Add($"{change.Property.Name} {change.OldValue}>{change.NewValue}");
+        }
+    }
+
+    /// <summary>FerroUI tells the change of a direct property it has only to who hears it: whoever begins to listen hears the next one, with both values.</summary>
+    private static void TestHeardDirectProperties()
+    {
+        var (first, second) = (new Button { Width = 50, Height = 50 }, new Button { Width = 50, Height = 50 });
+        var hearing = new HearingButton { Width = 50, Height = 50 };
+        var text = new SelectableTextBlock { Text = "some text", Width = 50, Height = 50 };
+        var scroll = new ScrollViewer { Width = 50, Height = 50, Content = new Border { Width = 10, Height = 10 } };
+        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { first, second, hearing, text, scroll } } };
+        window.Show();
+        var heard = new List<string>();
+        void Over(int at) => window.MouseMove(new Point(25, 25 + 50 * at));
+        void Heard(string wanted)
+        {
+            Assert(string.Join(", ", heard) == wanted, $"Heard '{string.Join(", ", heard)}' and not '{wanted}'");
+            heard.Clear();
+        }
+
+        // Nobody hears these; what an override hears it hears from the first change on.
+        for (int i = 0; i < 2; i++) { Over(0); Over(1); Over(2); }
+        Assert(string.Join(", ", hearing.Heard.Where(static one => one.StartsWith("IsPointerOver"))) == "IsPointerOver False>True, IsPointerOver True>False, IsPointerOver False>True", $"The override heard {string.Join(", ", hearing.Heard)}");
+        Assert(hearing.IsPointerOver && !first.IsPointerOver, "The values are there, whether or not they are told");
+
+        // One property of one object, then all of one, then one of all.
+        using (first.GetObservable(InputElement.IsPointerOverProperty).Subscribe(new Each<bool>(value => heard.Add($"{value}"))))
+        {
+            Over(0);
+            Over(1);
+        }
+        Heard("False, True, False");
+        void Tell(object? sender, AvaloniaPropertyChangedEventArgs e) => heard.Add($"{e.Property.Name} {e.OldValue}>{e.NewValue} {e.Priority} {second.IsPressed}");
+        second.PropertyChanged += Tell;
+        window.MouseDown(new Point(25, 75), MouseButton.Left);
+        window.MouseUp(new Point(25, 75), MouseButton.Left);
+        Assert(heard.Contains("IsPressed False>True LocalValue True") && heard.Contains("IsPressed True>False LocalValue False") && heard.Count(static one => one.StartsWith("IsPressed")) == 2, $"The handler heard {string.Join(", ", heard)}");
+        second.PropertyChanged -= Tell;
+        heard.Clear();
+        using (InputElement.IsPointerOverProperty.Changed.Subscribe(new Each<AvaloniaPropertyChangedEventArgs<bool>>(e => { if (e.Sender is Button) heard.Add($"{((Button)e.Sender == first ? "first" : "second")} {e.OldValue.Value}>{e.NewValue.Value}"); })))
+        {
+            Over(0);
+            Over(1);
+        }
+        Heard("second True>False, first False>True, first True>False, second False>True");
+
+        // A text, a size and a member of an enumeration; one that is added to another class is told as the first one.
+        text.PropertyChanged += (_, e) => { if (e.Property == SelectableTextBlock.SelectedTextProperty) heard.Add($"'{e.OldValue}'>'{e.NewValue}'"); };
+        text.SelectionEnd = 4;
+        text.SelectionStart = 1;
+        Assert(heard.Count > 0 && heard[^1].EndsWith("'ome'"), $"The text heard {string.Join(", ", heard)}");
+        heard.Clear();
+        using (ScrollContentPresenter.ExtentProperty.Changed.Subscribe(new Each<AvaloniaPropertyChangedEventArgs<Size>>(e => { if (e.Sender == scroll) heard.Add($"{e.OldValue.Value}>{e.NewValue.Value}"); })))
+        {
+            ((Border)scroll.Content!).Height = 200;
+            window.UpdateLayout();
+        }
+        Assert(heard.Count > 0 && heard[^1].EndsWith(", 200"), $"The extent heard {string.Join("; ", heard)}");
+        heard.Clear();
+        window.PropertyChanged += (_, e) => { if (e.Property == Window.WindowStateProperty) heard.Add($"{e.OldValue}>{e.NewValue}"); };
+        window.WindowState = WindowState.Maximized;
+        Heard("Normal>Maximized");
+        window.Close();
+    }
+
+    private sealed class Each<T>(Action<T> next) : IObserver<T>
+    {
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+        public void OnNext(T value) => next(value);
+    }
+
+    /// <summary>Gives all who listen a value.</summary>
+    private sealed class Giver : IObservable<object?>
+    {
+        private readonly List<IObserver<object?>> _observers = [];
+        public IDisposable Subscribe(IObserver<object?> observer) { _observers.Add(observer); return new Constant(null); }
+        public void Give(object? value) { foreach (var observer in _observers.ToArray()) observer.OnNext(value); }
     }
 
     private class Branch : Panel

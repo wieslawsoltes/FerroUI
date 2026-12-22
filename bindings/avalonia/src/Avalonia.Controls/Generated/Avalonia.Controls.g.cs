@@ -3381,17 +3381,6 @@ namespace Avalonia.Controls
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected override void Toggle() { base.Toggle(); }
     }
-    public unsafe partial class RefreshCompletionDeferral : global::FerroUI.Avalonia.Interop.IFerroOwned
-    {
-        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
-        internal RefreshCompletionDeferral(ulong ferro) { _ferro = new(ferro); }
-        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
-        internal ulong FerroHandle => _ferro.Handle;
-        public RefreshCompletionDeferral(global::System.Action deferredAction) { ulong __result; FerroAbi.Check(FerroAbi.ferro_refresh_completion_deferral_new(global::FerroUI.Avalonia.Interop.FerroEvent.Run, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::System.Runtime.InteropServices.GCHandle.Alloc(deferredAction)), global::FerroUI.Avalonia.Interop.FerroEvent.Released, &__result)); _ferro = new(__result); }
-        protected internal RefreshCompletionDeferral() { }
-        public void Complete() { FerroAbi.Check(FerroAbi.ferro_refresh_completion_deferral_complete(FerroHandle)); global::System.GC.KeepAlive(_ferro); }
-        public global::Avalonia.Controls.RefreshCompletionDeferral Get() { FerroAbi.Check(FerroAbi.ferro_avalonia_refresh_completion_deferral_get(FerroHandle)); global::System.GC.KeepAlive(_ferro); return this; }
-    }
     public partial class RefreshContainer : global::Avalonia.Controls.ContentControl
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.RefreshContainer;
@@ -3406,9 +3395,6 @@ namespace Avalonia.Controls
         public event global::System.EventHandler<global::Avalonia.Controls.RefreshRequestedEventArgs>? RefreshRequested { add => AddHandler(RefreshRequestedEvent, value); remove => RemoveHandler(RefreshRequestedEvent, value); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-    }
-    public partial class RefreshRequestedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
-    {
     }
     public partial class RefreshVisualizer : global::Avalonia.Controls.ContentControl
     {
@@ -6421,7 +6407,6 @@ namespace Avalonia.Controls.Primitives
         protected override void OnDataContextBeginUpdate() { base.OnDataContextBeginUpdate(); }
         protected override void OnDataContextEndUpdate() { base.OnDataContextEndUpdate(); }
         protected override void OnInitialized() { base.OnInitialized(); }
-        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     public partial class RangeBaseValueChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
@@ -6769,6 +6754,7 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
 {
     public partial class CustomPopupPlacement : global::System.IEquatable<global::Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement>
     {
+        internal CustomPopupPlacement(global::Avalonia.Size popupSize, global::Avalonia.Thickness deflate, global::Avalonia.Visual target) { this.PopupSize = popupSize; this.Deflate = deflate; this.Target = target; }
         protected internal CustomPopupPlacement() { }
         public global::Avalonia.Controls.Primitives.PopupPositioning.PopupAnchor Anchor { get; set; }
         public global::Avalonia.Rect AnchorRectangle { get; set; }
@@ -6787,37 +6773,10 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
         public static bool operator !=(global::Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement? left, global::Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement? right) => !object.Equals(left, right);
     }
     public delegate void CustomPopupPlacementCallback(global::Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement parameters);
-    [global::Avalonia.Metadata.PrivateApiAttribute()]
-    public partial interface IManagedPopupPositionerPopup
-    {
-         global::Avalonia.Rect ParentClientAreaScreenGeometry { get; }
-         double Scaling { get; }
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.Primitives.PopupPositioning.ManagedPopupPositionerScreenInfo> Screens { get; }
-         void MoveAndResize(global::Avalonia.Point devicePoint, global::Avalonia.Size virtualSize);
-    }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface IPopupPositioner
     {
          void Update(global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters parameters);
-    }
-    [global::Avalonia.Metadata.PrivateApiAttribute()]
-    public unsafe partial class ManagedPopupPositioner : global::Avalonia.Controls.Primitives.PopupPositioning.IPopupPositioner
-    {
-        private readonly global::Avalonia.Controls.Primitives.PopupPositioning.IManagedPopupPositionerPopup _popup;
-        public ManagedPopupPositioner(global::Avalonia.Controls.Primitives.PopupPositioning.IManagedPopupPositionerPopup popup) { _popup = popup; }
-        protected internal ManagedPopupPositioner() { }
-        public void Update(global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters parameters) { var _popup_0 = global::System.Array.ConvertAll(FerroBound.Items(_popup.Screens).ToArray(), static item => item._held); global::Avalonia.Rect __result; fixed (global::Avalonia.Controls.Primitives.PopupPositioning.ManagedPopupPositionerScreenInfo.Held* _popup_0_first = _popup_0) FerroAbi.Check(FerroAbi.ferro_managed_popup_positioner_place_by_value(parameters.Size, parameters.Deflate, parameters.AnchorRectangle, (int)parameters.Anchor, (int)parameters.Gravity, (int)parameters.ConstraintAdjustment, parameters.Offset, _popup.ParentClientAreaScreenGeometry, _popup.Scaling, _popup_0_first, _popup_0.Length, &__result)); _popup.MoveAndResize(__result.Position, __result.Size); }
-    }
-    [global::Avalonia.Metadata.PrivateApiAttribute()]
-    public unsafe partial class ManagedPopupPositionerScreenInfo
-    {
-        internal struct Held { internal global::Avalonia.Rect _bounds; internal global::Avalonia.Rect _working_area; }
-        internal readonly Held _held;
-        internal ManagedPopupPositionerScreenInfo(Held held) { _held = held; }
-        public ManagedPopupPositionerScreenInfo(global::Avalonia.Rect bounds, global::Avalonia.Rect workingArea) { _held._bounds = bounds; _held._working_area = workingArea; }
-        protected internal ManagedPopupPositionerScreenInfo() { }
-        public global::Avalonia.Rect Bounds { get => _held._bounds; }
-        public global::Avalonia.Rect WorkingArea { get => _held._working_area; }
     }
     [global::System.Flags]
     public enum PopupAnchor : int
@@ -6889,6 +6848,9 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
         public override string ToString() => $"PopupPositionerParameters {{ Size = {Size}, Deflate = {Deflate}, AnchorRectangle = {AnchorRectangle}, Anchor = {Anchor}, Gravity = {Gravity}, ConstraintAdjustment = {ConstraintAdjustment}, Offset = {Offset} }}";
         public static bool operator ==(global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters left, global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters left, global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters right) => !left.Equals(right);
+    }
+    internal static unsafe partial class PopupPositioningEdgeHelper
+    {
     }
 }
 

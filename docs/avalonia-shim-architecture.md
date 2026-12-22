@@ -390,15 +390,67 @@ Selectors, the route of an event, hit tests and the layout have always walked th
 
 ### 3.7 What Waits, and What Is Shared
 
-Four mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
+Six mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
 
 **Values that wait beside their object.** `Border.Background` and `TextBlock.Text` have two properties: the one of .NET, whose value is an object, and the one of FerroUI beside it, which draws. .NET writes the new object into its place, and beside it the color, or where the text is in a buffer both sides have (`Changes::texts`). FerroUI gives its property the value when it takes the notes, before anything looks at the layout or the drawing. The last of several values is enough, so this is only for properties whose handlers make something invalid or listen to the value itself (`may_wait`). Where anybody in FerroUI listens to the property of the object, or the object is watched, the value crosses at once as before. .NET tells its own handlers at once in both cases, so nothing public changes. A text has the time of the buffer it is in: it is read by its object or by nobody (`WaitingTexts.lean`).
 
 **Who hears of resources.** A change of a resource goes to all elements below. An element is marked when it, or one below it, begins to listen or has a value that follows a resource; one without the mark passes nothing on. The mark goes up when an element gets a parent, and stays when the listener goes, so that it may be there for nothing, but never missing (`HearersBelow.lean`). A debug build walks below each element without the mark and asserts that nobody hears.
 
-**One answer for elements beside each other.** A setter of a style whose value is a resource looks it up for each element. The answer for the last element is the one for the next if both have the same parent, the same theme variant and no resources of their own, and no resource, host or parent of an element with children has changed since (`shared_lookups::resolve_beside`). Every other element looks for itself, and so does each one while a change of resources is previewed. The test `elements_beside_each_other_share_only_what_each_of_them_finds` compares both after random histories.
+**Resources as values of a state.** A setter of a style that follows a resource gives most elements the same value. They have it from their shared state, like a value written in the style (`styling::engine::found`). An element whose place and theme variant were asked for before gets the state without a look, as long as no resource, host or parent of an element with children has changed (`FoundResources.lean`): its place is the next element above, or itself, that has resources. When the resources or the theme variant change, the element goes to the state with the new ones, and each property that has another value is told, the strongest rule first. Before, the order was that in which the element had looked them up, which is the same unless a rule came on later. Where more than 64 sets of resources are in use for the same rules, the next elements keep their values themselves, as before. The test `what_elements_share_is_what_each_of_them_finds` compares both after random histories.
+
+**A measure takes in its styles.** The styles of a new element are applied when it is measured. What they change made that measure invalid, and the element was measured twice in its first layout. It has not looked at anything yet, so the measure that runs takes the values in. `MeasureOverride` is called once then (`docs/porting/DEVIATIONS.md`).
+
+**Changes nobody hears.** Where an element goes from one state to another, FerroUI knows for each class which of the changes nobody hears but the layout and the drawing (`KnownQuiet`). These are not told one by one: the element has the new values at once, and is made invalid once. As soon as somebody listens, in .NET or in FerroUI, or the element has a value of its own for one of the properties, the changes are told in their order.
 
 **One class at a time.** `Classes` crosses as the numbers of all names. FerroUI compares them with what the element has, and makes no list for the usual change, one class that comes or goes. Several at once are one change for the styles, as before.
+
+### 3.8 The Answer of a Write Tells Its Change
+
+A write .NET makes changes a value, and a handler of .NET may hear that change. It used to hear it in a callback from inside the write: two transitions more for each value somebody hears, and for a value that is an object a third call from the callback, which gave the property of FerroUI beside it what the object is there. Now .NET gives the write room for nine numbers on its stack. FerroUI writes the change there (its priority and its flags, the value before and the new one), returns the status `FERRO_AVALONIA_TOLD`, and .NET calls the handlers itself (`Answered`, which the bridge generator writes from the entry `value_changed` in `bridge.json`: the same member, by either way).
+
+**When a change may wait.** A handler must see the values it saw before, in the same order. Between the event and the return of the write FerroUI may do nothing .NET could see, so a change waits only if all of this holds (`tell` in `store.rs`):
+
+1. it is a change of the object and the property that are being written; what the write causes elsewhere is told at once;
+2. nobody in FerroUI hears it after .NET: the class does nothing about it, no style, binding or transition follows it, and no object below inherits it (`ends_with_binding`);
+3. the value is not an element, which might be gone when the write is over, and the property is not a direct one, whose value .NET asks for.
+
+If the same write makes a second change that has to be told, the one that waits is told before it, by a callback. A write that fails tells it by a callback too, because its status is needed for the failure. Everything else is called back as before. A handler may write again: each write has its own room, so nothing is shared between two of them.
+
+**Two properties in one write.** `ferro_avalonia_slot_write_both` gives the property of .NET its object and the property of FerroUI beside it what that object is there. It now does so also when somebody hears the change, which is told after both have their value. This is the order handlers saw before: .NET sent the second value from the callback before it called them.
+
+**What nobody hears is not told.** FerroUI looks into the answers of a property before it tells a change: who hears it on every object, in which classes of .NET, and in the record of the object whether somebody listens to it. This held for styled properties; a direct property of FerroUI (`IsPointerOver`, `IsPressed`, `IsFocused`, `IsEffectivelyEnabled`, and some sixty more) was told every time, and .NET asked for the new value with another call, only to find that nobody hears it. Now the first change of a class asks .NET, whose answer FerroUI keeps, and the next one is told only to who hears it. The change of a direct property has the new value with it where that is a text or has a form both sides know, so a handler costs no call either, and its `NewValue` is the value of this change also when a handler before it set another one, as in the original.
+
+**Laws.** [`AnswerRecords.lean`](../formal/FerroLean/Bindings/Avalonia/AnswerRecords.lean) has the rule: with nothing but reads of FerroUI between the event and the return, every handler sees the same (`waiting_is_no_difference`, `an_answer_is_a_callback`), and a value written after the event is seen as another one (`a_value_after_the_event_is_seen`), which is why rule 2 is there. The test `an_answer_is_what_a_callback_tells` (`store_tests.rs`) runs 400 histories of 60 writes by chance with callbacks only and with answers, with handlers that write again, and compares what each handler heard and every value it could read at that time.
+
+**The calls themselves.** A function that reads, calls nobody and waits for nobody is a *leaf*: .NET calls it without telling its collector. One in the library of the binding says so in its first line (`let _leaf = leaf();`), which the generator reads and the tests hold it to: the functions of .NET cannot be reached while a leaf runs. The leaves of the C ABI are in `leaves` of `bridge.json`. A call that may run code of .NET is `Enter`, the call, `Leave` and then the check of its status, without `try`: nothing is thrown through FerroUI, so there is nothing to unwind. What FerroUI calls of an object is a virtual member of `AvaloniaObject`; the function it calls takes the object from its weak handle and does not look for an interface.
+
+### 3.9 What Is Refused and What Is Thrown
+
+.NET calls FerroUI, FerroUI calls handlers, overrides, converters and templates of .NET, and those call FerroUI again. Neither side can end the frames of the other: an exception does not pass frames of Rust, and a library that ends the process at a panic (`panic = "abort"`) has no unwinding at all. So whatever an application can cause is a result, kept until the call returns.
+
+**FerroUI refuses.** `refuse!(State, return, "...")` (`src/FerroUI.Base/refusal.rs`) stands where the engine cannot do what an application asks: a second parent, a style without a selector, a value out of range. For an application in Rust it is `panic!`. With the feature `language-binding` it keeps the text with the next number of one counter, and the function goes on with the value the line names: nothing has changed yet, or what has changed is what the object keeps. A check that refuses in a function of its own does not end its caller, which asks with `unless_refused!(check, return)`. An exported function reads the counter before and after its work; where the two differ it returns the first refusal of its own as `FERRO_INVALID_STATE`, `FERRO_INVALID_ARGUMENT` or `FERRO_NOT_SUPPORTED`, and .NET throws an `InvalidOperationException`, an `ArgumentException` or a `NotSupportedException` with the text.
+
+**Code of .NET throws.** Each function FerroUI calls catches what its body throws (`FerroElementBridge.Failed`), keeps it with the number of the calls into FerroUI around it, and answers with the value of a failure. FerroUI finishes its work. The innermost call into FerroUI that was around the code throws the exception again when it returns, with its own stack trace, so a handler that catches what its own call threw catches it.
+
+**Nobody called.** What a job, a timer, a frame or an event of the platform throws or refuses goes to `Dispatcher.UnhandledException`, as with the original. If no handler takes it, it leaves `Dispatcher.MainLoop` or `RunJobs`.
+
+What an application sees of an exception in the middle of the work of FerroUI:
+
+| Thrown in | Of FerroUI | Of the original |
+|---|---|---|
+| A handler of a changed property | The value stays, the other handlers of .NET for this change are not called, those of FerroUI are. Who wrote the value gets the exception | The value stays, the handlers after the one that threw are not called. Who wrote the value gets the exception |
+| A handler of a routed event | No other handler or member of .NET is called for this event. The controls of FerroUI on the rest of the route get it. Who raised the event gets the exception | The route ends at the handler. Who raised the event gets the exception |
+| `MeasureOverride`, `ArrangeOverride` | The element has the desired size 0, or the size it was offered. The pass goes on with the other elements and ends, and a later exception of the same pass is dropped. `UpdateLayout` throws, or the frame reports it | The element counts as measured and keeps its last desired size. The pass ends there, the elements that were left wait for the next one. `UpdateLayout` throws, or the frame reports it |
+| A handler, a converter or a template while styles are applied | The styles are all applied, the part that threw has no content or the value of a failed binding | The styles after it are not applied |
+| A change of a list | The list has the change, the controls that follow it have it too. Who changed the list gets the exception | The list has the change, those after the handler that threw do not hear of it. Who changed the list gets the exception |
+| `Render` | The records written until then are drawn, and the frame is shown | The drawing of the element ends, the exception leaves the frame |
+| A job | The next job runs. `UnhandledException` gets it | The same |
+
+So a tree is never left half laid out or half styled by an exception, which is where FerroUI does more than the original; and more than one element can fail in a pass of which only the first exception is thrown.
+
+**What is left as a panic** is a fault of FerroUI: a broken rule between its own parts. In a build that unwinds it arrives as an exception with the text of the panic; in one that aborts it writes its message and place to standard error and ends the process, and the crash report has the stack.
+
+That a refusal is heard once, by the innermost call it happened in, and that a pending exception is thrown by the call it belongs to, are laws (`Refusals.lean`). `scripts/check_avalonia_boundary.py` calls every exported function of a library with null, handles of nothing, of released objects and of other classes, extreme numbers and lengths, and from another thread, and fails where one panics or ends the process.
 
 ## 4. Automatic 100% API Shim Generation Pipeline
 
@@ -556,6 +608,7 @@ The color picker is a crate of its own in FerroUI (`ferroui-controls-color-picke
 - **Members and events.** They are in `members` with the others. One that changes a value (`changes`) or an event with values (`values`) gets them in the place of four numbers, in the form both sides have.
 - **Receivers.** A function of .NET that only the crate calls is under `package_receivers`, and is given to FerroUI when the first object of its class is made. The palettes an application implements (`IColorPalette`) are asked that way; one of FerroUI crosses by its handle, and no call comes back for it.
 - **Converters.** They have the numbers in `converting` after those of the controls, and convert through the same function (`ferro_avalonia_convert`), which gives those of a crate to `beside.rs`. The object of .NET has only what is set of it, and an answer that is a value given is the same object of .NET. The static functions of its class are calls as those of a static class.
+- **Styles.** An application includes them by the address they have in the official package (`avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml`, or `Simple/Simple.xaml`). `AvaloniaXamlLoader.Load` asks FerroUI for a document first (`ferro_avalonia_document`): that of `avares://Avalonia.<package>/<path>` is the compiled `ferres://FerroUI.<package>/<path>`, and the include has the styles of FerroUI. Markup that is loaded at run time may name such an address too. The library has the styles for the Simple theme only with the feature `themes-simple`.
 
 A second crate of this kind needs its classes in `bridge.json`, a line in `features`, and in `beside.rs` what it has values of.
 

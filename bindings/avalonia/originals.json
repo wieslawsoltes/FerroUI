@@ -72,7 +72,11 @@
         "> Changed => _changed;": "> Changed { get { Heard(); return _changed; } }"
       }
     },
-    "Avalonia.Base/Controls/ChildNameScope.cs": {},
+    "Avalonia.Base/Controls/ChildNameScope.cs": {
+      "replace": {
+        "private readonly NameScope _inner": "internal readonly NameScope _inner"
+      }
+    },
     "Avalonia.Base/Controls/Classes.cs": {
       "without": [
         "Classes._listeners",
@@ -84,11 +88,14 @@
     "Avalonia.Base/Controls/NameScope.cs": {
       "without": [
         "NameScope.NameScopeProperty"
-      ]
+      ],
+      "replace": {
+        "private readonly Dictionary<string, object> _inner": "internal readonly Dictionary<string, object> _inner"
+      }
     },
     "Avalonia.Base/Controls/ResourceDictionary.cs": {
       "only": {
-        "ResourceDictionary": "new() new(IResourceHost) AddDeferred AddNotSharedDeferred IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) DeferredItem NotSharedDeferredItem"
+        "ResourceDictionary": "new() new(IResourceHost) Values AddDeferred AddNotSharedDeferred GetEnumerator() ICollection<KeyValuePair<object,object?>>.CopyTo(KeyValuePair<object,object?>[],int) IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) DeferredItem NotSharedDeferredItem"
       }
     },
     "Avalonia.Base/Data/Core/BindingExpression.cs": {
@@ -257,10 +264,10 @@
       }
     },
     "Avalonia.Base/Interactivity/Interactive.cs": {
-      "named": {
-        "Interactive.AddEventSubscription": "AddSubscription",
-        "Interactive.RemoveHandler(RoutedEvent, Delegate)": "RemoveSubscription",
-        "Interactive.RaiseEvent": "RaiseInNet"
+      "replace": {
+        "subscriptions.Add(subscription);": "subscriptions.Add(subscription);\n            if (subscriptions.Count == 1) routedEvent.HearOn(this, true);",
+        "subscriptions.RemoveAt(i);": "if (subscriptions.Count > 1) _eventHandlers[routedEvent] = subscriptions = [.. subscriptions];\n                        subscriptions.RemoveAt(i);\n                        if (subscriptions.Count == 0) routedEvent.HearOn(this, false);",
+        "using var route = BuildEventRoute(e.RoutedEvent);": "if (!e.RoutedEvent.ReachesAnybody) return;\n            e.Source ??= this;\n            if (Input.InputElement.Raise(FerroHandle, e)) return;\n            using var route = BuildEventRoute(e.RoutedEvent);"
       }
     },
     "Avalonia.Base/Interactivity/RoutedEvent.cs": {
@@ -325,7 +332,10 @@
     },
     "Avalonia.Base/StyledElement.cs": {
       "only": {
-        "StyledElement": "_classes _name StyleKey StyleKeyOverride IStyleHost.IsStylesInitialized ISetInheritanceParent.SetParent(AvaloniaObject?)"
+        "StyledElement": "_classes StyleKey StyleKeyOverride IStyleHost.IsStylesInitialized ISetInheritanceParent.SetParent(AvaloniaObject?)"
+      },
+      "replace": {
+        "=> _styles != null": "=> _extra?.Styles != null"
       }
     },
     "Avalonia.Base/StyledProperty.cs": {
@@ -336,7 +346,7 @@
     },
     "Avalonia.Base/Styling/Style.cs": {
       "only": {
-        "Style": "_selector new() new(Func<Selector?,Selector>) ToString()"
+        "Style": "new() new(Func<Selector?,Selector>) ToString()"
       }
     },
     "Avalonia.Base/Styling/Styles.cs": {
@@ -376,7 +386,7 @@
     },
     "Avalonia.Base/Styling/ControlTheme.cs": {
       "only": {
-        "ControlTheme": "new() new(Type) ToString() SetParent(StyleBase?)"
+        "ControlTheme": "new() new(Type) ToString()"
       }
     },
     "Avalonia.Base/Styling/Setter.cs": {
@@ -384,17 +394,17 @@
         "Setter": "_value new() new(AvaloniaProperty,object?) Property Value ToString()"
       },
       "replace": {
-        "public AvaloniaProperty? Property { get; set; }": "public AvaloniaProperty? Property { get; set { field = value; Changed(); } }",
-        "_value = value;": "_value = value;\n                Changed();"
+        "public AvaloniaProperty? Property { get; set; }": "public AvaloniaProperty? Property { get; set { field = value; Changed?.Invoke(); } }",
+        "_value = value;": "_value = value;\n                Changed?.Invoke();"
       }
     },
     "Avalonia.Base/Styling/StyleBase.cs": {
       "only": {
-        "StyleBase": "_children _resources _setters _animations Children Parent Setters Animations IStyle.Children Add(SetterBase) Add(IStyle) IAddChild.AddChild(object) SetParent(StyleBase?)"
+        "StyleBase": "_children _resources _setters _animations Children Setters Animations IStyle.Children Add(SetterBase) Add(IStyle) IAddChild.AddChild(object)"
       },
       "replace": {
         "private StyleChildren? _children;": "private AvaloniaList<IStyle>? _children;",
-        "_children ??= new(this);": "_children ??= NativeStyles.ChildrenOf(this);",
+        "_children ??= new(this);": "_children ??= NativeResources.ListOf<IStyle>(this);",
         "private List<SetterBase>? _setters;": "private AvaloniaList<SetterBase>? _setters;",
         "_setters ??= new();": "_setters ??= Watched<SetterBase>();",
         "private List<IAnimation>? _animations;": "private AvaloniaList<IAnimation>? _animations;",
@@ -690,7 +700,7 @@
       "replace": {
         "                    _adapter.Cancel -= OnAdapterSelectionComplete;\n": "",
         "                    _adapter.Cancel += OnAdapterSelectionComplete;\n": "",
-        "                _adapter = value;\n": "                _adapter = value;\n                FerroElementBridge.Call(() => FerroImports.SearchList(FerroHandle, value != null));\n",
+        "                _adapter = value;\n": "                _adapter = value;\n                FerroCalls.SearchList(FerroHandle, value != null);\n",
         "                _populationCancellationTokenSource?.Dispose();\n                _populationCancellationTokenSource = null;\n": "                if (!cancellationToken.IsCancellationRequested)\n                    Dispatcher.UIThread.Post(() => FerroImports.SearchPopulated(FerroHandle));\n"
       }
     },
@@ -1024,6 +1034,10 @@
     "Markup/Avalonia.Markup.Xaml/AvaloniaXamlLoader.cs": {
       "only": {
         "AvaloniaXamlLoader": "IRuntimeXamlLoader Load(object) Load(IServiceProvider?,object) Load(IServiceProvider?,Uri,Uri?)"
+      },
+      "replace": {
+        "public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)": "public static unsafe object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)",
+        "            var compiledLoader = assetLocator": "            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
       }
     },
     "Markup/Avalonia.Markup.Xaml/Converters/AvaloniaPropertyTypeConverter.cs": {
@@ -1173,6 +1187,11 @@
       "only": {
         "WindowDrawnDecorationsTemplate": "Build"
       }
+    },
+    "Markup/Avalonia.Markup.Xaml.Loader/AvaloniaRuntimeXamlLoader.cs": {
+      "replace": {
+        "using Avalonia.Markup.Xaml.XamlIl.CompilerExtensions;": "using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;\nusing XamlX = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;"
+      }
     }
   },
   "Avalonia.Dialogs": {
@@ -1187,19 +1206,6 @@
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {
       "replace": {
         "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(this);"
-      }
-    }
-  },
-  "Avalonia.DesignerSupport": {
-    "Avalonia.DesignerSupport/Remote/HtmlTransport/HtmlTransport.cs": {
-      "only": {
-        "HtmlWebSocketTransport": "_signalTransport _lock _onMessage _onException new OnMessage OnSignalTransportMessage OnException OnSignalTransportException Send Start Dispose"
-      },
-      "replace": {
-        "_listenUri = listenUri;…listenUri.Port + \"/\" });": "_signalTransport = signalTransport; _ferro = HtmlTransport(listenUri.OriginalString, this);",
-        "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
-        "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
-        "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
       }
     }
   },
@@ -1283,6 +1289,19 @@
     "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatformOptions.cs": {
       "only": {
         "LinuxFramebufferPlatformOptions": "Fps"
+      }
+    }
+  },
+  "Avalonia.DesignerSupport": {
+    "Avalonia.DesignerSupport/Remote/HtmlTransport/HtmlTransport.cs": {
+      "only": {
+        "HtmlWebSocketTransport": "_signalTransport _lock _onMessage _onException new OnMessage OnSignalTransportMessage OnException OnSignalTransportException Send Start Dispose"
+      },
+      "replace": {
+        "_listenUri = listenUri;…listenUri.Port + \"/\" });": "_signalTransport = signalTransport; _ferro = HtmlTransport(listenUri.OriginalString, this);",
+        "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
+        "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
+        "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
       }
     }
   }

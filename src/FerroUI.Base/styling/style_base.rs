@@ -349,7 +349,7 @@ impl StyleBase {
         } else if let Some(style) = from_markup_value::<Rc<dyn IStyle>>(&untyped) {
             self.children().add(style);
         } else {
-            panic!("Cannot add {} to a style.", child.type_name());
+            crate::refuse!(State, return, "Cannot add {} to a style.", child.type_name());
         }
     }
 
@@ -596,7 +596,7 @@ impl StyleBase {
     /// Adds an owner to the style.
     pub fn add_owner(&self, owner: &ResourceHostRef) {
         if self.owner().is_some() {
-            panic!("The Style already has a parent.");
+            crate::refuse!(State, return, "The Style already has a parent.");
         }
 
         self.set_owner(Some(owner));
