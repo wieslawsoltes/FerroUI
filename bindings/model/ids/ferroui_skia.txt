@@ -155,3 +155,4 @@
 154	static_method ferroui_skia::SkiaPlatform::create_standalone
 155	method ferroui_skia::SkiaTypeface::platform_simulations
 156	method ferroui_skia::TextRenderingOverride::to_string
+157	struct ferroui_skia::RecordedLeases

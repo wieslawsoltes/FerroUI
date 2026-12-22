@@ -94,7 +94,7 @@ def today : List Life := [
   { kind := .subscription, title := "Handler of an event of FerroUI", holders := "a static table of .NET", bytes := "16 in .NET"
     stages := [⟨"in the table", true⟩, ⟨"taken out, its number reserved", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, interop "FerroFrameAndDispatcher" "Unsubscribe"⟩,
-      ⟨1, 2, .dispatcher, "FerroUI forgets it, the number is free", .ui, interop "FerroFrameAndDispatcher" "CompleteUnsubscribeOnUi"⟩] },
+      ⟨1, 2, .dispatcher, "FerroUI forgets it, the number is free", .ui, interop "FerroFrameAndDispatcher" "Unsubscribe"⟩] },
   { kind := .template, title := "Template of .NET", holders := "the .NET object; FerroUI has a number, controls a weak handle", bytes := "8 of its handle for ever"
     stages := [⟨"used", true⟩, ⟨"job waits", false⟩, gone]
     turns := [⟨0, 1, .collector, "the finalizer posts a job", .any, interop "FerroElementBridge" "Template"⟩,
@@ -114,7 +114,7 @@ def today : List Life := [
   { kind := .bitmap, title := "Bitmap", holders := "its .NET object, the drawings that show it", bytes := "4 for each pixel in FerroUI"
     stages := [⟨"held", true⟩, ⟨"handle in the queue", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, base "Bitmap" "Dispose"⟩,
-      ⟨0, 1, .collector, "or the finalizer queues the handle", .any, base "Bitmap" "Handle"⟩,
+      ⟨0, 1, .collector, "or the finalizer queues the handle", .any, interop "FerroBound" "FerroOwned"⟩,
       ⟨1, 2, .dispatcher, "released; drawings keep the pixels they show", .ui, interop "FerroFrameAndDispatcher" "DrainPendingReleases"⟩] },
   { kind := .drawing, title := "Context of a drawing", holders := "the call of Render", bytes := "not counted"
     stages := [⟨"the call runs", true⟩, ⟨"the call is over", false⟩, gone]

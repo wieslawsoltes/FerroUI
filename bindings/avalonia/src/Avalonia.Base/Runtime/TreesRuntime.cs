@@ -202,6 +202,8 @@ namespace Avalonia
                 if (e.Action == NotifyCollectionChangedAction.Move) _owner.MoveBelow(_which, PlaceOf(e.OldStartingIndex), e.OldItems!.Count, PlaceOf(e.NewStartingIndex));
                 else _owner.ChangeBelow(_which, PlaceOf(e.NewItems is { Count: > 0 } ? e.NewStartingIndex : e.OldStartingIndex), e.OldItems, e.NewItems);
             }
+            // FerroUI refused it: a handler of those that went may have put in the ones that come.
+            catch when (!wasGiving) { _isGiving = false; Read(); throw; }
             finally { _isGiving = wasGiving; }
             // FerroUI has no inlines beside a text that is set later.
             if (_which == FerroBelow.Inlines) Follow();

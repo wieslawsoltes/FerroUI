@@ -71641,7 +71641,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 6932072432716774983,
+ "model_fingerprint": 2988777446020857234,
  "generated_areas": [
   {
    "name": "base",

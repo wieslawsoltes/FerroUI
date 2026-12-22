@@ -62,7 +62,7 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     };
     // Without a binding every change is raised.
     set(1.0);
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false } });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, assets: |_, _| None });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
     // Whoever listens is told, and the binding is not asked for what is raised anyway.
@@ -91,14 +91,31 @@ fn the_listener_of_one_property_does_not_make_another_one_heard() {
     assert_eq!((0..2048).filter(|id| one.have(*id)).count(), 1);
 }
 
-#[test]
-fn an_object_with_transitions_hears_everything() {
-    let element = element();
-    assert_eq!(watched_by(&element), Marks::default());
+/// Gives an element an empty list of transitions, which it has from then on.
+fn with_transitions(element: &Ref<Layoutable>) -> Transitions {
     element.enable_transitions();
-    let animated: &Animatable = (*element).upcast();
-    animated.set_transitions(Some(Transitions::new()));
-    assert_eq!(watched_by(&element), Marks::ALL);
+    let transitions = Transitions::new();
+    let animated: &Animatable = (**element).upcast();
+    animated.set_transitions(Some(transitions.clone()));
+    transitions
+}
+
+fn transition_of_the_height() -> Rc<dyn crate::animation::ITransition> {
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(Layoutable::height_property()));
+    transition.into()
+}
+
+#[test]
+fn an_object_with_a_transition_hears_everything() {
+    crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None });
+    let element = element();
+    element.set_record_number(5);
+    let transitions = with_transitions(&element);
+    assert_eq!((watched_by(&element), TOLD.get()), (Marks::default(), Marks::default()), "a list without transitions starts none");
+    transitions.add(transition_of_the_height());
+    assert_eq!((watched_by(&element), TOLD.get()), (Marks::ALL, Marks::ALL), "one that comes later is told");
 }
 
 #[test]
@@ -124,9 +141,9 @@ fn a_foreign_property_concerns_the_transitions_alone() {
     property.as_property().mark_foreign();
     let element = element();
     assert!(!concerns_classes(&element, property.as_property()) && concerns_classes(&element, Layoutable::width_property().as_property()));
-    element.enable_transitions();
-    let animated: &Animatable = (*element).upcast();
-    animated.set_transitions(Some(Transitions::new()));
+    let transitions = with_transitions(&element);
+    assert!(!concerns_classes(&element, property.as_property()));
+    transitions.add(transition_of_the_height());
     assert!(concerns_classes(&element, property.as_property()));
 }
 
@@ -333,7 +350,7 @@ fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
 /// Hooks of a binding nobody of which hears anything, that counts what it is asked.
 fn count_questions() -> impl Fn() -> u32 {
     crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false } });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, assets: |_, _| None });
     ASKED.with(|asked| asked.set(0));
     || ASKED.with(|asked| asked.replace(0))
 }
@@ -405,6 +422,7 @@ fn a_handler_while_a_change_is_settled_finds_the_value() {
             SEEN.with(|seen| seen.borrow_mut().push(element.max_width()));
             false
         },
+        assets: |_, _| None,
     });
     let element = element();
     element.set_max_width(7.0);

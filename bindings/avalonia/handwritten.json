@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 10138,
+    "lines": 10140,
     "imports": 0,
     "unsafe": 106
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 5270,
+      "lines": 5272,
       "imports": 0,
       "unsafe": 59
     },
@@ -113,6 +113,19 @@
         "unsafe": 148
       },
       "because": "a binding between two direct properties of .NET (fields only .NET has) without an expression of FerroUI, 6x fewer instructions; a brush written to both sides in one call"
+    },
+    {
+      "was": {
+        "lines": 10138,
+        "imports": 0,
+        "unsafe": 106
+      },
+      "is": {
+        "lines": 10140,
+        "imports": 0,
+        "unsafe": 106
+      },
+      "because": "a change FerroUI refuses leaves the list of .NET as FerroUI has it"
     }
   ]
 }

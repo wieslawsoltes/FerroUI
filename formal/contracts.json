@@ -61120,9 +61120,9 @@
       "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
     },
     {
-      "id": "avalonia.classes.sent_as_text",
+      "id": "avalonia.classes.sent_as_numbers",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/CollectionsAndDataRuntime.cs",
-      "pattern": "FerroNative\\.AddStyleClass\\(element, name\\);",
+      "pattern": "FerroCalls\\.ClassesSet\\(\\(void\\*\\)owner\\.NativeAddress, names\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61140,7 +61140,7 @@
     {
       "id": "avalonia.input.only_for_handlers",
       "file": "bindings/avalonia/native/src/managed_input.rs",
-      "pattern": "listen\\(handlers \\| finish\\);",
+      "pattern": "change_interest\\(&object, \\|interest\\| if on \\{ interest \\| bit \\}[\\s\\S]{0,140}?if on \\{\\s*ferro_avalonia_listen\\(number, HEARS_ELEMENTS\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61170,7 +61170,7 @@
     {
       "id": "avalonia.text.pinned_for_the_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TextRuntime.cs",
-      "pattern": "foreach \\(var pin in _pinned\\) pin\\.Free\\(\\);",
+      "pattern": "fixed \\(char\\* characters = CollectionsMarshal\\.AsSpan\\(_characters\\)[\\s\\S]{0,300}?fixed \\(ulong\\* decorations = CollectionsMarshal\\.AsSpan\\(_decorations\\)\\)",
       "law": "FerroLean.Bindings.Avalonia.LifetimeRules.lifetime_breaches_are_the_named_debts"
     },
     {
@@ -61285,24 +61285,24 @@
       "id": "avalonia.styles.equal_frames_in_order",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "rare\\.frames\\.borrow\\(\\)\\.partition_point\\(\\|f\\| priority <= f\\.base\\(\\)\\.frame_priority\\(\\)\\)",
-      "law": "FerroLean.Bindings.Avalonia.StyleFrames.last_of_equals_wins"
+      "law": "FerroLean.Src.FerroUIBase.StyleFrames.last_of_equals_wins"
     },
     {
       "id": "avalonia.styles.current_value_yields",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "if entry_priority == current\\.priority\\(\\)\\s*&& current\\.is_overriden_current_value\\(\\)\\s*&& Self::overrides_current_value\\(entry, current, changed_value_entry\\)",
-      "law": "FerroLean.Bindings.Avalonia.StyleSharing.weaker_frame_of_the_same_priority_takes_over"
+      "law": "FerroLean.Src.FerroUIBase.StyleSharing.weaker_frame_of_the_same_priority_takes_over"
     },
     {
       "id": "avalonia.styles.shared_without_an_activator",
       "file": "src/FerroUI.Base/styling/style_base.rs",
       "pattern": "can_share_instance &= activator\\.is_none\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.StyleSharing.shared_bit_reaches_other_elements"
+      "law": "FerroLean.Src.FerroUIBase.StyleSharing.shared_bit_reaches_other_elements"
     },
     {
       "id": "avalonia.styles.asked_again_after_a_failure",
       "file": "bindings/avalonia/native/src/managed_styles.rs",
-      "pattern": "if unsafe \\{ \\(calls\\.setters\\)\\(data, style\\) \\} == 0 \\{\\s*style\\.clear_setters\\(\\);\\s*style\\.clear_animations\\(\\);\\s*connect\\(object\\);",
+      "pattern": "if !unsafe \\{ \\(calls\\.setters\\)\\(data, style\\) \\} \\{\\s*style\\.clear_setters\\(\\);\\s*style\\.clear_animations\\(\\);\\s*connect\\(object\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61360,6 +61360,12 @@
       "law": "FerroLean.Src.FerroUIBase.LanguageBinding.an_unknown_handler_gives_no_answer"
     },
     {
+      "id": "controls.language_binding.search_is_given_back",
+      "file": "src/FerroUI.Controls/language_binding/content.rs",
+      "pattern": "let _above = Above\\(SEARCH\\.with\\(\\|slot\\| slot\\.borrow_mut\\(\\)\\.replace\\(search\\)\\)\\);\\s*find\\(\\)",
+      "law": "FerroLean.Src.FerroUIControls.LanguageBinding.nobody_else_finds_it"
+    },
+    {
       "id": "base.language_binding.class_that_reacts_is_heard",
       "file": "src/FerroUI.Base/language_binding.rs",
       "pattern": "ChangeHandlerLayer::Stated\\(reactions\\) if reactions\\.never_reacts_to\\(plain\\) => \\{\\}\\s*_ => return None,",
@@ -61403,7 +61409,7 @@
     },
     {
       "id": "avalonia.drawing.an_object_goes_at_once",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/DrawingRuntime.cs",
       "pattern": "if \\(\\(known \\| fill\\.Object \\| stroke\\.Object \\| stroke\\.Paint\\.Object\\) != 0\\) ring\\.Flush\\(\\);",
       "law": "FerroLean.Bindings.Avalonia.CommandRing.records_run_in_the_order_they_were_written"
     },

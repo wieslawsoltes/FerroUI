@@ -94,12 +94,37 @@
       "reason": "Deprecated Rust API retained only for source compatibility; new C ABI bindings expose the replacement API instead."
     },
     {
+      "id": "language-binding-interface",
+      "status": "exportable",
+      "match": {
+        "path_prefix": [
+          "ferroui_base::language_binding::",
+          "ferroui_controls::language_binding::",
+          "ferroui_base::controls::resource_answers_version"
+        ]
+      },
+      "max_items": 11,
+      "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
+    },
+    {
+      "id": "language-binding-interface-types",
+      "status": "pending",
+      "match": {
+        "path_prefix": [
+          "ferroui_base::language_binding::",
+          "ferroui_controls::language_binding::"
+        ]
+      },
+      "max_items": 11,
+      "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
+    },
+    {
       "id": "cfg-gated-item",
       "status": "exportable",
       "match": {
         "has_cfg": true
       },
-      "max_items": 2181,
+      "max_items": 2180,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {
@@ -223,7 +248,7 @@
       "match": {
         "reason_contains": "is an opaque struct: it needs a handle of its own"
       },
-      "max_items": 1356,
+      "max_items": 1355,
       "reason": "Member uses a generic, lifetime-parameterized, or `#[cfg]`-gated opaque struct that cannot be placed in the concrete `'static` handle table."
     },
     {

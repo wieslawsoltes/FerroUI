@@ -14,7 +14,7 @@ import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.SeenValues
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
-import FerroLean.Bindings.Avalonia.StyleSharing
+import FerroLean.Src.FerroUIBase.StyleSharing
 import FerroLean.Bindings.Avalonia.TakenObjects
 import FerroLean.Bindings.Avalonia.WindowTableLaws
 import FerroLean.Bindings.Avalonia.OperationLaws
@@ -102,16 +102,16 @@ def placesOf : Area → Places
         base "StylingEngine" "NativeStyles", base "StylingEngine" "Give",
         ⟨"src/FerroUI.Base/styling/style_base.rs", "try_attach_instance"⟩, ⟨"src/FerroUI.Base/property_store/value_store.rs", "insert_frame"⟩]
       tests := ["TestStyles", "TestStylesThatChange", "TestResourcesAndThemes"]
-      laws := [``StyleFrames.winner_is_the_strongest, ``StyleFrames.last_of_equals_wins, ``StyleFrames.turning_changes_only_its_properties,
-        ``StyleFrames.frame_may_be_split, ``StyleSharing.shared_bit_reaches_other_elements, ``StyleSharing.one_rank_for_all_elements_is_wrong,
-        ``StyleSharing.current_value_outlives_its_frame, ``FerroLean.Src.FerroUIBase.StyleSets.a_set_is_what_the_element_gets,
+      laws := [``FerroLean.Src.FerroUIBase.StyleFrames.winner_is_the_strongest, ``FerroLean.Src.FerroUIBase.StyleFrames.last_of_equals_wins, ``FerroLean.Src.FerroUIBase.StyleFrames.turning_changes_only_its_properties,
+        ``FerroLean.Src.FerroUIBase.StyleFrames.frame_may_be_split, ``FerroLean.Src.FerroUIBase.StyleSharing.shared_bit_reaches_other_elements, ``FerroLean.Src.FerroUIBase.StyleSharing.one_rank_for_all_elements_is_wrong,
+        ``FerroLean.Src.FerroUIBase.StyleSharing.current_value_outlives_its_frame, ``FerroLean.Src.FerroUIBase.StyleSets.a_set_is_what_the_element_gets,
         ``FerroLean.Src.FerroUIBase.StyleEdges.a_look_tells_its_step, ``FerroLean.Src.FerroUIBase.StyleSharingDeviation.shared_frames_are_the_same_without_a_condition,
         ``FerroLean.Src.FerroUIBase.StyleHandlerEquality.equal_to_upstream_where_no_repair_acts]
       costs := [``OperationLaws.plain_styles_cost_net_nothing, ``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
       contracts := ["given_last", "asked_again_after_a_failure", "equal_frames_in_order", "current_value_yields", "shared_without_an_activator"] }
   | .classes => {
-      code := [base "CollectionsAndData" "Give", native "managed_reports" "tell_class"]
-      tests := ["TestControlsAndLayout"], contracts := ["sent_as_text"] }
+      code := [base "CollectionsAndData" "NotifyChanged", native "managed_reports" "ferro_avalonia_classes_set"]
+      tests := ["TestControlsAndLayout"], contracts := ["sent_as_numbers"] }
   | .markup => {
       code := [native "managed_markup" "ferro_avalonia_markup_build", native "managed_markup" "MarkupCalls",
         ⟨"bindings/avalonia/src/Avalonia.Markup.Xaml/Runtime/MarkupHost.cs", "MarkupHost"⟩]
@@ -137,7 +137,7 @@ def placesOf : Area → Places
       code := [native "managed_selection" "tell", controls "SelectionModel" "ControlSelection"]
       tests := ["TestNotifications"], contracts := ["told_as_indexes"] }
   | .input => {
-      code := [native "managed_input" "ferro_avalonia_input_interest", native "managed_events" "InputEvent",
+      code := [native "managed_input" "ferro_avalonia_hears", native "managed_events" "InputEvent",
         ⟨"bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs", "FerroInputEvent"⟩]
       tests := ["TestInputReachesElements", "TestEventsOfControls"], contracts := ["only_for_handlers"] }
   | .nativeEvents => {
@@ -149,10 +149,10 @@ def placesOf : Area → Places
       tests := ["TestForeignControl"], costs := [``OperationLaws.layout_crosses_for_overrides_only]
       contracts := ["call_back", "told_for_the_next_object"] }
   | .layoutResults => {
-      code := [native "managed" "ferro_avalonia_layout_places", ⟨"src/FerroUI.Base/layout/layoutable.rs", "LayoutPlaces"⟩, interop "FerroElementBridge" "FerroLayout"]
+      code := [native "managed" "ferro_avalonia_layout_places", ⟨"src/FerroUI.Base/layout/layoutable.rs", "LayoutPlaces"⟩, base "Layout" "DesiredSize"]
       tests := ["TestControlsAndLayout"], costs := [``OperationLaws.bounds_cost_no_call], contracts := ["read_in_place"] }
   | .drawing => {
-      code := [native "custom_draw" "run_managed_render", native "drawing" "FerroDrawRecord", native "drawing" "draw", base "StylingAndVisual" "FerroDrawingContext"]
+      code := [native "custom_draw" "run_managed_render", native "drawing" "FerroDrawRecord", native "drawing" "draw", base "Drawing" "FerroDrawingContext"]
       tests := ["TestForeignControl", "TestSpans"], laws := [``CommandRing.records_run_in_the_order_they_were_written, ``CommandRing.after_a_flush_nothing_waits]
       contracts := ["context_lives_for_the_call", "an_object_goes_at_once"] }
   | .media => {
@@ -201,7 +201,7 @@ def placesOf : Area → Places
       code := [native "managed_culture" "ferro_avalonia_set_culture", interop "FerroCulture" "FerroCulture"]
       tests := ["TestConverters"], contracts := ["sent_as_a_whole"] }
   | .popups => {
-      code := [native "managed_popups" "connect", native "managed_popups" "ferro_avalonia_layer", controls "WindowPopupAndScreens" "Popup"]
+      code := [native "managed_popups" "connect", native "managed_popups" "ferro_avalonia_layer", controls "WindowPopupAndScreens" "PopupRoot"]
       tests := ["TestPopupsOpen", "TestLayers"], contracts := ["told_when_it_opens"] }
   | .changes => {
       code := [interop "FerroChanges" "FerroChanges", native "changes" "take", native "changes" "leave", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]

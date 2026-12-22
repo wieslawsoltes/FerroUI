@@ -329,7 +329,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
             })
             .collect()
     }
-    fn change<T: ObjectType + Upcast<FerroObject>>(list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], mut coming: Vec<Ref<T>>) {
+    fn change<T: ObjectType + Upcast<FerroObject>>(list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], mut coming: Vec<Ref<T>>, refuse: impl Fn(&Ref<T>)) {
         let place = |child: &Ref<T>| std::ptr::from_ref::<FerroObject>((**child).upcast());
         let at = usize::try_from(at).unwrap_or(usize::MAX);
         if !gone.is_empty() {
@@ -347,6 +347,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         }
         for child in &coming {
             leave_host((**child).upcast());
+            refuse(child);
         }
         if coming.len() == 1 {
             list.insert(at.min(list.count()), coming.remove(0));
@@ -356,7 +357,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
     }
     fn change_of<T: ObjectType + Upcast<FerroObject>>(object: &FerroObject, list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
         let coming = coming(object, came)?;
-        Ok(status_of(|| change(list, at, gone, coming)))
+        Ok(status_of(|| change(list, at, gone, coming, |_| {})))
     }
     // SAFETY: the caller's.
     let object = unsafe { (*object).to_ref() };
@@ -371,13 +372,22 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
                         before.visual_children().remove(child);
                     }
                 }
-                change(visual.visual_children(), at, gone, coming)
+                change(visual.visual_children(), at, gone, coming, |_| {})
             }))
         }),
         COLUMNS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.column_definitions(), at, gone, came)),
         ROWS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.row_definitions(), at, gone, came)),
         INLINES => inlines_of(&object).ok_or(FERRO_TYPE_MISMATCH).and_then(|inlines| change_of(&object, &inlines, at, gone, came)),
-        _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| change_of::<Control>(&object, &panel.children(), at, gone, came)),
+        _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| {
+            let coming = coming::<Control>(&object, came)?;
+            // Before the list changes: a panel takes each child into three lists, and would have a refused one in the first of them.
+            let refuse = |child: &Ref<Control>| {
+                if let Some(parent) = child.visual_parent() {
+                    panic!("The control {child:?} already has a visual parent {parent:?} while trying to add it as a child of {object:?}.");
+                }
+            };
+            Ok(status_of(|| change(&panel.children(), at, gone, coming, refuse)))
+        }),
     };
     changed.unwrap_or_else(|status| status)
 }
