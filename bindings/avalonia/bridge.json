@@ -31,10 +31,12 @@
     ["Places", "Somebody hears the properties that say what is above the element."],
     ["Root", "The element is the root of the trees below it."],
     ["Presenters", "The class overrides `RegisterContentPresenter`."],
-    ["Peer", "The object is an automation peer of a class of an application, or a control whose class makes its own."]
+    ["Peer", "The object is an automation peer of a class of an application, or a control whose class makes its own."],
+    ["Enabled", "The class overrides `IsEnabledCore`."],
+    ["Mirror", "The class overrides `BypassFlowDirectionPolicies`."]
   ],
   "classes": {
-    "StyledElement": ["ferroui_base", "Avalonia"], "Visual": ["ferroui_base", "Avalonia"], "Layoutable": ["ferroui_base::layout", "Avalonia.Layout"], "GestureRecognizer": ["ferroui_base::input::gesture_recognizers", "Avalonia.Input.GestureRecognizers"],
+    "StyledElement": ["ferroui_base", "Avalonia"], "Visual": ["ferroui_base", "Avalonia"], "Layoutable": ["ferroui_base::layout", "Avalonia.Layout"], "GestureRecognizer": ["ferroui_base::input::gesture_recognizers", "Avalonia.Input.GestureRecognizers"], "InputElement": ["ferroui_base::input", "Avalonia.Input"],
     "Control": ["ferroui_controls", "Avalonia.Controls"],
     "AutoCompleteBox": ["ferroui_controls", "Avalonia.Controls"],
     "DateTimePickerPanel": ["ferroui_controls::date_time_pickers", "Avalonia.Controls.Primitives"],
@@ -156,7 +158,9 @@
     {"class": "OpenGlControlBase", "slot": "on_open_gl_deinit", "name": "OnOpenGlDeinit", "parameters": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "args": "_gl!", "after": "_gl = null"},
     {"class": "OpenGlControlBase", "slot": "on_open_gl_lost", "name": "OnOpenGlLost", "parameters": "", "after": "_gl = null"},
     {"class": "OpenGlControlBase", "slot": "on_open_gl_render", "name": "OnOpenGlRender", "parameters": "gl: &ferroui_opengl::GlInterface, framebuffer: i32", "within": "crate::graphics::Current::of(gl)", "value": "i64::from(framebuffer)", "args": "_gl!, (int)value"},
-    {"class": "OpenGlControlBase", "slot": "request_next_frame_rendering", "name": "RequestNextFrameRendering", "call": true}
+    {"class": "OpenGlControlBase", "slot": "request_next_frame_rendering", "name": "RequestNextFrameRendering", "call": true},
+    {"class": "InputElement", "slot": "is_enabled_core", "name": "IsEnabledCore", "asks": "bool", "hook": "Enabled"},
+    {"class": "Visual", "slot": "bypass_flow_direction_policies", "name": "BypassFlowDirectionPolicies", "asks": "bool", "hook": "Mirror"}
   ],
   "kept": {
     "OpenGlControlBase": ["GlInterface? _gl", "The functions of the context FerroUI draws with, while the control has one."]
@@ -416,7 +420,7 @@
   "imports": {
     "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
-    "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_focus_options", "ferro_avalonia_event_of", "ferro_avalonia_listen", "ferro_avalonia_hears", "FerroRoutedEvent"],
+    "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_focus_options", "ferro_avalonia_event_of", "ferro_avalonia_listen", "ferro_avalonia_hears", "FerroRoutedEvent", "ferro_avalonia_pointer_points", "FerroPointerPoint", "ferro_avalonia_member_is"],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_registry.rs": [],
     "bindings/avalonia/native/src/managed_gestures.rs": [],
@@ -593,7 +597,8 @@
     {"name": "turn", "args": ["priority i32"], "returns": "status", "to": "FerroJobs.RunTurn", "failed": "FerroJobs.Failed", "doc": "The turn of a job of .NET has come (`managed_jobs`): the first of its priority."},
     {"name": "timer", "returns": "status", "to": "FerroJobs.Timer?.Invoke", "failed": "FerroJobs.Failed", "doc": "The time .NET gave its dispatcher is over (`managed_jobs`)."},
     {"name": "let_go", "to": "FerroFreed.Take", "doc": "FerroUI let go of objects of .NET with handles it took back (`managed_released`)."},
-    {"name": "member_with", "args": ["member i32", "value i64"], "doc": "Calls the member a class overrides, by its number in `members`, with a number of what it takes."}
+    {"name": "member_with", "args": ["member i32", "value i64"], "doc": "Calls the member a class overrides, by its number in `members`, with a number of what it takes."},
+    {"name": "member_is", "returns": "bool", "args": ["member i32"], "doc": "Asks the member a class overrides that answers yes or no, by its number in `members` (`asks`)."}
   ],
   "enums": [
     {"name": "FerroWindowingBackend", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_WINDOWING_", "backend": "SetWindowing", "doc": "The platform the windows are of (`FERRO_WINDOWING_*`)."},
@@ -638,6 +643,7 @@
     ["HeadlessTouch", "headless_touch"],
     ["CallInputMember", "input_base"],
     ["CallMember", "member"],
+    ["AskMember", "member_is", "reads"],
     ["SetCommand", "command", "ignore"],
     ["CapturePointer", "pointer_capture", "ignore"],
     ["PointerCaptured", "pointer_captured", "plain"],

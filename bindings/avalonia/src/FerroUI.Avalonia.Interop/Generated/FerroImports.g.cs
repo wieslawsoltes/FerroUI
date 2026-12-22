@@ -17,6 +17,16 @@ public unsafe partial struct FerroRoutedEvent
     public int Number;
 }
 
+/// <summary>A point a pointer was at.</summary>
+public unsafe partial struct FerroPointerPoint
+{
+    /// <summary>Where, in the element that was asked for.</summary>
+    public double X;
+    public double Y;
+    /// <summary>What the pointer was like there.</summary>
+    public FerroBasePointerPointProperties Properties;
+}
+
 /// <summary>The recognizer of a class of .NET.</summary>
 public unsafe partial struct ManagedRecognizer
 {
@@ -945,6 +955,33 @@ public static unsafe partial class FerroImports
     /// <summary>Says whether an element has handlers of .NET for an event. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hears")]
     public static partial int Hears(ulong element, int number, [MarshalAs(UnmanagedType.U1)] bool on);
+
+    /// <summary>What the FerroUI class of an element answers for one of <c>members</c> that answers:
+    /// <c>base.</c> of an override, or the member itself where nothing overrides it. False for an element
+    /// without the member. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_is")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool MemberIs(ulong element, int member);
+
+    /// <summary>All points of a pointer since the event before, for the event with the number
+    /// <c>sequence</c> while it is routed: those the platform put together into one event, and the one of
+    /// the event last. They are places in <c>relative_to</c>, for 0 in the root of the event.
+    /// <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): there is no such event of a pointer.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_points")]
+    public static partial int PointerPoints(long sequence, ulong relativeTo, FerroSlice* @out);
+
+    /// <summary>All points of a pointer since the event before, for the event with the number
+    /// <c>sequence</c> while it is routed: those the platform put together into one event, and the one of
+    /// the event last. They are places in <c>relative_to</c>, for 0 in the root of the event.
+    /// <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): there is no such event of a pointer.
+    /// UI thread only.</summary>
+    public static T[] PointerPoints<T>(long sequence, ulong relativeTo) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(PointerPoints(sequence, relativeTo, &items));
+        return items.Take<T>();
+    }
 
     /// <summary>Makes the options of a search for the next element to focus (<c>FindNextElementOptions</c>),
     /// for one call of the C functions of the focus manager: the element it begins at and its root, 0 for

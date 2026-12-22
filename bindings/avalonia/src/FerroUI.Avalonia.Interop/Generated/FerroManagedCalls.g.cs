@@ -49,6 +49,10 @@ public enum FerroHooks : uint
     Presenters = 1 << 17,
     /// <summary>The object is an automation peer of a class of an application, or a control whose class makes its own.</summary>
     Peer = 1 << 18,
+    /// <summary>The class overrides <c>IsEnabledCore</c>.</summary>
+    Enabled = 1 << 19,
+    /// <summary>The class overrides <c>BypassFlowDirectionPolicies</c>.</summary>
+    Mirror = 1 << 20,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -182,6 +186,9 @@ public partial interface IFerroElement
 
     /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
     void ElementMemberWith(int member, long value);
+
+    /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
+    bool ElementMemberIs(int member);
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -337,6 +344,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
     public delegate* unmanaged[Cdecl]<void*, int, long, void> MemberWith;
+    public delegate* unmanaged[Cdecl]<void*, int, byte> MemberIs;
 }
 
 public static unsafe partial class FerroElementBridge
@@ -393,6 +401,7 @@ public static unsafe partial class FerroElementBridge
             Timer = &OnTimer,
             LetGo = &OnLetGo,
             MemberWith = &OnMemberWith,
+            MemberIs = &OnMemberIs,
         };
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
     }
@@ -740,6 +749,13 @@ public static unsafe partial class FerroElementBridge
         catch (Exception e) { Failed(e); }
     }
 
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static byte OnMemberIs(void* data, int member)
+    {
+        try { return Of(data)?.ElementMemberIs(member) == true ? (byte)1 : (byte)0; }
+        catch (Exception e) { Failed(e); return 0; }
+    }
+
     /// <summary>Runs native <c>Layoutable::measure(Size::new(width, height))</c> on any <c>Layoutable</c>
     /// handle. UI thread only.</summary>
     public static void Measure(ulong handle, double width, double height)
@@ -894,6 +910,15 @@ public static unsafe partial class FerroElementBridge
         FerroElementBridge.Enter();
         try { FerroNative.Check(FerroNative.Api->Member(element, member)); }
         finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>What the FerroUI class of an element answers for one of <c>members</c> that answers:
+    /// <c>base.</c> of an override, or the member itself where nothing overrides it. False for an element
+    /// without the member. UI thread only.</summary>
+    public static bool AskMember(ulong element, int member)
+    {
+        FerroChanges.TakeIfPending();
+        return FerroImports.MemberIs(element, member);
     }
 
     /// <summary>Gives an element a command of .NET, or takes it away. With the command it has, the command

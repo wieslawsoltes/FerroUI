@@ -10,7 +10,7 @@ namespace Avalonia.Input
         // The events are there, and FerroUI finds them, once there is an element.
         static InputElement() { }
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((System.Action<FocusChangingEventArgs>)OnGettingFocus) || IsOfApplication((System.Action<FocusChangingEventArgs>)OnLosingFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnGotFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnLostFocus) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyDown) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyUp) || IsOfApplication((System.Action<TextInputEventArgs>)OnTextInput) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerEntered) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerExited) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerMoved) || IsOfApplication((System.Action<PointerPressedEventArgs>)OnPointerPressed) || IsOfApplication((System.Action<PointerReleasedEventArgs>)OnPointerReleased) || IsOfApplication((System.Action<PointerCaptureLostEventArgs>)OnPointerCaptureLost) || IsOfApplication((System.Action<PointerWheelEventArgs>)OnPointerWheelChanged) || IsOfApplication((System.Action<TappedEventArgs>)OnTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnRightTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnDoubleTapped) || IsOfApplication((System.Action<HoldingRoutedEventArgs>)OnHolding) ? FerroHooks.Input : 0);
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((System.Action<FocusChangingEventArgs>)OnGettingFocus) || IsOfApplication((System.Action<FocusChangingEventArgs>)OnLosingFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnGotFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnLostFocus) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyDown) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyUp) || IsOfApplication((System.Action<TextInputEventArgs>)OnTextInput) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerEntered) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerExited) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerMoved) || IsOfApplication((System.Action<PointerPressedEventArgs>)OnPointerPressed) || IsOfApplication((System.Action<PointerReleasedEventArgs>)OnPointerReleased) || IsOfApplication((System.Action<PointerCaptureLostEventArgs>)OnPointerCaptureLost) || IsOfApplication((System.Action<PointerWheelEventArgs>)OnPointerWheelChanged) || IsOfApplication((System.Action<TappedEventArgs>)OnTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnRightTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnDoubleTapped) || IsOfApplication((System.Action<HoldingRoutedEventArgs>)OnHolding) ? FerroHooks.Input : 0) | (IsOfApplication(nameof(IsEnabledCore)) ? FerroHooks.Enabled : 0);
 
         internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
         {
@@ -55,6 +55,10 @@ namespace Avalonia.Input
         protected virtual void OnRightTapped(TappedEventArgs e) => CallElementMember(FerroInput.RightTapped, e);
         protected virtual void OnDoubleTapped(TappedEventArgs e) => CallElementMember(FerroInput.DoubleTapped, e);
         protected virtual void OnHolding(HoldingRoutedEventArgs e) => CallElementMember(FerroInput.Holding, e);
+
+        protected virtual bool IsEnabledCore => FerroElementBridge.AskMember(FerroHandle, 79);
+
+        internal override bool ElementMemberIs(int member) => member switch { 79 => IsEnabledCore, _ => base.ElementMemberIs(member) };
     }
 }
 
@@ -134,7 +138,12 @@ namespace Avalonia
             | (IsOfApplication((System.Action<DrawingContext>)Render) ? FerroHooks.Render : 0)
             | (HearsInApplication ? FerroHooks.Bounds : 0)
             | (IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTreeCore) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTreeCore) ? FerroHooks.Trees : 0)
-            | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0);
+            | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0)
+            | (IsOfApplication(nameof(BypassFlowDirectionPolicies)) ? FerroHooks.Mirror : 0);
+
+        protected virtual bool BypassFlowDirectionPolicies => FerroElementBridge.AskMember(FerroHandle, 80);
+
+        internal override bool ElementMemberIs(int member) => member switch { 80 => BypassFlowDirectionPolicies, _ => base.ElementMemberIs(member) };
 
         public event System.EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree
         {

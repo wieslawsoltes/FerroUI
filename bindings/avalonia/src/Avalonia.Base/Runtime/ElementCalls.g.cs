@@ -179,5 +179,9 @@ namespace Avalonia
         /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
         internal virtual void ElementMemberWith(int member, long value) { }
         void IFerroElement.ElementMemberWith(int member, long value) => ElementMemberWith(member, value);
+
+        /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
+        internal virtual bool ElementMemberIs(int member) { return default; }
+        bool IFerroElement.ElementMemberIs(int member) => ElementMemberIs(member);
     }
 }

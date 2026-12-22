@@ -2,13 +2,14 @@
 //! `bindings/avalonia/bridge.json`: do not edit.
 
 use crate::managed::{original, original_table, InputTable};
-use crate::managed_input::{overridden, overridden_member};
+use crate::managed_input::{asked_member, overridden, overridden_member};
 #[cfg(feature = "opengl")]
 use crate::managed_input::overridden_with;
 use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
 use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
+use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
 use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
@@ -570,6 +571,8 @@ pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 75;
 pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 76;
 pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 77;
 pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 78;
+pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 79;
+pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 80;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -698,6 +701,38 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         table.on_open_gl_lost = open_gl_control_base_on_open_gl_lost_slot;
         table.on_open_gl_render = open_gl_control_base_on_open_gl_render_slot;
     };
+}
+
+fn input_element_is_enabled_core_slot(this: &InputElement) -> bool {
+    asked_member(this.upcast(), MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE).unwrap_or_else(|| (original_table(this).is_enabled_core)(this))
+}
+
+fn visual_bypass_flow_direction_policies_slot(this: &Visual) -> bool {
+    asked_member(this.upcast(), MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES).unwrap_or_else(|| (original_table(this).bypass_flow_direction_policies)(this))
+}
+
+/// Replaces the members of a table a class of .NET answers for, each where `hooks` has the bit of it.
+///
+/// # Safety
+/// `table` is a copy of the table of the most-derived class of `object`.
+pub(crate) unsafe fn patch_asked(table: *mut u8, object: &FerroObject, hooks: u32) {
+    if hooks & crate::managed_calls::HOOK_ENABLED != 0 && object.is::<InputElement>() {
+        // SAFETY: a table starts with the one of its base class.
+        unsafe { (*(table as *mut <InputElement as ObjectType>::VTable)).is_enabled_core = input_element_is_enabled_core_slot };
+    }
+    if hooks & crate::managed_calls::HOOK_MIRROR != 0 && object.is::<Visual>() {
+        // SAFETY: a table starts with the one of its base class.
+        unsafe { (*(table as *mut <Visual as ObjectType>::VTable)).bypass_flow_direction_policies = visual_bypass_flow_direction_policies_slot };
+    }
+}
+
+/// What the FerroUI class of an element answers for a member.
+pub(crate) fn member_is(object: &FerroObject, member: i32) -> bool {
+    match member {
+        MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE => object.downcast_ref::<InputElement>().is_some_and(|this| (original(this).is_enabled_core)(this)),
+        MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES => object.downcast_ref::<Visual>().is_some_and(|this| (original(this).bypass_flow_direction_policies)(this)),
+        _ => false,
+    }
 }
 
 /// Runs a member of the FerroUI class of an element. False: it has no such member.

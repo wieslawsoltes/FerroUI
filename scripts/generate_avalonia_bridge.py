@@ -383,8 +383,27 @@ def csharp_asked(asked: dict) -> list:
 
 
 def is_slot(member: dict) -> bool:
-    """Whether a class of .NET can override the member; others are only called, or are events FerroUI raises (`signal`)."""
-    return not member.get("call") and not member.get("signal")
+    """Whether a class of .NET can override the member; others are only called, are events FerroUI raises (`signal`) or answer (`asks`)."""
+    return not member.get("call") and not member.get("signal") and "asks" not in member
+
+
+def asks_of(table: dict, name: str = "") -> list:
+    """The members of a class that answer FerroUI (`asks`, with the type of the answer), or of all, by their numbers. FerroUI asks an object only
+    where its class is one of an application that overrides the member, which a bit of its own says (`hook`)."""
+    return [(i, member) for i, member in enumerate(table["members"]) if "asks" in member and name in ("", member["class"])]
+
+
+def asks_hooks(table: dict, name: str) -> list:
+    return [f"(IsOfApplication(nameof({m['name']})) ? FerroHooks.{m['hook']} : 0)" for _, m in asks_of(table, name)]
+
+
+def csharp_asks(table: dict, name: str) -> list:
+    """The members of a class that answer FerroUI: the class of FerroUI answers for one nobody overrides, and for `base.`."""
+    asked = asks_of(table, name)
+    if not asked:
+        return []
+    return ["", *(f"        protected virtual {m['asks']} {m['name']} => FerroElementBridge.AskMember(FerroHandle, {i});" for i, m in asked), "",
+            "        internal override bool ElementMemberIs(int member) => member switch { " + ", ".join(f"{i} => {m['name']}" for i, m in asked) + ", _ => base.ElementMemberIs(member) };"]
 
 
 def slot_of(member: dict) -> str:
@@ -393,7 +412,7 @@ def slot_of(member: dict) -> str:
 
 def classes_of(table: dict, called: bool = False) -> list:
     """The classes with overridable members, a base before what derives from it; with `called`, all with members."""
-    return list(dict.fromkeys(member["class"] for member in table["members"] if called or is_slot(member)))
+    return list(dict.fromkeys(member["class"] for member in table["members"] if (called and "asks" not in member) or is_slot(member)))
 
 
 def feature_of(table: dict, name: str) -> str:
@@ -431,10 +450,21 @@ def rust_members(table: dict) -> list:
         out += [*(["    " + attribute] if attribute else []), f"    if object.is::<{name}>() {{", "        // SAFETY: a table starts with the one of its base class.",
                 f"        let table = unsafe {{ &mut *(table as *mut <{name} as ObjectType>::VTable) }};"]
         out += [f"        table.{m['slot']} = {slot_of(m)};" for m in table["members"] if m["class"] == name and is_slot(m)] + ["    };" if attribute else "    }"]
-    out += ["}", "", "/// Runs a member of the FerroUI class of an element. False: it has no such member.",
+    out += ["}", ""]
+    for _, m in asks_of(table):
+        out += [f"fn {slot_of(m)}(this: &{m['class']}) -> {m['asks']} {{", f"    asked_member(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}).unwrap_or_else(|| (original_table(this).{m['slot']})(this))", "}", ""]
+    out += ["/// Replaces the members of a table a class of .NET answers for, each where `hooks` has the bit of it.", "///", "/// # Safety",
+            "/// `table` is a copy of the table of the most-derived class of `object`.", "pub(crate) unsafe fn patch_asked(table: *mut u8, object: &FerroObject, hooks: u32) {"]
+    for _, m in asks_of(table):
+        out += [f"    if hooks & crate::managed_calls::HOOK_{upper(m['hook'])} != 0 && object.is::<{m['class']}>() {{", "        // SAFETY: a table starts with the one of its base class.",
+                f"        unsafe {{ (*(table as *mut <{m['class']} as ObjectType>::VTable)).{m['slot']} = {slot_of(m)} }};", "    }"]
+    out += ["}", "", "/// What the FerroUI class of an element answers for a member.", "pub(crate) fn member_is(object: &FerroObject, member: i32) -> bool {", "    match member {"]
+    out += [f"        MEMBER_{upper(m['class'])}_{m['slot'].upper()} => object.downcast_ref::<{m['class']}>().is_some_and(|this| (original(this).{m['slot']})(this))," for _, m in asks_of(table)]
+    out += ["        _ => false,", "    }", "}", ""]
+    out += ["/// Runs a member of the FerroUI class of an element. False: it has no such member.",
             "pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {", "    match member {"]
     for m in table["members"]:
-        if m.get("signal") or "parameters" in m:
+        if m.get("signal") or "parameters" in m or "asks" in m:
             continue
         out += ["        " + attribute for attribute in [feature_of(table, m["class"])] if attribute]
         out += [f"        MEMBER_{upper(m['class'])}_{m['slot'].upper()} => object.downcast_ref::<{m['class']}>().map(|this| {f"this.{m['slot']}()" if m.get("call") else f"(original(this).{m['slot']})(this{', None' if 'takes' in m else ''})"}).is_some(),"]
@@ -474,11 +504,11 @@ def rust_events(table: dict) -> str:
     args = sorted({event["args"] for event in members if event["args"] != "RoutedEventArgs" and "in" not in table["arguments"].get(event["args"], {})})
     # Arguments of the controls are beside their classes.
     beside = sorted({event["args"] for event in members if "in" in table["arguments"].get(event["args"], {})})
-    owners = sorted({event["owner"] for event in events if "owner" in event} | set(classes_of(table, called=True)) | set(table["plain_events"]))
+    owners = sorted(({event["owner"] for event in events if "owner" in event} | set(classes_of(table, called=True)) | set(table["plain_events"]) | {m["class"] for _, m in asks_of(table)}) - {"InputElement"})
     modules = sorted({table["classes"][name][0] for name in owners})
     out = ["//! The events of the input .NET takes part in. Generated by `scripts/generate_avalonia_bridge.py` from",
            "//! `bindings/avalonia/bridge.json`: do not edit.", "",
-           "use crate::managed::{original, original_table, InputTable};", "use crate::managed_input::{overridden, overridden_member};",
+           "use crate::managed::{original, original_table, InputTable};", "use crate::managed_input::{asked_member, overridden, overridden_member};",
            *dict.fromkeys(line for m in table["members"] if "parameters" in m for line in (feature_of(table, m["class"]), "use crate::managed_input::overridden_with;") if line),
            f"use ferroui_base::input::{{{', '.join(args)}, InputElement}};", "use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs};",
            "use ferroui_capi_base::FerroBasePointerPointProperties;",
@@ -604,15 +634,16 @@ def csharp_overrides(table: dict, crate: str) -> list:
     """What FerroUI calls an object of a class for (`overrides`), by the members an application overrides; and the events FerroUI tells an
     object of once it is asked (`subscribed`): the type of the arguments, what asks at the first handler, and what ends that at the last."""
     out = []
-    for name in dict.fromkeys([*table["overrides"], *table["subscribed"]]):
+    for name in dict.fromkeys([*table["overrides"], *table["subscribed"], *(m["class"] for _, m in asks_of(table) if m["class"] != "InputElement")]):
         if table["classes"][name][0].split("::")[0] != crate:
             continue
         out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
-        if name in table["overrides"]:
-            hooks = [f"({overridden(members)} ? FerroHooks.{hook} : 0)" for hook, members in table["overrides"][name].items()]
+        if name in table["overrides"] or asks_of(table, name):
+            hooks = [f"({overridden(members)} ? FerroHooks.{hook} : 0)" for hook, members in table["overrides"].get(name, {}).items()] + asks_hooks(table, name)
             hooks += [f"Overridden{hook}()" for hook, owned in hooked([event for event in table["events"] if event.get("member", True)]).items() if owned[0]["owner"] == name]
             out += ["        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()", *(f"            | {hook}" for hook in hooks)]
             out[-1] += ";"
+            out += csharp_asks(table, name)
         for event, (args, asks, *ends) in table["subscribed"].get(name, {}).items():
             add = f"if (_extra?.{event} is null) {asks};" if ends else f"{asks};"
             remove = f"if (_extra?.{event} is null) return;" if ends else "if (_extra is null) return;"
@@ -630,13 +661,14 @@ def csharp_events(table: dict) -> str:
            "#nullable enable", "using Avalonia.Interactivity;", "using FerroUI.Avalonia.Interop;", "",
            "namespace Avalonia.Input", "{", "    public partial class InputElement", "    {",
            "        // The events are there, and FerroUI finds them, once there is an element.", "        static InputElement() { }", "",
-           "        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (" + overridden(" ".join(f"On{pascal(e['name'])}({e['args']})" for e in members)) + " ? FerroHooks.Input : 0);",
+           "        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (" + overridden(" ".join(f"On{pascal(e['name'])}({e['args']})" for e in members)) + " ? FerroHooks.Input : 0)"
+           + "".join(f" | {hook}" for hook in asks_hooks(table, "InputElement")) + ";",
            "", "        internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)", "        {", "            switch (kind)", "            {"]
     out += [f"                case FerroInput.{pascal(event['name'])}: On{pascal(event['name'])}(({event['args']})e); break;" for event in members]
     out += ["            }", "        }", ""]
     for event in members:
         out += [f"        protected virtual void On{pascal(event['name'])}({event['args']} e) => CallElementMember(FerroInput.{pascal(event['name'])}, e);"]
-    out += ["    }", "}", "", *csharp_overrides(table, "ferroui_base"), "namespace Avalonia", "{", "    /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>",
+    out += [*csharp_asks(table, "InputElement"), "    }", "}", "", *csharp_overrides(table, "ferroui_base"), "namespace Avalonia", "{", "    /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>",
             "    internal static class ReportedProperties", "    {", "        public static string[] Of(string type) => type switch", "        {"]
     for owner, names in table["reports"].items():
         out.append(f"            \"{owner}\" => [{', '.join(chr(34) + name + chr(34) for name in names)}],")

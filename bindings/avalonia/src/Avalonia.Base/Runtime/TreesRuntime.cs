@@ -415,7 +415,7 @@ namespace Avalonia
         public bool IsEffectivelyVisible => IsVisible && VisualParent is null or { IsEffectivelyVisible: true };
 
         /// <summary>Whether FerroUI draws the element from the right, as its parent does not or the other way round.</summary>
-        public bool HasMirrorTransform { get => (TreeState & 8) != 0 && !BypassFlowDirectionPolicies; protected set { } }
+        public bool HasMirrorTransform { get => (TreeState & 8) != 0; protected set { } }
 
         /// <summary>The direction of the element or of its parent is another one, which FerroUI draws it with.</summary>
         protected internal virtual unsafe void InvalidateMirrorTransform()

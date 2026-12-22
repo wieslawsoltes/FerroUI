@@ -43,6 +43,10 @@ pub const HOOK_ROOT: u32 = 1 << 16;
 pub const HOOK_PRESENTERS: u32 = 1 << 17;
 /// The object is an automation peer of a class of an application, or a control whose class makes its own.
 pub const HOOK_PEER: u32 = 1 << 18;
+/// The class overrides `IsEnabledCore`.
+pub const HOOK_ENABLED: u32 = 1 << 19;
+/// The class overrides `BypassFlowDirectionPolicies`.
+pub const HOOK_MIRROR: u32 = 1 << 20;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -159,6 +163,8 @@ pub struct ManagedCallbacks {
     pub let_go: unsafe extern "C" fn(*mut c_void),
     /// Calls the member a class overrides, by its number in `members`, with a number of what it takes.
     pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, value: i64),
+    /// Asks the member a class overrides that answers yes or no, by its number in `members` (`asks`).
+    pub member_is: unsafe extern "C" fn(*mut c_void, member: i32) -> bool,
 }
 
 #[cfg(test)]
@@ -255,6 +261,9 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn let_go(_: *mut c_void) {}
         unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: i64) {}
+        unsafe extern "C" fn member_is(_: *mut c_void, _: i32) -> bool {
+            false
+        }
         Self {
             measure,
             arrange,
@@ -303,6 +312,7 @@ impl ManagedCallbacks {
             timer,
             let_go,
             member_with,
+            member_is,
         }
     }
 }
