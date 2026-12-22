@@ -7,8 +7,6 @@ namespace Avalonia
     /// this class reads them in the memory of FerroUI, writes them there or with one call, and tells the changes FerroUI reports.</summary>
     public unsafe partial class AvaloniaObject : IFerroHolder, Data.Core.IBindingExpressionSink
     {
-        static AvaloniaObject() => FerroClasses.IsOwn = OwnAssemblies.Contains;
-
         // ---- The object of FerroUI ---------------------------------------------------------------------------------------
 
         private ulong _ferroHandle;
