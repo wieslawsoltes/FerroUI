@@ -197,8 +197,22 @@ impl FerroNativePlatform {
     /// [`setup_application_name`](Self::setup_application_name) for a host
     /// without an application object.
     pub fn setup_application_name_with(&self, name: Option<&str>) {
+        Self::show_application_name(&self.factory(), name);
+    }
+
+    /// Shows the name the current application has now, for a host that gives
+    /// it one after the platform was set up. Does nothing without a platform
+    /// or an application.
+    pub fn update_application_name() {
+        let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>();
+        if let Some((factory, application)) = factory.zip(Application::current()) {
+            Self::show_application_name(&factory, application.name().as_deref());
+        }
+    }
+
+    fn show_application_name(factory: &IFerroNativeFactory, name: Option<&str>) {
         if let Some(name) = name.filter(|name| !name.trim().is_empty()) {
-            if let Some(mac_options) = self.factory().get_mac_options() {
+            if let Some(mac_options) = factory.get_mac_options() {
                 mac_options.set_application_title(Some(&to_c_string(name))).check();
             }
         }

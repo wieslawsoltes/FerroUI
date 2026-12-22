@@ -64,6 +64,9 @@ impl FerroObjectImpl for Styles {
     }
 }
 
+/// So many styles of a collection are asked whether they are for an element ([`Styles::speaks_to`]).
+const MOST_ASKED: usize = 4;
+
 impl Styles {
     /// Creates the class data; see [`FerroObject::construct`].
     pub fn construct() -> Self {
@@ -251,9 +254,15 @@ impl Styles {
     /// Whether a style of the collection may be for elements with this style key, as far as the classes its selectors ask
     /// for say. A longer collection is not looked through: it is that of an application or a theme, the same for all.
     pub(crate) fn speaks_to(&self, key: &'static crate::TypeInfo) -> bool {
-        const MOST: usize = 4;
         let styles = self.snapshot();
-        styles.len() > MOST || styles.iter().any(|style| style.indexed_style().is_none_or(|style| style.may_match(key)))
+        styles.len() > MOST_ASKED || styles.iter().any(|style| style.indexed_style().is_none_or(|style| style.may_match(key)))
+    }
+
+    /// Whether [`speaks_to`](Self::speaks_to) is true for every style key.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn speaks_to_all(&self) -> bool {
+        let styles = self.snapshot();
+        styles.len() > MOST_ASKED || styles.iter().any(|style| style.indexed_style().is_none())
     }
 
     pub(crate) fn candidates<'a>(&self, target: &'a crate::StyledElement) -> super::StyleCandidates<'a> {

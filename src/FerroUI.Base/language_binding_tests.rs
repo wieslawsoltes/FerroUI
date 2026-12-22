@@ -24,6 +24,38 @@ fn sizes_have_an_effect_on_the_layout_alone() {
     assert_eq!(effects_on(&element, Layoutable::use_layout_rounding_property(), |_| false), None);
 }
 
+/// What .NET leaves out of the effects of a write does nothing: those on a measure or an arrangement that is not valid. (`FerroSlots.Changed`)
+#[test]
+fn what_is_not_valid_does_not_become_it_again() {
+    use crate::Size;
+    let states: [fn(&Layoutable); 4] = [
+        |_| {},
+        |element| element.measure(Size::new(10.0, 10.0)),
+        |element| {
+            element.measure(Size::new(10.0, 10.0));
+            element.arrange(crate::Rect::new(0.0, 0.0, 10.0, 10.0));
+        },
+        |element| {
+            element.measure(Size::new(10.0, 10.0));
+            element.arrange(crate::Rect::new(0.0, 0.0, 10.0, 10.0));
+            element.invalidate_arrange();
+        },
+    ];
+    for (state, prepare) in states.iter().enumerate() {
+        for effects in 0..=(MEASURE | ARRANGE | RENDER | COMPOSE) {
+            let after = |leave_out: bool| {
+                let element = element();
+                prepare(&element);
+                let is_any = u8::from(element.is_measure_valid()) * MEASURE | u8::from(element.is_arrange_valid()) * ARRANGE;
+                // It is in no window.
+                apply_effects(&element, if leave_out { effects & is_any } else { effects });
+                (element.is_measure_valid(), element.is_arrange_valid())
+            };
+            assert_eq!(after(false), after(true), "state {state}, effects {effects}");
+        }
+    }
+}
+
 /// A visual that draws a brush.
 #[repr(C)]
 struct Drawn {

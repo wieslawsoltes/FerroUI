@@ -5,11 +5,12 @@
 //! matches an element. A value is in the form of its property (`slots.rs`); an object is kept by the setter of .NET
 //! (`managed_object.rs`), and what a template builds by the setter too.
 
-use crate::managed::managed_of;
+use crate::managed::{leaf, managed_of, template_numbered};
 use crate::managed_animations::StyleAnimation;
 use crate::managed_binding::{ManagedBinding, Reference};
+use crate::managed_content::templates_of;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
-use crate::managed_resources::{add_following, provider_of};
+use crate::managed_resources::{add_following, provider_of, share_templates};
 use crate::slots::{kind_of, take};
 use crate::store::{number_of, own_beside};
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -19,6 +20,7 @@ use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::styling::{IStyle, Style, Styles};
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, TypeInfo, Upcast};
+use ferroui_controls::templates::IDataTemplate;
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -130,7 +132,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
             }
             if given.what == 0 && given.kind == 13 && given.fourth == 1 {
                 if let Some(own) = own_beside(property) {
-                    let native = native_of(own, given.third);
+                    let native = native_of(ValueType::new(own.property_type(), own.property_type_name()), given.third);
                     if let Some(native) = native {
                         // SAFETY: the form of an object lies there.
                         let form = unsafe { place.cast::<Form>().read() };
@@ -156,13 +158,12 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
     if is_known { status } else { FERRO_INVALID_ARGUMENT }
 }
 
-/// The value of a property of FerroUI for a handle, 0 for null.
-fn native_of(own: &'static FerroProperty, handle: FerroHandle) -> Option<BoxedValue> {
-    let target = ValueType::new(own.property_type(), own.property_type_name());
+/// The value a handle stands for in FerroUI, as one of a type; 0 for null.
+pub(crate) fn native_of(target: ValueType, handle: FerroHandle) -> Option<BoxedValue> {
     match object_of(handle) {
         Some(object) => ValueTypes::try_cast(&(Rc::new(object) as BoxedValue), target),
         None if handle == 0 => ValueTypes::null_value(target),
-        None => crate::beside::of_handle(own.property_type(), handle),
+        None => crate::values::opaque_value(target.id(), handle),
     }
 }
 
@@ -215,11 +216,12 @@ pub(crate) fn style_in(object: &Ref<FerroObject>) -> Option<Rc<dyn IStyle>> {
     }
 }
 
-/// The list of a `Styles`, of the children of a style or of the dictionaries merged into one changed: `removed` items at `from` went, then
-/// `count` came at `to`, and .NET has `length` of them now. The styles a theme of FerroUI has itself come before those. UI thread only.
+/// The list of a `Styles`, of the children of a style, of the dictionaries merged into one, or of the data templates of a control or of the
+/// application changed: `removed` items at `from` went, then `count` came at `to`, and .NET has `length` of them now. The styles a theme of
+/// FerroUI has itself come before those. UI thread only.
 ///
 /// # Safety
-/// `owner` is the address of one of them; `added` has `count` handles.
+/// `owner` is the address of one of them; `added` has `count` handles, of templates as `ferro_avalonia_template` gives them.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, length: i32, from: i32, removed: i32, to: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
     // SAFETY: the caller's.
@@ -231,6 +233,16 @@ pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, l
         return call(|| {
             (0..removed).for_each(|_| merged.remove_at(from));
             added.into_iter().enumerate().for_each(|(place, provider)| merged.insert(to + place, provider));
+        });
+    }
+    if let Some(templates) = templates_of(owner) {
+        let Some(added) = added.iter().map(|handle| Some(template_numbered(*handle as i64)? as Rc<dyn IDataTemplate>)).collect::<Option<Vec<_>>>() else { return FERRO_BAD_HANDLE };
+        return call(|| {
+            templates.remove_range(from, removed);
+            if !added.is_empty() {
+                templates.insert_range(to, added);
+            }
+            share_templates(owner);
         });
     }
     let Some(added) = added.iter().map(|handle| style_in(&object_of(*handle)?)).collect::<Option<Vec<_>>>() else { return FERRO_BAD_HANDLE };

@@ -48,4 +48,4 @@ pub(crate) use value_store::ValueStore;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use value_store::{frames_and_rules, take_going_counts};
 #[cfg(all(feature = "language-binding", test))]
-pub(crate) use value_store::take_turns;
+pub(crate) use value_store::{take_beginnings, take_turns};

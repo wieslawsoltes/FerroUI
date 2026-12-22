@@ -88,7 +88,17 @@ ferro_class!(ScrollContentPresenter: ContentPresenter);
 ferroui_base::ferro_class_info!(ScrollContentPresenter { new: ScrollContentPresenter::new });
 ferro_impl_classes!(ScrollContentPresenter: StyledElementImpl, InteractiveImpl, ControlImpl);
 
-impl FerroObjectImpl for ScrollContentPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollContentPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Offset" | "Child" | "HorizontalSnapPointsAlignment" | "VerticalSnapPointsAlignment" | "Extent"
+                | "Viewport"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -170,7 +180,7 @@ impl FerroObjectImpl for ScrollContentPresenter {
 
         Self::parent_on_property_changed(this, change);
     }
-}
+} }
 
 impl VisualImpl for ScrollContentPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

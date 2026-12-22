@@ -57,7 +57,7 @@ ferro_properties! {
 #[derive(Clone)]
 struct HostHandlers(Rc<RefCell<Vec<Rc<dyn IDisposable>>>>);
 
-ferroui_base::styled_value!(HostHandlers);
+ferroui_base::styled_value!(shared HostHandlers);
 
 impl PartialEq for HostHandlers {
     fn eq(&self, other: &Self) -> bool {

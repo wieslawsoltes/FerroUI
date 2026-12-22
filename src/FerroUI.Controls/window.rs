@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use crate::platform::{IWindowBaseImpl, IWindowImpl, IWindowingPlatform, PlatformAllowedWindowActions, PlatformManager, Screen};
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
 use crate::window_icon::WindowIcon;
@@ -1401,6 +1402,16 @@ impl Window {
         }
     }
 
+    /// Calls `ended` when the dialog the window is shown as ends, however it does: after what FerroUI does then. At once when the
+    /// window is no dialog, or no longer.
+    #[cfg(feature = "language-binding")]
+    pub fn when_dialog_ends(&self, ended: impl FnOnce() + 'static) {
+        let dialog = self.modal_subscription.borrow().clone();
+        let Some(dialog) = dialog else { return ended() };
+        *self.modal_subscription.borrow_mut() =
+            Some(Rc::new(CompositeDisposable::from_disposables([dialog, Disposable::create(ended)])));
+    }
+
     fn show_core(&self, owner: Option<&Window>, modal: bool) -> Option<DialogCompletion> {
         let _freeze = self.freeze_visibility_change_handling();
 
@@ -1668,7 +1679,7 @@ impl Window {
         platform.get_windows_z_order(&window_impls, &mut z_order);
 
         let mut keyed: Vec<(i64, Ref<Window>)> = z_order.into_iter().zip(windows.iter().cloned()).collect();
-        keyed.sort_by_key(|(z, _)| *z);
+        keyed.sort_shared_by_key(|(z, _)| *z);
         for (slot, (_, window)) in windows.iter_mut().zip(keyed) {
             *slot = window;
         }

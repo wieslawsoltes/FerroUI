@@ -9,7 +9,7 @@
 
 use super::{ControlTheme, IStyleHost, StyleHostRef};
 use crate::controls::{resource_answers_version, WeakResourceHost};
-use crate::{Ref, StyledElement, WeakRef};
+use crate::{Ref, StyledElement, TypeInfo, WeakRef};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
@@ -23,6 +23,8 @@ pub(crate) struct Surroundings {
     /// The hosts with rules, the outermost first, and the numbers of their lists of styles.
     hosts: SmallVec<[WeakHost; 2]>,
     lists: SmallVec<[u32; 5]>,
+    /// One of the lists had nothing for elements of some kinds when the record was made (`Styles::speaks_to`).
+    has_silent: bool,
     /// The nearest host that may have resources.
     resources: Option<WeakResourceHost>,
     themes: RefCell<Themes>,
@@ -237,6 +239,7 @@ pub(crate) fn of_nobody() -> Number {
             root: None,
             hosts: SmallVec::new(),
             lists: SmallVec::new(),
+            has_silent: false,
             resources: None,
             themes: RefCell::default(),
         };
@@ -286,7 +289,7 @@ fn add(above: Option<Number>, address: usize, record: Surroundings) -> Number {
 impl Surroundings {
     fn below(host: &StyleHostRef, kind: Kind, above: &Self) -> Self {
         let weak = WeakHost::of(host);
-        let (mut hosts, mut lists) = (above.hosts.clone(), above.lists.clone());
+        let (mut hosts, mut lists, mut has_silent) = (above.hosts.clone(), above.lists.clone(), above.has_silent);
         if kind.has_styles {
             let styles = host.styles();
             // The number says to the lists that their changes concern a record, also where there are no rules yet.
@@ -294,12 +297,14 @@ impl Surroundings {
             if styles.has_any_rules() {
                 hosts.push(weak.clone());
                 lists.push(number);
+                has_silent |= !styles.speaks_to_all();
             }
         }
         Self {
             root: if kind.is_root { host.as_element().map(Ref::downgrade) } else { above.root.clone() },
             hosts,
             lists,
+            has_silent,
             resources: if kind.has_styles || kind.has_resources { Some(host.to_resource_host().downgrade()) } else { above.resources.clone() },
             themes: RefCell::default(),
             host: Some(weak),
@@ -322,8 +327,19 @@ impl Surroundings {
     }
 
     /// The numbers of the lists of the hosts (`engine::list_number`).
+    #[cfg(test)]
     pub fn lists(&self) -> &[u32] {
         &self.lists
+    }
+
+    /// The numbers of the lists of the hosts (`engine::list_number`) that have something for elements with this style key: the styling of an element asks
+    /// for no others, so that a list each instance of a template has for one of its parts does not set all other parts apart.
+    pub fn lists_for(&self, key: &'static TypeInfo) -> SmallVec<[u32; 5]> {
+        if !self.has_silent {
+            return self.lists.clone();
+        }
+        let speaks = |host: &WeakHost| host.upgrade().is_none_or(|host| host.styles().speaks_to(key));
+        self.hosts.iter().zip(&self.lists).filter(|(host, _)| speaks(host)).map(|(_, list)| *list).collect()
     }
 
     /// The nearest host that may have resources.

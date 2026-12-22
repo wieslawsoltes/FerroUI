@@ -291,8 +291,7 @@ internal static partial class Program
             totalMembers += emitter.EmittedMembers;
             guesses.AddRange(emitter.Guessed);
             if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
-            if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
-            foreach (var name in emitter.Unsure.Distinct()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
+            foreach (var name in emitter.Absent()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
             if (emitter.PlainMembers > 0) Console.WriteLine($"{asmName}: {emitter.PlainMembers} members are plain");
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");
         }

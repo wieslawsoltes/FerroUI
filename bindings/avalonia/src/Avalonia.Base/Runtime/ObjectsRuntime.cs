@@ -6,7 +6,7 @@ namespace Avalonia
     /// <summary>The objects of .NET for those FerroUI gives back.</summary>
     internal static unsafe class FerroObjects
     {
-        private static readonly ConcurrentDictionary<long, Func<AvaloniaObject>?> s_classes = new();
+        private static ConcurrentDictionary<long, Func<AvaloniaObject>?> s_classes = new();
 
         private static Func<long, Func<AvaloniaObject>?>[] s_makers = [];
 
@@ -14,8 +14,7 @@ namespace Avalonia
         /// than the first object is made.</summary>
         internal static void Add(Func<long, Func<AvaloniaObject>?> maker)
         {
-            s_makers = [.. s_makers, maker];
-            s_classes.Clear();
+            (s_makers, s_classes) = ([.. s_makers, maker], new());
         }
 
         /// <summary>What makes the object of a class of FerroUI: for one .NET does not have, that of the nearest class above it.</summary>
@@ -34,10 +33,25 @@ namespace Avalonia
         public static T? Take<T>(ulong handle, Func<object>? make = null) where T : class
         {
             if (handle == 0) return null;
-            if (FerroElementBridge.ObjectOf(FerroNative.Api->ManagedData(handle)) is var known && known is not null || (make ??= MakerOf(FerroNative.Api->TypeOf(handle))) is null)
+            if (FerroElementBridge.ObjectOf(FerroNative.Api->ManagedData(handle)) is not { } known) return Make(handle, make ?? MakerOf(FerroNative.Api->TypeOf(handle))) as T;
+            FerroElementBridge.Release(handle);
+            return known as T;
+        }
+
+        /// <summary>The object for an element that has none, at its address.</summary>
+        internal static object? Take(nint place)
+        {
+            ulong handle;
+            long type = FerroImports.TakeAt((void*)place, &handle);
+            return Make(handle, MakerOf(type));
+        }
+
+        private static object? Make(ulong handle, Func<object>? make)
+        {
+            if (make is null)
             {
                 FerroElementBridge.Release(handle);
-                return known as T;
+                return null;
             }
             (t_isTaking, t_taken) = (true, handle);
             Interlocked.Increment(ref s_taking);
@@ -49,7 +63,7 @@ namespace Avalonia
                 Interlocked.Decrement(ref s_taking);
             }
             (taken as AvaloniaObject)?.Taken();
-            return taken as T;
+            return taken;
         }
 
         /// <summary>An object is being made for one FerroUI has: its values are there already, and FerroUI does with it what it did.</summary>

@@ -68,7 +68,7 @@ impl PartialEq for HeldTemplateOwner {
     }
 }
 
-ferroui_base::styled_value!(HeldTemplateOwner);
+ferroui_base::styled_value!(shared HeldTemplateOwner);
 
 /// Where a control keeps the owner of the template built for it. The owner is held by the
 /// templated control and not by the root of the template, which the owner holds.

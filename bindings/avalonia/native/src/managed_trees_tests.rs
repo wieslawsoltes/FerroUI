@@ -588,6 +588,12 @@ pub(crate) fn an_element_gets_a_second_object_of_net() {
     start();
     let (border, first, second) = (Border::new(), Border::new(), Border::new());
     let object: &FerroObject = (*border).upcast();
+    let mut taken = 0;
+    // SAFETY: the addresses are those of an object and of a number.
+    let class = unsafe { ferro_avalonia_take_at(object, &mut taken) };
+    let named = unsafe { ferroui_capi::ferro_type_id(c"Border".as_ptr(), -1) };
+    assert!(class == named && ferroui_capi::object_of(taken).is_some_and(|found| std::ptr::eq(&*found, object)));
+    ferro_release(taken);
     for data in 1_usize..4 {
         let handle = handle_of(object.to_ref()).unwrap();
         assert_eq!(crate::managed::ferro_avalonia_managed_attach(handle, data as *mut c_void, HOOK_PLACES | HOOK_TREES), FERRO_OK);

@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use std::any::Any;
 use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
@@ -1844,7 +1845,7 @@ impl TextLine for TextLineImpl {
             remaining_length -= covered_length;
         }
 
-        result.sort_by(Self::text_bounds_comparer);
+        result.sort_shared_by(Self::text_bounds_comparer);
 
         result
     }

@@ -471,6 +471,35 @@ impl ValueStore {
         self.go(owner, state, false);
     }
 
+    /// Gives an element that has no rules those of a set: what a styling pass does that brings nothing but them, without the pass and without the questions
+    /// that a plain set answers for all its elements. Whether that was so, and nothing is done where it was not: where the element has frames, or keeps
+    /// something of rules it had, or is on its way from one state to another.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn begin_with(&self, owner: &StyledElement, set: Rc<StyleSet>, is_applied: impl FnOnce()) -> bool {
+        let keeps = || self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
+        let is_busy = self.styling_count() > 0 || self.flag(FLAG_STYLE_NEXT | FLAG_STYLE_GOING | FLAG_REEVALUATION_PENDING);
+        if is_busy || self.has_style() || self.has_frames() || keeps() {
+            return false;
+        }
+        let set = engine::found::for_element(set);
+        let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes));
+        let Some(own) = own.filter(|_| set.is_plain) else { return false };
+        let asked = set.asked();
+        if asked != 0 {
+            owner.classes().set_styled(owner, asked);
+        } else if let Some(classes) = owner.classes_if_created() {
+            classes.set_styled(owner, asked);
+        }
+        let state = engine::found::complete(set.plain_state(own), owner);
+        debug_assert!(state == engine::state(&set, owner, None, SmallVec::new()), "the state its classes lead to");
+        crate::perf_count!(StylingPassesCompleted);
+        #[cfg(any(test, feature = "testing"))]
+        BEGINNINGS.with(|beginnings| beginnings.set(beginnings.get() + 1));
+        is_applied();
+        self.go(owner, Some(state), false);
+        true
+    }
+
     /// What the activators of the element say, a bit for each open rule of its set.
     fn open_rules(&self, set: &StyleSet) -> SmallVec<[u64; 1]> {
         let mut bits = SmallVec::new();
@@ -820,7 +849,13 @@ impl ValueStore {
     /// The classes of the element that selectors name, unless one is there twice.
     #[cfg(feature = "language-binding")]
     fn own_classes(owner: &FerroObject) -> Option<engine::Mask> {
-        let (own, is_twice) = owner.downcast_ref::<StyledElement>()?.classes_if_created()?.mask();
+        Self::own_of(owner.downcast_ref::<StyledElement>()?.classes_if_created()?)
+    }
+
+    /// [`own_classes`](Self::own_classes) of a list.
+    #[cfg(feature = "language-binding")]
+    fn own_of(classes: &Classes) -> Option<engine::Mask> {
+        let (own, is_twice) = classes.mask();
         (!is_twice).then_some(own)
     }
 
@@ -833,7 +868,7 @@ impl ValueStore {
     #[cfg(feature = "language-binding")]
     fn turn(&self, owner: &FerroObject) -> bool {
         let Some(from) = self.style_now() else { return true };
-        if !from.set().goes_by_own || self.styling_count() > 0 || self.flag(FLAG_STYLE_GOING) || self.has_frames() || self.has_rare_values() || from.set().is_stale() {
+        if !from.set().goes_by_own || self.styling_count() > 0 || self.flag(FLAG_STYLE_GOING) || self.has_frames() || self.has_current_values() || from.set().is_stale() {
             return false;
         }
         let Some((to, edge)) = Self::own_classes(owner).and_then(|own| from.turn(own)) else { return false };
@@ -1998,6 +2033,13 @@ crate::ferro_thread_local! {
 #[cfg(all(feature = "language-binding", any(test, feature = "testing")))]
 crate::ferro_thread_local! {
     static TURNS: Cell<u32> = const { Cell::new(0) };
+    static BEGINNINGS: Cell<u32> = const { Cell::new(0) };
+}
+
+/// How often an element got the rules of a set another one had, in one step; the count begins anew.
+#[cfg(all(feature = "language-binding", test))]
+pub(crate) fn take_beginnings() -> u32 {
+    BEGINNINGS.with(|beginnings| beginnings.replace(0))
 }
 
 /// How often an element took the way another one had found; the count begins anew.
