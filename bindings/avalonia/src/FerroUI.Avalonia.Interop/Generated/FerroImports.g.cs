@@ -1829,11 +1829,6 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool PresenterRegister(void* host, void* presenter);
 
-    /// <summary>Sets the data templates of a control or of the application, by their handles. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_templates")]
-    public static partial int DataTemplates(void* owner, long* templates, int count);
-
     /// <summary>Reads the value FerroUI gave an element it made itself, as <c>read_own</c>: whether there is
     /// one. The kind of the form is 7 for a data template of .NET, with its weak handle, and 11 for
     /// <c>length</c> colors. UI thread only.</summary>
@@ -1952,10 +1947,17 @@ public static unsafe partial class FerroImports
     public static partial ulong Template(void* data);
 
     /// <summary>Registers the names of a template of .NET in the name scope it is built in (<c>scope</c>, as
-    /// <c>build_template</c> was given it). The names are UTF-8, one after the other, each as long as
-    /// <c>lengths</c> says. UI thread only.</summary>
+    /// <c>build_template</c> was given it), with a zero between them. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_scope_fill")]
-    public static partial int ScopeFill(long scope, byte* names, int* lengths, void** elements, int count);
+    public static partial int ScopeFill(long scope, byte* names, long namesLength, ulong* elements, int count);
+
+    /// <summary>Registers the names of a template of .NET in the name scope it is built in (<c>scope</c>, as
+    /// <c>build_template</c> was given it), with a zero between them. UI thread only.</summary>
+    public static int ScopeFill(long scope, string? names, ReadOnlySpan<ulong> elements)
+    {
+        long __namesLength = 0;
+        fixed (byte* __names = names is null ? default : FerroBound.Utf8(names, stackalloc byte[256], out __namesLength)) fixed (ulong* __elements = &MemoryMarshal.GetReference(elements)) return ScopeFill(scope, __names, __namesLength, __elements, elements.Length);
+    }
 
     /// <summary>Which items a control is to select as soon as its selection has the items it gets next:
     /// their places, -1 for one that is none of them. UI thread only.</summary>
@@ -2639,17 +2641,17 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_setters")]
     public static partial int StyleSetters(void* style, SetterForm* setters, int count);
 
-    /// <summary>The list of a <c>Styles</c>, of the children of a style or of the dictionaries merged into
-    /// one changed: <c>removed</c> items at <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET
-    /// has <c>length</c> of them now. The styles a theme of FerroUI has itself come before those. UI thread
-    /// only.</summary>
+    /// <summary>The list of a <c>Styles</c>, of the children of a style, of the dictionaries merged into
+    /// one, or of the data templates of a control or of the application changed: <c>removed</c> items at
+    /// <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET has <c>length</c> of them now. The
+    /// styles a theme of FerroUI has itself come before those. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_list_change")]
     public static partial int ListChange(void* owner, int length, int from, int removed, int to, ulong* added, int count);
 
-    /// <summary>The list of a <c>Styles</c>, of the children of a style or of the dictionaries merged into
-    /// one changed: <c>removed</c> items at <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET
-    /// has <c>length</c> of them now. The styles a theme of FerroUI has itself come before those. UI thread
-    /// only.</summary>
+    /// <summary>The list of a <c>Styles</c>, of the children of a style, of the dictionaries merged into
+    /// one, or of the data templates of a control or of the application changed: <c>removed</c> items at
+    /// <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET has <c>length</c> of them now. The
+    /// styles a theme of FerroUI has itself come before those. UI thread only.</summary>
     public static int ListChange(void* owner, int length, int from, int removed, int to, ReadOnlySpan<ulong> added)
     {
         fixed (ulong* __added = &MemoryMarshal.GetReference(added)) return ListChange(owner, length, from, removed, to, __added, added.Length);
@@ -3326,16 +3328,6 @@ public static unsafe class FerroCalls
         return result;
     }
 
-    /// <summary>Sets the data templates of a control or of the application, by their handles. UI thread
-    /// only.</summary>
-    public static void DataTemplates(void* owner, long* templates, int count)
-    {
-        FerroElementBridge.Enter();
-        int result = FerroImports.DataTemplates(owner, templates, count);
-        FerroElementBridge.Leave();
-        FerroNative.Check(result);
-    }
-
     /// <summary>A command of .NET says that whether it can run changed: to the listener with a number,
     /// unless that was taken away. UI thread only.</summary>
     public static void CommandChanged(long number)
@@ -3759,10 +3751,10 @@ public static unsafe class FerroCalls
         if (result != 0) FerroBound.ThrowOperation(result);
     }
 
-    /// <summary>The list of a <c>Styles</c>, of the children of a style or of the dictionaries merged into
-    /// one changed: <c>removed</c> items at <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET
-    /// has <c>length</c> of them now. The styles a theme of FerroUI has itself come before those. UI thread
-    /// only.</summary>
+    /// <summary>The list of a <c>Styles</c>, of the children of a style, of the dictionaries merged into
+    /// one, or of the data templates of a control or of the application changed: <c>removed</c> items at
+    /// <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET has <c>length</c> of them now. The
+    /// styles a theme of FerroUI has itself come before those. UI thread only.</summary>
     public static void ListChange(void* owner, int length, int from, int removed, int to, ReadOnlySpan<ulong> added)
     {
         FerroElementBridge.Enter();

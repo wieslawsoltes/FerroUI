@@ -341,23 +341,14 @@ namespace Avalonia.Controls.Primitives
             if (change.Property == TemplateProperty) OnTemplateChanged(change);
         }
 
-        internal override unsafe ulong ElementBuildTemplate(object? template, long scope)
+        internal override ulong ElementBuildTemplate(object? template, long scope)
         {
             if (scope == 0 && template != null) return base.ElementBuildTemplate(template, scope);
             var result = (template as Templates.IControlTemplate)?.Build(this);
             (_templateChild, _templateScope) = (result?.Result, result?.NameScope);
             if (_templateChild is not { } child) return 0;
-            var names = new System.Buffers.ArrayBufferWriter<byte>();
-            var (lengths, places) = (new List<int>(), new List<nint>());
-            foreach (var (name, element) in (_templateScope as NameScope ?? (_templateScope as ChildNameScope)?._inner)?._inner ?? [])
-            {
-                if (element is not AvaloniaObject { NativeAddress: not 0 and var place }) continue;
-                lengths.Add((int)System.Text.Encoding.UTF8.GetBytes(name, names));
-                places.Add(place);
-            }
-            fixed (byte* first = names.WrittenSpan)
-            fixed (int* counts = CollectionsMarshal.AsSpan(lengths))
-            fixed (nint* elements = CollectionsMarshal.AsSpan(places)) FerroNative.Check(FerroImports.ScopeFill(scope, first, counts, (void**)elements, places.Count));
+            var parts = ((_templateScope as NameScope ?? (_templateScope as ChildNameScope)?._inner)?._inner ?? []).Where(static part => part.Value is AvaloniaObject { NativeAddress: not 0 }).ToArray();
+            FerroNative.Check(FerroImports.ScopeFill(scope, string.Join('\0', parts.Select(static part => part.Key)), Array.ConvertAll(parts, static part => ((AvaloniaObject)part.Value).FerroHandle)));
             return child.FerroHandle;
         }
 

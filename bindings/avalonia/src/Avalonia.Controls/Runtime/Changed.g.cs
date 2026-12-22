@@ -164,6 +164,29 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class TreeView
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == SelectedItemProperty)
+            {
+                var (before, now) = change.ValuesOf(SelectedItemProperty);
+                Select(now is { } item ? new[] { item } : [], null);
+            }
+            if (change.Property == SelectedItemsProperty)
+            {
+                var (before, now) = change.ValuesOf(SelectedItemsProperty);
+                if (before is System.Collections.Specialized.INotifyCollectionChanged old) old.CollectionChanged -= OnSelectedItemsChanged;
+                if (now is System.Collections.Specialized.INotifyCollectionChanged from) from.CollectionChanged += OnSelectedItemsChanged;
+                Select(now, null);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class Window
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

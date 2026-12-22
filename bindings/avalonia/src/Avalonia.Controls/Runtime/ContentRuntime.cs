@@ -36,18 +36,7 @@ namespace Avalonia.Controls.Templates
             => isText && value is not string ? -1 : FerroElementBridge.Write(value?.ToString() ?? "", new Span<byte>(room, capacity));
 
         /// <summary>FerroUI has the templates of <paramref name="owner"/>, a control or the application, as they are in the list.</summary>
-        internal static DataTemplates Tie(AvaloniaObject owner, DataTemplates templates)
-        {
-            templates.CollectionChanged += (_, _) => Give(owner, templates);
-            if (owner is IGlobalDataTemplates all) AvaloniaLocator.CurrentMutable.Bind<IGlobalDataTemplates>().ToConstant(all);
-            if (templates.Count > 0) Give(owner, templates);
-            return templates;
-        }
-
-        private static void Give(AvaloniaObject owner, DataTemplates templates)
-        {
-            fixed (long* first = templates.Select(FerroElementBridge.TemplateId).ToArray()) FerroCalls.DataTemplates((void*)owner.NativeAddress, first, templates.Count);
-        }
+        internal static DataTemplates Tie(AvaloniaObject owner, DataTemplates templates) => NativeResources.Told(owner, templates, static one => (ulong)FerroElementBridge.TemplateId(one));
 
         /// <summary>The text of inlines, whether they are in a control or not (managed_content.rs).</summary>
         internal static string? TextOf(Documents.InlineCollection all)

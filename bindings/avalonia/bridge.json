@@ -1834,6 +1834,13 @@
       "Avalonia.Controls.TimePicker": {
         "SelectedTime": "OnSelectedTimeChanged"
       },
+      "Avalonia.Controls.TreeView": {
+        "SelectedItem": "Select(now is { } item ? new[] { item } : [], null)",
+        "SelectedItems": [
+          "+= OnSelectedItemsChanged",
+          "Select(now, null)"
+        ]
+      },
       "Avalonia.Controls.Window": {
         "IsVisible": "OnIsVisibleChanged",
         "Owner": "OnOwnerChanged"
@@ -2520,7 +2527,6 @@
     "clear_container": "numbers",
     "by_event": "",
     "container_step": "numbers",
-    "data_templates": "",
     "dictionary_ask": "",
     "dictionary_put": "",
     "document": "",
