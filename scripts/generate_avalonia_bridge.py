@@ -1776,7 +1776,7 @@ def csharp_imports(table: dict) -> str:
             structs += documentation(found[1], "") + (["[StructLayout(LayoutKind.Explicit)]"] if is_union else []) + [f"public unsafe partial struct {imported(found[3])}", "{"]
             # A struct of FerroUI that is named here is all of its fields, also those FerroUI reads by functions.
             public = "(?:pub )?" if names else "pub "
-            for doc, field, rust in re.findall(rf"((?:^ *///[^\n]*\n)*)^ *{public}(\w+): (.+),$", found[4], re.M):
+            for doc, field, rust in re.findall(rf"((?:^ *///[^\n]*\n)*)^ *{public}(\w+): ((?:Option<)?unsafe extern[^)]*\)(?: -> [^,\n]+)?|.+),$", found[4], re.M):
                 structs += [*(documentation(doc, "    ") if doc else []), f"    {'[FieldOffset(0)] ' if is_union else ''}public {enumerated(table, doc, rust)} {pascal(field)};"]
             structs += ["}", ""]
         for found in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_(?:avalonia_)?(\w+))\(((?:(?!^\}).)*?)\)(?: -> ([^{\n)]+))? \{', source, re.M | re.S):

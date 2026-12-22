@@ -116,10 +116,10 @@ pub unsafe extern "C" fn ferro_avalonia_panel_i_navigable_container_get_control(
 }
 
 /// What hears a change of a collection: its data, where it is, how many went there and how many came. At -1 the whole collection is another one.
-type Handler = Option<unsafe extern "C" fn(data: *mut c_void, at: i32, removed: i32, added: i32)>;
+pub type Handler = Option<unsafe extern "C" fn(data: *mut c_void, at: i32, removed: i32, added: i32)>;
 
 /// Where a collection changed, how many went there and how many came.
-fn place_of<T>(e: &NotifyCollectionChangedEventArgs<'_, T>) -> (i32, i32, i32) {
+pub(crate) fn place_of<T>(e: &NotifyCollectionChangedEventArgs<'_, T>) -> (i32, i32, i32) {
     match e.action {
         NotifyCollectionChangedAction::Add => (e.new_starting_index, 0, e.new_items.len() as i32),
         NotifyCollectionChangedAction::Remove => (e.old_starting_index, e.old_items.len() as i32, 0),

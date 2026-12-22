@@ -1375,6 +1375,12 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{header} => new{listed};");
             return;
         }
+        if (!isIndexer && gVis && IsBound(owner) && Binder!.Mirrored(owner, p, out var mirror) is { } mirrored)
+        {
+            sb.Insert(attributesAt, string.Concat(mirrored.Select(one => indent + one + Environment.NewLine)));
+            sb.AppendLine($"{indent}{header} => {mirror};");
+            return;
+        }
         if (IsBound(owner) && (gVis ? Binder!.Getter(owner, p) : "") is { } read && (sVis ? Binder!.Setter(owner, p) : "") is { } write)
         {
             // Before the attributes, which are those of the property.

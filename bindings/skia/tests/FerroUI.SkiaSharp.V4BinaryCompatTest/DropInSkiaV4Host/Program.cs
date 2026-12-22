@@ -20,10 +20,10 @@ internal static class Program
         foreach (var f in Directory.EnumerateFiles(baseDir, "*SkiaSharp*.so", SearchOption.AllDirectories))
             throw new Exception($"Upstream native libSkiaSharp leaked into output: {f}");
 
-        var (webp, pbArgb, meshArgb, asyncArgb, graphiteProbed, tagText) = OfficialSkiaV4Renderer.RenderV4Suite();
+        var (webp, pbArgb, asyncArgb, graphiteProbed, tagText) = OfficialSkiaV4Renderer.RenderV4Suite();
 
         Console.WriteLine($"Native Skia runtime: {FerroSkiaNative.LoadedLibraryPath} (C ABI v3={FerroSkiaNative.HasV3})");
-        Console.WriteLine($"WebP bytes: {webp.Length}, PathBuilderPx: 0x{pbArgb:X8}, MeshPx: 0x{meshArgb:X8}, AsyncPx: 0x{asyncArgb:X8}, Tag: {tagText}");
+        Console.WriteLine($"WebP bytes: {webp.Length}, PathBuilderPx: 0x{pbArgb:X8}, AsyncPx: 0x{asyncArgb:X8}, Tag: {tagText}");
 
         if (webp.Length < 20 || webp[0] != (byte)'R' || webp[1] != (byte)'I' || webp[2] != (byte)'F' || webp[3] != (byte)'F'
             || webp[8] != (byte)'W' || webp[9] != (byte)'E' || webp[10] != (byte)'B' || webp[11] != (byte)'P')
@@ -32,10 +32,6 @@ internal static class Program
         var pbColor = new SKColor(pbArgb);
         if (pbColor.Red != 230 || pbColor.Green != 80 || pbColor.Blue != 40 || pbColor.Alpha != 255)
             throw new Exception($"Unexpected PathBuilder pixel: {pbColor}");
-
-        var meshColor = new SKColor(meshArgb);
-        if (Math.Abs(meshColor.Red - 30) > 4 || Math.Abs(meshColor.Green - 210) > 4 || Math.Abs(meshColor.Blue - 160) > 4)
-            throw new Exception($"Unexpected SKMesh pixel: {meshColor}");
 
         if (asyncArgb != pbArgb)
             throw new Exception($"RequestReadPixels mismatch: 0x{asyncArgb:X8} vs 0x{pbArgb:X8}");

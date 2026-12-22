@@ -36,6 +36,7 @@ use std::ffi::c_void;
 mod ganesh {
     use super::sk;
     use sk::gpu::ganesh::surface_ganesh;
+    pub use sk::gpu::gl::Interface;
     pub use sk::gpu::{BackendRenderTarget, BackendTexture, DirectContext};
 
     fn origin(bottom_left: bool) -> sk::gpu::SurfaceOrigin {
@@ -110,6 +111,104 @@ mod ganesh {
         )
     }
 
+    pub fn max_texture_size(context: &DirectContext) -> i32 {
+        context.max_texture_size()
+    }
+
+    pub fn max_render_target_size(context: &DirectContext) -> i32 {
+        context.max_render_target_size()
+    }
+
+    fn wait(synchronous: bool) -> sk::gpu::SyncCpu {
+        if synchronous {
+            sk::gpu::SyncCpu::Yes
+        } else {
+            sk::gpu::SyncCpu::No
+        }
+    }
+
+    pub fn flush(context: &mut DirectContext, submit: bool, synchronous: bool) {
+        context.flush(&sk::gpu::FlushInfo::default());
+        if submit {
+            context.submit(wait(synchronous));
+        }
+    }
+
+    pub fn submit(context: &mut DirectContext, synchronous: bool) {
+        context.submit(wait(synchronous));
+    }
+
+    pub fn flush_surface(surface: &mut sk::Surface, submit: bool, synchronous: bool) {
+        if let Some(mut context) = surface.direct_context() {
+            if submit {
+                context.flush_and_submit_surface(surface, wait(synchronous));
+            } else {
+                context.flush_surface(surface);
+            }
+        }
+    }
+
+    pub fn abandon(context: &mut DirectContext, release: bool) {
+        if release {
+            context.release_resources_and_abandon();
+        } else {
+            context.abandon();
+        }
+    }
+
+    pub fn free_resources(context: &mut DirectContext) {
+        context.free_gpu_resources();
+    }
+
+    pub fn purge(context: &mut DirectContext, scratch_only: bool) {
+        context.purge_unlocked_resources(if scratch_only {
+            sk::gpu::PurgeResourceOptions::ScratchResourcesOnly
+        } else {
+            sk::gpu::PurgeResourceOptions::AllResources
+        });
+    }
+
+    pub fn purge_bytes(context: &mut DirectContext, bytes: usize, prefer_scratch: bool) {
+        context.purge_unlocked_resource_bytes(bytes, prefer_scratch);
+    }
+
+    /// The options of a context that .NET knows; the others are those of Skia.
+    pub struct Options {
+        pub avoid_stencil_buffers: bool,
+        pub runtime_program_cache_size: i32,
+        pub glyph_cache_texture_maximum_bytes: usize,
+        pub allow_path_mask_caching: bool,
+        pub do_manual_mipmapping: bool,
+        pub buffer_map_threshold: i32,
+    }
+
+    pub fn context(interface: Option<&Interface>, options: &Options) -> Option<DirectContext> {
+        let interface = match interface {
+            Some(interface) => interface.clone(),
+            None => Interface::new_native()?,
+        };
+        let mut all = sk::gpu::ContextOptions::default();
+        all.avoid_stencil_buffers = options.avoid_stencil_buffers;
+        all.runtime_program_cache_size = options.runtime_program_cache_size;
+        all.glyph_cache_texture_maximum_bytes = options.glyph_cache_texture_maximum_bytes;
+        all.allow_path_mask_caching = options.allow_path_mask_caching;
+        all.do_manual_mipmapping = options.do_manual_mipmapping;
+        all.buffer_map_threshold = options.buffer_map_threshold;
+        sk::gpu::ganesh::gl::direct_contexts::make_gl(interface, Some(&all))
+    }
+
+    pub fn subset(
+        image: &sk::Image,
+        context: &mut DirectContext,
+        subset: &sk::IRect,
+    ) -> Option<sk::Image> {
+        image.make_subset(
+            Some(context.as_recorder()),
+            subset,
+            sk::image::RequiredProperties::default(),
+        )
+    }
+
     pub fn samples(context: &DirectContext, color_type: sk::ColorType) -> i32 {
         i32::try_from(context.max_surface_sample_count_for_color_type(color_type)).unwrap_or(0)
     }
@@ -170,6 +269,7 @@ mod ganesh {
     pub enum BackendRenderTarget {}
     pub enum BackendTexture {}
     pub enum DirectContext {}
+    pub enum Interface {}
 
     pub fn surface(
         context: &mut DirectContext,
@@ -206,6 +306,59 @@ mod ganesh {
         match *context {}
     }
 
+    pub fn max_texture_size(context: &DirectContext) -> i32 {
+        match *context {}
+    }
+
+    pub fn max_render_target_size(context: &DirectContext) -> i32 {
+        match *context {}
+    }
+
+    pub fn flush(context: &mut DirectContext, _: bool, _: bool) {
+        match *context {}
+    }
+
+    pub fn submit(context: &mut DirectContext, _: bool) {
+        match *context {}
+    }
+
+    pub fn flush_surface(_: &mut sk::Surface, _: bool, _: bool) {}
+
+    pub fn abandon(context: &mut DirectContext, _: bool) {
+        match *context {}
+    }
+
+    pub fn free_resources(context: &mut DirectContext) {
+        match *context {}
+    }
+
+    pub fn purge(context: &mut DirectContext, _: bool) {
+        match *context {}
+    }
+
+    pub fn purge_bytes(context: &mut DirectContext, _: usize, _: bool) {
+        match *context {}
+    }
+
+    pub fn subset(_: &sk::Image, context: &mut DirectContext, _: &sk::IRect) -> Option<sk::Image> {
+        match *context {}
+    }
+
+    /// The options of a context, which nothing reads here.
+    #[allow(dead_code)]
+    pub struct Options {
+        pub avoid_stencil_buffers: bool,
+        pub runtime_program_cache_size: i32,
+        pub glyph_cache_texture_maximum_bytes: usize,
+        pub allow_path_mask_caching: bool,
+        pub do_manual_mipmapping: bool,
+        pub buffer_map_threshold: i32,
+    }
+
+    pub fn context(_: Option<&Interface>, _: &Options) -> Option<DirectContext> {
+        None
+    }
+
     pub fn samples(context: &DirectContext, _: sk::ColorType) -> i32 {
         match *context {}
     }
@@ -234,7 +387,7 @@ mod ganesh {
         match *context {}
     }
 }
-use ganesh::{BackendRenderTarget, BackendTexture, DirectContext};
+use ganesh::{BackendRenderTarget, BackendTexture, DirectContext, Interface};
 
 /// The objects of Graphite, and what the functions need of them.
 #[cfg(any(
@@ -858,6 +1011,19 @@ unsafe fn pixmap<'a>(
     )
 }
 
+/// The pixmap over memory of the caller and a place in it, if there is a picture element at this place.
+unsafe fn element<'a>(
+    info: Option<&FerroSkiaImageInfo>,
+    pixels: *mut c_void,
+    row_bytes: usize,
+    x: i32,
+    y: i32,
+) -> Option<(sk::Pixmap<'a>, sk::IPoint)> {
+    let pixmap = pixmap(info, pixels, row_bytes)?;
+    let inside = (0..pixmap.width()).contains(&x) && (0..pixmap.height()).contains(&y);
+    inside.then(|| (pixmap, sk::IPoint::new(x, y)))
+}
+
 /// The function that is called with the address and the context when nobody uses the memory any longer.
 pub type Release = Option<unsafe extern "C" fn(*mut c_void, *mut c_void)>;
 
@@ -967,6 +1133,29 @@ fn boxed<T>(value: Option<T>) -> Option<Box<T>> {
     value.map(Box::new)
 }
 
+/// A shader of colours in a space, made by `make`; none without colours or without a place for every colour.
+fn gradient(
+    colors: &[sk::Color4f],
+    space: Option<&sk::ColorSpace>,
+    places: &[f32],
+    tile_mode: i32,
+    matrix: Option<&Matrix9>,
+    make: impl FnOnce(&sk::gradient::Gradient<'_>, Option<&sk::Matrix>) -> Option<sk::Shader>,
+) -> Option<Box<sk::Shader>> {
+    if colors.is_empty() || !places.is_empty() && places.len() != colors.len() {
+        return None;
+    }
+    let colors = sk::gradient::Colors::new(
+        colors,
+        (!places.is_empty()).then_some(places),
+        tile_mode_from_i32(tile_mode),
+        space.cloned(),
+    );
+    let matrix = matrix.map(matrix_from_f32_9);
+    let gradient = sk::gradient::Gradient::new(colors, sk::gradient::Interpolation::default());
+    boxed(make(&gradient, matrix.as_ref()))
+}
+
 /// A rectangle with the shape of `size` around the middle of `around`: as large as fits, or as small as covers it.
 fn aspect(around: &sk::Rect, size: &sk::Size, fit: bool) -> sk::Rect {
     let (x, y) = (
@@ -1066,6 +1255,98 @@ pub extern "C" fn members(signatures: u64) -> *const *const c_void {
 }
 
 members! {
+    /// The largest side of a texture.
+    fn gr_recording_context_max_texture_size(this: Option<&mut DirectContext>) -> i32 {
+        this.map_or(0, |context| ganesh::max_texture_size(context))
+    }
+
+    /// The largest side of a target that can be drawn into.
+    fn gr_recording_context_max_render_target_size(this: Option<&mut DirectContext>) -> i32 {
+        this.map_or(0, |context| ganesh::max_render_target_size(context))
+    }
+
+    /// The most samples that a surface with this colour type can have.
+    fn gr_recording_context_get_max_surface_sample_count(
+        this: Option<&mut DirectContext>,
+        color_type: i32,
+    ) -> i32 {
+        this.map_or(0, |context| {
+            ganesh::samples(context, color_type_from_i32(color_type))
+        })
+    }
+
+    /// A context over OpenGL with options.
+    fn gr_context_create_gl(
+        backend_context: Option<&Interface>,
+        avoid_stencil_buffers: bool,
+        runtime_program_cache_size: i32,
+        glyph_cache_texture_maximum_bytes: usize,
+        allow_path_mask_caching: bool,
+        do_manual_mipmapping: bool,
+        buffer_map_threshold: i32,
+    ) -> Option<Box<DirectContext>> {
+        boxed(ganesh::context(
+            backend_context,
+            &ganesh::Options {
+                avoid_stencil_buffers,
+                runtime_program_cache_size,
+                glyph_cache_texture_maximum_bytes,
+                allow_path_mask_caching,
+                do_manual_mipmapping,
+                buffer_map_threshold,
+            },
+        ))
+    }
+
+    /// Hands what was drawn to the API of the GPU, and the API to the GPU.
+    fn gr_context_flush(this: Option<&mut DirectContext>, submit: bool, synchronous: bool) {
+        if let Some(context) = this {
+            ganesh::flush(context, submit, synchronous);
+        }
+    }
+
+    /// Hands what was flushed to the GPU.
+    fn gr_context_submit(this: Option<&mut DirectContext>, synchronous: bool) {
+        if let Some(context) = this {
+            ganesh::submit(context, synchronous);
+        }
+    }
+
+    /// Lets go of the API of the GPU, with or without giving its memory back.
+    fn gr_context_abandon_context(this: Option<&mut DirectContext>, release_resources: bool) {
+        if let Some(context) = this {
+            ganesh::abandon(context, release_resources);
+        }
+    }
+
+    /// Gives all memory of the GPU back that nothing uses.
+    fn gr_context_purge_resources(this: Option<&mut DirectContext>) {
+        if let Some(context) = this {
+            ganesh::free_resources(context);
+        }
+    }
+
+    /// Gives memory of the GPU back that nothing uses, all of it or only what has no content.
+    fn gr_context_purge_unlocked_resources(
+        this: Option<&mut DirectContext>,
+        scratch_resources_only: bool,
+    ) {
+        if let Some(context) = this {
+            ganesh::purge(context, scratch_resources_only);
+        }
+    }
+
+    /// Gives as much memory of the GPU back, first what has no content if that is asked for.
+    fn gr_context_purge_unlocked_resources_bytes(
+        this: Option<&mut DirectContext>,
+        bytes_to_purge: usize,
+        prefer_scratch_resources: bool,
+    ) {
+        if let Some(context) = this {
+            ganesh::purge_bytes(context, bytes_to_purge, prefer_scratch_resources);
+        }
+    }
+
     /// The most samples that a surface with this colour type can have.
     fn gr_context_get_max_surface_sample_count(
         this: Option<&mut DirectContext>,
@@ -2415,6 +2696,19 @@ members! {
         ))
     }
 
+    /// A part of the image, in the memory of the GPU where the image is.
+    fn image_subset(
+        this: Option<&sk::Image>,
+        context: Option<&mut DirectContext>,
+        subset: Option<&sk::IRect>,
+    ) -> Option<Box<sk::Image>> {
+        let (image, part) = (this?, subset?);
+        boxed(match context {
+            Some(context) => ganesh::subset(image, context, part),
+            None => image.make_subset(None, part, sk::image::RequiredProperties::default()),
+        })
+    }
+
     /// The image in the memory of the GPU.
     fn image_to_texture_image(
         this: Option<&sk::Image>,
@@ -2428,6 +2722,149 @@ members! {
     /// A number that no other picture has.
     fn picture_unique_id(this: Option<&sk::Picture>) -> u32 {
         this.map_or(0, sk::Picture::unique_id)
+    }
+
+    // ---- colours with all their bits
+
+    /// The colour that a paint has now; one in a colour space is changed to sRGB first.
+    fn paint_set_color_f(
+        this: Option<&mut sk::Paint>,
+        color: Option<&sk::Color4f>,
+        color_space: Option<&sk::ColorSpace>,
+        result: Option<&mut sk::Color4f>,
+    ) {
+        if let (Some(paint), Some(color)) = (this, color) {
+            paint.set_color4f(color, color_space);
+            set(result, paint.color4f());
+        }
+    }
+
+    /// A shader with one colour.
+    fn shader_create_color(
+        color: Option<&sk::Color4f>,
+        colorspace: Option<&sk::ColorSpace>,
+    ) -> Option<Box<sk::Shader>> {
+        let color = color.filter(|color| color.as_array().iter().all(|part| part.is_finite()))?;
+        let space = colorspace.cloned().unwrap_or_else(sk::ColorSpace::new_srgb);
+        Some(Box::new(sk::shaders::color_in_space(color, space)))
+    }
+
+    /// A gradient along a line.
+    fn shader_create_linear_gradient(
+        start: Option<&sk::Point>,
+        end: Option<&sk::Point>,
+        colors: *const sk::Color4f,
+        colors_count: usize,
+        colorspace: Option<&sk::ColorSpace>,
+        color_pos: *const f32,
+        color_pos_count: usize,
+        mode: i32,
+        local_matrix: Option<&Matrix9>,
+    ) -> Option<Box<sk::Shader>> {
+        let (start, end) = (*start?, *end?);
+        let colors = list(colors, colors_count);
+        let places = list(color_pos, color_pos_count);
+        gradient(
+            colors,
+            colorspace,
+            places,
+            mode,
+            local_matrix,
+            |gradient, matrix| {
+                sk::gradient::shaders::linear_gradient((start, end), gradient, matrix)
+            },
+        )
+    }
+
+    /// A gradient from a point to a circle around it.
+    fn shader_create_radial_gradient(
+        center: Option<&sk::Point>,
+        radius: f32,
+        colors: *const sk::Color4f,
+        colors_count: usize,
+        colorspace: Option<&sk::ColorSpace>,
+        color_pos: *const f32,
+        color_pos_count: usize,
+        mode: i32,
+        local_matrix: Option<&Matrix9>,
+    ) -> Option<Box<sk::Shader>> {
+        let center = *center?;
+        let colors = list(colors, colors_count);
+        let places = list(color_pos, color_pos_count);
+        gradient(
+            colors,
+            colorspace,
+            places,
+            mode,
+            local_matrix,
+            |gradient, matrix| {
+                sk::gradient::shaders::radial_gradient((center, radius), gradient, matrix)
+            },
+        )
+    }
+
+    /// A gradient around a point.
+    fn shader_create_sweep_gradient(
+        center: Option<&sk::Point>,
+        colors: *const sk::Color4f,
+        colors_count: usize,
+        colorspace: Option<&sk::ColorSpace>,
+        color_pos: *const f32,
+        color_pos_count: usize,
+        tile_mode: i32,
+        start_angle: f32,
+        end_angle: f32,
+        local_matrix: Option<&Matrix9>,
+    ) -> Option<Box<sk::Shader>> {
+        let center = *center?;
+        let colors = list(colors, colors_count);
+        let places = list(color_pos, color_pos_count);
+        gradient(
+            colors,
+            colorspace,
+            places,
+            tile_mode,
+            local_matrix,
+            |gradient, matrix| {
+                sk::gradient::shaders::sweep_gradient(
+                    center,
+                    (start_angle, end_angle),
+                    gradient,
+                    matrix,
+                )
+            },
+        )
+    }
+
+    /// A gradient between two circles.
+    fn shader_create_two_point_conical_gradient(
+        start: Option<&sk::Point>,
+        start_radius: f32,
+        end: Option<&sk::Point>,
+        end_radius: f32,
+        colors: *const sk::Color4f,
+        colors_count: usize,
+        colorspace: Option<&sk::ColorSpace>,
+        color_pos: *const f32,
+        color_pos_count: usize,
+        mode: i32,
+        local_matrix: Option<&Matrix9>,
+    ) -> Option<Box<sk::Shader>> {
+        let circles = ((*start?, start_radius), (*end?, end_radius));
+        let colors = list(colors, colors_count);
+        let places = list(color_pos, color_pos_count);
+        gradient(
+            colors,
+            colorspace,
+            places,
+            mode,
+            local_matrix,
+            |gradient, matrix| {
+                sk::gradient::shaders::two_point_conical_gradient(
+                    circles.0, circles.1, gradient, matrix,
+                )
+            },
+        )
     }
 
     // ---- image filters and mask filters
@@ -2939,6 +3376,50 @@ members! {
             .is_some_and(|mut pixmap| pixmap.erase_4f(color, subset))
     }
 
+    /// The colour of a picture element, not multiplied by its opacity.
+    fn pixmap_get_pixel_color(
+        this_info: Option<&FerroSkiaImageInfo>,
+        this_pixels: *mut c_void,
+        this_row_bytes: usize,
+        x: i32,
+        y: i32,
+    ) -> u32 {
+        element(this_info, this_pixels, this_row_bytes, x, y).map_or(0, |(pixmap, place)| {
+            let color = pixmap.get_color(place);
+            u32::from_be_bytes([color.a(), color.r(), color.g(), color.b()])
+        })
+    }
+
+    /// The colour of a picture element with all that its format has, not multiplied by its opacity.
+    fn pixmap_get_pixel_color_f(
+        this_info: Option<&FerroSkiaImageInfo>,
+        this_pixels: *mut c_void,
+        this_row_bytes: usize,
+        x: i32,
+        y: i32,
+        color: Option<&mut sk::Color4f>,
+    ) {
+        let found = element(this_info, this_pixels, this_row_bytes, x, y);
+        set(
+            color,
+            found.map_or(sk::Color4f::new(0.0, 0.0, 0.0, 0.0), |(pixmap, place)| {
+                pixmap.get_color_4f(place)
+            }),
+        );
+    }
+
+    /// The opacity of a picture element.
+    fn pixmap_get_pixel_alpha(
+        this_info: Option<&FerroSkiaImageInfo>,
+        this_pixels: *mut c_void,
+        this_row_bytes: usize,
+        x: i32,
+        y: i32,
+    ) -> f32 {
+        element(this_info, this_pixels, this_row_bytes, x, y)
+            .map_or(0.0, |(pixmap, place)| pixmap.get_alpha_f(place))
+    }
+
     /// A file in the PNG format.
     fn pixmap_encode_png(
         this_info: Option<&FerroSkiaImageInfo>,
@@ -3285,6 +3766,14 @@ members! {
         let pixels = std::slice::from_raw_parts_mut(info_pixels.cast::<u8>(), size);
         sk::surfaces::wrap_pixels(&info, pixels, info_row_bytes, Some(&props))
             .map(|surface| Box::new(surface.release()))
+    }
+
+    /// Hands what was drawn into the surface to the API of the GPU, and the API to the GPU. A surface in memory has
+    /// nothing to hand over.
+    fn surface_flush(this: Option<&mut sk::Surface>, submit: bool, synchronous: bool) {
+        if let Some(surface) = this {
+            ganesh::flush_surface(surface, submit, synchronous);
+        }
     }
 
     /// A surface in memory of the GPU, with properties.

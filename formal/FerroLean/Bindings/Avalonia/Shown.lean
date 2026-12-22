@@ -58,10 +58,12 @@ theorem tell_fits (first : V) (s : State V) (after : V) (fits : Fits first s) : 
   obtain ⟨chain, known⟩ := fits
   unfold State.tell
   by_cases same : s.before = after
-  · simp only [same, if_true]
-    exact ⟨chain, by simp [State.before, ← known, same]⟩
-  · simp only [same, if_false]
-    exact ⟨⟨same, known, chain⟩, by simp [State.before, last]⟩
+  · rw [if_pos same]
+    refine ⟨chain, ?_⟩
+    show after = last first s.told
+    rw [← known, same]
+  · rw [if_neg same]
+    exact ⟨⟨same, known, chain⟩, rfl⟩
 
 theorem step_fits (first : V) (s : State V) (next : Step V) (fits : Fits first s) : Fits first (step s next) := by
   cases next with
@@ -81,13 +83,10 @@ theorem each_change_begins_where_the_last_one_ended (first : V) (steps : List (S
 
 /-- Once nothing waits, the last change ends with what is shown: none is lost. -/
 theorem the_last_change_is_what_is_shown (first : V) (steps : List (Step V)) :
-    let s := step (steps.foldl step { now := first }) .settle
-    last first s.told = s.now := by
-  intro s
-  have fits : Fits first s := by
-    have := each_change_begins_where_the_last_one_ended first (steps ++ [.settle])
-    simpa [List.foldl_append] using this
-  simpa [s, step, State.tell, State.before] using fits.2.symm
+    last first (step (steps.foldl step { now := first }) .settle).told = (step (steps.foldl step { now := first }) .settle).now := by
+  have fits := each_change_begins_where_the_last_one_ended first (steps ++ [.settle])
+  rw [List.foldl_append] at fits
+  exact fits.2.symm
 
 /-- Two properties that change in one write are one change: the first one waits. -/
 theorem two_properties_are_one_change (first middle after : V) (is_other : first ≠ after) :
@@ -126,7 +125,7 @@ theorem use_names (t : Table V) (next : Use V) (number : Nat) (value : V) (names
     refine ⟨Nat.le_succ_of_le known, fun entry is_there same => ?_⟩
     simp only [Table.use, List.mem_cons] at is_there
     rcases is_there with rfl | is_there
-    · simp only at same; omega
+    · exact absurd same (by show ¬t.last + 1 = number; omega)
     · exact only entry is_there same
   | let_go gone => exact ⟨known, fun entry is_there same => only entry (List.mem_filter.mp is_there).1 same⟩
 

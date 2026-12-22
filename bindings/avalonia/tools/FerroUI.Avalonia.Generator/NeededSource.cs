@@ -397,7 +397,7 @@ internal sealed partial class NeededSource
             }
         // The fields a body of `net` in bind.json names are those of the source.
         foreach (var (key, body) in emitter.BodiesOfNet)
-            if (body.Contains('_') && Split(types, key) is (var of, _) && !of.IsWhole) Use(of, OwnField().Matches(body).Select(static one => one.Value).ToHashSet(StringComparer.Ordinal));
+            if (body.Contains('_') && Split(types, key) is (var of, _) && !of.IsEntire) Use(of, OwnField().Matches(body).Select(static one => one.Value).ToHashSet(StringComparer.Ordinal));
         Close();
         foreach (var missing in emitter.Guessed.Concat(emitter.Unsure).Concat(emitter.Binder?.Unbound ?? []).Distinct().ToArray())
         {

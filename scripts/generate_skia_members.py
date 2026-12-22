@@ -758,6 +758,9 @@ class Call:
         for name, most in self.data["limits"].get(f"{self.m.cls}.{self.m.name}", {}).items():
             if any(p.name == name for p in self.m.params):
                 self.before.append(f"if ({name} > {most}) throw new global::System.ArgumentOutOfRangeException(nameof({name}), \"The value must be in the range of 0 to {most}.\");")
+        for first, second in [self.data["paired"].get(f"{self.m.cls}.{self.m.name}", ("", ""))]:
+            if any(p.name == second for p in self.m.params):
+                self.before.append(f"if ({second} != null && {second}.Length != {first}.Length) throw new global::System.ArgumentException(\"There must be as many values as there are {first}.\", nameof({second}));")
         cut = self.free(lambda p: p.mod == "out" and p.type == "string") if self.data["room"].get(self.f.name, {}).get("units") else None
         if cut:
             self.take(cut)
@@ -796,7 +799,7 @@ class Call:
         types = self.data["objects"].get(inner)
         m = self.m
         if types and any(self.w.sharp.derives(m.cls, t) for t in types) and not m.static:
-            self.before += [text for text in [self.data["ready"].get(m.cls)] if text]
+            self.before += [text for text in [self.data["ready"].get(f"{m.cls}.{m.name}", self.data["ready"].get(m.cls))] if text]
             self.args.append(self.handle(m.cls, "this", write))
             self.keep.append("this")
             return 1
@@ -898,7 +901,7 @@ class Call:
         if param is not None:
             self.take(param)
             text, kind = param.name, param.type
-            if not kind.startswith(("Span", "ReadOnlySpan")) and name not in self.data["optional"]:
+            if not kind.startswith(("Span", "ReadOnlySpan")) and name not in self.data["optional"] and name not in self.fixes:
                 self.need(param)
         if kind == "string[]":
             joined = self.name("text")

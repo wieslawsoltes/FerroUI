@@ -14,6 +14,7 @@
     <ProjectReference Include="../../src/Avalonia.Markup.Xaml/Avalonia.Markup.Xaml.csproj" />
     <ProjectReference Include="../../src/Avalonia.Desktop/Avalonia.Desktop.csproj" />
     <ProjectReference Include="../../src/Avalonia.DesignerSupport/Avalonia.DesignerSupport.csproj" />
+    <ProjectReference Include="../../src/Avalonia.Dialogs/Avalonia.Dialogs.csproj" />
     <ProjectReference Include="../../src/Avalonia.Headless/Avalonia.Headless.csproj" />
     <ProjectReference Include="../../src/Avalonia.Skia/Avalonia.Skia.csproj" />
     <ProjectReference Include="../../src/Avalonia.Themes.Fluent/Avalonia.Themes.Fluent.csproj" />

@@ -949,40 +949,14 @@ internal static class Program
                 AssertColorClose(pm.GetPixelColor(60, 20), new SKColor(225, 85, 15, 255), 3, "RuntimeEffect colorFilter invert pixel");
             }
 
-            // (c) Full SKMesh* pipeline + SKCanvas.DrawMesh pixel verification
+            // (c) A mesh needs the compiler of Skia for its two shaders, which the C ABI does not reach yet: it is refused, not drawn as something else
             var specBuilder = SKMeshSpecification.CreateBuilder(
                 "Varyings main(const Attributes a) { Varyings v; v.position = a.pos; return v; }",
                 "float2 main(const Varyings v) { return v.position; }");
             specBuilder.AddAttribute("pos", SKMeshSpecificationAttributeType.Float2);
-            specBuilder.AddAttribute("color", SKMeshSpecificationAttributeType.Ubyte4Unorm);
-            using var meshSpec = specBuilder.Build(out string? meshSpecErr)!;
-            Assert(meshSpec != null && meshSpecErr == null && meshSpec.VertexStride == 12, $"SKMeshSpecification err={meshSpecErr}");
-            byte[] vbytes = new byte[3 * 12];
-            static void WriteV(byte[] dst, int idx, float x, float y, byte r, byte g, byte b, byte a)
-            {
-                int o = idx * 12;
-                BitConverter.TryWriteBytes(dst.AsSpan(o, 4), x);
-                BitConverter.TryWriteBytes(dst.AsSpan(o + 4, 4), y);
-                dst[o + 8] = r; dst[o + 9] = g; dst[o + 10] = b; dst[o + 11] = a;
-            }
-            WriteV(vbytes, 0, 0, 0, 255, 0, 128, 255);
-            WriteV(vbytes, 1, 60, 0, 255, 0, 128, 255);
-            WriteV(vbytes, 2, 30, 60, 255, 0, 128, 255);
-            using var vb = SKMeshVertexBuffer.Create(vbytes)!;
-            using var meshBuilder = meshSpec!.CreateMeshBuilder();
-            meshBuilder.Mode = SKMeshMode.Triangles;
-            meshBuilder.Bounds = new SKRect(0, 0, 60, 60);
-            meshBuilder.SetVertexBuffer(vb);
-            using var mesh = meshBuilder.Build(out string? meshErr)!;
-            Assert(mesh != null && mesh.IsValid && meshErr == null, $"SKMesh build err={meshErr}");
-            using (var mSurf = SKSurface.Create(new SKImageInfo(64, 64, SKColorType.Rgba8888, SKAlphaType.Premul))!)
-            {
-                mSurf.Canvas.Clear(SKColors.Black);
-                using var mp = new SKPaint();
-                mSurf.Canvas.DrawMesh(mesh!, SKBlender.CreateBlendMode(SKBlendMode.Dst), mp);
-                using var pm = mSurf.PeekPixels()!;
-                AssertColorClose(pm.GetPixelColor(30, 20), new SKColor(255, 0, 128, 255), 4, "SKCanvas.DrawMesh pixel");
-            }
+            bool meshRefused = false;
+            try { specBuilder.Build(out _)?.Dispose(); } catch (NotSupportedException) { meshRefused = true; }
+            Assert(meshRefused, "SKMeshSpecification is refused");
 
             // (d) v3/v4 ColorFilter, ImageFilter, MaskFilter, PathEffect, Shader factories
             using var cfOverdraw = SKColorFilter.CreateOverdraw(new[] { SKColors.Black, SKColors.Blue, SKColors.Green, SKColors.Yellow, SKColors.Orange, SKColors.Red })!;
