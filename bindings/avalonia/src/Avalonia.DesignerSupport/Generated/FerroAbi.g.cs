@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_DesignerSupport
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 14378485765010810415UL;
+        internal const ulong Fingerprint = 2247933467053150469UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }

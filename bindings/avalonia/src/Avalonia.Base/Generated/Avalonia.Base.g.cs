@@ -651,18 +651,21 @@ namespace Avalonia
     public partial class StyledElement : global::Avalonia.Animation.Animatable, global::Avalonia.IDataContextProvider, global::Avalonia.LogicalTree.ILogical, global::Avalonia.Styling.IThemeVariantHost, global::Avalonia.Controls.IResourceHost, global::Avalonia.Controls.IResourceNode, global::Avalonia.Styling.IStyleHost, global::Avalonia.Controls.ISetLogicalParent, global::Avalonia.Controls.ISetInheritanceParent, global::System.ComponentModel.ISupportInitialize, global::Avalonia.INamed
     {
         public static readonly global::Avalonia.StyledProperty<object?> DataContextProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.StyledElement, object>("DataContext", inherits: true);
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.StyledElement, string?> NameProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.StyledElement, string>("Name", static o => o.Name, static (o, v) => o.Name = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.StyledElement, string?> NameProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.StyledElement, string>("Name", static o => o.Name, static (o, v) => o.Name = v).InFerro();
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.StyledElement, global::Avalonia.StyledElement?> ParentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.StyledElement, global::Avalonia.StyledElement>("Parent", static o => o.Parent, null);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.StyledElement, global::Avalonia.AvaloniaObject?> TemplatedParentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.StyledElement, global::Avalonia.AvaloniaObject>("TemplatedParent", static o => o.TemplatedParent, null);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme?> ThemeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.StyledElement, global::Avalonia.Styling.ControlTheme>("Theme");
         public StyledElement() { }
         public object? DataContext { get => GetValue(DataContextProperty); set => SetValue(DataContextProperty, value); }
         internal static global::Avalonia.Styling.ControlTheme InvalidTheme { get; } = new();
+        unsafe public string? Name { get { if (field is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); byte __present = 1; int __status; do __status = FerroAbi.ferro_styled_element_name(__object0, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); return field = __present == 0 ? null! : __text.TakeText(); } set { ulong __object0 = FerroHandle; fixed (byte* value_0 = FerroBound.Utf8(value, stackalloc byte[256], out long value_0_length)) { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_styled_element_set_name(__object0, (byte)(value != null ? 1 : 0), value_0, value_0_length); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } field = value; } }
+        unsafe public global::Avalonia.Styling.Styles Styles { get { if (Extra.Styles is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_styled_element_styles(__object0, &__result)); return Extra.Styles = FerroObjects.Take<global::Avalonia.Styling.Styles>(__result)!; } }
         public global::Avalonia.Styling.ControlTheme? Theme { get => GetValue(ThemeProperty); set => SetValue(ThemeProperty, value); }
         protected virtual void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { }
         protected virtual void OnDataContextBeginUpdate() { }
         protected virtual void OnDataContextEndUpdate() { }
         protected virtual void OnDetachedFromLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         void global::Avalonia.Styling.IStyleHost.StylesAdded(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.IStyle> styles) { }
         void global::Avalonia.Styling.IStyleHost.StylesRemoved(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.IStyle> styles) { }
     }
@@ -859,10 +862,12 @@ namespace Avalonia
         public int ZIndex { get => GetValue(ZIndexProperty); set => SetValue(ZIndexProperty, value); }
         protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Visual => global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => { foreach (var property in properties) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.Affects((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(T)), property.Watched, property.Number, property.PropertyType.IsValueType || property.PropertyType == typeof(string) ? 4u : 36u)); });
         public static global::Avalonia.Media.FlowDirection GetFlowDirection(global::Avalonia.Visual visual) => visual.GetValue(FlowDirectionProperty);
+        unsafe public void InvalidateVisual() { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_visual_invalidate_visual(__object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
         protected override void LogicalChildrenCollectionChanged(object? sender, global::System.Collections.Specialized.NotifyCollectionChangedEventArgs e) { base.LogicalChildrenCollectionChanged(sender, e); }
         protected virtual void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { }
         protected virtual void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { }
-        protected virtual void OnVisualParentChanged(global::Avalonia.Visual? oldParent, global::Avalonia.Visual? newParent) { }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+        protected virtual void OnVisualParentChanged(global::Avalonia.Visual? oldParent, global::Avalonia.Visual? newParent) => RaisePropertyChanged(VisualParentProperty, oldParent!, newParent!);
         public static void SetFlowDirection(global::Avalonia.Visual visual, global::Avalonia.Media.FlowDirection value) => visual.SetValue(FlowDirectionProperty, value);
     }
     public static unsafe partial class VisualExtensions
@@ -1217,7 +1222,7 @@ namespace Avalonia.Animation
     {
         protected Transition() { }
     }
-    public sealed partial class Transitions : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Animation.ITransition>
+    public sealed partial class Transitions : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Animation.ITransition>, global::Avalonia.Collections.IAvaloniaListItemValidator<global::Avalonia.Animation.ITransition>
     {
         public Transitions() : base() { base.ResetBehavior = (global::Avalonia.Collections.ResetBehavior)1; base.Validator = this; }
     }
@@ -1535,7 +1540,6 @@ namespace Avalonia.Controls
     public partial class NameScope : global::Avalonia.Controls.INameScope
     {
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.INameScope?> NameScopeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.NameScope, global::Avalonia.AvaloniaObject, global::Avalonia.Controls.INameScope>("NameScope");
-        public NameScope() { this._inner = new global::System.Collections.Generic.Dictionary<string, object>(); this._pendingSearches = new global::System.Collections.Generic.Dictionary<string, global::Avalonia.Utilities.SynchronousCompletionAsyncResultSource<object>>(); }
     }
     public static unsafe partial class NameScopeExtensions
     {
@@ -1963,6 +1967,11 @@ namespace Avalonia.Data
     {
         public override string ToString() => string.Concat("(", this.Type.FullName, ")");
     }
+    internal partial class TypeCastPathElement<T> : global::Avalonia.Data.ITypeCastElement, global::Avalonia.Data.ICompiledBindingPathElement
+    {
+        public global::System.Type Type { get => typeof(T); }
+        public override string ToString() => string.Concat("(", this.Type.FullName, ")");
+    }
     internal abstract partial class TypedPropertyElement : global::Avalonia.Data.PropertyElement
     {
         protected TypedPropertyElement(global::Avalonia.Data.Core.IPropertyInfo property, global::System.Func<global::System.WeakReference<object?>, global::Avalonia.Data.Core.IPropertyInfo, global::Avalonia.Data.Core.Plugins.IPropertyAccessor> accessorFactory, bool isFirstElement, bool acceptsNull) : base(property, accessorFactory, isFirstElement, acceptsNull) { }
@@ -2116,7 +2125,6 @@ namespace Avalonia.Data.Core.ExpressionNodes
     }
     internal abstract partial class ExpressionNode
     {
-        protected ExpressionNode() { this._value = global::Avalonia.AvaloniaProperty.UnsetValue; }
         public virtual void BuildString(global::System.Text.StringBuilder builder) { }
         protected void ClearValue() { this.SetValue(global::Avalonia.AvaloniaProperty.UnsetValue); }
         protected abstract void OnSourceChanged(object? source, global::System.Exception? dataValidationError);
@@ -2140,7 +2148,6 @@ namespace Avalonia.Data.Core.ExpressionNodes
     }
     internal sealed partial class ParentDataContextNode : global::Avalonia.Data.Core.ExpressionNodes.DataContextNodeBase
     {
-        public ParentDataContextNode() : base() { this._parent = global::Avalonia.Data.Core.ExpressionNodes.ParentDataContextNode.s_unset; }
     }
     internal sealed partial class PropertyAccessorNode : global::Avalonia.Data.Core.ExpressionNodes.ExpressionNode, global::Avalonia.Data.Core.ExpressionNodes.IPropertyAccessorNode, global::Avalonia.Data.Core.ExpressionNodes.ISettableNode
     {
@@ -2194,7 +2201,6 @@ namespace Avalonia.Data.Core.Plugins
     }
     internal partial class InpcPropertyAccessorPlugin : global::Avalonia.Data.Core.Plugins.IPropertyAccessorPlugin
     {
-        public InpcPropertyAccessorPlugin() { this._propertyLookup = new global::System.Collections.Generic.Dictionary<global::System.ValueTuple<global::System.Type, string>, global::System.Reflection.PropertyInfo>(); }
         public bool Match(object obj, string propertyName) => this.GetFirstPropertyWithName(obj, propertyName) != null;
     }
     internal partial class PropertyError : global::Avalonia.Data.Core.Plugins.IPropertyAccessor, global::System.IDisposable
@@ -2211,7 +2217,6 @@ namespace Avalonia.Data.Core.Plugins
     }
     internal partial class ReflectionMethodAccessorPlugin : global::Avalonia.Data.Core.Plugins.IPropertyAccessorPlugin
     {
-        public ReflectionMethodAccessorPlugin() { this._methodLookup = new global::System.Collections.Generic.Dictionary<global::System.ValueTuple<global::System.Type, string>, global::Avalonia.Data.Core.Plugins.ReflectionMethodAccessorPlugin.MethodLookupResult>(); }
     }
 }
 
@@ -4356,17 +4361,17 @@ namespace Avalonia.LogicalTree
     }
     public static unsafe partial class LogicalExtensions
     {
-        public static T? FindLogicalAncestorOfType<T>(this global::Avalonia.LogicalTree.ILogical? logical, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(logical, global::FerroUI.Avalonia.Interop.FerroWalk.LogicalAncestors, includeSelf);
-        public static T? FindLogicalDescendantOfType<T>(this global::Avalonia.LogicalTree.ILogical? logical, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(logical, global::FerroUI.Avalonia.Interop.FerroWalk.LogicalDescendants, includeSelf);
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalAncestors(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::FerroUI.Avalonia.Interop.FerroWalk.LogicalAncestors, false);
+        public static T? FindLogicalAncestorOfType<T>(this global::Avalonia.LogicalTree.ILogical? logical, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(logical, global::Avalonia.FerroWalk.LogicalAncestors, includeSelf);
+        public static T? FindLogicalDescendantOfType<T>(this global::Avalonia.LogicalTree.ILogical? logical, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(logical, global::Avalonia.FerroWalk.LogicalDescendants, includeSelf);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalAncestors(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::Avalonia.FerroWalk.LogicalAncestors, false);
         public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalChildren(this global::Avalonia.LogicalTree.ILogical logical) => logical.LogicalChildren;
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalDescendants(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::FerroUI.Avalonia.Interop.FerroWalk.LogicalDescendants, false);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalDescendants(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::Avalonia.FerroWalk.LogicalDescendants, false);
         public static global::Avalonia.LogicalTree.ILogical? GetLogicalParent(this global::Avalonia.LogicalTree.ILogical logical) => logical.LogicalParent;
         public static T? GetLogicalParent<T>(this global::Avalonia.LogicalTree.ILogical logical) where T : class => logical.LogicalParent as T;
         public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetLogicalSiblings(this global::Avalonia.LogicalTree.ILogical logical) => logical.LogicalParent?.LogicalChildren ?? global::System.Linq.Enumerable.Empty<global::Avalonia.LogicalTree.ILogical>();
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetSelfAndLogicalAncestors(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::FerroUI.Avalonia.Interop.FerroWalk.LogicalAncestors, true);
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetSelfAndLogicalDescendants(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::FerroUI.Avalonia.Interop.FerroWalk.LogicalDescendants, true);
-        public static bool IsLogicalAncestorOf(this global::Avalonia.LogicalTree.ILogical? logical, global::Avalonia.LogicalTree.ILogical? target) => target != null && global::System.Linq.Enumerable.Contains(global::Avalonia.AvaloniaObject.Walk(target, global::FerroUI.Avalonia.Interop.FerroWalk.LogicalAncestors, false), logical);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetSelfAndLogicalAncestors(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::Avalonia.FerroWalk.LogicalAncestors, true);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.LogicalTree.ILogical> GetSelfAndLogicalDescendants(this global::Avalonia.LogicalTree.ILogical logical) => global::Avalonia.AvaloniaObject.Walk(logical ?? throw new global::System.ArgumentNullException(nameof(logical)), global::Avalonia.FerroWalk.LogicalDescendants, true);
+        public static bool IsLogicalAncestorOf(this global::Avalonia.LogicalTree.ILogical? logical, global::Avalonia.LogicalTree.ILogical? target) => target != null && global::System.Linq.Enumerable.Contains(global::Avalonia.AvaloniaObject.Walk(target, global::Avalonia.FerroWalk.LogicalAncestors, false), logical);
     }
 }
 
@@ -9367,7 +9372,7 @@ namespace Avalonia.Platform.Storage
         public global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.SaveFilePickerResult> SaveFilePickerWithResultAsync(global::Avalonia.Platform.Storage.FilePickerSaveOptions options) => Ask<global::Avalonia.Platform.Storage.SaveFilePickerResult>(global::FerroUI.Avalonia.Interop.FerroAsks.SaveFilePicker, answer => new() { File = answer.Item as global::Avalonia.Platform.Storage.IStorageFile, SelectedFileType = answer.One(options.FileTypeChoices) }, [global::FerroUI.Avalonia.Interop.FerroBound.NotNull(options).DefaultExtension, .. List(options.FileTypeChoices, static item => [.. List(item.AppleUniformTypeIdentifiers, static item => [item]), .. List(item.MimeTypes, static item => [item]), PlaceOf(item.AppleUniformTypeIdentifiers, item.Name), .. List(item.Patterns, static item => [item])]), options.ShowOverwritePrompt?.ToString(), options.SuggestedFileName, PlaceOf(options.FileTypeChoices, options.SuggestedFileType), options.SuggestedStartLocation?.TryGetLocalPath(), options.Title]);
         public global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageFile?> TryGetFileFromPathAsync(global::System.Uri filePath) => Ask<global::Avalonia.Platform.Storage.IStorageFile?>(global::FerroUI.Avalonia.Interop.FerroAsks.TryGetFileFromPath, static answer => answer.Item as global::Avalonia.Platform.Storage.IStorageFile, [global::FerroUI.Avalonia.Interop.FerroBound.NotNull(filePath).IsAbsoluteUri ? filePath.AbsoluteUri : null]);
         public global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageFolder?> TryGetFolderFromPathAsync(global::System.Uri folderPath) => Ask<global::Avalonia.Platform.Storage.IStorageFolder?>(global::FerroUI.Avalonia.Interop.FerroAsks.TryGetFolderFromPath, static answer => answer.Item as global::Avalonia.Platform.Storage.IStorageFolder, [global::FerroUI.Avalonia.Interop.FerroBound.NotNull(folderPath).IsAbsoluteUri ? folderPath.AbsoluteUri : null]);
-        public global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageFolder?> TryGetWellKnownFolderAsync(global::Avalonia.Platform.Storage.WellKnownFolder wellKnownFolder) => Ask<global::Avalonia.Platform.Storage.IStorageFolder?>(global::FerroUI.Avalonia.Interop.FerroAsks.TryGetWellKnownFolder, static answer => answer.Item as global::Avalonia.Platform.Storage.IStorageFolder, [((int)global::FerroUI.Avalonia.Interop.FerroBound.NotNull(wellKnownFolder)).ToString()]);
+        public global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageFolder?> TryGetWellKnownFolderAsync(global::Avalonia.Platform.Storage.WellKnownFolder wellKnownFolder) => Ask<global::Avalonia.Platform.Storage.IStorageFolder?>(global::FerroUI.Avalonia.Interop.FerroAsks.TryGetWellKnownFolder, static answer => answer.Item as global::Avalonia.Platform.Storage.IStorageFolder, [((int)wellKnownFolder).ToString()]);
         public bool CanOpen => Now<bool>(global::FerroUI.Avalonia.Interop.FerroAsks.CanOpen, static answer => answer.Value != 0, []);
         public bool CanPickFolder => Now<bool>(global::FerroUI.Avalonia.Interop.FerroAsks.CanPickFolder, static answer => answer.Value != 0, []);
         public bool CanSave => Now<bool>(global::FerroUI.Avalonia.Interop.FerroAsks.CanSave, static answer => answer.Value != 0, []);
@@ -9428,9 +9433,6 @@ namespace Avalonia.Platform.Surfaces
 {
     public partial record struct FramebufferLockProperties : global::System.IEquatable<global::Avalonia.Platform.Surfaces.FramebufferLockProperties>
     {
-        public FramebufferLockProperties(bool PreviousFrameIsRetained) { this.PreviousFrameIsRetained = PreviousFrameIsRetained; }
-        public bool PreviousFrameIsRetained { get; set; }
-        public void Deconstruct(out bool PreviousFrameIsRetained) { PreviousFrameIsRetained = this.PreviousFrameIsRetained; }
     }
     public partial class FuncFramebufferRenderTarget : global::Avalonia.Platform.Surfaces.IFramebufferRenderTarget, global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
     {
@@ -10315,6 +10317,8 @@ namespace Avalonia.Styling
     }
     public partial class ControlTheme : global::Avalonia.Styling.StyleBase
     {
+        unsafe public global::Avalonia.Styling.ControlTheme? BasedOn { get { if (field is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_control_theme_based_on(__object0, &__result)); return field = FerroObjects.Take<global::Avalonia.Styling.ControlTheme>(__result)!; } set { ulong __object0 = FerroHandle; ulong __object2 = value?.FerroHandle ?? 0; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_control_theme_set_based_on(__object0, __object2); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(value); field = value; } }
+        unsafe public global::System.Type? TargetType { get { if (field is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_control_theme_target_type(__object0, &__result)); return field = global::FerroUI.Avalonia.Interop.FerroClasses.TypeOf(__result); } set { ulong __object0 = FerroHandle; ulong __object2 = global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf(value); { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_control_theme_set_target_type(__object0, __object2); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } field = value; } }
     }
     internal partial class DirectPropertySetterBindingInstance : global::Avalonia.Styling.ISetterInstance
     {
@@ -10378,12 +10382,14 @@ namespace Avalonia.Styling
         ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
         internal ulong FerroHandle => _ferro.Handle;
         protected Selector() { }
+        internal abstract global::System.Type? TargetType { get; }
         public override string ToString() => ToString(null);
         public abstract string ToString(global::Avalonia.Styling.Style? owner);
     }
     internal sealed unsafe partial class KnownSelector : global::Avalonia.Styling.Selector
     {
         internal KnownSelector(ulong ferro) : base(ferro) { }
+        internal override global::System.Type TargetType { get { ulong __result; FerroAbi.Check(FerroAbi.ferro_selector_target_type(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return global::FerroUI.Avalonia.Interop.FerroClasses.TypeOf(__result); } }
         public override string ToString(global::Avalonia.Styling.Style? owner) { ulong __object0 = owner?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_selector_to_string_with_owner(FerroHandle, __object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(owner); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); }
     }
     internal enum SelectorMatchResult : int
@@ -10396,24 +10402,24 @@ namespace Avalonia.Styling
     }
     public static unsafe partial class Selectors
     {
-        public static global::Avalonia.Styling.Selector Child(this global::Avalonia.Styling.Selector previous) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_child((previous?.FerroHandle ?? 0), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
-        public static global::Avalonia.Styling.Selector Class(this global::Avalonia.Styling.Selector? previous, string name) { global::System.ArgumentNullException.ThrowIfNull(name); ulong __result; fixed (byte* name_1 = FerroBound.Utf8(name, stackalloc byte[256], out long name_1_length)) FerroAbi.Check(FerroAbi.ferro_selectors_class((previous?.FerroHandle ?? 0), name_1, name_1_length, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
-        public static global::Avalonia.Styling.Selector Descendant(this global::Avalonia.Styling.Selector? previous) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_descendant((previous?.FerroHandle ?? 0), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
+        public static global::Avalonia.Styling.Selector Child(this global::Avalonia.Styling.Selector previous) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_child((previous?.FerroHandle ?? 0), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
+        public static global::Avalonia.Styling.Selector Class(this global::Avalonia.Styling.Selector? previous, string name) { global::System.ArgumentNullException.ThrowIfNull(name); ulong __result; fixed (byte* name_1 = FerroBound.Utf8(name, stackalloc byte[256], out long name_1_length)) FerroAbi.Check(FerroAbi.ferro_selectors_class((previous?.FerroHandle ?? 0), name_1, name_1_length, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
+        public static global::Avalonia.Styling.Selector Descendant(this global::Avalonia.Styling.Selector? previous) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_descendant((previous?.FerroHandle ?? 0), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
         public static global::Avalonia.Styling.Selector Is<T>(this global::Avalonia.Styling.Selector? previous) where T : global::Avalonia.StyledElement => previous.Is(typeof(T));
-        public static global::Avalonia.Styling.Selector Is(this global::Avalonia.Styling.Selector? previous, global::System.Type type) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_is_type_info((previous?.FerroHandle ?? 0), global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf(type), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
-        public static global::Avalonia.Styling.Selector Name(this global::Avalonia.Styling.Selector? previous, string name) { global::System.ArgumentNullException.ThrowIfNull(name); ulong __result; fixed (byte* name_1 = FerroBound.Utf8(name, stackalloc byte[256], out long name_1_length)) FerroAbi.Check(FerroAbi.ferro_selectors_name((previous?.FerroHandle ?? 0), name_1, name_1_length, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
-        public static global::Avalonia.Styling.Selector Nesting(this global::Avalonia.Styling.Selector? previous) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_nesting((previous?.FerroHandle ?? 0), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
+        public static global::Avalonia.Styling.Selector Is(this global::Avalonia.Styling.Selector? previous, global::System.Type type) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_is_type_info((previous?.FerroHandle ?? 0), global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf(type), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
+        public static global::Avalonia.Styling.Selector Name(this global::Avalonia.Styling.Selector? previous, string name) { global::System.ArgumentNullException.ThrowIfNull(name); ulong __result; fixed (byte* name_1 = FerroBound.Utf8(name, stackalloc byte[256], out long name_1_length)) FerroAbi.Check(FerroAbi.ferro_selectors_name((previous?.FerroHandle ?? 0), name_1, name_1_length, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
+        public static global::Avalonia.Styling.Selector Nesting(this global::Avalonia.Styling.Selector? previous) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_nesting((previous?.FerroHandle ?? 0), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
         public static global::Avalonia.Styling.Selector Not(this global::Avalonia.Styling.Selector? previous, global::System.Func<global::Avalonia.Styling.Selector?, global::Avalonia.Styling.Selector> argument) => previous.Not(argument(null));
-        public static global::Avalonia.Styling.Selector Not(this global::Avalonia.Styling.Selector? previous, global::Avalonia.Styling.Selector argument) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_not((previous?.FerroHandle ?? 0), FerroBound.NotNull(argument).FerroHandle, &__result)); global::System.GC.KeepAlive(argument); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous, argument); }
-        public static global::Avalonia.Styling.Selector NthChild(this global::Avalonia.Styling.Selector? previous, int step, int offset) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_nth_child((previous?.FerroHandle ?? 0), step, offset, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
-        public static global::Avalonia.Styling.Selector NthLastChild(this global::Avalonia.Styling.Selector? previous, int step, int offset) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_nth_last_child((previous?.FerroHandle ?? 0), step, offset, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
+        public static global::Avalonia.Styling.Selector Not(this global::Avalonia.Styling.Selector? previous, global::Avalonia.Styling.Selector argument) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_not((previous?.FerroHandle ?? 0), FerroBound.NotNull(argument).FerroHandle, &__result)); global::System.GC.KeepAlive(argument); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous, argument); }
+        public static global::Avalonia.Styling.Selector NthChild(this global::Avalonia.Styling.Selector? previous, int step, int offset) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_nth_child((previous?.FerroHandle ?? 0), step, offset, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
+        public static global::Avalonia.Styling.Selector NthLastChild(this global::Avalonia.Styling.Selector? previous, int step, int offset) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_nth_last_child((previous?.FerroHandle ?? 0), step, offset, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
         public static global::Avalonia.Styling.Selector OfType<T>(this global::Avalonia.Styling.Selector? previous) where T : global::Avalonia.StyledElement => previous.OfType(typeof(T));
-        public static global::Avalonia.Styling.Selector OfType(this global::Avalonia.Styling.Selector? previous, global::System.Type type) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_of_type_info((previous?.FerroHandle ?? 0), global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf(type), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
-        public static global::Avalonia.Styling.Selector Or(params global::Avalonia.Styling.Selector[] selectors) { var selectors_0_items = FerroBound.Items(selectors).ToArray(); var selectors_0 = global::System.Array.ConvertAll(selectors_0_items, static item => item.FerroHandle); ulong __result; fixed (ulong* selectors_0_first = selectors_0) FerroAbi.Check(FerroAbi.ferro_selectors_or(selectors_0_first, selectors_0.Length, &__result)); global::System.GC.KeepAlive(selectors_0_items); return new global::Avalonia.Styling.KnownSelector(__result); }
-        public static global::Avalonia.Styling.Selector Or(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.Selector> selectors) { var selectors_0_items = FerroBound.Items(selectors).ToArray(); var selectors_0 = global::System.Array.ConvertAll(selectors_0_items, static item => item.FerroHandle); ulong __result; fixed (ulong* selectors_0_first = selectors_0) FerroAbi.Check(FerroAbi.ferro_selectors_or(selectors_0_first, selectors_0.Length, &__result)); global::System.GC.KeepAlive(selectors_0_items); return new global::Avalonia.Styling.KnownSelector(__result); }
+        public static global::Avalonia.Styling.Selector OfType(this global::Avalonia.Styling.Selector? previous, global::System.Type type) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_of_type_info((previous?.FerroHandle ?? 0), global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf(type), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
+        public static global::Avalonia.Styling.Selector Or(params global::Avalonia.Styling.Selector[] selectors) { var selectors_0_items = FerroBound.Items(selectors).ToArray(); var selectors_0 = global::System.Array.ConvertAll(selectors_0_items, static item => item.FerroHandle); ulong __result; fixed (ulong* selectors_0_first = selectors_0) FerroAbi.Check(FerroAbi.ferro_selectors_or(selectors_0_first, selectors_0.Length, &__result)); global::System.GC.KeepAlive(selectors_0_items); return (__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)); }
+        public static global::Avalonia.Styling.Selector Or(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.Selector> selectors) { var selectors_0_items = FerroBound.Items(selectors).ToArray(); var selectors_0 = global::System.Array.ConvertAll(selectors_0_items, static item => item.FerroHandle); ulong __result; fixed (ulong* selectors_0_first = selectors_0) FerroAbi.Check(FerroAbi.ferro_selectors_or(selectors_0_first, selectors_0.Length, &__result)); global::System.GC.KeepAlive(selectors_0_items); return (__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)); }
         public static global::Avalonia.Styling.Selector PropertyEquals<T>(this global::Avalonia.Styling.Selector? previous, global::Avalonia.AvaloniaProperty<T> property, object? value) => NativeStyles.PropertyEquals(previous, property, value);
         public static global::Avalonia.Styling.Selector PropertyEquals(this global::Avalonia.Styling.Selector? previous, global::Avalonia.AvaloniaProperty property, object? value) => NativeStyles.PropertyEquals(previous, property, value);
-        public static global::Avalonia.Styling.Selector Template(this global::Avalonia.Styling.Selector previous) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_template((previous?.FerroHandle ?? 0), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same(new global::Avalonia.Styling.KnownSelector(__result), previous); }
+        public static global::Avalonia.Styling.Selector Template(this global::Avalonia.Styling.Selector previous) { ulong __result; FerroAbi.Check(FerroAbi.ferro_selectors_template((previous?.FerroHandle ?? 0), &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)), previous); }
     }
     public partial class Setter : global::Avalonia.Styling.SetterBase, global::Avalonia.Styling.ISetterInstance, global::Avalonia.Animation.IAnimationSetter
     {
@@ -10425,9 +10431,11 @@ namespace Avalonia.Styling
     }
     public partial class Style : global::Avalonia.Styling.StyleBase
     {
+        unsafe public global::Avalonia.Styling.Selector? Selector { get { if (field is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_style_selector(__object0, &__result)); return field = (__result == 0 ? null! : new global::Avalonia.Styling.KnownSelector(__result)); } set { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_style_set_selector(__object0, (value?.FerroHandle ?? 0)); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(value); field = value; } }
     }
     public abstract partial class StyleBase : global::Avalonia.AvaloniaObject, global::Avalonia.Styling.IStyle, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IResourceProvider, global::Avalonia.Metadata.IAddChild
     {
+        unsafe public global::Avalonia.Styling.IStyle? Parent { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_style_base_parent(__object0, &__result)); return FerroObjects.Take<global::Avalonia.Styling.StyleBase>(__result); } }
     }
     public static unsafe partial class StyleQueries
     {
@@ -10581,7 +10589,6 @@ namespace Avalonia.Threading
     }
     internal partial class DispatcherPriorityQueue
     {
-        public void RemoveItem(global::Avalonia.Threading.DispatcherOperation item) { this.RemoveItemFromPriorityChain(item); this.RemoveItemFromSequentialChain(item); }
     }
     public partial interface IDispatcher
     {
@@ -10718,24 +10725,24 @@ namespace Avalonia.VisualTree
     {
         public static int CalculateDistanceFromAncestor(this global::Avalonia.Visual visual, global::Avalonia.Visual? ancestor) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; ulong __object2 = ancestor?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); long __result; byte __present; FerroAbi.Check(FerroAbi.ferro_visual_calculate_distance_from_ancestor(__object0, __object2, &__result, &__present)); global::System.GC.KeepAlive(ancestor); return __present != 0 ? (int)__result : -1; }
         public static int CalculateDistanceFromRoot(global::Avalonia.Visual visual) => global::System.Linq.Enumerable.Count(GetVisualAncestors(visual));
-        public static T? FindAncestorOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::FerroUI.Avalonia.Interop.FerroWalk.VisualAncestors, includeSelf);
-        public static T? FindAncestorOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf, global::System.Predicate<T>? predicate) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::FerroUI.Avalonia.Interop.FerroWalk.VisualAncestors, includeSelf, predicate);
+        public static T? FindAncestorOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::Avalonia.FerroWalk.VisualAncestors, includeSelf);
+        public static T? FindAncestorOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf, global::System.Predicate<T>? predicate) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::Avalonia.FerroWalk.VisualAncestors, includeSelf, predicate);
         public static global::Avalonia.Visual? FindCommonVisualAncestor(this global::Avalonia.Visual? visual, global::Avalonia.Visual? target) { if (visual is null || target is null) return default; ulong __object0 = FerroBound.NotNull(visual).FerroHandle; ulong __object2 = target.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_visual_find_common_visual_ancestor(__object0, __object2, &__result)); global::System.GC.KeepAlive(target); return global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>(__result)!; }
-        public static T? FindDescendantOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::FerroUI.Avalonia.Interop.FerroWalk.VisualDescendants, includeSelf);
-        public static T? FindDescendantOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf, global::System.Predicate<T>? predicate) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::FerroUI.Avalonia.Interop.FerroWalk.VisualDescendants, includeSelf, predicate);
+        public static T? FindDescendantOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf = false) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::Avalonia.FerroWalk.VisualDescendants, includeSelf);
+        public static T? FindDescendantOfType<T>(this global::Avalonia.Visual? visual, bool includeSelf, global::System.Predicate<T>? predicate) where T : class => global::Avalonia.AvaloniaObject.Find<T>(visual, global::Avalonia.FerroWalk.VisualDescendants, includeSelf, predicate);
         public static global::Avalonia.Layout.ILayoutManager? GetLayoutManager(this global::Avalonia.Visual visual) => visual.PresentationSource?.LayoutRoot.LayoutManager;
         public static global::Avalonia.Platform.IPlatformSettings? GetPlatformSettings(this global::Avalonia.Visual visual) => visual.PresentationSource?.PlatformSettings;
         public static global::Avalonia.Rendering.IPresentationSource? GetPresentationSource(this global::Avalonia.Visual visual) => visual.PresentationSource;
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetSelfAndVisualAncestors(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::FerroUI.Avalonia.Interop.FerroWalk.VisualAncestors, true);
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetSelfAndVisualDescendants(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::FerroUI.Avalonia.Interop.FerroWalk.VisualDescendants, true);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetSelfAndVisualAncestors(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::Avalonia.FerroWalk.VisualAncestors, true);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetSelfAndVisualDescendants(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::Avalonia.FerroWalk.VisualDescendants, true);
         public static global::System.Nullable<global::Avalonia.VisualTree.TransformedBounds> GetTransformedBounds(this global::Avalonia.Visual visual) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.VisualTree.TransformedBounds __result; byte __present; FerroAbi.Check(FerroAbi.ferro_visual_get_transformed_bounds(__object0, &__result, &__present)); return __present != 0 ? __result : null; }
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualAncestors(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::FerroUI.Avalonia.Interop.FerroWalk.VisualAncestors, false);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualAncestors(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::Avalonia.FerroWalk.VisualAncestors, false);
         public static global::Avalonia.Visual? GetVisualAt(this global::Avalonia.Visual visual, global::Avalonia.Point p) { global::System.ArgumentNullException.ThrowIfNull(visual); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, p, null, true, null, 1) is [var hit, ..] ? hit.VisualHit : null; }
         public static global::Avalonia.Media.GeometryHitTestResult? GetVisualAt(this global::Avalonia.Visual visual, global::Avalonia.Media.Geometry geometry) { global::System.ArgumentNullException.ThrowIfNull(visual); global::System.ArgumentNullException.ThrowIfNull(geometry); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, default, geometry, true, null, 1) is [var hit, ..] ? hit : null; }
         public static global::Avalonia.Visual? GetVisualAt(this global::Avalonia.Visual visual, global::Avalonia.Point p, global::System.Func<global::Avalonia.Visual, bool> filter) { global::System.ArgumentNullException.ThrowIfNull(visual); global::System.ArgumentNullException.ThrowIfNull(filter); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, p, null, true, filter, 0) is [var hit, ..] ? hit.VisualHit : null; }
         public static global::Avalonia.Media.GeometryHitTestResult? GetVisualAt(this global::Avalonia.Visual visual, global::Avalonia.Media.Geometry geometry, global::System.Func<global::Avalonia.Visual, bool> filter) { global::System.ArgumentNullException.ThrowIfNull(visual); global::System.ArgumentNullException.ThrowIfNull(geometry); global::System.ArgumentNullException.ThrowIfNull(filter); return global::Avalonia.Rendering.FerroPresentationSource.Test(visual, default, geometry, true, filter, 0) is [var hit, ..] ? hit : null; }
         public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualChildren(this global::Avalonia.Visual visual) => visual.EachVisual();
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualDescendants(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::FerroUI.Avalonia.Interop.FerroWalk.VisualDescendants, false);
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualDescendants(this global::Avalonia.Visual visual) => global::Avalonia.AvaloniaObject.Walk(visual ?? throw new global::System.ArgumentNullException(nameof(visual)), global::Avalonia.FerroWalk.VisualDescendants, false);
         public static global::Avalonia.Visual? GetVisualParent(this global::Avalonia.Visual visual) => visual.VisualParent;
         public static T? GetVisualParent<T>(this global::Avalonia.Visual visual) where T : class => visual.VisualParent as T;
         internal static global::Avalonia.Visual? GetVisualRoot(this global::Avalonia.Visual visual) => visual.PresentationSource?.RootVisual;

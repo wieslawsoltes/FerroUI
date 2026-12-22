@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1052] = [
+static TABLE: [Bound; 1062] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -648,6 +648,10 @@ static TABLE: [Bound; 1052] = [
     Bound(ferroui_capi_controls::ferro_control_bring_into_view as *const ()),
     Bound(ferroui_capi_controls::ferro_control_bring_into_view_rect as *const ()),
     Bound(ferroui_capi_controls::ferro_control_is_loaded as *const ()),
+    Bound(ferroui_capi_base::ferro_control_theme_based_on as *const ()),
+    Bound(ferroui_capi_base::ferro_control_theme_set_based_on as *const ()),
+    Bound(ferroui_capi_base::ferro_control_theme_set_target_type as *const ()),
+    Bound(ferroui_capi_base::ferro_control_theme_target_type as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_parse as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_cropped_bitmap_invalidated as *const ()),
@@ -1274,6 +1278,7 @@ static TABLE: [Bound; 1052] = [
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_resolve_page_at_index as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_selected_page as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_store_selected_index as *const ()),
+    Bound(ferroui_capi_base::ferro_selector_target_type as *const ()),
     Bound(ferroui_capi_base::ferro_selector_to_string_with_owner as *const ()),
     Bound(ferroui_capi_base::ferro_selectors_child as *const ()),
     Bound(ferroui_capi_base::ferro_selectors_class as *const ()),
@@ -1307,7 +1312,11 @@ static TABLE: [Bound; 1052] = [
     Bound(ferroui_capi_controls::ferro_split_view_template_settings as *const ()),
     Bound(ferroui_capi_controls::ferro_stack_panel_get_irregular_snap_points as *const ()),
     Bound(ferroui_capi_base::ferro_stream_geometry_parse as *const ()),
+    Bound(ferroui_capi_base::ferro_style_base_parent as *const ()),
+    Bound(ferroui_capi_base::ferro_style_selector as *const ()),
+    Bound(ferroui_capi_base::ferro_style_set_selector as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_apply_styling as *const ()),
+    Bound(ferroui_capi_base::ferro_styled_element_name as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_set_name as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_styles as *const ()),
     Bound(ferroui_capi_controls::ferro_tab_item_tab_strip_placement as *const ()),
@@ -1455,6 +1464,7 @@ static TABLE: [Bound; 1052] = [
     Bound(ferroui_capi_base::ferro_visual_calculate_distance_from_ancestor as *const ()),
     Bound(ferroui_capi_base::ferro_visual_find_common_visual_ancestor as *const ()),
     Bound(ferroui_capi_base::ferro_visual_get_transformed_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_invalidate_visual as *const ()),
     Bound(ferroui_capi_base::ferro_visual_is_attached_to_visual_tree as *const ()),
     Bound(ferroui_capi_base::ferro_visual_is_visual_ancestor_of as *const ()),
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_enable_adorner_layer as *const ()),
@@ -1810,7 +1820,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 14378485765010810415;
+pub const FINGERPRINT: u64 = 2247933467053150469;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
