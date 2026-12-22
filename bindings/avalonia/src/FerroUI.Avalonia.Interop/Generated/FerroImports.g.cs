@@ -2482,7 +2482,7 @@ public static unsafe partial class FerroImports
         long __valuesLength = 0;
         long __classLength = 0;
         long __nameLength = 0;
-        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __@class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __@class, __classLength, __name, __nameLength, @out);
+        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __class, __classLength, __name, __nameLength, @out);
     }
 
     /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
@@ -2497,7 +2497,7 @@ public static unsafe partial class FerroImports
         long __classLength = 0;
         long __nameLength = 0;
         FerroSlice items;
-        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __@class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) FerroNative.Check(LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __@class, __classLength, __name, __nameLength, &items));
+        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) FerroNative.Check(LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __class, __classLength, __name, __nameLength, &items));
         return items.Take<T>();
     }
 
@@ -3101,10 +3101,11 @@ public static unsafe partial class FerroImports
     public static partial void ClassHooks(void* @class, uint hooks);
 
     /// <summary>Makes <c>count</c> objects of FerroUI for objects of .NET whose class is <c>class</c>, and
-    /// writes where they are to <c>made</c>: how many there are, fewer for a failure, and one of what may
-    /// not wait until .NET asks for it; the status of the failure where there is none. The record of one has
-    /// a weak <c>GCHandle</c> nobody uses, where there is one, else .NET writes one there. The object of a
-    /// class that can not be made is one of the nearest class above it that can. UI thread only.</summary>
+    /// writes where they are to <c>made</c>: how many there are, no more than <c>AT_ONCE</c>, fewer for a
+    /// failure, and one of what may not wait until .NET asks for it; the status of the failure where there
+    /// is none. The record of one has a weak <c>GCHandle</c> nobody uses, where there is one, else .NET
+    /// writes one there. The object of a class that can not be made is one of the nearest class above it
+    /// that can. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")]
     public static partial int Make(void* @class, int count, FerroMade* made);
 
@@ -3121,6 +3122,24 @@ public static unsafe partial class FerroImports
     /// <summary>Where .NET reads what the layout knows of an element.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")]
     public static partial LayoutPlaces LayoutPlaces();
+
+    /// <summary>Builds a template of FerroUI that .NET has read for a control: the handle of its root, 0 for
+    /// none, and in <c>names</c> that of its names (<c>ferro_avalonia_name_find</c>), which .NET owns. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_template_build")]
+    public static partial ulong TemplateBuild(ulong template, ulong control, ulong* names);
+
+    /// <summary>The handle of the element with a name in what <c>ferro_avalonia_template_build</c> built, 0
+    /// for none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_name_find")]
+    public static partial ulong NameFind(ulong names, byte* name, long length);
+
+    /// <summary>The handle of the element with a name in what <c>ferro_avalonia_template_build</c> built, 0
+    /// for none. UI thread only.</summary>
+    public static ulong NameFind(ulong names, ReadOnlySpan<byte> name)
+    {
+        fixed (byte* __name = &MemoryMarshal.GetReference(name)) return NameFind(names, __name, name.Length);
+    }
 
     /// <summary>A handle of a template of .NET, whose weak <c>GCHandle</c> is <c>data</c>: for a property
     /// that has one, until .NET releases it. The controls that have the template then keep it, and the weak
@@ -4201,6 +4220,13 @@ public static unsafe partial class FerroImports
     /// <summary>Has an object inherit values from another, or from none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_inherit")]
     public static partial int StoreInherit(void* @object, void* parent);
+
+    /// <summary>Reads a value of FerroUI .NET was told by its number, as <c>ferro_avalonia_own_object</c>
+    /// does: false where the call it came with is over. One that came with the answer of a write is read
+    /// once. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_told_value")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ToldValue(ulong number, ValueForm* form);
 
     /// <summary>The list of this thread, for the life of the process. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_changes")]
