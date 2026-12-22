@@ -28,8 +28,10 @@ import sys
 sys.path.insert(0, {here!r})
 import avalonia_linker as linker
 given = list(linker.arguments(sys.argv[1:]))
-lists = [m.group(1) for m in map(linker.LIST.match, given) if m]
-open({kept!r}, "w").write("".join(open(path).read() for path in lists))
+open({kept!r}, "w").write("".join(open(path).read() for path in linker.lists(sys.argv[1:])))
+if not list(linker.lists(sys.argv[1:])):
+    print("no list in:", [one[:200] for one in given if "symbols" in one or "script" in one or "DEF" in one or one.startswith("-Wl")], file=sys.stderr)
+    sys.exit(1)
 out = given[given.index("-o") + 1] if "-o" in given else next(a[5:] for a in given if a.upper().startswith("/OUT:"))
 open(out, "w").close()
 """
@@ -55,6 +57,14 @@ class Exports(unittest.TestCase):
                          "{\n  global:\n    ferro_a;\n  local:\n    *;\n};\n")
         self.assertEqual(linker.narrowed("LIBRARY\nEXPORTS\n  ferro_a\n  ferro_b\n  ferro_c DATA\n", names), "LIBRARY\nEXPORTS\n  ferro_a\n")
 
+    def test_the_forms_of_an_argument(self):
+        for given in (["-Wl,-exported_symbols_list,/a/list"], ["-Wl,-exported_symbols_list", "-Wl,/a/list"],
+                      ["-Xlinker", "-exported_symbols_list", "-Xlinker", "/a/list"], ["-o", "x", "-Wl,--version-script=/a/list", "y"],
+                      ["-Wl,--version-script", "-Wl,/a/list"], ["/DEF:/a/list", "/OUT:x"]):
+            with self.subTest(given=given):
+                self.assertEqual(list(linker.lists(given)), ["/a/list"])
+        self.assertEqual(list(linker.lists(["/DEF:C:\\a\\lib.def"])), ["C:\\a\\lib.def"])
+
     def test_a_response_file_of_windows(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "linker-arguments"
@@ -71,8 +81,9 @@ class Exports(unittest.TestCase):
                 stand_in, kept = place / "linker", place / "kept"
                 stand_in.write_text(STAND_IN.format(python=sys.executable, here=str(HERE), kept=str(kept)), encoding="utf-8")
                 stand_in.chmod(0o755)
-                # The long argument has rustc write a response file where it does so at all.
-                for more in ([], ["-C", "link-arg=" + "x" * 3_000_000]):
+                # More arguments than a command line can have: rustc writes a response file for the linker. It takes them from a file itself.
+                (place / "many").write_text("-C\nlink-args=" + " ".join(["x" * 1000] * 3000) + "\n", encoding="utf-8")
+                for more in ([], [f"@{place / 'many'}"]):
                     kept.unlink(missing_ok=True)
                     done = subprocess.run(
                         ["rustc", "--crate-type", "cdylib", "--target", target, "-C", f"linker={HERE / 'avalonia_linker.py'}", *more,

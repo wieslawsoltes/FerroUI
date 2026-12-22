@@ -29,7 +29,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = tuple(ROOT / "bindings" / place for place in ("avalonia/src", "skia/src", "avalonia/tests", "avalonia/benchmarks"))
 # An entry point is a text; a name in a comment is none.
 NAME = re.compile(r'"(ferro_[a-z0-9_]+)"')
-LIST = re.compile(r"^(?:-Wl,(?:-exported_symbols_list,|--version-script=)|/DEF:)(.+)$")
 
 
 def called():
@@ -69,13 +68,28 @@ def arguments(given):
             yield one
 
 
+def lists(given):
+    """The paths of the lists of exports in the arguments: of macOS, ELF and Windows. An argument for the linker behind `cc` comes as `-Wl,a,b`,
+    as `-Wl,a` and `-Wl,b`, or after `-Xlinker`."""
+    plain = []
+    for one in arguments(given):
+        if one.startswith("-Wl,"):
+            plain += one.split(",")[1:]
+        elif one != "-Xlinker":
+            plain.append(one)
+    for one, after in zip(plain, [*plain[1:], ""]):
+        if one in ("-exported_symbols_list", "--version-script"):
+            yield after
+        elif one.startswith(("--version-script=", "/DEF:")):
+            yield re.split("[=:]", one, maxsplit=1)[1]
+
+
 def main():
     if sys.argv[1:] == ["--list"]:
         print("\n".join(sorted(called())))
         return 0
     given = sys.argv[1:]
-    paths = [match.group(1) for match in map(LIST.match, arguments(given)) if match]
-    for path in paths:
+    for path in lists(given):
         text = Path(path).read_text(encoding="utf-8")
         if "ferro_avalonia_api_table" in text:
             Path(path).write_text(narrowed(text, called()), encoding="utf-8")
