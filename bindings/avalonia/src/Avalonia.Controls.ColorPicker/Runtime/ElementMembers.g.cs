@@ -8,8 +8,8 @@ namespace Avalonia.Controls
 {
     public partial class ColorView
     {
-        protected virtual global::Avalonia.Media.Color OnCoerceColor(global::Avalonia.Media.Color value) { unsafe { FerroNative.Check(FerroImports.MemberWith(FerroHandle, 37, &value)); } return value; }
-        protected virtual global::Avalonia.Media.HsvColor OnCoerceHsvColor(global::Avalonia.Media.HsvColor value) { unsafe { FerroNative.Check(FerroImports.MemberWith(FerroHandle, 38, &value)); } return value; }
+        protected virtual global::Avalonia.Media.Color OnCoerceColor(global::Avalonia.Media.Color value) { unsafe { FerroNative.Check(FerroImports.MemberColorViewOnCoerceColor(FerroHandle, &value)); } return value; }
+        protected virtual global::Avalonia.Media.HsvColor OnCoerceHsvColor(global::Avalonia.Media.HsvColor value) { unsafe { FerroNative.Check(FerroImports.MemberColorViewOnCoerceHsvColor(FerroHandle, &value)); } return value; }
         private System.EventHandler<ColorChangedEventArgs>? _colorChangedHandlers;
         public event System.EventHandler<ColorChangedEventArgs>? ColorChanged { add { if (_colorChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 39); _colorChangedHandlers += value; } remove => _colorChangedHandlers -= value; }
         protected virtual void OnColorChanged(ColorChangedEventArgs e) => _colorChangedHandlers?.Invoke(this, e);
@@ -78,7 +78,7 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class ColorSpectrum
     {
-        public void RaiseColorChanged() => FerroElementBridge.CallMember(FerroHandle, 43);
+        public void RaiseColorChanged() { FerroElementBridge.Enter(); int status = FerroImports.MemberColorSpectrumRaiseColorChanged(FerroHandle); FerroElementBridge.Leave(); FerroNative.Check(status); }
         private System.EventHandler<ColorChangedEventArgs>? _colorChangedHandlers;
         public event System.EventHandler<ColorChangedEventArgs>? ColorChanged { add { if (_colorChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 42); _colorChangedHandlers += value; } remove => _colorChangedHandlers -= value; }
 

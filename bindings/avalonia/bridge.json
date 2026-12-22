@@ -3265,16 +3265,17 @@
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
     ],
+    "bindings/avalonia/native/src/managed_events.rs": [
+      "ferro_avalonia_member_*"
+    ],
     "bindings/avalonia/native/src/managed_input.rs": [
       "ferro_avalonia_focus_options",
       "ferro_avalonia_event_of",
       "ferro_avalonia_listen",
       "ferro_avalonia_hears",
-      "ferro_avalonia_member_with",
       "FerroRoutedEvent",
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
-      "ferro_avalonia_member_is",
       "ferro_avalonia_pointer_of",
       "ferro_avalonia_event_text"
     ],
@@ -4609,18 +4610,9 @@
       "input_base"
     ],
     [
-      "CallMember",
-      "member"
-    ],
-    [
       "HearSignal",
       "hear_signal",
       "plain"
-    ],
-    [
-      "AskMember",
-      "member_is",
-      "reads"
     ],
     [
       "WatchClasses",
