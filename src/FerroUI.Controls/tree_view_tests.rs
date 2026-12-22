@@ -463,7 +463,7 @@ fn theme_resource(theme: Ref<ControlTheme>) -> Option<BoxedValue> {
     Some(Rc::new(theme))
 }
 
-fn configure_root(root: &Control) {
+pub(crate) fn configure_root(root: &Control) {
     root.resources().add(TreeView::TYPE, theme_resource(create_tree_view_control_theme()));
     root.resources().add(TreeViewItem::TYPE, theme_resource(create_tree_view_item_control_theme()));
     root.data_templates().add(TreeDataTemplate::new(true, text_block));

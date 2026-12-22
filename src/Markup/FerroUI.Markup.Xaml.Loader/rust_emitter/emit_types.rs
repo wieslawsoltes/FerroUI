@@ -474,7 +474,7 @@ pub trait EmitTypes {
 /// Render a value containing the actual metadata owner's type through its
 /// public alias. Only complete type components may be substituted: Foo must
 /// never rewrite FooImpl, nor may a descriptor's path stand for another model.
-#[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
+#[cfg(any(feature = "emitter", all(test, feature = "loader")))]
 pub(super) fn markup_value_rust_type(value: &str, owner: &str, public_path: &str) -> Option<String> {
     fn is_type_boundary(character: char) -> bool {
         character.is_whitespace() || matches!(character, '<' | '>' | ',' | '(' | ')' | '[' | ']' | '&')

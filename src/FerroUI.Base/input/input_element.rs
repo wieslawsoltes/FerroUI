@@ -441,6 +441,16 @@ crate::ferro_properties! { impl InputElement, also [InputElement::register_gestu
 } }
 
 impl InputElement {
+    /// Where an element has the trees, and what holds for it and those above it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) const TREE_PLACES: crate::language_binding::TreePlaces = crate::language_binding::TreePlaces {
+        is_effectively_enabled: std::mem::offset_of!(InputElement, is_effectively_enabled) as u32,
+        is_focused: std::mem::offset_of!(InputElement, is_focused) as u32,
+        is_keyboard_focus_within: std::mem::offset_of!(InputElement, is_keyboard_focus_within) as u32,
+        is_pointer_over: std::mem::offset_of!(InputElement, is_pointer_over) as u32,
+        ..Visual::TREE_PLACES
+    };
+
     // --- routed events ------------------------------------------------------
 
     ferro_routed_event!(

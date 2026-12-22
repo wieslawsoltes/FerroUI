@@ -536,7 +536,7 @@ impl IGlContext for EglContext {
     /// Panics when `context` is not an EGL context (the failing cast of the original).
     fn is_shared_with(&self, context: &dyn IGlContext) -> bool {
         let Some(c) = context.as_any().downcast_ref::<EglContext>() else {
-            panic!("Unable to cast the context to type 'EglContext'.");
+            ferroui_base::refuse!(State, return false, "Unable to cast the context to type 'EglContext'.");
         };
         Self::is_same(c, self)
             || c.shared_with

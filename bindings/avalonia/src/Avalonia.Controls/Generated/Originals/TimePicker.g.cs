@@ -23,10 +23,5 @@ namespace Avalonia.Controls
             if (timePattern.IndexOf("H") != -1)
                 SetCurrentValue(ClockIdentifierProperty, "24HourClock");
         }
-
-        protected virtual void OnSelectedTimeChanged(TimeSpan? oldTime, TimeSpan? newTime)
-        {
-            SelectedTimeChanged?.Invoke(this, new TimePickerSelectedValueChangedEventArgs(oldTime, newTime));
-        }
     }
 }

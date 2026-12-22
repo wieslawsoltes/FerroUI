@@ -10,30 +10,61 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
-    internal static class InputArgumentsOfControls
+    internal static unsafe class InputArgumentsOfControls
     {
         [ModuleInitializer]
         internal static void Register()
         {
-            InputArguments.Of[typeof(SpinEventArgs)] = new(
-                static (routedEvent, source, in input) => new SpinEventArgs((SpinDirection)input.Count, input.Button != 0),
-                static (args, ref input, ref text, ref root) => { if (args is not SpinEventArgs e) return false; input.Count = (int)e.Direction; input.Button = e.UsingMouseWheel ? 1 : 0; return true; });
-            InputArguments.Of[typeof(TextChangedEventArgs)] = new(
-                static (routedEvent, source, in input) => new TextChangedEventArgs(routedEvent, (source as Interactive)!),
-                static (args, ref input, ref text, ref root) => args is TextChangedEventArgs);
-            InputArguments.Of[typeof(TextChangingEventArgs)] = new(
-                static (routedEvent, source, in input) => new TextChangingEventArgs(routedEvent, TextBox.WithText(source)),
-                static (args, ref input, ref text, ref root) => args is TextChangingEventArgs);
-            InputArguments.Of[typeof(RequestBringIntoViewEventArgs)] = new(
-                static (routedEvent, source, in input) => new RequestBringIntoViewEventArgs() { TargetObject = (InputElement.ElementOf(input.NewFocus) as Visual)! },
-                static (args, ref input, ref text, ref root) => { if (args is not RequestBringIntoViewEventArgs e) return false; input.NewFocus = InputElement.HandleOf(e.TargetObject); return true; },
-                static (args, in input) => { var e = (RequestBringIntoViewEventArgs)args; e.TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact); },
-                static (args, ref input) => { var e = (RequestBringIntoViewEventArgs)args; input.Contact = Unsafe.BitCast<Rect, FerroRect>(e.TargetRect); });
-            InputArguments.Of[typeof(DrawerClosingEventArgs)] = new(
-                static (routedEvent, source, in input) => new DrawerClosingEventArgs(routedEvent),
-                static (args, ref input, ref text, ref root) => args is DrawerClosingEventArgs,
-                static (args, in input) => { var e = (DrawerClosingEventArgs)args; e.Cancel = (input.Handled & 2) != 0; },
-                static (args, ref input) => { var e = (DrawerClosingEventArgs)args; if (e.Cancel) input.Handled |= 2; });
+            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;
+            InputArguments.Others += Of;
         }
+
+        /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>
+        private static InputArguments? Of(Type type) =>
+            type == typeof(SpinEventArgs) ? OfSpinEventArgs() :
+            type == typeof(TextChangedEventArgs) ? OfTextChangedEventArgs() :
+            type == typeof(TextChangingEventArgs) ? OfTextChangingEventArgs() :
+            type == typeof(RequestBringIntoViewEventArgs) ? OfRequestBringIntoViewEventArgs() :
+            type == typeof(DrawerClosingEventArgs) ? OfDrawerClosingEventArgs() :
+            type == typeof(SizeChangedEventArgs) ? OfSizeChangedEventArgs() :
+            type == typeof(TransitionCompletedEventArgs) ? OfTransitionCompletedEventArgs() :
+            type == typeof(RefreshRequestedEventArgs) ? OfRefreshRequestedEventArgs() :
+            null;
+
+        private static InputArguments OfSpinEventArgs() => new(
+            static (routedEvent, source, in input) => new SpinEventArgs((SpinDirection)input.Count, input.Button != 0),
+            static (args, ref input, ref text, ref root) => { if (args is not SpinEventArgs e) return false; input.Count = (int)e.Direction; input.Button = e.UsingMouseWheel ? 1 : 0; return true; });
+
+        private static InputArguments OfTextChangedEventArgs() => new(
+            static (routedEvent, source, in input) => new TextChangedEventArgs(routedEvent, (source as Interactive)!),
+            static (args, ref input, ref text, ref root) => args is TextChangedEventArgs);
+
+        private static InputArguments OfTextChangingEventArgs() => new(
+            static (routedEvent, source, in input) => new TextChangingEventArgs(routedEvent, TextBox.WithText(source)),
+            static (args, ref input, ref text, ref root) => args is TextChangingEventArgs);
+
+        private static InputArguments OfRequestBringIntoViewEventArgs() => new(
+            static (routedEvent, source, in input) => new RequestBringIntoViewEventArgs() { TargetObject = (InputElement.ElementOf(input.NewFocus) as Visual)! },
+            static (args, ref input, ref text, ref root) => { if (args is not RequestBringIntoViewEventArgs e) return false; input.NewFocus = InputElement.HandleOf(e.TargetObject); return true; },
+            static (args, in input) => { var e = (RequestBringIntoViewEventArgs)args; e.TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact); },
+            static (args, ref input) => { var e = (RequestBringIntoViewEventArgs)args; input.Contact = Unsafe.BitCast<Rect, FerroRect>(e.TargetRect); });
+
+        private static InputArguments OfDrawerClosingEventArgs() => new(
+            static (routedEvent, source, in input) => new DrawerClosingEventArgs(routedEvent),
+            static (args, ref input, ref text, ref root) => args is DrawerClosingEventArgs,
+            static (args, in input) => { var e = (DrawerClosingEventArgs)args; e.Cancel = (input.Handled & 2) != 0; },
+            static (args, ref input) => { var e = (DrawerClosingEventArgs)args; if (e.Cancel) input.Handled |= 2; });
+
+        private static InputArguments OfSizeChangedEventArgs() => new(
+            static (routedEvent, source, in input) => new SizeChangedEventArgs(routedEvent, (source as Interactive)!, new Size(input.X, input.Y), new Size(input.DeltaX, input.DeltaY)),
+            static (args, ref input, ref text, ref root) => { if (args is not SizeChangedEventArgs e) return false; (input.X, input.Y) = (e.PreviousSize.Width, e.PreviousSize.Height); (input.DeltaX, input.DeltaY) = (e.NewSize.Width, e.NewSize.Height); return true; });
+
+        private static InputArguments OfTransitionCompletedEventArgs() => new(
+            static (routedEvent, source, in input) => new TransitionCompletedEventArgs(global::Avalonia.Controls.NativeResources.Read((ValueForm*)input.Contents + 0)!, global::Avalonia.Controls.NativeResources.Read((ValueForm*)input.Contents + 1)!, input.Count != 0),
+            static (args, ref input, ref text, ref root) => { if (args is not TransitionCompletedEventArgs e) return false; input.Count = e.HasRunToCompletion ? 1 : 0; return true; });
+
+        private static InputArguments OfRefreshRequestedEventArgs() => new(
+            static (routedEvent, source, in input) => new RefreshRequestedEventArgs(new RefreshCompletionDeferral((ulong)input.Transfer), routedEvent),
+            static (args, ref input, ref text, ref root) => { if (args is not RefreshRequestedEventArgs e) return false; input.Transfer = (long)(e._refreshCompletionDeferral?.FerroHandle ?? 0); return true; });
     }
 }

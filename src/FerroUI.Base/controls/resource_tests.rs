@@ -639,6 +639,111 @@ fn resources_changed_is_raised_when_attached_to_and_detached_from_logical_tree()
     assert_eq!(raised.get(), 2);
 }
 
+/// Not upstream: an element with nobody at it or below it who hears is not told, and passes nothing on.
+#[test]
+fn all_who_hear_changed_resources_are_told_after_any_history() {
+    const COUNT: usize = 24;
+    for seed in 1..=60_u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut next = move |below: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % below as u64) as usize
+        };
+        let all: Vec<Ref<StyledElement>> = (0..COUNT).map(|at| if at == 0 { TestRoot::new().upcast() } else { Class3::new().upcast() }).collect();
+        let mut parents = [None; COUNT];
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let mut hearers = Vec::new();
+        for step in 0..300 {
+            match next(6) {
+                0 | 1 => {
+                    let child = 1 + next(COUNT - 1);
+                    if let Some(parent) = parents[child].take() {
+                        let parent: &Ref<StyledElement> = &all[parent];
+                        parent.logical_children().remove(&all[child]);
+                    } else {
+                        let parent = next(child);
+                        all[parent].logical_children().add(all[child].clone());
+                        parents[child] = Some(parent);
+                    }
+                }
+                2 => {
+                    let (at, told) = (next(COUNT), told.clone());
+                    hearers.push((at, all[at].resources_changed(move |_| told.borrow_mut().push(at))));
+                }
+                3 if !hearers.is_empty() => drop(hearers.swap_remove(next(hearers.len()))),
+                _ => {
+                    let host = next(COUNT);
+                    told.borrow_mut().clear();
+                    all[host].resources().add_value(format!("{step}"), step);
+                    let is_below = |at: usize| std::iter::successors(Some(at), |at| parents[*at]).any(|at| at == host);
+                    let mut expected: Vec<usize> = hearers.iter().map(|(at, _)| *at).filter(|at| is_below(*at)).collect();
+                    expected.sort_unstable();
+                    let mut told = told.borrow().clone();
+                    told.sort_unstable();
+                    assert_eq!(told, expected, "seed {seed}, step {step}");
+                }
+            }
+        }
+    }
+}
+
+/// Not upstream: two elements at one place (`shared_lookups::place_of`) for one theme variant find the same resources.
+#[cfg(feature = "language-binding")]
+#[test]
+fn elements_at_one_place_find_the_same() {
+    const COUNT: usize = 20;
+    for seed in 1..=40_u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut next = move |below: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % below as u64) as usize
+        };
+        let make = |at: usize| -> Ref<StyledElement> { if at == 0 { TestRoot::new().upcast() } else { Class3::new().upcast() } };
+        let mut all: Vec<Ref<StyledElement>> = (0..COUNT).map(make).collect();
+        let mut parents = [None; COUNT];
+        for step in 0..400 {
+            match next(8) {
+                0 | 1 => {
+                    let child = 1 + next(COUNT - 1);
+                    if let Some(parent) = parents[child].take() {
+                        let parent: &Ref<StyledElement> = &all[parent];
+                        parent.logical_children().remove(&all[child]);
+                    } else {
+                        let parent = next(child);
+                        all[parent].logical_children().add(all[child].clone());
+                        parents[child] = Some(parent);
+                    }
+                }
+                2 => {
+                    // Another element, which may lie where this one was.
+                    let at = 1 + next(COUNT - 1);
+                    if parents[at].is_none() && !parents.contains(&Some(at)) {
+                        all[at] = make(at);
+                    }
+                }
+                kind @ (3 | 4) => {
+                    let (resources, key) = (all[next(COUNT)].resources(), key(["a", "b"][next(2)]));
+                    if !resources.remove(&key) || kind == 3 {
+                        resources.add_value(key, step);
+                    }
+                }
+                _ => {}
+            }
+            let find = |at: usize| ["a", "b"].map(|name| all[at].try_find_resource(&key(name), None).flatten().and_then(|value| value.downcast_ref::<usize>().copied()));
+            // Each with one of those the place was looked for before, so that it is known from the last one now and then.
+            let places: Vec<_> = (0..COUNT).map(|at| shared_lookups::place_of(&all[(at + step) % COUNT])).collect();
+            for (at, place) in places.iter().enumerate() {
+                let known = places.iter().position(|other| shared_lookups::is_same_place(other, place)).unwrap();
+                assert_eq!(find((at + step) % COUNT), find((known + step) % COUNT), "seed {seed}, step {step}, element {at}");
+            }
+        }
+    }
+}
+
 #[test]
 fn resource_observable_tracks_resource_changes() {
     let root = TestRoot::new();

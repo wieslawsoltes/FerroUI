@@ -1625,7 +1625,7 @@ impl VirtualizingStackPanel {
     ) -> Ref<Control> {
         let control_item = match item.as_ref().and_then(Control::from_boxed) {
             Some(control_item) => control_item,
-            None => panic!("An item that is its own container must be a control."),
+            None => ferroui_base::refuse!(State, return Control::new(), "An item that is its own container must be a control."),
         };
 
         if !control_item.is_set(Self::recycle_key_property().as_property()) {
@@ -2043,7 +2043,7 @@ impl VirtualizingStackPanel {
         let snap_point = match self.orientation() {
             Orientation::Horizontal => {
                 if !self.are_horizontal_snap_points_regular() {
-                    panic!("The horizontal snap points are not regular.");
+                    ferroui_base::refuse!(State, return (0.0, 0.0), "The horizontal snap points are not regular.");
                 }
 
                 match snap_points_alignment {
@@ -2055,7 +2055,7 @@ impl VirtualizingStackPanel {
             }
             Orientation::Vertical => {
                 if !self.are_vertical_snap_points_regular() {
-                    panic!("The vertical snap points are not regular.");
+                    ferroui_base::refuse!(State, return (0.0, 0.0), "The vertical snap points are not regular.");
                 }
 
                 match snap_points_alignment {

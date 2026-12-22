@@ -1171,7 +1171,7 @@ impl VirtualizingCarouselPanel {
     ) -> Ref<Control> {
         let control_item = match item.as_ref().and_then(Control::from_boxed) {
             Some(control_item) => control_item,
-            None => panic!("An item that is its own container must be a control."),
+            None => ferroui_base::refuse!(State, return Control::new(), "An item that is its own container must be a control."),
         };
 
         if !control_item.is_set(Self::recycle_key_property().as_property()) {

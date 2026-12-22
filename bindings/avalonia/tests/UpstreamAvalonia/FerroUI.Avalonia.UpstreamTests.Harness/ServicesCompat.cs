@@ -21,8 +21,6 @@ namespace Avalonia.UnitTests
         public static void Add(StyledElement target, AvaloniaProperty property, BindingBase binding) => target.Bind(property, binding);
     }
 
-    public interface IContentPresenterHost;
-
     /// <summary>Internal members of upstream the tests use, by the public ones that say the same.</summary>
     public static class InternalsCompat
     {

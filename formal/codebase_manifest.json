@@ -1221,7 +1221,7 @@
     {
       "path": "src/tools/FerroUI.CApi.Generator",
       "domain": "designerAndDevTools",
-      "fileCount": 13,
+      "fileCount": 14,
       "primaryLaw": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"
     },
     {

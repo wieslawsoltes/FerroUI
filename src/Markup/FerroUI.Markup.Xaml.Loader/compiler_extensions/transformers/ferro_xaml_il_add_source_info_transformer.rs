@@ -48,7 +48,7 @@ impl FerroXamlIlAddSourceInfoTransformer {
         self.create_source_info.set(value);
     }
 
-    #[cfg(any(feature = "runtime", feature = "compiler"))]
+    #[cfg(any(feature = "loader", feature = "compiler"))]
     pub(crate) fn set_source_snapshot(&self, snapshot: Option<Arc<XamlSourceStamp>>) {
         self.source_snapshot.replace(snapshot);
     }

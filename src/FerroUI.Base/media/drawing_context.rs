@@ -138,7 +138,7 @@ pub trait IDrawingContextCore {
     }
 
     fn pop_compositing_layer_core(&mut self) {
-        panic!("This drawing context does not support isolated compositing layers");
+        crate::refuse!(NotSupported, return, "This drawing context does not support isolated compositing layers");
     }
 
     fn pop_clip_core(&mut self);
@@ -465,7 +465,7 @@ impl<'a> DrawingContext<'a> {
         }
         let Some(states) = self.states.as_mut() else { return };
         if states.len() != state.level {
-            panic!("Wrong Push/Pop state order");
+            crate::refuse!(State, return, "Wrong Push/Pop state order");
         }
         let restored = states.pop().expect("level is non-zero");
         self.restore(restored);
@@ -600,7 +600,7 @@ impl ITextDrawingSink for DrawingContext<'_> {
         let Some(states) = self.states.as_mut() else { return };
         match states.pop() {
             Some(PushedStateType::Transform) => self.restore(PushedStateType::Transform),
-            Some(_) => panic!("Wrong Push/Pop state order"),
+            Some(_) => crate::refuse!(State, return, "Wrong Push/Pop state order"),
             None => {}
         }
     }

@@ -308,7 +308,7 @@ impl MediaContext {
             while count > 0 {
                 callback_loop_count += 1;
                 if callback_loop_count > 153 {
-                    panic!("Infinite layout loop detected");
+                    crate::refuse!(State, return, "Infinite layout loop detected");
                 }
 
                 let mut callbacks =

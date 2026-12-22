@@ -10,14 +10,13 @@ using Avalonia.PropertyStore;
 
 namespace Avalonia.Styling
 {
-    public abstract partial class StyleBase
+    public abstract partial class StyleBase : IStyle, IAddChild
     {
         private AvaloniaList<IStyle>? _children;
         private IResourceDictionary? _resources;
         private AvaloniaList<SetterBase>? _setters;
         private AvaloniaList<IAnimation>? _animations;
-        public IList<IStyle> Children => _children ??= NativeStyles.ChildrenOf(this);
-        public IStyle? Parent { get; private set; }
+        public IList<IStyle> Children => _children ??= NativeResources.ListOf<IStyle>(this);
         public IList<SetterBase> Setters => _setters ??= Watched<SetterBase>();
         public IList<IAnimation> Animations => _animations ??= Watched<IAnimation>();
 
@@ -39,7 +38,5 @@ namespace Avalonia.Styling
                     throw new InvalidOperationException($"Cannot add {child.GetType()} to a style.");
             }
         }
-
-        internal virtual void SetParent(StyleBase? parent) => Parent = parent;
     }
 }

@@ -26,7 +26,7 @@ fn written_in_a_layout(write: fn(&Layoutable)) -> Ref<Layoutable> {
         watch: |_, _| {},
         is_own: |_| false,
         hears: |_, _| true,
-        assets: |_, _| None,
+        hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {},
         look: || {
             // The first look is the one before the pass.
             LOOKS.set(LOOKS.get() + 1);

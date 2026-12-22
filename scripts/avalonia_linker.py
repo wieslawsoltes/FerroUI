@@ -4,43 +4,51 @@
 rustc exports every function of the C ABI from a `cdylib`, so that the linker keeps all of them and
 what they reach: some 18,000, of which the packages call about a thousand. This is the linker of
 that one crate (`-C linker=scripts/avalonia_linker.py`, `scripts/native_build.py`): it takes the
-list of exports rustc made, leaves in it what the C# sources name, and calls the linker of the
-platform, which drops the rest.
+list of exports rustc made, leaves in it what the C# sources import by name, and calls the linker of the
+platform, which drops the rest. The functions of the table (`bound.rs`) need no
+export: the C# gets their addresses from `ferro_avalonia_bound`.
 
-    python3 scripts/avalonia_linker.py --list      the functions the C# sources name
-    FERROUI_LINKER=<linker>                        the linker that is called; `cc` without it
+    python3 scripts/avalonia_linker.py --list      the functions the C# sources import
+    FERROUI_LINKER=<linker>                        the linker that is called; without it `cc`, on Windows `link.exe`
+
+On Windows rustc starts it through `scripts/avalonia_linker.bat`, as it can not start a Python file there.
 
 A list without functions of FerroUI (a build script, a macro) is left alone.
 """
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = ROOT / "bindings" / "avalonia" / "src"
-NAME = re.compile(r"\bferro_[a-z0-9_]+\b")
-LIST = re.compile(r"^-Wl,(?:-exported_symbols_list,|--version-script=)(.+)$")
+# With the binding of Skia, which finds its table in this library where the application has both.
+# The tests and the benchmarks count with two or three of their own what the packages share, so that they can check a library as it is shipped.
+SOURCES = tuple(ROOT / "bindings" / place for place in ("avalonia/src", "skia/src", "avalonia/tests", "avalonia/benchmarks"))
+# An entry point is a text; a name in a comment is none.
+NAME = re.compile(r'"(ferro_[a-z0-9_]+)"')
+LIST = re.compile(r"^(?:-Wl,(?:-exported_symbols_list,|--version-script=)|/DEF:)(.+)$")
 
 
 def called():
-    """The functions of the library that a C# source names, generated or not."""
+    """The functions of the library that a C# source imports, generated or not."""
     names = set()
-    for path in sorted(SOURCES.rglob("*.cs")):
-        if not {"obj", "bin"} & set(path.relative_to(SOURCES).parts):
-            names.update(NAME.findall(path.read_text(encoding="utf-8")))
-    if not names:
-        raise SystemExit(f"no function of the library is named in {SOURCES}")
+    for sources in SOURCES:
+        for path in sorted(sources.rglob("*.cs")):
+            if not {"obj", "bin"} & set(path.relative_to(sources).parts):
+                names.update(NAME.findall(path.read_text(encoding="utf-8")))
+    if "ferro_avalonia_api_table" not in names:
+        raise SystemExit("the C# sources import no function of the library")
     return names
 
 
 def narrowed(text, names):
-    """A list of exports with only `names` in it: one of macOS, a name a line, or a version script of ELF."""
+    """A list of exports with only `names` in it: one of macOS, a name a line, a version script of ELF, or a module definition of Windows."""
     kept = []
     for line in text.splitlines():
-        name = re.fullmatch(r"\s*_?(ferro_[A-Za-z0-9_]+);?\s*", line)
+        name = re.fullmatch(r"\s*_?(ferro_[A-Za-z0-9_]+)(?:;| DATA)?\s*", line)
         if name is None or name.group(1) in names:
             kept.append(line)
     return "\n".join(kept) + "\n"
@@ -50,7 +58,12 @@ def arguments(given):
     """The arguments, with those of response files in place, where rustc wrote some for a long command line."""
     for one in given:
         if one.startswith("@") and os.path.isfile(one[1:]):
-            text = Path(one[1:]).read_text(encoding="utf-8")
+            data = Path(one[1:]).read_bytes()
+            if data.startswith(b"\xff\xfe"):
+                # For the linker of Windows: UTF-16, each argument in quotation marks, those in it with a backslash.
+                yield from (line.strip()[1:-1].replace('\\"', '"') for line in data.decode("utf-16").splitlines() if line.strip())
+                continue
+            text = data.decode("utf-8")
             yield from (line.replace("\\ ", " ").replace('\\"', '"').replace("\\\\", "\\") for line in text.splitlines() if line)
         else:
             yield one
@@ -66,7 +79,9 @@ def main():
         text = Path(path).read_text(encoding="utf-8")
         if "ferro_avalonia_api_table" in text:
             Path(path).write_text(narrowed(text, called()), encoding="utf-8")
-    return subprocess.run([os.environ.get("FERROUI_LINKER", "cc"), *given]).returncode
+    # rustc puts the folder of the linker of Visual Studio first in the PATH it gives this process.
+    linker = os.environ.get("FERROUI_LINKER") or (shutil.which("link.exe") or "link.exe" if os.name == "nt" else "cc")
+    return subprocess.run([linker, *given]).returncode
 
 
 if __name__ == "__main__":

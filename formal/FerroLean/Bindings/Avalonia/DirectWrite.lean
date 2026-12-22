@@ -95,7 +95,7 @@ theorem frames_above_have_to_be_asked :
     ((put s 5 7 true false).map (·.len), (step (fun _ => false) s (.write 5 7 false)).len) = (some 1, 0) := by decide
 
 /-- A number of 65,536 and more looks like the one 65,536 below it, and has its bit: the write would reach the value of
-    another property. `ferro_avalonia_slot_property` refuses such numbers. -/
+    another property. `ferro_avalonia_property` refuses such numbers. -/
 theorem numbers_that_do_not_fit_reach_others :
     (65541 % 65536, 65541 % 64) = (5, 5 % 64) ∧
     (put (run (fun _ => false) [.write 5 1 true]) (65541 % 65536) 9 true false).map (fun t => (find t 5).1)

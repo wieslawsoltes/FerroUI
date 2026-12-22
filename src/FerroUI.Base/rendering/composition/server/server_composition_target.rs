@@ -176,6 +176,7 @@ fn set_compositor_prewarmed_effects(compositor: &Rc<ServerCompositor>, scaling: 
 impl ServerCompositionTarget {
     /// Whether the target has been disposed. A disposed target stays in
     /// the table of the compositor until its id is released.
+    #[cfg(any(test, feature = "frame-capture"))]
     pub(crate) fn is_disposed(&self) -> bool {
         self.disposed.get()
     }

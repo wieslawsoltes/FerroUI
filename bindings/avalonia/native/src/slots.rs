@@ -8,20 +8,21 @@
 //! enumerations by their number, structs with the layout of C, and the places of objects of .NET.
 
 use crate::changes::Answers;
-use crate::managed::managed_of;
+use crate::managed::{leaf, managed_of};
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::{call, number_of, Source, Takes};
+use crate::store::{answered, call, number_of, waits, Hearing, Source, Takes, FERRO_AVALONIA_TOLD, GIVEN};
 use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
-use ferroui_base::media::{Color, FontWeight, IBrush};
+use ferroui_base::input::XYFocusNavigationModes;
+use ferroui_base::media::{Color, FontWeight, HslColor, HsvColor, IBrush};
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
 use ferroui_base::EnumMembers;
-use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
-use ferroui_controls::{Control, GridLength, GridUnitType};
+use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel, SelectionMode};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::{c_char, c_void};
@@ -31,7 +32,15 @@ use std::mem::{offset_of, size_of};
 use std::sync::atomic::AtomicU64;
 
 /// An enumeration: its number, in 64 bits.
-const ENUMERATION: u32 = 1;
+pub(crate) const ENUMERATION: u32 = 1;
+/// A number of 32 bits.
+const NUMBER: u32 = 4;
+/// The number of a direct property nobody has given another value.
+static NO_CHANGE: i32 = 0;
+/// The place of an object of .NET.
+const OBJECT: u32 = 13;
+/// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
+pub(crate) const FLAGS: u32 = 23;
 /// The kind of an element, as the child of a decorator.
 pub(crate) const ELEMENT: u32 = 16;
 
@@ -40,6 +49,8 @@ const _: () = {
     assert!(size_of::<Thickness>() == 32 && offset_of!(Thickness, left) == 0 && offset_of!(Thickness, bottom) == 24);
     assert!(size_of::<CornerRadius>() == 32 && offset_of!(CornerRadius, top_left) == 0 && offset_of!(CornerRadius, bottom_left) == 24);
     assert!(size_of::<Rect>() == 32 && offset_of!(Rect, x) == 0 && offset_of!(Rect, height) == 24);
+    assert!(size_of::<HsvColor>() == 32 && offset_of!(HsvColor, a) == 0 && offset_of!(HsvColor, h) == 8 && offset_of!(HsvColor, s) == 16 && offset_of!(HsvColor, v) == 24);
+    assert!(size_of::<HslColor>() == 32 && offset_of!(HslColor, a) == 0 && offset_of!(HslColor, h) == 8 && offset_of!(HslColor, s) == 16 && offset_of!(HslColor, l) == 24);
     assert!(size_of::<MaybeDecimal>() == 24 && offset_of!(MaybeDecimal, value) == 8);
     assert!(size_of::<FontWeight>() == 4 && size_of::<GridLength>() == size_of::<LengthForm>() && size_of::<RelativePoint>() == size_of::<RelativeForm>());
     assert!(offset_of!(RelativePoint, unit) == offset_of!(RelativeForm, unit) && offset_of!(RelativePoint, point) == 0);
@@ -136,7 +147,26 @@ macro_rules! plain {
     };
 }
 
-plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color i64);
+plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64);
+
+/// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
+macro_rules! flags {
+    ($($type:ty)*) => {
+        $(impl Shared for $type {
+            type Form = i64;
+            #[inline(always)]
+            fn of(form: i64) -> Self {
+                Self::from_bits_retain(form as i32)
+            }
+            #[inline(always)]
+            fn form(&self) -> i64 {
+                i64::from(self.bits())
+            }
+        })*
+    };
+}
+
+flags!(SelectionMode XYFocusNavigationModes);
 
 impl Shared for FontWeight {
     type Form = i32;
@@ -574,10 +604,10 @@ macro_rules! kinds {
             }
         }
 
-        /// The kind of a value, or 0 for one without a form both sides know.
+        /// The kind of a value, or 0 for one without a form both sides know apart from a property.
         pub(crate) fn kind_of_value(value: &dyn ferroui_base::AnyValue) -> u32 {
             let type_ = value.value_type_id();
-            $(if type_ == TypeId::of::<$type>() { return $number; })*
+            $(if $number < FLAGS && type_ == TypeId::of::<$type>() { return $number; })*
             0
         }
 
@@ -656,6 +686,10 @@ kinds! {
     18 => GridLength,
     19 => RelativePoint,
     20 => Option<bool>,
+    21 => HsvColor,
+    22 => HslColor,
+    23 => SelectionMode,
+    24 => XYFocusNavigationModes,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
@@ -715,6 +749,7 @@ fn seen(property: &FerroProperty) -> *mut u64 {
 
 /// What .NET knows of a property it reads in memory.
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct SlotProperty {
     /// The property itself.
     pub address: *const FerroProperty,
@@ -751,27 +786,133 @@ pub struct ManagedProperties {
 ferroui_base::ferro_class!(ManagedProperties: FerroObject);
 ferroui_base::ferro_impl_classes!(ManagedProperties: FerroObjectImpl);
 
-/// Registers the property `name` of the class `owner` of .NET, null for one that is no object of FerroUI. `flags` are 1 for one that is
-/// inherited and 2 for the data context, whose update FerroUI begins and ends. UI thread only.
+/// What .NET says of a property it has.
+#[repr(C)]
+pub struct PropertyForm {
+    /// The class that registers it, null for one that is no object of FerroUI, and where FerroUI has a property of the name.
+    pub class: *const TypeInfo,
+    /// The default, as a value of the type of `kind`: a direct property has none.
+    pub default: *const c_void,
+    /// Where the same property of another class has its values, null for a property of its own.
+    pub first: *const SlotProperty,
+    /// The type of the values ([`kind_of`]).
+    pub kind: u32,
+    /// 1: it is inherited; 4: a direct one; 8: FerroUI has a property of the name; 16: its enumeration has the same members in FerroUI; 32: a style may give it
+    /// to the one of FerroUI beside it as well.
+    pub flags: u32,
+    /// The number of it in .NET.
+    pub number: i32,
+}
+
+const DIRECT: u32 = 4;
+const KNOWN: u32 = 8;
+const SAME_ENUMERATION: u32 = 16;
+const SHARED: u32 = 32;
+
+/// Where a property of .NET has its values, and the one of FerroUI beside it.
+#[repr(C)]
+pub struct PropertyPlace {
+    pub slot: SlotProperty,
+    /// The property of FerroUI beside this one, whose values have another form: null for none, and for one .NET knows the number of only.
+    pub own: *const FerroProperty,
+    /// Its number, which a slot with a value of it has.
+    pub own_id: u32,
+    /// What it takes of an object in one write with this one: 1 for brushes, 3 for texts, 8 for any object, 9 for templates of data, of controls and of the parts
+    /// of one, 10 for an object FerroUI has or asks, 11 for a list of colors, which .NET gives as numbers, 0 for none of them.
+    pub own_kind: i32,
+    /// 1 where FerroUI knows that the two are one: what gives one a value gives it to both, and .NET need not be told.
+    pub paired: i32,
+    /// 1 where FerroUI has another property of this name, which gets each value too.
+    pub beside: i32,
+}
+
+/// Gives the property `name` of the class `owner` of .NET its place: the property of FerroUI of the name where its values have the form of .NET, else one that is
+/// registered here, beside that one. From now on .NET is told its changes by its number, for the classes the answers say hear them. False for a direct property
+/// FerroUI has no values for, and where there are too many. UI thread only.
 ///
 /// # Safety
-/// `name` has `length` bytes, `default` is the address of a value of the type of `kind`, and `out` is writable.
+/// The texts have their lengths, `form` has the addresses it names, and `place` is writable. It is written before .NET is told of a value.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_property(
-    name: *const c_char, length: i32, owner: *const TypeInfo, kind: u32, default: *const c_void, flags: u32, out: *mut SlotProperty,
+    owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32, form: *const PropertyForm, place: *mut PropertyPlace,
 ) -> bool {
     // SAFETY: the caller's.
-    let name = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }).unwrap_or_default();
-    // SAFETY: the caller's; a type lives as long as the process.
-    let Some(property) = (unsafe { register(name, owner.as_ref::<'static>(), kind, default, flags) }) else {
-        return false;
+    let text = |at: *const c_char, length: i32| unsafe { crate::store::text(at, length) };
+    let (class, name) = (text(owner, owner_length), text(name, name_length));
+    // SAFETY: the caller's.
+    let form = unsafe { &*form };
+    let is = |flag: u32| form.flags & flag != 0;
+    let owner = class.rsplit(['.', '+']).next().unwrap_or_default();
+    // An ID of a slot has 16 bits.
+    let has_room = |property: &&'static FerroProperty| property.id() < u32::from(u16::MAX);
+    let mut known = None;
+    if is(DIRECT | KNOWN) {
+        crate::beside::is_known(owner);
+        known = property_named(owner, name).filter(|known| known.is_direct() == is(DIRECT)).filter(has_room);
+    }
+    let kind = known.map_or(0, kind_of);
+    let fits = is(DIRECT) || kind != 0 && (kind == form.kind || is(SAME_ENUMERATION) && (kind == ENUMERATION || kind >= FLAGS)
+        // .NET keeps the elements of these as children. Another property with an element would have to keep it alive.
+        || kind == ELEMENT && name == "Child" && matches!(owner, "Decorator" | "Popup"));
+    // SAFETY: the caller's.
+    let first = unsafe { form.first.as_ref() };
+    let slot = match (known.filter(|_| fits), first) {
+        (Some(known), None) => SlotProperty::of(known, kind),
+        // Who hears the property hears it whichever class has it.
+        (Some(known), Some(first)) => SlotProperty { address: known, id: known.id(), kind, seen: seen(known), answers: first.answers },
+        (None, Some(first)) => *first,
+        (None, None) if is(DIRECT) => return false,
+        (None, None) => {
+            // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
+            let name_here = if is(KNOWN) { format!("{class}:{name}") } else { name.to_string() }.replace('.', ":");
+            let flags = form.flags & INHERITS | if class == "Avalonia.StyledElement" && name == "DataContext" { DATA_CONTEXT } else { 0 };
+            // SAFETY: the caller's; a type lives as long as the process.
+            let made = unsafe { register(&name_here, form.class.as_ref::<'static>(), form.kind, form.default, flags) };
+            let Some(made) = made.filter(has_room) else { return false };
+            SlotProperty::of(made, form.kind)
+        }
     };
-    if property.id() >= u32::from(u16::MAX) {
-        return false;
+    // SAFETY: a property and its answers live as long as the program.
+    let (property, answers): (&'static FerroProperty, &'static Answers) = unsafe { (&*slot.address, &*slot.answers) };
+    let own = known.filter(|_| !fits && form.kind == OBJECT);
+    if let Some(own) = own {
+        crate::store::pair(property, own, is(SHARED));
     }
     // SAFETY: the caller's.
-    unsafe { out.write(SlotProperty::of(property, kind)) };
+    unsafe {
+        place.write(PropertyPlace {
+            slot,
+            own: own.map_or(std::ptr::null(), std::ptr::from_ref),
+            own_id: own.map_or(0, |own| own.id()),
+            own_kind: own.map_or(0, kind_beside),
+            paired: i32::from(own.is_some() && is(SHARED)),
+            beside: i32::from(!fits && is(KNOWN)),
+        });
+    }
+    crate::store::name(property, form.number, answers);
     true
+}
+
+/// Registers the property of FerroUI beside the direct property `name` of .NET, which has its values itself: a number that another value moves.
+pub(crate) fn register_direct(name: &str) -> Option<&'static FerroProperty> {
+    // SAFETY: the default is a number, which is what the kind says.
+    let property = unsafe { register(name, None, NUMBER, (&raw const NO_CHANGE).cast(), 0) };
+    property.filter(|property| property.id() < u32::from(u16::MAX))
+}
+
+/// Moves the number of an object for a property of [`register_direct`].
+pub(crate) fn move_direct(object: &FerroObject, property: &'static FerroProperty) -> FerroStatus {
+    let change = DIRECT_CHANGES.with(|changes| {
+        changes.set(changes.get().wrapping_add(1));
+        changes.get()
+    });
+    // SAFETY: the value is a number, which is what the kind says.
+    crate::store::settled(object, property, false, std::ptr::null_mut(), || unsafe { write(object, property, NUMBER, (&raw const change).cast(), false) })
+}
+
+ferroui_base::ferro_thread_local! {
+    /// How many changes of direct properties there were.
+    static DIRECT_CHANGES: Cell<i32> = const { Cell::new(0) };
 }
 
 /// Gives the objects of a class another default for a property. UI thread only.
@@ -813,38 +954,29 @@ pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const F
     object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
 }
 
-/// The property `name` of the class `owner`, a direct one with `is_direct` and else one with values in a store, with the kind 0 when .NET can
-/// not read its values in memory. UI thread only.
+/// The number the functions of the C ABI take for a property the model does not have, by its name with that of its class: one FerroUI keeps to
+/// itself, and that .NET declares as well. Any thread.
 ///
 /// # Safety
-/// The texts have their lengths, and `out` is writable.
+/// `name` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32, is_direct: bool, out: *mut SlotProperty) -> bool {
+pub unsafe extern "C" fn ferro_avalonia_property_number(name: *const c_char, length: i32) -> i64 {
     // SAFETY: the caller's.
-    let text = |at: *const c_char, length: i32| std::str::from_utf8(unsafe { std::slice::from_raw_parts(at.cast(), length as usize) }).unwrap_or_default();
-    let Some(property) = property_named(text(owner, owner_length), text(name, name_length)) else {
-        return false;
-    };
-    // An ID of a slot has 16 bits. One whose values have no form both sides know has the kind 0: .NET gives it what an object is in FerroUI.
-    if property.is_direct() != is_direct || property.id() >= u32::from(u16::MAX) {
-        return false;
-    }
-    let kind = kind_of(property);
-    // SAFETY: the caller's.
-    unsafe { out.write(SlotProperty::of(property, kind)) };
-    true
+    unsafe { ferro_property_id(name, length.into()) }.max(0)
 }
 
-/// Sets the local value of a property, or its current value. UI thread only.
+/// Sets the local value of a property, or its current value. A change somebody in .NET hears goes to `told`, where nobody in FerroUI hears it after
+/// that: the status is [`FERRO_AVALONIA_TOLD`] then, and .NET tells it itself. It has the flags of `value_changed` in the lower half of the first
+/// number, the priority in the upper one, and then the values. Any other change is told before this returns, and with no `told` each. UI thread only.
 ///
 /// # Safety
-/// The addresses are those of an object and a property of FerroUI, and of a value of the type of `kind`.
+/// The addresses are those of an object and a property of FerroUI, and of a value of the type of `kind`; `told` is null or has room for nine numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, current: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, current: bool, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     // SAFETY: the caller's.
-    crate::store::settled(object, property, false, || unsafe { write(object, property, kind, value, current) })
+    crate::store::settled(object, property, false, told, || unsafe { write(object, property, kind, value, current) })
 }
 
 /// Gives a property a local value where a style gives it the one it has, or where it has the default: 1 when the new value is the same, 2 when
@@ -855,6 +987,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, p
 /// As [`ferro_avalonia_slot_write`]; `value` is writable.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_slot_over(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *mut c_void) -> i32 {
+    let _leaf = leaf();
     let mut is_other = None;
     // SAFETY: the caller's; a property lives as long as the program.
     ferroui_capi::call(|| is_other = unsafe { over(&*object, &*property, kind, value) });
@@ -879,13 +1012,14 @@ pub struct Counterpart {
 }
 
 /// Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the property of FerroUI beside it, when the object has
-/// the value now: .NET is not told, for nobody there hears it. With no `value` .NET has the value already, and only FerroUI gets it. UI thread only.
+/// the value now. With no `value` .NET has the value already, and only FerroUI gets it. `told` is as that of [`ferro_avalonia_slot_write`]: who hears the
+/// change hears it after both have the value. UI thread only.
 ///
 /// # Safety
 /// As [`ferro_avalonia_slot_write`], with the form of an object or null; `own` names a property of the classes of the object, and what it has the
 /// address of is there through the call.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObject, property: *const FerroProperty, value: *const Form, own: *const Counterpart) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObject, property: *const FerroProperty, value: *const Form, own: *const Counterpart, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, own): (&FerroObject, &Counterpart) = unsafe { (&*object, &*own) };
     // SAFETY: the caller's; a property lives as long as the program.
@@ -893,31 +1027,38 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     if let (Some(property), false) = (given, value.is_null()) {
         // SAFETY: the caller's; a property lives as long as the program.
         let beside: &'static FerroProperty = unsafe { &*own.property };
+        // What the change that waits names stays until .NET has read it: what the other property does may have .NET take back what nobody has.
+        let before = property.as_styled::<ManagedObject>().filter(|_| !told.is_null()).map(|property| object.with_value(property, ManagedObject::clone));
         // SAFETY: as above.
-        let (status, has_changed) = crate::store::written(object, property, true, || unsafe { write(object, property, 13, value.cast(), false) });
-        // The object may have the same value from another giver now, which is stronger than that of the other property.
-        if status != FERRO_OK || !has_changed && object.value_priority(property) >= object.value_priority(beside) {
+        let (status, has_changed) = crate::store::written(object, property, Hearing::Heard, told, || unsafe { write(object, property, 13, value.cast(), false) });
+        // The object may have the same value from another giver now, which is stronger than that of the other property. One an animation hides
+        // is told as such, and the other property gets what the object has.
+        if status != FERRO_OK || !has_changed && (waits(told) || object.value_priority(property) >= object.value_priority(beside)) {
+            return answered(object, property, status, told);
+        }
+        // SAFETY: the caller's.
+        let status = unsafe { crate::values::give_counterpart(object, own, given) };
+        drop(before);
+        if status != FERRO_OK || !waits(told) {
             return status;
         }
+        // SAFETY: .NET gave the room.
+        unsafe { *told |= GIVEN };
+        return FERRO_AVALONIA_TOLD;
     }
     // SAFETY: the caller's.
     unsafe { crate::values::give_counterpart(object, own, given) }
 }
 
-/// The objects and the templates .NET gives in another way: an item is a number of FerroUI, the parameter of a command and a tag stay in
-/// .NET, and the data context goes to what is below an element by itself.
-const GIVEN_OTHERWISE: [&str; 8] =
-    ["DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag"];
+/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, the
+/// parameter of a command and a tag stay in .NET, and the data context goes to what is below an element by itself.
+const GIVEN_OTHERWISE: [&str; 9] = [
+    "DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "PageTemplate", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
+    "ValueMemberBinding",
+];
 
-/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object, 9 for
-/// templates of data, of controls and of the parts of one, 0 for none of them.
-///
-/// # Safety
-/// `property` is a property of FerroUI.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroProperty) -> i32 {
-    // SAFETY: the caller's.
-    let property = unsafe { &*property };
+/// Which of the values of [`ferro_avalonia_slot_write_both`] a property of FerroUI takes ([`PropertyPlace::own_kind`]).
+pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
     let of = property.property_type();
     if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
         1
@@ -925,15 +1066,16 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
         3
     } else if GIVEN_OTHERWISE.contains(&property.name()) {
         0
-    } else if of == TypeId::of::<Option<BoxedValue>>() {
+    } else if of == TypeId::of::<Option<BoxedValue>>() || of == TypeId::of::<Option<AssignedBinding>>() {
         8
     } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>()
         || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>()
         || of == TypeId::of::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>()
+        || of == TypeId::of::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>()
     {
         9
     } else {
-        0
+        crate::beside::kind_of_property(of)
     }
 }
 
@@ -958,13 +1100,13 @@ pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, pr
     }
 }
 
-/// Takes the local value of a property away. UI thread only.
+/// Takes the local value of a property away; `told` is as that of [`ferro_avalonia_slot_write`]. UI thread only.
 ///
 /// # Safety
 /// As [`ferro_avalonia_slot_write`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, property: *const FerroProperty) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, property: *const FerroProperty, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    crate::store::settled(object, property, true, || call(|| object.clear_value_untyped(property)))
+    crate::store::settled(object, property, true, told, || call(|| object.clear_value_untyped(property)))
 }

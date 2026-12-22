@@ -119,7 +119,7 @@ pub trait IDrawingContextImpl {
 
     /// Pops a successful try_push_compositing_layer and restores its state.
     fn pop_compositing_layer(&mut self) {
-        panic!("This rendering backend does not support isolated compositing layers");
+        crate::refuse!(NotSupported, return, "This rendering backend does not support isolated compositing layers");
     }
 
     /// Pushes an opacity value.

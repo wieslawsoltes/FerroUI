@@ -233,26 +233,26 @@ impl OverlayPopupHost {
     ///
     /// # Panics
     ///
-    /// Panics when neither can be created.
+    /// Panics when neither can be created; `None` where a binding of another language gets that as an error.
     pub fn create_popup_host(
         target: &Visual,
         dependency_resolver: Option<Rc<dyn IFerroDependencyResolver>>,
         should_use_overlay_layer: bool,
-    ) -> Rc<dyn IPopupHost> {
+    ) -> Option<Rc<dyn IPopupHost>> {
         if !should_use_overlay_layer {
             if let Some(top_level) = TopLevel::get_top_level(Some(target)) {
                 let popup_impl = top_level.platform_impl().and_then(|platform_impl| platform_impl.create_popup());
                 if let Some(popup_impl) = popup_impl {
-                    return PopupRoot::new_with_resolver(&top_level, popup_impl, dependency_resolver).to_popup_host();
+                    return Some(PopupRoot::new_with_resolver(&top_level, popup_impl, dependency_resolver).to_popup_host());
                 }
             }
         }
 
         if let Some(overlay_layer) = PopupOverlayLayer::get_popup_overlay_layer(target) {
-            return OverlayPopupHost::new(&overlay_layer).to_popup_host();
+            return Some(OverlayPopupHost::new(&overlay_layer).to_popup_host());
         }
 
-        panic!("Unable to create IPopupImpl and no overlay layer is found for the target control");
+        ferroui_base::refuse!(State, None, "Unable to create IPopupImpl and no overlay layer is found for the target control")
     }
 }
 

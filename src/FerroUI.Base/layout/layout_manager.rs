@@ -484,7 +484,9 @@ impl ILayoutManager for LayoutManager {
             );
             return;
         }
-        assert!(self.is_owned_root(control), "Attempt to call InvalidateMeasure on wrong LayoutManager.");
+        if !self.is_owned_root(control) {
+            crate::refuse!(Argument, return, "Attempt to call InvalidateMeasure on wrong LayoutManager.");
+        }
 
         if self.running.get() {
             crate::perf_count!(LayoutMeasureInvalidatedInPass);
@@ -507,7 +509,9 @@ impl ILayoutManager for LayoutManager {
             );
             return;
         }
-        assert!(self.is_owned_root(control), "Attempt to call InvalidateArrange on wrong LayoutManager.");
+        if !self.is_owned_root(control) {
+            crate::refuse!(Argument, return, "Attempt to call InvalidateArrange on wrong LayoutManager.");
+        }
 
         self.to_arrange.borrow_mut().enqueue(control.to_ref());
         self.queue_layout_pass();

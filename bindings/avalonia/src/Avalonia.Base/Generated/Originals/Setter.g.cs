@@ -18,19 +18,13 @@ namespace Avalonia.Styling
         {
         }
 
-        public Setter(AvaloniaProperty property, object? value)
-        {
-            Property = property;
-            Value = value;
-        }
-
         public AvaloniaProperty? Property
         {
             get;
             set
             {
                 field = value;
-                Changed();
+                Changed?.Invoke();
             }
         }
 
@@ -44,7 +38,7 @@ namespace Avalonia.Styling
             {
                 (value as ISetterValue)?.Initialize(this);
                 _value = value;
-                Changed();
+                Changed?.Invoke();
             }
         }
 

@@ -2,77 +2,153 @@
 #nullable enable
 namespace Avalonia.Media
 {
-    internal ref partial struct DescribedReader
+    /// <summary>Brushes, effects, transforms and settings as numbers (<c>described.rs</c>, <c>described</c> of <c>bridge.json</c>).</summary>
+    internal static class Described
     {
-        public object? Value()
+        /// <summary>What the numbers describe, null for nothing.</summary>
+        internal static object? Read(ReadOnlySpan<double> numbers)
         {
-            switch ((int)Next())
+            int at = 0;
+            if (numbers.IsEmpty) return null;
+            switch ((int)numbers[at++])
             {
                 case 1:
                 {
-                    var opacity = Next();
-                    var color = Color();
-                    var turned = Transform();
-                    return new ImmutableSolidColorBrush(color, opacity, turned.By);
+                    var opacity = numbers[at++];
+                    var color = Color(numbers, ref at);
+                    var turned = numbers[at++] == 0 ? default((ImmutableTransform By, RelativePoint Origin)?) : Turned(numbers, ref at);
+                    return new ImmutableSolidColorBrush(color, opacity, turned?.By);
                 }
                 case 2:
                 {
-                    var opacity = Next();
-                    var spread = Spread();
-                    var start = Point();
-                    var end = Point();
-                    var stops = Stops();
-                    var turned = Transform();
-                    return new ImmutableLinearGradientBrush(stops, opacity, turned.By, turned.Origin, spread, start, end);
+                    var opacity = numbers[at++];
+                    var spread = (GradientSpreadMethod)(int)numbers[at++];
+                    var start = Point(numbers, ref at);
+                    var end = Point(numbers, ref at);
+                    var stops = new ImmutableGradientStop[(int)numbers[at++]];
+                    for (int i = 0; i < stops.Length; i++) stops[i] = Stop(numbers, ref at);
+                    var turned = numbers[at++] == 0 ? default((ImmutableTransform By, RelativePoint Origin)?) : Turned(numbers, ref at);
+                    return new ImmutableLinearGradientBrush(stops, opacity, turned?.By, turned?.Origin, spread, start, end);
                 }
                 case 3:
                 {
-                    var opacity = Next();
-                    var spread = Spread();
-                    var center = Point();
-                    var origin = Point();
-                    var x = Scalar();
-                    var y = Scalar();
-                    var stops = Stops();
-                    var turned = Transform();
-                    return new ImmutableRadialGradientBrush(stops, opacity, turned.By, turned.Origin, spread, center, origin, x, y);
+                    var opacity = numbers[at++];
+                    var spread = (GradientSpreadMethod)(int)numbers[at++];
+                    var center = Point(numbers, ref at);
+                    var origin = Point(numbers, ref at);
+                    var x = Scalar(numbers, ref at);
+                    var y = Scalar(numbers, ref at);
+                    var stops = new ImmutableGradientStop[(int)numbers[at++]];
+                    for (int i = 0; i < stops.Length; i++) stops[i] = Stop(numbers, ref at);
+                    var turned = numbers[at++] == 0 ? default((ImmutableTransform By, RelativePoint Origin)?) : Turned(numbers, ref at);
+                    return new ImmutableRadialGradientBrush(stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y);
                 }
                 case 4:
                 {
-                    var opacity = Next();
-                    var spread = Spread();
-                    var center = Point();
-                    var angle = Next();
-                    var stops = Stops();
-                    var turned = Transform();
-                    return new ImmutableConicGradientBrush(stops, opacity, turned.By, turned.Origin, spread, center, angle);
+                    var opacity = numbers[at++];
+                    var spread = (GradientSpreadMethod)(int)numbers[at++];
+                    var center = Point(numbers, ref at);
+                    var angle = numbers[at++];
+                    var stops = new ImmutableGradientStop[(int)numbers[at++]];
+                    for (int i = 0; i < stops.Length; i++) stops[i] = Stop(numbers, ref at);
+                    var turned = numbers[at++] == 0 ? default((ImmutableTransform By, RelativePoint Origin)?) : Turned(numbers, ref at);
+                    return new ImmutableConicGradientBrush(stops, opacity, turned?.By, turned?.Origin, spread, center, angle);
                 }
                 case 10:
                 {
-                    var radius = Next();
+                    var radius = numbers[at++];
                     return new ImmutableBlurEffect(radius);
                 }
                 case 11:
                 {
-                    var x = Next();
-                    var y = Next();
-                    var blur = Next();
-                    var color = Color();
-                    var opacity = Next();
+                    var x = numbers[at++];
+                    var y = numbers[at++];
+                    var blur = numbers[at++];
+                    var color = Color(numbers, ref at);
+                    var opacity = numbers[at++];
                     return new ImmutableDropShadowEffect(x, y, blur, color, opacity);
                 }
                 case 20:
                 {
-                    var matrix = Matrix();
+                    var matrix = Matrix(numbers, ref at);
                     return new ImmutableTransform(matrix);
                 }
                 case 21:
                 {
-                    var point = Point();
+                    var point = Point(numbers, ref at);
                     return point;
+                }
+                case 30:
+                {
+                    var theme = (PlatformThemeVariant)(int)numbers[at++];
+                    var contrast = (ColorContrastPreference)(int)numbers[at++];
+                    var first = Color(numbers, ref at);
+                    var second = Color(numbers, ref at);
+                    var third = Color(numbers, ref at);
+                    return new PlatformColorValues { ThemeVariant = theme, ContrastPreference = contrast, AccentColor1 = first, AccentColor2 = second, AccentColor3 = third };
+                }
+                case 31:
+                {
+                    var width = numbers[at++];
+                    var height = numbers[at++];
+                    return new Size(width, height);
+                }
+                case 32:
+                {
+                    var time = numbers[at++];
+                    return TimeSpan.FromMilliseconds(time);
                 }
                 default: return null;
             }
+        }
+
+        private static RelativePoint Point(ReadOnlySpan<double> numbers, ref int at)
+        {
+            var x = numbers[at++];
+            var y = numbers[at++];
+            var unit = (RelativeUnit)(int)numbers[at++];
+            return new RelativePoint(x, y, unit);
+        }
+
+        private static RelativeScalar Scalar(ReadOnlySpan<double> numbers, ref int at)
+        {
+            var scalar = numbers[at++];
+            var unit = (RelativeUnit)(int)numbers[at++];
+            return new RelativeScalar(scalar, unit);
+        }
+
+        private static ImmutableGradientStop Stop(ReadOnlySpan<double> numbers, ref int at)
+        {
+            var offset = numbers[at++];
+            var color = Color(numbers, ref at);
+            return new ImmutableGradientStop(offset, color);
+        }
+
+        private static Matrix Matrix(ReadOnlySpan<double> numbers, ref int at)
+        {
+            var a = numbers[at++];
+            var b = numbers[at++];
+            var c = numbers[at++];
+            var d = numbers[at++];
+            var e = numbers[at++];
+            var f = numbers[at++];
+            var g = numbers[at++];
+            var h = numbers[at++];
+            var i = numbers[at++];
+            return new Matrix(a, b, c, d, e, f, g, h, i);
+        }
+
+        private static Color Color(ReadOnlySpan<double> numbers, ref int at)
+        {
+            var number = numbers[at++];
+            return Media.Color.FromUInt32((uint)number);
+        }
+
+        private static (ImmutableTransform By, RelativePoint Origin) Turned(ReadOnlySpan<double> numbers, ref int at)
+        {
+            var by = Matrix(numbers, ref at);
+            var origin = Point(numbers, ref at);
+            return (new ImmutableTransform(by), origin);
         }
     }
 }

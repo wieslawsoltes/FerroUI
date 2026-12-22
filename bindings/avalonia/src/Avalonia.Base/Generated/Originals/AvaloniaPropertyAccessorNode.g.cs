@@ -16,9 +16,6 @@ internal sealed partial class AvaloniaPropertyAccessorNode : ExpressionNode, ISe
         _acceptsNull = acceptsNull;
     }
 
-    public AvaloniaProperty Property { get; }
-    public Type? ValueType => Property.PropertyType;
-
     override public void BuildString(StringBuilder builder)
     {
         if (builder.Length > 0 && builder[builder.Length - 1] != '!')
@@ -30,7 +27,10 @@ internal sealed partial class AvaloniaPropertyAccessorNode : ExpressionNode, ISe
     {
         if (Source is AvaloniaObject o)
         {
-            o.SetValue(Property, value);
+            if (nodes[0] is ElementNode { IsTemplateBinding: true })
+                o.SetCurrentValue(Property, value);
+            else
+                o.SetValue(Property, value);
             return true;
         }
 

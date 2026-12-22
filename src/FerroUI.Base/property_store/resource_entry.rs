@@ -3,7 +3,8 @@
 //! The original makes an expression for each element and such setter, which listens to the resources and the theme
 //! variant of the element on its own. Here the element keeps the value it found ([`ResourceEntry`]), and the element
 //! tells its store when its resources or its theme variant change (`ValueStore::style_resources_changed`): each value is
-//! looked up again, and one that is another value is told as the expression would tell it.
+//! looked up again, and one that is another value is told as the expression would tell it. With a language binding elements
+//! share what they find (`styling::engine::found`), and only those with resources of their own in great numbers do this.
 
 use super::IValueEntry;
 use crate::controls::ResourcesChangedEventArgs;

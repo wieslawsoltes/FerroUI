@@ -423,14 +423,14 @@ pub(crate) trait PropertyRoutes {
     /// the property's value type: the typed `set_local_value` of the store,
     /// for an untyped local binding. Only supported by styled properties.
     fn route_set_local_value(&'static self, _o: &FerroObject, _value: BoxedValue) {
-        panic!("not supported for direct properties");
+        crate::refuse!(NotSupported, return, "not supported for direct properties");
     }
     /// Sets a direct property from an untyped binding value whose value, if
     /// any, holds exactly the property's value type: the typed
     /// `set_direct_value_unchecked` of an untyped direct binding. Only
     /// supported by direct properties.
     fn route_set_direct_binding_value(&'static self, _o: &FerroObject, _value: BindingValue<BoxedValue>) {
-        panic!("not supported for styled properties");
+        crate::refuse!(NotSupported, return, "not supported for styled properties");
     }
 }
 
@@ -866,7 +866,7 @@ impl PropertyChangedObservable {
     }
 
     /// As [`add_class_handler`](Self::add_class_handler), for a handler that does nothing but make something of the
-    /// object invalid: `effect` (`language_binding::MEASURE` and its neighbours) says what.
+    /// object invalid: `effect` (`language_binding::MEASURE` and its neighbours) says what, with `TOLD_LATER` (0x80) where it also looks at the value.
     pub(crate) fn add_class_effect<TTarget: ObjectType>(
         &'static self,
         effect: u8,
@@ -880,6 +880,28 @@ impl PropertyChangedObservable {
         }
         #[cfg(not(feature = "language-binding"))]
         let _ = effect;
+        added
+    }
+
+    /// As [`add_class_handler`](Self::add_class_handler), for the objects of a class a language binding made, which has its type at run time
+    /// only. `effect` says what the handler makes of an object invalid (`language_binding::MEASURE` and its neighbours) where that is all it
+    /// does, and is 0 where it does anything else.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn add_handler_of_class(&'static self, class: &'static crate::TypeInfo, effect: u8, handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static) -> Subscription {
+        let identity = class.identity();
+        let added = self.subscribe_for(
+            identity,
+            None,
+            Rc::new(move |e: &FerroPropertyChangedEventArgs<'_>| {
+                if identity.is_some_and(|identity| e.sender().get_type().derives_from(identity)) {
+                    handler(e);
+                }
+            }),
+        );
+        if let Some(last) = self.effects.borrow_mut().last_mut() {
+            last.2 = effect;
+        }
         added
     }
 
@@ -967,7 +989,7 @@ impl PropertyChangedObservable {
             snapshot
                 .iter()
                 .filter(|(token, _)| {
-                    let target = targets.iter().find(|(candidate, _)| candidate == token).and_then(|(_, target)| *target);
+                    let target = targets.iter().find(|(candidate, _)| candidate == *token).and_then(|(_, target)| *target);
                     target.is_none_or(|target| class.derives_from(target))
                 })
                 .map(|(_, handler)| handler.clone())
@@ -1225,18 +1247,18 @@ impl FerroProperty {
         format!("Invalid value for property '{}': expected {}.", self.name(), self.property_type_name())
     }
 
-    /// Panics for a value that is not of the value type of the property.
+    /// Refuses a value that is not of the value type of the property.
     #[cold]
     #[track_caller]
-    pub(crate) fn invalid_value_type(&self) -> ! {
-        panic!("Invalid value for property '{}': expected {}.", self.name(), self.property_type_name())
+    pub(crate) fn invalid_value_type(&self) {
+        crate::refuse!(Argument, (), "Invalid value for property '{}': expected {}.", self.name(), self.property_type_name())
     }
 
-    /// Panics for a value that the validation of the property rejects.
+    /// Refuses a value that the validation of the property rejects.
     #[cold]
     #[track_caller]
-    pub(crate) fn value_not_valid(&self) -> ! {
-        panic!("the value is not valid for property '{}'", self.name())
+    pub(crate) fn value_not_valid(&self) {
+        crate::refuse!(Argument, (), "the value is not valid for property '{}'", self.name())
     }
 
     /// The class that registered the property.
