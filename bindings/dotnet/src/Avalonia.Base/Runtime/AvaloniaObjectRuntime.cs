@@ -219,6 +219,9 @@ namespace Avalonia
         /// <summary>The item at a place, for a control with items: FerroUI knows them by that.</summary>
         internal virtual object? ItemAt(int place) => null;
 
+        /// <summary>The list with those items, or with the pages: a control of the template shows it.</summary>
+        internal virtual System.Collections.IEnumerable? GivenItems => null;
+
         /// <summary>A value in the form it crosses in as one of .NET: an object lies here, or with the one that gave it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal T FromForm<T>(StyledProperty<T> property, void* value)

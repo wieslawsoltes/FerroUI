@@ -2,7 +2,7 @@
 //! child, as for content of its own (`ferroui_controls::language_binding::content`). .NET is called once for each child: whether the template
 //! matches the data, and what it builds for it.
 
-use crate::managed::{for_call, managed_of, original_table, status_of, template_numbered, ManagedTemplate};
+use crate::managed::{for_call, managed_of, original_table, peer_data, status_of, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_popups::PlacementForm;
@@ -23,7 +23,7 @@ use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{DataTemplates, IControlTemplate, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
-use ferroui_controls::{Application, Control, ItemsControl};
+use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, MultiPage};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -605,7 +605,11 @@ fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
 
 /// [`read_own`] for a property that is known; `None` for a value that only has a text ([`read_text`]).
 pub(crate) fn read_value(object: &FerroObject, property: &'static FerroProperty, form: &mut ValueForm) -> Option<bool> {
-    let (is_written, value) = write_of(property, object.get_value_untyped(property), form)?;
+    let value = object.get_value_untyped(property);
+    if let Some(source) = (*value).as_any().downcast_ref::<Option<ItemsSource>>() {
+        return Some(source.as_ref().is_none_or(|source| write_list(object, source, form)));
+    }
+    let (is_written, value) = write_of(property, value, form)?;
     let before = LAST.with(|last| last.replace(value));
     drop(before);
     Some(is_written)
@@ -634,6 +638,10 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
         (form.what, form.kind) = (1, if kind == ENUMERATION { LONG } else { INT });
         return Some((true, None));
     }
+    // A list has no text that says anything of it.
+    if (*value).as_any().is::<Option<ItemsSource>>() {
+        return Some((false, None));
+    }
     if crate::beside::kind_of_property(property.property_type()) != 0 {
         return Some((crate::beside::write((*value).as_any(), form) && form.what != 0, None));
     }
@@ -646,6 +654,16 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     }
     let value = ValueTypes::normalize(value);
     write(&value, form).then_some((true, value))
+}
+
+/// Writes where .NET has the list a control of FerroUI gave an element of its template (`NativeResources.Read`): it is the one with the items, or with the pages, of
+/// that control. False for any other list.
+fn write_list(object: &FerroObject, source: &ItemsSource, form: &mut ValueForm) -> bool {
+    let Some(owner) = object.downcast_ref::<StyledElement>().and_then(StyledElement::templated_parent) else { return false };
+    let is_its = crate::managed::has_items(&owner, source) || owner.downcast_ref::<MultiPage>().is_some_and(|page| page.pages_items_source().as_ref() == Some(source));
+    let Some(data) = peer_data(&owner).filter(|_| is_its) else { return false };
+    (form.what, form.value) = (13, data as u64);
+    true
 }
 
 /// Writes a value a property had, or has, as [`read_own`]. What `form` has the address of lives until the next call.

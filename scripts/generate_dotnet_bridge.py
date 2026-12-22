@@ -2858,7 +2858,8 @@ def csharp_lists(table: dict) -> str:
                         f"            FerroElementBridge.ItemsChanged(FerroHandle, null, _itemsView?.Count ?? {entry.get('none', 0)});", "        }", ""]
                 out += ["        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => FerroElementBridge.ItemsChanged(FerroHandle, e, _itemsView!.Count);", ""] if entry["items"] == "own" else [
                         "        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ItemsControl.Tell(this, ref _itemsChange, e, _itemsView!.Count);", "",
-                        "        internal override object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _itemsChange, place);", ""]
+                        "        internal override object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _itemsChange, place);",
+                        f"        internal override System.Collections.IEnumerable? GivenItems => {' ?? '.join([member, *(other for other, one in lists.items() if 'changes' in one)])};", ""]
                 own.append(f"            if (change.Property == {member}Property) {shown}(change.NewValue as System.Collections.IEnumerable);")
                 continue
             if "changes" in entry:

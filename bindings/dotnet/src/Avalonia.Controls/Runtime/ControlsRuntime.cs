@@ -90,6 +90,7 @@ namespace Avalonia.Controls
 
         /// <summary>The item at an index, or for -1 - n the n-th of those that leave.</summary>
         internal override object? ItemAt(int place) => ItemOf(_items, Change, place);
+        internal override IEnumerable? GivenItems => ItemsSource ?? _items;
 
         internal static object? ItemOf(IList? items, NotifyCollectionChangedEventArgs? told, int place)
         {
@@ -173,6 +174,15 @@ namespace Avalonia.Controls
         public double RenderScaling => PlatformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroNative.GetRenderScaling(FerroHandle);
 
         public void RequestAnimationFrame(Action<TimeSpan> action) => FerroNative.RequestAnimationFrame(FerroHandle, action);
+
+        /// <summary>The platform of the window, none once it closed.</summary>
+        public Avalonia.Platform.ITopLevelImpl? PlatformImpl { get; private set; }
+
+        internal override void ElementClosed()
+        {
+            PlatformImpl = null;
+            OnClosed(EventArgs.Empty);
+        }
         public static TopLevel? GetTopLevel(Visual? visual) => visual as TopLevel ?? visual?.VisualRoot as TopLevel ?? visual?.FindAncestorOfType<TopLevel>();
     }
 
@@ -206,7 +216,7 @@ namespace Avalonia.Controls
         internal override void ElementClosed()
         {
             s_open.Remove(this);
-            OnClosed(EventArgs.Empty);
+            base.ElementClosed();
         }
     }
 }

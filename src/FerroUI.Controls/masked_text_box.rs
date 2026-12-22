@@ -2,7 +2,7 @@ use crate::primitives::TemplatedControlImpl;
 use crate::utils::{ClipboardHelper, MaskedTextProvider};
 use ferroui_base::utilities::CultureInfo;
 use crate::{ControlImpl, TextBox, TextBoxImpl, TextBoxImplExt, TopLevel};
-use ferroui_base::input::platform::{ClipboardErrorKind, ClipboardExtensions};
+use ferroui_base::input::platform::ClipboardExtensions;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::input::{FocusChangedEventArgs, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyGesture, TextInputEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
@@ -125,9 +125,9 @@ impl InputElementImpl for MaskedTextBox {
     /// only be marked as handled in the latter case: afterwards its routing
     /// is over.
     ///
-    /// A clipboard that timed out is silently ignored and one that denied
-    /// access is logged; nothing is pasted then. Any other failure, and a
-    /// panic of the clipboard, is raised on the dispatcher.
+    /// A failure platform clipboards are known for is logged and pastes
+    /// nothing. Any other failure, and a panic of the clipboard, is raised
+    /// on the dispatcher.
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         let Some(provider) = this.mask_provider() else {
             Self::parent_on_key_down(this, e);
@@ -155,16 +155,13 @@ impl InputElementImpl for MaskedTextBox {
                 let mut text: Option<String> = None;
                 match clipboard.try_get_text_async().await {
                     Ok(value) => text = value,
-                    Err(ex) if ex.kind() == ClipboardErrorKind::Timeout => {
-                        // Silently ignore.
-                    }
-                    Err(uex) if uex.kind() == ClipboardErrorKind::AccessDenied => {
+                    Err(ex) if ClipboardHelper::is_expected_clipboard_exception(&ex) => {
                         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
                             let source: &FerroObject = &target;
                             logger.log_with_values(
                                 Some(source),
                                 "Failed to read text from clipboard: {Error}",
-                                &[&uex],
+                                &[&ex],
                             );
                         }
                     }
