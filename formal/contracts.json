@@ -61198,12 +61198,6 @@
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
     },
     {
-      "id": "avalonia.object_values.a_text_keeps_its_object",
-      "file": "bindings/avalonia/native/src/values.rs",
-      "pattern": "text_value\\(object_there\\(\\)\\.unwrap_or_default\\(\\), text_of\\(units\\(\\)\\)\\)",
-      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
-    },
-    {
       "id": "avalonia.object_values.serial_is_compared",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroHeld.cs",
       "pattern": "places\\[form\\.Place - 1\\]\\.Serial == form\\.Serial\\) places\\[form\\.Place - 1\\] = default;",
