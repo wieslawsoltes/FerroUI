@@ -393,11 +393,16 @@
     },
     "Avalonia.Base/Threading/DispatcherTimer.cs": {
       "without": [
-        "DispatcherTimer.Promote"
+        "DispatcherTimer.Restart",
+        "DispatcherTimer.Promote",
+        "DispatcherTimer.DueTimeInMs"
       ],
       "replace": {
+        "DueTimeInMs = _dispatcher.Now + (long)_interval.TotalMilliseconds;\n                    updateOSTimer": "updateOSTimer",
         "_dispatcher.RescheduleTimers();": "Arm();",
-        "_dispatcher.RemoveTimer(this);": "Arm();"
+        "ActiveTimersCount++;\n\n                Restart();": "ActiveTimersCount++;\n                _operation ??= new(_dispatcher, _priority, FireTick, false);\n                Arm();",
+        "_dispatcher.RemoveTimer(this);": "Arm();",
+        "        if (_isEnabled)\n        {\n            Restart();": "        if (_isEnabled)\n        {\n            _operation ??= new(_dispatcher, _priority, FireTick, false);"
       }
     },
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {
@@ -837,11 +842,19 @@
     },
     "Avalonia.Controls/Documents/InlineCollection.cs": {
       "only": {
-        "InlineCollection": "Add(Inline) Add(string)"
+        "InlineCollection": "new() Add(Inline) Add(string) Invalidate OnAdd OnRemove"
       },
       "replace": {
+        "InlineHost?.Invalidate();": "if (InlineHost is { } host) FerroUI.Abi.Avalonia_Controls.FerroAbi.Check(FerroUI.Abi.Avalonia_Controls.FerroAbi.ferro_text_block_invalidate_text_layout(host.FerroHandle));",
+        "            inline.InlineHost = InlineHost;\n\n            LogicalChildren?.Add(inline);\n\n            Invalidate();": "            Invalidated?.Invoke(this, EventArgs.Empty);",
+        "            LogicalChildren?.Remove(inline);\n\n            inline.InlineHost = null;\n\n            Invalidate();": "            Invalidated?.Invoke(this, EventArgs.Empty);",
         "!textBlock.HasComplexContent": "Count == 0",
         "                base.Add(new Run(textBlock.Text));\n\n                textBlock.ClearTextInternal();\n": "                var text = textBlock.Text;\n                textBlock.SetCurrentValue(TextBlock.TextProperty, null!);\n                base.Add(new Run(text));\n"
+      }
+    },
+    "Avalonia.Controls/Documents/Inline.cs": {
+      "only": {
+        "Inline": "CreateTextRunProperties FindParentBackground"
       }
     },
     "Avalonia.Controls/Documents/Span.cs": {
@@ -957,6 +970,14 @@
     "Avalonia.Controls/Shapes/Polyline.cs": {
       "only": {
         "Polyline": "new()"
+      }
+    },
+    "Avalonia.Controls/TextBlock.cs": {
+      "only": {
+        "TextBlock": "SimpleTextSource InlinesTextSource"
+      },
+      "replace": {
+        "var textStyleRun = FormattedTextSource.CreateTextStyleRun(textRun.Text.Slice(skip).Span, textSourceIndex, textCharacters.Properties, _textModifier);\n\n                        return new TextCharacters(textRun.Text.Slice(skip, textStyleRun.Length), textStyleRun.Value);": "return _textModifier is null ? new TextCharacters(textRun.Text.Slice(skip), textCharacters.Properties)\n                            : new FormattedTextSource(textRun.Text.Slice(skip).ToString(), textCharacters.Properties, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(_textModifier, look => new ValueSpan<TextRunProperties>(look.Start - textSourceIndex, look.Length, look.Value)))).GetTextRun(0);"
       }
     },
     "Avalonia.Controls/TopLevel.cs": {
