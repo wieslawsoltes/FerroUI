@@ -188,6 +188,32 @@ public enum FerroSearch
     Key = 15,
 }
 
+/// <summary>What a panel has done with a container (<c>managed_content.rs</c>).</summary>
+public enum FerroContainer
+{
+    /// <summary>It gets what it shows, its theme and its data.</summary>
+    Prepare = 0,
+    /// <summary>It is in the panel.</summary>
+    Prepared = 1,
+    /// <summary>It shows the same item at another index.</summary>
+    Moved = 2,
+    /// <summary>It is let go of.</summary>
+    Clear = 3,
+}
+
+/// <summary>What is decided by an event (<c>by_event.rs</c>).</summary>
+public enum FerroByEvent
+{
+    /// <summary>Selects a container if the event is one that does.</summary>
+    Selects = 0,
+    /// <summary>Whether an event is one that selects.</summary>
+    Triggers = 1,
+    /// <summary>Whether an event selects a range.</summary>
+    Range = 2,
+    /// <summary>Whether an event adds to what is selected.</summary>
+    Toggle = 3,
+}
+
 /// <summary>What an element has above it, and what an items control shows its items with.</summary>
 public enum FerroTree
 {
@@ -202,7 +228,7 @@ public enum FerroTree
     ItemsPanel = 8,
 }
 
-/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, and the pages of a navigation page and those over all.</summary>
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
 public enum FerroBelow
 {
     Logical = 0,
@@ -218,6 +244,7 @@ public enum FerroBelow
     Popups = 10,
     Pages = 11,
     Modal = 12,
+    TableColumns = 13,
 }
 
 /// <summary>The ways through the trees.</summary>
@@ -233,22 +260,22 @@ public enum FerroWalk
 public enum FerroSelect
 {
     /// <summary>The selected index, or -1.</summary>
-    Index = 0,
+    SelectedIndex = 0,
     /// <summary>The index a range starts from.</summary>
-    Anchor = 1,
+    AnchorIndex = 1,
     /// <summary>How many are selected.</summary>
     Count = 2,
     /// <summary>Whether only one can be.</summary>
-    IsSingle = 3,
+    SingleSelect = 3,
     /// <summary>Whether the one at an index is.</summary>
     IsSelected = 4,
     /// <summary>The index of the n-th that is.</summary>
     SelectedAt = 5,
-    SetIndex = 6,
-    SetAnchor = 7,
-    SetSingle = 8,
-    Begin = 9,
-    End = 10,
+    SetSelectedIndex = 6,
+    SetAnchorIndex = 7,
+    SetSingleSelect = 8,
+    BeginBatchUpdate = 9,
+    EndBatchUpdate = 10,
     Select = 11,
     Deselect = 12,
     SelectRange = 13,
@@ -257,17 +284,34 @@ public enum FerroSelect
     Clear = 16,
     /// <summary>Its items are those the control has now.</summary>
     TakeSource = 17,
-    /// <summary>Holds back what changes (1) or commits it (0).</summary>
-    Hold = 18,
-    /// <summary>.NET hears every property, or no longer.</summary>
-    Watch = 19,
     /// <summary>An update of the control begins, or all end.</summary>
-    BeginUpdate = 20,
-    EndUpdate = 21,
+    BeginUpdate = 18,
+    EndUpdate = 19,
     /// <summary>Selects the first item where one is always selected.</summary>
-    SelectFirst = 22,
-    /// <summary>The control has the model of an application (1), or a new one of FerroUI (0).</summary>
-    Give = 23,
+    SelectFirst = 20,
+    /// <summary>Holds back what changes while the items do, and commits it.</summary>
+    OnSourceCollectionChangeStarted = 21,
+    OnSourceCollectionChangeFinished = 22,
+    /// <summary>.NET hears every property and the indexes that are others, or no longer.</summary>
+    Watch = 23,
+    /// <summary>It has a source, or none any more.</summary>
+    SetSource = 24,
+    /// <summary>The class of .NET overrides the members with these marks (<c>OVERRIDES_*</c>).</summary>
+    Overrides = 25,
+    /// <summary>Whether it keeps ranges, which a model of one item does not.</summary>
+    RangesEnabled = 26,
+    SetRangesEnabled = 27,
+    /// <summary>Adds a range to those of the node, or takes it away: how many indexes are others.</summary>
+    CommitSelect = 28,
+    CommitDeselect = 29,
+    /// <summary>What FerroUI does itself where the member of .NET is overridden and calls the one of its
+    /// base class: for items that came, how far the indexes behind them move.</summary>
+    OnItemsAdded = 30,
+    OnSourceReset = 31,
+    OnSelectionRemoved = 32,
+    /// <summary>The first index that moved, after <c>SELECTION_ON_ITEMS_ADDED</c> was asked of
+    /// .NET.</summary>
+    ShiftIndex = 33,
 }
 
 /// <summary>What happens to a selection (<c>managed_selection.rs</c>).</summary>
@@ -276,9 +320,21 @@ public enum FerroSelected
     Changed = 0,
     Reset = 1,
     Lost = 2,
+    /// <summary>The indexes from the first number on are others by the second.</summary>
     Indexes = 3,
-    /// <summary>With the number of the property in <c>PROPERTIES</c> added.</summary>
-    Property = 8,
+    /// <summary>The items are others, for a class that overrides what FerroUI does then.</summary>
+    SourceReset = 4,
+    /// <summary>As many items as the second number says left at the first one, for a class that overrides
+    /// what FerroUI does then, with those of them that were selected.</summary>
+    Removed = 5,
+    SelectedIndex = 6,
+    SelectedItem = 7,
+    AnchorIndex = 8,
+    SelectedIndexes = 9,
+    SelectedItems = 10,
+    SingleSelect = 11,
+    /// <summary>The items are those of another source.</summary>
+    Source = 12,
 }
 
 /// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>
@@ -290,6 +346,8 @@ public enum FerroChange
     Unknown = 2,
     /// <summary>The selected index and the selected item may be others.</summary>
     WithProperties = 4,
+    /// <summary>The list of the selected items follows it: that did not make the change.</summary>
+    Listed = 8,
 }
 
 /// <summary>The members of <c>ILogicalScrollable</c> FerroUI asks a control of .NET for (<c>managed_scroll.rs</c>).</summary>
@@ -644,6 +702,19 @@ sealed unsafe partial class FerroEvent
     }
 }
 
+sealed unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnRun(void* userData)
+    {
+        try { (GCHandle.FromIntPtr((nint)userData).Target as Action)?.Invoke(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+
+    /// <summary>The address of <see cref="OnRun"/>.</summary>
+    public static void* Run => (delegate* unmanaged[Cdecl]<void*, void>)&OnRun;
+}
+
 unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -652,4 +723,7 @@ unsafe partial class FerroEvent
         try { Release(userData); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    /// <summary>The address of <see cref="OnReleased"/>.</summary>
+    public static void* Released => (delegate* unmanaged[Cdecl]<void*, void>)&OnReleased;
 }

@@ -11,12 +11,6 @@ public partial class VulkanPlatformGraphics : IPlatformGraphics
     private readonly IVulkanDeviceFactory _factory;
     private IVulkanPlatformGraphicsContext? _currentSharedContext;
     private readonly VulkanPlatformSpecificOptions _platformOptions;
-    public VulkanPlatformGraphics(IVulkanDeviceFactory factory, VulkanPlatformSpecificOptions platformOptions)
-    {
-        _factory = factory;
-        _platformOptions = platformOptions;
-    }
-
     public IPlatformGraphicsContext CreateContext() => new VulkanContext(_factory.CreateDevice(_platformOptions), _platformOptions.PlatformFeatures);
     public IPlatformGraphicsContext GetSharedContext()
     {

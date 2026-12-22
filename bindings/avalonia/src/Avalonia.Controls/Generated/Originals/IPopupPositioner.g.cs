@@ -20,11 +20,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
                 throw new ArgumentException("Opposite edges specified");
         }
 
-        public static void ValidateGravity(this PopupGravity gravity)
-        {
-            ValidateEdge((PopupAnchor)gravity);
-        }
-
         public static PopupAnchor Flip(this PopupAnchor edge)
         {
             if (edge.HasAnyFlag(PopupAnchor.HorizontalMask))
@@ -46,16 +41,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
             if (edge.HasAnyFlag(PopupAnchor.VerticalMask))
                 edge ^= PopupAnchor.VerticalMask;
             return edge;
-        }
-
-        public static PopupGravity FlipX(this PopupGravity gravity)
-        {
-            return (PopupGravity)FlipX((PopupAnchor)gravity);
-        }
-
-        public static PopupGravity FlipY(this PopupGravity gravity)
-        {
-            return (PopupGravity)FlipY((PopupAnchor)gravity);
         }
     }
 }

@@ -17,8 +17,8 @@ use ferroui_base::media::fonts::tables::cmap::CharacterToGlyphMap;
 use ferroui_base::media::fonts::{FontCollectionBase, IFontCollectionBase};
 use ferroui_base::media::text_formatting::TextLayout;
 use ferroui_base::media::{
-    Brush, Color, Drawing, DrawingGroup, ExperimentalAcrylicMaterial, FontFamily, FontFeature, Geometry, GlyphTypeface, IExperimentalAcrylicMaterial, IPen, PathMarkupParser,
-    PathSegment, StreamGeometryContext, SweepDirection, TextDecorationCollection, Transform,
+    Brush, Color, Drawing, DrawingGroup, ExperimentalAcrylicMaterial, FontFamily, FontFeature, FontFeatureCollection, Geometry, GlyphTypeface,
+    IExperimentalAcrylicMaterial, IPen, PathMarkupParser, PathSegment, StreamGeometryContext, SweepDirection, TextDecorationCollection, Transform,
 };
 use ferroui_base::platform::IGeometryContext;
 use ferroui_base::utilities::number_format::try_parse_double_float;
@@ -748,5 +748,52 @@ pub unsafe extern "C" fn ferro_avalonia_text_decoration_collection_parse(
         let (text, out) = unsafe { (shim::text(s, s_length)?, shim::slice_out(buffer, capacity, count)?) };
         let lines = TextDecorationCollection::parse(text).map_err(|error| shim::failed_display(&error))?;
         out.set(lines.iter().map(|line| line.location() as i32).collect::<Vec<_>>().into_iter())
+    })
+}
+
+/// A feature of a font as numbers. The units of its tag in UTF-16 are one after the other in `tag`, none for a text that names no feature.
+#[repr(C)]
+pub struct FontFeatureForm {
+    pub tag: u64,
+    pub value: i32,
+    pub start: i32,
+    pub end: i32,
+}
+
+/// The features of a font a text names, with commas between them. It calls nobody.
+///
+/// # Safety
+/// `text` has `length` bytes and `out` can be written; `ferro_slice_release` gives the features back.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_font_features(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, out) = unsafe { (shim::text(text, length)?, shim::out(out)?) };
+        let features = FontFeatureCollection::parse(text).map_err(|error| shim::failed_display(&error))?;
+        let form = |feature: FontFeature| {
+            let tag = feature.tag.encode_utf16().take(4).enumerate().fold(0, |tag, (at, unit)| tag | u64::from(unit) << (16 * at));
+            FontFeatureForm { tag, value: feature.value, start: feature.start, end: feature.end }
+        };
+        memory::view(features.iter().map(form).collect(), out)
+    })
+}
+
+/// The points of a text, two numbers for each with commas or spaces between them. It calls nobody.
+///
+/// # Safety
+/// `text` has `length` bytes and `out` can be written; `ferro_slice_release` gives the points back.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_points(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, out) = unsafe { (shim::text(text, length)?, shim::out(out)?) };
+        let points = SpanStringTokenizer::with_message(text, "Invalid PointsList.").scope(|numbers| {
+            let mut points = Vec::new();
+            while let Some(x) = numbers.try_read_double()? {
+                points.push(FerroBasePoint { x, y: numbers.read_double()? });
+            }
+            Ok(points)
+        });
+        memory::view(points.map_err(|error| shim::failed_display(&error))?, out)
     })
 }

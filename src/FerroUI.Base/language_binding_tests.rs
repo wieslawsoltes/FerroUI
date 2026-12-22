@@ -5,7 +5,7 @@ use crate::input::InputElement;
 use crate::property_store::StoreLayout;
 use crate::styling::test_support::{set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
-use crate::Ref;
+use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, Ref, StaticType, StyledElementImpl, VisualImpl};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -24,6 +24,31 @@ fn sizes_have_an_effect_on_the_layout_alone() {
     assert_eq!(effects_on(&element, Layoutable::use_layout_rounding_property(), |_| false), None);
 }
 
+/// A visual that draws a brush.
+#[repr(C)]
+struct Drawn {
+    base: Visual,
+}
+
+ferro_class!(Drawn: Visual);
+ferro_impl_classes!(Drawn: FerroObjectImpl, StyledElementImpl, VisualImpl);
+
+impl Drawn {
+    ferro_property!(fn fill_property() -> StyledProperty<Option<Rc<dyn crate::media::IBrush>>> {
+        FerroProperty::register::<Drawn, _>("Fill", None)
+    });
+}
+
+#[test]
+fn a_brush_is_told_but_may_wait() {
+    Visual::affects_render::<Drawn>(&[Drawn::fill_property().as_property()]);
+    let drawn = instantiate(Drawn { base: Visual::construct() });
+    assert_eq!(effects_on(&drawn, Drawn::fill_property(), |_| false), None);
+    assert!(may_wait(&drawn, Drawn::fill_property(), |_| false));
+    let _hears = Drawn::fill_property().as_property().changed().add_class_handler::<Drawn>(|_, _| {});
+    assert!(!may_wait(&drawn, Drawn::fill_property(), |_| false));
+}
+
 #[test]
 fn a_handler_of_the_property_is_heard_until_it_is_gone() {
     let element = element();
@@ -38,7 +63,7 @@ fn a_handler_of_the_property_is_heard_until_it_is_gone() {
 #[test]
 fn a_listener_of_the_object_is_told() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None });
     let element = element();
     let id = Layoutable::width_property().as_property().id();
     let guard = element.property_changed_for(id, |_| {});
@@ -63,7 +88,7 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     };
     // Without a binding every change is raised.
     set(1.0);
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
     // Whoever listens is told, and the binding is not asked for what is raised anyway.
@@ -110,7 +135,7 @@ fn transition_of_the_height() -> Rc<dyn crate::animation::ITransition> {
 #[test]
 fn an_object_with_a_transition_hears_everything() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None });
     let element = element();
     element.set_record_number(5);
     let transitions = with_transitions(&element);
@@ -398,7 +423,7 @@ fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
 /// Hooks of a binding nobody of which hears anything, that counts what it is asked.
 fn count_questions() -> impl Fn() -> u32 {
     crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None });
     ASKED.with(|asked| asked.set(0));
     || ASKED.with(|asked| asked.replace(0))
 }
@@ -430,6 +455,110 @@ fn a_style_settles_what_it_changes() {
     questions();
     element.clear_value(Layoutable::min_width_property());
     assert_eq!((element.min_width(), element.is_measure_valid(), questions()), (40.0, false, 1));
+}
+
+/// What nobody hears is given together at the end of a change of state: after any history the values and the validity of the layout are those of a
+/// binding that is asked for each change, and so is all that a handler sees while it is told another one.
+#[test]
+fn what_is_settled_together_is_what_is_settled_one_by_one() {
+    type Seen = Vec<(u32, [f64; 6], bool, bool)>;
+    fn now(element: &Class1, by: u32) -> (u32, [f64; 6], bool, bool) {
+        let values = [element.min_width(), element.min_height(), element.max_width(), element.margin().left, element.opacity(), element.double()];
+        (by, values, element.is_measure_valid(), element.is_arrange_valid())
+    }
+    crate::ferro_thread_local! { static TOGETHER: Cell<u32> = const { Cell::new(0) }; }
+    let properties: [&'static FerroProperty; 6] = [
+        Layoutable::min_width_property().as_property(),
+        Layoutable::min_height_property().as_property(),
+        Layoutable::max_width_property().as_property(),
+        Layoutable::margin_property().as_property(),
+        Visual::opacity_property().as_property(),
+        Class1::double_property().as_property(),
+    ];
+    let run = |seed: u64, hearer: fn(&FerroObject) -> Option<(u64, Marks)>| -> Seen {
+        // The binding hears the maximum of the width: that one is told, whatever goes with it.
+        let hears_on = |_: u64, property: &'static FerroProperty| {
+            TOGETHER.set(TOGETHER.get() + 1);
+            std::ptr::eq(property, Layoutable::max_width_property().as_property())
+        };
+        let hears = |_: &FerroObject, property: &'static FerroProperty| std::ptr::eq(property, Layoutable::max_width_property().as_property());
+        set_hooks(Box::leak(Box::new(Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears, hearer, hears_on, assets: |_, _| None })));
+        let mut chance = seed;
+        let mut next = move |count: usize| {
+            chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+            (chance >> 40) as usize % count
+        };
+        let root = TestRoot::new();
+        for (class, setters) in [("a", &[0, 1, 3][..]), ("b", &[0, 4, 1]), ("c", &[5, 3, 0]), ("d", &[2, 1]), ("e", &[4, 5]), ("f", &[1])] {
+            let style = Style::with_selector(Selectors::class(Some(Selectors::of_type_info(None, Class1::TYPE)), class));
+            let value = f64::from(class.as_bytes()[0]) - 90.0;
+            for property in setters {
+                match property {
+                    0 => style.add_setter(Setter::new(Layoutable::min_width_property(), value)),
+                    1 => style.add_setter(Setter::new(Layoutable::min_height_property(), value)),
+                    2 => style.add_setter(Setter::new(Layoutable::max_width_property(), 100.0 * value)),
+                    3 => style.add_setter(Setter::new(Layoutable::margin_property(), crate::Thickness::uniform(value))),
+                    4 => style.add_setter(Setter::new(Visual::opacity_property(), value / 100.0)),
+                    _ => style.add_setter(Setter::new(Class1::double_property(), value)),
+                };
+            }
+            root.styles().add(&style);
+        }
+        let element = Class1::new();
+        set_child(&root, &element);
+        let seen: Rc<RefCell<Seen>> = Rc::default();
+        let mut listeners = Vec::new();
+        for _ in 0..60 {
+            let class = ["a", "b", "c", "d", "e", "f"][next(6)];
+            match next(12) {
+                0..5 => {
+                    if !element.classes().remove(class) {
+                        element.classes().add(class);
+                    }
+                }
+                5 => element.set_min_width(7.0),
+                6 => element.clear_value(Layoutable::min_width_property()),
+                7 => element.set_current_value(Layoutable::min_height_property(), 3.0),
+                8 => {
+                    listeners.pop();
+                }
+                9 | 10 => {
+                    // One that only looks, or one that gives the element a value, a class or another listener.
+                    let (id, does) = (properties[next(6)].id(), next(5));
+                    let (weak, log) = (element.downgrade(), seen.clone());
+                    listeners.push(element.property_changed_for(id, move |_| {
+                        let element = weak.upgrade().unwrap();
+                        log.borrow_mut().push(now(&element, id));
+                        match does {
+                            0 => element.set_margin(crate::Thickness::uniform(2.0)),
+                            1 => element.classes().add("f"),
+                            2 => {
+                                let (weak, log) = (element.downgrade(), log.clone());
+                                let id = Layoutable::min_height_property().as_property().id();
+                                element.property_changed_for(id, move |_| log.borrow_mut().push(now(&weak.upgrade().unwrap(), id))).detach();
+                            }
+                            _ => {}
+                        }
+                    }));
+                }
+                _ => {
+                    element.measure(crate::Size::new(500.0, 500.0));
+                    element.arrange(crate::Rect::new(0.0, 0.0, 500.0, 500.0));
+                }
+            }
+            seen.borrow_mut().push(now(&element, 0));
+        }
+        drop(listeners);
+        seen.take()
+    };
+    for seed in 1..300 {
+        let one_by_one = run(seed, |_| None);
+        assert_eq!(TOGETHER.replace(0), 0);
+        let together = run(seed, |_| Some((1, Marks::default())));
+        assert_ne!(TOGETHER.replace(0), 0);
+        let differs = one_by_one.iter().zip(&together).position(|(one, other)| one != other).or_else(|| (one_by_one.len() != together.len()).then_some(0));
+        assert_eq!(differs, None, "of seed {seed}: {:?}", differs.map(|at| (&one_by_one[at], &together[at])));
+    }
 }
 
 #[test]
@@ -468,7 +597,7 @@ fn a_handler_while_a_change_is_settled_finds_the_value() {
             SEEN.with(|seen| seen.borrow_mut().push(element.max_width()));
             false
         },
-        assets: |_, _| None,
+        hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None,
     });
     let element = element();
     element.set_max_width(7.0);
@@ -524,4 +653,17 @@ fn an_element_made_where_it_stays_is_one_that_was_moved_there() {
         element.measure(crate::Size::new(100.0, 100.0));
         assert_eq!(element.desired_size().width, 7.0);
     }
+}
+
+#[test]
+fn a_class_knows_the_size_of_its_virtual_table() {
+    assert_eq!(Layoutable::TYPE.table_size(), Some(std::mem::size_of::<<Layoutable as crate::ObjectType>::VTable>()));
+    // A table starts with the one of the class above.
+    let mut class = InputElement::TYPE;
+    while let Some(above) = class.base_type() {
+        assert!(class.table_size() >= above.table_size() && above.table_size().is_some(), "{}", class.name());
+        class = above;
+    }
+    // One made at run time has the table of the class it derives from.
+    assert_eq!(crate::TypeInfo::new("Made", Some(Layoutable::TYPE)).table_size(), None);
 }

@@ -12,11 +12,6 @@ public sealed partial class OnFormFactorExtension
     {
     }
 
-    public OnFormFactorExtension(object defaultValue)
-    {
-        Default = defaultValue;
-    }
-
     public static bool ShouldProvideOption(IServiceProvider serviceProvider, FormFactorType option)
     {
         return serviceProvider.GetService<IRuntimePlatform>()?.GetRuntimeInfo().FormFactor == option;
@@ -29,11 +24,6 @@ public sealed partial class OnFormFactorExtension<TReturn>
     {
     }
 
-    public OnFormFactorExtension(TReturn defaultValue)
-    {
-        Default = defaultValue;
-    }
-
     public static bool ShouldProvideOption(IServiceProvider serviceProvider, FormFactorType option)
     {
         return serviceProvider.GetService<IRuntimePlatform>()?.GetRuntimeInfo().FormFactor == option;
@@ -42,11 +32,6 @@ public sealed partial class OnFormFactorExtension<TReturn>
 
 public abstract partial class OnFormFactorExtensionBase<TReturn, TOn> : IAddChild<TOn> where TOn : On<TReturn>
 {
-    public object ProvideValue()
-    {
-        return this;
-    }
-
     void IAddChild<TOn>.AddChild(TOn child)
     {
     }

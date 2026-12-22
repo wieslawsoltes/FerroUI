@@ -47,12 +47,16 @@ public enum FerroHooks : uint
     Root = 1 << 16,
     /// <summary>The class overrides <c>RegisterContentPresenter</c>.</summary>
     Presenters = 1 << 17,
+    /// <summary>The class overrides a member that selects by an event.</summary>
+    Selecting = 1 << 18,
+    /// <summary>The class overrides a member of a panel that makes the containers it shows.</summary>
+    Virtualizing = 1 << 19,
     /// <summary>The object is an automation peer of a class of an application, or a control whose class makes its own.</summary>
-    Peer = 1 << 18,
+    Peer = 1 << 20,
     /// <summary>The class overrides <c>IsEnabledCore</c>.</summary>
-    Enabled = 1 << 19,
+    Enabled = 1 << 21,
     /// <summary>The class overrides <c>BypassFlowDirectionPolicies</c>.</summary>
-    Mirror = 1 << 20,
+    Mirror = 1 << 22,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -124,6 +128,9 @@ public partial interface IFerroElement
     /// <summary>The window is closed.</summary>
     void ElementClosed();
 
+    /// <summary>A member of a panel of an application that makes the containers it shows (<c>managed_panels</c>), with the number it takes and the element.</summary>
+    long ElementPanel(int member, Span<double> values, IFerroElement? target);
+
     /// <summary>A member of <c>ILogicalScrollable</c> (<c>managed_scroll</c>), with the four values it takes and returns.</summary>
     long ElementScroll(int member, Span<double> values, IFerroElement? target);
 
@@ -132,9 +139,6 @@ public partial interface IFerroElement
 
     /// <summary>The element item <c>index</c> is, 0 where it is none.</summary>
     ulong ElementItemControl(int index);
-
-    /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
-    ulong ElementBuildItem(int index);
 
     /// <summary>What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.</summary>
     ulong ElementValueOf(int property);
@@ -169,10 +173,13 @@ public partial interface IFerroElement
     /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
     bool ElementCoerce(int property, nint value);
 
-    /// <summary>Something happened to the selection of an items control (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
+    /// <summary>Something happened to a selection (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
     void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags);
 
-    /// <summary>Asks the model an application gave a control something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
+    /// <summary>Asks a class that overrides a member what to do by an event (<c>by_event</c>) that came to an element.</summary>
+    bool ElementByEvent(int what, nint of, ref FerroInputEvent told);
+
+    /// <summary>Asks a model of .NET something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
     int ElementSelectionCall(int what, int first, int last);
 
     /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
@@ -310,7 +317,6 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
     public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;
     public delegate* unmanaged[Cdecl]<void*, ulong> CreatePeer;
-    public delegate* unmanaged[Cdecl]<void*, ulong> BuildPanel;
     public delegate* unmanaged[Cdecl]<void*, int, long*, byte> NeedsContainer;
     public delegate* unmanaged[Cdecl]<void*, int, long, ulong> CreateContainer;
     public delegate* unmanaged[Cdecl]<void*, void*, int, void> PrepareContainer;
@@ -323,10 +329,10 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, double, double, double, double, double, double, void> ScrollChanged;
     public delegate* unmanaged[Cdecl]<void*, int, byte, byte> Closing;
     public delegate* unmanaged[Cdecl]<void*, void> Closed;
+    public delegate* unmanaged[Cdecl]<void*, int, double*, ulong, long> Panel;
     public delegate* unmanaged[Cdecl]<void*, int, double*, ulong, long> Scroll;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int> ItemText;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ItemControl;
-    public delegate* unmanaged[Cdecl]<void*, int, ulong> BuildItem;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ValueOf;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, void> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
@@ -339,6 +345,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
     public delegate* unmanaged[Cdecl]<void*, int, int*, int, int*, int, int, void> SelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, FerroInputEvent*, byte> ByEvent;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int> SelectionCall;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
@@ -368,7 +375,6 @@ public static unsafe partial class FerroElementBridge
             TemplateApplied = &OnTemplateApplied,
             RegisterPresenter = &OnRegisterPresenter,
             CreatePeer = &OnCreatePeer,
-            BuildPanel = &OnBuildPanel,
             NeedsContainer = &OnNeedsContainer,
             CreateContainer = &OnCreateContainer,
             PrepareContainer = &OnPrepareContainer,
@@ -381,10 +387,10 @@ public static unsafe partial class FerroElementBridge
             ScrollChanged = &OnScrollChanged,
             Closing = &OnClosing,
             Closed = &OnClosed,
+            Panel = &OnPanel,
             Scroll = &OnScroll,
             ItemText = &OnItemText,
             ItemControl = &OnItemControl,
-            BuildItem = &OnBuildItem,
             ValueOf = &OnValueOf,
             Input = &OnInput,
             Member = &OnMember,
@@ -397,6 +403,7 @@ public static unsafe partial class FerroElementBridge
             ValueChanged = &OnValueChanged,
             Coerce = &OnCoerce,
             SelectionChanged = &OnSelectionChanged,
+            ByEvent = &OnByEvent,
             SelectionCall = &OnSelectionCall,
             TreeSelectionChanged = &OnTreeSelectionChanged,
             ClassChanged = &OnClassChanged,
@@ -492,13 +499,6 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static ulong OnBuildPanel(void* data)
-    {
-        try { return BuildPanel(ObjectOf(data)); }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static byte OnNeedsContainer(void* data, int index, long* recycleKey)
     {
         try
@@ -587,6 +587,13 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static long OnPanel(void* data, int member, double* values, ulong target)
+    {
+        try { return Of(data)?.ElementPanel(member, new Span<double>(values, 4), ElementOf(target)) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static long OnScroll(void* data, int member, double* values, ulong target)
     {
         try { return Of(data)?.ElementScroll(member, new Span<double>(values, 4), ElementOf(target)) ?? 0; }
@@ -604,13 +611,6 @@ public static unsafe partial class FerroElementBridge
     private static ulong OnItemControl(void* data, int index)
     {
         try { return Of(data)?.ElementItemControl(index) ?? 0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static ulong OnBuildItem(void* data, int index)
-    {
-        try { return Of(data)?.ElementBuildItem(index) ?? 0; }
         catch (Exception e) { Failed(e); return 0; }
     }
 
@@ -696,6 +696,13 @@ public static unsafe partial class FerroElementBridge
     {
         try { Of(data)?.ElementSelectionChanged(what, new ReadOnlySpan<int>(joined, Math.Max(joinedRanges * 2, 0)), joinedRanges, new ReadOnlySpan<int>(left, Math.Max(leftRanges * 2, 0)), leftRanges, flags); }
         catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static byte OnByEvent(void* data, int what, void* of, FerroInputEvent* told)
+    {
+        try { return Of(data)?.ElementByEvent(what, (nint)of, ref *told) == true ? (byte)1 : (byte)0; }
+        catch (Exception e) { Failed(e); return 0; }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -815,14 +822,48 @@ public static unsafe partial class FerroElementBridge
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Tells an items control, or a box that completes what is typed, how the items of .NET
-    /// changed. <c>change</c> is 0 (added at <c>index</c>), 1 (removed from <c>index</c>), 2 (replaced at
-    /// <c>index</c>), 3 (moved from <c>index</c> to <c>target</c>) 4 (all new) or 5 (another list; with a
-    /// count of -1 there are no items to select from). UI thread only.</summary>
-    public static void ItemsChanged(ulong handle, int change, int index, int count, int target)
+    /// <summary>Tells an items control, a box that completes what is typed, or a selection of its own how
+    /// the items of .NET changed (<c>ItemsChange</c>), of which there are <c>count</c> now. UI thread
+    /// only.</summary>
+    public static void ItemsChanged(ulong @object, int action, int newIndex, int newCount, int oldIndex, int oldCount, int count)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->ItemsChanged(handle, change, index, count, target)); }
+        try { FerroNative.Check(FerroNative.Api->ItemsChanged(@object, action, newIndex, newCount, oldIndex, oldCount, count)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>What a selection is, by the numbers above. The two that commit a range to the node, and the
+    /// one that moves its indexes for <c>last</c> items that came at <c>first</c>, change nothing else. It
+    /// calls nothing. UI thread only.</summary>
+    public static int AskSelection(nint @object, int what, int first, int last)
+    {
+        FerroChanges.TakeIfPending();
+        return (int)FerroImports.SelectionOf((void*)@object, what, first, last);
+    }
+
+    /// <summary>The ranges of what is selected: they are there until the selection changes, and <c>count</c>
+    /// gets how many there are. It calls nothing. UI thread only.</summary>
+    public static ReadOnlySpan<IndexRange> SelectedRanges(nint @object)
+    {
+        FerroChanges.TakeIfPending();
+        int count; var first = FerroImports.SelectionRanges((void*)@object, &count); return new(first, count);
+    }
+
+    /// <summary>What the class of FerroUI a panel is of has for a member, by its number: a handle or an
+    /// index. A member takes the container or the element it is asked with as <c>of</c>. UI thread
+    /// only.</summary>
+    public static long OwnPanel(nint panel, int member, int value, nint of, bool wrap)
+    {
+        FerroChanges.TakeIfPending();
+        return FerroImports.PanelOwn((void*)panel, member, value, (void*)of, wrap);
+    }
+
+    /// <summary>The next control of a panel in a direction from another one, or from none, whether the focus
+    /// can go there or not: its handle, or 0. UI thread only.</summary>
+    public static ulong NextControl(nint panel, int direction, nint from, bool wrap)
+    {
+        FerroElementBridge.Enter();
+        try { return FerroImports.NextControl((void*)panel, direction, (void*)from, wrap); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -840,14 +881,6 @@ public static unsafe partial class FerroElementBridge
     {
         FerroElementBridge.Enter();
         try { FerroNative.Api->ScrollInvalidated(handle); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Whether the items of an items control have a template of .NET. UI thread only.</summary>
-    public static void SetItemsTemplated(ulong handle, bool templated)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Api->ItemsTemplated(handle, templated ? (byte)1 : (byte)0); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -1035,16 +1068,6 @@ public static unsafe partial class FerroElementBridge
         double* pair = stackalloc double[2];
         FerroElementBridge.Enter();
         try { FerroNative.Check(FerroNative.Api->BaseArrange(h, width, height, pair)); return (pair[0], pair[1]); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Sets the template of a templated control (<c>kind</c> 0) or of the panel of an items control
-    /// (<c>kind</c> 1): the handle of one, 0 for none, -1 for the one its theme gives it. UI thread
-    /// only.</summary>
-    public static void SetTemplate(ulong handle, int kind, long template)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->SetTemplate(handle, kind, template)); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -1345,17 +1368,22 @@ unsafe partial class FerroSharedSignals
 public static unsafe class FerroLayout
 {
     private static readonly LayoutPlaces s_places = FerroImports.LayoutPlaces();
+    private static readonly nint s_bounds = (nint)s_places.Bounds;
+    private static readonly nint s_desiredSize = (nint)s_places.DesiredSize;
+    private static readonly nint s_previousMeasure = (nint)s_places.PreviousMeasure;
+    private static readonly nint s_previousArrange = (nint)s_places.PreviousArrange;
+    private static readonly nint s_flags = (nint)s_places.Flags;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static FerroRect Bounds(nint element) { return *(FerroRect*)(element + (nint)s_places.Bounds); }
+    public static ref readonly FerroRect Bounds(nint element) { return ref *(FerroRect*)(element + s_bounds); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static FerroSize DesiredSize(nint element) { FerroChanges.TakeIfPending(); return *(FerroSize*)(element + (nint)s_places.DesiredSize); }
+    public static ref readonly FerroSize DesiredSize(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroSize*)(element + s_desiredSize); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static FerroSize PreviousMeasure(nint element) { FerroChanges.TakeIfPending(); return *(FerroSize*)(element + (nint)s_places.PreviousMeasure); }
+    public static ref readonly FerroSize PreviousMeasure(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroSize*)(element + s_previousMeasure); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static FerroRect PreviousArrange(nint element) { FerroChanges.TakeIfPending(); return *(FerroRect*)(element + (nint)s_places.PreviousArrange); }
+    public static ref readonly FerroRect PreviousArrange(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroRect*)(element + s_previousArrange); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsMeasureValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + (nint)s_places.Flags) & s_places.MeasureValid) != 0; }
+    public static bool IsMeasureValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.MeasureValid) != 0; }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsArrangeValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + (nint)s_places.Flags) & s_places.ArrangeValid) != 0; }
+    public static bool IsArrangeValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.ArrangeValid) != 0; }
 }

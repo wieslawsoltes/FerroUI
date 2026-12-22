@@ -12,7 +12,6 @@ namespace Avalonia.Threading;
 public partial class DispatcherOperation
 {
     protected readonly bool ThrowOnUiThread;
-    public DispatcherOperationStatus Status { get; internal set; }
     public Dispatcher Dispatcher { get; }
 
     public DispatcherPriority Priority
@@ -27,10 +26,6 @@ public partial class DispatcherOperation
 
     protected internal object? Callback;
     protected object? TaskSource;
-    internal DispatcherOperation? SequentialPrev { get; set; }
-    internal DispatcherOperation? SequentialNext { get; set; }
-    internal DispatcherOperation? PriorityPrev { get; set; }
-    internal DispatcherOperation? PriorityNext { get; set; }
     internal PriorityChain? Chain { get; set; }
     internal bool IsQueued => Chain != null;
 
@@ -38,11 +33,6 @@ public partial class DispatcherOperation
     private EventHandler? _completed;
     private DispatcherPriority _priority;
     private readonly CulturePreservingExecutionContext? _executionContext;
-    internal DispatcherOperation(Dispatcher dispatcher, DispatcherPriority priority, Action callback, bool throwOnUiThread, bool captureExecutionContext = true) : this(dispatcher, priority, throwOnUiThread, captureExecutionContext)
-    {
-        Callback = callback;
-    }
-
     private protected DispatcherOperation(Dispatcher dispatcher, DispatcherPriority priority, bool throwOnUiThread, bool captureExecutionContext = true)
     {
         ThrowOnUiThread = throwOnUiThread;
@@ -190,13 +180,6 @@ public partial class DispatcherOperation
         private readonly Timer? _waitTimer;
     }
 
-    public Task GetTask() => GetTaskCore();
-    [Browsable(false), EditorBrowsable(EditorBrowsableState.Never)]
-    public TaskAwaiter GetAwaiter()
-    {
-        return GetTask().GetAwaiter();
-    }
-
     internal void CallAbortCallbacks()
     {
         AbortTask();
@@ -305,10 +288,6 @@ public partial class DispatcherOperation<T> : DispatcherOperation
 
     private TaskCompletionSource<T> TaskCompletionSource => (TaskCompletionSource<T>)TaskSource!;
 
-    public new TaskAwaiter<T> GetAwaiter() => GetTask().GetAwaiter();
-    public new Task<T> GetTask() => TaskCompletionSource!.Task;
-    protected override Task GetTaskCore() => GetTask();
-    protected override void AbortTask() => TaskCompletionSource.SetCanceled();
     internal override object? GetResult() => GetTask().Result;
     protected override void InvokeCore()
     {

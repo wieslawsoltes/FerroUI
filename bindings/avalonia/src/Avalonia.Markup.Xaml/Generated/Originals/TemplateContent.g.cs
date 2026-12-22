@@ -9,7 +9,6 @@ namespace Avalonia.Markup.Xaml.Templates
 {
     public static partial class TemplateContent
     {
-        public static TemplateResult<Control>? Load(object? templateContent) => Load<Control>(templateContent);
         public static TemplateResult<T>? Load<T>(object? templateContent) => templateContent switch
         {
             IDeferredContent deferred => (TemplateResult<T>? )deferred.Build(null),
