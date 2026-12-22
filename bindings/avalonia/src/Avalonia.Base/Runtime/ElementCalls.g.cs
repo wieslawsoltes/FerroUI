@@ -44,6 +44,10 @@ namespace Avalonia
         internal virtual bool ElementRegisterPresenter(nint presenter) { return default; }
         bool IFerroElement.ElementRegisterPresenter(nint presenter) => ElementRegisterPresenter(presenter);
 
+        /// <summary>Makes the automation peer of a control whose class says which it has.</summary>
+        internal virtual ulong ElementCreatePeer() { return default; }
+        ulong IFerroElement.ElementCreatePeer() => ElementCreatePeer();
+
         /// <summary>Whether item <c>index</c> needs a container of its own, and the key it is recycled under (0: never).</summary>
         internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = default; return default; }
         bool IFerroElement.ElementNeedsContainer(int index, out long recycleKey) => ElementNeedsContainer(index, out recycleKey);
@@ -92,6 +96,10 @@ namespace Avalonia
         internal virtual void ElementClosed() { }
         void IFerroElement.ElementClosed() => ElementClosed();
 
+        /// <summary>A member of a panel of an application that makes the containers it shows (<c>managed_panels</c>), with the number it takes and the element.</summary>
+        internal virtual long ElementPanel(int member, Span<double> values, Visual? target) { return default; }
+        long IFerroElement.ElementPanel(int member, Span<double> values, IFerroElement? target) => ElementPanel(member, values, target as Visual);
+
         /// <summary>A member of <c>ILogicalScrollable</c> (<c>managed_scroll</c>), with the four values it takes and returns.</summary>
         internal virtual long ElementScroll(int member, Span<double> values, Visual? target) { return default; }
         long IFerroElement.ElementScroll(int member, Span<double> values, IFerroElement? target) => ElementScroll(member, values, target as Visual);
@@ -104,9 +112,9 @@ namespace Avalonia
         internal virtual ulong ElementItemControl(int index) { return default; }
         ulong IFerroElement.ElementItemControl(int index) => ElementItemControl(index);
 
-        /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
-        internal virtual ulong ElementBuildItem(int index) { return default; }
-        ulong IFerroElement.ElementBuildItem(int index) => ElementBuildItem(index);
+        /// <summary>What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.</summary>
+        internal virtual ulong ElementValueOf(int property) => GetValue(AvaloniaProperty.OfNumber(property)) switch { AvaloniaObject known => known.FerroHandle, true => 1, _ => 0 };
+        ulong IFerroElement.ElementValueOf(int property) => ElementValueOf(property);
 
         /// <summary>An event of the input, for the handlers of the object or for the member it overrides.</summary>
         internal virtual void ElementInput(ref FerroInputEvent input) => Input.InputElement.Route(this, ref input);
@@ -115,6 +123,10 @@ namespace Avalonia
         /// <summary>Calls the member a class overrides, by its number in <c>members</c>.</summary>
         internal virtual void ElementMember(int member) { }
         void IFerroElement.ElementMember(int member) => ElementMember(member);
+
+        /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
+        internal virtual void ElementMemberWith(int member, Span<double> values) { }
+        void IFerroElement.ElementMemberWith(int member, Span<double> values) => ElementMemberWith(member, values);
 
         /// <summary>Whether the command of the object can run, or runs it.</summary>
         internal virtual bool ElementCommand(bool execute) { return default; }
@@ -144,11 +156,15 @@ namespace Avalonia
         internal virtual bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
         bool IFerroElement.ElementCoerce(int property, nint value) => ElementCoerce(property, value);
 
-        /// <summary>Something happened to the selection of an items control (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
+        /// <summary>Something happened to a selection (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
         internal virtual void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) { }
         void IFerroElement.ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) => ElementSelectionChanged(what, joined, joinedRanges, left, leftRanges, flags);
 
-        /// <summary>Asks the model an application gave a control something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
+        /// <summary>Asks a class that overrides a member what to do by an event (<c>by_event</c>) that came to an element.</summary>
+        internal virtual bool ElementByEvent(int what, nint of, ref FerroInputEvent told) => Input.InputElement.Route(this, ref told, (FerroByEvent)what, At(of) as Visual);
+        bool IFerroElement.ElementByEvent(int what, nint of, ref FerroInputEvent told) => ElementByEvent(what, of, ref told);
+
+        /// <summary>Asks a model of .NET something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
         internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
         int IFerroElement.ElementSelectionCall(int what, int first, int last) => ElementSelectionCall(what, first, last);
 
@@ -171,5 +187,9 @@ namespace Avalonia
         /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
         internal virtual int ElementPageEvent(nint what) { return default; }
         int IFerroElement.ElementPageEvent(nint what) => ElementPageEvent(what);
+
+        /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
+        internal virtual bool ElementMemberIs(int member) { return default; }
+        bool IFerroElement.ElementMemberIs(int member) => ElementMemberIs(member);
     }
 }

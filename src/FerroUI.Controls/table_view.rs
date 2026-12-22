@@ -211,11 +211,8 @@ impl ItemsControlImpl for TableView {
     ) {
         Self::parent_prepare_container_for_item_override(this, container, item, index);
 
-        if let Some(row) = container.downcast_ref::<TableViewRow>() {
-            row.set_columns(Some(this.columns()));
-            row.rebuild_cells();
-            row.update_presentation_pseudo_classes(Some(this));
-            this.apply_row_background(row, index);
+        if container.is::<TableViewRow>() {
+            this.prepare_row(container, index);
         } else if let Some(header) = container.downcast_ref::<TableViewGroupHeader>() {
             this.prepare_group_header(header, item);
         }
@@ -403,6 +400,15 @@ impl TableView {
     #[deprecated(note = "ItemTemplate has no effect on a TableView. Use TableViewColumn.CellTemplate instead.")]
     pub fn set_item_template(&self, value: Option<Rc<dyn IDataTemplate>>) {
         ItemsControl::set_item_template(self, value)
+    }
+
+    /// Has a row show the columns of the table.
+    pub(crate) fn prepare_row(&self, container: &Ref<Control>, index: i32) {
+        let Some(row) = container.downcast_ref::<TableViewRow>() else { return };
+        row.set_columns(Some(self.columns()));
+        row.rebuild_cells();
+        row.update_presentation_pseudo_classes(Some(self));
+        self.apply_row_background(row, index);
     }
 
     /// Gets or sets the collection of columns displayed by this

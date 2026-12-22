@@ -1,19 +1,29 @@
 {
   "total": {
-    "lines": 8687,
+    "lines": 8880,
     "imports": 0,
-    "unsafe": 93
+    "unsafe": 86
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4758,
+      "lines": 4795,
       "imports": 0,
-      "unsafe": 54
+      "unsafe": 48
     },
     "Avalonia.Controls": {
-      "lines": 1725,
+      "lines": 1769,
       "imports": 0,
-      "unsafe": 13
+      "unsafe": 11
+    },
+    "Avalonia.DesignerSupport": {
+      "lines": 20,
+      "imports": 0,
+      "unsafe": 1
+    },
+    "Avalonia.Dialogs": {
+      "lines": 26,
+      "imports": 0,
+      "unsafe": 0
     },
     "Avalonia.Fonts.Inter": {
       "lines": 8,
@@ -26,14 +36,19 @@
       "unsafe": 0
     },
     "Avalonia.Headless": {
-      "lines": 84,
+      "lines": 49,
       "imports": 0,
       "unsafe": 1
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 378,
+      "lines": 347,
       "imports": 0,
-      "unsafe": 3
+      "unsafe": 4
+    },
+    "Avalonia.Remote.Protocol": {
+      "lines": 107,
+      "imports": 0,
+      "unsafe": 0
     },
     "Avalonia.Skia": {
       "lines": 88,
@@ -41,9 +56,9 @@
       "unsafe": 3
     },
     "Avalonia.Themes.Fluent": {
-      "lines": 52,
+      "lines": 27,
       "imports": 0,
-      "unsafe": 2
+      "unsafe": 1
     },
     "FerroUI.Avalonia.Backends": {
       "lines": 49,
@@ -56,7 +71,7 @@
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1454,
+      "lines": 1504,
       "imports": 0,
       "unsafe": 17
     }
@@ -126,6 +141,19 @@
         "unsafe": 106
       },
       "because": "a change FerroUI refuses leaves the list of .NET as FerroUI has it"
+    },
+    {
+      "was": {
+        "lines": 8687,
+        "imports": 0,
+        "unsafe": 93
+      },
+      "is": {
+        "lines": 9264,
+        "imports": 0,
+        "unsafe": 101
+      },
+      "because": "storage, BSON, the previewer's transport and dialogs are glue for functions of FerroUI instead of linked classes"
     }
   ]
 }

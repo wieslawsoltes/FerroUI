@@ -107,6 +107,24 @@ A frame takes 44, 14 and 61 ms of processor time over all threads, with the offi
 The two rounds differ by 2% in frames and 5% in the first frame. All rows of a grid have their own heights here.
 (A table that stood here before had been measured with an older build, in which the rows were equal.)
 
+**The start against the official packages**, the same program with a page of common controls and no screen
+(`benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> start`), a process of its own for each turn, the middle of ten turns
+in milliseconds:
+
+| Until | Official | Ours | Factor | Official, compiled ahead | Ours, compiled ahead | Factor |
+| --- | --- | --- | --- | --- | --- | --- |
+| the program begins | 19.8 | 26.0 | 0.76x | 21.1 | 25.0 | 0.84x |
+| the application is set up, from there | 52.4 | 51.0 | 1.03x | 20.8 | 27.2 | 0.76x |
+| the first window is shown and closed, from there | 344.7 | 75.3 | 4.58x | 119.9 | 35.5 | 3.38x |
+| a second window is shown and closed, from there | 11.7 | 3.8 | 3.08x | 7.5 | 3.6 | 2.08x |
+| all of it | 425.6 | 155.8 | 2.73x | 168.1 | 91.2 | 1.84x |
+
+*Compiled ahead* is what an application gets with `PublishReadyToRun`: the assemblies have machine code beside their own,
+which `ahead.sh` makes for the measurement, of all assemblies of both programs. Compiling them together gives no more than
+each for itself. Two parts are slower than the official ones. The time before the program begins is the host of .NET, which
+looks at each assembly beside the program: this one has 36, as it refers to every package, and the other one 19. What the
+setting up takes is open.
+
 **The start against the same application in Rust**, from the start of the program to the first frame, without the
 tools of the comparison, the median of several second starts:
 

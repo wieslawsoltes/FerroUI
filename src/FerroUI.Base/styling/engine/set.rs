@@ -611,6 +611,9 @@ pub(crate) struct Edge {
     /// For each place in `changes`, the presence bits of the properties from there on that had a value before: what an
     /// element that has told the changes before that place still reads from its old state. Made the first time asked.
     untold_old: std::cell::OnceCell<Box<[u64]>>,
+    /// Which of the changes nobody hears.
+    #[cfg(feature = "language-binding")]
+    quiet: crate::language_binding::KnownQuiet,
 }
 
 fn change(
@@ -651,7 +654,20 @@ fn givers(state: Option<&StyleState>, id: u32) -> Vec<(*const Rule, u32)> {
 
 impl Edge {
     pub fn new(changes: Box<[Change]>, all_from: usize, looks_at_all: bool) -> Edge {
-        Edge { changes, all_from, looks_at_all, untold_old: std::cell::OnceCell::new() }
+        Edge {
+            changes,
+            all_from,
+            looks_at_all,
+            untold_old: std::cell::OnceCell::new(),
+            #[cfg(feature = "language-binding")]
+            quiet: Default::default(),
+        }
+    }
+
+    /// Which of the changes nobody hears on an element of the class of its set, if any.
+    #[cfg(feature = "language-binding")]
+    pub fn quiet(&self, element: &crate::FerroObject) -> Option<Rc<crate::language_binding::Quiet>> {
+        self.quiet.on(element, element.get_type(), self.changes.iter().map(|change| (change.property, (!change.is_kept).then_some(change.is_other))))
     }
 
     /// The presence bits of the properties that change at `told` and after and had a value before.

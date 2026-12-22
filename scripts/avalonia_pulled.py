@@ -29,7 +29,7 @@ WHOLE = re.compile(r'<Whole\s+Include="([^"]+\.cs)"')
 ASIDE = re.compile(r'/\*.*?\*/|(?<!:)//[^\n]*|"[^"\n{}]*"|^[ \t]*#[^\n]*', re.S | re.M)
 TYPE = re.compile(r'^([ \t]*)((?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|ref|unsafe|file|new)\s+)*)'
                   r'(?:record\s+struct|record\s+class|class|struct|interface|enum|record|delegate\s+[\w.<>?\[\]]+)\s+(\w+)', re.M)
-EXTENSION = re.compile(r'\bstatic\s[^;{}=]*?\b(\w+)\s*(?:<[^()]*>)?\(\s*this\s')
+EXTENSION = re.compile(r'\bstatic\s[^;{}=]*?\b(\w+)\s*(?:<[^()<>]*>)?\(\s*this\s')
 
 
 def lines(path):

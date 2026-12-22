@@ -20,18 +20,16 @@ internal sealed class RuntimeKernelIndex
     public HashSet<string> LinkedTypes { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ExplicitMembers { get; } = new(StringComparer.Ordinal);
     public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
+    /// <summary>The types declared as records: the compiler compares them and says what they are.</summary>
     public HashSet<string> Records { get; } = new(StringComparer.Ordinal);
+    /// <summary>The members of originals that are left to the generator, as it writes them too.</summary>
+    public HashSet<string> LeftMembers { get; } = new(StringComparer.Ordinal);
 
-    public RuntimeKernelIndex() { }
-
-    /// <summary>What another one has, to which something is added.</summary>
-    public RuntimeKernelIndex(RuntimeKernelIndex other)
+    public RuntimeKernelIndex Copy()
     {
-        DeclaredTypes.UnionWith(other.DeclaredTypes);
-        LinkedTypes.UnionWith(other.LinkedTypes);
-        ExplicitMembers.UnionWith(other.ExplicitMembers);
-        TypesWithCtorParamCounts.UnionWith(other.TypesWithCtorParamCounts);
-        Records.UnionWith(other.Records);
+        var copy = new RuntimeKernelIndex();
+        foreach (var (from, to) in new[] { (DeclaredTypes, copy.DeclaredTypes), (LinkedTypes, copy.LinkedTypes), (ExplicitMembers, copy.ExplicitMembers), (TypesWithCtorParamCounts, copy.TypesWithCtorParamCounts), (Records, copy.Records) }) to.UnionWith(from);
+        return copy;
     }
 
     public static RuntimeKernelIndex ScanDirectory(string runtimeDir, params string[] preprocessorSymbols)
@@ -65,6 +63,7 @@ internal sealed class RuntimeKernelIndex
                 break;
             case EnumDeclarationSyntax eds:
                 idx.DeclaredTypes.Add(Qualify(ns, eds.Identifier.Text));
+                foreach (var value in eds.Members) idx.ExplicitMembers.Add($"{Qualify(ns, eds.Identifier.Text)}::V:{value.Identifier.Text}");
                 break;
             case DelegateDeclarationSyntax dds:
                 var dArity = dds.TypeParameterList?.Parameters.Count ?? 0;
@@ -92,6 +91,8 @@ internal sealed class RuntimeKernelIndex
         var full = string.IsNullOrEmpty(prefix) ? name : (tds.Parent is TypeDeclarationSyntax ? $"{prefix}+{name}" : $"{prefix}.{name}");
         idx.DeclaredTypes.Add(full);
         if (tds is RecordDeclarationSyntax) idx.Records.Add(full);
+        // The constructor a class has in its own line.
+        else if (tds.ParameterList is { Parameters: var first }) idx.ExplicitMembers.Add($"{full}::.ctor({string.Join(",", first.Select(static p => NormalizeType(p.Type?.ToString() ?? "")))})");
         if (!tds.Modifiers.Any(SyntaxKind.PartialKeyword)) idx.LinkedTypes.Add(full);
         if (HasInterface(tds)) idx.AddInterface(full);
 
@@ -140,7 +141,7 @@ internal sealed class RuntimeKernelIndex
             case EventFieldDeclarationSyntax evf:
                 return evf.Declaration.Variables.Select(v => $"{full}::E:{v.Identifier.Text}");
             case EventDeclarationSyntax ev:
-                return [ev.ExplicitInterfaceSpecifier is { } by ? $"{full}::EXPLICIT:E:{NormalizeType(by.Name.ToString())}.{ev.Identifier.Text}" : $"{full}::E:{ev.Identifier.Text}"];
+                return [ev.ExplicitInterfaceSpecifier is { } by ? $"{full}::EXPLICIT:E:{NormalizeType(by.Name.ToString())}.{ev.Identifier.Text}" : $"{full}::E:{ev.Identifier.Text}", $"{full}::ACCESSORS:{ev.Identifier.Text}"];
             case MethodDeclarationSyntax m:
                 var ma = m.TypeParameterList?.Parameters.Count ?? 0;
                 var mp = m.ParameterList.Parameters;

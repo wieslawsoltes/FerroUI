@@ -16,8 +16,8 @@ path = "src/lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker"]
-headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz"]
+default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs"]
+headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz", "dep:ferroui-capi-platform", "ferroui-capi-platform/headless", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core"]
 skia = ["dep:ferroui-skia", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
 vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
@@ -41,24 +41,44 @@ ios-skia = ["ios", "skia", "ferroui-ios/skia"]
 browser = ["dep:ferroui-browser"]
 browser-skia = ["browser", "skia", "ferroui-browser/skia"]
 browser-vello = ["browser", "vello", "ferroui-browser/vello"]
-themes-fluent = ["dep:ferroui-themes-fluent"]
+# With the functions of the C ABI for it: the colors of a palette and the density.
+themes-fluent = ["dep:ferroui-themes-fluent", "ferroui-themes-fluent/language-binding", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/themes-fluent"]
 themes-simple = ["dep:ferroui-themes-simple"]
 themes-winui = ["dep:ferroui-themes-winui"]
 themes-material = ["dep:ferroui-themes-material"]
 themes-macos = ["dep:ferroui-themes-macos"]
 all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material", "themes-macos"]
 fonts-inter = ["dep:ferroui-fonts-inter"]
-color-picker = ["dep:ferroui-controls-color-picker"]
+color-picker = ["dep:ferroui-controls-color-picker", "dep:ferroui-capi-controls-extra"]
+# The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
+remote-protocol = ["dep:ferroui-remote-protocol"]
+# The page of the previewer (Avalonia.DesignerSupport): its server and its frames.
+designer-support = ["dep:ferroui-designer-support", "remote-protocol"]
+# The dialogs FerroUI draws itself (Avalonia.Dialogs).
+dialogs = ["dep:ferroui-dialogs"]
 devtools = ["ferroui-capi/devtools"]
+# The control an application draws with OpenGL in (`Avalonia.OpenGL`).
+opengl = ["dep:ferroui-opengl"]
 
 # Full per-OS release profiles shipped in FerroUI.Avalonia.Native.<rid>
-all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker"]
-all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker"]
-all-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker"]
-all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker"]
-all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker"]
-all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker"]
-all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker"]
+all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+all-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs"]
+all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+
+# Every control, one renderer (Skia) and the two standard themes, FerroUI.Avalonia.Native.Standard.<rid>: the full profile without the second and
+# third renderer and without the themes WinUI, Material and macOS.
+standard = ["skia", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+standard-desktop = ["standard", "headless", "designer-support", "dialogs"]
+standard-linux = ["standard-desktop", "x11", "wayland", "linuxfb"]
+standard-windows = ["standard-desktop", "win32-angle"]
+standard-macos = ["standard-desktop", "macos-native"]
+standard-android = ["standard", "android-skia"]
+standard-ios = ["standard", "ios-skia"]
+standard-browser = ["standard", "browser-skia"]
 
 # Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
 slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "fonts-inter"]
@@ -81,13 +101,19 @@ ferroui-capi = { path = "../../../src/FerroUI.CApi", default-features = false, f
 # The generated functions, of which the library has those its table names (src/bound.rs).
 ferroui-capi-base = { path = "../../../src/FerroUI.CApi.Base" }
 ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
+# Of the areas they have, each is a feature of the library.
+ferroui-capi-controls-extra = { path = "../../../src/FerroUI.CApi.Controls.Extra", optional = true, features = ["color-picker"] }
+ferroui-capi-frameworks = { path = "../../../src/FerroUI.CApi.Frameworks", default-features = false, optional = true }
+ferroui-capi-platform = { path = "../../../src/FerroUI.CApi.Platform", default-features = false, optional = true }
 ferroui-base = { workspace = true, features = ["full-reflection", "language-binding"] }
 ferroui-controls = { workspace = true, features = ["language-binding"] }
+ferroui-markup = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "foreign"] }
 xamlx = { workspace = true }
 url = { workspace = true }
-ferroui-headless = { workspace = true, optional = true }
+ferroui-headless = { workspace = true, features = ["language-binding"], optional = true }
+ferroui-opengl = { workspace = true, optional = true, features = ["controls"] }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-skia-capi = { path = "../../skia/native", optional = true }
@@ -102,6 +128,10 @@ ferroui-themes-material = { workspace = true, optional = true }
 ferroui-themes-macos = { workspace = true, optional = true }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-controls-color-picker = { workspace = true, optional = true }
+ferroui-remote-protocol = { workspace = true, optional = true }
+# The page and its server alone: the previewer of an application of .NET is .NET's.
+ferroui-designer-support = { path = "../../../src/FerroUI.DesignerSupport", default-features = false, optional = true }
+ferroui-dialogs = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }

@@ -14,8 +14,10 @@ namespace FerroUI.Avalonia.Generator;
 /// <item><c>named</c>: members that have another name here, so that one in <c>Runtime/</c> calls them.</item>
 /// <item><c>branches</c>: by method the properties it hears here, where it tells by <c>if</c> which one changed: FerroUI does the rest.</item>
 /// <item><c>omit</c>: methods nobody calls, as FerroUI does what they do.</item>
-/// <item><c>replace</c>: texts of the source with what stands here in their place. Each is there exactly once, so that a source that changes is noticed.</item>
+/// <item><c>replace</c>: texts of the source with what stands here in their place. Each is there exactly once, so that a source that changes is noticed.
+/// With <c>…</c> in it, it is what the source has from the text before to the text after.</item>
 /// </list>
+/// Members the generator writes as they are, too, are left to it (<see cref="NeededSource.Leave"/>).
 /// </summary>
 internal sealed class OriginalSource
 {
@@ -34,19 +36,27 @@ internal sealed class OriginalSource
     }
 
     /// <summary>The sources of a project without what <paramref name="kernel"/> has.</summary>
-    public List<(string File, CompilationUnitSyntax Unit)> Read(string project, RuntimeKernelIndex kernel)
+    /// <returns>With each source the texts of its members before anything of them was changed here, or null where nothing is.</returns>
+    public List<(string File, CompilationUnitSyntax Unit, HashSet<string>? Untouched)> Read(string project, RuntimeKernelIndex kernel)
     {
-        var taken = new List<(string, CompilationUnitSyntax)>();
+        var taken = new List<(string, CompilationUnitSyntax, HashSet<string>?)>();
         foreach (var (file, entry) in _projects.GetValueOrDefault(project, []))
         {
             var text = File.ReadAllText(Path.Combine(_root, file));
             foreach (var (from, to) in entry.Replace ?? [])
-                text = text.Split(from) is [var before, var after] ? before + to + after : throw new InvalidDataException($"originals.json: {file} does not have \"{from}\" once");
+            {
+                var ends = from.Split('…');
+                int start = text.IndexOf(ends[0], StringComparison.Ordinal), end = start < 0 ? -1 : text.IndexOf(ends[^1], start, StringComparison.Ordinal);
+                if (end < 0 || text.IndexOf(ends[0], start + 1, StringComparison.Ordinal) >= 0) throw new InvalidDataException($"originals.json: {file} does not have \"{from}\" once");
+                text = text[..start] + to + text[(end + ends[^1].Length)..];
+            }
             var unit = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(preprocessorSymbols: LinkedSource.Symbols)).GetCompilationUnitRoot();
             var visitor = new Taken(entry, kernel);
             unit = (CompilationUnitSyntax)visitor.Visit(unit);
             foreach (var name in visitor.Missing()) throw new InvalidDataException($"originals.json: {file} has no {name}");
-            taken.Add((file, unit));
+            taken.Add((file, unit, entry is { Replace: null, Branches: null, Omit: null } ? null
+                : ((CompilationUnitSyntax)new NeededSource.Bare().Visit(CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(_root, file)), new CSharpParseOptions(preprocessorSymbols: LinkedSource.Symbols)).GetCompilationUnitRoot()))
+                    .DescendantNodes().OfType<MemberDeclarationSyntax>().Where(static member => member is not BaseTypeDeclarationSyntax and not BaseNamespaceDeclarationSyntax).Select(static member => member.NormalizeWhitespace().ToFullString()).ToHashSet(StringComparer.Ordinal)));
         }
         return taken;
     }
@@ -69,6 +79,13 @@ internal sealed class OriginalSource
         public override SyntaxNode? VisitStructDeclaration(StructDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitStructDeclaration(node)!);
         public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitRecordDeclaration(node)!);
         public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitInterfaceDeclaration(node)!);
+
+        // An enum or a delegate applications see is the generator's.
+        public override SyntaxNode? VisitEnumDeclaration(EnumDeclarationSyntax node) => IsGenerated(node, node.Identifier.Text) ? null : base.VisitEnumDeclaration(node);
+        public override SyntaxNode? VisitDelegateDeclaration(DelegateDeclarationSyntax node) => IsGenerated(node, node.Identifier.Text) ? null : base.VisitDelegateDeclaration(node);
+
+        private bool IsGenerated(MemberDeclarationSyntax node, string name)
+            => node.Parent is not TypeDeclarationSyntax && (Says(entry.Without, name) || node.Modifiers.Any(SyntaxKind.PublicKeyword));
 
         public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
         {
@@ -141,7 +158,15 @@ internal sealed class OriginalSource
             type = type.WithMembers(SyntaxFactory.List(members)).WithAttributeLists(isWhole ? type.AttributeLists : default);
             if (!isWhole && _only != null)
             {
-                type = type.WithBaseList(null);
+                // The interfaces stay whose members are among them.
+                var said = members.Select(static member => member switch
+                {
+                    MethodDeclarationSyntax method => Of(method.ExplicitInterfaceSpecifier),
+                    BasePropertyDeclarationSyntax property => Of(property.ExplicitInterfaceSpecifier),
+                    _ => "",
+                }).ToHashSet();
+                var kept = type.BaseList?.Types.Where(one => said.Contains($"{one.Type.ToString().Replace(" ", "")}.")).ToArray() ?? [];
+                type = type.WithBaseList(kept.Length == 0 ? null : SyntaxFactory.BaseList(SyntaxFactory.SeparatedList(kept)).NormalizeWhitespace());
                 if (type is RecordDeclarationSyntax record)
                     type = (TypeDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration($"{record.Modifiers} {(record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) ? "struct" : "class")} {record.Identifier}{record.TypeParameterList} {{ }}")!.NormalizeWhitespace() is var plain ? ((TypeDeclarationSyntax)plain).WithMembers(record.Members) : type;
             }

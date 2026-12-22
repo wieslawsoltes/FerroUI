@@ -138,20 +138,3 @@ namespace Avalonia.Media.Fonts
         }
     }
 }
-
-namespace Avalonia.Media.Fonts.Tables.Cmap
-{
-    public readonly partial struct CharacterToGlyphMap
-    {
-        public CodepointRangeEnumerator GetMappedRanges() => new(FerroImports.GlyphRanges<CodepointRange>(FerroHandle));
-    }
-
-    public ref partial struct CodepointRangeEnumerator
-    {
-        private readonly ReadOnlySpan<CodepointRange> _ranges;
-        private int _next;
-        internal CodepointRangeEnumerator(ReadOnlySpan<CodepointRange> ranges) => _ranges = ranges;
-        public CodepointRange Current => _ranges[_next - 1];
-        public bool MoveNext() => _next < _ranges.Length && ++_next > 0;
-    }
-}

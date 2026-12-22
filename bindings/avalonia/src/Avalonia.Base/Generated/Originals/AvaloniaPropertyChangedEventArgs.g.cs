@@ -23,19 +23,7 @@ namespace Avalonia
         }
 
         public AvaloniaObject Sender { get; private set; }
-        public AvaloniaProperty Property => GetProperty();
-        public object? OldValue => GetOldValue();
-        public object? NewValue => GetNewValue();
         public BindingPriority Priority { get; internal set; }
         internal bool IsEffectiveValueChange { get; private set; }
-
-        internal void SetSender(AvaloniaObject sender)
-        {
-            Sender = sender;
-        }
-
-        protected abstract AvaloniaProperty GetProperty();
-        protected abstract object? GetOldValue();
-        protected abstract object? GetNewValue();
     }
 }

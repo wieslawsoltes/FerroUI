@@ -87,7 +87,7 @@ namespace Avalonia.Controls.Primitives
                 else if (Selection is InternalSelectionModel ism)
                 {
                     var result = ism.WritableSelectedItems;
-                    _oldSelectedItems.SetTarget(result);
+                    _oldSelectedItems = result;
                     return result;
                 }
 
@@ -139,11 +139,11 @@ namespace Avalonia.Controls.Primitives
 
                     InitializeSelectionModel(_selection);
                     var selectedItems = SelectedItems;
-                    _oldSelectedItems.TryGetTarget(out var oldSelectedItems);
+                    var oldSelectedItems = _oldSelectedItems;
                     if (oldSelectedItems != selectedItems)
                     {
                         RaisePropertyChanged(SelectedItemsProperty, oldSelectedItems, selectedItems);
-                        _oldSelectedItems.SetTarget(selectedItems);
+                        _oldSelectedItems = selectedItems;
                     }
                 }
             }
@@ -159,19 +159,6 @@ namespace Avalonia.Controls.Primitives
         {
             base.EndInit();
             EndUpdating();
-        }
-
-        protected Control? GetContainerFromEventSource(object? eventSource)
-        {
-            for (var current = eventSource as Visual; current != null; current = current.VisualParent)
-            {
-                if (current is Control control && control.Parent == this && IndexFromContainer(control) != -1)
-                {
-                    return control;
-                }
-            }
-
-            return null;
         }
 
         public new static SelectingItemsControl? ItemsControlFromItemContainer(Control container) => ItemsControl.ItemsControlFromItemContainer(container) as SelectingItemsControl;
@@ -263,62 +250,6 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
-        [Obsolete($"Call {nameof(UpdateSelectionFromEvent)} instead.")]
-        protected void UpdateSelection(Control container, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false, bool fromFocus = false)
-        {
-            var index = IndexFromContainer(container);
-            if (index != -1)
-            {
-                UpdateSelection(index, select, rangeModifier, toggleModifier, rightButton, fromFocus);
-            }
-        }
-
-        [Obsolete($"Call {nameof(UpdateSelectionFromEvent)} instead.")]
-        protected bool UpdateSelectionFromEventSource(object? eventSource, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false, bool fromFocus = false)
-        {
-            var container = GetContainerFromEventSource(eventSource);
-            if (container != null)
-            {
-                UpdateSelection(container, select, rangeModifier, toggleModifier, rightButton, fromFocus);
-                return true;
-            }
-
-            return false;
-        }
-
-        protected virtual bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
-        protected virtual bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
-        public virtual bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)
-        {
-            if (eventArgs.Handled)
-            {
-                return false;
-            }
-
-            var containerIndex = IndexFromContainer(container);
-            if (containerIndex == -1)
-            {
-                return false;
-            }
-
-            switch (eventArgs)
-            {
-                case PointerEventArgs pointerEvent when ShouldTriggerSelection(container, pointerEvent):
-                case KeyEventArgs keyEvent when ShouldTriggerSelection(container, keyEvent):
-                case FocusChangedEventArgs:
-                    UpdateSelection(containerIndex, true, ItemSelectionEventTriggers.HasRangeSelectionModifier(container, eventArgs), ItemSelectionEventTriggers.HasToggleSelectionModifier(container, eventArgs), eventArgs is PointerEventArgs { Properties.IsRightButtonPressed: true }, eventArgs is FocusChangedEventArgs);
-                    if (eventArgs is PointerEventArgs)
-                    {
-                        container.PerformFeedback(FeedbackAction.Click);
-                    }
-
-                    eventArgs.Handled = true;
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
         private ISelectionModel GetOrCreateSelectionModel()
         {
             if (_selection is null)
@@ -345,21 +276,21 @@ namespace Avalonia.Controls.Primitives
             else if (e.PropertyName == nameof(ISelectionModel.SelectedItem))
             {
                 var selectedItem = SelectedItem;
-                var oldSelectedItem = _oldSelectedItem.Target;
+                var oldSelectedItem = _oldSelectedItem;
                 if (selectedItem != oldSelectedItem)
                 {
                     RaisePropertyChanged(SelectedItemProperty, oldSelectedItem, selectedItem);
-                    _oldSelectedItem.Target = selectedItem;
+                    _oldSelectedItem = selectedItem;
                 }
             }
             else if (e.PropertyName == nameof(InternalSelectionModel.WritableSelectedItems))
             {
-                _oldSelectedItems.TryGetTarget(out var oldSelectedItems);
+                var oldSelectedItems = _oldSelectedItems;
                 if (oldSelectedItems != (Selection as InternalSelectionModel)?.SelectedItems)
                 {
                     var selectedItems = SelectedItems;
                     RaisePropertyChanged(SelectedItemsProperty, oldSelectedItems, selectedItems);
-                    _oldSelectedItems.SetTarget(selectedItems);
+                    _oldSelectedItems = selectedItems;
                 }
             }
             else if (e.PropertyName == nameof(ISelectionModel.Source))
@@ -368,20 +299,23 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
-        private void OnSelectionModelSelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
+        internal void OnSelectionModelSelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
         {
-            TellGiven(FerroSelected.Changed, [..e.SelectedIndexes, ..e.DeselectedIndexes], e.SelectedIndexes.Count);
+            if (_isGiven)
+                TellGiven(FerroSelected.Changed, [..e.SelectedIndexes, ..e.DeselectedIndexes], e.SelectedIndexes.Count);
             if (!_isSelectionChangeActive)
             {
                 UpdateSelectedValueFromItem();
             }
 
-            _selectedItemsSnapshot = [..Selection.SelectedItems];
+            if (_isGiven)
+                _selectedItemsSnapshot = [..Selection.SelectedItems];
             _selectedItemsBeforeReset = null;
-            RaiseSelectionChanged(e.DeselectedItems, e.SelectedItems);
+            if (e != null)
+                RaiseSelectionChanged(e.DeselectedItems, e.SelectedItems);
         }
 
-        private void OnSelectionModelLostSelection(object? sender, EventArgs e)
+        internal void OnSelectionModelLostSelection(object? sender, EventArgs e)
         {
             if (_selectedItemsBeforeReset?.Length > 0)
             {

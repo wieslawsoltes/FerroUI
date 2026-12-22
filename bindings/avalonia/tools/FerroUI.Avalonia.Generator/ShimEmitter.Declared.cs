@@ -15,12 +15,12 @@ internal sealed partial class ShimEmitter
     /// <summary>Whether the official code of a member is to be taken as what it says, though its class has its work done by FerroUI (<c>says</c>).</summary>
     private bool IsSaid(Type owner, MethodBase m) => _table.Says.Contains($"{owner.FullName}.{(m.IsConstructor ? "new" : m.Name)}");
 
-    /// <summary>`OnOpened` raises `Opened`, an event of its class that is not routed: with the arguments it takes, or with those made of what it takes.</summary>
+    /// <summary>`OnOpened` raises `Opened`, an event of its class that is not routed, and that nobody else keeps the handlers of: with the arguments it takes, or with those made of what it takes.</summary>
     private string? Raising(Type owner, MethodInfo m)
     {
         if (m.IsStatic || m.IsGenericMethod || !m.IsVirtual || m.ReturnType.FullName != "System.Void" || !m.Name.StartsWith("On", StringComparison.Ordinal)) return null;
         var raised = owner.GetEvent(m.Name[2..], Declared) ?? (m.Name == "OnPropertyChanged" && IsTold(owner) ? owner.GetEvent("PropertyChanged", Declared) : null);
-        if (raised?.EventHandlerType?.GetMethod("Invoke")?.GetParameters() is not [_, { ParameterType: var taken }] || owner.GetField(raised.Name + "Event", BindingFlags.Public | BindingFlags.Static) != null) return null;
+        if (raised?.EventHandlerType?.GetMethod("Invoke")?.GetParameters() is not [_, { ParameterType: var taken }] || owner.GetField(raised.Name + "Event", BindingFlags.Public | BindingFlags.Static) != null || _kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::ACCESSORS:{raised.Name}")) return null;
         var given = m.GetParameters();
         string names = string.Join(", ", given.Select(p => Esc(p.Name!)));
         var arguments = given.Length == 0 && taken.FullName == "System.EventArgs" ? "global::System.EventArgs.Empty"
@@ -93,15 +93,34 @@ internal sealed partial class ShimEmitter
         => m.Name == "NeedsContainerOverride" && _table.Containers.TryGetValue(owner.FullName ?? "", out var own) && m.GetParameters() is [var item, _, var key]
             ? $"{{ {Esc(key.Name!)} = {Esc(item.Name!)} is {string.Join(" or ", own.Split(' '))} ? null : DefaultRecycleKey; return {Esc(key.Name!)} != null; }}" : null;
 
-    /// <summary>`Convert` of a converter FerroUI has (<c>converting</c>), with the settings of the object as numbers. What it does not convert back it refuses.</summary>
+    /// <summary>`Convert` of a converter FerroUI has (<c>converting</c>), with the settings of the object as numbers. What it does not convert back it refuses,
+    /// or says so in a line (<see cref="PlainCode"/>).</summary>
     private string? Converting(Type owner, MethodInfo m)
     {
         if (!_table.Converting.TryGetValue(owner.FullName ?? "", out var number)) return null;
-        if (m.Name == "ConvertBack") return _plain.Exception(m) is { } refused ? $"=> throw new global::System.{refused}();" : null;
-        if (m.Name != "Convert") return null;
+        bool isBack = m.Name == "ConvertBack";
+        if (isBack && _plain.Exception(m) is { } refused) return $"=> throw new global::System.{refused}();";
+        if (m.Name != "Convert" && (!isBack || _plain.Body(m) != null)) return null;
         var settings = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(static p => p.GetGetMethod() != null && p.GetSetMethod() != null).OrderBy(static p => p.Name, StringComparer.Ordinal)
             .Select(p => p.PropertyType.FullName == "System.Boolean" ? $"{Esc(p.Name)} ? 1 : 0" : p.PropertyType.IsEnum ? $"(double){Esc(p.Name)}" : Esc(p.Name));
         var given = m.GetParameters();
-        return $"=> global::Avalonia.Controls.Templates.NativeContent.Convert({number}, {(given[0].ParameterType.FullName == "System.Object" ? $"[{Esc(given[0].Name!)}]" : Esc(given[0].Name!))}, {Esc(given[2].Name!)}, [{string.Join(", ", settings)}]);";
+        return $"=> global::Avalonia.Controls.Templates.NativeContent.Convert({number}, {(given[0].ParameterType.FullName == "System.Object" ? $"[{Esc(given[0].Name!)}]" : Esc(given[0].Name!))}, {Esc(given[2].Name!)}, [{string.Join(", ", settings)}]{(isBack ? ", true" : "")});";
+    }
+
+    /// <summary>`AffectsMeasure` and its neighbours for the classes of elements: FerroUI hears the changes of the properties itself, and is told once what
+    /// they have an effect on (`ferro_avalonia_affects`). A value that may change itself is one more thing it follows.</summary>
+    private static string? Effect(Type owner, MethodInfo m)
+    {
+        if (!m.IsStatic || !m.IsGenericMethodDefinition || m.GetGenericArguments() is not [var of] || m.GetParameters() is not [{ ParameterType: { IsArray: true } array } properties] || array.GetElementType()!.FullName != "Avalonia.AvaloniaProperty"
+            || !DerivesFrom(owner, "Avalonia.Visual")) return null;
+        const string Property = "property";
+        var what = m.Name switch
+        {
+            "AffectsMeasure" => "1", "AffectsArrange" => "2", "AffectsParentMeasure" => "8", "AffectsParentArrange" => "16",
+            "AffectsRender" => $"{Property}.PropertyType.IsValueType || {Property}.PropertyType == typeof(string) ? 4u : 36u",
+            _ => null,
+        };
+        const string Interop = "global::FerroUI.Avalonia.Interop.";
+        return what is null ? null : $"=> {Interop}FerroClasses.Declare(() => {{ foreach (var {Property} in {Esc(properties.Name!)}) {Interop}FerroNative.Check({Interop}FerroImports.Affects((void*){Interop}FerroClasses.Of(typeof({of.Name})), {Property}.Watched, {Property}.Number, {what})); }});";
     }
 }

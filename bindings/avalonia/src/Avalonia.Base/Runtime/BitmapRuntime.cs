@@ -85,8 +85,6 @@ namespace Avalonia.Media.Imaging
         public void Save(Stream stream, int? quality = null) => Save(stream, PngBitmapEncoderOptions.Default);
         public void Save(Stream stream, BitmapEncoderOptions options) => FerroBound.NotNull(stream).Write(FerroImports.BitmapSave<byte>(FerroHandle, options is JpegBitmapEncoderOptions jpeg ? jpeg.Quality : -1));
 
-        void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) { if (FerroHandle != 0) context.DrawImage(this, sourceRect, destRect); }
-
         public virtual void Dispose()
         {
             _make = null;

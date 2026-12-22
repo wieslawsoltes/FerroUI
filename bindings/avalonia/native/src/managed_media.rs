@@ -3,7 +3,6 @@
 
 use crate::backend::cached_solid_brush;
 use crate::custom_draw::{end_drawing, solid_pen};
-use crate::managed_input::with_press;
 use crate::managed_pages::ManagedTransition;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::animation::easings::{Easing, SpringEasing};
@@ -24,7 +23,6 @@ use ferroui_capi_base::{memory, FerroSlice};
 use ferroui_capi::{
     shim, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
-use ferroui_controls::{Window, WindowEdge};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -61,8 +59,17 @@ pub(crate) fn value_of<T: PropertyValue + Clone>(handle: FerroHandle) -> Option<
 
 // ---- collections --------------------------------------------------------------------------------
 
+/// Whether the collection of an object takes a part: an item of a native menu that is in one is refused with what is wrong. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_part_allowed(owner: FerroHandle, part: FerroHandle) -> FerroStatus {
+    let (Some(owner), Some(part)) = (object_of(owner), object_of(part)) else {
+        return FERRO_BAD_HANDLE;
+    };
+    crate::members_controls::allowed(&owner, &part)
+}
+
 /// Puts parts into the collection of an object in the place of `removed` others from `index`, of all for a negative
-/// number: the stops of a gradient, the parts of a group, the figures of a path.
+/// number: the stops of a gradient, the parts of a group, the figures of a path, the items of a native menu, the tray icons of an application.
 ///
 /// # Safety
 /// `parts` has `count` handles.
@@ -79,6 +86,9 @@ pub unsafe extern "C" fn ferro_avalonia_set_parts(
     };
     // SAFETY: as the caller says.
     let parts = unsafe { slice(parts, count) };
+    if let Some(status) = crate::members_controls::set_parts(&owner, index, removed, parts) {
+        return status;
+    }
     fn splice<T: ObjectType>(list: &MediaCollection<Ref<T>>, index: i64, removed: i64, parts: &[FerroHandle]) {
         let at = if removed < 0 { 0 } else { usize::try_from(index).unwrap_or(0).min(list.len()) };
         if removed < 0 {
@@ -524,6 +534,64 @@ pub mod figure {
     pub const SET_FILL_RULE: u8 = 6;
 }
 
+/// Writes figures as the numbers [`ferro_avalonia_geometry_set_figures`] reads.
+#[derive(Clone, Default)]
+pub(crate) struct Figures(Rc<RefCell<Vec<f64>>>);
+
+impl Figures {
+    /// What was drawn since the last time.
+    pub(crate) fn take(&self) -> Vec<f64> {
+        self.0.take()
+    }
+
+    fn add(&self, command: u8, numbers: &[f64]) {
+        let mut values = self.0.borrow_mut();
+        values.push(f64::from(command));
+        values.extend_from_slice(numbers);
+    }
+}
+
+fn number(flag: bool) -> f64 {
+    f64::from(u8::from(flag))
+}
+
+impl IGeometryContext for Figures {
+    fn arc_to(&mut self, point: Point, size: Size, rotation_angle: f64, is_large_arc: bool, sweep_direction: SweepDirection, is_stroked: bool) {
+        let direction = number(sweep_direction == SweepDirection::Clockwise);
+        self.add(figure::ARC_TO, &[point.x, point.y, size.width, size.height, rotation_angle, number(is_large_arc), direction, number(is_stroked)]);
+    }
+
+    fn begin_figure(&mut self, start_point: Point, is_filled: bool) {
+        self.add(figure::BEGIN_FIGURE, &[start_point.x, start_point.y, number(is_filled)]);
+    }
+
+    fn cubic_bezier_to(&mut self, control_point1: Point, control_point2: Point, end_point: Point, is_stroked: bool) {
+        let points = [control_point1, control_point2, end_point].map(|point| [point.x, point.y]);
+        self.add(figure::CUBIC_BEZIER_TO, &[points.as_flattened(), &[number(is_stroked)]].concat());
+    }
+
+    fn quadratic_bezier_to(&mut self, control_point: Point, end_point: Point, is_stroked: bool) {
+        self.add(figure::QUADRATIC_BEZIER_TO, &[control_point.x, control_point.y, end_point.x, end_point.y, number(is_stroked)]);
+    }
+
+    fn line_to(&mut self, point: Point, is_stroked: bool) {
+        self.add(figure::LINE_TO, &[point.x, point.y, number(is_stroked)]);
+    }
+
+    fn end_figure(&mut self, is_closed: bool) {
+        self.add(figure::END_FIGURE, &[number(is_closed)]);
+    }
+
+    fn set_fill_rule(&mut self, fill_rule: FillRule) {
+        self.add(figure::SET_FILL_RULE, &[number(fill_rule == FillRule::NonZero)]);
+    }
+
+    fn dispose(&mut self) {}
+}
+
+#[allow(deprecated)]
+impl ferroui_base::platform::IStreamGeometryContextImpl for Figures {}
+
 /// Gives a geometry of a stream its figures as numbers: a [`figure`] and what it takes.
 ///
 /// # Safety
@@ -591,6 +659,8 @@ pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, out: *mut Ferr
             points(lines.points())
         } else if let Some(lines) = owner.cast::<PolyLineSegment>() {
             points(lines.points())
+        } else if let Some(items) = crate::members_controls::parts(&owner) {
+            items
         } else {
             points(owner.cast::<PolyBezierSegment>()?.points()?)
         })
@@ -718,36 +788,4 @@ fn text_rendering_of(number: i32) -> TextRenderingMode {
         3 => TextRenderingMode::Alias,
         _ => TextRenderingMode::Unspecified,
     }
-}
-
-// ---- windows ------------------------------------------------------------------------------------
-
-fn window_of(handle: FerroHandle) -> Option<Ref<Window>> {
-    object_of(handle)?.cast::<Window>()
-}
-
-/// Lets the user move a window by the pointer that is pressed, or resize it by an edge.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_drag(window: FerroHandle, edge: i32) -> FerroStatus {
-    let Some(window) = window_of(window) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let edge = match edge {
-        0 => Some(WindowEdge::NorthWest),
-        1 => Some(WindowEdge::North),
-        2 => Some(WindowEdge::NorthEast),
-        3 => Some(WindowEdge::West),
-        4 => Some(WindowEdge::East),
-        5 => Some(WindowEdge::SouthWest),
-        6 => Some(WindowEdge::South),
-        7 => Some(WindowEdge::SouthEast),
-        _ => None,
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        let dragged = with_press(|pressed| match edge {
-            Some(edge) => window.begin_resize_drag(edge, pressed),
-            None => window.begin_move_drag(pressed),
-        });
-        if dragged.is_some() { FERRO_OK } else { FERRO_INVALID_ARGUMENT }
-    })
 }

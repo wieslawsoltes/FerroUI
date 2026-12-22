@@ -214,9 +214,12 @@ internal sealed class PropertyFacts
     private static string? Expression(object? value, Type kind)
     {
         if (value is null || value.GetType() is var type && IsDefault(type, value)) return null;
-        if (value is string text && text.Length != 0 && text == CultureInfo.InstalledUICulture.Name) return null;
+        // What is said of this machine and of this program is no value of the class.
+        if (value is string text && text.Length != 0 && (text == CultureInfo.InstalledUICulture.Name || text == Assembly.GetEntryAssembly()?.GetName().Name)) return null;
         if (Literal(value) is { } literal && !literal.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) return literal;
         if (value is Array { Length: 0 }) return "[]";
+        if (value is Version version) return $"new {TypeName(type)}({version.ToString().Replace(".", ", ")})";
+        if (value is System.Collections.IList { Count: > 0 } items && (type.IsArray || type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>))) return Listed(items, type);
         if (type.IsValueType || !type.IsVisible || value is System.Collections.ICollection { Count: > 0 }) return Literal(value);
         return Made(value, type, kind) ?? Literal(value);
     }
@@ -228,6 +231,13 @@ internal sealed class PropertyFacts
         foreach (var member in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetIndexParameters().Length == 0 && p.GetGetMethod() != null))
             if (Plain(member, value) != Plain(member, other)) return Described(value, type);
         return type == kind ? "new()" : $"new {TypeName(type)}()";
+    }
+
+    /// <summary>A list of values that can all be said, as the versions of OpenGL a platform tries.</summary>
+    private static string? Listed(System.Collections.IList items, Type type)
+    {
+        var said = items.Cast<object?>().Select(static item => item is null ? null : Literal(item) ?? Described(item, item.GetType())).ToArray();
+        return said.Contains(null) ? null : $"new {TypeName(type.IsArray ? type.GetElementType()! : type)}{(type.IsArray ? "[]" : "")} {{ {string.Join(", ", said)} }}";
     }
 
     /// <summary>An object by what its constructor takes and by what can be set of it.</summary>
@@ -360,6 +370,22 @@ internal sealed class PropertyFacts
         => double.IsNaN(value) ? "double.NaN" : double.IsPositiveInfinity(value) ? "double.PositiveInfinity" : double.IsNegativeInfinity(value) ? "double.NegativeInfinity"
             : value == double.MaxValue ? "double.MaxValue" : value == double.MinValue ? "double.MinValue" : value.ToString("R", CultureInfo.InvariantCulture) + "d";
 
+    /// <summary>A template that makes a control, as one of items makes their panel: by the class of what it makes, and what is set of that.</summary>
+    private static string? Built(object template, Type type)
+    {
+        if (type.GetMethod("Build", Type.EmptyTypes)!.Invoke(template, null) is not { } control) return null;
+        var (of, set) = (control.GetType(), new List<string>());
+        var isSet = of.GetMethods().First(static m => m.Name == "IsSet" && !m.IsGenericMethod);
+        foreach (var member in of.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static p => p.GetSetMethod() != null))
+        {
+            var field = of.GetField(member.Name + "Property", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
+            if (field?.GetValue(null) is not { } property || Get(property, "IsDirect") is true || isSet.Invoke(control, [property]) is not true) continue;
+            if (member.GetValue(control) is not { } held || Literal(held) is not { } said) return null;
+            set.Add($"{member.Name} = {said}");
+        }
+        return $"new {TypeName(type)[..^1]}?>(static () => new {TypeName(of)}{(set.Count == 0 ? "()" : $" {{ {string.Join(", ", set)} }}")})";
+    }
+
     /// <summary>A value as C#, null for one that cannot be said.</summary>
     private static string? Literal(object value)
     {
@@ -396,6 +422,7 @@ internal sealed class PropertyFacts
                 var rect = Get(value, "Rect")!;
                 return $"new {TypeName(type)}({string.Join(", ", new[] { "X", "Y", "Width", "Height" }.Select(side => Number(Convert.ToDouble(Get(rect, side)))))}, global::Avalonia.RelativeUnit.{Get(value, "Unit")})";
             case "Avalonia.Controls.GridLength": return $"new {TypeName(type)}({Number(Of("Value"))}, global::Avalonia.Controls.GridUnitType.{Get(value, "GridUnitType")})";
+            case "Avalonia.Media.HsvColor": return New("A", "H", "S", "V");
             case "Avalonia.Media.Color": return $"global::Avalonia.Media.Color.FromUInt32(0x{type.GetMethod("ToUInt32")!.Invoke(value, null):X8}u)";
             case "Avalonia.Animation.IterationCount": return $"new {TypeName(type)}({Get(value, "Value")}ul, global::Avalonia.Animation.IterationType.{Get(value, "RepeatType")})";
             case "Avalonia.Media.FontFamily": return Get(value, "Name")?.ToString() == "$Default" ? "global::Avalonia.Media.FontFamily.Default" : null;
@@ -403,6 +430,7 @@ internal sealed class PropertyFacts
                 var color = Get(value, "Color")!;
                 return $"new {TypeName(type)}(0x{color.GetType().GetMethod("ToUInt32")!.Invoke(color, null):X8}u)";
         }
+        if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == "Avalonia.Controls.Templates.FuncTemplate`1") return Built(value, type);
         if (type.IsVisible && Number(value, BindingFlags.Public) is { } made) return made;
         // A value a static member of its class or of its base class names, as TextTrimming.None.
         for (var t = type; t != null && t != typeof(object); t = t.BaseType)

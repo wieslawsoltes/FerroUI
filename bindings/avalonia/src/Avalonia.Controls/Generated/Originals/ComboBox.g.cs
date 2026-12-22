@@ -36,72 +36,23 @@ namespace Avalonia.Controls
             return template;
         }
 
-        private object? _selectionBoxItem;
-        public object? SelectionBoxItem { get => _selectionBoxItem; protected set => SetAndRaise(SelectionBoxItemProperty, ref _selectionBoxItem, value); }
-
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            return new ComboBoxItem();
-        }
-
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            return NeedsContainer<ComboBoxItem>(item, out recycleKey);
-        }
-
-        private void UpdateSelectionBoxItem(object? item)
-        {
-            if (item is IContentControl contentControl)
+            if (change.Property == ItemTemplateProperty)
             {
-                item = contentControl.Content;
+                CoerceValue(SelectionBoxItemTemplateProperty);
             }
-
-            if (item is null)
+            else if (change.Property == DisplayMemberBindingProperty)
             {
-                SelectionBoxItem = null;
+                base.OnPropertyChanged(change);
+                CoerceValue(SelectionBoxItemTemplateProperty);
                 return;
-            }
-
-            if (SelectionBoxItemTemplate is not null)
-            {
-                SelectionBoxItem = item;
-            }
-            else if (item is Control control)
-            {
-                if (VisualRoot is not null)
-                {
-                    control.Measure(Size.Infinity);
-                    SelectionBoxItem = new Rectangle
-                    {
-                        Width = control.DesiredSize.Width,
-                        Height = control.DesiredSize.Height,
-                        Fill = new VisualBrush
-                        {
-                            Visual = control,
-                            Stretch = Stretch.None,
-                            AlignmentX = AlignmentX.Left,
-                        }
-                    };
-                }
-
-                UpdateFlowDirection();
             }
             else
             {
-                SelectionBoxItem = item;
             }
-        }
 
-        private void UpdateFlowDirection()
-        {
-            if (SelectionBoxItem is Rectangle rectangle)
-            {
-                if ((rectangle.Fill as VisualBrush)?.Visual is Visual content)
-                {
-                    var flowDirection = content.VisualParent?.FlowDirection ?? FlowDirection.LeftToRight;
-                    rectangle.FlowDirection = flowDirection;
-                }
-            }
+            base.OnPropertyChanged(change);
         }
     }
 }

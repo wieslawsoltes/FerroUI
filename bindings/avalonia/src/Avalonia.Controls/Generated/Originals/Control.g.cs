@@ -19,7 +19,7 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
-    public partial class Control
+    public partial class Control : ISetterValue
     {
         void ISetterValue.Initialize(SetterBase setter)
         {
@@ -29,24 +29,6 @@ namespace Avalonia.Controls
             }
 
             throw new InvalidOperationException("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
-        }
-
-        internal AutomationPeer? GetAutomationPeer()
-        {
-            VerifyAccess();
-            return _automationPeer;
-        }
-
-        internal AutomationPeer GetOrCreateAutomationPeer()
-        {
-            VerifyAccess();
-            if (_automationPeer is object)
-            {
-                return _automationPeer;
-            }
-
-            _automationPeer = OnCreateAutomationPeer();
-            return _automationPeer;
         }
     }
 }

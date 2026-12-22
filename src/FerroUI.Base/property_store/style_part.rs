@@ -667,6 +667,7 @@ impl ValueStore {
         let extra = extra.as_mut()?;
         extra.resources.retain(|known| known.strong_count() > 0);
         extra.resources.push(Rc::downgrade(&entry));
+        element.hear_resources();
         Some(entry)
     }
 
@@ -687,6 +688,12 @@ impl ValueStore {
                 entry.look_up(element, resources.is_some());
             }
         }
+    }
+
+    /// Whether a value of the element follows a resource.
+    #[cfg(all(feature = "language-binding", debug_assertions))]
+    pub(crate) fn style_hears_resources(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.style_extra.borrow().as_ref().is_some_and(|extra| extra.resources.iter().any(|entry| entry.strong_count() > 0)))
     }
 
     /// The entry of a rule that the element made for itself, if it did.
@@ -780,9 +787,15 @@ impl ValueStore {
             testing_note([false; 3]);
             return;
         }
+        #[cfg(feature = "language-binding")]
+        let mut is_shared = true;
         let edge = match (turned, &from, &to) {
             // Values the element holds on to decide how far a look goes.
             (true, Some(from), Some(to)) if to.set().uncertain.iter().any(|id| self.held(*id).is_some()) => {
+                #[cfg(feature = "language-binding")]
+                {
+                    is_shared = false;
+                }
                 Rc::new(Edge::turned(from, to, &|id| self.held(id)))
             }
             _ => Edge::between(from.as_deref(), to.as_deref(), turned),
@@ -821,6 +834,19 @@ impl ValueStore {
             self.rebuild_bloom_mask();
             return;
         }
+        // What nobody hears is not told: its effects are given together, where a handler of another change could see that they are missing.
+        #[cfg(feature = "language-binding")]
+        let mut quiet = is_shared.then(|| self.quiet_changes(owner, &edge)).flatten();
+        #[cfg(feature = "language-binding")]
+        if let Some(effects) = quiet.as_ref().and_then(|quiet| quiet.all) {
+            self.rebuild_bloom_mask();
+            let set = self.style_now().filter(|_| !turned).map(StyleState::set).filter(|set| !set.is_met.replace(true));
+            drop(set.map(SharedAreMet));
+            crate::language_binding::apply_effects(owner, effects);
+            return;
+        }
+        #[cfg(feature = "language-binding")]
+        let mut waiting_effects = 0;
         // The presence bits are made once the element is going: they take in what it has not told yet.
         let going = Going::new(self, edge.clone(), from, turned);
         let _end = self.begin_going(&going);
@@ -842,11 +868,27 @@ impl ValueStore {
                     first
                 }
                 None => {
-                    let Some(change) = edge.changes.get(next) else { return };
+                    let Some(change) = edge.changes.get(next) else {
+                        #[cfg(feature = "language-binding")]
+                        if waiting_effects != 0 {
+                            crate::language_binding::apply_effects(owner, waiting_effects);
+                        }
+                        return;
+                    };
                     next += 1;
+                    #[cfg(feature = "language-binding")]
+                    if let Some(effects) = quiet.as_ref().map(|quiet| quiet.effects[next - 1]).filter(|effects| *effects != crate::language_binding::LOUD) {
+                        going.told.set(next);
+                        waiting_effects |= effects;
+                        continue;
+                    }
                     (change.place, next - 1)
                 }
             };
+            #[cfg(feature = "language-binding")]
+            if waiting_effects != 0 {
+                crate::language_binding::apply_effects(owner, std::mem::take(&mut waiting_effects));
+            }
             let change = &edge.changes[index];
             going.told.set(next);
             going.at.set(place);
@@ -863,9 +905,25 @@ impl ValueStore {
                     if self.was_diverted(owner, &going, change.property, place) {
                         return;
                     }
+                    // A handler may have begun to hear another one, or given it a value of the element itself.
+                    #[cfg(feature = "language-binding")]
+                    if quiet.is_some() {
+                        quiet = self.quiet_changes(owner, &edge);
+                    }
                 }
             }
         }
+    }
+
+    /// Which of the changes of an edge between two states nobody hears on this element, where it has no value of its own for any of them.
+    #[cfg(feature = "language-binding")]
+    fn quiet_changes(&self, owner: &FerroObject, edge: &Edge) -> Option<Rc<crate::language_binding::Quiet>> {
+        let quiet = edge.quiet(owner)?;
+        // SAFETY: nothing changes the numbers of the slots while they are read.
+        let slots = unsafe { &*self.inline_ids.get() };
+        let has_one = slots[..self.inline_len()].iter().any(|id| quiet.has(u32::from(*id)))
+            || self.has_rare_values() && self.rare.get().is_some_and(|rare| rare.effective_values.borrow().iter().any(|(id, _)| quiet.has(*id)));
+        (!has_one).then_some(quiet)
     }
 
     /// The edge in the order in which the reference tells it to this element, where frames of the element give properties

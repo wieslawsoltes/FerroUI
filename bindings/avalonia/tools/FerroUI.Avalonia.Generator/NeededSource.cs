@@ -43,7 +43,11 @@ internal sealed partial class NeededSource
         public IEnumerable<Declared> All => Nested.SelectMany(static one => one.All).Prepend(this);
     }
 
-    private sealed record Source(string File, CompilationUnitSyntax Unit, bool IsGiven);
+    private sealed record Source(string File, CompilationUnitSyntax Unit, bool IsGiven)
+    {
+        /// <summary>The texts of the members of a source that is changed here, before that.</summary>
+        public HashSet<string>? Untouched { get; init; }
+    }
 
     private readonly Dictionary<string, List<Source>> _sources = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, Declared>> _types = new(StringComparer.Ordinal);
@@ -51,6 +55,9 @@ internal sealed partial class NeededSource
     private readonly HashSet<SyntaxNode> _taken = [];
     /// <summary>The fields of values that the generator writes.</summary>
     private readonly HashSet<SyntaxNode> _written = [];
+    /// <summary>Members of the given types that the generator writes too, with what it writes: they are left to it.</summary>
+    private readonly Dictionary<MemberDeclarationSyntax, string> _left = [];
+    private readonly HashSet<SyntaxNode> _asked = [];
     /// <summary>The members the generator was told of: when it misses one of them still, it does not know it by its declaration.</summary>
     private readonly HashSet<SyntaxNode> _given = [];
     private readonly Dictionary<SyntaxNode, HashSet<string>> _words = [];
@@ -95,10 +102,10 @@ internal sealed partial class NeededSource
 
     /// <summary>Adds the sources of a project of which <c>originals.json</c> says what is taken.</summary>
     /// <param name="kernel">What is written by hand.</param>
-    public void Give(string project, IReadOnlyCollection<(string File, CompilationUnitSyntax Unit)> sources, RuntimeKernelIndex kernel)
+    public void Give(string project, IReadOnlyCollection<(string File, CompilationUnitSyntax Unit, HashSet<string>? Untouched)> sources, RuntimeKernelIndex kernel)
     {
         var known = _types.GetValueOrDefault(project, []).Keys.ToHashSet(StringComparer.Ordinal);
-        foreach (var (file, unit) in sources) Add(project, new(file, unit, true));
+        foreach (var (file, unit, untouched) in sources) Add(project, new(file, unit, true) { Untouched = untouched });
         var given = sources.Select(static source => source.Unit.SyntaxTree).ToHashSet();
         foreach (var type in _types.GetValueOrDefault(project, []).Values.ToArray())
         {
@@ -189,7 +196,7 @@ internal sealed partial class NeededSource
 
     private static bool IsReadByGenerators(TypeDeclarationSyntax type)
         => type.Modifiers.Any(SyntaxKind.FileKeyword) || type.AttributeLists.Concat(type.Members.SelectMany(static member => member.AttributeLists)).SelectMany(static list => list.Attributes)
-            .Any(static one => one.Name.ToString().Split('.')[^1] is "GetProcAddress" or "GetProcAddressAttribute" or "JsonSerializable" or "GeneratedComInterface" or "GeneratedComClass" or "InlineArray");
+            .Any(static one => one.Name.ToString().Split('.')[^1] is "JsonSerializable" or "GeneratedComInterface" or "GeneratedComClass" or "InlineArray");
 
     /// <summary>Whether a property is a value the object keeps: with a setter, or only for its constructors.</summary>
     private static bool IsKept(MemberDeclarationSyntax member, bool isSet)
@@ -250,7 +257,7 @@ internal sealed partial class NeededSource
         if (type.IsEntire) return;
         foreach (var member in type.Members)
         {
-            if (_taken.Contains(member) || !IsWanted(type, member, emitter)) continue;
+            if (_taken.Contains(member) || _left.ContainsKey(member) || !IsWanted(type, member, emitter)) continue;
             if (member is TypeDeclarationSyntax inner) MarkWhole(type.Nested.First(one => one.Parts.Contains(inner)), "in a type that is its source's");
             else Take(type, member);
         }
@@ -330,7 +337,11 @@ internal sealed partial class NeededSource
             if (!type.IsWhole && IsWritten(type) && (kernel.DeclaredTypes.Contains(type.Key) ? "a part is written by hand" : isWhole(type.Key)) is { } why) { MarkWhole(type, why); Close(); }
             if (type.IsWhole)
             {
-                if (type.IsGiven) continue;
+                if (type.IsGiven)
+                {
+                    foreach (var member in type.Members.Where(_left.ContainsKey)) kernel.LeftMembers.UnionWith(RuntimeKernelIndex.Keys(member, type.Key));
+                    continue;
+                }
                 if (type.Parts.Any(RuntimeKernelIndex.HasInterface)) kernel.AddInterface(type.Key);
                 foreach (var part in type.Parts.Cast<MemberDeclarationSyntax>().Concat(type.IsEntire ? type.Parts.SelectMany(static part => part.DescendantNodes()).OfType<MemberDeclarationSyntax>() : type.Members.Where(_taken.Contains)).Where(static node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax))
                     if (KeyIn(type, part) is { } key) { kernel.DeclaredTypes.Add(key); kernel.LinkedTypes.Add(key); }
@@ -411,6 +422,50 @@ internal sealed partial class NeededSource
         }
         Close();
     }
+
+    /// <summary>Leaves to the generator the members of the given types it writes as they are (<see cref="ShimEmitter.WrittenToo"/>). Without a member another one
+    /// may be a guess: what is not written as before is taken again.</summary>
+    public void Leave(string project, ShimEmitter emitter, System.Reflection.Assembly assembly)
+    {
+        if (!_types.TryGetValue(project, out var types)) return;
+        var untouched = _sources[project].Where(static source => source.Untouched != null).ToDictionary(static source => source.Unit.SyntaxTree, static source => source.Untouched!);
+        var known = (from type in types.Values where type is { IsGiven: true, IsEntire: false } from member in type.Members where _left.ContainsKey(member) || _taken.Contains(member) && _asked.Add(member)
+                     where RuntimeKernelIndex.Keys(member, type.Key).Any() select (Key: RuntimeKernelIndex.Keys(member, type.Key).First(), Type: type, Member: member)).DistinctBy(static one => one.Key).ToDictionary(static one => one.Key, StringComparer.Ordinal);
+        var written = emitter.WrittenToo(known.Keys.ToHashSet(StringComparer.Ordinal), assembly);
+        foreach (var (key, (_, type, member)) in known)
+        {
+            var text = written.GetValueOrDefault(key);
+            if (_left.TryGetValue(member, out var before))
+            {
+                if (text == before) continue;
+                _left.Remove(member);
+                Take(type, member);
+            }
+            else if (text != null && IsLeft(member, type, text) && untouched.GetValueOrDefault(member.SyntaxTree)?.Contains(member.NormalizeWhitespace().ToFullString()) != false)
+            {
+                _left[member] = text;
+                _taken.Remove(member);
+                IsChanged = true;
+            }
+        }
+        Close();
+    }
+
+    /// <summary>Whether the generator may write a member that says nothing more than the API: one with a value of its own, or with an instruction for the compiler, is taken.</summary>
+    private static bool IsLeft(MemberDeclarationSyntax member, Declared of, string written)
+        => InheritedBy(member.Modifiers.Select(static word => word.Text)).SequenceEqual(InheritedBy(written.Split('(', '{')[0].Split(' '))) && !member.AttributeLists.SelectMany(static list => list.Attributes).Any(static one => one.Name.ToString() is "MethodImpl") && member switch
+        {
+            PropertyDeclarationSyntax { Initializer: null, AccessorList: var accessors } p => p.ExpressionBody != null || accessors!.Accessors.Any(static one => one.Body != null || one.ExpressionBody != null) == !written.Contains("get;", StringComparison.Ordinal),
+            PropertyDeclarationSyntax => false,
+            // The values the fields begin with are said there.
+            ConstructorDeclarationSyntax { Initializer.ThisOrBaseKeyword.RawKind: (int)SyntaxKind.ThisKeyword } => true,
+            ConstructorDeclarationSyntax => !of.Members.Any(static one => !one.Modifiers.Any(SyntaxKind.StaticKeyword) && !one.Modifiers.Any(SyntaxKind.ConstKeyword)
+                && (one is PropertyDeclarationSyntax { Initializer: not null } || one is FieldDeclarationSyntax { Declaration.Variables: var all } && all.Any(static v => v.Initializer != null))),
+            _ => true,
+        };
+
+    /// <summary>The words that say what a derived class has to do with a member.</summary>
+    private static IEnumerable<string> InheritedBy(IEnumerable<string> words) => words.Where(static word => word is "abstract" or "override" or "sealed" or "virtual").Order();
 
     /// <summary>The type and the member something missing is of: `Type\tMember`, or `Type.Member: why`.</summary>
     private static (Declared Type, string Member)? Split(Dictionary<string, Declared> types, string missing)
@@ -510,7 +565,8 @@ internal sealed partial class NeededSource
         if (node is not TypeDeclarationSyntax type) return _taken.Contains(node) ? node : null;
         if (_typeOf[type].IsEntire) return node;
         var members = type.Members.Select(Kept).OfType<MemberDeclarationSyntax>().ToArray();
-        if (_typeOf[type].IsWhole) return members.Length == type.Members.Count ? node : type.WithMembers(SyntaxFactory.List(members));
+        if (_typeOf[type].IsWhole)
+            return members.Length == type.Members.Count ? node : members.Length == 0 && _typeOf[type] is { IsGiven: true } left && left.Members.Any(_left.ContainsKey) ? null : type.WithMembers(SyntaxFactory.List(members));
         if (members.Length == 0) return null;
         // What a type is, and what it is derived from, the generator writes.
         var bare = type.WithMembers(SyntaxFactory.List(members)).WithAttributeLists(default).WithBaseList(null).WithParameterList(null).WithConstraintClauses(default);
@@ -523,7 +579,7 @@ internal sealed partial class NeededSource
     }
 
     /// <summary>Comments and directives stay with the original.</summary>
-    private sealed class Bare : CSharpSyntaxRewriter
+    internal sealed class Bare : CSharpSyntaxRewriter
     {
         public override SyntaxTrivia VisitTrivia(SyntaxTrivia trivia) => trivia.IsKind(SyntaxKind.WhitespaceTrivia) || trivia.IsKind(SyntaxKind.EndOfLineTrivia) ? trivia : default;
     }

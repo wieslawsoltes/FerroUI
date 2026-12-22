@@ -239,13 +239,16 @@ internal static partial class Program
             ShimEmitter.Restart();
             foreach (var (asmName, _, asm, scanned) in before)
             {
-                var kernel = new RuntimeKernelIndex(scanned);
+                var kernel = scanned.Copy();
                 var parts = needed.Declare(asmName, kernel, key => asm.GetType(key) is not { } type ? "it is not in the package" : ShimEmitter.IsAvaloniaObject(type) ? "a class of the property system" : null);
-                var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Named = needed.Words, Parts = parts, Mixed = needed.Mixed(asmName) };
+                var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = needed.Words, Parts = parts, Mixed = needed.Mixed(asmName) };
                 if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));
                 written.Add((kernel, emitter, emitter.EmitAssemblyTypes(asm)));
                 needed.Take(asmName, emitter);
             }
+            // What the generator writes as it is does not come from the originals either.
+            if (!needed.IsChanged)
+                foreach (var ((asmName, _, asm, _), (_, emitter, _)) in before.Zip(written)) needed.Leave(asmName, emitter, asm);
         }
         while (needed.IsChanged);
         Console.WriteLine($"The members of the original are known after {rounds} rounds, {clock.Elapsed.TotalSeconds:0.0} s.");
@@ -269,12 +272,13 @@ internal static partial class Program
             var fwds = ReadForwardedTypes(dllPath);
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
             var typesCode = types;
-            if (asmName is "Avalonia.Base" or "Avalonia.Controls" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable);
+            if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Themes.Fluent" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable);
             else typesCode = ElementBinder.WithAccessors(typesCode);
 
             WriteOrCheck(Path.Combine(genDir, "AssemblyInfo.g.cs"), attrCode, checkOnly, ref staleCount);
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);
-            if (asmName is "Avalonia.Base" or "Avalonia.Controls" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);
+            if (links.Documents(asmName) is { } documents) WriteOrCheck(Path.Combine(genDir, "OwnDocuments.g.cs"), documents, checkOnly, ref staleCount);
+            if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);
             if (emitter.EmitDefaultOverrides() is { } overrides)
                 WriteOrCheck(Path.Combine(genDir, "DefaultOverrides.g.cs"), overrides, checkOnly, ref staleCount);
 
@@ -284,6 +288,8 @@ internal static partial class Program
             totalTypes += emitter.EmittedTypes;
             totalMembers += emitter.EmittedMembers;
             guesses.AddRange(emitter.Guessed);
+            if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
+            if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
             foreach (var name in emitter.Unsure.Distinct()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
             if (emitter.PlainMembers > 0) Console.WriteLine($"{asmName}: {emitter.PlainMembers} members are plain");
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");

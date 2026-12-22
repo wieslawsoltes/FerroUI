@@ -12,17 +12,11 @@ using Avalonia.Data;
 
 namespace Avalonia.Controls.Selection
 {
-    internal partial class InternalSelectionModel : ControlSelection
+    internal partial class InternalSelectionModel
     {
         private IList? _writableSelectedItems;
-        private int _ignoreModelChanges;
         private bool _ignoreSelectedItemsChanges;
         private bool _skipSyncFromSelectedItems;
-        private bool _isResetting;
-        public InternalSelectionModel(Primitives.SelectingItemsControl control) : base(control)
-        {
-        }
-
         [AllowNull]
         public IList WritableSelectedItems
         {
@@ -30,7 +24,7 @@ namespace Avalonia.Controls.Selection
             {
                 if (_writableSelectedItems is null)
                 {
-                    _writableSelectedItems = new AvaloniaList<object?>(base.SelectedItems);
+                    _writableSelectedItems = new AvaloniaList<object?>(SelectedItems);
                     SubscribeToSelectedItems();
                 }
 
@@ -63,10 +57,10 @@ namespace Avalonia.Controls.Selection
 
         internal void Update(IEnumerable? source, Optional<IList?> selectedItems)
         {
-            var previousSource = Source;
-            var previousWritableSelectedItems = _writableSelectedItems;
             if (source == Source && !selectedItems.HasValue)
                 return;
+            var previousSource = Source;
+            var previousWritableSelectedItems = _writableSelectedItems;
             base.OnSourceCollectionChangeStarted();
             try
             {
@@ -80,7 +74,7 @@ namespace Avalonia.Controls.Selection
                 _skipSyncFromSelectedItems = false;
             }
 
-            if (selectedItems.HasValue && previousWritableSelectedItems != _writableSelectedItems)
+            if (previousWritableSelectedItems != _writableSelectedItems)
             {
                 base.OnSourceCollectionChangeFinished();
                 SyncFromSelectedItems();
@@ -113,12 +107,10 @@ namespace Avalonia.Controls.Selection
             try
             {
                 _ignoreSelectedItemsChanges = true;
-                ++_ignoreModelChanges;
                 base.SetSource(value);
             }
             finally
             {
-                --_ignoreModelChanges;
                 _ignoreSelectedItemsChanges = false;
             }
 
@@ -134,7 +126,7 @@ namespace Avalonia.Controls.Selection
 
         private void SyncToSelectedItems()
         {
-            if (_writableSelectedItems is object && !SequenceEqual(_writableSelectedItems, base.SelectedItems))
+            if (_writableSelectedItems is object && !_writableSelectedItems.Cast<object?>().SequenceEqual(SelectedItems))
             {
                 try
                 {
@@ -149,40 +141,6 @@ namespace Avalonia.Controls.Selection
                 {
                     _ignoreSelectedItemsChanges = false;
                 }
-            }
-        }
-
-        private void SyncFromSelectedItems()
-        {
-            if (_skipSyncFromSelectedItems || Source is null || _writableSelectedItems is null)
-            {
-                return;
-            }
-
-            try
-            {
-                ++_ignoreModelChanges;
-                using (BatchUpdate())
-                {
-                    Clear();
-                    for (var i = 0; i < _writableSelectedItems.Count; ++i)
-                    {
-                        var index = IndexOf(Source, _writableSelectedItems[i]);
-                        if (index != -1)
-                        {
-                            Select(index);
-                        }
-                        else
-                        {
-                            _writableSelectedItems.RemoveAt(i);
-                            --i;
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                --_ignoreModelChanges;
             }
         }
 
@@ -204,11 +162,6 @@ namespace Avalonia.Controls.Selection
 
         private void OnSelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
         {
-            if (_ignoreModelChanges > 0)
-            {
-                return;
-            }
-
             try
             {
                 var items = WritableSelectedItems;
@@ -229,126 +182,6 @@ namespace Avalonia.Controls.Selection
             {
                 _ignoreSelectedItemsChanges = false;
             }
-        }
-
-        protected override void OnSourceCollectionChanged(NotifyCollectionChangedEventArgs e)
-        {
-            if (e.Action == NotifyCollectionChangedAction.Reset)
-            {
-                ++_ignoreModelChanges;
-                _isResetting = true;
-            }
-
-            base.OnSourceCollectionChanged(e);
-        }
-
-        protected override void OnSourceCollectionChangeFinished()
-        {
-            base.OnSourceCollectionChangeFinished();
-            if (_isResetting)
-            {
-                --_ignoreModelChanges;
-                _isResetting = false;
-            }
-        }
-
-        private void OnSelectedItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (_ignoreSelectedItemsChanges)
-            {
-                return;
-            }
-
-            if (_writableSelectedItems == null)
-            {
-                throw new AvaloniaInternalException("CollectionChanged raised but we don't have items.");
-            }
-
-            void Remove()
-            {
-                foreach (var i in e.OldItems!)
-                {
-                    var index = IndexOf(Source, i);
-                    if (index != -1)
-                    {
-                        Deselect(index);
-                    }
-                }
-            }
-
-            try
-            {
-                using var operation = BatchUpdate();
-                ++_ignoreModelChanges;
-                switch (e.Action)
-                {
-                    case NotifyCollectionChangedAction.Add:
-                        Add(e.NewItems!);
-                        break;
-                    case NotifyCollectionChangedAction.Remove:
-                        Remove();
-                        break;
-                    case NotifyCollectionChangedAction.Replace:
-                        Remove();
-                        Add(e.NewItems!);
-                        break;
-                    case NotifyCollectionChangedAction.Reset:
-                        Clear();
-                        Add(_writableSelectedItems);
-                        break;
-                }
-            }
-            finally
-            {
-                --_ignoreModelChanges;
-            }
-        }
-
-        private void Add(IList newItems)
-        {
-            foreach (var i in newItems)
-            {
-                var index = IndexOf(Source, i);
-                if (index != -1)
-                {
-                    Select(index);
-                }
-            }
-        }
-
-        private static int IndexOf(object? source, object? item)
-        {
-            if (source is IList l)
-            {
-                return l.IndexOf(item);
-            }
-            else if (source is ItemsSourceView v)
-            {
-                return v.IndexOf(item);
-            }
-
-            return -1;
-        }
-
-        private static bool SequenceEqual(IList first, IReadOnlyList<object?> second)
-        {
-            if (first is IEnumerable<object?> e)
-            {
-                return e.SequenceEqual(second);
-            }
-
-            var comparer = EqualityComparer<object?>.Default;
-            var e1 = first.GetEnumerator();
-            using var e2 = second.GetEnumerator();
-            while (e1.MoveNext())
-            {
-                if (!(e2.MoveNext() && comparer.Equals(e1.Current, e2.Current)))
-                {
-                    return false;
-                }
-            }
-
-            return !e2.MoveNext();
         }
     }
 }

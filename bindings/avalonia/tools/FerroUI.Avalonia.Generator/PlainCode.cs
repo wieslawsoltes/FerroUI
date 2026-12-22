@@ -14,7 +14,7 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>Members of the official assemblies that only say something of the public API in other words: a constant, a call of
 /// another member, a cast. Their code is a line without a branch over members that applications could call too, so it is a fact
 /// of the API as the default of a property is. Anything else has no answer here.</summary>
-internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps)
+internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps, Func<MethodBase, bool> isWritten, Func<Type, bool> isPresent, Func<MemberInfo, bool> isThere)
 {
     private readonly Dictionary<string, (PEReader Image, MetadataReader Reader)> _images = new(StringComparer.Ordinal);
 
@@ -35,6 +35,9 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         public string[]? Items { get; init; }
         /// <summary>A parameter by reference, which can only be given on.</summary>
         public bool IsReference { get; init; }
+
+        /// <summary>Whether nothing is refused in its place, with an exception.</summary>
+        public bool IsRefused { get; init; }
     }
 
     private static readonly Dictionary<string, string> Operators = new(StringComparer.Ordinal)
@@ -98,8 +101,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     private List<string> Read(MethodBase method, out Value? result)
     {
         _chained = null;
-        if (method.IsAbstract || method.DeclaringType!.IsGenericType || method.IsGenericMethod || method.IsStatic && method.DeclaringType.IsValueType && method.Name is not ("op_Implicit" or "op_Explicit")) throw new NotPlain();
-        var (image, reader) = Open(method.DeclaringType.Assembly);
+        if (method.IsAbstract || method.IsStatic && method.DeclaringType is { IsValueType: true, IsGenericType: false } && method.Name is not ("op_Implicit" or "op_Explicit")) throw new NotPlain();
+        var (image, reader) = Open(method.DeclaringType!.Assembly);
         var definition = reader.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(method.MetadataToken));
         if (definition.RelativeVirtualAddress == 0) throw new NotPlain();
         var body = image.GetMethodBody(definition.RelativeVirtualAddress);
@@ -124,6 +127,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case >= 0x06 and <= 0x09: stack.Push(locals.TryGetValue(op - 0x06, out var kept) ? kept : throw new NotPlain()); break;
                 case 0x12 or 0x0F:
                     int place = code.ReadByte();
+                    // The default of a type: a local nothing was put in.
+                    if (op == 0x12 && Follows(0xFE, 0x15)) { locals[place] = new($"default({format(TypeOf(method, reader, code.ReadInt32()))})", null); break; }
                     // A member of an argument that is a value.
                     if (op == 0x0F && Argument(place) is { Type.Name: not "Nullable`1" } argument) { stack.Push(argument with { IsPlace = true }); break; }
                     stack.Push(Defaulted(op == 0x0F ? Argument(place) : locals.TryGetValue(place, out var asideValue) ? asideValue : throw new NotPlain(), op, place));
@@ -143,7 +148,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x28 or 0x6F: Call(method, Method(method, reader, code.ReadInt32()), op == 0x28, stack, steps); break;
                 case 0x73:
                     var made = Method(method, reader, code.ReadInt32());
-                    if (made is not ConstructorInfo { IsPublic: true } || !Usable(made.DeclaringType!)) throw new NotPlain();
+                    if (made is not ConstructorInfo || !Usable(made.DeclaringType!) || !IsKnown(made)) throw new NotPlain();
                     stack.Push(new($"new {format(made.DeclaringType!)}({Arguments(made, stack)})", made.DeclaringType));
                     break;
                 case 0x74:
@@ -154,6 +159,19 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x75:
                     var asked = TypeOf(method, reader, code.ReadInt32());
                     stack.Push(new($"({Atom(stack.Pop())} as {format(asked)})", asked));
+                    break;
+                case 0xA5: // unbox.any: a cast
+                    var typed = TypeOf(method, reader, code.ReadInt32());
+                    stack.Push(new($"({format(typed)}){Atom(stack.Pop())}", typed, IsAtom: false));
+                    break;
+                case 0xD0: // ldtoken and what makes a type of it
+                    var named = TypeOf(method, reader, code.ReadInt32());
+                    if (!Follows(0x28) || Method(method, reader, code.ReadInt32()) is not { Name: "GetTypeFromHandle" } typeOf) throw new NotPlain();
+                    stack.Push(new($"typeof({format(named)})", typeOf.DeclaringType));
+                    break;
+                case 0x10: // An argument that is refused where it is nothing, and has its place again.
+                    if (stack.Pop() is not { IsRefused: true } refused || Argument(code.ReadByte()) is not { IsReference: false } again || !refused.Text.StartsWith($"{again.Text} ?? ", StringComparison.Ordinal)) throw new NotPlain();
+                    steps.Add($"global::System.ArgumentNullException.ThrowIfNull({again.Text})");
                     break;
                 case 0x7E: stack.Push(Static(method, reader, code.ReadInt32())); break;
                 case 0x7D: Store(method, reader, code.ReadInt32(), stack, steps); break;
@@ -184,6 +202,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 // An object that is made and then set.
                 case 0x25:
                     var twice = stack.Pop();
+                    if (Refused(twice) is { } sure) { stack.Push(sure); break; }
                     // Something is put in it: it has no text before all of it is.
                     if (twice.Items != null) twice = twice with { Text = "" };
                     if (twice.Items == null && !twice.IsThis && twice.Text.StartsWith("new ", StringComparison.Ordinal))
@@ -198,6 +217,26 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             }
         }
         throw new NotPlain();
+
+        // Whether these bytes are next, which are read then.
+        bool Follows(params ReadOnlySpan<byte> bytes)
+        {
+            int at = code.Offset;
+            foreach (var one in bytes)
+                if (code.RemainingBytes == 0 || code.ReadByte() != one) { code.Offset = at; return false; }
+            return true;
+        }
+
+        // brtrue L; pop; ldstr name; newobj ArgumentNullException; throw; L: which refuses nothing.
+        Value? Refused(Value given)
+        {
+            if (!given.IsAtom || given.IsReference || given.Items != null || !Follows(0x2D)) return null;
+            int over = code.ReadSByte(), from = code.Offset;
+            if (!Follows(0x26, 0x72)) throw new NotPlain();
+            var name = reader.GetUserString((UserStringHandle)MetadataTokens.Handle(code.ReadInt32()));
+            if (!Follows(0x73) || Method(method, reader, code.ReadInt32()) is not { DeclaringType.FullName: "System.ArgumentNullException" } made || made.GetParameters().Length != 1 || !Follows(0x7A) || code.Offset != from + over) throw new NotPlain();
+            return new($"{given.Text} ?? throw new global::System.ArgumentNullException({literal(name, typeof(string))})", given.Type, IsAtom: false) { IsRefused = true };
+        }
 
         // call HasValue; brtrue L; <default>; br M; L: load again; call GetValueOrDefault; M:
         Value Defaulted(Value given, int load, int place)
@@ -227,7 +266,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
 
         Value Argument(int at)
         {
-            if (!method.IsStatic && at-- == 0) return method.DeclaringType!.IsValueType && !method.IsConstructor ? throw new NotPlain() : new("this", method.DeclaringType, true);
+            if (!method.IsStatic && at-- == 0) return method.DeclaringType is { IsValueType: true, IsGenericType: false } && !method.IsConstructor ? throw new NotPlain() : new("this", method.DeclaringType, true) { IsPlace = method.DeclaringType!.IsValueType };
             return parameters[at].ParameterType is { IsByRef: true } by ? new($"{(parameters[at].IsOut ? "out" : parameters[at].IsIn ? "in" : "ref")} {escape(parameters[at].Name!)}", by.GetElementType()) { IsReference = true }
                 : new(escape(parameters[at].Name!), parameters[at].ParameterType);
         }
@@ -273,12 +312,21 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         return string.Join(", ", given);
     }
 
-    private static bool Usable(Type t) => t.IsVisible && (!t.IsGenericType || t.GetGenericArguments().All(Usable));
+    private bool Usable(Type t) => t.IsGenericParameter || (t.HasElementType ? Usable(t.GetElementType()!) : (t.IsVisible || isPresent(t.IsGenericType ? t.GetGenericTypeDefinition() : t)) && (!t.IsGenericType || t.GetGenericArguments().All(Usable)));
+
+    /// <summary>Whether applications see a member, or it is internal and somebody has written it.</summary>
+    private bool IsKnown(MethodBase m) => m.IsPublic && IsSeen(m.DeclaringType!) || isThere(m);
+    private static bool IsSeen(Type t) => (t.IsGenericType ? t.GetGenericTypeDefinition() : t).IsVisible;
+
+    /// <summary>Whether two types are the same: one with its own type parameters is what the class calls itself.</summary>
+    private static bool Same(Type a, Type b)
+        => a == b || (a.IsGenericType && b.IsGenericType ? a.GetGenericTypeDefinition() == b.GetGenericTypeDefinition() && a.GetGenericArguments().Zip(b.GetGenericArguments()).All(static pair => Same(pair.First, pair.Second))
+            : a.HasElementType && b.HasElementType && a.IsByRef == b.IsByRef && a.IsArray == b.IsArray && Same(a.GetElementType()!, b.GetElementType()!));
 
     private void Call(MethodBase from, MethodBase called, bool direct, Stack<Value> stack, List<string> steps)
     {
-        var owner = called.DeclaringType!;
-        if (!Usable(owner) || called.IsGenericMethod) throw new NotPlain();
+        var owner = Same(called.DeclaringType!, from.DeclaringType!) ? from.DeclaringType! : called.DeclaringType!;
+        if (!Usable(owner) || called.IsGenericMethod && !called.GetGenericArguments().All(Usable)) throw new NotPlain();
         if (called.IsStatic && Operators.TryGetValue(called.Name, out var sign) && called.GetParameters() is { Length: 2 } sides)
         {
             var (b, a) = (stack.Pop(), stack.Pop());
@@ -290,13 +338,13 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         {
             // What the constructor of the base class takes is written by the one who writes the constructor.
             if (from is not ConstructorInfo || !stack.Pop().IsThis || owner != from.DeclaringType!.BaseType && owner != from.DeclaringType || _chained != null) throw new NotPlain();
-            if (!(called.IsPublic || called.IsFamily || called.IsFamilyOrAssembly)) throw new NotPlain();
+            if (!(IsKnown(called) || called.IsFamily || called.IsFamilyOrAssembly)) throw new NotPlain();
             given = Inline(steps, given);
             _chained = owner.FullName == "System.Object" ? "" : $" : {(owner == from.DeclaringType ? "this" : "base")}({given})";
             return;
         }
         bool mine = owner.IsAssignableFrom(from.DeclaringType);
-        if (!(called.IsPublic || mine && (called.IsFamily || called.IsFamilyOrAssembly))) throw new NotPlain();
+        if (!(IsKnown(called) || mine && (called.IsFamily || called.IsFamilyOrAssembly))) throw new NotPlain();
         var target = called.IsStatic ? format(owner) : null;
         if (target == null)
         {
@@ -313,7 +361,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             else if (called.Name.StartsWith("set_", StringComparison.Ordinal) && called.GetParameters().Length == 1) text = $"{target}.{escape(called.Name[4..])} = {given}";
             else throw new NotPlain();
         }
-        else text = $"{target}.{escape(called.Name)}({given})";
+        else text = $"{target}.{escape(called.Name)}{(called.IsGenericMethod ? $"<{string.Join(", ", called.GetGenericArguments().Select(format))}>" : "")}({given})";
         if (called is MethodInfo { ReturnType.FullName: "System.Void" }) steps.Add(text);
         else stack.Push(new(text, ((MethodInfo)called).ReturnType));
     }
@@ -332,11 +380,11 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         if (property.GetMethod is not { IsAbstract: false } getter || property.GetIndexParameters().Length > 0 || property.PropertyType.IsByRef) return 0;
         // ldfld of `this`, or ldsfld: the number of the field is the same in both accessors.
         var (gets, isStatic) = (Bytes(getter), getter.IsStatic);
-        if (!(isStatic ? gets is [0x7E, _, _, _, 0x04, 0x2A] : gets is [0x02, 0x7B, _, _, _, 0x04, 0x2A])) return 0;
+        if (!(isStatic ? gets is [0x7E, _, _, _, 0x04 or 0x0A, 0x2A] : gets is [0x02, 0x7B, _, _, _, 0x04 or 0x0A, 0x2A])) return 0;
         int field = BitConverter.ToInt32(gets, isStatic ? 1 : 2);
         if (property.SetMethod is not { } setter) return field;
         var sets = Bytes(setter);
-        return (isStatic ? sets is [0x02, 0x80, _, _, _, 0x04, 0x2A] : sets is [0x02, 0x03, 0x7D, _, _, _, 0x04, 0x2A]) && BitConverter.ToInt32(sets, isStatic ? 2 : 3) == field ? field : 0;
+        return (isStatic ? sets is [0x02, 0x80, _, _, _, 0x04 or 0x0A, 0x2A] : sets is [0x02, 0x03, 0x7D, _, _, _, 0x04 or 0x0A, 0x2A]) && BitConverter.ToInt32(sets, isStatic ? 2 : 3) == field ? field : 0;
     }
 
     private byte[] Bytes(MethodInfo method)
@@ -350,32 +398,42 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     private PropertyInfo? Held(Type owner, string field, int token)
         => Held(owner, field) ?? (keeps(owner) ? owner.GetProperties(Declared).FirstOrDefault(p => FieldOf(p) == token && IsKept(p)) : null);
 
+    /// <summary>The field a token names, with its type: one of a class with type parameters is a reference.</summary>
+    private static (Type Owner, FieldInfo Field) FieldOf(MethodBase from, MetadataReader reader, int token)
+    {
+        var handle = MetadataTokens.EntityHandle(token);
+        var (owner, name) = handle.Kind switch
+        {
+            HandleKind.FieldDefinition => (OwnerOf(from, reader, reader.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType()), reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name),
+            HandleKind.MemberReference => (OwnerOf(from, reader, reader.GetMemberReference((MemberReferenceHandle)handle).Parent), reader.GetMemberReference((MemberReferenceHandle)handle).Name),
+            _ => throw new NotPlain(),
+        };
+        if (Same(owner, from.DeclaringType!)) owner = from.DeclaringType!;
+        return (owner, owner.GetField(reader.GetString(name), Declared) ?? throw new NotPlain());
+    }
+
     private void Store(MethodBase from, MetadataReader reader, int token, Stack<Value> stack, List<string> steps)
     {
         var (value, self) = (stack.Pop(), stack.Pop());
-        if (!self.IsThis || from is not ConstructorInfo || MetadataTokens.EntityHandle(token) is not { Kind: HandleKind.FieldDefinition } handle) throw new NotPlain();
-        if (Held(from.DeclaringType!, reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name), token) is not { GetMethod: { } get } held || !(get.IsPublic || get.IsFamily || get.IsFamilyOrAssembly)) throw new NotPlain();
-        steps.Add($"this.{escape(held.Name)} = {As(value, held.PropertyType)}");
+        var (owner, field) = FieldOf(from, reader, token);
+        if (!self.IsThis || from is not ConstructorInfo || owner != from.DeclaringType) throw new NotPlain();
+        var (name, type) = isThere(field) ? (field.Name, field.FieldType) : Held(owner, field.Name, token) is { GetMethod: { } get } held && isWritten(get) ? (held.Name, held.PropertyType) : throw new NotPlain();
+        steps.Add($"this.{escape(name)} = {As(value, type)}");
     }
 
     private Value Load(MethodBase from, MetadataReader reader, int token, Value self)
     {
-        if (MetadataTokens.EntityHandle(token) is not { Kind: HandleKind.FieldDefinition } handle) throw new NotPlain();
-        if (!self.IsThis || Held(from.DeclaringType!, reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name), token) is not { } held || from.Name == "get_" + held.Name || held.GetMethod?.IsPublic != true) throw new NotPlain();
+        var (owner, field) = FieldOf(from, reader, token);
+        if (!self.IsThis || owner != from.DeclaringType) throw new NotPlain();
+        if (Held(owner, field.Name, token) is not { } held || from.Name == "get_" + held.Name || held.GetMethod?.IsPublic != true || held.PropertyType != field.FieldType) throw new NotPlain();
         return new($"this.{escape(held.Name)}", held.PropertyType);
     }
 
     private Value Static(MethodBase from, MetadataReader reader, int token)
     {
-        var handle = MetadataTokens.EntityHandle(token);
-        var (owner, name) = handle.Kind switch
-        {
-            HandleKind.FieldDefinition => (OwnerOf(from, reader, reader.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType()), reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name)),
-            HandleKind.MemberReference => (OwnerOf(from, reader, reader.GetMemberReference((MemberReferenceHandle)handle).Parent), reader.GetString(reader.GetMemberReference((MemberReferenceHandle)handle).Name)),
-            _ => throw new NotPlain(),
-        };
-        if (owner.GetField(name, BindingFlags.Public | BindingFlags.Static) is not { } field || !Usable(owner)) throw new NotPlain();
-        return new($"{format(owner)}.{escape(name)}", field.FieldType);
+        var (owner, field) = FieldOf(from, reader, token);
+        if (!field.IsStatic || !(field.IsPublic && IsSeen(owner) || isThere(field)) || !Usable(owner)) throw new NotPlain();
+        return new($"{format(owner)}.{escape(field.Name)}", field.FieldType);
     }
 
     // ---- Tokens ------------------------------------------------------------------------------------------------------------
@@ -383,34 +441,52 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     /// <summary>A type of another assembly.</summary>
     public Type? Find(Type from, string assembly, string name) => from.Module.Assembly.GetReferencedAssemblies().Any(a => a.Name == assembly) ? Names.Loaded?.LoadFromAssemblyName(assembly).GetType(name) : null;
 
-    private static Type OwnerOf(MethodBase from, MetadataReader reader, EntityHandle handle) => new Names(from.Module.Assembly).Find(reader, handle) ?? throw new NotPlain();
-    private static Type TypeOf(MethodBase from, MetadataReader reader, int token) => OwnerOf(from, reader, MetadataTokens.EntityHandle(token)) is { } t && Usable(t) ? t : throw new NotPlain();
+    /// <summary>Whose type parameters a signature has: those of a class, and of a method.</summary>
+    private readonly record struct Around(Type? Owner, MethodBase? Method);
+
+    private static Type OwnerOf(MethodBase from, MetadataReader reader, EntityHandle handle) => new Names(from.Module.Assembly).Find(reader, handle, new(from.DeclaringType, from)) ?? throw new NotPlain();
+    private Type TypeOf(MethodBase from, MetadataReader reader, int token) => OwnerOf(from, reader, MetadataTokens.EntityHandle(token)) is { } t && Usable(t) ? t : throw new NotPlain();
 
     private static MethodBase Method(MethodBase from, MetadataReader reader, int token)
     {
-        const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         var handle = MetadataTokens.EntityHandle(token);
+        if (handle.Kind == HandleKind.MethodSpecification)
+        {
+            var made = reader.GetMethodSpecification((MethodSpecificationHandle)handle);
+            return Method(from, reader, MetadataTokens.GetToken(made.Method)) is MethodInfo { IsGenericMethodDefinition: true } open ? open.MakeGenericMethod([.. made.DecodeSignature(new Names(from.Module.Assembly), new(from.DeclaringType, from))]) : throw new NotPlain();
+        }
         if (handle.Kind == HandleKind.MethodDefinition)
         {
             var owner = OwnerOf(from, reader, reader.GetMethodDefinition((MethodDefinitionHandle)handle).GetDeclaringType());
-            return owner.GetMethods(All).Cast<MethodBase>().Concat(owner.GetConstructors(All)).FirstOrDefault(m => m.MetadataToken == token) ?? throw new NotPlain();
+            return Methods(owner).FirstOrDefault(m => m.MetadataToken == token) ?? throw new NotPlain();
         }
         if (handle.Kind != HandleKind.MemberReference) throw new NotPlain();
         var reference = reader.GetMemberReference((MemberReferenceHandle)handle);
         var type = OwnerOf(from, reader, reference.Parent);
-        if (type.IsGenericType) throw new NotPlain();
-        var name = reader.GetString(reference.Name);
-        var wanted = reference.DecodeMethodSignature(new Names(from.Module.Assembly), null).ParameterTypes;
-        return type.GetMethods(All).Cast<MethodBase>().Concat(type.GetConstructors(All)).FirstOrDefault(m => m.Name == name && m.GetParameters().Select(static p => p.ParameterType).SequenceEqual(wanted)) ?? throw new NotPlain();
+        if (type.HasElementType) throw new NotPlain();
+        var (name, definition) = (reader.GetString(reference.Name), type.IsGenericType ? type.GetGenericTypeDefinition() : type);
+        // The signature is one of the class as it is declared.
+        var found = Methods(definition).FirstOrDefault(m => m.Name == name && Takes(m)) ?? throw new NotPlain();
+        return type == definition || Same(type, from.DeclaringType!) ? found : Methods(type).First(m => m.MetadataToken == found.MetadataToken);
+
+        bool Takes(MethodBase m)
+        {
+            var taken = m.GetParameters();
+            var signature = reference.DecodeMethodSignature(new Names(from.Module.Assembly), new(definition, m));
+            return signature.GenericParameterCount == (m.IsGenericMethod ? m.GetGenericArguments().Length : 0) && signature.ParameterTypes.Length == taken.Length && signature.ParameterTypes.Zip(taken).All(static pair => Same(pair.First, pair.Second.ParameterType));
+        }
     }
 
-    /// <summary>Finds the types of signatures by their names; a generic one has no answer.</summary>
-    private sealed class Names(Assembly assembly) : ISignatureTypeProvider<Type, object?>
+    private static IEnumerable<MethodBase> Methods(Type owner) => owner.GetMethods(Declared).Cast<MethodBase>().Concat(owner.GetConstructors(Declared));
+
+    /// <summary>Finds the types of signatures by their names.</summary>
+    private sealed class Names(Assembly assembly) : ISignatureTypeProvider<Type, Around>
     {
-        public Type? Find(MetadataReader reader, EntityHandle handle) => handle.Kind switch
+        public Type? Find(MetadataReader reader, EntityHandle handle, Around around) => handle.Kind switch
         {
             HandleKind.TypeDefinition => GetTypeFromDefinition(reader, (TypeDefinitionHandle)handle, 0),
             HandleKind.TypeReference => GetTypeFromReference(reader, (TypeReferenceHandle)handle, 0),
+            HandleKind.TypeSpecification => GetTypeFromSpecification(reader, around, (TypeSpecificationHandle)handle, 0),
             _ => null,
         };
 
@@ -445,10 +521,10 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         public Type GetModifiedType(Type modifier, Type unmodified, bool isRequired) => unmodified;
         public Type GetFunctionPointerType(MethodSignature<Type> signature) => throw new NotPlain();
         public Type GetGenericInstantiation(Type definition, ImmutableArray<Type> arguments) => definition.MakeGenericType([.. arguments]);
-        public Type GetGenericMethodParameter(object? context, int index) => throw new NotPlain();
-        public Type GetGenericTypeParameter(object? context, int index) => throw new NotPlain();
-        public Type GetTypeFromSpecification(MetadataReader reader, object? context, TypeSpecificationHandle handle, byte kind) => throw new NotPlain();
+        public Type GetGenericMethodParameter(Around around, int index) => around.Method is { IsGenericMethod: true } method && method.GetGenericArguments() is var all && index < all.Length ? all[index] : throw new NotPlain();
+        public Type GetGenericTypeParameter(Around around, int index) => around.Owner?.GetGenericArguments() is { } all && index < all.Length ? all[index] : throw new NotPlain();
+        public Type GetTypeFromSpecification(MetadataReader reader, Around around, TypeSpecificationHandle handle, byte kind) => reader.GetTypeSpecification(handle).DecodeSignature(this, around);
     }
 
-    public static MetadataLoadContext? Context { set => Names.Loaded = value; }
+    public static MetadataLoadContext? Context { get => Names.Loaded; set => Names.Loaded = value; }
 }
