@@ -379,7 +379,7 @@ impl DirectBoxedBindingObserver {
             v
         } else if let Some(n) = value.downcast_ref::<BindingNotification>() {
             let mut slot = BoxedPayloadSlot::new(property);
-            let (kind, error) = n.resolve_binding_value(property.property_type_name(), &mut slot);
+            let (kind, error) = n.resolve_binding_value(property, &mut slot);
             BindingValue::from_notification_parts(kind, slot.into_value(), error)
         } else {
             BindingValue::binding_error(BindingError::message("Invalid value type."))

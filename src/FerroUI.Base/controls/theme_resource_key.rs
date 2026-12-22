@@ -74,7 +74,7 @@ impl ThemeKeyEntry {
         fn accepts<T: Clone + 'static>(value: &ResourceValue) -> bool {
             from_markup_value::<T>(value).is_some()
         }
-        Self { name, value_type: TypeId::of::<T>, type_name: std::any::type_name::<T>, accepts: accepts::<T> }
+        Self { name, value_type: TypeId::of::<T>, type_name: crate::type_names::type_name::<T>, accepts: accepts::<T> }
     }
 }
 

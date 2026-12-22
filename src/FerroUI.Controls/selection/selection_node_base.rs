@@ -66,7 +66,7 @@ pub(crate) fn cast_item<T: PropertyValue>(item: &Option<BoxedValue>) -> Option<T
 
     match unbox_item::<T>(item) {
         Some(value) => Some(value),
-        None => ferroui_base::refuse!(State, return None, "Unable to cast the item to type '{}'.", std::any::type_name::<T>()),
+        None => ferroui_base::refuse!(State, return None, "Unable to cast the item to type '{}'.", ferroui_base::type_names::type_name::<T>()),
     }
 }
 

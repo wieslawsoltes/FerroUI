@@ -145,7 +145,7 @@ impl FuncDataTemplate {
     ) -> impl Fn(&Option<BoxedValue>, &NameScopeRef) -> Option<Ref<Control>> + 'static {
         move |data, scope| match Self::with_cast::<T, _>(data.as_ref(), |data| build(data, scope)) {
             Some(result) => result,
-            None => panic!("The data passed to the data template is not of type {}.", std::any::type_name::<T>()),
+            None => panic!("The data passed to the data template is not of type {}.", ferroui_base::type_names::type_name::<T>()),
         }
     }
 }

@@ -32,7 +32,7 @@ impl ValueType {
     /// The value type of `T`.
     #[inline]
     pub fn of<T: 'static>() -> Self {
-        Self { id: TypeId::of::<T>(), name: std::any::type_name::<T>() }
+        Self { id: TypeId::of::<T>(), name: crate::type_names::stored_name::<T>() }
     }
 
     /// Creates a value type from its parts.
@@ -44,7 +44,7 @@ impl ValueType {
     /// The value type of the contents of an untyped value.
     #[inline]
     pub fn of_value(value: &dyn AnyValue) -> Self {
-        Self { id: value_type_id(&*value), name: value.type_name() }
+        Self { id: value_type_id(&*value), name: value.any_value_type_name() }
     }
 
     /// The "any value" type: the type of targets that accept every value
@@ -61,7 +61,7 @@ impl ValueType {
 
     #[inline]
     pub fn name(&self) -> &'static str {
-        self.name
+        crate::type_names::name_of(self.id, self.name)
     }
 
     #[inline]
@@ -94,13 +94,13 @@ impl Eq for ValueType {}
 
 impl fmt::Debug for ValueType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.name)
+        f.write_str(self.name())
     }
 }
 
 impl fmt::Display for ValueType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.name)
+        f.write_str(self.name())
     }
 }
 
@@ -345,7 +345,7 @@ impl HandleForm {
             class: T::TYPE,
             identity: T::IDENTITY,
             ids: || [TypeId::of::<Ref<T>>(), TypeId::of::<Option<Ref<T>>>()],
-            name: std::any::type_name::<Ref<T>>,
+            name: crate::type_names::stored_name::<Ref<T>>,
             from_object: from_object::<T>,
             nullable: nullable::<T>,
             boxed: boxed::<T>,
@@ -1415,7 +1415,9 @@ impl ValueTypes {
                 format!("System.Nullable`1[{}]", Self::type_full_name(inner))
             }
             Some(inner) => Self::type_full_name(inner),
-            None => type_.name().to_string(),
+            // With `original-names` there is no name of a Rust type.
+            None if type_.name.is_empty() => format!("{:?}", type_.id),
+            None => type_.name.to_string(),
         }
     }
 
