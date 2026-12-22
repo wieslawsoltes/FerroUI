@@ -26,13 +26,6 @@ namespace Avalonia.Input.GestureRecognizers
 
     public abstract partial class GestureRecognizer
     {
-        protected void Capture(IPointer pointer)
-            => FerroNative.Check(FerroImports.RecognizerCapture(FerroHandle, pointer.Id, (int)pointer.Type, pointer.IsPrimary));
-
-        /// <summary><c>base.</c> of an override: the member of the recognizer of FerroUI.</summary>
-        private protected void CallBase(RoutedEventArgs e) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, e.RoutedEvent!.Number, e.Sequence, 0));
-        private protected void CallBase(IPointer pointer) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, (int)FerroInput.PointerCaptureLost, 0, pointer.Id));
-
         /// <summary>Gives the recognizer an event of the pointer it captured.</summary>
         internal void PointerMovedInternal(PointerEventArgs e) => InputElement.Raise(FerroHandle, e);
         internal void PointerReleasedInternal(PointerReleasedEventArgs e) => InputElement.Raise(FerroHandle, e);

@@ -54,6 +54,7 @@ mod managed_pages;
 mod managed_palette;
 mod managed_paths;
 mod managed_range;
+mod managed_raw;
 pub mod managed_hits;
 mod managed_input;
 mod managed_jobs;
@@ -81,6 +82,7 @@ pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
 pub mod members_controls;
+mod members_input;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
 #[cfg(feature = "headless")]
