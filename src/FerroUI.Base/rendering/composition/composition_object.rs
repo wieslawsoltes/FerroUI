@@ -233,7 +233,7 @@ impl CompositionObject {
     /// object that embeds this part.
     pub fn register_for_serialization(&self, this: impl FnOnce() -> Option<Rc<dyn ICompositorSerializable>>) {
         if self.server.is_none() {
-            crate::refuse!(State, return None, "The object doesn't have an associated server counterpart");
+            crate::refuse!(State, return, "The object doesn't have an associated server counterpart");
         }
         if self.registered_for_serialization.get() || self.is_disposed.get() {
             return;
