@@ -157,6 +157,8 @@ internal sealed class BindTable
     public static BindTable Load(string path)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        // What scripts/avalonia_leaves.py finds in the sources of FerroUI.
+        using var leaves = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "leaves.json")));
         Dictionary<string, string> Texts(JsonElement of) => of.EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         // A table nothing reads is one a merge lost: what it says would be missing without a word.
         var unread = doc.RootElement.EnumerateObject().Select(static p => p.Name).Where(static name => name != "about").ToHashSet(StringComparer.Ordinal);
@@ -191,7 +193,7 @@ internal sealed class BindTable
             Keeps = Read("keeps"),
             Kept = Read("kept"),
             Kernel = Names("kernel"),
-            Leaves = [.. Names("leaves")],
+            Leaves = [.. leaves.RootElement.GetProperty("leaves").EnumerateArray().Select(static f => f.GetString()!)],
             Listed = Read("listed"),
             Made = Read("made"),
             Measured = Read("measured"),
