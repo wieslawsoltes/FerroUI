@@ -25,9 +25,7 @@
     "Avalonia.Media.CacheMode.Parse(String)": "=> s == \"BitmapCache\" ? new global::Avalonia.Media.BitmapCache() : throw new global::System.ArgumentException(\"Unknown CacheMode: \" + s);",
     "Avalonia.Media.BackdropEffectCache.Parse(String)": "=> s switch { \"Default\" => null, \"Retained\" => new global::Avalonia.Media.RetainedBackdropEffectCache(), \"Volatile\" => new global::Avalonia.Media.VolatileBackdropEffectCache(), _ => throw new global::System.ArgumentException(\"Unknown BackdropEffectCache: \" + s) };",
     "Avalonia.Media.Drawing.Draw(DrawingContext)": "{ var bounds = GetBounds(); context.DrawImage(new global::Avalonia.Media.DrawingImage(this), new global::Avalonia.Rect(bounds.Size), bounds); }",
-    "Avalonia.Media.StreamGeometry.Clone()": "=> CloneInFerro();",
-    "Avalonia.Media.GeometryGroup.Clone()": "=> CloneInFerro();",
-    "Avalonia.Media.PolylineGeometry.Clone()": "=> CloneInFerro();",
+    "Avalonia.Media.Imaging.RenderTargetBitmap.Dispose()": "=> base.Dispose();",
     "Avalonia.Controls.ControlExtensions.Set(IPseudoClasses,String,IObservable`1)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); return trigger.Subscribe(new global::Avalonia.Reactive.AnonymousObserver<bool>(value => classes.Set(name, value))); }",
     "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
     "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
@@ -175,14 +173,16 @@
     "Avalonia.Media.DropShadowDirectionEffect",
     "Avalonia.Media.TextDecoration",
     "Avalonia.Media.Imaging.CroppedBitmap",
-    "Avalonia.Media.RenderOptions"
+    "Avalonia.Media.RenderOptions",
+    "Avalonia.Media.Imaging.RenderTargetBitmap"
   ],
   "handles": {
     "Avalonia.Media.Fonts.IFontCollection": "global::Avalonia.Media.Fonts.FontCollectionBase.HandleOf({0})",
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.IBrush": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.ITransform": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
-    "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf({0})"
+    "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf({0})",
+    "System.IO.Stream": "global::Avalonia.Media.Imaging.Bitmap.ReadAll({0})"
   },
   "made": {
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
@@ -190,7 +190,9 @@
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>({0})!",
     "Avalonia.Media.PathGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>({0})!",
-    "Avalonia.Styling.Selector": "global::Avalonia.Styling.Selector.Of({0})"
+    "Avalonia.Styling.Selector": "global::Avalonia.Styling.Selector.Of({0})",
+    "Avalonia.Media.DrawingContext": "new global::Avalonia.Media.FerroDrawingContext({0}, isOwn: true)",
+    "Avalonia.Media.TextFormatting.TextLine": "(global::Avalonia.Media.TextFormatting.TextLine)new global::Avalonia.Media.TextFormatting.NativeTextLine({0}, _drawn, _textSource, _paragraphProperties)"
   },
   "temporary": {
     "Avalonia.Media.Typeface": "ferro_typeface_with_style(({0}.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int){0}.Style, (int){0}.Weight, (int){0}.Stretch, {1})|{0}.FontFamily"
@@ -213,16 +215,12 @@
       "ferro_input_element_gesture_recognizers",
       "ferro_geometry_transform",
       "ferro_matrix_transform_matrix",
-      "ferro_polyline_geometry_set_fill_rule",
       "ferro_selector_to_string_with_owner",
       "ferro_styled_element_apply_styling",
       "ferro_styled_element_set_name",
       "ferro_styled_element_styles",
       "ferro_font_manager_current",
-      "ferro_font_manager_add_font_collection",
-      "ferro_font_manager_system_fonts",
-      "ferro_text_layout_text_lines",
-      "ferro_text_layout_size"
+      "ferro_font_manager_add_font_collection"
     ],
     "Avalonia.Controls": [
       "ferro_popup_child", "ferro_visual_layer_manager_set_enable_popup_overlay_layer", "ferro_selecting_items_control_selected_index",

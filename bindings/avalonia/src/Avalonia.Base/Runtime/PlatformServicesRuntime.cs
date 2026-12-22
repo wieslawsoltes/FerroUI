@@ -11,18 +11,17 @@ namespace Avalonia.Platform
     internal static unsafe class FerroOperation
     {
         /// <summary>What an operation ends with: its number and its items. Nothing for one the user cancelled or the platform does not have.</summary>
-        internal static Task<(long Value, byte[][] Items)> Run(long operation)
-        {
-            var source = new TaskCompletionSource<(long, byte[][])>();
-            FerroImports.Operation(operation, &OnEnded, GCHandle.ToIntPtr(GCHandle.Alloc(source)));
-            return source.Task;
-        }
+        internal static Task<(long Value, byte[][] Items)> Run(long operation) => Ended(source => FerroImports.Operation(operation, &OnEnded, source));
 
         /// <summary>What a data object, or for 0 the clipboard of the window of an element, has in a format; without a format its formats.</summary>
         internal static Task<(long Value, byte[][] Items)> Read(ulong element, long data, DataFormat? format)
+            => Ended(source => FerroImports.TransferRead(element, data, format is null ? -1 : (long)format.Kind, format?.Identifier, &OnEnded, source));
+
+        /// <summary>The end of what <paramref name="start"/> starts, which is given the token of it.</summary>
+        private static Task<(long Value, byte[][] Items)> Ended(Action<long> start)
         {
             var source = new TaskCompletionSource<(long, byte[][])>();
-            FerroImports.TransferRead(element, data, format is null ? -1 : (long)format.Kind, format?.Identifier, &OnEnded, GCHandle.ToIntPtr(GCHandle.Alloc(source)));
+            start(GCHandle.ToIntPtr(GCHandle.Alloc(source)));
             return source.Task;
         }
 
@@ -153,17 +152,8 @@ namespace Avalonia.Platform
     {
         private static async Task<bool> Succeeds(long operation) => (await FerroOperation.Run(operation)).Value != 0;
 
-        public Task<bool> LaunchUriAsync(Uri uri)
-        {
-            ArgumentNullException.ThrowIfNull(uri);
-            return Succeeds(uri.IsAbsoluteUri ? FerroImports.LaunchUri(element(), uri.AbsoluteUri) : 0);
-        }
-
-        public Task<bool> LaunchFileAsync(IStorageItem storageItem)
-        {
-            ArgumentNullException.ThrowIfNull(storageItem);
-            return Succeeds(storageItem.TryGetLocalPath() is { } path ? FerroImports.LaunchFile(element(), path) : 0);
-        }
+        public Task<bool> LaunchUriAsync(Uri uri) => Succeeds(FerroBound.NotNull(uri).IsAbsoluteUri ? FerroImports.LaunchUri(element(), uri.AbsoluteUri) : 0);
+        public Task<bool> LaunchFileAsync(IStorageItem storageItem) => Succeeds(FerroBound.NotNull(storageItem).TryGetLocalPath() is { } path ? FerroImports.LaunchFile(element(), path) : 0);
     }
 
     /// <summary>The pickers of the window of an element.</summary>

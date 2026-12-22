@@ -5,7 +5,7 @@ namespace Avalonia.Media.Imaging
     public unsafe partial class Bitmap
     {
         private Func<ulong>? _make;
-        private FerroOwned? _ferro;
+        private protected FerroOwned? _ferro;
         private FerroBitmapInfo _info;
 
         protected internal Bitmap() { }
@@ -118,13 +118,5 @@ namespace Avalonia.Media.Imaging
     public partial class RenderTargetBitmap
     {
         public RenderTargetBitmap(PixelSize pixelSize, Vector dpi) : base(() => FerroImports.TargetCreate(pixelSize.Width, pixelSize.Height, dpi.X, dpi.Y)) { }
-
-        public void Render(Visual visual)
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroImports.TargetRender(FerroHandle, visual.FerroHandle);
-        }
-
-        public DrawingContext CreateDrawingContext(bool clear) => new FerroDrawingContext(FerroImports.TargetDraw(FerroHandle, clear), isOwn: true);
     }
 }

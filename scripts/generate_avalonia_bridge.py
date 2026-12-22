@@ -746,7 +746,7 @@ def spans_of(rust: str, arguments: list, has_pointers: bool) -> tuple:
             passed += [f"__{argument}", f"{'(int)' if length[1] == 'int' else ''}__{length[2]}"]
             at += 2
             continue
-        if kind in ("int*", "double*", "byte*", "ulong*") and length:
+        if re.fullmatch(r"(?:int|double|byte|ulong|char|Ferro\w+)\*", kind) and length:
             # The lengths of several blocks that share one follow the last of them: those have no spans.
             is_read = re.search(rf"\b{snake(argument.lstrip('@'))}: \*const", rust)
             taken.append(f"{'ReadOnlySpan' if is_read else 'Span'}<{kind[:-1]}> {argument}")
