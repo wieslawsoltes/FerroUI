@@ -295,7 +295,7 @@ namespace Avalonia
 
         /// <summary>Gives an object the value of a binding as its local one.</summary>
         internal override void RouteSetDirectValueUnchecked(AvaloniaObject target, PropertyStore.IValueEntry entry)
-            => target.GetValueStore().SetLocalValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
+            => target.SetValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
 
         internal override void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => target.Follow(this, expression, priority, number, answer);
 

@@ -646,7 +646,7 @@ namespace Avalonia
                     var type = value.Type;
                     if (!value.HasValue && type != BindingValueType.DataValidationError) value = value.WithValue(styled.GetDefaultValue(target));
                     if (value.HasValue && _to != null) _to.Give(target, true, value.Value);
-                    else if (value.HasValue) target.GetValueStore().SetLocalValue(styled, styled.Allowed(target, value.Value));
+                    else if (value.HasValue) target.SetValue(styled, styled.Allowed(target, value.Value));
                     if (_validates) target.UpdateDataValidation(styled, _to != null ? value.Type : type, value.Error);
                 }
             }
@@ -773,12 +773,6 @@ namespace Avalonia.PropertyStore
         }
 
         public void SetCurrentValue<T>(StyledProperty<T> property, T value) => owner.WriteInFerro(property, value, how: 1);
-
-        public void SetLocalValue<T>(StyledProperty<T> property, T value)
-        {
-            if (value is UnsetValueType) ClearValue(property);
-            else if (value is not DoNothingType) owner.Write(property, value);
-        }
 
         public void ClearValue(AvaloniaProperty property)
         {
