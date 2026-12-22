@@ -1,0 +1,50 @@
+[package]
+name = "ferroui-skia-dawn"
+description = "Skia Graphite Google Dawn / WebGPU backend for FerroUI (native Dawn and browser emdawnwebgpu)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-dawn = { workspace = true, features = ["offscreen"] }
+ferroui-skia-core = { workspace = true, features = ["dawn-interop"] }
+ferroui-skia-graphite = { workspace = true, default-features = false }
+skia-safe = { workspace = true, features = ["graphite"] }
+# Direct C FFI access to Skia Graphite Dawn shims (exported by FerroUI's patched `skia-bindings`
+# when built with `FERROUI_SKIA_DAWN=1` or `skia-bindings/dawn`). Never references a non-crates.io
+# `skia-bindings/dawn` feature so crates.io `skia-bindings = "=0.153.3"` stays 100% compatible.
+skia-bindings = { version = "=0.153.3", default-features = false }
+ferroui-render3d = { workspace = true, optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+
+[[test]]
+name = "graphite_dawn"
+path = "graphite_dawn_test.rs"
+
+[features]
+default = []
+# 3D scenes on Graphite Dawn (`Viewport3D`, #608, #2416).
+media3d = [
+    "ferroui-skia-core/media3d",
+    "ferroui-skia-graphite/media3d",
+    "dep:ferroui-render3d",
+    "ferroui-dawn/scene3d",
+]
+
+[package.metadata.release]
+group = "rendering"

@@ -192,10 +192,15 @@ fn main() -> Result<(), io::Error> {
         }
     };
 
-    // Inform dependent crates (`ferroui-skia`) that these bindings export FerroUI's portable
-    // Graphite C shims (`C_Context_hasUnfinishedGpuWork`, `C_SkExecutor_*`, `C_PrecompileContext_*`,
-    // `C_Graphite_SetPipelineCachingCallback`) compiled directly against Skia's own headers.
-    if features.graphite() {
+    // Inform dependent crates (`ferroui-skia-graphite`, `ferroui-skia-dawn`) that the active
+    // bindings export FerroUI's portable Graphite C shims (`C_Context_hasUnfinishedGpuWork`,
+    // `C_SkExecutor_*`, `C_PrecompileContext_*`, `C_Graphite_SetPipelineCachingCallback`).
+    // Checking `bindings.rs` ensures prebuilt archives created before those shims landed fall back
+    // cleanly to the crate-local Apple C++ shims instead of failing at link time.
+    if features.graphite()
+        && fs::read_to_string(binaries_config.output_directory.join("bindings.rs"))
+            .is_ok_and(|bindings| bindings.contains("C_Context_hasUnfinishedGpuWork"))
+    {
         println!("cargo:graphite_shims=1");
     }
 
