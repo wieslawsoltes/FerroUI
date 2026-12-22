@@ -210,6 +210,8 @@ impl TableViewColumnHeader {
         self.clear_value(ContentControl::horizontal_content_alignment_property());
         self.clear_value(ContentControl::content_template_property());
         self.clear_value(ContentControl::content_property());
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::clear_content(self);
     }
 
     fn set_properties(&self, column: &TableViewColumn) {
@@ -231,6 +233,16 @@ impl TableViewColumnHeader {
             Some(header) => self.set_value(ContentControl::content_property(), Some(header)),
             None => self.clear_value(ContentControl::content_property()),
         }
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::copy_values(
+            self,
+            column,
+            &[
+                (StyledElement::theme_property().as_property(), TableViewColumn::header_theme_property().as_property()),
+                (ContentControl::content_template_property().as_property(), TableViewColumn::header_template_property().as_property()),
+                (ContentControl::content_property().as_property(), TableViewColumn::header_property().as_property()),
+            ],
+        );
 
         self.update_sort_pseudo_classes(Some(column));
 

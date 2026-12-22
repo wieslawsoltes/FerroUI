@@ -289,6 +289,7 @@
     "ListBoxItem": ["IsSelected"],
     "TabItem": ["IsSelected", "TabStripPlacement"],
     "TreeViewItem": ["IsSelected", "IsExpanded", "Level"],
+    "TableViewColumn": ["ActualWidth", "CanUserEffectivelyResize"],
     "MenuItem": ["IsSelected", "IsChecked", "IsSubMenuOpen"],
     "ComboBox": ["IsDropDownOpen", "Text"],
     "Expander": ["IsExpanded"],
@@ -323,6 +324,9 @@
     }],
     "Avalonia.Animation.OwnTransitions": ["managed_pages.rs", {
       "start": "Start(IPageTransition, Visual?, Visual?, bool, long)", "cancel": "Cancel(long)", "update": "Update(IProgressPageTransition, FerroPageProgress*)"
+    }],
+    "Avalonia.Data.NativeBindings": ["managed_binding.rs", {
+      "follow": "Follow(BindingBase, AvaloniaObject, int, long, FerroObjectForm*)", "bind": "Bind(BindingBase, AvaloniaObject, AvaloniaObject, int, FerroObjectForm*)", "end": "End(BindingExpressionBase)"
     }],
     "Avalonia.Media.ImmediateDrawingContext": ["custom_draw.rs", {
       "FerroCustomDrawRenderFn": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)", "FerroCustomDrawHitTestFn": "HitTest(Rendering.SceneGraph.ICustomDrawOperation, double, double)", "FerroCustomDrawDisposeFn": "Drop(long)"

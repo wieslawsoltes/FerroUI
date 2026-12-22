@@ -13,7 +13,7 @@ use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, 
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{Control, Grid, ItemsControl, Panel, TextBlock, TopLevel};
+use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -37,6 +37,7 @@ const PANEL_CHILDREN: i32 = 2;
 const COLUMNS: i32 = 3;
 const ROWS: i32 = 4;
 const INLINES: i32 = 5;
+const TABLE_COLUMNS: i32 = 6;
 
 // What happens to it (`tree` in `bridge.json`).
 const ATTACHED: i32 = 0;
@@ -228,8 +229,7 @@ fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
 }
 
 /// Writes `room` children of an element from `from` on, of the list `which` (0 logical, 1 visual, 2 those of a panel, 3 the columns and 4
-/// the rows of a grid, 5 the inlines of a text block or of a span), and returns how many
-/// the list has. It reads, and calls nobody; UI thread only.
+/// the rows of a grid, 5 the inlines of a text block or of a span, 6 the columns of a table view), and returns how many the list has. It reads, and calls nobody; UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object; `children` has room for `room`.
@@ -254,6 +254,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
         COLUMNS => give(object.downcast_ref::<Grid>().map(|grid| grid.column_definitions().snapshot()), from, children, room),
         ROWS => give(object.downcast_ref::<Grid>().map(|grid| grid.row_definitions().snapshot()), from, children, room),
         INLINES => give(inlines_of(object).map(|inlines| inlines.snapshot()), from, children, room),
+        TABLE_COLUMNS => give(object.downcast_ref::<TableView>().map(|table| table.columns().snapshot()), from, children, room),
         _ => 0,
     }
 }
@@ -382,6 +383,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         COLUMNS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.column_definitions(), at, gone, came)),
         ROWS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.row_definitions(), at, gone, came)),
         INLINES => inlines_of(&object).ok_or(FERRO_TYPE_MISMATCH).and_then(|inlines| change_of(&object, &inlines, at, gone, came)),
+        TABLE_COLUMNS => object.downcast_ref::<TableView>().ok_or(FERRO_TYPE_MISMATCH).and_then(|table| change_of(&object, &table.columns(), at, gone, came)),
         _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| change_of::<Control>(&object, &panel.children(), at, gone, came)),
     };
     changed.unwrap_or_else(|status| status)
@@ -414,6 +416,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, wh
         COLUMNS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.column_definitions().move_range(from, count, to)),
         ROWS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.row_definitions().move_range(from, count, to)),
         INLINES => inlines_of(&object).into_iter().for_each(|inlines| inlines.move_range(from, count, to)),
+        TABLE_COLUMNS => object.downcast_ref::<TableView>().into_iter().for_each(|table| table.columns().move_range(from, count, to)),
         _ => object.downcast_ref::<Panel>().into_iter().for_each(|panel| panel.children().move_range(from, count, to)),
     })
 }

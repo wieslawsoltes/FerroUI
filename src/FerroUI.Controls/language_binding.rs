@@ -12,9 +12,10 @@ pub mod content;
 
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ItemsSource, TreeView};
+use crate::{ContentControl, Control, ItemsSource, TableView, TreeView};
 use ferroui_base::data::model::INotifyPropertyChanged;
-use ferroui_base::{BoxedValue, FerroObject};
+use ferroui_base::data::BindingBase;
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -59,7 +60,15 @@ pub struct Hooks {
     pub selection: fn(&SelectingItemsControl, SelectionChange<'_>),
     /// Items left the selection of a tree of the binding, and others joined it.
     pub tree_selection: fn(&TreeView, &[Option<BoxedValue>], &[Option<BoxedValue>]),
+    /// A control gave an element it made the values of an object of the binding, as a table gives a cell those of the column, or took them away
+    /// (`None`): what the binding has beside them follows.
+    pub copied: fn(&FerroObject, Option<&FerroObject>, &[PropertyPair]),
+    /// Makes the binding of a content to the item an element of the binding shows, which is an object of the binding.
+    pub item: fn() -> Rc<dyn BindingBase>,
 }
+
+/// A property of an element, and that of another object it has the value of.
+pub type PropertyPair = (&'static FerroProperty, &'static FerroProperty);
 
 ferroui_base::ferro_thread_local! {
     static HOOKS: Cell<Option<&'static Hooks>> = const { Cell::new(None) };
@@ -74,6 +83,31 @@ pub fn set_hooks(hooks: &'static Hooks) {
 #[inline]
 pub(crate) fn hooks_of(control: &FerroObject) -> Option<&'static Hooks> {
     HOOKS.with(Cell::get).filter(|hooks| (hooks.is_own)(control))
+}
+
+/// Tells the binding that `target` has values of `source`, where that is an object of the binding.
+pub(crate) fn copy_values(target: &FerroObject, source: &FerroObject, properties: &[PropertyPair]) {
+    if let Some(hooks) = hooks_of(source) {
+        (hooks.copied)(target, Some(source), properties);
+    }
+}
+
+/// Tells the binding that a control an application gets from another one has no theme, no template and no content any more.
+pub(crate) fn clear_content(control: &ContentControl) {
+    if let Some(hooks) = HOOKS.with(Cell::get) {
+        let cleared = [StyledElement::theme_property().as_property(), ContentControl::content_template_property().as_property(), ContentControl::content_property().as_property()];
+        (hooks.copied)(control, None, &cleared.map(|property| (property, property)));
+    }
+}
+
+/// The binding of a content to the item of an object of the binding.
+pub(crate) fn item_binding(object: &FerroObject) -> Option<Rc<dyn BindingBase>> {
+    hooks_of(object).map(|hooks| (hooks.item)())
+}
+
+/// Gives a table the container the binding prepared for an item: it shows the columns of the table.
+pub fn prepare_row(table: &TableView, container: &Ref<Control>, index: i32) {
+    table.prepare_row(container, index);
 }
 
 /// Begins an update of a control: what is selected waits for its end.

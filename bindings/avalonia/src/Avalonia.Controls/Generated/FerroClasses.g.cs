@@ -7,7 +7,7 @@ namespace FerroUI.Avalonia.Generated
         [global::System.Runtime.CompilerServices.ModuleInitializer]
         internal static void Add()
         {
-            global::Avalonia.OwnAssemblies.Linked([typeof(global::Avalonia.Controls.NativeMenu), typeof(global::Avalonia.Controls.NativeMenuItem), typeof(global::Avalonia.Controls.NativeMenuItemBase), typeof(global::Avalonia.Controls.NativeMenuItemSeparator), typeof(global::Avalonia.Controls.Presenters.TableViewCellsPresenter), typeof(global::Avalonia.Controls.Presenters.TableViewColumnHeadersPresenter), typeof(global::Avalonia.Controls.TableView), typeof(global::Avalonia.Controls.TableViewCell), typeof(global::Avalonia.Controls.TableViewColumn), typeof(global::Avalonia.Controls.TableViewColumnHeader), typeof(global::Avalonia.Controls.TableViewRow), typeof(global::Avalonia.Controls.TransitioningContentControl)]);
+            global::Avalonia.OwnAssemblies.Linked([typeof(global::Avalonia.Controls.NativeMenu), typeof(global::Avalonia.Controls.NativeMenuItem), typeof(global::Avalonia.Controls.NativeMenuItemBase), typeof(global::Avalonia.Controls.NativeMenuItemSeparator), typeof(global::Avalonia.Controls.TransitioningContentControl)]);
             global::Avalonia.FerroObjects.Filling += Fill;
         }
 
@@ -86,6 +86,8 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ContentPresenter] = static () => new global::Avalonia.Controls.Presenters.ContentPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ItemsPresenter] = static () => new global::Avalonia.Controls.Presenters.ItemsPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollContentPresenter] = static () => new global::Avalonia.Controls.Presenters.ScrollContentPresenter();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCellsPresenter] = static () => new global::Avalonia.Controls.Presenters.TableViewCellsPresenter();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeadersPresenter] = static () => new global::Avalonia.Controls.Presenters.TableViewColumnHeadersPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextPresenter] = static () => new global::Avalonia.Controls.Presenters.TextPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.AccessText] = static () => new global::Avalonia.Controls.Primitives.AccessText();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.AdornerLayer] = static () => new global::Avalonia.Controls.Primitives.AdornerLayer();
@@ -140,6 +142,11 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabControl] = static () => new global::Avalonia.Controls.TabControl();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabItem] = static () => new global::Avalonia.Controls.TabItem();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabbedPage] = static () => new global::Avalonia.Controls.TabbedPage();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableView] = static () => new global::Avalonia.Controls.TableView();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCell] = static () => new global::Avalonia.Controls.TableViewCell();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumn] = static () => new global::Avalonia.Controls.TableViewColumn();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeader] = static () => new global::Avalonia.Controls.TableViewColumnHeader();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewRow] = static () => new global::Avalonia.Controls.TableViewRow();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextBlock] = static () => new global::Avalonia.Controls.TextBlock();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextBox] = static () => new global::Avalonia.Controls.TextBox();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ThemeVariantScope] = static () => new global::Avalonia.Controls.ThemeVariantScope();

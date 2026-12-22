@@ -4,7 +4,7 @@ use crate::{
     ContentControl, ContentControlImpl, Control, ControlImpl, TableView, TableViewColumn, TableViewRow, TextBox, ToolTip,
 };
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::data::{BindingOperations, CompiledBinding};
+use ferroui_base::data::{BindingBase, BindingOperations, CompiledBinding};
 use ferroui_base::input::{
     InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, PointerPressedEventArgs,
 };
@@ -21,6 +21,16 @@ ferroui_base::ferro_thread_local! {
     /// The binding of the content of a cell to the item of its row (the
     /// data context of the cell).
     static ROW_BINDING: Rc<CompiledBinding> = CompiledBinding::empty();
+}
+
+/// The binding of the content of a cell of `column` to the item of its row.
+fn row_binding(column: &TableViewColumn) -> Rc<dyn BindingBase> {
+    #[cfg(feature = "language-binding")]
+    if let Some(binding) = crate::language_binding::item_binding(column) {
+        return binding;
+    }
+    let _ = column;
+    ROW_BINDING.with(Rc::clone)
 }
 
 /// Represents a single cell in a [`TableViewRow`](crate::TableViewRow).
@@ -164,6 +174,8 @@ impl TableViewCell {
         self.clear_value(ContentControl::horizontal_content_alignment_property());
         self.clear_value(ContentControl::content_template_property());
         self.clear_value(ContentControl::content_property());
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::clear_content(self);
     }
 
     fn set_properties(&self, column: &TableViewColumn) {
@@ -186,19 +198,24 @@ impl TableViewCell {
         self.set_value(StyledElement::theme_property(), column.cell_theme());
         self.set_value(ContentControl::horizontal_content_alignment_property(), column.horizontal_content_alignment());
 
+        // A cell with a template shows the item of the row.
+        let cell_template = column.cell_template();
+        let binding = if cell_template.is_some() { None } else { column.binding() };
+        self.set_value(ContentControl::content_template_property(), cell_template);
         let content_property = ContentControl::content_property().as_property();
-        let row_binding = ROW_BINDING.with(Rc::clone);
-
-        if let Some(cell_template) = column.cell_template() {
-            self.set_value(ContentControl::content_template_property(), Some(cell_template));
-            self.bind_binding(content_property, &row_binding);
-        } else {
-            self.set_value(ContentControl::content_template_property(), None);
-            match column.binding() {
-                Some(binding) => self.bind_binding(content_property, &*binding),
-                None => self.bind_binding(content_property, &row_binding),
-            };
-        }
+        match binding {
+            Some(binding) => self.bind_binding(content_property, &*binding),
+            None => self.bind_binding(content_property, &*row_binding(column)),
+        };
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::copy_values(
+            self,
+            column,
+            &[
+                (StyledElement::theme_property().as_property(), TableViewColumn::cell_theme_property().as_property()),
+                (ContentControl::content_template_property().as_property(), TableViewColumn::cell_template_property().as_property()),
+            ],
+        );
 
         match column.cell_tool_tip_binding() {
             Some(binding) => {

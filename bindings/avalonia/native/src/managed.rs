@@ -34,7 +34,7 @@ use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
+use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TableView, TopLevel, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -402,6 +402,8 @@ fn prepare_container_slot(this: &ItemsControl, container: &Ref<Control>, item: &
             let object: &FerroObject = this.upcast();
             if let Some(tabs) = object.downcast_ref::<TabControl>() {
                 tabs.prepare_tab(container, index);
+            } else if let Some(table) = object.downcast_ref::<TableView>() {
+                ferroui_controls::language_binding::prepare_row(table, container, index);
             }
         }
         None => (original_table(this).prepare_container_for_item_override)(this, container, item, index),

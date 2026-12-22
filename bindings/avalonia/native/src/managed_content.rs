@@ -10,9 +10,11 @@ use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::ManagedProperties;
 use crate::store::{call, net_beside};
-use ferroui_base::data::core::ValueTypes;
-use ferroui_base::{BoxedValue, FerroLocator, FerroObject, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
+use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
+use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
+use ferroui_base::{BoxedValue, FerroLocator, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
 use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_TYPE_MISMATCH};
+use ferroui_controls::language_binding::PropertyPair;
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam};
@@ -235,6 +237,42 @@ fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: D
         Some(value) => presenter.set_value(property, value),
         None if presenter.is_set(property.as_property()) => presenter.clear_value(property),
         None => {}
+    }
+}
+
+/// A control gave an element it made values of an object of .NET, or took them away: what .NET has beside them follows.
+pub(crate) fn copied(target: &FerroObject, source: Option<&FerroObject>, properties: &[PropertyPair]) {
+    let beside = |own: &FerroProperty| net_beside(own).and_then(FerroProperty::as_styled::<ManagedObject>);
+    for (to, from) in properties {
+        let Some(to) = beside(to) else { continue };
+        match source.zip(beside(from)).map(|(source, from)| source.get_value(from)).filter(|value| value.form().number != 0) {
+            Some(value) => target.set_value(to, value),
+            None => target.clear_value(to),
+        }
+    }
+}
+
+/// The binding of a content to the item an element shows, which is the data context .NET has: the contents of both sides follow it.
+pub(crate) struct ItemBinding;
+
+impl BindingBase for ItemBinding {
+    fn create_instance(&self, target: &FerroObject, property: Option<&'static FerroProperty>, anchor: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
+        let beside = |own: &FerroProperty| net_beside(own).and_then(FerroProperty::as_styled::<ManagedObject>);
+        let Some(item) = beside(StyledElement::data_context_property().as_property()) else {
+            return CompiledBinding::empty().create_instance(target, property, anchor);
+        };
+        let (content, weak) = (property.and_then(beside), target.to_weak());
+        let items = target.get_observable_with(item, move |item| {
+            if let Some((target, content)) = weak.upgrade().zip(content) {
+                target.set_value(content, item.clone());
+            }
+            item.native().or_else(|| (item.form().number != 0).then(|| Rc::new(item) as BoxedValue))
+        });
+        UntypedObservableBindingExpression::new(items, BindingPriority::LocalValue)
+    }
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 }
 

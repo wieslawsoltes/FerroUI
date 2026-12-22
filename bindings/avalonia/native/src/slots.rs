@@ -21,7 +21,7 @@ use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
-use ferroui_controls::{Control, GridLength, GridUnitType};
+use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -857,13 +857,15 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     unsafe { crate::values::give_counterpart(object, own, given) }
 }
 
-/// The objects and the templates .NET gives in another way: an item is a number of FerroUI, the parameter of a command and a tag stay in
-/// .NET, and the data context goes to what is below an element by itself.
-const GIVEN_OTHERWISE: [&str; 8] =
-    ["DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag"];
+/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, the
+/// parameter of a command and a tag stay in .NET, and the data context goes to what is below an element by itself.
+const GIVEN_OTHERWISE: [&str; 11] = [
+    "DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag",
+    "DisplayMemberBinding", "SelectedValueBinding", "ValueMemberBinding",
+];
 
-/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object, 9 for
-/// templates of data and of controls, 0 for none of them.
+/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object and for
+/// bindings, 9 for templates of data and of controls, 0 for none of them.
 ///
 /// # Safety
 /// `property` is a property of FerroUI.
@@ -878,7 +880,7 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
         3
     } else if GIVEN_OTHERWISE.contains(&property.name()) {
         0
-    } else if of == TypeId::of::<Option<BoxedValue>>() {
+    } else if of == TypeId::of::<Option<BoxedValue>>() || of == TypeId::of::<Option<AssignedBinding>>() {
         8
     } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>() {
         9

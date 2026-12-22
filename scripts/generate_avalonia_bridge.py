@@ -1298,7 +1298,9 @@ def received(rust: str, at: int, wanted: str) -> tuple:
         return None, f"{given} != 0"
     if re.fullmatch(r"int|long|double|nint|ulong|.*\*", wanted):
         return None, given if imported(rust) == wanted else f"({wanted}){given}"
-    held = f"default(FerroHeld).Read(in *{given}, 0)" if imported(rust) == "FerroObjectForm*" else f"FerroReceivers.At((nint){given})"
+    # The object of an element FerroUI names by its address is made where there is none.
+    held = f"default(FerroHeld).Read(in *{given}, 0)" if imported(rust) == "FerroObjectForm*" else \
+        f"AvaloniaObject.At((nint){given})" if rust == "*const FerroObject" else f"FerroReceivers.At((nint){given})"
     return (None, f"{held} as {wanted[:-1]}") if wanted.endswith("?") else (f"{held} is {wanted} o{at}", f"o{at}")
 
 

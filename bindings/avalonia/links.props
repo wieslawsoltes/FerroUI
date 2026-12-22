@@ -592,9 +592,6 @@
     <Linked Include="Avalonia.Controls/Platform/Screen.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Platform/WaylandProperties.cs" />
-    <Linked Include="Avalonia.Controls/Presenters/TableViewCellsPresenter.cs" />
-    <Linked Include="Avalonia.Controls/Presenters/TableViewColumnHeadersPresenter.cs" />
-    <Linked Include="Avalonia.Controls/Presenters/TableViewLayoutHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/ItemSelectionEventTriggers.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/TextSearch.cs" />
@@ -604,11 +601,6 @@
     <Linked Include="Avalonia.Controls/RowDefinitions.cs" />
     <Linked Include="Avalonia.Controls/ScrollChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/SizeChangedEventArgs.cs" />
-    <Linked Include="Avalonia.Controls/TableView.cs" />
-    <Linked Include="Avalonia.Controls/TableViewCell.cs" />
-    <Linked Include="Avalonia.Controls/TableViewColumn.cs" />
-    <Linked Include="Avalonia.Controls/TableViewColumnHeader.cs" />
-    <Linked Include="Avalonia.Controls/TableViewRow.cs" />
     <Linked Include="Avalonia.Controls/Templates/DataTemplateExtensions.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate`2.cs" />

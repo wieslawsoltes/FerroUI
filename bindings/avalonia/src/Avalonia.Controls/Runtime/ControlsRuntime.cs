@@ -103,6 +103,32 @@ namespace Avalonia.Controls
         }
     }
 
+    /// <summary>FerroUI makes the headers and the cells, and gives them what their columns have.</summary>
+    public partial class TableView
+    {
+        private ChildrenLink<TableViewColumn>? _columns;
+
+        /// <summary>FerroUI writes these, whether somebody in .NET has done so or not.</summary>
+        static TableView() => _ = (ThemeProperty.Slot, ContentControl.ContentProperty.Slot, ContentControl.ContentTemplateProperty.Slot);
+
+        [System.Diagnostics.CodeAnalysis.AllowNull]
+        public AvaloniaList<TableViewColumn> Columns
+        {
+            get
+            {
+                var columns = ChildrenLink<TableViewColumn>.Of<AvaloniaList<TableViewColumn>>(ref _columns, this, FerroBelow.TableColumns);
+                columns.ResetBehavior = ResetBehavior.Remove;
+                return columns;
+            }
+            set
+            {
+                var before = _columns is null ? null : Columns;
+                ChildrenLink<TableViewColumn>.Put(ref _columns, this, FerroBelow.TableColumns, value);
+                if (!ReferenceEquals(before, value)) RaisePropertyChanged(ColumnsProperty, before!, value!);
+            }
+        }
+    }
+
     /// <summary>FerroUI scrolls; its offset, extent and viewport are the values of the properties.</summary>
     public partial class ScrollViewer
     {

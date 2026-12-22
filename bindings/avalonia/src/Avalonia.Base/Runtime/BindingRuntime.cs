@@ -29,35 +29,28 @@ namespace Avalonia.Data
     }
 
     /// <summary>What FerroUI asks of the bindings of .NET (<c>managed_binding.rs</c>): the setter of a style and a key frame have one for each of
-    /// their elements, and a control may have a converter.</summary>
-    internal static unsafe class NativeBindings
+    /// their elements, a control may give an element it made one, and may have a converter.</summary>
+    internal static unsafe partial class NativeBindings
     {
         static NativeBindings()
         {
-            var calls = new BindingCalls { Follow = &Follow, End = &End, Convert = &Convert };
+            var calls = new BindingCalls { Follow = &FollowCalled, Bind = &BindCalled, End = &EndCalled, Convert = &Convert };
             FerroImports.BindingCalls(&calls);
         }
 
         internal static void Start() { }
 
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Follow(FerroObjectForm* binding, void* target, int property, long number, FerroObjectForm* kept)
+        private static void Follow(BindingBase binding, AvaloniaObject target, int property, long number, FerroObjectForm* kept)
         {
-            try
-            {
-                if (default(FerroHeld).Read(in *binding, 0) is not BindingBase known || FerroElementBridge.ElementOfData((nint)target) is not AvaloniaObject element) return;
-                var followed = AvaloniaProperty.OfNumber(property);
-                *kept = followed.Follow(element, known.CreateInstance(element, followed, null), BindingPriority.Style, number);
-            }
-            catch (Exception e) { FerroElementBridge.Failed(e); }
+            var followed = AvaloniaProperty.OfNumber(property);
+            *kept = followed.Follow(target, binding.CreateInstance(target, followed, null), BindingPriority.Style, number);
         }
 
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void End(FerroObjectForm* kept)
-        {
-            try { (default(FerroHeld).Read(in *kept, 0) as BindingExpressionBase)?.Dispose(); }
-            catch (Exception e) { FerroElementBridge.Failed(e); }
-        }
+        /// <summary>The expression has the object of an element FerroUI made, and who has the binding keeps it.</summary>
+        private static void Bind(BindingBase binding, AvaloniaObject holder, AvaloniaObject target, int property, FerroObjectForm* kept)
+            => *kept = holder.KeepValue(target.Bind(AvaloniaProperty.OfNumber(property), binding));
+
+        private static void End(BindingExpressionBase expression) => expression.Dispose();
 
         /// <summary>Gives a control of FerroUI a converter.</summary>
         internal static void Give(AvaloniaObject target, long property, IValueConverter converter)

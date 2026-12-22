@@ -8,6 +8,7 @@
 //! itself is one of .NET, which the control asks by the same numbers ([`ManagedModel`]).
 
 use crate::managed::{address_of, callbacks, items_of, owner_of, peer_data, status_of, wanted_items, wanted_places, ManagedItem};
+use crate::managed_content::{copied, ItemBinding};
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::data::model::{Event, INotifyPropertyChanged};
@@ -135,6 +136,8 @@ pub(crate) fn listen() {
             is_own: |control| peer_data(control).is_some_and(|data| !data.is_null()),
             selection: |control, change| tell(control.upcast(), change),
             tree_selection: tell_tree,
+            copied,
+            item: || Rc::new(ItemBinding),
         });
     }
 }
