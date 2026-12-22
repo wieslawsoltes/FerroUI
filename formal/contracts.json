@@ -61200,7 +61200,7 @@
     {
       "id": "base.resources.nothing_new_is_not_written_down",
       "file": "src/FerroUI.Base/styling/engine/found.rs",
-      "pattern": "words\\.into_iter\\(\\)\\.all\\(\\|\\(\\(now, before\\), told\\)\\| now & !before & !told == 0\\)",
+      "pattern": "words\\.all\\(\\|\\(\\(now, before\\), told\\)\\| now & !before & !told == 0\\)",
       "law": "FerroLean.Src.FerroUIBase.FoundResources.nothing_new_leaves_the_order"
     },
     {

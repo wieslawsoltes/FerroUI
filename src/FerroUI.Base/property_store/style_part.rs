@@ -933,7 +933,7 @@ impl ValueStore {
         };
         crate::perf_count!(FullValueReevaluations);
         #[cfg(feature = "language-binding")]
-        let to = if turned { self.reached(from.as_ref(), to, true, Some(&edge)) } else { to };
+        let to = if turned { self.reached(from.as_ref(), to, true, Some(&*edge)) } else { to };
         self.rare.set_state(to);
         self.bump_frame_generation();
         self.advance_value_generation();

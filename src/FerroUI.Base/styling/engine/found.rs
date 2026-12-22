@@ -361,15 +361,15 @@ impl StyleState {
             (Some(from), None, _) => std::ptr::eq(from.set().layout(), to.set().layout()) && from.set().history().is_none() && from.follows.0 == to.follows.0,
             (Some(from), Some(_), None) => from.follows.0 == to.follows.0,
             (Some(from), Some(_), Some(history)) => {
-                let words = to.follows.0.iter().zip(&from.follows.0).zip(&history.has);
-                words.into_iter().all(|((now, before), told)| now & !before & !told == 0)
+                let mut words = to.follows.0.iter().zip(&from.follows.0).zip(&history.has);
+                words.all(|((now, before), told)| now & !before & !told == 0)
             }
         };
         if is_known {
             return to;
         }
         let mut told = from.map_or(Vec::new(), |from| from.told_in(to.set()));
-        let next = match edge {
+        let next: Vec<u32> = match edge {
             Some(edge) => edge.changes.iter().filter_map(|change| to.giver(change.property.id())).collect(),
             None => to.followed(),
         };
