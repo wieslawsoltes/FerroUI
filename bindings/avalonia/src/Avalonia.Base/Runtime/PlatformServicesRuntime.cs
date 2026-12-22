@@ -350,14 +350,6 @@ namespace Avalonia.Input
         /// <summary>What .NET drags: the target in this process takes it as it is.</summary>
         internal static IDataTransfer? Dragged { get; set; }
 
-        static DragDrop()
-        {
-            InputElement.RouteInput(FerroInput.DragEnter, DragEnterEvent);
-            InputElement.RouteInput(FerroInput.DragOver, DragOverEvent);
-            InputElement.RouteInput(FerroInput.DragLeave, DragLeaveEvent);
-            InputElement.RouteInput(FerroInput.Drop, DropEvent);
-        }
-
         public static async Task<DragDropEffects> DoDragDropAsync(PointerPressedEventArgs triggerEvent, IDataTransfer dataTransfer, DragDropEffects allowedEffects)
         {
             ArgumentNullException.ThrowIfNull(triggerEvent);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -831,6 +832,29 @@ internal static partial class Program
         protected override void PointerCaptureLost(IPointer pointer) => Told.Add($"lost {pointer.Id}");
     }
 
+    private sealed class Follower : Control
+    {
+        public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<Follower, IBrush?>(nameof(Fill));
+
+        static Follower() => AffectsRender<Follower>(FillProperty);
+
+        public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
+        public List<WeakReference> Told { get; } = new();
+        public int Drawn { get; set; }
+
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            Told.Add(new WeakReference(e));
+            base.OnPointerMoved(e);
+        }
+
+        public override void Render(DrawingContext context)
+        {
+            Drawn++;
+            context.DrawRectangle(Fill, null, new Rect(Bounds.Size));
+        }
+    }
+
     private static void TestGesturesAndFonts()
     {
         var target = new Border { Width = 100, Height = 100, Background = Brushes.Red };
@@ -856,6 +880,35 @@ internal static partial class Program
         Assert(scrolled.SequenceEqual([new Vector(0, 2)]) && gesture.ShouldEndScrollGesture, "The handler of a gesture ends it");
         window.Close();
 
+        // The arguments of an event are let go with its route, also where only an override hears it.
+        var follower = new Follower { Width = 100, Height = 100, Fill = Brushes.Red };
+        var followed = new Window { Width = 100, Height = 100, Content = follower };
+        followed.Show();
+        using (followed.CaptureRenderedFrame()) { }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        void Move()
+        {
+            for (int x = 10; x < 13; x++) followed.MouseMove(new Point(x, 10));
+        }
+        Move();
+        GC.Collect();
+        Assert(follower.Told.Count == 3 && follower.Told.TrueForAll(static e => !e.IsAlive), $"An event ends, got {follower.Told.Count}, {follower.Told.Count(static e => e.IsAlive)} are kept");
+
+        // A brush that changes draws the element again; one it had before does not.
+        var (first, second) = (new SolidColorBrush(Colors.Red), new SolidColorBrush(Colors.Green));
+        follower.Fill = first;
+        follower.Fill = second;
+        follower.Drawn = 0;
+        using (followed.CaptureRenderedFrame()) { }
+        int drawn = follower.Drawn;
+        first.Color = Colors.Blue;
+        using (followed.CaptureRenderedFrame()) { }
+        Assert(drawn == 1 && follower.Drawn == 1, $"A brush the element no longer has does not draw it, got {drawn}, {follower.Drawn}");
+        second.Color = Colors.Blue;
+        using (followed.CaptureRenderedFrame()) { }
+        Assert(follower.Drawn == 2, $"The brush of an element draws it again, got {follower.Drawn}");
+        followed.Close();
+
         var (inner, asked) = (new Border { Width = 40, Height = 20 }, new List<(object?, Rect)>());
         var outer = new Canvas { Children = { inner } };
         var shown = new Window { Width = 100, Height = 100, Content = outer };
@@ -867,6 +920,18 @@ internal static partial class Program
         inner.UpdateLayout();
         inner.BringIntoView(new Rect(1, 2, 3, 4));
         Assert(asked.Count == 2 && asked[0] == (inner, new Rect(0, 0, 50, 20)) && asked[1] == (inner, new Rect(1, 2, 3, 4)), $"An element asks to be shown: {string.Join("; ", asked)}");
+
+        // The position of a pointer is one in the root of the tree, whichever element of it the arguments name and wherever that moves to.
+        var (places, finger) = (new List<Point>(), new Pointer(78, PointerType.Touch, true));
+        outer.PointerMoved += (_, e) => places.AddRange([e.GetPosition(null), e.GetPosition(inner), e.GetPosition(outer)]);
+        foreach (double left in (double[])[30, 10])
+        {
+            Canvas.SetLeft(inner, left);
+            shown.UpdateLayout();
+            inner.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, inner, finger, inner, new Point(35, 5), 3, PointerPointProperties.None, KeyModifiers.None));
+        }
+        Assert(places.SequenceEqual([new Point(35, 5), new Point(5, 5), new Point(35, 5), new Point(35, 5), new Point(25, 5), new Point(35, 5)]), $"The position is one in the root: {string.Join("; ", places)}");
+        Assert(new PointerEventArgs(InputElement.PointerMovedEvent, inner, finger, inner, new Point(35, 5), 3, PointerPointProperties.None, KeyModifiers.None).GetPosition(new Border()) == default, "In no tree there is no position");
         shown.Close();
 
         var system = FontManager.Current.SystemFonts;

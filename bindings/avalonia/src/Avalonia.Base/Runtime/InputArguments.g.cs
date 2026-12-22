@@ -10,97 +10,103 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Interactivity
 {
-    /// <summary>The classes of the arguments of the events FerroUI routes: how .NET makes them, and what of them FerroUI gets for one .NET raises.</summary>
-    internal static class InputArguments
+    /// <summary>What there is to know of a class of arguments of the events FerroUI routes: how .NET makes them, what of them FerroUI gets where .NET
+    /// raises them, and what a handler may change, from FerroUI and back.</summary>
+    internal sealed record InputArguments(InputArguments.Maker Make, InputArguments.Reader Read, InputArguments.Taker? Take = null, InputArguments.Giver? Give = null)
     {
         internal delegate RoutedEventArgs Maker(RoutedEvent routedEvent, Visual? source, in FerroInputEvent input);
         internal delegate bool Reader(RoutedEventArgs args, ref FerroInputEvent input, ref string? text, ref Visual? root);
+        internal delegate void Taker(RoutedEventArgs args, in FerroInputEvent input);
+        internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);
 
-        internal static readonly Dictionary<Type, (Maker Make, Reader Read)> Of = new()
+        internal static readonly Dictionary<Type, InputArguments> Of = new()
         {
-            [typeof(RoutedEventArgs)] = (static (routedEvent, source, in input) => new RoutedEventArgs(routedEvent, (source as Interactive)!),
+            [typeof(RoutedEventArgs)] = new(
+                static (routedEvent, source, in input) => new RoutedEventArgs(routedEvent, (source as Interactive)!),
                 static (args, ref input, ref text, ref root) => args is RoutedEventArgs),
-            [typeof(CancelRoutedEventArgs)] = (static (routedEvent, source, in input) => new CancelRoutedEventArgs(routedEvent, (source as Interactive)!),
-                static (args, ref input, ref text, ref root) => args is CancelRoutedEventArgs),
-            [typeof(KeyEventArgs)] = (static (routedEvent, source, in input) => new KeyEventArgs() { Key = (Key)input.Key, PhysicalKey = (PhysicalKey)input.PhysicalKey, KeyModifiers = (KeyModifiers)input.Modifiers, KeyDeviceType = (KeyDeviceType)input.Device, KeySymbol = InputElement.TextOf(in input)! },
+            [typeof(CancelRoutedEventArgs)] = new(
+                static (routedEvent, source, in input) => new CancelRoutedEventArgs(routedEvent, (source as Interactive)!),
+                static (args, ref input, ref text, ref root) => args is CancelRoutedEventArgs,
+                static (args, in input) => { var e = (CancelRoutedEventArgs)args; e.Cancel = (input.Handled & 2) != 0; },
+                static (args, ref input) => { var e = (CancelRoutedEventArgs)args; if (e.Cancel) input.Handled |= 2; }),
+            [typeof(KeyEventArgs)] = new(
+                static (routedEvent, source, in input) => new KeyEventArgs() { Key = (Key)input.Key, PhysicalKey = (PhysicalKey)input.PhysicalKey, KeyModifiers = (KeyModifiers)input.Modifiers, KeyDeviceType = (KeyDeviceType)input.Device, KeySymbol = InputElement.TextOf(in input)! },
                 static (args, ref input, ref text, ref root) => { if (args is not KeyEventArgs e) return false; input.Key = (int)e.Key; input.PhysicalKey = (int)e.PhysicalKey; input.Modifiers = (int)e.KeyModifiers; input.Device = (int)e.KeyDeviceType; text = e.KeySymbol; return true; }),
-            [typeof(TextInputEventArgs)] = (static (routedEvent, source, in input) => new TextInputEventArgs() { Text = InputElement.TextOf(in input)! },
+            [typeof(TextInputEventArgs)] = new(
+                static (routedEvent, source, in input) => new TextInputEventArgs() { Text = InputElement.TextOf(in input)! },
                 static (args, ref input, ref text, ref root) => { if (args is not TextInputEventArgs e) return false; text = e.Text; return true; }),
-            [typeof(FocusChangedEventArgs)] = (static (routedEvent, source, in input) => new FocusChangedEventArgs(routedEvent) { OldFocusedElement = (InputElement.ElementOf(input.OldFocus) as IInputElement)!, NewFocusedElement = (InputElement.ElementOf(input.NewFocus) as IInputElement)!, NavigationMethod = (NavigationMethod)input.Count, KeyModifiers = (KeyModifiers)input.Modifiers },
-                static (args, ref input, ref text, ref root) => false),
-            [typeof(FocusChangingEventArgs)] = (static (routedEvent, source, in input) => new FocusChangingEventArgs(routedEvent, (InputElement.ElementOf(input.NewFocus) as IInputElement)!) { OldFocusedElement = (InputElement.ElementOf(input.OldFocus) as IInputElement)!, NavigationMethod = (NavigationMethod)input.Count, KeyModifiers = (KeyModifiers)input.Modifiers },
-                static (args, ref input, ref text, ref root) => false),
-            [typeof(PointerPressedEventArgs)] = (static (routedEvent, source, in input) => new PointerPressedEventArgs((source as Interactive)!, InputElement.PointerOf(in input), InputElement.ElementOf(input.Root)!, new Point(input.X, input.Y), input.Timestamp, InputElement.PropertiesOf(in input), (KeyModifiers)input.Modifiers, input.Count),
+            [typeof(FocusChangedEventArgs)] = new(
+                static (routedEvent, source, in input) => new FocusChangedEventArgs(routedEvent) { OldFocusedElement = (InputElement.ElementOf(input.OldFocus) as IInputElement)!, NewFocusedElement = (InputElement.ElementOf(input.NewFocus) as IInputElement)!, NavigationMethod = (NavigationMethod)input.Count, KeyModifiers = (KeyModifiers)input.Modifiers },
+                static (args, ref input, ref text, ref root) => { if (args is not FocusChangedEventArgs e) return false; input.OldFocus = InputElement.HandleOf(e.OldFocusedElement); input.NewFocus = InputElement.HandleOf(e.NewFocusedElement); input.Count = (int)e.NavigationMethod; input.Modifiers = (int)e.KeyModifiers; return true; }),
+            [typeof(FocusChangingEventArgs)] = new(
+                static (routedEvent, source, in input) => new FocusChangingEventArgs(routedEvent) { OldFocusedElement = (InputElement.ElementOf(input.OldFocus) as IInputElement)!, NewFocusedElement = (InputElement.ElementOf(input.NewFocus) as IInputElement)!, NavigationMethod = (NavigationMethod)input.Count, KeyModifiers = (KeyModifiers)input.Modifiers, CanCancelOrRedirectFocus = true },
+                static (args, ref input, ref text, ref root) => { if (args is not FocusChangingEventArgs e) return false; input.OldFocus = InputElement.HandleOf(e.OldFocusedElement); input.Count = (int)e.NavigationMethod; input.Modifiers = (int)e.KeyModifiers; return true; },
+                static (args, in input) => { var e = (FocusChangingEventArgs)args; if ((input.Handled & 2) != 0) e.TryCancel(); },
+                static (args, ref input) => { var e = (FocusChangingEventArgs)args; if (e.Canceled) input.Handled |= 2; if (InputElement.ElementOf(input.NewFocus) != e.NewFocusedElement) (input.NewFocus, input.Handled) = (InputElement.HandleOf(e.NewFocusedElement), input.Handled | 4); }),
+            [typeof(PointerPressedEventArgs)] = new(
+                static (routedEvent, source, in input) => new PointerPressedEventArgs((source as Interactive)!, InputElement.PointerOf(in input), InputElement.RootOf(in input, source)!, new Point(input.X, input.Y), input.Timestamp, Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties), (KeyModifiers)input.Modifiers, input.Count),
                 static (args, ref input, ref text, ref root) => { if (args is not PointerPressedEventArgs e) return false; root = InputElement.Fill(ref input, e); input.Count = e.ClickCount; return true; }),
-            [typeof(PointerReleasedEventArgs)] = (static (routedEvent, source, in input) => new PointerReleasedEventArgs((source as Interactive)!, InputElement.PointerOf(in input), InputElement.ElementOf(input.Root)!, new Point(input.X, input.Y), input.Timestamp, InputElement.PropertiesOf(in input), (KeyModifiers)input.Modifiers, (MouseButton)input.Button),
+            [typeof(PointerReleasedEventArgs)] = new(
+                static (routedEvent, source, in input) => new PointerReleasedEventArgs((source as Interactive)!, InputElement.PointerOf(in input), InputElement.RootOf(in input, source)!, new Point(input.X, input.Y), input.Timestamp, Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties), (KeyModifiers)input.Modifiers, (MouseButton)input.Button),
                 static (args, ref input, ref text, ref root) => { if (args is not PointerReleasedEventArgs e) return false; root = InputElement.Fill(ref input, e); input.Button = (int)e.InitialPressMouseButton; return true; }),
-            [typeof(PointerWheelEventArgs)] = (static (routedEvent, source, in input) => new PointerWheelEventArgs((source as Interactive)!, InputElement.PointerOf(in input), InputElement.ElementOf(input.Root)!, new Point(input.X, input.Y), input.Timestamp, InputElement.PropertiesOf(in input), (KeyModifiers)input.Modifiers, new Vector(input.DeltaX, input.DeltaY)),
+            [typeof(PointerWheelEventArgs)] = new(
+                static (routedEvent, source, in input) => new PointerWheelEventArgs((source as Interactive)!, InputElement.PointerOf(in input), InputElement.RootOf(in input, source)!, new Point(input.X, input.Y), input.Timestamp, Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties), (KeyModifiers)input.Modifiers, new Vector(input.DeltaX, input.DeltaY)),
                 static (args, ref input, ref text, ref root) => { if (args is not PointerWheelEventArgs e) return false; root = InputElement.Fill(ref input, e); (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); return true; }),
-            [typeof(PointerEventArgs)] = (static (routedEvent, source, in input) => new PointerEventArgs(routedEvent, (source as Interactive)!, InputElement.PointerOf(in input), InputElement.ElementOf(input.Root)!, new Point(input.X, input.Y), input.Timestamp, InputElement.PropertiesOf(in input), (KeyModifiers)input.Modifiers),
+            [typeof(PointerDeltaEventArgs)] = new(
+                static (routedEvent, source, in input) => new PointerDeltaEventArgs(routedEvent, (source as Interactive)!, InputElement.PointerOf(in input), InputElement.RootOf(in input, source)!, new Point(input.X, input.Y), input.Timestamp, Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties), (KeyModifiers)input.Modifiers, new Vector(input.DeltaX, input.DeltaY)),
+                static (args, ref input, ref text, ref root) => { if (args is not PointerDeltaEventArgs e) return false; root = InputElement.Fill(ref input, e); (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); return true; }),
+            [typeof(PointerEventArgs)] = new(
+                static (routedEvent, source, in input) => new PointerEventArgs(routedEvent, (source as Interactive)!, InputElement.PointerOf(in input), InputElement.RootOf(in input, source)!, new Point(input.X, input.Y), input.Timestamp, Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties), (KeyModifiers)input.Modifiers),
                 static (args, ref input, ref text, ref root) => { if (args is not PointerEventArgs e) return false; root = InputElement.Fill(ref input, e); return true; }),
-            [typeof(PointerCaptureLostEventArgs)] = (static (routedEvent, source, in input) => new PointerCaptureLostEventArgs((source as Interactive)!, InputElement.PointerOf(in input)),
-                static (args, ref input, ref text, ref root) => { if (args is not PointerCaptureLostEventArgs e) return false; if (e.Pointer is null) return false; InputElement.Fill(ref input, e.Pointer); return true; }),
-            [typeof(TappedEventArgs)] = (static (routedEvent, source, in input) => new TappedEventArgs(routedEvent, new PointerEventArgs(routedEvent, source, InputElement.PointerOf(in input), InputElement.ElementOf(input.Root), new Point(input.X, input.Y), input.Timestamp, InputElement.PropertiesOf(in input), (KeyModifiers)input.Modifiers) { IsFromElement = true }),
-                static (args, ref input, ref text, ref root) => { if (args is not TappedEventArgs e) return false; if (e.LastPointerEventArgs is not { } last) return false; root = InputElement.Fill(ref input, last); return true; }),
-            [typeof(HoldingRoutedEventArgs)] = (static (routedEvent, source, in input) => new HoldingRoutedEventArgs((HoldingState)input.Count, new Point(input.X, input.Y), (PointerType)input.PointerType),
-                static (args, ref input, ref text, ref root) => false),
-            [typeof(ContextRequestedEventArgs)] = (static (routedEvent, source, in input) => input.HasPosition == 0 ? new ContextRequestedEventArgs() : new ContextRequestedEventArgs(new PointerEventArgs(routedEvent, source, InputElement.PointerOf(in input), InputElement.ElementOf(input.Root), new Point(input.X, input.Y), input.Timestamp, InputElement.PropertiesOf(in input), (KeyModifiers)input.Modifiers) { IsFromElement = true }),
-                static (args, ref input, ref text, ref root) => { if (args is not ContextRequestedEventArgs e) return false; if (e.PointerEventArgs is { } last) (root, input.HasPosition) = (InputElement.Fill(ref input, last), 1); return true; }),
-            [typeof(VectorEventArgs)] = (static (routedEvent, source, in input) => new VectorEventArgs() { Vector = new Vector(input.X, input.Y) },
+            [typeof(PointerCaptureLostEventArgs)] = new(
+                static (routedEvent, source, in input) => new PointerCaptureLostEventArgs((source as Interactive)!, InputElement.PointerOf(in input)),
+                static (args, ref input, ref text, ref root) => { if (args is not PointerCaptureLostEventArgs e) return false; InputElement.Fill(ref input, e.Pointer); return true; }),
+            [typeof(TappedEventArgs)] = new(
+                static (routedEvent, source, in input) => new TappedEventArgs(routedEvent, new PointerEventArgs(routedEvent, (source as Interactive)!, InputElement.PointerOf(in input), InputElement.RootOf(in input, source)!, new Point(input.X, input.Y), input.Timestamp, Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties), (KeyModifiers)input.Modifiers)),
+                static (args, ref input, ref text, ref root) => { if (args is not TappedEventArgs e) return false; root = InputElement.Fill(ref input, e.lastPointerEventArgs); return true; }),
+            [typeof(HoldingRoutedEventArgs)] = new(
+                static (routedEvent, source, in input) => new HoldingRoutedEventArgs((HoldingState)input.Count, new Point(input.DeltaX, input.DeltaY), (PointerType)input.PointerType, new PointerEventArgs(routedEvent, (source as Interactive)!, InputElement.PointerOf(in input), InputElement.RootOf(in input, source)!, new Point(input.X, input.Y), input.Timestamp, Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties), (KeyModifiers)input.Modifiers)),
+                static (args, ref input, ref text, ref root) => { if (args is not HoldingRoutedEventArgs e) return false; root = InputElement.Fill(ref input, e.PointerEventArgs); input.Count = (int)e.HoldingState; (input.DeltaX, input.DeltaY) = (e.Position.X, e.Position.Y); input.PointerType = (int)e.PointerType; return true; }),
+            [typeof(ContextRequestedEventArgs)] = new(
+                static (routedEvent, source, in input) => input.HasPosition == 0 ? new ContextRequestedEventArgs() : new ContextRequestedEventArgs(new PointerEventArgs(routedEvent, (source as Interactive)!, InputElement.PointerOf(in input), InputElement.RootOf(in input, source)!, new Point(input.X, input.Y), input.Timestamp, Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties), (KeyModifiers)input.Modifiers)),
+                static (args, ref input, ref text, ref root) => { if (args is not ContextRequestedEventArgs e) return false; root = InputElement.Fill(ref input, e._pointerEventArgs); return true; }),
+            [typeof(VectorEventArgs)] = new(
+                static (routedEvent, source, in input) => new VectorEventArgs() { Vector = new Vector(input.X, input.Y) },
                 static (args, ref input, ref text, ref root) => { if (args is not VectorEventArgs e) return false; (input.X, input.Y) = (e.Vector.X, e.Vector.Y); return true; }),
-            [typeof(DragEventArgs)] = (static (routedEvent, source, in input) => new DragEventArgs((RoutedEvent<DragEventArgs>)routedEvent, DragDrop.Dragged ?? global::Avalonia.Platform.FerroData.Of(input.Transfer), (Interactive)source!, new Point(input.X, input.Y), (KeyModifiers)input.Modifiers),
-                static (args, ref input, ref text, ref root) => false),
-            [typeof(SwipeGestureEventArgs)] = (static (routedEvent, source, in input) => new SwipeGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY), new Vector(input.X, input.Y)),
+            [typeof(DragEventArgs)] = new(
+                static (routedEvent, source, in input) => new DragEventArgs((RoutedEvent<DragEventArgs>)routedEvent, DragDrop.Dragged ?? global::Avalonia.Platform.FerroData.Of(input.Transfer), (Interactive)source!, new Point(input.X, input.Y), (KeyModifiers)input.Modifiers),
+                static (args, ref input, ref text, ref root) => args is DragEventArgs,
+                static (args, in input) => { var e = (DragEventArgs)args; e.DragEffects = (DragDropEffects)input.Count; },
+                static (args, ref input) => { var e = (DragEventArgs)args; input.Count = (int)e.DragEffects; }),
+            [typeof(SwipeGestureEventArgs)] = new(
+                static (routedEvent, source, in input) => new SwipeGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY), new Vector(input.X, input.Y)),
                 static (args, ref input, ref text, ref root) => { if (args is not SwipeGestureEventArgs e) return false; input.Count = e.Id; (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); (input.X, input.Y) = (e.Velocity.X, e.Velocity.Y); return true; }),
-            [typeof(SwipeGestureEndedEventArgs)] = (static (routedEvent, source, in input) => new SwipeGestureEndedEventArgs(input.Count, new Vector(input.X, input.Y)),
+            [typeof(SwipeGestureEndedEventArgs)] = new(
+                static (routedEvent, source, in input) => new SwipeGestureEndedEventArgs(input.Count, new Vector(input.X, input.Y)),
                 static (args, ref input, ref text, ref root) => { if (args is not SwipeGestureEndedEventArgs e) return false; input.Count = e.Id; (input.X, input.Y) = (e.Velocity.X, e.Velocity.Y); return true; }),
-            [typeof(PinchEventArgs)] = (static (routedEvent, source, in input) => new PinchEventArgs(input.Contact.X, new Point(input.X, input.Y), input.Contact.Y, input.Contact.Width),
+            [typeof(PinchEventArgs)] = new(
+                static (routedEvent, source, in input) => new PinchEventArgs(input.Contact.X, new Point(input.X, input.Y), input.Contact.Y, input.Contact.Width),
                 static (args, ref input, ref text, ref root) => { if (args is not PinchEventArgs e) return false; input.Contact.X = e.Scale; (input.X, input.Y) = (e.ScaleOrigin.X, e.ScaleOrigin.Y); input.Contact.Y = e.Angle; input.Contact.Width = e.AngleDelta; return true; }),
-            [typeof(PinchEndedEventArgs)] = (static (routedEvent, source, in input) => new PinchEndedEventArgs(),
+            [typeof(PinchEndedEventArgs)] = new(
+                static (routedEvent, source, in input) => new PinchEndedEventArgs(),
                 static (args, ref input, ref text, ref root) => args is PinchEndedEventArgs),
-            [typeof(PullGestureEventArgs)] = (static (routedEvent, source, in input) => new PullGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY), (PullDirection)input.Button),
+            [typeof(PullGestureEventArgs)] = new(
+                static (routedEvent, source, in input) => new PullGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY), (PullDirection)input.Button),
                 static (args, ref input, ref text, ref root) => { if (args is not PullGestureEventArgs e) return false; input.Count = e.Id; (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); input.Button = (int)e.PullDirection; return true; }),
-            [typeof(PullGestureEndedEventArgs)] = (static (routedEvent, source, in input) => new PullGestureEndedEventArgs(input.Count, (PullDirection)input.Button),
+            [typeof(PullGestureEndedEventArgs)] = new(
+                static (routedEvent, source, in input) => new PullGestureEndedEventArgs(input.Count, (PullDirection)input.Button),
                 static (args, ref input, ref text, ref root) => { if (args is not PullGestureEndedEventArgs e) return false; input.Count = e.Id; input.Button = (int)e.PullDirection; return true; }),
-            [typeof(ScrollGestureEventArgs)] = (static (routedEvent, source, in input) => new ScrollGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY)),
-                static (args, ref input, ref text, ref root) => { if (args is not ScrollGestureEventArgs e) return false; input.Count = e.Id; (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); return true; }),
-            [typeof(ScrollGestureEndedEventArgs)] = (static (routedEvent, source, in input) => new ScrollGestureEndedEventArgs(input.Count),
+            [typeof(ScrollGestureEventArgs)] = new(
+                static (routedEvent, source, in input) => new ScrollGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY)),
+                static (args, ref input, ref text, ref root) => { if (args is not ScrollGestureEventArgs e) return false; input.Count = e.Id; (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); return true; },
+                static (args, in input) => { var e = (ScrollGestureEventArgs)args; e.ShouldEndScrollGesture = (input.Handled & 2) != 0; },
+                static (args, ref input) => { var e = (ScrollGestureEventArgs)args; if (e.ShouldEndScrollGesture) input.Handled |= 2; }),
+            [typeof(ScrollGestureEndedEventArgs)] = new(
+                static (routedEvent, source, in input) => new ScrollGestureEndedEventArgs(input.Count),
                 static (args, ref input, ref text, ref root) => { if (args is not ScrollGestureEndedEventArgs e) return false; input.Count = e.Id; return true; }),
-            [typeof(ScrollGestureInertiaStartingEventArgs)] = (static (routedEvent, source, in input) => new ScrollGestureInertiaStartingEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY)),
+            [typeof(ScrollGestureInertiaStartingEventArgs)] = new(
+                static (routedEvent, source, in input) => new ScrollGestureInertiaStartingEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY)),
                 static (args, ref input, ref text, ref root) => { if (args is not ScrollGestureInertiaStartingEventArgs e) return false; input.Count = e.Id; (input.DeltaX, input.DeltaY) = (e.Inertia.X, e.Inertia.Y); return true; }),
         };
-    }
-}
-
-namespace Avalonia.Interactivity
-{
-    public partial class CancelRoutedEventArgs
-    {
-        internal override bool IsCanceled { get => Cancel; set => Cancel = value; }
-    }
-}
-
-namespace Avalonia.Input
-{
-    public partial class FocusChangingEventArgs
-    {
-        internal override bool IsCanceled { get => _canceled; set => _canceled = value; }
-    }
-}
-
-namespace Avalonia.Input
-{
-    public partial class DragEventArgs
-    {
-        internal override void Take(in FerroInputEvent input) => DragEffects = (DragDropEffects)input.Count;
-        internal override void Give(ref FerroInputEvent input) => input.Count = (int)DragEffects;
-    }
-}
-
-namespace Avalonia.Input
-{
-    public partial class ScrollGestureEventArgs
-    {
-        internal override bool IsCanceled { get => ShouldEndScrollGesture; set => ShouldEndScrollGesture = value; }
     }
 }

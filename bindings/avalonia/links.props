@@ -144,11 +144,14 @@
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItemExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/FocusChangedEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/FocusChangingEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/HoldingRoutedEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/IAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/IAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/IDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/IDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/InputExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/KeyEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/KeyGesture.cs" />
     <Linked Include="Avalonia.Base/Input/NavigationDirection.cs" />
     <Linked Include="Avalonia.Base/Input/PhysicalKeyExtensions.cs" />
@@ -157,6 +160,9 @@
     <Linked Include="Avalonia.Base/Input/Platform/KeyGestureFormatInfo.cs" />
     <Linked Include="Avalonia.Base/Input/Platform/PlatformHotkeyConfiguration.cs" />
     <Linked Include="Avalonia.Base/Input/PlatformKeyInfo.cs" />
+    <Linked Include="Avalonia.Base/Input/PointerDeltaEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/PointerPoint.cs" />
+    <Linked Include="Avalonia.Base/Input/PointerWheelEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/PullGestureEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/Raw/RawDragEvent.cs" />
     <Linked Include="Avalonia.Base/Input/Raw/RawDragEventType.cs" />
@@ -172,7 +178,10 @@
     <Linked Include="Avalonia.Base/Input/SwipeGestureEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
+    <Linked Include="Avalonia.Base/Input/TextInputEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/TextInput/TextInputMethodClient.cs" />
+    <Linked Include="Avalonia.Base/Input/VectorEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Interactivity/CancelRoutedEventArgs.cs" />
     <Linked Include="Avalonia.Base/Interactivity/EventRoute.cs" />
     <Linked Include="Avalonia.Base/Interactivity/InteractiveExtensions.cs" />
     <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
@@ -202,6 +211,7 @@
     <Linked Include="Avalonia.Base/Media/Fonts/FontFamilyLoader.cs" />
     <Linked Include="Avalonia.Base/Media/GeometryHitTestResult.cs" />
     <Linked Include="Avalonia.Base/Media/GradientStops.cs" />
+    <Linked Include="Avalonia.Base/Media/IMutableBrush.cs" />
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableConicGradientBrush.cs" />
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableDashStyle.cs" />
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableGradientBrush.cs" />

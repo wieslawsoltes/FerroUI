@@ -178,9 +178,10 @@ pub(crate) fn interest_of(object: &FerroObject) -> u32 {
     peer_of(object).map_or(0, |peer| peer.interest)
 }
 
-pub(crate) fn set_interest(object: &FerroObject, interest: u32) {
+/// Changes which events an element has handlers of .NET for.
+pub(crate) fn change_interest(object: &FerroObject, change: impl FnOnce(u32) -> u32) {
     if let Some(record) = record_of(object) {
-        record.interest.set(interest);
+        record.interest.set(change(record.interest.get()));
     }
 }
 

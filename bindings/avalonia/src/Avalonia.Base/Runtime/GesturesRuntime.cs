@@ -1,15 +1,11 @@
 #nullable enable
-using System.Diagnostics;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Input
 {
     public partial class InputElement
     {
-        private GestureRecognizers.GestureRecognizerCollection? _gestureRecognizers { get => _extra?.GestureRecognizers; set => Extra.GestureRecognizers = value; }
-
-        public GestureRecognizers.GestureRecognizerCollection GestureRecognizers
-            => _gestureRecognizers ??= global::Avalonia.Input.GestureRecognizers.GestureRecognizerCollection.Of(this);
+        public GestureRecognizers.GestureRecognizerCollection GestureRecognizers => Extra.GestureRecognizers ??= new(this, isOwn: true);
     }
 }
 
@@ -19,96 +15,71 @@ namespace Avalonia.Input.GestureRecognizers
     public unsafe partial class GestureRecognizerCollection
     {
         /// <summary>FerroUI keeps its own part of a recognizer, this the object of .NET.</summary>
-        private readonly List<GestureRecognizer> _kept = new();
-        private readonly StyledElement? _owner;
+        private readonly HashSet<GestureRecognizer> _kept = new();
 
-        public GestureRecognizerCollection(IInputElement inputElement)
+        public GestureRecognizerCollection(IInputElement inputElement) : this((InputElement)inputElement, isOwn: false) { }
+
+        /// <summary>The collection of an element, or another one for it.</summary>
+        internal GestureRecognizerCollection(InputElement owner, bool isOwn)
         {
-            _owner = inputElement as StyledElement;
             ulong made;
-            FerroAbi.Check(FerroAbi.ferro_gesture_recognizer_collection_new(_owner?.FerroHandle ?? 0, &made));
+            FerroAbi.Check(isOwn ? FerroAbi.ferro_input_element_gesture_recognizers(owner.FerroHandle, &made) : FerroAbi.ferro_gesture_recognizer_collection_new(owner.FerroHandle, &made));
             _ferro = new(made);
-        }
-
-        private GestureRecognizerCollection(StyledElement owner, ulong ferro) : this(ferro) => _owner = owner;
-
-        internal static GestureRecognizerCollection Of(StyledElement owner)
-        {
-            ulong recognizers;
-            FerroAbi.Check(FerroAbi.ferro_input_element_gesture_recognizers(owner.FerroHandle, &recognizers));
-            return new(owner, recognizers);
-        }
-
-        internal static IInputElement? TargetOf(GestureRecognizer recognizer)
-        {
-            ulong target;
-            FerroAbi.Check(FerroAbi.ferro_gesture_recognizer_target(recognizer.FerroHandle, &target));
-            try { return FerroElementBridge.ElementOf(target) as IInputElement; }
-            finally { FerroElementBridge.Release(target); }
         }
 
         public void Add(GestureRecognizer recognizer)
         {
             FerroAbi.Check(FerroAbi.ferro_gesture_recognizer_collection_add(FerroHandle, FerroBound.NotNull(recognizer).FerroHandle));
             _kept.Add(recognizer);
-            recognizer.SetLogicalParent(_owner);
         }
 
         public bool Remove(GestureRecognizer recognizer)
         {
             byte removed;
             FerroAbi.Check(FerroAbi.ferro_gesture_recognizer_collection_remove(FerroHandle, recognizer.FerroHandle, &removed));
-            if (_kept.Remove(recognizer)) recognizer.SetLogicalParent(null);
+            _kept.Remove(recognizer);
             return removed != 0;
         }
 
-        private ulong[] Handles()
+        public IEnumerator<GestureRecognizer> GetEnumerator()
         {
             ulong* room = stackalloc ulong[8];
             var handles = new FerroBound.List<ulong>(room, 8);
             int status;
             do status = FerroAbi.ferro_gesture_recognizer_collection_to_vec(FerroHandle, handles.Room, handles.Size, handles.Count); while (handles.Grow(status));
             FerroAbi.Check(status);
-            return handles.Take();
+            return ((IEnumerable<GestureRecognizer>)Array.ConvertAll(handles.Take(), static handle => FerroObjects.Take<GestureRecognizer>(handle)!)).GetEnumerator();
         }
-
-        public IEnumerator<GestureRecognizer> GetEnumerator() => ((IEnumerable<GestureRecognizer>)Array.ConvertAll(Handles(), static handle => FerroObjects.Take<GestureRecognizer>(handle)!)).GetEnumerator();
     }
 
     public abstract partial class GestureRecognizer
     {
-        private static readonly Dictionary<Type, FerroHooks> s_hooks = new();
-
-        protected internal IInputElement? Target => GestureRecognizerCollection.TargetOf(this);
-
-        private protected override void OnNativeObjectCreated(ulong handle)
+        protected internal unsafe IInputElement? Target
         {
-            if (!s_hooks.TryGetValue(GetType(), out var hooks))
-                s_hooks[GetType()] = hooks = IsOfApplication((Action<PointerPressedEventArgs>)PointerPressed) || IsOfApplication((Action<PointerEventArgs>)PointerMoved)
-                    || IsOfApplication((Action<PointerReleasedEventArgs>)PointerReleased) || IsOfApplication((Action<IPointer>)PointerCaptureLost) ? FerroHooks.Gestures : FerroHooks.None;
-            FerroElementBridge.Attach(handle, Weak, hooks);
+            get
+            {
+                ulong target;
+                FerroAbi.Check(FerroAbi.ferro_gesture_recognizer_target(FerroHandle, &target));
+                return FerroObjects.Take<InputElement>(target);
+            }
         }
 
         protected void Capture(IPointer pointer)
             => FerroNative.Check(FerroImports.RecognizerCapture(FerroHandle, pointer.Id, (int)pointer.Type, pointer.IsPrimary));
 
         /// <summary><c>base.</c> of an override: the member of the recognizer of FerroUI.</summary>
-        private protected void CallBase(RoutedEventArgs e) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, e.RoutedEvent!.InputKind, e.Sequence, 0));
+        private protected void CallBase(RoutedEventArgs e) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, e.RoutedEvent!.Number, e.Sequence, 0));
         private protected void CallBase(IPointer pointer) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, (int)FerroInput.PointerCaptureLost, 0, pointer.Id));
 
-        internal override void ElementInput(ref FerroInputEvent input)
+        internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
         {
-            if (input.Kind == (int)FerroInput.PointerCaptureLost)
+            switch (e)
             {
-                PointerCaptureLost(InputElement.PointerOf(in input));
-                return;
+                case PointerPressedEventArgs pressed: PointerPressed(pressed); break;
+                case PointerReleasedEventArgs released: PointerReleased(released); break;
+                case PointerCaptureLostEventArgs lost: PointerCaptureLost(lost.Pointer); break;
+                default: PointerMoved((PointerEventArgs)e); break;
             }
-            InputElement.HandleInput(ref input, this, static (recognizer, e) =>
-            {
-                if (e is PointerPressedEventArgs pressed) recognizer.PointerPressed(pressed);
-                else if (e is PointerReleasedEventArgs released) recognizer.PointerReleased(released);
-                else recognizer.PointerMoved((PointerEventArgs)e);
-            });
         }
 
         /// <summary>Gives the recognizer an event of the pointer it captured.</summary>
@@ -116,4 +87,3 @@ namespace Avalonia.Input.GestureRecognizers
         internal void PointerReleasedInternal(PointerReleasedEventArgs e) => InputElement.Raise(FerroHandle, e);
     }
 }
-

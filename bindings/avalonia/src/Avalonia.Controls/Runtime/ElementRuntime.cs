@@ -21,7 +21,7 @@ namespace Avalonia.Controls
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
         private Avalonia.Automation.Peers.AutomationPeer? _automationPeer { get => OfControl?.AutomationPeer; set => MakeOfControl().AutomationPeer = value; }
 
-        static Control() => RouteLoad();
+        static Control() { }
 
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | OverriddenLoad() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
 

@@ -28,6 +28,7 @@ pub mod managed_events;
 pub mod managed_animations;
 mod managed_binding;
 mod managed_culture;
+mod managed_drawn;
 mod managed_fonts;
 mod managed_gestures;
 mod managed_grid;

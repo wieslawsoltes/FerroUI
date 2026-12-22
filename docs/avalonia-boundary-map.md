@@ -412,7 +412,7 @@ FerroUI routes an event once, and tells the .NET objects on the route that have 
 - **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** the call.
 - **Form:** one event struct for a route.
 - **Laws:** none yet.
-- **Code:** [`ferro_avalonia_input_interest`](../bindings/avalonia/native/src/managed_input.rs), [`InputEvent`](../bindings/avalonia/native/src/managed_events.rs), [`FerroInputEvent`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs).
+- **Code:** [`ferro_avalonia_hears`](../bindings/avalonia/native/src/managed_input.rs), [`InputEvent`](../bindings/avalonia/native/src/managed_events.rs), [`FerroInputEvent`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs).
 - **Tests:** [`TestInputReachesElements`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestEventsOfControls`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
 - **Source contracts:** `avalonia.input.only_for_handlers` in [contracts.json](../formal/contracts.json).
 

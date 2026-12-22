@@ -15,33 +15,25 @@ namespace Avalonia.Controls
         [ModuleInitializer]
         internal static void Register()
         {
-            InputArguments.Of[typeof(SpinEventArgs)] = (static (routedEvent, source, in input) => new SpinEventArgs((SpinDirection)input.Count, input.Button != 0),
+            InputArguments.Of[typeof(SpinEventArgs)] = new(
+                static (routedEvent, source, in input) => new SpinEventArgs((SpinDirection)input.Count, input.Button != 0),
                 static (args, ref input, ref text, ref root) => { if (args is not SpinEventArgs e) return false; input.Count = (int)e.Direction; input.Button = e.UsingMouseWheel ? 1 : 0; return true; });
-            InputArguments.Of[typeof(TextChangedEventArgs)] = (static (routedEvent, source, in input) => new TextChangedEventArgs(routedEvent, (source as Interactive)!),
+            InputArguments.Of[typeof(TextChangedEventArgs)] = new(
+                static (routedEvent, source, in input) => new TextChangedEventArgs(routedEvent, (source as Interactive)!),
                 static (args, ref input, ref text, ref root) => args is TextChangedEventArgs);
-            InputArguments.Of[typeof(TextChangingEventArgs)] = (static (routedEvent, source, in input) => new TextChangingEventArgs(routedEvent, TextBox.WithText(source)),
+            InputArguments.Of[typeof(TextChangingEventArgs)] = new(
+                static (routedEvent, source, in input) => new TextChangingEventArgs(routedEvent, TextBox.WithText(source)),
                 static (args, ref input, ref text, ref root) => args is TextChangingEventArgs);
-            InputArguments.Of[typeof(RequestBringIntoViewEventArgs)] = (static (routedEvent, source, in input) => new RequestBringIntoViewEventArgs() { TargetObject = (InputElement.ElementOf(input.NewFocus) as Visual)! },
-                static (args, ref input, ref text, ref root) => { if (args is not RequestBringIntoViewEventArgs e) return false; root = e.TargetObject; input.Contact = Unsafe.BitCast<Rect, FerroRect>(e.TargetRect); return true; });
-            InputArguments.Of[typeof(DrawerClosingEventArgs)] = (static (routedEvent, source, in input) => new DrawerClosingEventArgs(routedEvent),
-                static (args, ref input, ref text, ref root) => args is DrawerClosingEventArgs);
+            InputArguments.Of[typeof(RequestBringIntoViewEventArgs)] = new(
+                static (routedEvent, source, in input) => new RequestBringIntoViewEventArgs() { TargetObject = (InputElement.ElementOf(input.NewFocus) as Visual)! },
+                static (args, ref input, ref text, ref root) => { if (args is not RequestBringIntoViewEventArgs e) return false; input.NewFocus = InputElement.HandleOf(e.TargetObject); return true; },
+                static (args, in input) => { var e = (RequestBringIntoViewEventArgs)args; e.TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact); },
+                static (args, ref input) => { var e = (RequestBringIntoViewEventArgs)args; input.Contact = Unsafe.BitCast<Rect, FerroRect>(e.TargetRect); });
+            InputArguments.Of[typeof(DrawerClosingEventArgs)] = new(
+                static (routedEvent, source, in input) => new DrawerClosingEventArgs(routedEvent),
+                static (args, ref input, ref text, ref root) => args is DrawerClosingEventArgs,
+                static (args, in input) => { var e = (DrawerClosingEventArgs)args; e.Cancel = (input.Handled & 2) != 0; },
+                static (args, ref input) => { var e = (DrawerClosingEventArgs)args; if (e.Cancel) input.Handled |= 2; });
         }
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class RequestBringIntoViewEventArgs
-    {
-        internal override void Take(in FerroInputEvent input) => TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact);
-        internal override void Give(ref FerroInputEvent input) => input.Contact = Unsafe.BitCast<Rect, FerroRect>(TargetRect);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class DrawerClosingEventArgs
-    {
-        internal override bool IsCanceled { get => Cancel; set => Cancel = value; }
     }
 }
