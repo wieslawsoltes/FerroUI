@@ -348,6 +348,9 @@ What keeps code in this library, and what decides it:
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
   (section 3.7, "by use"; docs/c-abi.md, section 16).
+- **Relocations.** A library for macOS 11.0 has a list of all pointers in its constants, 254,680 bytes in the library of 22 December, and all
+  of them are changed when it is loaded. For macOS 12.0, which the packages need at least, the linker writes chained fixups instead. The last
+  link asks for 12.0 now (`scripts/avalonia_linker.py`); the difference is not measured yet.
 - **Renderers and themes.** The set `standard-<system>` has Skia alone and the themes Fluent and Simple: 94 crates on macOS instead of 163.
   Its size is not measured yet.
 

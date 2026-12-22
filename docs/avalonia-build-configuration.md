@@ -133,12 +133,17 @@ python3 scripts/native_build.py verify --stage stage
 ```
 
 The same command builds for every platform: `--rid` names it, and `--profile` takes the place of the profile of the packages. It sets
-three things a plain `cargo build` does not:
+four things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
 - the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 274 of them with three the tests use, so that the linker drops
   what nothing reaches. The others the C# calls are in a table of addresses. On Windows rustc starts it through
   `scripts/avalonia_linker.bat`; no library has been built there with it yet, so its effect is **not measured**.
+- the version of macOS: the same script links the library for macOS 12.0, the lowest version the packages have a framework for
+  (`net11.0-macos12.0`; the runtime of .NET 11 itself needs 14.0), where a program in Rust is for 11.0. From 12.0 on the linker writes
+  chained fixups in place of the older relocations: they are smaller, and a page of constants is changed when it is first touched, not all
+  of them when the library is loaded. The effect on size and start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
+  it applies to every crate and has Skia built again.
 - the flags that strip the library without breaking its layout.
 
 ### 2.1 Profiles
