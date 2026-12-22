@@ -2,7 +2,7 @@
 //! asked of one goes to .NET with its number (`FERRO_ASKS_*`), and the answer comes as that for the value of a format
 //! ([`crate::managed_services::ferro_avalonia_data_answer`]).
 
-use crate::managed::peer_data;
+use crate::managed::{for_call, peer_data};
 use crate::managed_services::{
     data_for_net, Question, Told, FERRO_ASKS_CLEAR, FERRO_ASKS_FLUSH, FERRO_ASKS_SET_DATA, FERRO_ASKS_TRY_GET_DATA, FERRO_ASKS_TRY_GET_IN_PROCESS_DATA,
 };
@@ -86,7 +86,7 @@ struct ManagedClipboard {
 impl ManagedClipboard {
     /// What .NET does, and the window there, when that has such a clipboard.
     fn owner(&self) -> Option<(&'static ClipboardCalls, *mut c_void)> {
-        let (calls, window) = (CALLS.get()?, self.window.upgrade()?);
+        let (calls, window) = (for_call(CALLS.get())?, self.window.upgrade()?);
         let owner = peer_data((*window).upcast())?;
         // SAFETY: .NET gave the function, and the handle is there as long as the window.
         unsafe { (calls.has)(owner, self.type_ as i32) }.then_some((calls, owner))

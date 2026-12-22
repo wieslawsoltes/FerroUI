@@ -149,12 +149,12 @@ fn peer_of(object: &FerroObject) -> Option<Peer> {
 /// Is there as long as a leaf runs ([`leaf`]).
 pub(crate) struct Leaf;
 
-#[cfg(test)]
+#[cfg(any(test, debug_assertions))]
 thread_local! {
     static LEAVES: Cell<usize> = const { Cell::new(0) };
 }
 
-#[cfg(test)]
+#[cfg(any(test, debug_assertions))]
 impl Drop for Leaf {
     fn drop(&mut self) {
         LEAVES.with(|running| running.set(running.get() - 1));
@@ -162,19 +162,27 @@ impl Drop for Leaf {
 }
 
 /// A leaf runs: a function that reads, calls nobody and waits for nobody, so that .NET calls it without telling its collector. The generator
-/// of the imports knows a leaf by this call at its start, and a test ends where one gets at the functions of .NET.
+/// of the imports knows a leaf by this call at its start. `scripts/avalonia_leaves.py` looks at all it reaches in the source, and a build with
+/// debug assertions ends where one gets at the functions of .NET ([`for_call`]).
 #[inline(always)]
 pub(crate) fn leaf() -> Leaf {
-    #[cfg(test)]
+    #[cfg(any(test, debug_assertions))]
     LEAVES.with(|running| running.set(running.get() + 1));
     Leaf
 }
 
+/// The functions of .NET, as they were given, for who calls one of them now. The process of .NET would end where a leaf runs, without a word of
+/// which: a build with debug assertions says it here. Every table of functions of .NET is read through this.
+#[inline(always)]
+pub(crate) fn for_call<T>(functions: T) -> T {
+    #[cfg(any(test, debug_assertions))]
+    LEAVES.with(|running| assert_eq!(running.get(), 0, "a function .NET calls as a leaf calls .NET"));
+    functions
+}
+
 #[inline]
 pub(crate) fn callbacks() -> Option<&'static ManagedCallbacks> {
-    #[cfg(test)]
-    LEAVES.with(|running| assert_eq!(running.get(), 0, "a function .NET calls as a leaf calls .NET"));
-    CALLBACKS.with(Cell::get)
+    for_call(CALLBACKS.with(Cell::get))
 }
 
 /// The .NET object of an object and the functions of .NET, for what calls it.

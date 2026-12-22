@@ -1789,11 +1789,26 @@ impl ValueStore {
                     }
                 }
                 Giver::Rule(rule, place) => {
-                    return Some(self.rule_entry(owner, &state, rule, place).and_then(|entry| entry.as_binding_expression()));
+                    let entry = self.rule_entry(owner, &state, rule, place);
+                    let expression = entry.and_then(|entry| entry.as_binding_expression());
+                    return Some(expression.or_else(|| Self::reference_expression(owner, &state, rule, place)));
                 }
             }
         }
         None
+    }
+
+    /// The expression of a setter that follows a resource: the element has the resource itself and no expression for it
+    /// (`resource_entry`, `engine::found`), so whoever asks gets one of the binding that was not started.
+    fn reference_expression(owner: &FerroObject, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn BindingExpressionBase>> {
+        let of = &state.set().rules[rule as usize];
+        let entry = &of.entries[place as usize];
+        let EntryKind::Own(setter) = &entry.kind else { return None };
+        let SetterValue::BindingBase(binding) = setter.value()? else { return None };
+        if !binding.is_resource_reference() {
+            return None;
+        }
+        SetterBindingEntry::new(owner, entry.property, binding, of.priority).as_binding_expression()
     }
 
     /// `reevaluate_effective_value` for an element with a state.

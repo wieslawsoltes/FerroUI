@@ -187,6 +187,7 @@ internal static partial class Program
 
         // 4. Load upstream Avalonia 12.2.1 assemblies via MetadataLoadContext
         var upstreamDlls = CollectAssemblies(upstreamDir);
+        SourceAssembly.AddMissing(upstreamDlls, Path.Combine(repoRoot, "third_party", "Avalonia", "src"), File.ReadAllBytes(Path.Combine(avaloniaRoot, "keys", "AvaloniaPublicKey.snk")));
         var coreDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         var coreDlls = Directory.GetFiles(coreDir, "*.dll");
         var resolver = new PathAssemblyResolver(coreDlls.Concat(upstreamDlls.Values).Distinct(StringComparer.OrdinalIgnoreCase));

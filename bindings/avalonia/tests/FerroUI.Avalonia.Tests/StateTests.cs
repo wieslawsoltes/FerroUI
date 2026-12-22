@@ -1014,11 +1014,12 @@ internal static partial class Program
         }
         Heard("second True>False, first False>True, first True>False, second False>True");
 
-        // A text, a size and a member of an enumeration; one that is added to another class is told as the first one.
-        text.PropertyChanged += (_, e) => { if (e.Property == SelectableTextBlock.SelectedTextProperty) heard.Add($"'{e.OldValue}'>'{e.NewValue}'"); };
+        // A text, which the control tells as an empty one and which is read from it, a size and a member of an enumeration; one that is added to another
+        // class is told as the first one.
+        text.PropertyChanged += (_, e) => { if (e.Property == SelectableTextBlock.SelectedTextProperty) heard.Add($"'{e.OldValue}'>'{e.NewValue}' {text.SelectedText}"); };
         text.SelectionEnd = 4;
         text.SelectionStart = 1;
-        Assert(heard.Count > 0 && heard[^1].EndsWith("'ome'"), $"The text heard {string.Join(", ", heard)}");
+        Assert(heard.Count > 0 && heard[^1] == "''>'' ome", $"The text heard {string.Join(", ", heard)}");
         heard.Clear();
         using (ScrollContentPresenter.ExtentProperty.Changed.Subscribe(new Each<AvaloniaPropertyChangedEventArgs<Size>>(e => { if (e.Sender == scroll) heard.Add($"{e.OldValue.Value}>{e.NewValue.Value}"); })))
         {
