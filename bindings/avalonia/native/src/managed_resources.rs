@@ -6,12 +6,12 @@
 
 use crate::managed::Addresses;
 use crate::managed::managed_of;
-use crate::managed_object::{Form, ManagedObject};
+use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
 use crate::store::{number_of as number_of_property, own_beside, priority_of};
 use ferroui_base::controls::{
-    IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
+    resource_answers_version, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -19,11 +19,11 @@ use ferroui_base::data::BindingPriority;
 use ferroui_base::media::IBrush;
 use ferroui_base::metadata::IServiceProvider;
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
-use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, Styles, ThemeVariant};
+use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
 use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
-use ferroui_controls::Application;
+use ferroui_controls::{Application, TopLevel};
 use ferroui_markup_xaml::converters::ColorToBrushConverter;
 use ferroui_markup_xaml::data::ResourceAdapter;
 use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
@@ -31,7 +31,7 @@ use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::hash::{Hash, Hasher};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 /// The key of a resource: a type, a text (UTF-8), or any other object of .NET with its hash code.
 #[repr(C)]
@@ -43,11 +43,13 @@ pub struct KeyForm {
     pub hash: i32,
 }
 
-/// A resource. `what` is 0 for null, 1 for a value of the type of `kind` at `value`, 2 for an object of .NET whose form is there, 3 for a
-/// text, 4 for a handle of an object of FerroUI, 5 for the content of .NET that makes it (`kind` is 1 where all get the same), and 6 for a
-/// brush of one color that does not change, with the color and the opacity.
+/// A resource. `what` is 0 for null, 1 for a value of the type of `kind` at `value`, 2 for an object only .NET knows, 3 for a text, 4 for a
+/// handle of an object of FerroUI, 5 for the content of .NET that makes it (`kind` is 1 where all get the same), and 6 for a brush of one
+/// color that does not change, with the color and the opacity. What .NET gave has its `object`, which .NET gets back.
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct ValueForm {
+    pub object: Form,
     pub what: i32,
     pub kind: i32,
     pub value: u64,
@@ -66,25 +68,25 @@ pub struct OwnerForm {
     pub is_there: i32,
 }
 
-/// What .NET does for resources. The first argument is the weak handle of the object it is about.
+/// What .NET does for resources. An [`ObjectData`] is the object it is about.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResourceCalls {
     /// Whether a provider of an application has resources.
-    pub has: unsafe extern "C" fn(*mut c_void) -> u8,
+    pub has: unsafe extern "C" fn(ObjectData) -> bool,
     /// Finds a resource of a provider of an application, for the number of a variant: whether it has one.
-    pub find: unsafe extern "C" fn(*mut c_void, *const KeyForm, i32, *mut ValueForm) -> u8,
-    /// A provider of an application got an owner (1), or lost it (0).
-    pub owned: unsafe extern "C" fn(*mut c_void, *const OwnerForm, u8),
+    pub find: unsafe extern "C" fn(ObjectData, *const KeyForm, i32, *mut ValueForm) -> bool,
+    /// A provider of an application got an owner, or lost it.
+    pub owned: unsafe extern "C" fn(ObjectData, *const OwnerForm, bool),
     /// Makes a resource from its content: whether it could.
-    pub build: unsafe extern "C" fn(*const Form, *mut ValueForm) -> u8,
+    pub build: unsafe extern "C" fn(*const Form, *mut ValueForm) -> bool,
     /// What a resource of .NET is for FerroUI: an object, a text, or null for nothing it knows.
     pub native: unsafe extern "C" fn(*const Form, *mut ValueForm),
     /// Makes a resource a value of a property of .NET, by its number: 0 when it is none, 1 when it is one as it is, and 2 for the object
     /// written in its place.
     pub adapt: unsafe extern "C" fn(i32, *mut ValueForm) -> u8,
     /// Tells an object what it watches: the resources changed (1, with the number of the change), the variant (2), or the owner (4).
-    pub told: unsafe extern "C" fn(*mut c_void, i32, i32),
+    pub told: unsafe extern "C" fn(ObjectData, i32, i32),
     /// Tells an owner that is no object of FerroUI that its resources changed.
     pub owner_told: unsafe extern "C" fn(*const Form, i32),
 }
@@ -105,6 +107,10 @@ ferroui_base::ferro_thread_local! {
     static VARIANTS: RefCell<Vec<ThemeVariant>> = RefCell::new(vec![ThemeVariant::default(), ThemeVariant::light(), ThemeVariant::dark()]);
     /// Keeps what .NET reads after a call until the next one.
     static LAST: RefCell<ResourceValue> = const { RefCell::new(None) };
+    /// The keys .NET asks for, at the places it has with its strings and types, and what was answered for them.
+    static KEYS: RefCell<Vec<Option<KnownKey>>> = const { RefCell::new(Vec::new()) };
+    /// Counts the changes of the application and of its resources, which no element may hear of.
+    static APPLICATIONS: Cell<u64> = const { Cell::new(0) };
 }
 
 /// Sets what .NET does for resources. Once, before the first provider. UI thread only.
@@ -162,6 +168,112 @@ unsafe fn key_of(key: *const KeyForm) -> ResourceKey {
             None => ResourceKey::object(ManagedKey { object: ManagedObject::new(key.object), hash: key.hash }),
         }
     }
+}
+
+/// A key .NET has the number of, and what the hosts of resources answered for it: as long as no resource changes, the question is one
+/// look at them.
+struct KnownKey {
+    key: ResourceKey,
+    /// The change of the resources the answers are from.
+    version: u64,
+    answers: Vec<Answer>,
+}
+
+/// What a host has for a key and the number of a variant.
+struct Answer {
+    host: usize,
+    variant: i32,
+    found: Found,
+}
+
+enum Found {
+    Nothing,
+    /// The resource is there, and is null.
+    Null,
+    /// The resource, which who has it keeps, and its form where every answer has the same: a handle is one for each.
+    Value(Weak<dyn AnyValue>, Option<ValueForm>),
+}
+
+impl Found {
+    /// Gives .NET what was found: whether that is known still.
+    fn give(&self, out: &mut ValueForm) -> i32 {
+        match self {
+            Found::Nothing => NOTHING,
+            Found::Null => {
+                *out = ValueForm::none();
+                FOUND
+            }
+            Found::Value(value, Some(form)) if value.strong_count() > 0 => {
+                *out = *form;
+                FOUND
+            }
+            Found::Value(value, _) => value.upgrade().map_or(UNKNOWN, |value| {
+                *out = ValueForm::none();
+                i32::from(write(&Some(value), out))
+            }),
+        }
+    }
+}
+
+/// The host that is the application of .NET.
+const APPLICATION: usize = 0;
+/// How many answers there are for a key: more are those of hosts that come and go.
+const ANSWERS: usize = 32;
+/// What a question is answered with: there is none, there is one, or it is not known without looking.
+const NOTHING: i32 = 0;
+const FOUND: i32 = 1;
+const UNKNOWN: i32 = -1;
+/// Where a question looks: in a dictionary without those in it, or in an element and what is around it.
+const ITSELF: i32 = 0;
+const AROUND: i32 = 3;
+
+/// Gives a key the number `place`, which another one had before. .NET keeps the number with its string or its type. UI thread only.
+///
+/// # Safety
+/// `key` is a key.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_resource_key(place: i32, key: *const KeyForm) {
+    // SAFETY: the caller's.
+    let key = unsafe { key_of(key) };
+    let before = KEYS.with(|keys| {
+        let (mut keys, place) = (keys.borrow_mut(), place as usize);
+        if keys.len() <= place {
+            keys.resize_with(place + 1, || None);
+        }
+        keys[place].replace(KnownKey { key, version: 0, answers: Vec::new() })
+    });
+    // An object of .NET may be in it, and is told outside.
+    drop(before);
+}
+
+/// The key with a number.
+pub(crate) fn key_at(place: i32) -> Option<ResourceKey> {
+    KEYS.with(|keys| Some(keys.borrow().get(place as usize)?.as_ref()?.key.clone()))
+}
+
+/// The number of the last change of a resource, or of what the application has. None where nothing is noted.
+fn version() -> Option<u64> {
+    resource_answers_version().map(|changes| changes.wrapping_add(APPLICATIONS.get() << 32))
+}
+
+/// The application answers in another way from now on.
+fn forget_answers() {
+    APPLICATIONS.set(APPLICATIONS.get().wrapping_add(1));
+}
+
+/// Notes what a host answered, unless a resource changed since `before`.
+fn note(place: i32, key: &ResourceKey, before: Option<u64>, answer: Answer) {
+    let Some(version) = version().filter(|version| before == Some(*version)) else { return };
+    let before = KEYS.with(|keys| {
+        let mut keys = keys.borrow_mut();
+        // While .NET was asked, the place may have got another key.
+        let known = keys.get_mut(place as usize).and_then(Option::as_mut).filter(|known| known.key == *key)?;
+        let before = (known.version != version || known.answers.len() == ANSWERS).then(|| std::mem::take(&mut known.answers));
+        known.version = version;
+        known.answers.push(answer);
+        before
+    });
+    drop(before);
 }
 
 /// The form of a key, whose text lives as long as the key.
@@ -231,7 +343,7 @@ pub(crate) fn managed_object(value: &dyn AnyValue) -> Option<ManagedObject> {
 
 impl ValueForm {
     pub(crate) fn none() -> Self {
-        Self { what: 0, kind: 0, value: 0, second: 0, third: 0, fourth: 0, text: std::ptr::null(), length: 0 }
+        Self { object: Form::default(), what: 0, kind: 0, value: 0, second: 0, third: 0, fourth: 0, text: std::ptr::null(), length: 0 }
     }
 }
 
@@ -243,9 +355,14 @@ unsafe fn value_of(form: &ValueForm) -> ResourceValue {
     let place: *const c_void = std::ptr::addr_of!(form.value).cast();
     match form.what {
         // SAFETY: the caller's; the property matters for an enumeration only, which is none of them.
-        1 => unsafe { take(StyledElement::data_context_property().as_property(), form.kind as u32, place) },
-        // SAFETY: the caller's.
-        2 => Some(Rc::new(ManagedResource { object: ManagedObject::new(unsafe { place.cast::<Form>().read() }), native: OnceCell::new() })),
+        1 => {
+            let plain = unsafe { take(StyledElement::data_context_property().as_property(), form.kind as u32, place) };
+            if form.object.number == 0 {
+                return plain;
+            }
+            Some(Rc::new(ManagedResource { object: ManagedObject::new(form.object), native: OnceCell::from(plain) }))
+        }
+        2 => Some(Rc::new(ManagedResource { object: ManagedObject::new(form.object), native: OnceCell::new() })),
         // SAFETY: the caller's.
         3 => Some(Rc::new(unsafe { text_at(form.text, form.length) }.into_owned())),
         4 => {
@@ -264,9 +381,7 @@ fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
     let Some(value) = value else { return true };
     let place: *mut c_void = std::ptr::addr_of_mut!(out.value).cast();
     if let Some(object) = managed_object(&**value) {
-        out.what = 2;
-        // SAFETY: four numbers have room for a form.
-        unsafe { place.cast::<Form>().write(object.form()) };
+        (out.what, out.object) = (2, object.form());
         return true;
     }
     let kind = kind_of_value(&**value);
@@ -326,16 +441,13 @@ fn number_of(variant: Option<&ThemeVariant>) -> i32 {
     })
 }
 
-/// The number of the variant of the theme with a key, made from the one with the number `inherited` (0 for none) when it is new. The
-/// default one is 1, the light one 2, and the dark one 3. UI thread only.
-///
-/// # Safety
-/// `key` is a key.
+/// The number of the variant of the theme with the number of a key, made from the one with the number `inherited` (0 for none) when it is
+/// new. The default one is 1, the light one 2, and the dark one 3. UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_variant(key: *const KeyForm, inherited: i32) -> i32 {
+pub extern "C" fn ferro_avalonia_variant(key: i32, inherited: i32) -> i32 {
+    let Some(key) = key_at(key) else { return 0 };
     let mut number = 0;
-    // SAFETY: the caller's.
-    call(|| number = number_of(Some(&ThemeVariant::new(unsafe { key_of(key) }, variant_at(inherited)))));
+    call(|| number = number_of(Some(&ThemeVariant::new(key, variant_at(inherited)))));
     number
 }
 
@@ -353,7 +465,7 @@ pub unsafe extern "C" fn ferro_avalonia_variant_key(number: i32, key: *mut KeyFo
     number_of(variant.inherit_variant().as_ref())
 }
 
-/// The variant an element or the application has now, 0 for none. UI thread only.
+/// The variant an element or the application has now, 0 for none. It calls nothing of .NET. UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object.
@@ -361,18 +473,28 @@ pub unsafe extern "C" fn ferro_avalonia_variant_key(number: i32, key: *mut KeyFo
 pub unsafe extern "C" fn ferro_avalonia_variant_of(object: *const FerroObject) -> i32 {
     // SAFETY: the caller's.
     let object = unsafe { &*object };
-    number_of(variant_in(object).as_ref())
+    let own = application_of(object);
+    own.as_ref().map_or(object, |application| (**application).upcast()).with_value(ThemeVariant::actual_theme_variant_property(), |variant| number_of(variant.as_ref()))
 }
 
-fn variant_in(object: &FerroObject) -> Option<ThemeVariant> {
-    if let Some(element) = object.downcast_ref::<StyledElement>() {
-        return element.actual_theme_variant();
-    }
-    let application = application_of(object)?;
+fn variant_in(application: &Application) -> Option<ThemeVariant> {
     if application.actual_theme_variant().is_none() {
-        ThemeVariant::update_actual_theme_variant((*application).upcast());
+        ThemeVariant::update_actual_theme_variant(application.upcast());
     }
     application.actual_theme_variant()
+}
+
+/// The variant of the application, which it takes from the platform with the first question where it has none. UI thread only.
+///
+/// # Safety
+/// `object` is the address of the application.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_application_variant(object: *const FerroObject) -> i32 {
+    // SAFETY: the caller's.
+    let Some(application) = application_of(unsafe { &*object }) else { return 0 };
+    let mut number = 0;
+    call(|| number = number_of(variant_in(&application).as_ref()));
+    number
 }
 
 /// Asks for a variant for an element and what is in it, or for the application; 0 for the one around it. UI thread only.
@@ -428,21 +550,27 @@ fn is_own(object: &FerroObject) -> bool {
 }
 
 fn begin(object: &FerroObject) {
+    forget_answers();
     let before = OWN.with(|own| own.replace(Own { object: Some(object.to_weak()), ..Own::default() }));
-    let Some(application) = Application::current() else { return };
-    if before.resources.is_some() {
-        application.set_resources(ResourceDictionary::new());
+    if let Some(application) = Application::current() {
+        if before.resources.is_some() {
+            application.set_resources(ResourceDictionary::new());
+        }
+        if let Some(styles) = before.styles {
+            application.styles().remove(styles);
+        }
+        application.set_requested_theme_variant(Some(ThemeVariant::default()));
     }
-    if let Some(styles) = before.styles {
-        application.styles().remove(styles);
-    }
-    application.set_requested_theme_variant(Some(ThemeVariant::default()));
     drop(before.subscriptions);
+    if let Some(application) = application_of(object) {
+        watch_application(object, &application, 0);
+    }
 }
 
 /// Gives the application of FerroUI that runs now what the one of .NET has: it began after that, or its styles were cleared for another
 /// theme.
 pub(crate) fn adopt() {
+    forget_answers();
     let Some(application) = Application::current() else { return };
     let (object, resources, styles, watched) = OWN.with(|own| {
         let own = own.borrow();
@@ -466,7 +594,7 @@ pub(crate) fn adopt() {
     if let Some(wanted) = object.as_ref().and_then(|object| object.cast::<Application>()).and_then(|own| own.requested_theme_variant()).filter(|wanted| *wanted != ThemeVariant::default()) {
         application.set_requested_theme_variant(Some(wanted));
     }
-    if let Some(object) = object.filter(|_| watched != 0) {
+    if let Some(object) = object {
         watch_application(&object, &application, watched);
     }
 }
@@ -568,7 +696,7 @@ fn owner_form(owner: Option<&ResourceHostRef>) -> OwnerForm {
     form
 }
 
-fn provider_of(object: &FerroObject) -> Option<Rc<dyn IResourceProvider>> {
+pub(crate) fn provider_of(object: &FerroObject) -> Option<Rc<dyn IResourceProvider>> {
     let object = object.to_ref();
     if let Some(provider) = object.cast::<ResourceProvider>() {
         return Some(provider.into());
@@ -657,7 +785,7 @@ impl ManagedProvider {
     fn own(&self, owner: &ResourceHostRef, is_owned: bool) {
         if let Some((data, calls)) = data_of(self.upcast()) {
             // SAFETY: .NET gave the function and the data; the form lives through the call.
-            unsafe { (calls.owned)(data, &owner_form(Some(owner)), u8::from(is_owned)) };
+            unsafe { (calls.owned)(data, &owner_form(Some(owner)), is_owned) };
         }
         if self.has_resources() {
             owner.notify_hosted_resources_changed(ResourcesChangedEventArgs::create());
@@ -668,14 +796,14 @@ impl ManagedProvider {
 impl ResourceProviderImpl for ManagedProvider {
     fn has_resources(this: &Self) -> bool {
         // SAFETY: .NET gave the function and the data.
-        data_of(this.upcast()).is_some_and(|(data, calls)| unsafe { (calls.has)(data) } != 0)
+        data_of(this.upcast()).is_some_and(|(data, calls)| unsafe { (calls.has)(data) })
     }
 
     fn try_get_resource(this: &Self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         let ((data, calls), key) = (data_of(this.upcast())?, key_form(key)?);
         let mut found = ValueForm::none();
         // SAFETY: .NET gave the function and the data; both forms live through the call, and the text until the next one.
-        unsafe { ((calls.find)(data, &key, number_of(theme), &mut found) != 0).then(|| value_of(&found)) }
+        unsafe { (calls.find)(data, &key, number_of(theme), &mut found).then(|| value_of(&found)) }
     }
 
     fn on_add_owner(this: &Self, owner: &ResourceHostRef) {
@@ -689,19 +817,19 @@ impl ResourceProviderImpl for ManagedProvider {
 
 // ---- dictionaries -----------------------------------------------------------------------------------------------------
 
-/// Puts a resource into a dictionary, in the place of the one with the key unless `is_new`: an argument that is not valid is a key that is
-/// there already. UI thread only.
+/// Puts a resource into a dictionary for the number of a key, in the place of the one there unless `is_new`: an argument that is not valid
+/// is a key that is there already. UI thread only.
 ///
 /// # Safety
-/// `dictionary` is the address of one, and the forms are what they say.
+/// `dictionary` is the address of one, and the form is what it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroObject, key: *const KeyForm, value: *const ValueForm, is_new: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroObject, key: i32, value: *const ValueForm, is_new: bool) -> FerroStatus {
     // SAFETY: the caller's.
     let Some(dictionary) = (unsafe { &*dictionary }).downcast_ref::<ResourceDictionary>() else { return FERRO_BAD_HANDLE };
     let mut is_there = false;
     let status = call(|| {
         // SAFETY: the caller's.
-        let (key, form) = unsafe { (key_of(key), &*value) };
+        let (Some(key), form) = (key_at(key), unsafe { &*value }) else { return };
         if is_new && dictionary.contains_key(&key) {
             is_there = true;
             return;
@@ -711,8 +839,7 @@ pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroO
         if form.what != 5 {
             return if is_new { dictionary.add(key, value) } else { dictionary.set(key, value) };
         }
-        // SAFETY: the caller's; a form of content lies where the value does.
-        let content = Rc::new(ManagedContent(ManagedObject::new(Form { number: form.value, serial: form.second })));
+        let content = Rc::new(ManagedContent(ManagedObject::new(form.object)));
         if !is_new {
             dictionary.remove(&key);
         }
@@ -726,21 +853,19 @@ pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroO
 }
 
 /// Whether a dictionary has a key of its own (0), takes the resource with it out and says whether it was there (1), takes out all of them
-/// (2), or says how many there are (3). UI thread only.
+/// (2), or says how many there are (3); `key` is the number of a key for the first two. UI thread only.
 ///
 /// # Safety
-/// `dictionary` is the address of one, and `key` a key for the first two.
+/// `dictionary` is the address of one.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_dictionary_ask(dictionary: *const FerroObject, what: i32, key: *const KeyForm) -> i32 {
+pub unsafe extern "C" fn ferro_avalonia_dictionary_ask(dictionary: *const FerroObject, what: i32, key: i32) -> i32 {
     // SAFETY: the caller's.
     let Some(dictionary) = (unsafe { &*dictionary }).downcast_ref::<ResourceDictionary>() else { return 0 };
     let mut answer = 0;
     call(|| {
         answer = match what {
-            // SAFETY: the caller's.
-            0 => i32::from(dictionary.contains_key(&unsafe { key_of(key) })),
-            // SAFETY: the caller's.
-            1 => i32::from(dictionary.remove(&unsafe { key_of(key) })),
+            0 => i32::from(key_at(key).is_some_and(|key| dictionary.contains_key(&key))),
+            1 => i32::from(key_at(key).is_some_and(|key| dictionary.remove(&key))),
             2 => {
                 dictionary.clear();
                 0
@@ -769,23 +894,6 @@ pub unsafe extern "C" fn ferro_avalonia_dictionary_keys(dictionary: *const Ferro
         }
     }
     count as i32
-}
-
-/// The dictionaries merged into one changed: `removed` at `at` went, then `count` came there. UI thread only.
-///
-/// # Safety
-/// `dictionary` is the address of one, and `added` has `count` handles.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_merged_change(dictionary: *const FerroObject, at: i32, removed: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
-    // SAFETY: the caller's.
-    let (dictionary, added) = unsafe { (&*dictionary, if count == 0 { &[][..] } else { std::slice::from_raw_parts(added, count as usize) }) };
-    let Some(dictionary) = dictionary.downcast_ref::<ResourceDictionary>() else { return FERRO_BAD_HANDLE };
-    let Some(added) = added.iter().map(|handle| provider_of(&*object_of(*handle)?)).collect::<Option<Vec<_>>>() else { return FERRO_BAD_HANDLE };
-    call(|| {
-        let merged = dictionary.merged_dictionaries();
-        (0..removed).for_each(|_| merged.remove_at(at as usize));
-        added.into_iter().enumerate().for_each(|(place, provider)| merged.insert(at as usize + place, provider));
-    })
 }
 
 /// A provider as the dictionary of a variant.
@@ -879,42 +987,121 @@ pub unsafe extern "C" fn ferro_avalonia_has_resources(object: *const FerroObject
     has
 }
 
-/// Finds a resource: whether it is there. `what` is 0 for one of a dictionary itself, 1 for one of an object (a provider, a style, a list of
-/// styles, an element or the application), and 2 for one of an element or what is around it. What is written lives until the next call. UI
-/// thread only.
+/// Asks an element for its resources, and with `is_around` those around it up to the application, which the root of a tree belongs to:
+/// `ask` gets each that may have any, with its address, until it has an answer. Without one, the address of the last element where .NET
+/// has to say what is around that, else 0.
+fn walk<T>(element: &StyledElement, is_around: bool, mut ask: impl FnMut(usize, Option<&StyledElement>) -> Option<T>) -> Result<T, u64> {
+    let mut at = element.to_ref();
+    loop {
+        let address = std::ptr::from_ref::<StyledElement>(&at) as usize;
+        if at.may_have_resources() {
+            if let Some(answer) = ask(address, Some(&at)) {
+                return Ok(answer);
+            }
+        }
+        if !is_around {
+            return Err(0);
+        }
+        match at.styling_parent() {
+            Some(StyleHostRef::Element(parent)) => at = parent,
+            None if !at.is::<TopLevel>() => return Err(address as u64),
+            _ => return ask(APPLICATION, None).ok_or(0),
+        }
+    }
+}
+
+/// Finds a resource where the answer is known: 1 with it written, 0 where there is none, -1 where [`ferro_avalonia_resource_find`] has to
+/// look. `what` is 2 for one of a host itself, an element or the application, and 3 for one of an element or what is around it, where 0
+/// comes with the address of the last element, as the value, when .NET has to say what is around that. `key` is the number of a key, and
+/// `variant` 0 for the variant of the host. It calls nothing of .NET. UI thread only.
 ///
 /// # Safety
-/// `object` is the address of an object, `key` a key, and `found` takes the resource.
+/// `object` is the address of an element or the application, and `found` takes the resource.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_resource_find(object: *const FerroObject, what: i32, key: *const KeyForm, variant: i32, found: *mut ValueForm) -> bool {
+pub unsafe extern "C" fn ferro_avalonia_resource_known(object: *const FerroObject, what: i32, key: i32, variant: i32, found: *mut ValueForm) -> i32 {
     // SAFETY: the caller's.
-    let (object, key) = unsafe { (&*object, key_of(key)) };
+    let (object, found) = unsafe { (&*object, &mut *found) };
+    let Some(version) = version() else { return UNKNOWN };
+    KEYS.with(|keys| {
+        let keys = keys.borrow();
+        let Some(known) = keys.get(key as usize).and_then(Option::as_ref).filter(|known| known.version == version) else { return UNKNOWN };
+        let mut give = |host: usize, variant: i32| {
+            let answer = known.answers.iter().find(|answer| answer.host == host && answer.variant == variant);
+            answer.map_or(UNKNOWN, |answer| answer.found.give(found))
+        };
+        // SAFETY: the caller's.
+        let variant = if variant != 0 { variant } else { unsafe { ferro_avalonia_variant_of(object) } };
+        let Some(element) = object.downcast_ref::<StyledElement>() else {
+            return if variant == 0 || !is_own(object) { UNKNOWN } else { give(APPLICATION, variant) };
+        };
+        let last = match walk(element, what == AROUND, |host, _| Some(give(host, variant)).filter(|answer| *answer != NOTHING)) {
+            Ok(answer) => return answer,
+            Err(last) => last,
+        };
+        found.value = last;
+        NOTHING
+    })
+}
+
+/// Asks who may have a resource, writes what it has, and notes that for [`ferro_avalonia_resource_known`].
+fn look(host: usize, place: i32, key: &ResourceKey, variant: i32, found: &mut ValueForm, ask: impl FnOnce() -> Option<ResourceValue>) -> Option<ResourceValue> {
+    let before = version();
+    let value = ask().filter(|value| write(value, found));
+    let answer = match &value {
+        None => Found::Nothing,
+        Some(None) => Found::Null,
+        Some(Some(value)) => Found::Value(Rc::downgrade(value), (found.what != 4).then_some(*found)),
+    };
+    note(place, key, before, Answer { host, variant, found: answer });
+    value
+}
+
+/// Finds a resource: 1 with it written, 0 where there is none. `what` is 0 for one of a dictionary itself, 1 for one of a provider, a style
+/// or a list of styles, and 2 and 3 as for [`ferro_avalonia_resource_known`]. What is written lives until the next call. UI thread only.
+///
+/// # Safety
+/// `object` is the address of an object, and `found` takes the resource.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_resource_find(object: *const FerroObject, what: i32, key: i32, variant: i32, found: *mut ValueForm) -> i32 {
+    // SAFETY: the caller's.
+    let (object, found) = unsafe { (&*object, &mut *found) };
+    *found = ValueForm::none();
+    let Some(asked) = key_at(key) else { return NOTHING };
     let mut known = None;
     call(|| {
-        let mut theme = variant_at(variant);
-        known = if let Some(element) = object.downcast_ref::<StyledElement>() {
-            theme = theme.or_else(|| element.actual_theme_variant());
-            if what == 2 {
-                let host: &dyn IResourceHost = element;
-                host.try_find_resource(&key, theme.as_ref()).or_else(|| own_application()?.as_resource_host().try_get_resource(&key, theme.as_ref()))
-            } else {
-                element.try_get_resource(&key, theme.as_ref())
+        let theme = variant_at(variant);
+        if let Some(element) = object.downcast_ref::<StyledElement>() {
+            let theme = theme.or_else(|| element.actual_theme_variant());
+            let number = number_of(theme.as_ref());
+            let answer = walk(element, what == AROUND, |address, host| {
+                look(address, key, &asked, number, found, || match host {
+                    Some(host) => host.try_get_resource(&asked, theme.as_ref()),
+                    None => own_application()?.as_resource_host().try_get_resource(&asked, theme.as_ref()),
+                })
+            });
+            match answer {
+                Ok(value) => known = Some(value),
+                Err(last) => found.value = last,
             }
         } else if let Some(application) = application_of(object) {
-            theme = theme.or_else(|| variant_in(object));
-            application.as_resource_host().try_get_resource(&key, theme.as_ref())
-        } else if let Some(dictionary) = object.downcast_ref::<ResourceDictionary>().filter(|_| what == 0) {
-            dictionary.try_get_value(&key)
+            let theme = theme.or_else(|| variant_in(&application));
+            let ask = || application.as_resource_host().try_get_resource(&asked, theme.as_ref());
+            known = match is_own(object) {
+                true => look(APPLICATION, key, &asked, number_of(theme.as_ref()), found, ask),
+                false => ask().filter(|value| write(value, found)),
+            };
         } else {
-            provider_of(object).and_then(|provider| provider.try_get_resource(&key, theme.as_ref()))
+            let value = match object.downcast_ref::<ResourceDictionary>().filter(|_| what == ITSELF) {
+                Some(dictionary) => dictionary.try_get_value(&asked),
+                None => provider_of(object).and_then(|provider| provider.try_get_resource(&asked, theme.as_ref())),
+            };
+            known = value.filter(|value| write(value, found));
         }
     });
-    let Some(known) = known else { return false };
-    // SAFETY: the caller's.
-    let is_known = write(&known, unsafe { &mut *found });
+    let Some(known) = known else { return NOTHING };
     let before = LAST.with(|last| last.replace(known));
     drop(before);
-    is_known
+    FOUND
 }
 
 // ---- properties that follow a resource ----------------------------------------------------------------------------------
@@ -922,18 +1109,16 @@ pub unsafe extern "C" fn ferro_avalonia_resource_find(object: *const FerroObject
 /// A resource a property follows, for the setter of a style.
 pub struct ResourceReference(Rc<DynamicResourceExtension>, Option<Rc<DynamicResourceExtension>>);
 
-type Adapted = Option<(u32, BoxedValue, BoxedValue)>;
-
-ferroui_base::ferro_thread_local! {
-    /// The last resource that was made a value, by the property: many elements take the same one after another.
-    static ADAPTED: RefCell<Adapted> = const { RefCell::new(None) };
-}
+/// The last resource of a reference and the value made of it, which all elements of its style have. Who uses them keeps them.
+type Adapted = RefCell<Option<(Weak<dyn AnyValue>, Weak<dyn AnyValue>)>>;
 
 /// A resource as the value of a property of .NET with objects; `own` is the property of FerroUI beside it.
-fn adapt(property: &'static FerroProperty, own: Option<&'static FerroProperty>, value: ResourceValue) -> ResourceValue {
-    if let (Some(value), Some((id, from, made))) = (&value, &ADAPTED.with(|adapted| adapted.borrow().clone())) {
-        if *id == property.id() && Rc::ptr_eq(value, from) {
-            return Some(made.clone());
+fn adapt(property: &'static FerroProperty, own: Option<&'static FerroProperty>, last: &Adapted, value: ResourceValue) -> ResourceValue {
+    if let (Some(value), Some((from, made))) = (&value, &*last.borrow()) {
+        if std::ptr::addr_eq(Rc::as_ptr(value), from.as_ptr()) {
+            if let Some(made) = made.upgrade() {
+                return Some(made);
+            }
         }
     }
     let (mut form, unset) = (ValueForm::none(), || Some(FerroProperty::unset_value()));
@@ -943,15 +1128,14 @@ fn adapt(property: &'static FerroProperty, own: Option<&'static FerroProperty>, 
     let known = value.as_ref().and_then(|value| managed_object(&**value));
     let made = match (answer, known) {
         (1, Some(object)) => object,
-        (2, _) => ManagedObject::new(Form { number: form.value, serial: form.second }),
+        (2, _) => ManagedObject::new(form.object),
         _ => return unset(),
     };
     if let Some(native) = own.and_then(|own| own_value(own, value.clone())) {
         made.set_native(native);
     }
     let made: BoxedValue = Rc::new(made);
-    let before = value.and_then(|value| ADAPTED.with(|adapted| adapted.replace(Some((property.id(), value, made.clone())))));
-    drop(before);
+    last.replace(value.map(|value| (Rc::downgrade(&value), Rc::downgrade(&made))));
     Some(made)
 }
 
@@ -966,13 +1150,10 @@ fn own_value(own: &'static FerroProperty, value: ResourceValue) -> ResourceValue
     ValueTypes::try_cast(&value, target)
 }
 
-/// What follows a resource for a property, and for the one of FerroUI beside it.
-///
-/// # Safety
-/// `key` is a key, and `place` the handle of an object or 0.
-unsafe fn following(property: &'static FerroProperty, key: *const KeyForm, variant: i32, place: FerroHandle, priority: BindingPriority) -> ResourceReference {
-    // SAFETY: the caller's.
-    let key = unsafe { key_of(key) };
+/// What follows a resource for a property, and for the one of FerroUI beside it, with the number of its key; `place` is the handle of an
+/// object or 0.
+fn following(property: &'static FerroProperty, key: i32, variant: i32, place: FerroHandle, priority: BindingPriority) -> Option<ResourceReference> {
+    let key = key_at(key)?;
     let place = object_of(place);
     let host = place.as_ref().and_then(|place| match place.cast::<StyledElement>() {
         Some(element) => Some(ResourceHostRef::Element(element)),
@@ -981,23 +1162,25 @@ unsafe fn following(property: &'static FerroProperty, key: *const KeyForm, varia
     let provider = place.filter(|_| host.is_none()).and_then(|place| provider_of(&place));
     let make = |adapter: Option<ResourceAdapter>| DynamicResourceExtension::for_language(key.clone(), host.clone(), provider.clone(), variant_at(variant), priority, adapter);
     if kind_of(property) != 13 {
-        return ResourceReference(make(None), None);
+        return Some(ResourceReference(make(None), None));
     }
     let own = own_beside(property);
-    let adapter: ResourceAdapter = Rc::new(move |property, value| adapt(property, own, value));
-    ResourceReference(make(Some(adapter)), own.map(|_| make(None)))
+    let last = Adapted::default();
+    let adapter: ResourceAdapter = Rc::new(move |property, value| adapt(property, own, &last, value));
+    Some(ResourceReference(make(Some(adapter)), own.map(|_| make(None))))
 }
 
-/// Makes a reference to a resource for the setter of a style (`SetterForm`), which takes it over. With `place` an object that is no
-/// element looks there, and with a variant the resource is one of that. UI thread only.
+/// Makes a reference to a resource for the setter of a style (`SetterForm`), which takes it over: `key` is the number of its key. With
+/// `place` an object that is no element looks there, and with a variant the resource is one of that. UI thread only.
 ///
 /// # Safety
-/// `property` is the address of a property, and `key` a key.
+/// `property` is the address of a property.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_resource_reference(property: *const FerroProperty, key: *const KeyForm, variant: i32, place: FerroHandle) -> *mut ResourceReference {
+pub unsafe extern "C" fn ferro_avalonia_resource_reference(property: *const FerroProperty, key: i32, variant: i32, place: FerroHandle) -> *mut ResourceReference {
     let mut made = std::ptr::null_mut();
     // SAFETY: the caller's; a property lives as long as the program.
-    call(|| made = Box::into_raw(Box::new(unsafe { following(&*property, key, variant, place, BindingPriority::Style) })));
+    let property: &'static FerroProperty = unsafe { &*property };
+    call(|| made = following(property, key, variant, place, BindingPriority::Style).map_or(made, |reference| Box::into_raw(Box::new(reference))));
     made
 }
 
@@ -1015,20 +1198,19 @@ pub(crate) unsafe fn add_following(style: &StyleBase, property: &'static FerroPr
     style.add_setter(Setter::with_value(property, SetterValue::BindingBase(following)));
 }
 
-/// Has a property of an object follow a resource: the number of what does, for `ferro_avalonia_store_end`, 0 for a failure. UI thread
-/// only.
+/// Has a property of an object follow the resource with the number of a key: the number of what does, for `ferro_avalonia_store_end`, 0 for
+/// a failure. UI thread only.
 ///
 /// # Safety
-/// The addresses are those of an object and a property, and `key` is a key.
+/// The addresses are those of an object and a property.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_resource_follow(object: *const FerroObject, property: *const FerroProperty, key: *const KeyForm, variant: i32, place: FerroHandle, priority: i32) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_resource_follow(object: *const FerroObject, property: *const FerroProperty, key: i32, variant: i32, place: FerroHandle, priority: i32) -> i64 {
     let Some(priority) = priority_of(priority) else { return 0 };
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let mut number = 0;
     call(|| {
-        // SAFETY: the caller's.
-        let ResourceReference(following, own) = unsafe { self::following(property, key, variant, place, priority) };
+        let Some(ResourceReference(following, own)) = following(property, key, variant, place, priority) else { return };
         let own = own_beside(property).zip(own).map(|(beside, own)| object.bind_binding(beside, &*own));
         let following = object.bind_binding(property, &*following);
         number = crate::store::keep_lease(object, Disposable::create(move || {
@@ -1076,7 +1258,8 @@ fn teller(object: &FerroObject, what: i32) -> impl Fn(i32) + 'static {
 }
 
 fn watch_application(object: &FerroObject, application: &Application, what: i32) {
-    let mut subscriptions = Vec::new();
+    // First: who hears of it asks for the resources again.
+    let mut subscriptions = vec![application.resources_changed(|_| forget_answers())];
     if what & RESOURCES != 0 {
         let tell = teller(object, RESOURCES);
         subscriptions.push(application.resources_changed(move |change| tell(change.sequence_number)));
@@ -1127,4 +1310,59 @@ pub(crate) fn forget(address: usize) {
     // Dropped outside the borrow: ending a subscription calls the object.
     let held = (WATCHED.with(|watched| watched.borrow_mut().remove(&address)), OWNERS.with(|owners| owners.borrow_mut().remove(&address)));
     drop(held);
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use ferroui_controls::Border;
+
+    /// Gives a text a number, as .NET does.
+    pub(crate) fn name(place: i32, text: &str) -> i32 {
+        let form = KeyForm { class: std::ptr::null(), text: text.as_ptr(), length: text.len() as i64, object: Form::default(), hash: 0 };
+        // SAFETY: the form and its text live through the call.
+        unsafe { ferro_avalonia_resource_key(place, &form) };
+        place
+    }
+
+    /// What is known of a resource without looking, and what is found then.
+    fn ask(element: &FerroObject, key: i32) -> (i32, i32, u64) {
+        let mut found = ValueForm::none();
+        // SAFETY: the element and the form live through the calls.
+        unsafe {
+            let known = ferro_avalonia_resource_known(element, AROUND, key, 0, &mut found);
+            (known, ferro_avalonia_resource_find(element, AROUND, key, 0, &mut found), found.value)
+        }
+    }
+
+    /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn an_answer_is_given_again_until_a_resource_changes() {
+        assert_eq!(ferroui_capi::ferro_init(), ferroui_capi::FERRO_OK);
+        let (outer, inner) = (Border::new(), Border::new());
+        outer.set_child(Some(inner.clone().upcast()));
+        let element: &FerroObject = (*inner).upcast();
+        let number = |value: f64| (FOUND, value.to_bits());
+        outer.resources().add_value("Size", 1.0);
+        let key = name(3, "Size");
+        let (known, found, value) = ask(element, key);
+        assert_eq!((known, (found, value)), (UNKNOWN, number(1.0)));
+        let (known, found, value) = ask(element, key);
+        assert_eq!((known, (found, value)), (FOUND, number(1.0)));
+        // Another key at the place knows nothing of what the first one had.
+        assert_eq!(ask(element, name(3, "Length")).0, UNKNOWN);
+        let key = name(3, "Size");
+        assert_eq!((ask(element, key).0, ask(element, key).0), (UNKNOWN, FOUND));
+        // A nearer one, another value, and none at all.
+        inner.resources().add_value("Size", 2.0);
+        let (known, found, value) = ask(element, key);
+        assert_eq!((known, (found, value)), (UNKNOWN, number(2.0)));
+        inner.resources().set("Size", Some(Rc::new(3.0)));
+        let (known, found, value) = ask(element, key);
+        assert_eq!((known, (found, value)), (UNKNOWN, number(3.0)));
+        inner.resources().clear();
+        outer.resources().clear();
+        assert_eq!(ask(element, key).1, NOTHING);
+        // The root is no window: .NET says what is around it.
+        assert_eq!(ask(element, key), (NOTHING, NOTHING, std::ptr::from_ref::<StyledElement>((*outer).upcast()) as u64));
+    }
 }

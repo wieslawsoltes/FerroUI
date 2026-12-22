@@ -11,6 +11,9 @@ use std::cell::{Cell, OnceCell};
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+/// The weak handle of an object of .NET, which a function of .NET gets as the object (`answers` in `bridge.json`).
+pub type ObjectData = *mut std::ffi::c_void;
+
 /// What both sides know of an object: the number is the weak GC handle of its holder, shifted by [`PLACE_BITS`], and the
 /// place in the list of the holder. The serial tells it from what has the same place later. Number 0 is no object.
 #[repr(C)]

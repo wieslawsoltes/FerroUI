@@ -520,7 +520,7 @@ namespace Avalonia
             if (property.OwnKind != 0 && GivesBeside(property, value, null) || !typeof(T).IsPrimitive && Media.MediaParts.Give(this, property, old, value)) return;
             switch ((object?)value)
             {
-                case Styling.ThemeVariant variant: FerroElementBridge.Call(() => FerroImports.VariantRequest(There, variant.Number)); break;
+                case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
                 case NumberFormatInfo numbers: FerroSharedRing.FlushIfPending(); FerroCulture.Give(_ferroHandle, property.FerroPropertyId, numbers); break;
                 case Data.Converters.IValueConverter converter: FerroSharedRing.FlushIfPending(); Data.NativeBindings.Give(this, property.FerroPropertyId, converter); break;
                 default: GivesBeside(property, value, null); break;
@@ -597,7 +597,11 @@ namespace Avalonia
                     expression.Attach(to.Target, null, to.Target, to.property, BindingPriority.LocalValue);
                     expression.Start(produceValue: true);
                 });
-            if (expression is ResourceExpression) expression.Attach(this, null, this, property, expression.DefaultPriority);
+            if (expression is ResourceExpression)
+            {
+                expression.Attach(this, null, this, property, expression.DefaultPriority);
+                expression.Start(produceValue: true);
+            }
             else property.Follow(this, expression, expression.DefaultPriority, 0);
             return expression;
         }

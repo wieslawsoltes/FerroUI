@@ -47,6 +47,9 @@ pub use theme_resource_key::ThemeResourceKey;
 pub use resource_node_extensions::{get_floating_resource_observable, ResourceConverter};
 #[doc(hidden)]
 pub use shared_lookups::convert_for_target;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use shared_lookups::resource_answers_version;
 pub use resource_provider::{ResourceProvider, ResourceProviderImpl, ResourceProviderImplExt, ResourceProviderVTable};
 pub use resources_changed_event_args::ResourcesChangedEventArgs;
 

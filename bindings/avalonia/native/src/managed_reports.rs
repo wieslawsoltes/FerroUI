@@ -6,14 +6,16 @@
 use crate::managed::Addresses;
 use crate::managed::callbacks;
 use crate::managed_input::data_of;
+use crate::managed_resources::key_at;
+use ferroui_base::controls::{IPseudoClasses, ResourceKey};
 use ferroui_base::media::ITransform;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
 use ferroui_capi::{
-    ferro_get_value, ferro_release, handle_of, known_handle, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData,
+    call, ferro_get_value, ferro_release, handle_of, known_handle, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData,
     FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH, FERRO_NOT_SUPPORTED, FERRO_VALUE_HANDLE, FERRO_VALUE_I64, FERRO_VALUE_NULL, FERRO_VALUE_TEXT,
 };
 use std::any::TypeId;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// A class whose objects report a property.
@@ -139,25 +141,55 @@ pub extern "C" fn ferro_avalonia_watch_classes(element: FerroHandle) -> FerroSta
         give_class(&object, name, true);
     }
     let weak = object.downgrade();
-    classes.add_collection_changed(Rc::new(move |e| {
-        let Some(object) = weak.upgrade() else {
-            return;
-        };
-        for name in e.old_items {
-            tell_class(&object, name, false);
-        }
-        for name in e.new_items {
-            tell_class(&object, name, true);
+    classes.tell_of(Rc::new(move |name, has| {
+        // One that .NET changes itself is there already.
+        if let Some(object) = weak.upgrade().filter(|_| !IS_GIVEN.take()) {
+            give_class(&object, name, has);
         }
     }));
     FERRO_OK
 }
 
-/// Tells .NET a change of the pseudo classes: the others are changed there.
-fn tell_class(object: &FerroObject, name: &str, has: bool) {
-    if name.starts_with(':') {
-        give_class(object, name, has);
-    }
+ferroui_base::ferro_thread_local! {
+    /// The next class that changes is one .NET has changed.
+    static IS_GIVEN: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Gives an element the classes .NET has for it, by the numbers of their names: those it has not come, the others go. UI thread only.
+///
+/// # Safety
+/// `element` is the address of an element, and `names` has `count` numbers.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject, names: *const i32, count: i32) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (element, names) = unsafe { (&*element, if count == 0 { &[][..] } else { std::slice::from_raw_parts(names, count as usize) }) };
+    let Some(element) = element.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };
+    let text = |number: &i32| match key_at(*number) {
+        Some(ResourceKey::String(name)) => Some(name),
+        _ => None,
+    };
+    call(|| {
+        let classes = element.classes();
+        let (now, wanted) = (classes.snapshot(), names.iter().filter_map(text).collect::<Vec<_>>());
+        let came: Vec<&str> = wanted.iter().map(|name| &**name).filter(|name| !now.iter().any(|known| known == name)).collect();
+        let gone: Vec<&str> = now.iter().map(String::as_str).filter(|name| !wanted.iter().any(|known| &**known == *name)).collect();
+        // Pseudo classes come and go one by one. Of the others several are one change for the styles.
+        let is_one = gone.len() + came.len() == 1;
+        for (name, has) in gone.iter().map(|name| (name, false)).chain(came.iter().map(|name| (name, true))) {
+            if is_one || name.starts_with(':') {
+                IS_GIVEN.set(true);
+                if has {
+                    classes.add_pseudo(name);
+                } else {
+                    classes.remove_pseudo(name);
+                }
+                IS_GIVEN.set(false);
+            }
+        }
+        if !is_one && gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
+            classes.replace(&wanted.iter().map(|name| &**name).filter(|name| !name.starts_with(':')).collect::<Vec<_>>());
+        }
+    })
 }
 
 fn give_class(object: &FerroObject, name: &str, has: bool) {
@@ -259,5 +291,43 @@ fn tell(id: i64, number: i32, e: &FerroPropertyChangedEventArgs<'_>) {
     if value.kind == FERRO_VALUE_HANDLE {
         // SAFETY: the kind names the member.
         ferro_release(unsafe { value.data.handle });
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::managed_resources::tests::name;
+    use ferroui_base::Upcast;
+
+    /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn an_element_has_the_classes_of_dotnet() {
+        assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+        let border = ferroui_controls::Border::new();
+        let element: &FerroObject = (*border).upcast();
+        // SAFETY: the element and the numbers live through the call.
+        let set = |names: &[i32]| assert_eq!(unsafe { ferro_avalonia_classes_set(element, names.as_ptr(), names.len() as i32) }, FERRO_OK);
+        let has = |names: &[&str]| assert_eq!(border.classes().snapshot().iter().map(String::as_str).collect::<Vec<_>>(), names);
+        let (large, red, over) = (name(1, "large"), name(2, "red"), name(4, ":over"));
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let telling = told.clone();
+        border.classes().tell_of(Rc::new(move |name, has| {
+            if !IS_GIVEN.take() {
+                telling.borrow_mut().push((name.to_string(), has));
+            }
+        }));
+        set(&[large]);
+        set(&[large, over]);
+        has(&["large", ":over"]);
+        set(&[red, large, over]);
+        has(&["large", ":over", "red"]);
+        // Several at once are one change, and a pseudo class stays.
+        set(&[over]);
+        has(&[":over"]);
+        set(&[]);
+        has(&[]);
+        assert!(told.borrow().is_empty(), "what .NET changes is there already");
+        border.classes().add("mine");
+        assert_eq!(*told.borrow(), [("mine".to_string(), true)]);
     }
 }

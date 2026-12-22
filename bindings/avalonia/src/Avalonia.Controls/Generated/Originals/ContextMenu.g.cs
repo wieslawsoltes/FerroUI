@@ -21,5 +21,12 @@ namespace Avalonia.Controls
     public partial class ContextMenu
     {
         public override void Open() => Open(null);
+        void ISetterValue.Initialize(SetterBase setter)
+        {
+            if (!(setter is Setter s && s.Property == ContextMenuProperty))
+            {
+                throw new InvalidOperationException("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
+            }
+        }
     }
 }

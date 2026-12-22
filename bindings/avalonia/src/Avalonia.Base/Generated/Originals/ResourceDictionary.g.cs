@@ -23,11 +23,26 @@ namespace Avalonia.Controls
 
         bool ICollection<KeyValuePair<object, object?>>.IsReadOnly => false;
 
+        public void AddDeferred(object key, Func<IServiceProvider?, object?> factory) => Add(key, new DeferredItem(factory));
+        public void AddDeferred(object key, IDeferredContent deferredContent) => Add(key, deferredContent);
+        public void AddNotSharedDeferred(object key, IDeferredContent deferredContent) => Add(key, new NotSharedDeferredItem(deferredContent));
         void ICollection<KeyValuePair<object, object?>>.Add(KeyValuePair<object, object?> item)
         {
             Add(item.Key, item.Value);
         }
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        private sealed class DeferredItem : IDeferredContent
+        {
+            private readonly Func<IServiceProvider?, object?> _factory;
+            public DeferredItem(Func<IServiceProvider?, object?> factory) => _factory = factory;
+            public object? Build(IServiceProvider? serviceProvider) => _factory(serviceProvider);
+        }
+
+        private sealed class NotSharedDeferredItem(IDeferredContent deferredContent) : IDeferredContent
+        {
+            private readonly IDeferredContent _deferredContent = deferredContent;
+            public object? Build(IServiceProvider? serviceProvider) => _deferredContent.Build(serviceProvider);
+        }
     }
 }

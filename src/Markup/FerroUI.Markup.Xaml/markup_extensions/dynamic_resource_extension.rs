@@ -311,11 +311,8 @@ impl BindingBase for DynamicResourceExtension {
     ) -> Option<Option<BoxedValue>> {
         // At an element the expression looks up from the element, for its theme variant: the anchor and the theme variant
         // of the place are for other targets.
-        if self.adapter.is_some() {
-            return None;
-        }
         let key = self.lookup_key()?;
-        Some(crate::data::resolve_for_element(&key, target, property, found))
+        Some(crate::data::resolve_for_element(&key, target, property, self.adapter.as_ref(), found))
     }
 
     /// # Panics

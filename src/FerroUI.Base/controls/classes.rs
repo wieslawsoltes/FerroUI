@@ -38,6 +38,9 @@ struct ClassesData {
     /// The element whose styles ask for its classes, and the classes they ask for.
     styled: OptionCell<WeakRef<StyledElement>>,
     asked: Cell<Mask>,
+    /// What tells a host language each class that comes or goes by itself, as every pseudoclass does.
+    #[cfg(feature = "language-binding")]
+    told: std::cell::OnceCell<Rc<dyn Fn(&str, bool)>>,
 }
 
 /// Internal interface for listening to changes in [`Classes`] in a more
@@ -312,6 +315,13 @@ impl Classes {
         self.0.listeners.remove(token)
     }
 
+    /// Tells a host language each class that comes or goes by itself from now on, before the styles use it. Once.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn tell_of(&self, tell: Rc<dyn Fn(&str, bool)>) {
+        let _ = self.0.told.set(tell);
+    }
+
     /// The number of registered listeners.
     pub fn listener_count(&self) -> usize {
         self.0.listeners.len()
@@ -354,6 +364,11 @@ impl Classes {
     /// A class came that was not there, or went. One that no selector names, or that no style of the element asks for,
     /// is nothing to the styles.
     fn notify_of(&self, name: &str, is_there: bool) {
+        // Before the styles: what they change finds the class.
+        #[cfg(feature = "language-binding")]
+        if let Some(tell) = self.0.told.get() {
+            tell(name, is_there);
+        }
         let (mask, epoch, is_twice) = self.0.mask.get();
         let asked = self.0.asked.get();
         if asked == 0 || epoch != engine::names_epoch() || is_twice {

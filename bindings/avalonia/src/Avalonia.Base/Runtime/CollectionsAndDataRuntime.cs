@@ -1,35 +1,32 @@
 #nullable enable
-using System.Collections.Specialized;
 
 namespace Avalonia.Controls
 {
     /// <summary>The classes of an element are FerroUI's too, which goes by them.</summary>
     public partial class Classes
     {
-        /// <summary>The one FerroUI gives or takes now: it knows that.</summary>
-        private string? _adopted;
-
-        internal Classes(StyledElement owner) => CollectionChanged += (_, change) =>
-        {
-            foreach (string name in change.OldItems ?? Array.Empty<string>()) if (name != _adopted) Give(owner.FerroHandle, name, false);
-            foreach (string name in change.NewItems ?? Array.Empty<string>()) if (name != _adopted) Give(owner.FerroHandle, name, true);
-        };
-
-        private static void Give(ulong element, string name, bool has)
-        {
-            if (element == 0) return;
-            if (name.StartsWith(':')) FerroNative.SetPseudoClass(element, name, has);
-            else if (has) FerroNative.AddStyleClass(element, name);
-            else FerroNative.RemoveStyleClass(element, name);
-        }
+        internal StyledElement? Owner { get; set; }
 
         /// <summary>FerroUI has given the element a pseudo class, or taken one away.</summary>
         internal void Adopt(string name, bool has)
         {
-            var before = _adopted;
-            _adopted = name;
-            try { ((IPseudoClasses)this).Set(name, has); }
-            finally { _adopted = before; }
+            if (Contains(name) == has) return;
+            if (has) base.Add(name);
+            else base.Remove(name);
+        }
+
+        /// <summary>FerroUI has the classes its styles look for: it takes those that are others now.</summary>
+        private unsafe void NotifyChanged()
+        {
+            if (Owner is not { } owner) return;
+            Span<int> names = Count <= 32 ? stackalloc int[Count] : new int[Count];
+            for (int i = 0; i < names.Length; i++)
+            {
+                names[i] = NativeResources.KeyOf(this[i]);
+                // Another one had the place of this one.
+                if (names[..i].IndexOf(names[i]) is >= 0 and var taken) NativeResources.Name(this[taken], names[taken] = NativeResources.Places + taken);
+            }
+            FerroCalls.ClassesSet((void*)owner.NativeAddress, names);
         }
     }
 }

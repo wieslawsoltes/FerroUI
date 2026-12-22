@@ -546,11 +546,13 @@ fn convert_to(value: Option<BoxedValue>, target_type: ValueType) -> Option<Boxed
 /// What an expression of a dynamic resource publishes at `element` for `property` (`publish_value`, with the element as
 /// its host): the resource looked up for the theme variant of the element, first at the host where it was found last
 /// (`found`, kept as the expression keeps it), converted for the property (a color for a brush), the unset value where
-/// there is none. A style engine keeps this value itself (`BindingBase::resolve_resource`).
+/// there is none. With an `adapter` that makes the value of what was found, as it does for the expression. A style engine
+/// keeps this value itself (`BindingBase::resolve_resource`).
 pub(crate) fn resolve_for_element(
     key: &ResourceKey,
     element: &StyledElement,
     property: &'static FerroProperty,
+    adapter: Option<&ResourceAdapter>,
     found: &mut ferroui_base::data::ResourceFound,
 ) -> Option<BoxedValue> {
     ferroui_base::perf_count!(DynamicResourceLookups);
@@ -563,10 +565,16 @@ pub(crate) fn resolve_for_element(
         if value.as_ref().is_some_and(|v| v.is::<UnsetValueType>() || v.is::<DoNothingType>()) {
             return value;
         }
-        convert_to(value, target_type)
+        match adapter {
+            Some(adapter) => adapter(property, value),
+            None => convert_to(value, target_type),
+        }
     };
+    let converted_there = adapter.is_none().then_some((target_type, color_conv));
     if let Some(fast) = found.host.as_ref().and_then(WeakResourceHost::upgrade) {
-        if let Some((converted, invariant)) = fast.try_get_cached_resource_for_target(key, theme.as_ref(), target_type, color_conv) {
+        let known = converted_there
+            .and_then(|(target_type, convert)| fast.try_get_cached_resource_for_target(key, theme.as_ref(), target_type, convert));
+        if let Some((converted, invariant)) = known {
             found.theme_invariant = invariant;
             return converted;
         }
@@ -578,7 +586,7 @@ pub(crate) fn resolve_for_element(
     }
     let host = ResourceHostRef::Element(element.to_ref());
     let (value, resolved, no_closer_theme_dictionaries, invariant, already_converted) =
-        host.try_find_resource_for_target(&host, key, theme.as_ref(), Some((target_type, color_conv)));
+        host.try_find_resource_for_target(&host, key, theme.as_ref(), converted_there);
     match resolved.filter(|_| value.is_some() && no_closer_theme_dictionaries) {
         Some(resolved) => *found = ferroui_base::data::ResourceFound { host: Some(resolved.downgrade()), theme_invariant: invariant },
         None => *found = ferroui_base::data::ResourceFound::default(),

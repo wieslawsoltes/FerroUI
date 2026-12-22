@@ -41,6 +41,13 @@ pub(crate) fn changed() {
     drop(before);
 }
 
+/// The number of the last change, for a host language that keeps answers of its own: they hold as long as it is the same. `None`
+/// where nothing may be kept.
+#[cfg(feature = "language-binding")]
+pub fn resource_answers_version() -> Option<u64> {
+    (!super::resource_preview::is_active()).then(|| CHANGES.get())
+}
+
 /// A resource is made for the question that is answered now, which is not the answer of the next.
 pub(crate) fn is_made_anew() {
     CHANGES.set(CHANGES.get().wrapping_add(1));

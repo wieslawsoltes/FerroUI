@@ -5,7 +5,7 @@ using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
 {
-    public partial class StyledElement : global::Avalonia.Controls.IResourceListener
+    public partial class StyledElement
     {
         /// <summary>What few elements have, none without any of it.</summary>
         private protected ElementExtra? _extra;
@@ -115,8 +115,8 @@ namespace Avalonia
             }
         }
 
-        internal Classes ClassList => _classes ??= new Classes(this);
-        protected IPseudoClasses PseudoClasses => ClassList;
+        internal Classes ClassList => _classes ??= new Classes { Owner = this };
+        protected IPseudoClasses PseudoClasses => Classes;
         internal override void ElementClassChanged(ReadOnlySpan<byte> name, bool has) => ClassList.Adopt(string.Intern(System.Text.Encoding.UTF8.GetString(name)), has);
 
         public string? Name
@@ -132,12 +132,6 @@ namespace Avalonia
                 unsafe { fixed (byte* text = FerroBound.Utf8(value, stackalloc byte[128], out long length)) FerroAbi.Check(FerroAbi.ferro_styled_element_set_name(FerroHandle, value is null ? (byte)0 : (byte)1, text, length)); }
                 RaisePropertyChanged(NameProperty, old!, value!);
             }
-        }
-
-        public IResourceDictionary Resources
-        {
-            get => _resources ??= NativeResources.Give<IResourceDictionary>(this, new ResourceDictionary());
-            set { if (!ReferenceEquals(_resources, value)) _resources = NativeResources.Give(this, value); }
         }
 
         /// <summary>The styles of the element: those FerroUI has for it.</summary>
@@ -161,17 +155,6 @@ namespace Avalonia
             add { Hear(DataContextProperty); Extra.DataContextChanged += value; }
             remove { if (_extra != null) _extra.DataContextChanged -= value; }
         }
-        public event EventHandler? ActualThemeVariantChanged
-        {
-            add { NativeResources.Watch(this, NativeResources.Variant, ref Extra.Watched); Extra.ActualThemeVariantChanged += value; }
-            remove { if (_extra != null) _extra.ActualThemeVariantChanged -= value; }
-        }
-        public event EventHandler<ResourcesChangedEventArgs>? ResourcesChanged
-        {
-            add { NativeResources.Watch(this, NativeResources.Changed, ref Extra.Watched); Extra.ResourcesChanged += value; }
-            remove { if (_extra != null) _extra.ResourcesChanged -= value; }
-        }
-
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         internal override void ElementDataContext(bool isBegin) { if (isBegin) OnDataContextBeginUpdate(); else OnDataContextEndUpdate(); }
         internal override bool OverridesMemberFor(AvaloniaProperty property) => property == DataContextProperty && IsOfApplication((Action<EventArgs>)OnDataContextChanged);
@@ -180,39 +163,16 @@ namespace Avalonia
         {
             base.OnPropertyChanged(change);
             if (change.Property == DataContextProperty) OnDataContextChanged(EventArgs.Empty);
+            else if (change.Property.IsClass) Classes.Set(change.Property.Name["Classes.".Length..], change.NewValue is true);
         }
 
-        internal unsafe void AttachStyleForTest(Style style) => FerroElementBridge.Call(() => FerroImports.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress));
+        internal unsafe void AttachStyleForTest(Style style) => FerroCalls.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress);
 
         // FerroUI hears of them from the list.
         void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) { }
         void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) { }
 
-        bool IResourceNode.HasResources => NativeResources.Has(this);
-        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
         void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
-
-        void IResourceListener.Told(int what, int number)
-        {
-            if (what == NativeResources.Changed) _extra?.ResourcesChanged?.Invoke(this, new(number));
-            else _extra?.ActualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        public INameScope? FindNameScope()
-        {
-            for (StyledElement? cur = this; cur != null; cur = cur.Parent)
-            {
-                var ns = NameScope.GetNameScope(cur);
-                if (ns != null) return ns;
-            }
-            return null;
-        }
-
-        public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
-        {
-            value = null;
-            return (_resources is not null || _styles is not null) && NativeResources.Find(this, 1, key, theme, out value);
-        }
     }
 
     public partial class Visual

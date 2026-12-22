@@ -8,13 +8,14 @@
 use crate::managed::managed_of;
 use crate::managed_animations::StyleAnimation;
 use crate::managed_binding::ManagedBinding;
-use crate::managed_object::{Form, ManagedObject};
-use crate::managed_resources::{add_following, ResourceReference};
+use crate::managed_object::{Form, ManagedObject, ObjectData};
+use crate::managed_resources::{add_following, provider_of, ResourceReference};
 use crate::slots::{kind_of, take};
 use crate::store::{number_of, own_beside};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::IAnimation;
+use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::styling::{ControlTheme, IStyle, Style, Styles};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, StyledElement, TypeInfo, Upcast};
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
@@ -26,15 +27,15 @@ use std::rc::Rc;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StyleCalls {
-    /// Gives the setters of a style, by its weak handle, with [`ferro_avalonia_style_setters`]: 0 when that failed. Then the style has none
-    /// and asks again at the next element.
-    pub setters: unsafe extern "C" fn(*mut c_void, *const StyleBase) -> u8,
+    /// Gives the setters of a style with [`ferro_avalonia_style_setters`]: whether it could. If not, the style has none and asks again at
+    /// the next element.
+    pub setters: unsafe extern "C" fn(ObjectData, *const StyleBase) -> bool,
     /// Builds what the template of a setter makes for an element, which keeps it, as a value of the property with a number of .NET.
-    pub build: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut c_void),
+    pub build: unsafe extern "C" fn(*const Form, ObjectData, i32, *mut c_void),
     /// Gives an element the value of a setter whose property .NET keeps; the last argument says whether the style has an activator.
-    pub apply: unsafe extern "C" fn(*const Form, *mut c_void, u8),
+    pub apply: unsafe extern "C" fn(*const Form, ObjectData, bool),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
-    pub equal: unsafe extern "C" fn(*const Form, *const Form, *mut c_void, i32) -> u8,
+    pub equal: unsafe extern "C" fn(*const Form, *const Form, ObjectData, i32) -> bool,
 }
 
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
@@ -72,7 +73,7 @@ pub(crate) fn connect(object: &FerroObject) {
         let object: &FerroObject = style.upcast();
         if let (Some((data, _)), Some(calls)) = (managed_of(object), CALLS.with(Cell::get)) {
             // SAFETY: .NET gave the function and the data; the style lives through the call.
-            if unsafe { (calls.setters)(data, style) } == 0 {
+            if !unsafe { (calls.setters)(data, style) } {
                 style.clear_setters();
                 style.clear_animations();
                 connect(object);
@@ -193,7 +194,7 @@ impl SetterBase for Applied {
     fn instance(self: Rc<Self>, instance: &Rc<StyleInstance>, target: &StyledElement) -> SetterInstance {
         if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), CALLS.with(Cell::get)) {
             // SAFETY: .NET gave the function and the data; the form lives through the call.
-            unsafe { (calls.apply)(&self.0.form(), data, u8::from(instance.has_activator())) };
+            unsafe { (calls.apply)(&self.0.form(), data, instance.has_activator()) };
         }
         SetterInstance::applied()
     }
@@ -209,28 +210,37 @@ fn style_of(handle: FerroHandle) -> Option<Rc<dyn IStyle>> {
     }
 }
 
-/// The list of a `Styles` or of the children of a style changed: `removed` styles at `at` went, then `count` came there. UI thread only.
+/// The list of a `Styles`, of the children of a style or of the dictionaries merged into one changed: `removed` items at `from` went, then
+/// `count` came at `to`. UI thread only.
 ///
 /// # Safety
 /// `owner` is the address of one of them; `added` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_styles_change(owner: *const FerroObject, at: i32, removed: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, from: i32, removed: i32, to: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
     // SAFETY: the caller's.
     let (owner, added) = unsafe { (&*owner, if count == 0 { &[][..] } else { std::slice::from_raw_parts(added, count as usize) }) };
+    let (from, removed, to) = (from as usize, removed as usize, to as usize);
+    if let Some(dictionary) = owner.downcast_ref::<ResourceDictionary>() {
+        let Some(added) = added.iter().map(|handle| provider_of(&*object_of(*handle)?)).collect::<Option<Vec<_>>>() else { return FERRO_BAD_HANDLE };
+        let merged = dictionary.merged_dictionaries();
+        return call(|| {
+            (0..removed).for_each(|_| merged.remove_at(from));
+            added.into_iter().enumerate().for_each(|(place, provider)| merged.insert(to + place, provider));
+        });
+    }
     let Some(added) = added.iter().map(|handle| style_of(*handle)).collect::<Option<Vec<_>>>() else { return FERRO_BAD_HANDLE };
-    let (at, removed) = (at as usize, removed as usize);
     call(|| {
         if let Some(styles) = owner.downcast_ref::<Styles>() {
             if removed > 0 {
-                styles.remove_range(at, removed);
+                styles.remove_range(from, removed);
             }
             if !added.is_empty() {
-                styles.insert_range(at, added);
+                styles.insert_range(to, added);
             }
         } else if let Some(style) = owner.downcast_ref::<StyleBase>() {
             let children = style.children();
-            (0..removed).for_each(|_| children.remove_at(at));
-            added.into_iter().enumerate().for_each(|(place, child)| children.insert(at + place, child));
+            (0..removed).for_each(|_| children.remove_at(from));
+            added.into_iter().enumerate().for_each(|(place, child)| children.insert(to + place, child));
         }
     })
 }
@@ -292,7 +302,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_attach(style: *const FerroObject, 
 pub(crate) fn are_equal(one: &ManagedObject, other: &ManagedObject) -> bool {
     let (first, second) = (one.form(), other.form());
     // SAFETY: .NET gave the function; both forms live through the call.
-    one == other || first.number != 0 && second.number != 0 && CALLS.with(Cell::get).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) } != 0)
+    one == other || first.number != 0 && second.number != 0 && CALLS.with(Cell::get).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
 }
 
 /// What a selector of .NET wants a property to be. Objects are equal as .NET says, which is asked only for two that differ.
@@ -310,7 +320,7 @@ impl PropertyTest for Expected {
             let (Some((data, _)), Some(calls), Some(wanted)) = (managed_of(element.upcast()), CALLS.with(Cell::get), self.value.downcast_ref::<ManagedObject>()) else { return false };
             let (none, wanted) = (Form::default(), wanted.form());
             // SAFETY: .NET gave the function and the data; both forms live through the call.
-            return unsafe { (calls.equal)(&none, &wanted, data, self.number) } != 0;
+            return unsafe { (calls.equal)(&none, &wanted, data, self.number) };
         }
         let now = element.get_value_untyped(self.property);
         if now.value_eq(&*self.value) {
