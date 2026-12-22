@@ -5,6 +5,7 @@ For each system whose standard library is installed, rustc links a small library
 response files are those rustc writes. A script stands in for the linker of the system and keeps the list it is given.
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -28,8 +29,10 @@ import sys
 sys.path.insert(0, {here!r})
 import avalonia_linker as linker
 given = list(linker.arguments(sys.argv[1:]))
-lists = [m.group(1) for m in map(linker.LIST.match, given) if m]
-open({kept!r}, "w").write("".join(open(path).read() for path in lists))
+open({kept!r}, "w").write("".join(open(path).read() for path in linker.lists(sys.argv[1:])))
+if not list(linker.lists(sys.argv[1:])):
+    print("no list in:", [one[:200] for one in given if "symbols" in one or "script" in one or "DEF" in one or one.startswith("-Wl")], file=sys.stderr)
+    sys.exit(1)
 out = given[given.index("-o") + 1] if "-o" in given else next(a[5:] for a in given if a.upper().startswith("/OUT:"))
 open(out, "w").close()
 """
@@ -55,6 +58,51 @@ class Exports(unittest.TestCase):
                          "{\n  global:\n    ferro_a;\n  local:\n    *;\n};\n")
         self.assertEqual(linker.narrowed("LIBRARY\nEXPORTS\n  ferro_a\n  ferro_b\n  ferro_c DATA\n", names), "LIBRARY\nEXPORTS\n  ferro_a\n")
 
+    def test_the_forms_of_an_argument(self):
+        for given in (["-Wl,-exported_symbols_list,/a/list"], ["-Wl,-exported_symbols_list", "-Wl,/a/list"],
+                      ["-Xlinker", "-exported_symbols_list", "-Xlinker", "/a/list"], ["-o", "x", "-Wl,--version-script=/a/list", "y"],
+                      ["-Wl,--version-script", "-Wl,/a/list"], ["/DEF:/a/list", "/OUT:x"]):
+            with self.subTest(given=given):
+                self.assertEqual(list(linker.lists(given)), ["/a/list"])
+        self.assertEqual(list(linker.lists(["/DEF:C:\\a\\lib.def"])), ["C:\\a\\lib.def"])
+
+    def test_the_version_of_macos(self):
+        for one in ("-mmacosx-version-min=11.0.0", "-mmacos-version-min=11.0", "arm64-apple-macosx11.0.0", "--target=arm64-apple-macosx11.0.0"):
+            with self.subTest(one=one):
+                self.assertEqual(linker.for_macos([one])[0].replace("12.0", ""), one.replace("11.0.0", "").replace("11.0", ""))
+        others = ["-lobjc", "-arch", "arm64", "arm64-apple-ios15.0", "/usr/lib/macosx11.0", "/DEF:lib.def", "--target=aarch64-linux-android24"]
+        self.assertEqual(linker.for_macos(others), others)
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "linker-arguments"
+            file.write_text("-lobjc\n-mmacosx-version-min=11.0.0\n-o\n", encoding="utf-8")
+            self.assertEqual(linker.for_macos([f"@{file}"]), [f"@{file}"])
+            self.assertEqual(file.read_text(encoding="utf-8"), "-lobjc\n-mmacosx-version-min=12.0\n-o\n")
+        frameworks = (linker.ROOT / "bindings" / "native-platforms.json").read_text(encoding="utf-8")
+        self.assertIn(f"-macos{linker.MACOS}", frameworks, "the packages have a framework for this version")
+        json.loads(frameworks)
+
+    @unittest.skipUnless(sys.platform == "darwin", "the linker of macOS")
+    def test_a_library_of_macos(self):
+        with tempfile.TemporaryDirectory() as folder:
+            place = Path(folder)
+            (place / "l.rs").write_text(LIBRARY + "#[no_mangle] pub static OTHER_TABLE: [fn() -> String; 2] = [String::new, String::new];", encoding="utf-8")
+            subprocess.run(["rustc", "--crate-type", "cdylib", "-C", f"linker={HERE / 'avalonia_linker.py'}", "-o", "l.dylib", "l.rs"], cwd=place, check=True, capture_output=True)
+            commands = subprocess.run(["otool", "-l", "l.dylib"], cwd=place, check=True, capture_output=True, text=True).stdout
+            exports = subprocess.run(["nm", "-gU", "l.dylib"], cwd=place, check=True, capture_output=True, text=True).stdout
+        self.assertRegex(commands, rf"minos {linker.MACOS}\b")
+        self.assertIn("LC_DYLD_CHAINED_FIXUPS", commands)
+        self.assertIn("_ferro_avalonia_api_table", exports)
+        self.assertNotIn("nobody", exports)
+
+    def test_the_library_without_a_list_is_an_error(self):
+        for out in (["-o", "/t/deps/libferroui_avalonia.dylib"], ["-o", "libferroui_avalonia.so"], ["/OUT:C:\\t\\ferroui_avalonia.dll"]):
+            with self.subTest(out=out):
+                done = subprocess.run([sys.executable, str(HERE / "avalonia_linker.py"), "-Wl,-dead_strip", *out], env=os.environ | {"FERROUI_LINKER": "true"}, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 1)
+                self.assertIn("no list of the exports", done.stderr)
+        done = subprocess.run([sys.executable, str(HERE / "avalonia_linker.py"), "-o", "build_script_build"], env=os.environ | {"FERROUI_LINKER": "true"})
+        self.assertEqual(done.returncode, 0)
+
     def test_a_response_file_of_windows(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "linker-arguments"
@@ -71,8 +119,9 @@ class Exports(unittest.TestCase):
                 stand_in, kept = place / "linker", place / "kept"
                 stand_in.write_text(STAND_IN.format(python=sys.executable, here=str(HERE), kept=str(kept)), encoding="utf-8")
                 stand_in.chmod(0o755)
-                # The long argument has rustc write a response file where it does so at all.
-                for more in ([], ["-C", "link-arg=" + "x" * 3_000_000]):
+                # More arguments than a command line can have: rustc writes a response file for the linker. It takes them from a file itself.
+                (place / "many").write_text("-C\nlink-args=" + " ".join(["x" * 1000] * 3000) + "\n", encoding="utf-8")
+                for more in ([], [f"@{place / 'many'}"]):
                     kept.unlink(missing_ok=True)
                     done = subprocess.run(
                         ["rustc", "--crate-type", "cdylib", "--target", target, "-C", f"linker={HERE / 'avalonia_linker.py'}", *more,
