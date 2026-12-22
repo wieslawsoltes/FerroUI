@@ -36,8 +36,7 @@ the winner of its state.
 | Rule sets, states, winners, edges | `styling/engine/set.rs` |
 | Rules that ask for classes above the element | `styling/engine/above.rs` |
 | The state of one element, going from state to state | `src/FerroUI.Base/property_store/style_part.rs` |
-| Resources that setters look up, as values of a state for all that find the same | `styling/engine/scope.rs`, `set.rs` (`Resources`) |
-| Resources that only one element finds, kept by it | `property_store/resource_entry.rs` |
+| Values a setter looks up by key, kept by the element | `property_store/resource_entry.rs` |
 | What a template gives a part: its fixed values and one-way template bindings | `property_store/template_part.rs` |
 | A local value that ends over a style | `property_store/value_store.rs` (`clear_value`), `property_store/style_part.rs` (`style_under_local`) |
 | What a change of a property has an effect on, applied at once (feature `language-binding`) | `src/FerroUI.Base/language_binding.rs` (`settle`), `ferro_property.rs` (`effects_on_class`) |
@@ -88,28 +87,6 @@ have a cheaper activator of their own (`above.rs`, section 6).
 **A rule set** sorts its rules by rank (`FramePriority`, the order in which the original inserts
 frames) and indexes them by property. It records which properties are kept, which entries elements
 make themselves, which rules are open, and whether any rule is animated.
-
-**Resources of setters** (`scope.rs`). What a `DynamicResource` setter gives an element depends on the hosts of
-resources at the element and above it, on its theme variant and on its class. Hosts that have nothing are
-left out, so all parts of a page mostly have the same ones. They and the theme variant are a *scope*, and in
-a scope a set of rules has a *form*: the same rules, where these setters have plain values. So a state of a
-form has a winner for them as for any other setter, two elements share it, and an edge between two forms has
-the changes of another theme variant.
-
-- A value is looked up when a state is first asked for it (`look_up_for`): a theme has setters for hovered
-  and pressed parts whose resources most elements never need.
-- The scope keeps the form it has seen its elements agree with, and the number of changes of resources and of
-  values of the form at that time. While both are the same, nothing is looked up. After a change the element
-  that asks looks up what the form has (`has_what`), and keeps the form where it finds the same: then nothing
-  is told.
-- Scopes that find the same share a form, up to eight forms for a set. Equal values have one entry.
-- A resource that is made for each question (`x:Shared="False"`), or that is no value of the property, is
-  not for others. The set then has no forms, and each element keeps a value of its own (section 6).
-- A scope ends when one of its hosts leaves its tree (`host_leaves`), and a form with the last element that
-  has a state of it: a resource may hold the tree it was declared in.
-
-`StyleScopes.lean` has the laws: a state of a form gives every element of the scope what it would find
-itself, and why the number of values is asked.
 
 ## 4. States and edges
 
@@ -237,12 +214,10 @@ animated rules, and the values it looked up by key.
   classes above, whose names do not have the class keeps its answer without a look; a part whose rules
   do not ask for that class of its templated parent and have none open keeps its state. Both serve the
   original's engine as well, which runs everything through class activators.
-- **Values looked up by key** (`ResourceEntry`), where they are not for others (section 3) and at the
-  elements that run the original's engine: the element resolves a `DynamicResource` setter itself,
+- **Values looked up by key** (`ResourceEntry`): the element resolves a `DynamicResource` setter itself,
   with the lookup and the conversion of the expression it replaces, and keeps where the value was
   found, as the expression does. The element tells its store when its resources or theme variant
-  change (`style_resources_changed`); no expression and no handler per setter. An element whose state
-  has the values goes to the state of its form then, along one edge.
+  change (`style_resources_changed`); no expression and no handler per setter.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns.
 

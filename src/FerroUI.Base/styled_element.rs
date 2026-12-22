@@ -86,8 +86,6 @@ struct RareState {
     initialized: HandlerList<dyn Fn()>,
     resources: OptionCell<Ref<ResourceDictionary>>,
     styles: OnceCell<Ref<Styles>>,
-    /// Ends the scopes of resources the element is a host of.
-    host_of_scopes: engine::HostOfScopes,
 }
 
 ferro_class! {
@@ -637,7 +635,7 @@ impl StyledElement {
     /// styles collection.
     pub fn styles(&self) -> Ref<Styles> {
         let make = || {
-            self.begins_to_answer();
+            shared_lookups::begins(self.address());
             Styles::with_owner(self.to_ref())
         };
         self.rare().styles.get_or_init(make).clone()
@@ -659,15 +657,9 @@ impl StyledElement {
             return resources;
         }
         let resources = ResourceDictionary::with_owner(self.to_ref());
-        self.begins_to_answer();
+        shared_lookups::begins(self.address());
         self.rare().resources.set(Some(resources.clone()));
         resources
-    }
-
-    /// The element begins to have resources or styles: it may answer a lookup from now on.
-    fn begins_to_answer(&self) {
-        shared_lookups::begins(self.address());
-        self.rare().host_of_scopes.begins(self);
     }
 
     /// The resource dictionary of the element if it has been created; unlike `resources`, this
@@ -678,7 +670,6 @@ impl StyledElement {
 
     pub fn set_resources(&self, value: Ref<ResourceDictionary>) {
         let this = ResourceHostRef::Element(self.to_ref());
-        self.rare().host_of_scopes.begins(self);
         let old = self.rare().resources.take();
         if let Some(old) = old {
             old.remove_owner(&this);
@@ -740,16 +731,8 @@ impl StyledElement {
         shared_lookups::find(self.address(), key, theme, || self.look_up_with_variance(key, theme))
     }
 
-    pub(crate) fn address(&self) -> usize {
+    fn address(&self) -> usize {
         std::ptr::from_ref(self) as usize
-    }
-
-    /// Whether a lookup of a resource can find one at the element itself.
-    #[inline]
-    pub(crate) fn answers_lookups(&self) -> bool {
-        let Some(rare) = self.rare.get() else { return false };
-        rare.resources.with(|resources| resources.is_some_and(|resources| !resources.is_bare()))
-            || rare.styles.get().is_some_and(|styles| !styles.has_bare_resources())
     }
 
     /// Whether the element has a dictionary or styles at all.
@@ -1216,9 +1199,6 @@ impl StyledElement {
             crate::perf_count!(LogicalTreeDetachments);
             self.logical_root.set(None);
             self.style_scope.set(0);
-            if self.may_have_resources() {
-                engine::host_leaves(self.address());
-            }
             self.invalidate_styles(false);
             self.on_detached_from_logical_tree(e);
             if let Some(events) = self.rare.get().filter(|events| !events.detached_from_logical_tree.is_empty())

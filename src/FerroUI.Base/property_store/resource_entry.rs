@@ -1,8 +1,7 @@
 //! The value of a setter that looks up a resource, kept by the element itself.
 //!
 //! The original makes an expression for each element and such setter, which listens to the resources and the theme
-//! variant of the element on its own. Here elements that find the same have the value in the state they share
-//! (`styling::engine::scope`). Where it is not for others, the element keeps what it found ([`ResourceEntry`]), and
+//! variant of the element on its own. Here the element keeps the value it found ([`ResourceEntry`]), and the element
 //! tells its store when its resources or its theme variant change (`ValueStore::style_resources_changed`): each value is
 //! looked up again, and one that is another value is told as the expression would tell it.
 

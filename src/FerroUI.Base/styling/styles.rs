@@ -236,20 +236,6 @@ impl Styles {
         styles.len() > MOST || styles.iter().any(|style| style.indexed_style().is_none_or(|style| style.may_match(key)))
     }
 
-    /// Whether neither the collection nor a style in it has a resource that could answer a lookup. A style of other code may
-    /// answer as it likes.
-    pub(crate) fn has_bare_resources(&self) -> bool {
-        self.resources.borrow().as_ref().is_none_or(|resources| resources.is_bare())
-            && self.styles.snapshot().iter().all(|style| {
-                let Some(object) = style.as_object() else { return false };
-                match (object.downcast_ref::<Styles>(), object.downcast_ref::<super::StyleBase>()) {
-                    (Some(styles), _) => styles.has_bare_resources(),
-                    (_, Some(style)) => style.has_bare_resources(),
-                    _ => false,
-                }
-            })
-    }
-
     pub(crate) fn candidates<'a>(&self, target: &'a crate::StyledElement) -> super::StyleCandidates<'a> {
         self.candidates.select(self.snapshot(), target)
     }

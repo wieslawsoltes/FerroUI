@@ -127,9 +127,6 @@ mod style_tests;
 mod style_host_tests;
 
 #[cfg(test)]
-mod resource_scope_tests;
-
-#[cfg(test)]
 mod spec_tests;
 
 #[cfg(test)]

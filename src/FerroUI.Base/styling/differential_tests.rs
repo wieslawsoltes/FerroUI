@@ -6,7 +6,7 @@
 //! And the two forms of what a template gives an element (`property_store::template_part`): the same histories with the
 //! values and bindings of a template given as such and as entries of the element, at the engine that shares states.
 //!
-//! And the two ways to the resources of setters (`engine::scope`): each element looks up its own, and elements that find the
+//! And the two ways to the resources of setters (`engine::found`, with a language binding): each element looks up its own, and elements that find the
 //! same share them. A change of resources or of a theme variant is told by the first in the order in which the element
 //! looked up, by the other in the order of a look (DEVIATIONS.md, Styling): in a step that makes one the changes of an
 //! element are compared without their order, and no handler answers them.
@@ -632,7 +632,8 @@ impl World {
 
     fn run(seed: u64, (shares, templates, resources): Run, steps: usize) -> Vec<String> {
         testing::use_new_engine(shares);
-        engine::share_resources(resources != Resources::ByElement);
+        #[cfg(feature = "language-binding")]
+        engine::found::ALONE.with(|alone| alone.set(resources == Resources::ByElement));
         // Values end in the order of the numbers of their properties, which the first use gives.
         (0..4).for_each(|index| { int_property(index).as_property().id(); });
         large().as_property().id();
@@ -760,6 +761,7 @@ fn both_forms_of_a_template_give_and_tell_the_same() {
 }
 
 /// Elements that share what the setters of resources give, and elements that look each up, have and tell the same.
+#[cfg(feature = "language-binding")]
 #[test]
 fn both_ways_to_the_resources_give_and_tell_the_same() {
     let of = |resources| (true, Templates::No, resources);
