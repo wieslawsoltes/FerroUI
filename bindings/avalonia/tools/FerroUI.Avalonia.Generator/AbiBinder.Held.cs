@@ -107,6 +107,8 @@ internal sealed partial class AbiBinder
         if (t.IsInterface && t.Assembly.GetType($"{t.Namespace}.{t.Name[1..]}") is { IsPublic: true, IsAbstract: false } known && t.IsAssignableFrom(known)) t = known;
         var names = c.Select(static p => p.Name).Where(static n => !n.EndsWith("_capacity", StringComparison.Ordinal) && !n.EndsWith("_length", StringComparison.Ordinal)).ToArray();
         if (names.Any(static n => n.StartsWith("immutable_", StringComparison.Ordinal))) return OneOf(w, c, t, names);
+        // Whether the last value is there says a function after it, where the property can have none.
+        if (names is [.., _, "present"] && t.GetProperties().Any(p => p.GetSetMethod() != null && Nullable(p.PropertyType) != null && AbiModel.Snake(p.Name) == names[^2])) names = names[..^1];
         if (names.Length == 0 || t.IsPrimitive || names.Length == 1 && (!t.IsClass || c.Peek().Type == "FerroHandle*")) return null;
         var made = Maker(t, names);
         var set = names.Select(n => t.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => p.GetSetMethod() != null && AbiModel.Snake(p.Name) == n)).OfType<PropertyInfo>().ToArray();

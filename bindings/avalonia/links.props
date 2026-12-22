@@ -83,7 +83,6 @@
     <Linked Include="Avalonia.Base/Platform/Storage/OpenFilePickerResult.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/Reactive/Disposable.cs" />
-    <Linked Include="Avalonia.Base/Reactive/LightweightObservableBase.cs" />
     <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />

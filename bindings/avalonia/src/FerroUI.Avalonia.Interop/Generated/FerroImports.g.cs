@@ -296,6 +296,8 @@ public unsafe partial struct ContentCalls
     /// <summary>Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes
     /// it has. When the second argument says so, only that of a text: -1 for any other object.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, byte*, int, int> Text;
+    /// <summary>Has a function of an application say where a popup goes.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, PlacementForm*, void> Place;
 }
 
 /// <summary>What .NET does with its commands.</summary>
@@ -940,6 +942,23 @@ public unsafe partial struct FerroSignalTableNative
     public ulong* Changed;
     /// <summary>What each slot holds (<c>FERRO_SIGNAL_*</c>); written by the library only.</summary>
     public uint* Kinds;
+}
+
+/// <summary>Where a popup goes: what a function of .NET gets to say it, and what it says. It may write all
+/// from the anchor rectangle on.</summary>
+public unsafe partial struct PlacementForm
+{
+    public FerroSize PopupSize;
+    /// <summary>The left, the top, the right and the bottom, one after the other.</summary>
+    public FerroRect Deflate;
+    /// <summary>The element the popup is placed by.</summary>
+    public void* Target;
+    public FerroRect AnchorRectangle;
+    /// <summary>The edges, by the bits both sides have for them.</summary>
+    public int Anchor;
+    public int Gravity;
+    public int ConstraintAdjustment;
+    public FerroPoint Offset;
 }
 
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
@@ -1639,6 +1658,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_styled_element_apply_styling")]
     public static partial int StyledElementApplyStyling(ulong @object, bool* @out);
 
+    /// <summary>Whether the text given last says of an argument that it lies outside of what is taken. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_is_range")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ErrorIsRange();
+
     /// <summary>Where the number of the objects FerroUI has let go is, those of all threads. .NET takes
     /// those off it that it has read.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed_count")]
@@ -1834,6 +1859,12 @@ public static unsafe partial class FerroImports
         fixed (char* __text = &MemoryMarshal.GetReference(text)) FerroNative.Check(TextBreaks(__text, text.Length, kind, &items));
         return items.Take<T>();
     }
+
+    /// <summary>The one window of an application that is shown in a frame buffer, with the input
+    /// <c>input</c> is the handle of (<c>members_framebuffer.rs</c>). The window is laid out and drawn from
+    /// now on. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linux_framebuffer_top_level")]
+    public static partial int LinuxFramebufferTopLevel(ulong input, ulong* @out);
 
     /// <summary>A setting of the platform (<c>FERRO_PLATFORM_*</c>) as numbers of <c>crate::described</c>,
     /// for the kind of pointer <c>pointer</c> (0 a mouse, 1 a finger, 2 a pen) where it differs by it. Any

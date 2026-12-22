@@ -437,10 +437,14 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnMemberWith(void* data, int member, double* values)
+        private static int OnMemberWith(void* data, int member, double* values)
         {
-            try { Of(data)?.ElementMemberWith(member, new Span<double>(values, 4)); }
-            catch (Exception e) { Failed(e); }
+            try
+            {
+                Of(data)?.ElementMemberWith(member, new Span<double>(values, 4));
+                return 0;
+            }
+            catch (Exception e) { Failed(e); return -1; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

@@ -16,6 +16,8 @@ pub struct GenericTextParagraphProperties {
     always_collapsible: bool,
     default_text_run_properties: Rc<dyn TextRunProperties>,
     indent: f64,
+    #[cfg(feature = "language-binding")]
+    paragraph_indent: f64,
     letter_spacing: f64,
     line_spacing: Cell<f64>,
     tabs: Option<TextTabStops>,
@@ -56,6 +58,8 @@ impl GenericTextParagraphProperties {
             always_collapsible: false,
             default_text_run_properties,
             indent: 0.0,
+            #[cfg(feature = "language-binding")]
+            paragraph_indent: 0.0,
             letter_spacing,
             line_spacing: Cell::new(0.0),
             tabs: None,
@@ -89,6 +93,8 @@ impl GenericTextParagraphProperties {
             always_collapsible,
             default_text_run_properties,
             indent,
+            #[cfg(feature = "language-binding")]
+            paragraph_indent: 0.0,
             letter_spacing,
             line_spacing: Cell::new(0.0),
             tabs: None,
@@ -112,6 +118,13 @@ impl GenericTextParagraphProperties {
         self.tabs = None;
         self.default_tab = TextParagraphStyle::nonnegative(width);
         self.tab_origin = 0.0;
+        self
+    }
+
+    /// Sets how far every line of the paragraph is from its leading edge.
+    #[cfg(feature = "language-binding")]
+    pub fn with_paragraph_indent(mut self, indent: f64) -> Self {
+        self.paragraph_indent = indent;
         self
     }
 
@@ -242,6 +255,11 @@ impl TextParagraphProperties for GenericTextParagraphProperties {
 
     fn indent(&self) -> f64 {
         self.indent
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn paragraph_indent(&self) -> f64 {
+        self.paragraph_indent
     }
 
     fn default_incremental_tab(&self) -> f64 {

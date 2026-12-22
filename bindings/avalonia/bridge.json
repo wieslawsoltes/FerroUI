@@ -2912,9 +2912,9 @@
       "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
         "managed_markup.rs",
         {
-          "resolve": "Resolve(int, int) quiet",
-          "place": "Place(int, int*)",
-          "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
+          "resolve": "Resolve(nint, int) quiet",
+          "place": "Place(nint, int*)",
+          "invoke": "Invoke(nint, ValueForm*, int, ValueForm*) throws Write",
           "release": "GCHandle.Free()"
         }
       ]
@@ -3047,6 +3047,10 @@
       "ferro_avalonia_font_features",
       "ferro_avalonia_points",
       "ferro_avalonia_set_numbers"
+    ],
+    "bindings/avalonia/native/src/members_composition.rs": [
+      "ferro_avalonia_known_as",
+      "ferro_avalonia_known_peer"
     ],
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
@@ -3203,7 +3207,8 @@
       "FerroSignalTable"
     ],
     "bindings/avalonia/native/src/managed_popups.rs": [
-      "ferro_avalonia_layer"
+      "ferro_avalonia_layer",
+      "PlacementForm"
     ],
     "src/FerroUI.CApi/area_types.rs": [
       "FerroBuffer"
@@ -3298,6 +3303,15 @@
   "control_answers": {
     "bindings/avalonia/native/src/managed_content.rs": {
       "ContentCalls": "Avalonia.Controls.Templates.NativeContent"
+    }
+  },
+  "lent": {
+    "PlacementForm": {
+      "class": "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement",
+      "calls": "CustomPopupPlacementCallback",
+      "gets": "Size PopupSize, Thickness Deflate, Visual Target",
+      "sets": "Rect AnchorRectangle, PopupAnchor Anchor, PopupGravity Gravity, PopupPositionerConstraintAdjustment ConstraintAdjustment, Point Offset",
+      "elements": "Visual"
     }
   },
   "not_plain": [
@@ -4293,6 +4307,14 @@
       "object": "Action",
       "calls": "Invoke",
       "open": "Run"
+    },
+    {
+      "in": "FerroEvent",
+      "name": "OnEnded",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, status: i32, handle: FerroHandle)",
+      "object": "Action<int, ulong>",
+      "calls": "Invoke",
+      "open": "Ended"
     },
     {
       "in": "FerroEvent",

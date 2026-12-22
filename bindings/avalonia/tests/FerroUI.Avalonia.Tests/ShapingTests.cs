@@ -74,4 +74,50 @@ internal static partial class Program
         var layout = new TextLayout("first/second/third/last", Typeface.Default, 20, Brushes.Black, textTrimming: new TextTrailingTrimming("~~", false), maxWidth: width);
         Assert(TextOf(layout.TextLines[0].TextRuns) == end, $"A layout cuts its lines with the text of its trimming: {TextOf(layout.TextLines[0].TextRuns)}");
     }
+
+    /// <summary>A paragraph of an application: its lines are indented, and its tabs have a width.</summary>
+    private sealed class Indented(TextRunProperties look, double indent, double tab) : TextParagraphProperties
+    {
+        public override FlowDirection FlowDirection => FlowDirection.LeftToRight;
+        public override TextAlignment TextAlignment => TextAlignment.Left;
+        public override double LineHeight => double.NaN;
+        public override bool FirstLineInParagraph => true;
+        public override TextRunProperties DefaultTextRunProperties => look;
+        public override TextWrapping TextWrapping => TextWrapping.Wrap;
+        public override double Indent => 5;
+        public override double ParagraphIndent => indent;
+        public override double DefaultIncrementalTab => tab;
+    }
+
+    /// <summary>Spreads the glyphs of a line to a width.</summary>
+    private sealed class Spread(double width) : JustificationProperties
+    {
+        public override double Width => width;
+
+        public override void Justify(TextLine line)
+        {
+            var run = (ShapedTextRun)line.TextRuns[0];
+            var (glyphs, more) = (run.ShapedBuffer, (width - line.Width) / run.ShapedBuffer.Length);
+            for (int i = 0; i < glyphs.Length; i++) glyphs[i] = new GlyphInfo(glyphs[i].GlyphIndex, glyphs[i].GlyphCluster, glyphs[i].GlyphAdvance + more, glyphs[i].GlyphOffset);
+            run.GlyphRun.GlyphInfos = glyphs;
+        }
+    }
+
+    /// <summary>What a class of an application says of a paragraph, and how it spreads a line.</summary>
+    private static void TestParagraphsOfClasses()
+    {
+        var look = new GenericTextRunProperties(Typeface.Default, 20, foregroundBrush: Brushes.Black);
+        TextLine Line(string text, double indent = 0, double tab = 0, TextLine? before = null, double width = double.PositiveInfinity)
+            => TextFormatter.Current.FormatLine(new OneText(text, look), before?.Length ?? 0, width, new Indented(look, indent, tab), before?.TextLineBreak)!;
+        Assert((Line("Hello").Start, Line("Hello", 30).Start) == (5, 35), $"The indent of the paragraph comes before that of its first line: {Line("Hello", 30).Start}");
+        var first = Line("Hello World", 30, width: 100);
+        Assert(first.Length == 6 && Line("Hello World", 30, before: first, width: 100).Start == 30, $"Every line of a paragraph is indented: {first.Length}");
+        Assert(Math.Abs(Line("\t", tab: 50).WidthIncludingTrailingWhitespace - 50) < 0.01 && Math.Abs(Line("\t", tab: 90).WidthIncludingTrailingWhitespace - 90) < 0.01, $"A tab is as wide as the paragraph says: {Line("\t", tab: 50).WidthIncludingTrailingWhitespace}");
+
+        var line = Line("Hello");
+        var before = line.Width;
+        line.Justify(new Spread(before + 50));
+        Assert(Math.Abs(line.Width - before - 50) < 0.01 && Math.Abs(line.TextRuns[0] is ShapedTextRun run ? run.Size.Width - before - 50 : 1) < 0.01, $"A class spreads the glyphs, and the line is measured again: {before}, {line.Width}");
+        Assert(line.GetDistanceFromCharacterHit(new CharacterHit(4, 1)) > before + 49, $"The places of the characters follow: {line.GetDistanceFromCharacterHit(new CharacterHit(4, 1))}");
+    }
 }
