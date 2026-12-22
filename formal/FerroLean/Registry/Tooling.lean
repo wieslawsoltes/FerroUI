@@ -255,7 +255,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Bindings.Avalonia.JobsByPriority.nobody_waits_unseen" "Bindings/Avalonia" "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs" "L19-L36" "Where the dispatcher finds no job none waits, though entries for nobody stay in the rows.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.JobsByPriority.put_in_order" "Bindings/Avalonia" "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs" "L19-L36" "A job that gets another priority comes into the row of that by its number.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.EndedTexts.all_texts_come" "Bindings/Avalonia" "bindings/avalonia/native/src/members_lifetime.rs" "L39-L51" "A list of texts that crosses with a zero after each is the same list on the other side, however many there are.",
-  LawEntry.mk "FerroLean.Bindings.Avalonia.EndedTexts.between_them_none_is_one_empty_text" "Bindings/Avalonia" "bindings/avalonia/native/src/members_lifetime.rs" "L39-L51" "Counterexample: with a zero between the texts alone none is one empty text."
+  LawEntry.mk "FerroLean.Bindings.Avalonia.EndedTexts.between_them_none_is_one_empty_text" "Bindings/Avalonia" "bindings/avalonia/native/src/members_lifetime.rs" "L39-L51" "Counterexample: with a zero between the texts alone none is one empty text.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.KnownPlaces.found_for_the_object_that_is_there" "Bindings/Avalonia" "bindings/avalonia/native/src/known.rs" "L10-L69" "What is found by the place of an object of FerroUI was recorded for that object: what is known of a place keeps it from being used again.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.KnownPlaces.without_the_hold_it_is_of_another_one" "Bindings/Avalonia" "bindings/avalonia/native/src/known.rs" "L10-L69" "Counterexample: without that the object of .NET for one that is gone is found for the next one at its place."
 ]
 
 end FerroLean.Registry.Tooling

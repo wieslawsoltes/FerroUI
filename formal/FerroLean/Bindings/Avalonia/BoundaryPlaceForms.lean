@@ -16,6 +16,7 @@ import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.JobsByPriority
 import FerroLean.Bindings.Avalonia.JoinedTurns
 import FerroLean.Bindings.Avalonia.KnownObjects
+import FerroLean.Bindings.Avalonia.KnownPlaces
 import FerroLean.Bindings.Avalonia.ListsFollowed
 import FerroLean.Bindings.Avalonia.MenuHandlers
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults

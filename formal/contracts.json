@@ -61206,7 +61206,7 @@
     {
       "id": "avalonia.values.write_is_a_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "if \\(!isBoth\\) Answered\\(property, FerroImports\\.SlotWrite\\(There, slot\\.Address, slot\\.Kind, room, how, told\\), told\\);",
+      "pattern": "if \\(!isBoth\\) WriteForm\\(property, room, how, told\\);[\\s\\S]*?private void WriteForm\\([^)]*\\)\\s*=> Answered\\(property, FerroImports\\.SlotWrite\\(There, property\\.Slot\\.Address, property\\.Slot\\.Kind, room, how, told\\), told\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.unheard_change_never_crosses"
     },
     {
@@ -61316,6 +61316,12 @@
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroKnown.cs",
       "pattern": "nint weak = FerroImports\\.KnownAs\\(handle, 0\\);[\\s\\S]*?FerroImports\\.KnownAs\\(handle, GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(of, GCHandleType\\.Weak\\)\\)\\);",
       "law": "FerroLean.Bindings.Avalonia.KnownObjects.one_object_for_one"
+    },
+    {
+      "id": "avalonia.media.a_known_place_is_held",
+      "file": "bindings/avalonia/native/src/known.rs",
+      "pattern": "struct Known \\{\\s*object: Weak<dyn Any>,[\\s\\S]*?let is_there = known\\.object\\.strong_count\\(\\) > 0;[\\s\\S]*?all\\.known\\.insert\\(at, Known \\{ object: Rc::downgrade\\(&object\\), peer \\}\\);",
+      "law": "FerroLean.Bindings.Avalonia.KnownPlaces.found_for_the_object_that_is_there"
     },
     {
       "id": "avalonia.media.freed_by_its_owner",
