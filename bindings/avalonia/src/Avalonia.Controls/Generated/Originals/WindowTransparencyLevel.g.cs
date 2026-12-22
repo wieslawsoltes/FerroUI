@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
 namespace Avalonia.Controls;
-public readonly record struct WindowTransparencyLevel
+public readonly partial record struct WindowTransparencyLevel
 {
     private readonly string _value;
     private WindowTransparencyLevel(string value)

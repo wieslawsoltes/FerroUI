@@ -110,7 +110,8 @@ namespace Avalonia.Media
         private static void Render(ICustomDrawOperation operation, FerroImmediateDrawing* drawing)
         {
             var context = t_free ?? new();
-            (t_free, context._level, context.Records.Drawing) = (null, 0, drawing);
+            (t_free, context._level) = (null, 0);
+            context.Records.Drawing = drawing;
             try { operation.Render(context); }
             finally
             {

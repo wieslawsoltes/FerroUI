@@ -21,7 +21,7 @@ public partial class VulkanPlatformGraphics : IPlatformGraphics
 
     public bool UsesSharedContext => _factory.UsesShadedDevice;
 
-    public interface IVulkanDeviceFactory
+    public partial interface IVulkanDeviceFactory
     {
         bool UsesShadedDevice { get; }
 
@@ -29,7 +29,7 @@ public partial class VulkanPlatformGraphics : IPlatformGraphics
         IVulkanDevice CreateDevice(VulkanPlatformSpecificOptions platformOptions);
     }
 
-    class CustomSharedDeviceFactory : IVulkanDeviceFactory
+    partial class CustomSharedDeviceFactory : IVulkanDeviceFactory
     {
         private readonly IVulkanDevice _device;
         public CustomSharedDeviceFactory(IVulkanDevice device)

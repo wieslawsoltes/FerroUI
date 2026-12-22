@@ -357,7 +357,11 @@
         "Visual": "Render(DrawingContext) IsAttachedToVisualTree"
       }
     },
-    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {},
+    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {
+      "replace": {
+        "            if (job.Priority < priority.Value)\n                return;\n": "            if (job.Priority < priority.Value)\n                return;\n            if (job is FerroTurns turns && !cancellationToken.CanBeCanceled)\n                turns.Least = priority.Value.Value;\n"
+      }
+    },
     "Avalonia.Base/Threading/DispatcherOperation.cs": {},
     "Avalonia.Base/Threading/DispatcherPriorityQueue.cs": {
       "replace": {

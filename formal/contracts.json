@@ -61062,7 +61062,7 @@
     {
       "id": "avalonia.jobs.joined_at_the_same_priority",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "seen >> 24 == \\(uint\\)\\(priority - places\\.First \\+ 1\\)",
+      "pattern": "\\(seen >> 24 & 0x7F\\) == \\(uint\\)\\(priority - places\\.First \\+ 1\\)",
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
     },
     {
@@ -61070,6 +61070,18 @@
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
       "pattern": "Interlocked\\.CompareExchange\\(ref last, seen \\+ 1, seen\\);\\s*if \\(now == seen\\) return;",
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_call_for_a_row"
+    },
+    {
+      "id": "avalonia.jobs.next_one_at_once",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
+      "pattern": "uint first = 1u << 31 \\| \\(uint\\)\\(priority - places\\.First \\+ 1\\) << 24;\\s*for \\(uint seen = Volatile\\.Read\\(ref last\\); seen >= first \\+ 2",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_less_is_the_next_turn"
+    },
+    {
+      "id": "avalonia.jobs.first_of_its_priority",
+      "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
+      "pattern": "if self\\.priority_chains\\[chain\\]\\.count == 1 \\{ IS_FIRST \\} else \\{ 0 \\}",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_less_is_the_next_turn"
     },
     {
       "id": "avalonia.values.told_back",
@@ -61110,7 +61122,7 @@
     {
       "id": "avalonia.styles.given_last",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs",
-      "pattern": "if \\(FerroImports\\.StyleSetters\\(style, first, count\\) is not 0 and var status\\) FerroBound\\.ThrowOperation\\(status\\);[\\s\\S]{0,260}?_isGiven = true;",
+      "pattern": "FerroCalls\\.StyleSetters\\(style, first, count\\);[\\s\\S]{0,160}?return _isGiven = true;",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.plain_styles_cost_net_nothing"
     },
     {
@@ -61212,7 +61224,7 @@
     {
       "id": "avalonia.layout_overrides.thrown_by_its_own_call",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElementBridge.cs",
-      "pattern": "s_pending is null \\|\\| s_pending\\.Peek\\(\\)\\.Calls < s_calls\\) \\(s_pending \\?\\?= new\\(\\)\\)\\.Push\\(",
+      "pattern": "if \\(s_pending is not null && s_pending\\.Peek\\(\\)\\.Calls >= calls\\) return;\\s*\\(s_pending \\?\\?= new\\(\\)\\)\\.Push\\(",
       "law": "FerroLean.Bindings.Avalonia.Refusals.a_call_throws_its_own"
     },
     {
@@ -61403,14 +61415,14 @@
     },
     {
       "id": "avalonia.dispatcher.job_stays_in_net",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
-      "pattern": "public static bool Place\\(int priority\\) \\{ return FerroImports\\.PostJob\\(priority\\) >= 0; \\}",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
+      "pattern": "public static unsafe void Place\\(int priority\\)\\s*\\{[\\s\\S]{0,420}?FerroImports\\.PostJob\\(priority\\);\\s*\\}",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
       "id": "avalonia.start_up.fingerprint",
       "file": "bindings/avalonia/native/src/bound.rs",
-      "pattern": "if fingerprint == \\d+ \\{\\s*TABLE\\.as_ptr\\(\\)\\s*\\} else \\{\\s*std::ptr::null\\(\\)",
+      "pattern": "if fingerprint == FINGERPRINT \\{\\s*TABLE\\.as_ptr\\(\\)\\s*\\} else \\{\\s*std::ptr::null\\(\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61626,7 +61638,7 @@
     {
       "id": "avalonia.sets_of_changes.taken_before_a_release",
       "file": "bindings/avalonia/native/src/managed_released.rs",
-      "pattern": "crate::ring::ferro_avalonia_ring_flush\\(\\);\\s*call\\(crate::changes::take\\);",
+      "pattern": "fn settle\\(\\) \\{\\s*crate::ring::settle\\(\\);\\s*call\\(crate::changes::take\\);",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {
@@ -61678,6 +61690,12 @@
       "law": "FerroLean.Bindings.Avalonia.ValuesByPlace.the_parameter_comes_back_as_well"
     },
     {
+      "id": "avalonia.dialogs.who_waits_comes_after_who_is_there",
+      "file": "src/FerroUI.Controls/window.rs",
+      "pattern": "let Some\\(dialog\\) = dialog else \\{ return ended\\(\\) \\};[\\s\\S]{0,160}?from_disposables\\(\\[dialog, Disposable::create\\(ended\\)\\]\\)",
+      "law": "FerroLean.Bindings.Avalonia.DialogEnds.the_end_calls_everybody_once"
+    },
+    {
       "id": "avalonia.classes_beside.a_number_for_one_class",
       "file": "bindings/avalonia/native/src/beside.rs",
       "pattern": "\\.is_ok_and\\(is_known\\);[\\s\\S]{0,60}?if known \\{ unsafe \\{ ferro_type_id\\(name, length\\) \\} \\} else \\{ 0 \\}",
@@ -61692,7 +61710,7 @@
     {
       "id": "avalonia.drawing.an_object_goes_at_once",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/DrawingRuntime.cs",
-      "pattern": "if \\(\\(known \\| fill\\.Object \\| stroke\\.Object \\| stroke\\.Paint\\.Object\\) != 0\\) ring\\.Flush\\(\\);",
+      "pattern": "if \\(\\(long\\)known > 0 && \\(isOwn \\|\\| what is not \\(FerroDraw\\.DrawGeometry or FerroDraw\\.PushGeometryClip\\)\\) \\|\\| isOwn && \\(\\(long\\)fill\\.Object > 0 \\|\\| \\(long\\)stroke\\.Object > 0\\)\\) ring\\.Flush\\(\\);",
       "law": "FerroLean.Bindings.Avalonia.CommandRing.records_run_in_the_order_they_were_written"
     },
     {

@@ -491,7 +491,11 @@ wakes the thread in any case. Handles that wait to be taken back come before all
 Turns of one priority with nothing else queued between are one item with their number. As long as that is the last item of the queue, its number is in a
 word both sides have: a job of the same priority is one more, which .NET writes. Whatever else is queued closes the item, and the next job calls again
 (`JoinedTurns.lean`: the same jobs run in the same order as with an item for each). A turn has no operation and no closure in FerroUI, and its item is used
-again.
+again. FerroUI calls .NET for the first turn of an item. .NET runs the next ones at once, and takes them from the number, while the item is the first one
+of its priority, no job of a higher one waits, and nothing else has happened in the dispatcher of FerroUI: no job, no change of a timer, no shutdown. The
+last turn, and each at a priority that yields to input, is a call of FerroUI. After a millisecond FerroUI looks at its timers in any case.
+`Dispatcher.RunJobs` is one call for all priorities down to the one it is asked for. It ends at the first job of .NET that fails; the others wait for the next
+call.
 
 **Values that wait beside their object.** `Border.Background` and `TextBlock.Text` have two properties: the one of .NET, whose value is an object, and the one of FerroUI beside it, which draws. .NET writes the new object into its place, and beside it the color, or where the text is in a buffer both sides have (`Changes::texts`). FerroUI gives its property the value when it takes the notes, before anything looks at the layout or the drawing. The last of several values is enough, so this is only for properties whose handlers make something invalid or listen to the value itself (`may_wait`). Where anybody in FerroUI listens to the property of the object, or the object is watched, the value crosses at once as before. .NET tells its own handlers at once in both cases, so nothing public changes. A text has the time of the buffer it is in: it is read by its object or by nobody (`WaitingTexts.lean`).
 
@@ -547,6 +551,8 @@ If the same write makes a second change that has to be told, the one that waits 
 **Events FerroUI raises.** `Opened`, `Closed`, `Activated`, `Resized`, `Scroll` and the others with `signal` in `bridge.json` called .NET with each turn, heard or not. FerroUI tells such an event from its first handler on (`ferro_avalonia_hear_signal`), and from the start where a class of an application overrides the member that raises it. The first handler of an object is one call more, once. A window asks whether it may close only if its class overrides `OnClosing` or `Closing` has a handler. What .NET does to a window itself is not told to it: `Show` keeps the object of an open window, and `Close` returns that the window has closed (`ferro_avalonia_window_close`), unless somebody hears `Closed` or a dialog waits, which are told at the time, while the window still has its owner. A window that something else shows or closes is told with one call.
 
 [`ToldWhenHeard.lean`](../formal/FerroLean/Bindings/Avalonia/ToldWhenHeard.lean) has the laws of the last two: for every history of handlers that come and go the same ones run in the same order (`told_from_the_first_handler`), and for every history of updates, reads and writes an application sees and leaves the same (`an_end_told_once_is_enough`).
+
+**The end of a dialog.** The task of `Window.ShowDialog` waits in FerroUI (`Window::when_dialog_ends`), after what FerroUI does itself when a dialog ends: .NET keeps no list of those that wait, and needs to hear neither `Closing` nor `Closed` for it. It ends the same way when the window closes, hides, or goes with its owner. [`DialogEnds.lean`](../formal/FerroLean/Bindings/Avalonia/DialogEnds.lean) has the law: everybody who asked is called once, in the order they asked, and who asks after the end at once.
 
 **What is still a callback.** What only .NET can answer or make: an override of an application (measure, arrange, coercion, the members of the input and of the items), a routed event with a handler, whose `Handled` FerroUI reads, whether a window may close, the .NET object of a new container or of a template, a data template of .NET, and a change that must be heard before the next thing FerroUI does (rules 1 to 3 above).
 

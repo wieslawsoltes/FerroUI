@@ -19,7 +19,7 @@ namespace Avalonia.OpenGL
         public string? Renderer { get; }
         public GlContextInfo ContextInfo { get; }
 
-        public class GlContextInfo
+        public partial class GlContextInfo
         {
             public GlVersion Version { get; }
             public HashSet<string> Extensions { get; }

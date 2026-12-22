@@ -81,6 +81,17 @@ pub(super) fn draw_with_fragment(
     commands.render(canvas);
 }
 
+/// The product of a translation by `(x, y)` and `transform`: only the last row is another one.
+#[inline]
+fn moved((x, y): (f64, f64), transform: Matrix) -> Matrix {
+    Matrix {
+        m31: x * transform.m11 + y * transform.m21 + transform.m31,
+        m32: x * transform.m12 + y * transform.m22 + transform.m32,
+        m33: x * transform.m13 + y * transform.m23 + transform.m33,
+        ..transform
+    }
+}
+
 /// The clip of an item, which cuts its drawing and the items of the visuals under its own.
 struct ServerItemClip {
     clip: ItemClip,
@@ -195,8 +206,26 @@ impl ServerDrawItem {
     }
 
     /// The bounds of the item in the holder, as it is now: what its clip and those around it, of
-    /// other items of `items`, leave of its drawing.
+    /// other items of `items`, leave of its drawing. An item that did not change since the dirty
+    /// region was told of it has the bounds that were told.
+    #[inline]
     fn bounds(&self, items: &[Rc<ServerDrawItem>]) -> Option<LtrbRect> {
+        if self.dirty.get() {
+            return self.clipped_bounds(items);
+        }
+        let told = self.announced.get();
+        debug_assert!(
+            [told, self.clipped_bounds(items)]
+                .map(|bounds| bounds.map(|b| [b.left, b.top, b.right, b.bottom].map(f64::to_bits)))
+                .windows(2)
+                .all(|two| two[0] == two[1]),
+            "the bounds of an item changed and it was not told: {told:?}"
+        );
+        told
+    }
+
+    /// What the clip of the item and those around it leave of its drawing.
+    fn clipped_bounds(&self, items: &[Rc<ServerDrawItem>]) -> Option<LtrbRect> {
         let bounds = self.own_bounds()?;
         match items.get(self.scope.get() as usize) {
             Some(scope) => bounds.intersect_or_null(scope.clip.with(|clip| clip?.inner.get())?),
@@ -245,9 +274,9 @@ impl ServerDrawItem {
     }
 
     /// The transform of the item where `holder` is that of its holder.
+    #[inline]
     fn transform(&self, holder: Matrix) -> Matrix {
-        let (x, y) = self.offset.get();
-        Matrix::create_translation(x, y) * holder
+        moved(self.offset.get(), holder)
     }
 
     /// Clips `canvas`, whose transform is that of the item, to the clip of the item, if it has
@@ -506,10 +535,11 @@ impl ServerDrawItems {
             }
             let start = range * RANGE;
             for item in &items[start..(start + RANGE).min(items.len())] {
-                if !item.dirty.replace(false) {
+                if !item.dirty.get() {
                     continue;
                 }
                 let bounds = item.bounds(&items);
+                item.dirty.set(false);
                 if let Some(old) = item.announced.replace(bounds) {
                     add(old);
                 }
@@ -676,5 +706,25 @@ impl ServerDrawItems {
         self.child_positions.borrow_mut().clear();
         self.removed.borrow_mut().clear();
         self.ranges.borrow_mut().clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_moved_transform_is_the_product_with_the_translation() {
+        let transforms = [
+            Matrix::IDENTITY,
+            Matrix::new(2.0, 0.0, 0.0, 2.0, 0.5, -7.25),
+            Matrix::new(1.25, 0.3, -0.7, 0.9, 1234.567, 0.1),
+            Matrix::new_3x3(1.0, 0.1, 0.001, 0.2, 1.1, 0.002, 30.0, 40.0, 0.9),
+        ];
+        for transform in transforms {
+            for offset in [(0.0, 0.0), (0.1, 17.3), (-1920.5, 1.0 / 3.0)] {
+                assert_eq!(Matrix::create_translation(offset.0, offset.1) * transform, moved(offset, transform));
+            }
+        }
     }
 }
