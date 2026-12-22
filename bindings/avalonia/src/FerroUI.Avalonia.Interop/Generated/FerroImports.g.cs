@@ -650,6 +650,9 @@ public unsafe partial struct Changes
     public uint TextRoom;
     /// <summary>Changes when the texts are taken: one of another time is none any more.</summary>
     public uint TextTime;
+    /// <summary>1 while a job that takes the list waits for its turn: .NET asks for none then
+    /// (<c>ferro_avalonia_changes_wait</c>).</summary>
+    public uint IsAwaited;
 }
 
 /// <summary>Who in .NET hears the changes of a property, and what a change has an effect on: for each class
@@ -812,6 +815,23 @@ public unsafe partial struct Counterpart
     /// <summary>The color, the handle, the number or its bits, or the address of the text, of the numbers or
     /// of the form of an object.</summary>
     public ulong Value;
+}
+
+/// <summary>Where .NET reads what waits for the thread of the interface, and adds turns for its own
+/// jobs.</summary>
+public unsafe partial struct JobPlaces
+{
+    /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
+    public uint* Waiting;
+    /// <summary>The number of the turns of .NET that the last item of the queue has, and from bit 24 on
+    /// their priority, 1 for <c>first</c>; 0 where it has none.</summary>
+    public uint* LastTurns;
+    /// <summary>Whether handles wait to be taken back: what goes with one may make jobs, so that comes
+    /// first.</summary>
+    public bool* HasReleased;
+    public int First;
+    /// <summary>The highest priority.</summary>
+    public int Last;
 }
 
 /// <summary>Shared-memory command ring exposed directly to .NET 11 (<c>Span&lt;byte></c> + <c>Unsafe</c>).
@@ -2239,9 +2259,10 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial nint OwnerOf(void* @object);
 
-    /// <summary>The handle of the object at an address, with one more reference. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_handle_at")]
-    public static partial ulong HandleAt(void* @object);
+    /// <summary>The object at an address, for which .NET makes one of its own: the number of its type, as
+    /// <c>ferro_type_of</c> gives it, and its handle with one more reference. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_take_at")]
+    public static partial long TakeAt(void* @object, ulong* handle);
 
     /// <summary>Writes <c>room</c> children of an element from <c>from</c> on, of the list <c>which</c> (0
     /// logical, 1 visual, 2 those of a panel, 3 the columns and 4 the rows of a grid, 5 the inlines of a
@@ -2400,9 +2421,10 @@ public static unsafe partial class FerroImports
     public static partial long ElementFollow(void* element, int tree, void* @class, [MarshalAs(UnmanagedType.U1)] bool asked, int level, FerroObjectForm* askedBy);
 
     /// <summary>.NET has an object for one of FerroUI without a record from now on: its handle, and the weak
-    /// handle of its object. Any thread.</summary>
+    /// handle of its object. The address of the one of FerroUI, which it has as long as the handle is held.
+    /// UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_add")]
-    public static partial void ElementsAdd(ulong handle, nint peer);
+    public static partial void* ElementsAdd(ulong handle, nint peer);
 
     /// <summary>As <c>ferro_avalonia_elements_add</c>, for objects <c>ferro_avalonia_make</c> made, whose
     /// records have their weak handles. The objects of .NET come later: the class in the record of one is 0
@@ -2873,13 +2895,8 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_changed")]
     public static partial int DirectChanged(void* @object, int number);
 
-    /// <summary>Gives a property a value at a priority other than the local one: the number of what holds it
-    /// until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_set")]
-    public static partial long StoreSet(void* @object, void* property, uint kind, void* value, int priority);
-
-    /// <summary>Opens a source of values of a property: an observable or a binding of .NET. Its number, 0
-    /// for a failure. UI thread only.</summary>
+    /// <summary>Opens a source of values of a property at a priority: an observable, a binding or one value
+    /// of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_open")]
     public static partial long StoreOpen(void* @object, void* property, uint kind, int priority);
 
@@ -2957,8 +2974,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_quiet")]
     public static partial long Quiet(void* @object, void* property, Answers* answers, uint kind, uint about);
 
-    /// <summary>The list is not empty any more: FerroUI takes it with its next job at the latest. UI thread
-    /// only.</summary>
+    /// <summary>The list is not empty any more: FerroUI takes it with its next job at the latest. Once is
+    /// enough for as long as that job waits (<c>is_awaited</c>), however often the list is taken before. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_changes_wait")]
     public static partial int ChangesWait();
 
@@ -3080,15 +3098,16 @@ public static unsafe partial class FerroImports
     public static int SlotClear(void* @object, void* property) => SlotClear(@object, property, null);
 
     /// <summary>Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs
-    /// of this priority queued before are done. Nothing is queued before there is a UI thread. Any
-    /// thread.</summary>
+    /// of this priority queued before are done. Where the last item of the queue has turns of this priority,
+    /// .NET adds one itself (<c>JobPlaces::last_turns</c>). Nothing is queued before there is a UI thread.
+    /// Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
     public static partial int PostJob(int priority);
 
-    /// <summary>The highest priority a job waits with, one below the lowest where none does. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_next_job")]
-    public static partial int NextJob();
+    /// <summary>Where .NET reads the jobs that wait, for the life of the process. Any thread, once there is
+    /// a UI thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_job_places")]
+    public static partial JobPlaces JobPlaces();
 
     /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
     /// <c>top_level</c>, on the UI thread only, or with 0 for that as a job at normal priority, from any

@@ -307,7 +307,16 @@ impl ControlImpl for ProgressBar {
     }
 }
 
-impl FerroObjectImpl for ProgressBar {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ProgressBar {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Value" | "Minimum" | "Maximum" | "IsIndeterminate" | "Orientation" | "ShowPaused" | "ShowError"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes(Some(this.is_indeterminate()), Some(this.orientation()));
@@ -338,7 +347,7 @@ impl FerroObjectImpl for ProgressBar {
             this.update_state_classes();
         }
     }
-}
+} }
 
 impl LayoutableImpl for ProgressBar {
     fn arrange_override(this: &Self, final_size: Size) -> Size {

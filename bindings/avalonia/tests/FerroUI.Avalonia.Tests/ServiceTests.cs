@@ -236,6 +236,44 @@ internal static partial class Program
             Dispatcher.UIThread.MainLoop(stop.Token);
             Assert(ran, "The loop runs until it is cancelled");
         }
+        TestJobsInOrder();
+    }
+
+    /// <summary>Jobs that post others, at random priorities, run as those of a plain list do, and jobs of several threads all run, each thread's in its order.</summary>
+    private static void TestJobsInOrder()
+    {
+        DispatcherPriority[] all = [DispatcherPriority.Background, DispatcherPriority.Input, DispatcherPriority.Default, DispatcherPriority.Normal, DispatcherPriority.Send];
+        var random = new Random(5);
+        for (int round = 0; round < 50; round++)
+        {
+            // What each job posts is known before, so that the list knows it as well.
+            var jobs = Enumerable.Range(0, 200).Select(_ => all[random.Next(round % 2 == 0 ? 2 : all.Length)]).ToArray();
+            var posts = Enumerable.Range(0, jobs.Length).Select(_ => random.Next(3)).ToArray();
+            int posted = 0, placed = 0;
+            var ran = new List<int>();
+            var expected = new List<int>();
+            var waiting = new List<int>();
+            void Post(int count) { for (; count > 0 && posted < jobs.Length; count--) { int job = posted++; Dispatcher.UIThread.Post(() => { ran.Add(job); Post(posts[job]); }, jobs[job]); } }
+            void Place(int count) { for (; count > 0 && placed < jobs.Length; count--) waiting.Add(placed++); }
+            Post(20);
+            Place(20);
+            Dispatcher.UIThread.RunJobs();
+            while (waiting.Count != 0)
+            {
+                int job = waiting.OrderByDescending(one => (int)jobs[one]).ThenBy(one => one).First();
+                waiting.Remove(job);
+                expected.Add(job);
+                Place(posts[job]);
+            }
+            Assert(ran.SequenceEqual(expected), $"Jobs run by their priority and then as they came, round {round}: {string.Join(" ", ran)}, not {string.Join(" ", expected)}");
+        }
+
+        var seen = Enumerable.Range(0, 4).Select(_ => new List<int>()).ToArray();
+        var threads = seen.Select(list => new Thread(() => { for (int i = 0; i < 5000; i++) { int job = i; Dispatcher.UIThread.Post(() => list.Add(job), DispatcherPriority.Normal); } })).ToArray();
+        foreach (var thread in threads) thread.Start();
+        while (threads.Any(static thread => thread.IsAlive)) Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.RunJobs();
+        Assert(seen.All(static list => list.SequenceEqual(Enumerable.Range(0, 5000))), $"All jobs of all threads run, in their order: {string.Join(" ", seen.Select(static list => list.Count))}");
     }
 
     private static void TestNotifications()

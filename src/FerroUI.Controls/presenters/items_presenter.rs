@@ -33,7 +33,10 @@ ferro_class!(ItemsPresenter: Control);
 ferroui_base::ferro_class_info!(ItemsPresenter { new: ItemsPresenter::new });
 ferro_impl_classes!(ItemsPresenter: StyledElementImpl, InteractiveImpl, ControlImpl);
 
-impl FerroObjectImpl for ItemsPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ItemsPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "TemplatedParent" | "ItemsPanel").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -51,7 +54,7 @@ impl FerroObjectImpl for ItemsPresenter {
             this.invalidate_measure();
         }
     }
-}
+} }
 
 impl VisualImpl for ItemsPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

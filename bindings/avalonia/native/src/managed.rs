@@ -123,6 +123,7 @@ pub(crate) type Addresses<T> = HashMap<usize, T, std::hash::BuildHasherDefault<A
 ferroui_base::ferro_thread_local! {
     static CALLBACKS: Cell<Option<&'static ManagedCallbacks>> = const { Cell::new(None) };
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
+    static TELL: Rc<dyn Fn(&ferroui_base::FerroPropertyChangedEventArgs<'_>)> = Rc::new(crate::store::changed_made);
     /// The handlers that tell the changes of an object FerroUI made, as long as .NET has one for it.
     static TOLD: RefCell<Addresses<u64>> = RefCell::new(Addresses::default());
     static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
@@ -977,8 +978,8 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
         crate::managed_selection::listen();
     }
     if before.is_none() && class_of(&object).is_none() {
-        // An object FerroUI made: no table of a class of .NET tells its changes.
-        let handler = object.add_property_changed_handler(Rc::new(crate::store::changed_made));
+        // An object FerroUI made: no table of a class of .NET tells its changes. All of them have the same handler.
+        let handler = object.add_property_changed_handler(TELL.with(Rc::clone));
         if let Some(before) = TOLD.with(|told| told.borrow_mut().insert(address_of(&object), handler)) {
             object.remove_property_changed_handler(before);
         }

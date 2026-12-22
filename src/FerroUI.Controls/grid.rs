@@ -1,6 +1,7 @@
 // This source file is adapted from the Windows Presentation Foundation project.
 // (https://github.com/dotnet/wpf/)
 
+use ferroui_base::utilities::SharedSort;
 use crate::{
     ColumnDefinition, ColumnDefinitions, Control, ControlImpl, Decorator, DefinitionBase, GridUnitType, Panel, PanelImpl,
     PanelImplExt, RowDefinition, RowDefinitions,
@@ -1765,7 +1766,7 @@ impl Grid {
                 //  follow ascending order with the preferred size as the key
                 //  of sorting.
                 //
-                temp_definitions[..count].sort_by(|x, y| {
+                temp_definitions[..count].sort_shared_by(|x, y| {
                     Self::span_preferred_distribution_order(&definitions[*x as usize], &definitions[*y as usize])
                 });
 
@@ -1817,7 +1818,7 @@ impl Grid {
                 //  follow ascending order with the max size as the key of
                 //  sorting.
                 //
-                temp_definitions[..count].sort_by(|x, y| {
+                temp_definitions[..count].sort_shared_by(|x, y| {
                     Self::span_max_distribution_order(&definitions[*x as usize], &definitions[*y as usize])
                 });
 
@@ -2015,7 +2016,7 @@ impl Grid {
             let mut remaining_star_weight = total_star_weight - taken_star_weight;
             // Sort by w/min (stored in MeasureSize), descending. The list is
             // queried from the back, i.e. in ascending order of w/min.
-            temp_definitions[..min_count].sort_by(|x, y| {
+            temp_definitions[..min_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*y as usize].measure_size(),
                     definitions[*x as usize].measure_size(),
@@ -2023,7 +2024,7 @@ impl Grid {
             });
             // Sort by w/max (stored in SizeCache), ascending. The list is
             // queried from the back, i.e. in descending order of w/max.
-            temp_definitions[def_count..def_count + max_count].sort_by(|x, y| {
+            temp_definitions[def_count..def_count + max_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*x as usize].size_cache(),
                     definitions[*y as usize].size_cache(),
@@ -2174,7 +2175,7 @@ impl Grid {
 
         if star_count > 0 {
             // Sort by *-weight (stored in MeasureSize), ascending.
-            temp_definitions[..star_count].sort_by(|x, y| {
+            temp_definitions[..star_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*x as usize].measure_size(),
                     definitions[*y as usize].measure_size(),
@@ -2353,13 +2354,13 @@ impl Grid {
             let mut remaining_available_size = final_size - taken_size;
             let mut remaining_star_weight = total_star_weight - taken_star_weight;
 
-            definition_indices[..min_count].sort_by(|x, y| {
+            definition_indices[..min_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*y as usize].measure_size(),
                     definitions[*x as usize].measure_size(),
                 )
             });
-            definition_indices[def_count..def_count + max_count].sort_by(|x, y| {
+            definition_indices[def_count..def_count + max_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*x as usize].size_cache(),
                     definitions[*y as usize].size_cache(),
@@ -2512,7 +2513,7 @@ impl Grid {
         }
 
         if star_count > 0 {
-            definition_indices[..star_count].sort_by(|x, y| {
+            definition_indices[..star_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*x as usize].measure_size(),
                     definitions[*y as usize].measure_size(),
@@ -2615,7 +2616,7 @@ impl Grid {
 
                 // Sort rounding errors
                 definition_indices[..def_count]
-                    .sort_by(|x, y| compare_to(rounding_errors[*x as usize], rounding_errors[*y as usize]));
+                    .sort_shared_by(|x, y| compare_to(rounding_errors[*x as usize], rounding_errors[*y as usize]));
                 let mut adjusted_size = rounded_taken_size;
                 let dpi_increment = 1.0 / dpi;
 

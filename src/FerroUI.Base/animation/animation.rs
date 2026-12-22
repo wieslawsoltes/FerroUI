@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use crate::animation::easings::Easing;
 use crate::animation::i_page_transition::continuation_priority;
 use crate::animation::key_frame::KeyFrameTimingMode;
@@ -311,7 +312,7 @@ impl Animation {
             }
         }
 
-        animator_key_frames.sort_by(|x, y| x.cue().cue_value().total_cmp(&y.cue().cue_value()));
+        animator_key_frames.sort_shared_by(|x, y| x.cue().cue_value().total_cmp(&y.cue().cue_value()));
 
         let mut new_animator_instances: Vec<Rc<dyn IAnimator>> = Vec::new();
 

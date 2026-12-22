@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::{DatePickerPresenter, DatePickerSelectedValueChangedEventArgs, PickerPresenterBase};
 use crate::primitives::popup_positioning::{PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment};
 use crate::primitives::{Popup, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
@@ -485,7 +486,7 @@ impl DatePicker {
             (day_text, if self.day_visible() { index_of_ignore_case(fmt, 'd') } else { -1 }),
         ];
 
-        columns.sort_by_key(|column| column.1);
+        columns.sort_shared_by_key(|column| column.1);
         container.column_definitions().clear();
 
         let mut column_index = 0;
