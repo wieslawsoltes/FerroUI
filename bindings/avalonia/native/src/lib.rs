@@ -28,6 +28,7 @@ pub mod described;
 mod drawing;
 mod errors;
 pub mod graphics;
+pub mod immediate_drawing;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;

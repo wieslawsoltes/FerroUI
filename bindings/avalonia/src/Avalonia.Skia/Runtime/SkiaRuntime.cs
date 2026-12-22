@@ -24,32 +24,35 @@ namespace Avalonia.Skia
     [LentBy(typeof(SkiaLease)), Metadata.Unstable]
     public partial interface ISkiaSharpApiLeaseFeature;
 
-    /// <summary>The canvas of FerroUI for the time an operation draws: none can use it after that.</summary>
+    /// <summary>The canvas of FerroUI from <see cref="Lease"/> until its end, for which FerroUI is asked then.</summary>
     internal sealed unsafe class SkiaLease(ImmediateDrawingContext context) : IDisposable, ISkiaSharpApiLeaseFeature, ISkiaSharpApiLease
     {
         private SKCanvas? _lent;
-        private bool _isLent;
+        private void* _canvas;
 
         public ISkiaSharpApiLease Lease()
         {
-            ObjectDisposedException.ThrowIf(context.Canvas == 0, typeof(ISkiaSharpApiLeaseFeature));
-            if (_lent is null) _lent = SKCanvas.CreateBorrowed(context.Canvas); else _lent.RebindBorrowed(context.Canvas);
-            _isLent = true;
+            double opacity;
+            var canvas = FerroImports.ImmediateLease(context.Records.Drawing, &opacity);
+            if (canvas == null) throw new InvalidOperationException("The underlying graphics API is currently leased");
+            if (_lent is null) _lent = SKCanvas.CreateBorrowed((nint)canvas); else _lent.RebindBorrowed((nint)canvas);
+            (_canvas, CurrentOpacity) = (canvas, opacity);
             return this;
         }
 
-        public SKCanvas SkCanvas => _isLent ? _lent! : throw new ObjectDisposedException(nameof(ISkiaSharpApiLease));
-        public double CurrentOpacity => context.Opacity;
+        public SKCanvas SkCanvas => _canvas != null ? _lent! : throw new ObjectDisposedException(nameof(ISkiaSharpApiLease));
+        public double CurrentOpacity { get; private set; }
         public GRContext? GrContext => null;
         public SKSurface? SkSurface => null;
         public ISkiaSharpPlatformGraphicsApiLease? TryLeasePlatformGraphicsApi() => null;
 
         public void Dispose()
         {
-            if (!_isLent) return;
-            _isLent = false;
-            FerroSkiaRing.FlushCurrentIfCanvas((void*)context.Canvas);
+            if (_canvas == null) return;
+            FerroSkiaRing.FlushCurrentIfCanvas(_canvas);
             _lent!.InvalidateBorrowed();
+            _canvas = null;
+            FerroImports.ImmediateLeaseEnd(context.Records.Drawing);
         }
     }
 }

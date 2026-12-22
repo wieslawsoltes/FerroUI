@@ -53,9 +53,9 @@ pub(crate) fn is_immutable_brush(brush: &dyn IBrush) -> bool {
             && brush.as_composition_brush().is_none())
 }
 
-/// `pen is ImmutablePen`.
+/// `pen is ImmutablePen`. A binding of another language has the values of one for any thread, too.
 pub(crate) fn is_immutable_pen(pen: &dyn IPen) -> bool {
-    pen.as_immutable_pen().is_some()
+    pen.as_immutable_pen().is_some() || cfg!(feature = "language-binding") && pen.as_any().is::<crate::media::SharedPen>()
 }
 
 /// What a brush, a pen or a geometry of another kind is drawn as: nothing.

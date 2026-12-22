@@ -700,8 +700,19 @@ impl CompositingRenderer {
     /// `visual` was given its composition visual in this pass: its child composition visuals
     /// are synchronized in it, after those of the nearest visual above it that has a
     /// composition visual, which shows the new one in place of what the new one shows now.
+    ///
+    /// A visual between the two that clips to its bounds gets one as well: an item clips items
+    /// only (section 9.114).
     fn created_in_pass(&self, visual: &Visual) {
-        let ancestor = visual.nearest_composition_ancestor();
+        let mut ancestor = visual.visual_parent();
+        while let Some(above) = ancestor.take_if(|above| !above.has_composition_visual()) {
+            if above.clips_visuals() {
+                self.materialize_in_pass(&above);
+                ancestor = Some(above);
+            } else {
+                ancestor = above.visual_parent();
+            }
+        }
         let mut sets = self.sets.borrow_mut();
         if let Some(ancestor) = &ancestor {
             sets.add(VisualSet::ChildrenFirst, ancestor);
@@ -709,6 +720,16 @@ impl CompositingRenderer {
         // The children of the visuals whose drawing changed are synchronized anyway.
         if !sets.contains(VisualSet::Dirty, visual) {
             sets.add(VisualSet::RecalculateChildren, visual);
+        }
+    }
+
+    /// What is below `visual`, which has no composition visual, is listed again when the visual
+    /// clips it to its bounds since it was listed, or does not any more (section 9.114).
+    fn list_around_when_clip_changed(&self, visual: &Visual) {
+        if visual.clip_is_not_as_listed() {
+            if let Some(holder) = visual.nearest_composition_ancestor() {
+                self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
+            }
         }
     }
 
@@ -753,7 +774,7 @@ impl CompositingRenderer {
                 Some(item)
             }
             (RecordedDrawing::New(Some(data)), None) => {
-                let item = CompositionDrawItem::new(visual, data, offset, clip);
+                let item = CompositionDrawItem::new(visual, Some(data), offset, clip);
                 visual.set_composition_item(Some(item.clone()));
                 Some(item)
             }
@@ -770,6 +791,8 @@ impl CompositingRenderer {
                 }
                 Some(item)
             }
+            // An item that is there for its clip alone (section 9.114).
+            (_, Some(item)) if !item.has_data() => Some(item),
             // Nothing to show.
             (_, item) => {
                 if item.is_some() {
@@ -961,9 +984,13 @@ impl CompositingRenderer {
             // alone invalidated it (section 9.53).
             let redraw = self.sets.borrow().redraws(visual);
             let mut comp = visual.own_composition_visual();
+            let needs_own = comp.is_none() && visual.needs_own_composition_visual();
+            if comp.is_none() && !needs_own {
+                self.list_around_when_clip_changed(visual);
+            }
             // Defer recording elided visuals that lie outside their ClipToBounds holder's
             // padded viewport until scroll or layout brings them near the viewport.
-            if comp.is_none() && !visual.needs_own_composition_visual() {
+            if comp.is_none() && !needs_own {
                 if visual.has_deferred_offscreen_parent() {
                     visual.set_deferred_offscreen(true);
                     self.release_stale_retained_draw_data(visual);
@@ -1008,7 +1035,7 @@ impl CompositingRenderer {
                     item = None;
                 }
             }
-            if comp.is_none() && visual.needs_own_composition_visual() {
+            if needs_own {
                 // The drawing of the item is the one of the new composition visual.
                 comp = Some(self.create_in_pass(visual));
                 self.created_in_pass(visual);
@@ -1060,12 +1087,19 @@ impl CompositingRenderer {
                 }
             };
             let Some(draw_list) = draw_list else {
-                // It draws nothing and has no composition visual: what it drew before is gone.
-                if item.is_some() {
-                    visual.release_composition_item();
-                    if let Some(holder) = visual.nearest_composition_ancestor() {
-                        self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
+                // It draws nothing and has no composition visual: what it drew before is gone. An
+                // item that is there for its clip alone goes when the clip does.
+                match item {
+                    Some(item) if !item.has_data() => {
+                        visual.synchronize_composition_item(&mut self.item_placements.borrow_mut());
                     }
+                    Some(_) => {
+                        visual.release_composition_item();
+                        if let Some(holder) = visual.nearest_composition_ancestor() {
+                            self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
+                        }
+                    }
+                    None => {}
                 }
                 visual.mark_seen_without_composition_visual();
                 // The composition visuals below follow it when it moved; when there are too
@@ -1112,6 +1146,7 @@ impl CompositingRenderer {
             } else if visual.needs_own_composition_visual() {
                 self.materialize_in_pass(visual);
             } else {
+                self.list_around_when_clip_changed(visual);
                 // What it drew follows it (section 9.42), and so do the composition visuals
                 // below.
                 let moved = {
@@ -1179,16 +1214,24 @@ impl CompositingRenderer {
         // A composition visual asked for while the children were synchronized (the shadow of a
         // child is one) is placed at once: the lists above are done.
         loop {
-            let Some(visual) = self.late.borrow_mut().pop() else { break };
-            if visual.own_composition_visual().is_none() {
-                continue;
+            let mut late = std::mem::take(&mut *self.late.borrow_mut());
+            if late.is_empty() {
+                break;
             }
-            visual.synchronize_composition_properties();
-            visual.settle_composition_offsets();
-            if let Some(ancestor) = visual.nearest_composition_ancestor() {
-                ancestor.synchronize_composition_child_visuals();
+            late.retain(|visual| visual.own_composition_visual().is_some());
+            for visual in &late {
+                visual.synchronize_composition_properties();
+                visual.settle_composition_offsets();
             }
-            visual.synchronize_composition_child_visuals();
+            // Each list is made once, however many of them it shows.
+            let mut listed: rustc_hash::FxHashSet<*const Visual> = rustc_hash::FxHashSet::default();
+            for visual in late {
+                for lists in visual.nearest_composition_ancestor().into_iter().chain([visual]) {
+                    if listed.insert(&*lists) {
+                        lists.synchronize_composition_child_visuals();
+                    }
+                }
+            }
         }
         // Nothing else is added during the pass (`updating`), so the sets are emptied together.
         {

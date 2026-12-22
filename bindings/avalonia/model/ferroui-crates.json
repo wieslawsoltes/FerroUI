@@ -845,8 +845,8 @@
         "type-tables",
         "ui-profiling"
       ],
-      "rs_files": 1786,
-      "source_lines": 494065,
+      "rs_files": 1787,
+      "source_lines": 494950,
       "public_type_count": 2502,
       "public_fn_count": 5370,
       "sample_types": [
@@ -2126,7 +2126,7 @@
         "text-menu"
       ],
       "rs_files": 1246,
-      "source_lines": 445270,
+      "source_lines": 445258,
       "public_type_count": 1148,
       "public_fn_count": 4958,
       "sample_types": [
@@ -9411,6 +9411,7 @@
         "frame-capture",
         "graphite-dawn",
         "graphite-vulkan",
+        "language-binding",
         "media3d",
         "metal",
         "native-frame-tests",
@@ -9421,7 +9422,7 @@
         "vulkan-interop"
       ],
       "rs_files": 114,
-      "source_lines": 46455,
+      "source_lines": 46506,
       "public_type_count": 93,
       "public_fn_count": 198,
       "sample_types": [
@@ -11722,5 +11723,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "2a0d7fd08e9dfc15"
+  "catalog_fingerprint": "f5afaff6813f6a24"
 }

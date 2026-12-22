@@ -2374,7 +2374,7 @@
     "Avalonia.Media.ImmediateDrawingContext": [
       "custom_draw.rs",
       {
-        "render": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)",
+        "render": "Render(Rendering.SceneGraph.ICustomDrawOperation, FerroImmediateDrawing*)",
         "hit_test": "Rendering.SceneGraph.ICustomDrawOperation.HitTest(Point)",
         "dispose": "Rendering.SceneGraph.ICustomDrawOperation.Dispose() last"
       }
@@ -2670,6 +2670,7 @@
     "bindings/avalonia/native/src/drawing.rs": [
       "FerroDrawRecord"
     ],
+    "bindings/avalonia/native/src/immediate_drawing.rs": [],
     "bindings/avalonia/native/src/backend.rs": [
       "ferro_avalonia_theme_type"
     ],
@@ -2778,23 +2779,23 @@
   "described": {
     "1": [
       "ImmutableSolidColorBrush",
-      "opacity:Next color:Color turned:Turned?",
-      "color, opacity, turned?.By"
+      "opacity:Next color:Color turned:Turned? within:Within?",
+      "color, opacity, turned?.By, within"
     ],
     "2": [
       "ImmutableLinearGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Turned?",
-      "stops, opacity, turned?.By, turned?.Origin, spread, start, end"
+      "opacity:Next spread:#GradientSpreadMethod start:Point end:Point stops:Stop[] turned:Turned? within:Within?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, start, end, within"
     ],
     "3": [
       "ImmutableRadialGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Turned?",
-      "stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y"
+      "opacity:Next spread:#GradientSpreadMethod center:Point origin:Point x:Scalar y:Scalar stops:Stop[] turned:Turned? within:Within?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y, within"
     ],
     "4": [
       "ImmutableConicGradientBrush",
-      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Turned?",
-      "stops, opacity, turned?.By, turned?.Origin, spread, center, angle"
+      "opacity:Next spread:#GradientSpreadMethod center:Point angle:Next stops:Stop[] turned:Turned? within:Within?",
+      "stops, opacity, turned?.By, turned?.Origin, spread, center, angle, within"
     ],
     "10": [
       "ImmutableBlurEffect",
@@ -2860,7 +2861,26 @@
       "(ImmutableTransform By, RelativePoint Origin)",
       "by:Matrix origin:Point",
       "=(new ImmutableTransform(by), origin)"
+    ],
+    "Within": [
+      "ImmutableTransform",
+      "by:Matrix",
+      "by"
     ]
+  },
+  "written": {
+    "1": ["ISolidColorBrush", "it.Opacity, it.Color.ToUInt32(), .. Turned(it)"],
+    "2": ["ILinearGradientBrush", "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it), .. Turned(it)"],
+    "3": ["IRadialGradientBrush", "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it), .. Turned(it)"],
+    "4": ["IConicGradientBrush", "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it), .. Turned(it)"],
+    "5": ["IImageBrush", "it.Opacity, (int)it.AlignmentX, (int)it.AlignmentY, .. Area(it.DestinationRect), .. Area(it.SourceRect), (int)it.Stretch, (int)it.TileMode, .. Turned(it)"],
+    "6": ["IPen", "it.Thickness, (int)it.LineCap, (int)it.LineJoin, it.MiterLimit, .. it.DashStyle is { Dashes: { Count: > 0 } dashes } style ? [1, dashes.Count, .. dashes, style.Offset] : (double[])[0]"],
+    "Point": ["RelativePoint", "it.Point.X, it.Point.Y, (int)it.Unit"],
+    "Scalar": ["RelativeScalar", "it.Scalar, (int)it.Unit"],
+    "Area": ["RelativeRect", "it.Rect.X, it.Rect.Y, it.Rect.Width, it.Rect.Height, (int)it.Unit"],
+    "Matrix": ["Matrix", "it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33"],
+    "Stops": ["IGradientBrush", "it.GradientStops.Count, .. it.GradientStops.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"],
+    "Turned": ["IBrush", ".. it.Transform is { } by ? [1, .. Matrix(by.Value), .. Point(it.TransformOrigin)] : (double[])[0], .. it.RelativeTransform is { } within ? [1, .. Matrix(within.Value)] : (double[])[0]"]
   },
   "path_nodes": {
     "property": [

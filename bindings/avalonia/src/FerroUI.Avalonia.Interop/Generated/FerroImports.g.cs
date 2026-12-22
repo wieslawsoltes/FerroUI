@@ -128,9 +128,8 @@ public unsafe partial struct FerroStroke
 /// draws.</summary>
 public unsafe partial struct CustomDrawCalls
 {
-    /// <summary>Draws an operation on a canvas of Skia, null where the renderer has none, under an
-    /// opacity.</summary>
-    public delegate* unmanaged[Cdecl]<void*, void*, double, void> Render;
+    /// <summary>Draws an operation: what it draws lies in the memory when this returns.</summary>
+    public delegate* unmanaged[Cdecl]<void*, FerroImmediateDrawing*, void> Render;
     /// <summary>Whether an operation is under a point.</summary>
     public delegate* unmanaged[Cdecl]<void*, double, double, byte> HitTest;
     /// <summary>FerroUI has no use for an operation any more, whose handle goes with this.</summary>
@@ -871,6 +870,22 @@ public unsafe partial struct FerroDrawRecord
     public ulong Object;
     public FerroPaint Fill;
     public FerroStroke Stroke;
+}
+
+/// <summary>What .NET has of a drawing while an operation draws.</summary>
+public unsafe partial struct FerroImmediateDrawing
+{
+    /// <summary>The nine numbers of the transform the operation has, as it is when no record
+    /// waits.</summary>
+    public double* Transform;
+    /// <summary>The memory of the records.</summary>
+    public byte* Buffer;
+    /// <summary>Its size in bytes.</summary>
+    public uint Capacity;
+    /// <summary>Where the next record goes: 0 when none waits.</summary>
+    public uint WritePos;
+    /// <summary>Whether the canvas of the renderer is lent, when nothing else can draw.</summary>
+    public int IsLent;
 }
 
 /// <summary>The signal table of the process (docs/c-abi.md, section 14): arrays the library allocates once,
@@ -3203,6 +3218,46 @@ public static unsafe partial class FerroImports
     /// <summary>The table, or NULL for code generated for another one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bound")]
     public static partial nint* Bound(ulong fingerprint);
+
+    /// <summary>Draws what waits, after which the transform is the one the operation set. The status of the
+    /// last record that failed.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_immediate_flush")]
+    public static partial int ImmediateFlush(FerroImmediateDrawing* drawing);
+
+    /// <summary>Whether the renderer has a canvas of Skia it can lend
+    /// (<c>ferro_avalonia_immediate_lease</c>).</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_immediate_lends")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ImmediateLends(FerroImmediateDrawing* drawing);
+
+    /// <summary>Lends the canvas of Skia the operation draws on, after what waits is drawn: null where the
+    /// renderer has none, or has lent it. The canvas has the transform of the operation, and is the caller's
+    /// until <c>ferro_avalonia_immediate_lease_end</c>; nothing else can draw as long.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_immediate_lease")]
+    public static partial void* ImmediateLease(FerroImmediateDrawing* drawing, double* opacity);
+
+    /// <summary>Takes the canvas back.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_immediate_lease_end")]
+    public static partial void ImmediateLeaseEnd(FerroImmediateDrawing* drawing);
+
+    /// <summary>The handle of a brush or a pen that does not change, for any thread, from its numbers
+    /// (<c>described</c>): a pen has its brush beside them, and a brush with a picture its bitmap. 0 for
+    /// numbers that describe neither. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_shared_paint")]
+    public static partial ulong SharedPaint(double* numbers, long count, ulong @object);
+
+    /// <summary>The handle of a brush or a pen that does not change, for any thread, from its numbers
+    /// (<c>described</c>): a pen has its brush beside them, and a brush with a picture its bitmap. 0 for
+    /// numbers that describe neither. Any thread.</summary>
+    public static ulong SharedPaint(ReadOnlySpan<double> numbers, ulong @object)
+    {
+        fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SharedPaint(__numbers, numbers.Length, @object);
+    }
+
+    /// <summary>The handle of the glyphs of a run as they are now, for any thread; 0 for a run that is gone.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_glyph_run_picture")]
+    public static partial ulong GlyphRunPicture(ulong run);
 
     /// <summary>The type of a class of .NET that only a library with its theme has, by its name: the theme
     /// or its palette. Null for any other. Any thread.</summary>

@@ -29,6 +29,7 @@
     "Avalonia.Media.TextFormatting.ShapedBuffer.GetEnumerator()": "glyph_infos"
   },
   "net": {
+    "Avalonia.Media.GlyphRun.TryCreateImmutableGlyphRunReference()": "{ var picture = global::FerroUI.Avalonia.Interop.FerroImports.GlyphRunPicture(FerroHandle); global::System.GC.KeepAlive(this); return picture == 0 ? null : new global::Avalonia.Media.ImmutableGlyphRunReference(picture); }",
     "Avalonia.Automation.Peers.AutomationPeer.EnsureEnabled()": "{ if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); }",
     "Avalonia.Automation.Peers.AutomationPeer.GetProvider()": "=> (T)GetProviderCore(typeof(T));",
     "Avalonia.VisualTree.VisualExtensions.IsAttachedToVisualTree(Visual)": "=> visual.IsAttachedToVisualTree;",
@@ -216,6 +217,7 @@
   },
   "recorded": {
     "Avalonia.Media.DrawingContext": "FerroDrawingContext",
+    "Avalonia.Media.ImmediateDrawingContext": "ImmediateDrawingContext",
     "Avalonia.Platform.IGeometryContext": "FigureNumbers"
   },
   "twins": {

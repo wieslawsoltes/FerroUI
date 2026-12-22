@@ -8,7 +8,7 @@
 //! start of the ring.
 
 use crate::drawing::{draw, FerroDrawRecord};
-use crate::managed_media::guarded;
+use crate::managed_media::{guarded, Paints};
 use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE, FERRO_OK};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicI32, AtomicU32, AtomicU64, Ordering};
@@ -121,30 +121,10 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
         std::ptr::copy_nonoverlapping(ring.buffer_ptr, scratch.as_mut_ptr().cast::<u8>(), end);
     }
 
-    let mut applied = 0u64;
-    let mut errors = 0u64;
-    let mut last_err = FERRO_OK;
-
-    let buf: &[u8] = unsafe { std::slice::from_raw_parts(scratch.as_ptr().cast::<u8>(), end) };
-    let mut pos = 0usize;
-    while pos + 8 <= end {
-        let op = u16::from_le_bytes([buf[pos], buf[pos + 1]]);
-        let what = u16::from_le_bytes([buf[pos + 2], buf[pos + 3]]);
-        let size = u32::from_le_bytes([buf[pos + 4], buf[pos + 5], buf[pos + 6], buf[pos + 7]]) as usize;
-        if size < 8 || (size & 7) != 0 || size > end - pos {
-            last_err = FERRO_INVALID_ARGUMENT;
-            errors += 1;
-            break;
-        }
-        let rec = &buf[pos..pos + size];
-        let st: FerroStatus = execute_record(op, what, rec);
-        applied += 1;
-        if st != FERRO_OK {
-            errors += 1;
-            last_err = st;
-        }
-        pos += size;
-    }
+    // SAFETY: the bytes were copied there above.
+    let records: &[u8] = unsafe { std::slice::from_raw_parts(scratch.as_ptr().cast::<u8>(), end) };
+    let mut paints = Paints::default();
+    let ran = run_records(records, |what, record, numbers| guarded(FERRO_INVALID_VALUE, || draw(&mut paints, what, record, numbers)));
 
     SCRATCH_POOL.with(|pool| {
         let mut p = pool.borrow_mut();
@@ -153,20 +133,57 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
         }
     });
 
-    ring.applied_count.fetch_add(applied, Ordering::Relaxed);
-    ring.last_status.store(last_err, Ordering::Relaxed);
-    if errors > 0 {
-        ring.error_count.fetch_add(errors, Ordering::Relaxed);
+    ring.applied_count.fetch_add(ran.applied, Ordering::Relaxed);
+    ring.last_status.store(ran.last, Ordering::Relaxed);
+    if ran.errors > 0 {
+        ring.error_count.fetch_add(ran.errors, Ordering::Relaxed);
     }
-    applied as i64
+    ran.applied as i64
 }
 
-fn execute_record(op: u16, what: u16, rec: &[u8]) -> FerroStatus {
-    if op != FERRO_RING_OP_DRAW || rec.len() < std::mem::size_of::<FerroDrawRecord>() {
-        return FERRO_INVALID_ARGUMENT;
+/// Draws what waits in the ring, if anything does. On another thread than the UI thread nothing does.
+#[inline]
+pub(crate) fn settle() {
+    if RING.get().is_some_and(|ring| ring.write_pos.load(Ordering::Relaxed) != 0) {
+        ferro_avalonia_ring_flush();
     }
-    let (start, numbers) = rec.split_at(std::mem::size_of::<FerroDrawRecord>());
-    // SAFETY: a record lies at a multiple of 8 and is long enough; the rest are numbers of 8 bytes.
-    let (start, numbers) = unsafe { (&*start.as_ptr().cast::<FerroDrawRecord>(), std::slice::from_raw_parts(numbers.as_ptr().cast::<f64>(), numbers.len() / 8)) };
-    guarded(FERRO_INVALID_VALUE, || draw(what, start, numbers))
+}
+
+/// What became of the records of [`run_records`]: how many there were, how many failed, and the status of the last that did.
+pub(crate) struct Ran {
+    pub(crate) applied: u64,
+    pub(crate) errors: u64,
+    pub(crate) last: FerroStatus,
+}
+
+/// Gives each record to `draw`: the number of the call, its start, and its numbers. The bytes lie at a multiple of 8.
+pub(crate) fn run_records(records: &[u8], mut draw: impl FnMut(u16, &FerroDrawRecord, &[f64]) -> FerroStatus) -> Ran {
+    debug_assert_eq!(records.as_ptr() as usize % 8, 0, "records are words");
+    let mut ran = Ran { applied: 0, errors: 0, last: FERRO_OK };
+    let mut rest = records;
+    while let Some(&[op, op_high, what, what_high, a, b, c, d]) = rest.first_chunk::<8>() {
+        let (op, what) = (u16::from_le_bytes([op, op_high]), u16::from_le_bytes([what, what_high]));
+        let size = u32::from_le_bytes([a, b, c, d]) as usize;
+        // Without a size nothing says where the next one is.
+        if size < 8 || size % 8 != 0 || size > rest.len() {
+            (ran.errors, ran.last) = (ran.errors + 1, FERRO_INVALID_ARGUMENT);
+            break;
+        }
+        let (record, after) = rest.split_at(size);
+        let status = match record.split_at_checked(std::mem::size_of::<FerroDrawRecord>()) {
+            Some((start, numbers)) if op == FERRO_RING_OP_DRAW => {
+                // SAFETY: a record lies at a multiple of 8 and is long enough; the rest are numbers of 8 bytes.
+                let (start, numbers) =
+                    unsafe { (&*start.as_ptr().cast::<FerroDrawRecord>(), std::slice::from_raw_parts(numbers.as_ptr().cast::<f64>(), numbers.len() / 8)) };
+                draw(what, start, numbers)
+            }
+            _ => FERRO_INVALID_ARGUMENT,
+        };
+        ran.applied += 1;
+        if status != FERRO_OK {
+            (ran.errors, ran.last) = (ran.errors + 1, status);
+        }
+        rest = after;
+    }
+    ran
 }
