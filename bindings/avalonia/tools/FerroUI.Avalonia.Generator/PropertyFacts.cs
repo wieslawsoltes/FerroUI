@@ -171,7 +171,7 @@ internal sealed class PropertyFacts
             var key = $"{type.FullName}.{name}";
             if (known is null || known.GetType() == type && Number(known, BindingFlags.Public | BindingFlags.NonPublic) is null && IsDefault(type, known)) return;
             string? value = known.GetType() == type ? Number(known, BindingFlags.Public | BindingFlags.NonPublic) : null;
-            try { value ??= Expression(known, kind); } catch (Exception) { }
+            try { value ??= Expression(known, kind) ?? (kind == typeof(object) ? Literal(known) : null); } catch (Exception) { }
             if (value is not null && !value.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) Values[key] = value;
             else if (!IsDefault(known.GetType(), known)) Unknown.Add($"{key}: a {known.GetType().Name}");
         }

@@ -12,7 +12,7 @@ use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
 use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
-use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
+use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::ColorView;
@@ -48,8 +48,6 @@ pub struct InputEvent {
     pub pointer: i32,
     /// Mouse, touch or pen.
     pub pointer_type: i32,
-    /// Whether the pointer is the primary one.
-    pub is_primary: i32,
     /// The button a release began with.
     pub button: i32,
     /// The clicks, the method of a navigation or the state of a holding.
@@ -78,6 +76,28 @@ pub struct InputEvent {
     pub text: *const u8,
     /// The bytes of the text.
     pub text_length: i64,
+    /// The text the key types, as UTF-8; null where there is none. The texts live as long as the arguments.
+    pub key_text: *const u8,
+    /// The bytes of that text.
+    pub key_text_length: i64,
+    /// The text the key has without the modifiers the layout takes for others; null where there is none.
+    pub alternate_text: *const u8,
+    /// The bytes of that text.
+    pub alternate_text_length: i64,
+    /// The modifiers the layout used for the text, −1 where the platform does not say it.
+    pub consumed: i32,
+    /// What the platform says of the key: 1 its name, 2 the scan code, 4 its own number of the key, 8 the modifiers; 0: nothing.
+    pub reported: i32,
+    /// The scan code.
+    pub scan_code: u32,
+    /// The number the platform has for the key.
+    pub virtual_key: u32,
+    /// The modifiers as the platform has them.
+    pub platform_modifiers: u64,
+    /// The name of the platform, as UTF-8.
+    pub platform: *const u8,
+    /// The bytes of the name.
+    pub platform_length: i64,
     /// The .NET object that had the focus; its handle where .NET raises the event.
     pub old_focus: *mut c_void,
     /// The .NET object that gets the focus, or is to be seen; its handle where .NET says it.
@@ -124,6 +144,13 @@ pub const TRANSITION_COMPLETED: i32 = 28;
 pub const LOADED: i32 = 29;
 pub const UNLOADED: i32 = 30;
 pub const SIZE_CHANGED: i32 = 31;
+
+// The classes of the raw events of .NET.
+pub const RAW_KEY_EVENT_ARGS: i32 = 1;
+pub const RAW_TEXT_INPUT_EVENT_ARGS: i32 = 2;
+pub const RAW_MOUSE_WHEEL_EVENT_ARGS: i32 = 3;
+pub const RAW_POINTER_GESTURE_EVENT_ARGS: i32 = 4;
+pub const RAW_POINTER_EVENT_ARGS: i32 = 5;
 
 /// An event of the input by its number.
 pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {
@@ -574,21 +601,22 @@ pub const MEMBER_POPUP_OPENED: i32 = 69;
 pub const MEMBER_POPUP_CLOSED: i32 = 70;
 pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 71;
 pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 72;
-pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 73;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 74;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 75;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 76;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 77;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 78;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 79;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 80;
-pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 81;
-pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 82;
-pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 83;
-pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 84;
-pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 85;
-pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 86;
-pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 87;
+pub const MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE: i32 = 73;
+pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 74;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 75;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 76;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 77;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 78;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 79;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 80;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 81;
+pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 82;
+pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 83;
+pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 84;
+pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 85;
+pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 86;
+pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 87;
+pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 88;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -836,6 +864,7 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_SCROLL_BAR_SCROLL_TO_HOME => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_home()).is_some(),
         MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ContentPresenter>().map(|this| this.apply_template()).is_some(),
         MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE => object.downcast_ref::<TemplatedControl>().map(|this| this.apply_template()).is_some(),
+        MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ItemsPresenter>().map(|this| this.apply_template()).is_some(),
         MEMBER_CONTEXT_MENU_CLOSE => object.downcast_ref::<ContextMenu>().map(|this| this.close()).is_some(),
         #[cfg(feature = "opengl")]
         MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING => object.downcast_ref::<OpenGlControlBase>().map(|this| this.request_next_frame_rendering()).is_some(),

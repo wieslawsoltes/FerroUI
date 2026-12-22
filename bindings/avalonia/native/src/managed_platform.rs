@@ -6,6 +6,7 @@ use ferroui_base::input::{KeyModifiers, PointerType};
 use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroLocator, LocatorExtensions, Size, Upcast};
+use ferroui_controls::platform::Screen;
 use ferroui_controls::TopLevel;
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
 use ferroui_capi_base::FerroSlice;
@@ -183,45 +184,40 @@ pub extern "C" fn ferro_avalonia_watch_screens(window: FerroHandle) -> FerroStat
     })
 }
 
-/// Writes the screens a window may be on, and the number of the one it is on, or -1: how many there are; without room for them nothing
-/// is written. UI thread only.
+/// The screens a window may be on, as [`FerroScreenRow`]s: the caller gives them back. UI thread only.
 ///
 /// # Safety
-/// `rows` has room for `capacity` screens, and `current` is null or writable.
+/// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_screens(window: FerroHandle, rows: *mut FerroScreenRow, capacity: i32, current: *mut i32) -> i32 {
-    let Some(top) = object_of(window).and_then(|object| object.cast::<TopLevel>()) else {
-        return 0;
-    };
-    let Some(screens) = top.screens() else {
-        return 0;
-    };
-    let all = screens.all();
-    if usize::try_from(capacity).is_ok_and(|capacity| capacity >= all.len()) && !rows.is_null() {
-        let shown = screens.screen_from_top_level(&top);
-        for (at, screen) in all.iter().enumerate() {
-            let (bounds, working) = (screen.bounds(), screen.working_area());
-            let row = FerroScreenRow {
-                x: bounds.x,
-                y: bounds.y,
-                width: bounds.width,
-                height: bounds.height,
-                working_x: working.x,
-                working_y: working.y,
-                working_width: working.width,
-                working_height: working.height,
-                scaling: screen.scaling(),
-                orientation: screen.current_orientation() as i32,
-                is_primary: i32::from(screen.is_primary()),
-            };
-            // SAFETY: the caller's.
-            unsafe { rows.add(at).write(row) };
+pub unsafe extern "C" fn ferro_avalonia_screens(window: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
+    let screens = object_of(window).and_then(|object| object.cast::<TopLevel>()).and_then(|top| top.screens());
+    let row = |screen: &Rc<Screen>| {
+        let (bounds, working) = (screen.bounds(), screen.working_area());
+        FerroScreenRow {
+            x: bounds.x,
+            y: bounds.y,
+            width: bounds.width,
+            height: bounds.height,
+            working_x: working.x,
+            working_y: working.y,
+            working_width: working.width,
+            working_height: working.height,
+            scaling: screen.scaling(),
+            orientation: screen.current_orientation() as i32,
+            is_primary: i32::from(screen.is_primary()),
         }
-        if !current.is_null() {
-            let at = shown.and_then(|shown| all.iter().position(|screen| Rc::ptr_eq(screen, &shown)));
-            // SAFETY: the caller's.
-            unsafe { current.write(at.map_or(-1, |at| at as i32)) };
-        }
-    }
-    all.len() as i32
+    };
+    // SAFETY: the caller's.
+    unsafe { give(screens.map(|screens| screens.all().iter().map(row).collect()).unwrap_or_default(), out) }
+}
+
+/// The place of the screen a window is on among those of [`ferro_avalonia_screens`], or -1. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_screen_of(window: FerroHandle) -> i32 {
+    let Some(top) = object_of(window).and_then(|object| object.cast::<TopLevel>()) else { return -1 };
+    let place = top.screens().and_then(|screens| {
+        let shown = screens.screen_from_top_level(&top)?;
+        screens.all().iter().position(|screen| Rc::ptr_eq(screen, &shown))
+    });
+    place.map_or(-1, |place| place as i32)
 }

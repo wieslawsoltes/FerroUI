@@ -107,16 +107,6 @@ namespace Avalonia
             return false;
         }
 
-        internal override void RouteClearValue(AvaloniaObject o)
-        {
-            o.ClearValue<TValue>(this);
-        }
-
-        internal override object? RouteGetValue(AvaloniaObject o)
-        {
-            return o.GetValue<TValue>(this);
-        }
-
         internal override object? RouteGetBaseValue(AvaloniaObject o)
         {
             var value = o.GetBaseValue<TValue>(this);
@@ -134,11 +124,6 @@ namespace Avalonia
         {
             if (ShouldSetValue(target, value, out var converted))
                 target.SetCurrentValue<TValue>(this, converted);
-        }
-
-        internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority)
-        {
-            return target.Bind<TValue>(this, source, priority);
         }
 
         [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingMessages.ImplicitTypeConversionSupressWarningMessage)]

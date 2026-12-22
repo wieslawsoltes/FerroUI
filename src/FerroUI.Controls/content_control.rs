@@ -28,6 +28,8 @@ pub struct ContentControl {
     presenter: OptionCell<Ref<ContentPresenter>>,
 }
 
+ferroui_base::ferro_cells!(ContentControl { presenter });
+
 ferro_class! {
     ContentControl: TemplatedControl, virtuals ContentControlImpl: TemplatedControlImpl {
         /// Called when a content presenter whose templated parent is this

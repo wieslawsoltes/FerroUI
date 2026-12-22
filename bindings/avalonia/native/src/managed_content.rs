@@ -66,8 +66,9 @@ pub struct ContentCalls {
     /// Asks a template, by its weak handle: 0 when it does not match the data, 1 when it does or has built, 3 for one that takes the
     /// control it built before.
     pub show: unsafe extern "C" fn(ObjectData, *mut ShownForm) -> i32,
-    /// Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes it has.
-    pub text: unsafe extern "C" fn(*const Form, *mut u8, i32) -> i32,
+    /// Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes it has. When the second argument says so, only
+    /// that of a text: -1 for any other object.
+    pub text: unsafe extern "C" fn(*const Form, bool, *mut u8, i32) -> i32,
 }
 
 /// The two contents of an event, with their forms.
@@ -130,22 +131,30 @@ pub unsafe extern "C" fn ferro_avalonia_content_calls(calls: *const ContentCalls
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
     ValueTypes::register_display::<ManagedObject>();
+    ferroui_base::language_binding::set_text_of(|value| text_of(value.downcast_ref::<ManagedObject>()?, true));
     set_hooks(&ContentHooks { data_context, child, register });
+}
+
+/// The text of an object of .NET, with `is_text` only of one that is a text. FerroUI keeps none: it asks when it shows or compares one.
+fn text_of(object: &ManagedObject, is_text: bool) -> Option<String> {
+    let calls = CALLS.with(Cell::get)?;
+    let mut text = vec![0; 128];
+    loop {
+        // SAFETY: .NET gave the function; the form and the room live through the call.
+        let length = unsafe { (calls.text)(&object.form(), is_text, text.as_mut_ptr(), text.len() as i32) };
+        let length = usize::try_from(length).ok()?;
+        let is_whole = length <= text.len();
+        text.resize(length, 0);
+        if is_whole {
+            return Some(String::from_utf8(text).unwrap_or_else(|text| String::from_utf8_lossy(text.as_bytes()).into_owned()));
+        }
+    }
 }
 
 /// The text of an object of .NET, where FerroUI shows one without a template.
 impl std::fmt::Display for ManagedObject {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let Some(calls) = CALLS.with(Cell::get) else { return Ok(()) };
-        let mut text = vec![0; 128];
-        loop {
-            // SAFETY: .NET gave the function; the form and the room live through the call.
-            let length = unsafe { (calls.text)(&self.form(), text.as_mut_ptr(), text.len() as i32) } as usize;
-            if length <= text.len() {
-                return f.write_str(&String::from_utf8_lossy(&text[..length]));
-            }
-            text.resize(length, 0);
-        }
+        f.write_str(&text_of(self, false).unwrap_or_default())
     }
 }
 
@@ -346,6 +355,14 @@ pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dy
     for given in &told {
         tell_given(target, given);
     }
+}
+
+/// Has what .NET has beside a property of an element follow what it has beside that of a control, whose value FerroUI has bound the property to: it is
+/// read when that value is another one, so both are there by then.
+pub(crate) fn bound(target: &FerroObject, property: &'static FerroProperty, from: &FerroObject) -> Option<Rc<dyn IDisposable>> {
+    let (beside, source) = (beside(property)?, from.to_weak());
+    let values = from.get_binding_observable_untyped_with(property, move |_| source.upgrade().map(|from| from.get_value(beside)).unwrap_or_default());
+    Some(target.bind_value(beside, values, BindingPriority::Template))
 }
 
 /// Gives a container what it shows of an item, as the class of FerroUI does: with the item as .NET has it, which is the data context of the
@@ -589,33 +606,43 @@ pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64
 /// What a property of an element of FerroUI has, as .NET reads it (`NativeResources.Read`): a value both sides know, the number of a member of an
 /// enumeration, an object, or a text for a value that has one it can be read from. What `form` has the address of lives until the next call.
 /// False: there is nothing .NET can have.
-pub(crate) fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
+fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
+    // Its class may be one without the property.
+    let Some((object, property)) = object_of(element).and_then(|object| property_of(&object, id).map(|property| (object, property))) else { return false };
+    read_value(&object, property, form).unwrap_or_else(|| read_text(element, id, form))
+}
+
+/// [`read_own`] for a property that is known; `None` for a value that only has a text ([`read_text`]).
+pub(crate) fn read_value(object: &FerroObject, property: &'static FerroProperty, form: &mut ValueForm) -> Option<bool> {
     /// The kinds of the numbers of 64 and of 32 bits (`slots.rs`).
     const LONG: i32 = 12;
     const INT: i32 = 4;
-    // Its class may be one without the property.
-    let Some((object, property)) = object_of(element).and_then(|object| property_of(&object, id).map(|property| (object, property))) else { return false };
     let (value, kind) = (object.get_value_untyped(property), kind_of(property));
     if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
         if let Some(data) = template.as_ref().and_then(data_of_template) {
             (form.what, form.value) = (7, data as u64);
         }
-        return form.what != 0;
+        return Some(form.what != 0);
     }
     // SAFETY: four numbers have room for a value of every kind.
     if (kind == ENUMERATION || kind >= FLAGS) && unsafe { give(property, kind, (*value).as_any(), std::ptr::addr_of_mut!(form.value).cast()) } {
         (form.what, form.kind) = (1, if kind == ENUMERATION { LONG } else { INT });
-        return true;
+        return Some(true);
     }
     if crate::beside::kind_of_property(property.property_type()) != 0 {
-        return crate::beside::write((*value).as_any(), form) && form.what != 0;
+        return Some(crate::beside::write((*value).as_any(), form) && form.what != 0);
     }
     let value = ValueTypes::normalize(value);
     if write(&value, form) {
         let before = LAST.with(|last| last.replace(value));
         drop(before);
-        return true;
+        return Some(true);
     }
+    None
+}
+
+/// Writes the text a value has that has no other form: whether there is one.
+pub(crate) fn read_text(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
     let mut text = FerroValue { kind: FERRO_VALUE_TEXT, reserved: 0, data: FerroValueData { integer: 0 } };
     // SAFETY: `text` is one value, and the kind names its member.
     unsafe {
@@ -703,7 +730,12 @@ pub(crate) mod tests {
         3
     }
 
-    unsafe extern "C" fn text(_: *const Form, room: *mut u8, _: i32) -> i32 {
+    /// The object with the serial 3 is a text.
+    unsafe extern "C" fn text(object: *const Form, is_text: bool, room: *mut u8, _: i32) -> i32 {
+        // SAFETY: the form lives through the call.
+        if is_text && unsafe { (*object).serial } != 3 {
+            return -1;
+        }
         // SAFETY: there is room for more than this.
         unsafe { std::ptr::copy_nonoverlapping(b"data".as_ptr(), room, 4) };
         4
@@ -745,6 +777,8 @@ pub(crate) mod tests {
         assert_eq!(asked(), [(8, MATCHES | BUILDS, false)]);
         let block = presenter.child().and_then(|child| child.cast::<ferroui_controls::TextBlock>());
         assert_eq!(block.and_then(|block| block.text()).as_deref(), Some("data"));
+        let texts = [data(2), data(3)].map(|data| ValueTypes::text_of(&*data.unwrap()).map(std::borrow::Cow::into_owned));
+        assert_eq!(texts, [None, Some("data".to_string())], "only a text is one");
         assert!(!presenter.is_set(kept_property().as_property()));
 
         for number in numbers {

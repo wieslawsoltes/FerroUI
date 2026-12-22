@@ -401,6 +401,15 @@ internal static partial class Program
         }
     }
 
+    private sealed class LeftPanel : Panel
+    {
+        static LeftPanel()
+        {
+            HorizontalAlignmentProperty.OverrideDefaultValue<LeftPanel>(HorizontalAlignment.Left);
+            BackgroundProperty.OverrideDefaultValue<LeftPanel>(Brushes.Blue);
+        }
+    }
+
     /// <summary>Objects that inherit from the same one read a value together: each reads what a walk over its parents finds, and the default of
     /// its own class where that finds none, after values are set and cleared and elements moved at random.</summary>
     private static void TestInheritedValues()
@@ -415,6 +424,19 @@ internal static partial class Program
         }
         Assert(crowded.GetValue(LevelPanel.LevelProperty) == 2 && crowded.GetValue(LevelPanel.MarkProperty) == "two", $"The default of a class, got {crowded.GetValue(LevelPanel.LevelProperty)}");
         Assert(plain.GetValue(LevelPanel.LevelProperty) == 1 && plain.GetValue(LevelPanel.MarkProperty) == "one", $"The default of the property, got {plain.GetValue(LevelPanel.LevelProperty)}");
+
+        // The default of a class hides no value of a style.
+        var left = new LeftPanel { Width = 10 };
+        Assert(left is { HorizontalAlignment: HorizontalAlignment.Left, Background: ISolidColorBrush { Color: var blue } } && blue == Colors.Blue, $"The defaults of a class, got {left.HorizontalAlignment} and {left.Background}");
+        var around = new Window { Width = 100, Height = 50, Content = left };
+        around.Styles.Add(new Style(static x => x.OfType<LeftPanel>().Class("right")) { Setters = { new Setter(Layoutable.HorizontalAlignmentProperty, HorizontalAlignment.Right), new Setter(Panel.BackgroundProperty, Brushes.Red) } });
+        around.Show();
+        around.UpdateLayout();
+        Assert(left.Bounds.X == 0, $"The panel is at the left: {left.Bounds}");
+        left.Classes.Add("right");
+        around.UpdateLayout();
+        Assert(left.HorizontalAlignment == HorizontalAlignment.Right && left.Bounds.X == 90 && ((ISolidColorBrush)left.Background!).Color == Colors.Red, $"A style gives another value than the default of the class: {left.HorizontalAlignment} at {left.Bounds}, {left.Background}");
+        around.Close();
 
         var random = new Random(20261222);
         var panels = Enumerable.Range(0, 24).Select(static i => i % 3 == 0 ? new OtherLevelPanel() : new LevelPanel()).ToArray();
@@ -1073,8 +1095,12 @@ internal static partial class Program
                 Assert(branch.GetVisualChildren().SequenceEqual(branch.Children), $"The children after {step} changes");
                 Assert(branch.FindDescendantOfType<Fork>() == below.OfType<Fork>().FirstOrDefault() && branch.FindLogicalDescendantOfType<Fork>() == below.OfType<Fork>().FirstOrDefault(), $"The first of a class after {step} changes");
                 Assert(below.All(found => found.GetVisualAncestors().Contains(branch) && found.GetLogicalAncestors().Contains(branch)), $"The way up after {step} changes");
+                Assert(below.All(found => branch.IsVisualAncestorOf(found) && branch.IsLogicalAncestorOf(found) && !found.IsVisualAncestorOf(branch)) && !branch.IsVisualAncestorOf(branch), $"Who is above whom after {step} changes");
                 Assert(!branch.IsAttachedToVisualTree() || branch.IsEffectivelyVisible == (branch.IsVisible && branch.GetVisualParent() is null or { IsEffectivelyVisible: true }), $"Visible with all above after {step} changes");
             }
+            Visual[] up = [one, .. one.GetVisualAncestors()], over = [other, .. other.GetVisualAncestors()];
+            Assert(one.FindCommonVisualAncestor(other) == up.FirstOrDefault(found => Array.IndexOf(over, found) >= 0), $"What has both after {step} changes");
+            Assert(one.CalculateDistanceFromAncestor(other) == Array.IndexOf(up, other) && one.CalculateDistanceFromAncestor(null) == -1 && VisualExtensions.CalculateDistanceFromRoot(one) == up.Length - 1, $"How far it is after {step} changes");
         }
         window.Close();
 

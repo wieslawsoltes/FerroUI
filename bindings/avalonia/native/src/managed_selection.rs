@@ -8,7 +8,7 @@
 //! itself is one of .NET, which the control asks by the same numbers ([`ManagedModel`]).
 
 use crate::managed::{address_of, callbacks, item_that_is, items_of, leaf, marked_items, original_table, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
-use crate::managed_content::{copied, ItemBinding};
+use crate::managed_content::{bound, copied, ItemBinding};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_trees::{tell as tell_element, UPDATED};
 use crate::records::{record_of, Record};
@@ -166,6 +166,7 @@ pub(crate) fn listen() {
                 }
             },
             item: || Rc::new(ItemBinding),
+            bound,
         });
     }
 }

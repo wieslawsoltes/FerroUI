@@ -22,7 +22,7 @@ public static partial class FerroBackendAppBuilderExtensions
     {
         var options = new FerroUIOptions();
         configure?.Invoke(options);
-        return SetRenderer(SetWindowing(builder, options.Windowing), options.Renderer).AfterPlatformServicesSetup(_ =>
+        return builder.UseFerroWindowing(options.Windowing, $"FerroUI.{options.Windowing}").UseFerroRendering(options.Renderer, $"FerroUI.{options.Renderer}").AfterPlatformServicesSetup(_ =>
         {
             if (!FerroNative.IsAvailable) return;
             FerroSharedSignals.GetOrInit(options.SignalTableCapacity);
@@ -38,12 +38,4 @@ public static partial class FerroBackendAppBuilderExtensions
     public static FerroWindowingBackend ActiveWindowing => FerroBackendHost.ActiveWindowing;
     public static FerroRenderingBackend ActiveRenderer => FerroBackendHost.ActiveRenderer;
     public static FerroThemeKind ActiveTheme => FerroBackendHost.ActiveTheme;
-
-    private static AppBuilder SetRenderer(AppBuilder builder, FerroRenderingBackend renderer)
-    {
-        FerroBackendHost.ConfiguredRenderer = renderer;
-        return builder.UseRenderingSubsystem(() => FerroBackendHost.Initialize(renderer: renderer), $"FerroUI.{renderer}");
-    }
-
-    private static AppBuilder SetWindowing(AppBuilder builder, FerroWindowingBackend windowing) => builder.UseFerroWindowing(windowing, $"FerroUI.{windowing}");
 }

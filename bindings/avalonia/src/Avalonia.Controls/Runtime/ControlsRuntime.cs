@@ -13,16 +13,7 @@ namespace Avalonia.Controls
 
     public partial class Panel
     {
-        /// <summary>The next control in a direction, whether the focus can go there or not.</summary>
-        internal Avalonia.Input.IInputElement? Next(Avalonia.Input.NavigationDirection direction, object? from, bool wrap)
-            => FerroObjects.Take<Avalonia.Input.InputElement>(FerroElementBridge.NextControl(NativeAddress, (int)direction, (from as AvaloniaObject)?.NativeAddress ?? 0, wrap));
-
         internal override bool IsOfTemplate => this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
-    }
-
-    public partial class TableViewRow
-    {
-        internal TableViewCellsPresenter? CellsPresenter => VisualTree.VisualExtensions.FindDescendantOfType<TableViewCellsPresenter>(this);
     }
 
     public partial class ScrollViewer
@@ -44,8 +35,6 @@ namespace Avalonia.Controls
 
         public int ItemCount => _items.Count;
 
-        public ItemsPresenter? Presenter => Above(FerroTree.ItemsPresenter) as ItemsPresenter;
-        public Panel? ItemsPanelRoot => Above(FerroTree.ItemsPanel) as Panel;
         internal void OnPresenterChanged() => _childIndexChanged?.Invoke(this, ChildIndexChangedEventArgs.ChildIndexesReset);
 
         protected override void OnNativeHandleCreated(ulong handle)
@@ -268,7 +257,7 @@ namespace Avalonia.Controls
         internal override void ElementMade(int what)
         {
             base.ElementMade(what);
-            if (what == 6) _ownScreens?.Changed?.Invoke();
+            if (what == 6) _ownScreens?.OnChanged();
         }
     }
 
@@ -404,22 +393,6 @@ namespace Avalonia.Controls.Primitives
             var args = new TemplateAppliedEventArgs(_templateScope ?? (Template is null ? new PartScope(this) : new NameScope()));
             OnApplyTemplate(args);
             RaiseEvent(args);
-        }
-    }
-}
-
-namespace Avalonia.Controls.Presenters
-{
-    /// <summary>FerroUI makes the child from the content, or has a template of .NET build it (<see cref="Templates.NativeContent"/>).</summary>
-    public partial class ContentPresenter
-    {
-        internal AvaloniaObject? Host => TemplatedParent;
-
-        /// <summary>The content of a tab gets the data of the tab, where nothing builds it from data of its own.</summary>
-        internal void SetContentWithDataContext(object? content, object? dataContext)
-        {
-            SetCurrentValue(ContentProperty, content);
-            DataContext = dataContext;
         }
     }
 }

@@ -134,8 +134,6 @@ public struct FerroInputEvent
     public int Pointer;
     /// <summary>Mouse, touch or pen.</summary>
     public int PointerType;
-    /// <summary>Whether the pointer is the primary one.</summary>
-    public int IsPrimary;
     /// <summary>The button a release began with.</summary>
     public int Button;
     /// <summary>The clicks, the method of a navigation or the state of a holding.</summary>
@@ -164,6 +162,28 @@ public struct FerroInputEvent
     public nint Text;
     /// <summary>The bytes of the text.</summary>
     public long TextLength;
+    /// <summary>The text the key types, as UTF-8; null where there is none. The texts live as long as the arguments.</summary>
+    public nint KeyText;
+    /// <summary>The bytes of that text.</summary>
+    public long KeyTextLength;
+    /// <summary>The text the key has without the modifiers the layout takes for others; null where there is none.</summary>
+    public nint AlternateText;
+    /// <summary>The bytes of that text.</summary>
+    public long AlternateTextLength;
+    /// <summary>The modifiers the layout used for the text, −1 where the platform does not say it.</summary>
+    public int Consumed;
+    /// <summary>What the platform says of the key: 1 its name, 2 the scan code, 4 its own number of the key, 8 the modifiers; 0: nothing.</summary>
+    public int Reported;
+    /// <summary>The scan code.</summary>
+    public uint ScanCode;
+    /// <summary>The number the platform has for the key.</summary>
+    public uint VirtualKey;
+    /// <summary>The modifiers as the platform has them.</summary>
+    public ulong PlatformModifiers;
+    /// <summary>The name of the platform, as UTF-8.</summary>
+    public nint Platform;
+    /// <summary>The bytes of the name.</summary>
+    public long PlatformLength;
     /// <summary>The .NET object that had the focus; its handle where .NET raises the event.</summary>
     public nint OldFocus;
     /// <summary>The .NET object that gets the focus, or is to be seen; its handle where .NET says it.</summary>
@@ -211,7 +231,6 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, int> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
     public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
-    public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
@@ -229,7 +248,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
     public delegate* unmanaged[Cdecl]<void*, int, byte> MemberIs;
-    public delegate* unmanaged[Cdecl]<void*, int, void*, void> PropertyChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, int> GivenBack;
 }
 
 public static unsafe partial class FerroElementBridge
@@ -448,37 +467,6 @@ public static unsafe partial class FerroElementBridge
         return FerroImports.MemberIs(element, member);
     }
 
-    /// <summary>Gives an element a command of .NET, or takes it away. With the command it has, the command
-    /// says that whether it can run changed. UI thread only.</summary>
-    public static void SetCommand(ulong element, bool hasCommand)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->Command(element, hasCommand ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-    }
-
-    /// <summary>Captures a pointer to an element; 0: releases it, and forgets one .NET made. Whether another
-    /// element has the pointer after it, itself or through one of its recognizers, which the platform of the
-    /// pointer has to know. UI thread only.</summary>
-    public static bool CapturePointer(int pointer, int kind, bool isPrimary, ulong element)
-    {
-        FerroElementBridge.Enter();
-        bool result = FerroNative.Api->PointerCapture(pointer, kind, isPrimary ? (byte)1 : (byte)0, element) != 0;
-        FerroElementBridge.Leave();
-        return result;
-    }
-
-    /// <summary>The .NET object a pointer is captured to, null for none. UI thread only.</summary>
-    public static object? PointerCaptured(int pointer) { return FerroElementBridge.ObjectOf(FerroNative.Api->PointerCaptured(pointer)); }
-
-    /// <summary>Whether the gestures leave a pointer alone until it is released; <c>skip</c> changes that,
-    /// but for -1. UI thread only.</summary>
-    public static bool SkipGestures(int pointer, int skip) { return FerroNative.Api->PointerSkipGestures(pointer, skip) != 0; }
-
-    /// <summary>The pointer is gone: nobody has it any more, and nobody can capture it again. UI thread
-    /// only.</summary>
-    public static void ReleasePointer(int pointer) { FerroNative.Api->PointerRelease(pointer); }
-
     /// <summary>Shows a flyout at a control, or a context menu. UI thread only.</summary>
     public static void ShowFlyout(ulong flyout, ulong target, bool atPointer)
     {
@@ -578,15 +566,6 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Focuses an element; 0: gives the focus back to the root. UI thread only.</summary>
-    public static bool Focus(ulong element, int method, int modifiers)
-    {
-        FerroElementBridge.Enter();
-        bool result = FerroNative.Api->InputFocus(element, method, modifiers) != 0;
-        FerroElementBridge.Leave();
-        return result;
-    }
-
     /// <summary>The .NET object of the element the pointer is over in the window of <c>element</c>, null for
     /// none. UI thread only.</summary>
     public static object? PointerOver(ulong element)
@@ -608,11 +587,6 @@ public static unsafe partial class FerroElementBridge
     /// longer valid; the object itself lives on while the framework holds it (a child in a panel, an open
     /// window). UI thread only.</summary>
     public static void Release(ulong @object) { FerroNative.Api->Release(@object); }
-
-    /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> under the number <c>number</c>:
-    /// of the elements of the class of <c>element</c> (<c>is_class</c>), or of this one alone, where a
-    /// control of FerroUI writes to it as a part of its template. UI thread only.</summary>
-    public static void Report(ulong element, long id, int number, bool isClass) { FerroNative.Api->Report(element, id, number, isClass ? (byte)1 : (byte)0); }
 
     /// <summary>Has FerroUI tell .NET an event: with <c>how</c> 1 at the elements that say they hear it
     /// (<c>ferro_avalonia_hears</c>), with 2 at every element of .NET, with 4 when its route is finished,
@@ -638,25 +612,6 @@ public static unsafe partial class FerroElementBridge
     {
         FerroChanges.TakeIfPending();
         int count; var first = FerroImports.SelectionRanges((void*)@object, &count); return new(first, count);
-    }
-
-    /// <summary>What the class of FerroUI a panel is of has for a member, by its number: a handle or an
-    /// index. A member takes the container or the element it is asked with as <c>of</c>. UI thread
-    /// only.</summary>
-    public static long OwnPanel(nint panel, int member, int value, nint of, bool wrap)
-    {
-        FerroChanges.TakeIfPending();
-        return FerroImports.PanelOwn((void*)panel, member, value, (void*)of, wrap);
-    }
-
-    /// <summary>The next control of a panel in a direction from another one, or from none, whether the focus
-    /// can go there or not: its handle, or 0. UI thread only.</summary>
-    public static ulong NextControl(nint panel, int direction, nint from, bool wrap)
-    {
-        FerroElementBridge.Enter();
-        ulong result = FerroImports.NextControl((void*)panel, direction, (void*)from, wrap);
-        FerroElementBridge.Leave();
-        return result;
     }
 }
 
@@ -939,6 +894,9 @@ public static unsafe class FerroTrees
     private static readonly nint s_isPointerOver = (nint)s_places.IsPointerOver;
     private static readonly nint s_object = (nint)s_places.Object;
     private static readonly nint s_child = (nint)s_places.Child;
+
+    /// <summary>The bytes from the counts of an object, which a reference has, to the object.</summary>
+    internal static nint Object => s_object;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static FerroRecord* Record(nint element) { return *(uint*)(element + s_number) is var number && number >> 10 < Blocks.All->Count ? Blocks.All->First[number >> 10] + (number & 1023) : *Blocks.All->First; }

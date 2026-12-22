@@ -99,8 +99,8 @@ pub struct ManagedCallbacks {
     pub prepare_container: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32, item: *mut crate::managed_object::Form, text: *mut u8, capacity: i32) -> i32,
     /// A container is prepared and in the panel.
     pub container_prepared: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
-    /// A panel that virtualizes shows the items of another control, or of none.
-    pub panel_hosted: unsafe extern "C" fn(*mut c_void, control: *const c_void),
+    /// A panel that virtualizes shows the items of another control than `before`, or of none.
+    pub panel_hosted: unsafe extern "C" fn(*mut c_void, before: *const c_void),
     /// The item of a container has another index.
     pub container_index_changed: unsafe extern "C" fn(*mut c_void, container: *const c_void, old_index: i32, new_index: i32),
     /// A container shows its item no longer; `is_reused` where its panel has it for another one.
@@ -135,8 +135,6 @@ pub struct ManagedCallbacks {
     /// that changes a value both sides have in the same form (`changes`), an event with some (`values`), or
     /// one with a number of what it takes (`parameters`).
     pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64),
-    /// Whether the command of the object can run, or runs it.
-    pub command: unsafe extern "C" fn(*mut c_void, execute: bool) -> bool,
     /// A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels
     /// it.
     pub popup_event: unsafe extern "C" fn(*mut c_void, what: i32) -> bool,
@@ -185,9 +183,10 @@ pub struct ManagedCallbacks {
     pub let_go: unsafe extern "C" fn(*mut c_void),
     /// Asks the member a class overrides that answers yes or no, by its number in `members` (`asks`).
     pub member_is: unsafe extern "C" fn(*mut c_void, member: i32) -> bool,
-    /// FerroUI gave a property another value (`reports`), which is a `ValueForm`; the number is the one .NET
-    /// gave the property.
-    pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void),
+    /// Makes what a class of FerroUI gave the object, a `ValueForm`, a value of the property with the number
+    /// .NET gave it, which the object keeps: 2 for the one written in its place, 0 where there is none, or
+    /// it has that value.
+    pub given_back: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> i32,
 }
 
 #[cfg(test)]
@@ -254,9 +253,6 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn member(_: *mut c_void, _: i32) {}
         unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: *mut f64) {}
-        unsafe extern "C" fn command(_: *mut c_void, _: bool) -> bool {
-            false
-        }
         unsafe extern "C" fn popup_event(_: *mut c_void, _: i32) -> bool {
             false
         }
@@ -292,7 +288,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn member_is(_: *mut c_void, _: i32) -> bool {
             false
         }
-        unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const c_void) {}
+        unsafe extern "C" fn given_back(_: *mut c_void, _: i32, _: *const c_void) -> i32 {
+            0
+        }
         Self {
             measure,
             arrange,
@@ -323,7 +321,6 @@ impl ManagedCallbacks {
             input,
             member,
             member_with,
-            command,
             popup_event,
             tree,
             children_changed,
@@ -341,7 +338,7 @@ impl ManagedCallbacks {
             timer,
             let_go,
             member_is,
-            property_changed,
+            given_back,
         }
     }
 }

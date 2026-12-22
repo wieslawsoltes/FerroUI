@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -18,6 +19,12 @@ internal sealed class BindTable
 
     /// <summary>Types of which each instance owns a handle of FerroUI.</summary>
     public HashSet<string> Owned { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The struct of the library an object is given to FerroUI as: its fields have the names of the properties.</summary>
+    public Dictionary<string, string> Sent { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The words an object is given to FerroUI as, where the name of a property stands for its value; none are the name of its class.</summary>
+    public Dictionary<string, string> Words { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes whose objects are the library's of this package, and those derived from them: only its own functions take one.</summary>
+    public HashSet<string> Ours { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes whose instances have a small struct of FerroUI in them.</summary>
     public HashSet<string> Inline { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Abstract classes FerroUI has the objects of, with the name of the class that asks them.</summary>
@@ -67,8 +74,13 @@ internal sealed class BindTable
     public HashSet<string> There { get; private init; } = [];
     /// <summary>Functions that read what lies in memory and call nobody: .NET need not leave its own code for one.</summary>
     public HashSet<string> Leaves { get; private init; } = [];
+    /// <summary>Functions of the C ABI that only give what is in one cell of the object, with the member of <c>FerroCells</c> that has its address.</summary>
+    public Dictionary<string, string> Cells { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Members that give one object as long as the element lives, and where it keeps it.</summary>
     public Dictionary<string, string> Kept { get; private init; } = [];
+    /// <summary>Types of which FerroUI does a part and the original the rest, without a state one of them would not see.</summary>
+    public HashSet<string> Mixed { get; private init; } = [];
+
     /// <summary>Classes whose members are the numbers of an enumeration of FerroUI, by the class (<see cref="ShimEmitter.Numbered"/>).</summary>
     public Dictionary<string, string> Numbered { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Lists nobody changes by their interfaces of .NET, with the words of the error.</summary>
@@ -132,6 +144,8 @@ internal sealed class BindTable
     public HashSet<string> Formats { get; private init; } = [];
     /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
     public Dictionary<string, string> Above { get; private init; } = [];
+    /// <summary>Properties that are what FerroUI has above an element in one of its trees, by its number (<c>FerroTree</c>).</summary>
+    public Dictionary<string, string> Trees { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The events a class has a method of its own called for, <c>On</c> with the name, with spaces between.</summary>
     public Dictionary<string, string> Handled { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
@@ -165,6 +179,7 @@ internal sealed class BindTable
         JsonElement Table(string name) { unread.Remove(name); return doc.RootElement.GetProperty(name); }
         Dictionary<string, string> Read(string name) => Texts(Table(name));
         string[] Names(string name) => Table(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
+        var cells = Regex.Matches(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroCells.g.cs")), @"<c>(ferro_\w+)</c>[^\n]*\n[^\n]*\n    public static nint (\w+)\(");
         var shared = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroShared.g.cs")));
         var numbers = shared.GetCompilationUnitRoot().DescendantNodes().OfType<EnumDeclarationSyntax>().ToDictionary(static e => e.Identifier.Text, static e => e.Members.Select(static m => m.Identifier.Text).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
         // One on a line: branches add to it at the same time.
@@ -175,6 +190,7 @@ internal sealed class BindTable
             Asked = [.. Names("asked")],
             Backed = Read("backed"),
             Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
+            Cells = cells.ToDictionary(static c => c.Groups[1].Value, static c => c.Groups[2].Value, StringComparer.Ordinal),
             Compared = Read("compared"),
             Containers = Read("containers"),
             Converters = Read("converters"),
@@ -198,7 +214,9 @@ internal sealed class BindTable
             Made = Read("made"),
             Measured = Read("measured"),
             Members = Read("members"),
+            Mixed = [.. Names("mixed")],
             Net = Read("net"),
+            Ours = [.. Names("ours")],
             Numbered = Read("numbered"),
             Numbers = numbers,
             Owned = [.. Names("owned")],
@@ -208,6 +226,7 @@ internal sealed class BindTable
             Refusals = Read("refusals"),
             Refused = [.. Names("refused")],
             Says = [.. Names("says")],
+            Sent = Read("sent"),
             Scopes = Read("scopes"),
             Served = Read("served"),
             Services = Read("services"),
@@ -220,12 +239,14 @@ internal sealed class BindTable
             There = [.. Names("there")],
             Through = Read("through"),
             Told = Read("told"),
+            Trees = Read("trees"),
             Twins = Read("twins"),
             Unchanging = Read("unchanging"),
             Views = Read("views"),
             Walks = Read("walks"),
             Fed = Read("fed"),
             Windowing = Table("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),
+            Words = Read("words"),
         };
         return unread.Count == 0 ? table : throw new InvalidDataException($"bind.json has tables nobody reads: {string.Join(", ", unread)}.");
     }

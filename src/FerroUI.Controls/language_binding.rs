@@ -16,6 +16,7 @@ use crate::{ContentControl, Control, ItemsSource, SelectionMode, TextBlock, Tree
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
 use ferroui_base::language_binding::is_own;
+use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -87,6 +88,8 @@ pub struct Hooks {
     pub updates: fn(&SelectingItemsControl, i32),
     /// Makes the binding of a content to the item an element of the binding shows, which is an object of the binding.
     pub item: fn() -> Rc<dyn BindingBase>,
+    /// An element shows the value of a property of the control whose template it is in: what the binding has beside the two follows, after them.
+    pub bound: fn(&FerroObject, &'static FerroProperty, &FerroObject) -> Option<Rc<dyn IDisposable>>,
 }
 
 /// A value a control gives an element.
@@ -142,6 +145,11 @@ pub(crate) fn copy_values(target: &FerroObject, values: &[Copied<'_>], write: im
             write();
         }
     });
+}
+
+/// Binds what the binding has beside a property of an element to what it has beside that of a control, once FerroUI has bound the two.
+pub(crate) fn bind_beside(target: &FerroObject, property: &'static FerroProperty, from: &FerroObject) -> Option<Rc<dyn IDisposable>> {
+    HOOKS.with(Cell::get).and_then(|hooks| (hooks.bound)(target, property, from))
 }
 
 /// Whether the panel of a container gives it to another item after this one, and only hides it until then. An item of the binding that is its own

@@ -50,8 +50,8 @@ namespace Avalonia
         /// <summary>A container is prepared and in the panel.</summary>
         internal virtual void ElementContainerPrepared(nint container, int index) { }
 
-        /// <summary>A panel that virtualizes shows the items of another control, or of none.</summary>
-        internal virtual void ElementPanelHosted(nint control) { }
+        /// <summary>A panel that virtualizes shows the items of another control than <c>before</c>, or of none.</summary>
+        internal virtual void ElementPanelHosted(nint before) { }
 
         /// <summary>The item of a container has another index.</summary>
         internal virtual void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { }
@@ -97,9 +97,6 @@ namespace Avalonia
 
         /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
         internal virtual void ElementMemberWith(int member, Span<double> values) { }
-
-        /// <summary>Whether the command of the object can run, or runs it.</summary>
-        internal virtual bool ElementCommand(bool execute) { return default; }
 
         /// <summary>A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it.</summary>
         internal virtual bool ElementPopupEvent(int what) { return default; }
@@ -160,8 +157,8 @@ namespace Avalonia
         /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
         internal virtual bool ElementMemberIs(int member) { return default; }
 
-        /// <summary>FerroUI gave a property another value (<c>reports</c>), which is a <c>ValueForm</c>; the number is the one .NET gave the property.</summary>
-        internal void ElementPropertyChanged(int property, nint value) => AvaloniaProperty.OfNumber(property).Adopt(this, global::Avalonia.Controls.NativeResources.Read((ValueForm*)value));
+        /// <summary>Makes what a class of FerroUI gave the object, a <c>ValueForm</c>, a value of the property with the number .NET gave it, which the object keeps: 2 for the one written in its place, 0 where there is none, or it has that value.</summary>
+        internal int ElementGivenBack(int property, nint value) => global::Avalonia.Controls.NativeResources.Adapt(this, property, (ValueForm*)value);
     }
 
     /// <summary>The functions FerroUI calls for an object of .NET: the data is the weak handle it got with the object.</summary>
@@ -203,7 +200,6 @@ namespace Avalonia
             calls->Input = &OnInput;
             calls->Member = &OnMember;
             calls->MemberWith = &OnMemberWith;
-            calls->Command = &OnCommand;
             calls->PopupEvent = &OnPopupEvent;
             calls->Tree = &OnTree;
             calls->ChildrenChanged = &OnChildrenChanged;
@@ -218,7 +214,7 @@ namespace Avalonia
             calls->Made = &OnMade;
             calls->PageEvent = &OnPageEvent;
             calls->MemberIs = &OnMemberIs;
-            calls->PropertyChanged = &OnPropertyChanged;
+            calls->GivenBack = &OnGivenBack;
         }
 
         private static AvaloniaObject? Of(void* data) => Unsafe.As<AvaloniaObject?>(ObjectOf(data));
@@ -327,9 +323,9 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnPanelHosted(void* data, void* control)
+        private static void OnPanelHosted(void* data, void* before)
         {
-            try { Of(data)?.ElementPanelHosted((nint)control); }
+            try { Of(data)?.ElementPanelHosted((nint)before); }
             catch (Exception e) { Failed(e); }
         }
 
@@ -443,13 +439,6 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static byte OnCommand(void* data, byte execute)
-        {
-            try { return Of(data)?.ElementCommand(execute != 0) == true ? (byte)1 : (byte)0; }
-            catch (Exception e) { Failed(e); return 0; }
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static byte OnPopupEvent(void* data, int what)
         {
             try { return Of(data)?.ElementPopupEvent(what) == true ? (byte)1 : (byte)0; }
@@ -548,10 +537,10 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnPropertyChanged(void* data, int property, void* value)
+        private static int OnGivenBack(void* data, int property, void* value)
         {
-            try { Of(data)?.ElementPropertyChanged(property, (nint)value); }
-            catch (Exception e) { Failed(e); }
+            try { return Of(data)?.ElementGivenBack(property, (nint)value) ?? 0; }
+            catch (Exception e) { Failed(e); return 0; }
         }
     }
 }

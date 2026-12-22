@@ -11,6 +11,7 @@ import FerroLean.Bindings.Avalonia.BoundaryTexts
 import FerroLean.Bindings.Avalonia.ChangeNotes
 import FerroLean.Bindings.Avalonia.ChangeTakes
 import FerroLean.Bindings.Avalonia.CommandRing
+import FerroLean.Bindings.Avalonia.CellsInPlace
 import FerroLean.Bindings.Avalonia.CostModel
 import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.ElementsThatLeft
@@ -36,6 +37,7 @@ import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.Refusals
 import FerroLean.Bindings.Avalonia.SeenValues
+import FerroLean.Bindings.Avalonia.SharedAnswers
 import FerroLean.Bindings.Avalonia.SharedOptions
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable

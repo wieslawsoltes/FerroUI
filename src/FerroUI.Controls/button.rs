@@ -66,6 +66,8 @@ pub struct Button {
     is_pressed: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(Button { is_pressed });
+
 /// What few buttons keep (`Button::rare`).
 #[derive(Default)]
 struct ButtonRare {

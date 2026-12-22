@@ -41,6 +41,8 @@ pub struct WindowBase {
     resized: HandlerList<dyn Fn(&WindowResizedEventArgs)>,
 }
 
+ferroui_base::ferro_cells!(WindowBase { is_active });
+
 ferro_class! {
     WindowBase: TopLevel, virtuals WindowBaseImpl: TopLevelImpl {
         /// Hides the window.

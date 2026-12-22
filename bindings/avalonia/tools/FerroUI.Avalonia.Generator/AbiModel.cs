@@ -36,6 +36,8 @@ internal sealed partial class AbiModel
     public Dictionary<string, List<AbiItem>> Members { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, AbiParameter[]> Functions { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, (string Type, string Name)[]> Structs { get; } = new(StringComparer.Ordinal);
+    /// <summary>The structs of the library .NET fills, with the types of Rust.</summary>
+    public Dictionary<string, (string Type, string Name)[]> Sent { get; } = new(StringComparer.Ordinal);
 
     public static AbiModel Load(string fullModelDirectory, string repoRoot, IReadOnlyList<string> crates)
     {
@@ -51,6 +53,8 @@ internal sealed partial class AbiModel
         // A file of members can be there with a feature only, or on some platforms.
         var native = Path.Combine(repoRoot, "bindings", "avalonia", "native", "src");
         var optional = OptionalModule().Matches(File.ReadAllText(Path.Combine(native, "lib.rs"))).ToDictionary(static m => m.Groups[2].Value, static m => m.Groups[1].Value, StringComparer.Ordinal);
+        foreach (Match found in Directory.GetFiles(native, "*.rs").SelectMany(static file => SentStruct().Matches(File.ReadAllText(file))))
+            model.Sent[found.Groups[1].Value] = [.. SentField().Matches(found.Groups[2].Value).Select(static field => (field.Groups[2].Value, field.Groups[1].Value))];
         foreach (var file in Directory.GetFiles(native, "members*.rs").Order(StringComparer.Ordinal)) model.ReadNative(File.ReadAllText(file), "crate::" + Path.GetFileNameWithoutExtension(file), optional.GetValueOrDefault(Path.GetFileNameWithoutExtension(file)));
         return model;
     }

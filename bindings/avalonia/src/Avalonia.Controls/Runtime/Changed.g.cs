@@ -210,33 +210,17 @@ namespace Avalonia.Controls.Primitives
     }
 }
 
-namespace Avalonia.Controls.Shapes
+namespace Avalonia.Controls.Presenters
 {
-    public partial class Polygon
+    public partial class ItemsPresenter
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == PointsProperty)
+            if (change.Property == TemplatedParentProperty)
             {
-                var (before, now) = change.ValuesOf(PointsProperty);
-                OnPointsChanged(before, now);
-            }
-        }
-    }
-}
-
-namespace Avalonia.Controls.Shapes
-{
-    public partial class Polyline
-    {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == PointsProperty)
-            {
-                var (before, now) = change.ValuesOf(PointsProperty);
-                OnPointsChanged(before, now);
+                var (before, now) = change.ValuesOf(TemplatedParentProperty);
+                (now as ItemsControl)?.OnPresenterChanged();
             }
         }
     }
