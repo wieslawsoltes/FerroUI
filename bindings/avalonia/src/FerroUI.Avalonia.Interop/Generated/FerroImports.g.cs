@@ -126,6 +126,15 @@ public unsafe partial struct FerroBaseRect
     public double Height;
 }
 
+/// <summary><c>ferroui_base::Thickness</c> as a C struct.</summary>
+public unsafe partial struct FerroBaseThickness
+{
+    public double Left;
+    public double Top;
+    public double Right;
+    public double Bottom;
+}
+
 /// <summary><c>ferroui_base::input::PointerPointProperties</c> as a C struct.</summary>
 public unsafe partial struct FerroBasePointerPointProperties
 {
@@ -3352,6 +3361,18 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool Thrown();
 
+    /// <summary>Says on the standard error what became of code of .NET that FerroUI called while no call of
+    /// .NET was under way and .NET had no dispatcher yet to throw it.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_report")]
+    public static partial void Report(byte* text, long length);
+
+    /// <summary>Says on the standard error what became of code of .NET that FerroUI called while no call of
+    /// .NET was under way and .NET had no dispatcher yet to throw it.</summary>
+    public static void Report(ReadOnlySpan<byte> text)
+    {
+        fixed (byte* __text = &MemoryMarshal.GetReference(text)) Report(__text, text.Length);
+    }
+
     /// <summary>The property of FerroUI beside the direct property <c>name</c> of .NET with this number,
     /// which has its values itself: a number that another value moves
     /// (<c>ferro_avalonia_direct_changed</c>), for the selectors and what a change has an effect on
@@ -3888,6 +3909,30 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_has_clipboard")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool HasClipboard(ulong window, int kind);
+
+    /// <summary>Says that a window has a platform in .NET, and whether that has insets and an input pane. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_top_level_has_platform")]
+    public static partial int TopLevelHasPlatform(ulong @object, [MarshalAs(UnmanagedType.U1)] bool hasInsets, [MarshalAs(UnmanagedType.U1)] bool hasInputPane);
+
+    /// <summary>The part of the window nothing of the system covers is another one. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_top_level_safe_area_changed")]
+    public static partial int TopLevelSafeAreaChanged(ulong @object, FerroBaseThickness safeAreaPadding);
+
+    /// <summary>The input pane opens or closes: from where, null for none, to where, in how many ticks and
+    /// with which easing. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_top_level_input_pane_changed")]
+    public static partial int TopLevelInputPaneChanged(ulong @object, [MarshalAs(UnmanagedType.U1)] bool isOpen, FerroBaseRect* startRect, FerroBaseRect endRect, long animationTicks, byte* easing, long easingLength);
+
+    /// <summary>The input pane opens or closes: from where, null for none, to where, in how many ticks and
+    /// with which easing. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int TopLevelInputPaneChanged(ulong @object, bool isOpen, FerroBaseRect* startRect, FerroBaseRect endRect, long animationTicks, string? easing)
+    {
+        long __easingLength = 0;
+        fixed (byte* __easing = easing is null ? default : FerroBound.Utf8(easing, stackalloc byte[256], out __easingLength)) return TopLevelInputPaneChanged(@object, isOpen, startRect, endRect, animationTicks, __easing, __easingLength);
+    }
 }
 
 /// <summary>Those of them that may run code of .NET, whose exceptions they throw.</summary>

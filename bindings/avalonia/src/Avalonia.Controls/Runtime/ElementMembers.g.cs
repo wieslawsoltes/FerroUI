@@ -39,7 +39,7 @@ namespace Avalonia.Controls
     public partial class Control
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
-            | (IsOfApplication((System.Func<AutomationPeer>)OnCreateAutomationPeer) ? FerroHooks.Peer : 0)
+            | (HasPeers && IsOfApplication(OnCreateAutomationPeer) ? FerroHooks.Peer : 0)
             | (this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType()) ? FerroHooks.Scroll : 0)
             | (IsOfApplication((System.Func<global::Avalonia.Controls.Control?>)GetTemplateFocusTarget) ? FerroHooks.Members : 0)
             | OverriddenLoad();
@@ -701,6 +701,8 @@ namespace Avalonia.Controls
 {
     public partial class WindowBase
     {
+        public virtual void Hide() => FerroElementBridge.CallMember(FerroHandle, 121);
+        public virtual void Show() => FerroElementBridge.CallMember(FerroHandle, 122);
         protected virtual void IsVisibleChanged(AvaloniaPropertyChangedEventArgs e) => FerroElementBridge.CallMember(FerroHandle, 104);
         private System.EventHandler? _activatedHandlers;
         public event System.EventHandler? Activated { add { if (_activatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 14); _activatedHandlers += value; } remove => _activatedHandlers -= value; }
@@ -713,7 +715,7 @@ namespace Avalonia.Controls
         protected virtual void OnResized(WindowResizedEventArgs e) => _resizedHandlers?.Invoke(this, e);
 
         private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | (IsOfApplication((System.Action<AvaloniaPropertyChangedEventArgs>)IsVisibleChanged) ? FerroHooks.Members : 0) | (IsOfApplication((System.Action<WindowResizedEventArgs>)OnResized) ? FerroHooks.Signals : 0);
+            base.OverriddenMembers() | (IsOfApplication((System.Action<AvaloniaPropertyChangedEventArgs>)IsVisibleChanged) || IsOfApplication((System.Action)Hide) || IsOfApplication((System.Action)Show) ? FerroHooks.Members : 0) | (IsOfApplication((System.Action<WindowResizedEventArgs>)OnResized) ? FerroHooks.Signals : 0);
 
         internal override void ElementMemberWith(int member, System.Span<double> values)
         {
@@ -730,6 +732,8 @@ namespace Avalonia.Controls
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
+                case 121: Hide(); break;
+                case 122: Show(); break;
                 case 14: _activatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 case 15: _deactivatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 case 23: _positionChangedHandlers?.Invoke(this, new PixelPointEventArgs(((Window)this).Position)); break;
@@ -851,6 +855,20 @@ namespace Avalonia.Controls
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<System.EventArgs>)OnOpened) ? FerroHooks.Signals : 0);
+
+        internal override void ElementMemberWith(int member, System.Span<double> values)
+        {
+            switch (member)
+            {
+                case 125: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var cursor = *__room != 0 ? global::System.Text.Encoding.UTF8.GetString(*(byte**)(__room + 1), (int)*(long*)((__room + 1) + 1)) : null; var element = *(__room + 3) != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)((__room + 3) + 1))! : null; PlatformImpl?.SetCursor(cursor is null ? null : (element?.Cursor is { } own && own.ToString() == cursor ? own : global::Avalonia.Input.Cursor.Parse(cursor)).PlatformImpl); } break;
+                case 126: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); global::Avalonia.Thickness __answer = InsetsManager?.SafeAreaPadding ?? default; *(global::Avalonia.Thickness*)__room = __answer; } break;
+                case 127: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var preference = *(bool*)__room; if (InsetsManager is { } insets) insets.DisplayEdgeToEdgePreference = preference; } break;
+                case 128: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var color = *(global::Avalonia.Media.Color*)__room; if (InsetsManager is { } insets) insets.SystemBarColor = color; } break;
+                case 129: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); bool __answer = InputPane?.State == global::Avalonia.Controls.Platform.InputPaneState.Open; *(bool*)__room = __answer; } break;
+                case 130: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); global::Avalonia.Rect __answer = InputPane?.OccludedRect ?? default; *(global::Avalonia.Rect*)__room = __answer; } break;
+                default: base.ElementMemberWith(member, values); break;
+            }
+        }
 
         internal override void ElementMember(int member)
         {
@@ -1503,6 +1521,37 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Controls.Primitives
+{
+    public partial class FlyoutBase
+    {
+        public abstract void Hide();
+        public abstract void ShowAt(global::Avalonia.Controls.Control placementTarget);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | (IsOfApplication((System.Action<global::Avalonia.Controls.Control>)ShowAt) || IsOfApplication((System.Action)Hide) ? FerroHooks.Members : 0);
+
+        internal override void ElementMemberWith(int member, System.Span<double> values)
+        {
+            switch (member)
+            {
+                case 123: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); ShowAt((global::Avalonia.Controls.Control)At(*(nint*)__room)!); } break;
+                default: base.ElementMemberWith(member, values); break;
+            }
+        }
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 124: Hide(); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
 namespace Avalonia.Controls
 {
     public partial class Menu
@@ -1556,5 +1605,13 @@ namespace Avalonia.Controls
     public partial class TabbedPage
     {
         protected override void ApplySelectedIndex(int index) { unsafe { double* __room = stackalloc double[9]; *(int*)__room = index; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 60, __room)); } }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class Window
+    {
+        public override void Hide() => FerroElementBridge.CallMember(FerroHandle, 121);
     }
 }
