@@ -16,7 +16,7 @@ namespace FerroUI.Abi.Avalonia_X11
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
         internal static int ferro_avalonia_gtk_interop_helper_run_on_glib_thread(void* completed, void* completed_data, void* completed_release) => IsLinked ? Linked.ferro_avalonia_gtk_interop_helper_run_on_glib_thread(completed, completed_data, completed_release) : ((delegate* unmanaged[Cdecl]<void*, void*, void*, int>)s_table[319])(completed, completed_data, completed_release);
-        internal static int ferro_avalonia_x_embed_plug_background_color(ulong @this, void* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_background_color(@this, @out) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*, int>)s_table[631])(@this, @out);
+        internal static int ferro_avalonia_x_embed_plug_background_color(ulong @this, void* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_background_color(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, void*, int>)s_table[631])(@this, @out);
         internal static int ferro_avalonia_x_embed_plug_create(ulong* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_create(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[632])(@out);
         internal static int ferro_avalonia_x_embed_plug_create_in(nint embedder_xid, ulong* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_create_in(embedder_xid, @out) : ((delegate* unmanaged[Cdecl]<nint, ulong*, int>)s_table[633])(embedder_xid, @out);
         internal static int ferro_avalonia_x_embed_plug_dispose(ulong @this) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_dispose(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[634])(@this);
@@ -30,7 +30,7 @@ namespace FerroUI.Abi.Avalonia_X11
         private static class Linked
         {
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_gtk_interop_helper_run_on_glib_thread(void* completed, void* completed_data, void* completed_release);
-            internal static int ferro_avalonia_x_embed_plug_background_color(ulong @this, void* @out) => Leaf.ferro_avalonia_x_embed_plug_background_color(@this, @out);
+            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_x_embed_plug_background_color(ulong @this, void* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_x_embed_plug_create(ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_x_embed_plug_create_in(nint embedder_xid, ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_x_embed_plug_dispose(ulong @this);
@@ -40,11 +40,6 @@ namespace FerroUI.Abi.Avalonia_X11
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_x_embed_plug_scale_factor(ulong @this, double* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_x_embed_plug_set_background_color(ulong @this, global::Avalonia.Media.Color value);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_x_embed_plug_set_scale_factor(ulong @this, double value);
-        }
-
-        private static class Leaf
-        {
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_avalonia_x_embed_plug_background_color(ulong @this, void* @out);
         }
     }
 }
