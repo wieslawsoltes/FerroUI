@@ -80,7 +80,7 @@ pub use ferroui_skia_capi::ferro_skia_api_table;
 
 use ferroui_capi::{
     ferro_create, ferro_is_ui_thread, ferro_type_id, FerroHandle,
-    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_WRONG_THREAD,
+    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_WRONG_THREAD,
 };
 use std::ffi::c_char;
 

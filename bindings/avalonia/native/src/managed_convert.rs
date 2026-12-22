@@ -2,8 +2,9 @@
 //! object, the values and the parameter.
 
 use crate::managed::status_of;
-use crate::managed_resources::{value_of, write, ResourceValue, ValueForm};
+use crate::managed_resources::{value_of, write, ValueForm};
 use crate::slots::take;
+use ferroui_base::controls::ResourceValue;
 use ferroui_base::data::converters::{IMultiValueConverter, IValueConverter};
 use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingError;
