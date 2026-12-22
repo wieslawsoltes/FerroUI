@@ -61186,6 +61186,12 @@
       "law": "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told"
     },
     {
+      "id": "base.resources.a_shared_state_has_its_version",
+      "file": "src/FerroUI.Base/styling/engine/found.rs",
+      "pattern": "asked\\.versions == now && asked\\.theme == theme && is_same_place\\(&asked\\.place, &place\\)[\\s\\S]*?if is_kept && versions\\(\\) == now",
+      "law": "FerroLean.Src.FerroUIBase.FoundResources.what_is_shared_is_what_a_look_finds"
+    },
+    {
       "id": "avalonia.object_values.last_copy_frees",
       "file": "bindings/avalonia/native/src/managed_object.rs",
       "pattern": "place\\.count\\.set\\(left\\);\\s*if left == 0 \\{\\s*let form = place\\.form\\.get\\(\\);",
