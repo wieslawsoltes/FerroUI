@@ -116,6 +116,8 @@ const CHANGE_LEAVING: i32 = 1;
 const CHANGE_UNKNOWN: i32 = 2;
 /// The selected index and the selected item may be others.
 const CHANGE_WITH_PROPERTIES: i32 = 4;
+/// The list of the selected items follows it: that did not make the change.
+const CHANGE_LISTED: i32 = 8;
 
 /// The properties of a model by their numbers.
 const PROPERTIES: [&str; 7] = ["SelectedIndex", "SelectedItem", "AnchorIndex", "SelectedIndexes", "SelectedItems", "SingleSelect", "Source"];
@@ -160,7 +162,8 @@ fn send_numbers(object: &FerroObject, what: i32, numbers: [i32; 2], left: &[Inde
 fn tell(object: &FerroObject, change: SelectionChange<'_>) {
     match change {
         SelectionChange::Changed { joined, left, gone, is_known, has_properties } => {
-            let flags = if has_properties { CHANGE_WITH_PROPERTIES } else { 0 };
+            let is_listed = control_of(object).is_some_and(binding::is_listed);
+            let flags = if has_properties { CHANGE_WITH_PROPERTIES } else { 0 } | if is_listed { CHANGE_LISTED } else { 0 };
             match gone {
                 Some(gone) => send(object, TOLD_CHANGED, joined, &places(gone), flags | CHANGE_LEAVING),
                 None => send(object, TOLD_CHANGED, joined, left, if is_known { flags } else { flags | CHANGE_UNKNOWN }),
@@ -355,15 +358,14 @@ pub unsafe extern "C" fn ferro_avalonia_selection_take(control: FerroHandle, ind
     };
     status_of(|| {
         binding::told(&control, || {
-            let model = binding::own_model(&control);
-            let there = |index: &&i32| **index >= 0;
-            model.begin_batch_update();
-            if is_all {
-                model.clear();
-            }
-            left.iter().filter(there).for_each(|index| model.deselect(*index));
-            joined.iter().filter(there).for_each(|index| model.select(*index));
-            model.end_batch_update();
+            binding::select_listed(&control, |model| {
+                let there = |index: &&i32| **index >= 0;
+                if is_all {
+                    model.clear();
+                }
+                left.iter().filter(there).for_each(|index| model.deselect(*index));
+                joined.iter().filter(there).for_each(|index| model.select(*index));
+            });
         });
     })
 }

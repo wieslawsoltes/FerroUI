@@ -214,8 +214,10 @@ public enum FerroInput
     DragOver,
     DragLeave,
     Drop,
+    TransitionCompleted,
     Loaded,
     Unloaded,
+    SizeChanged,
 }
 
 /// <summary>What an event of the input carries.</summary>
@@ -280,6 +282,8 @@ public struct FerroInputEvent
     public nint OldFocus;
     /// <summary>The .NET object that gets the focus, or is to be seen; its handle where .NET says it.</summary>
     public nint NewFocus;
+    /// <summary>The content before and the one that came: two <c>ValueForm</c>, which live until the next event of the kind.</summary>
+    public nint Contents;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -784,6 +788,24 @@ public static unsafe partial class FerroElementBridge
         finally { FerroElementBridge.Leave(); }
     }
 
+    /// <summary>What a selection is, by the numbers above. The two that commit a range to the node, and the
+    /// one that moves its indexes for <c>last</c> items that came at <c>first</c>, change nothing else. It
+    /// calls nothing. UI thread only.</summary>
+    public static int AskSelection(void* @object, int what, int first, int last)
+    {
+        FerroChanges.TakeIfPending();
+        return (int)FerroImports.SelectionOf(@object, what, first, last);
+    }
+
+    /// <summary>What the class of FerroUI a panel is of has for a member, by its number: a handle or an
+    /// index. A member takes the container or the element it is asked with as <c>of</c>. UI thread
+    /// only.</summary>
+    public static long OwnPanel(void* panel, int member, int value, void* of, bool wrap)
+    {
+        FerroChanges.TakeIfPending();
+        return FerroImports.PanelOwn(panel, member, value, of, wrap);
+    }
+
     /// <summary>Closes a window as its <c>close</c> does: the events tell .NET, which may cancel it. UI
     /// thread only.</summary>
     public static void CloseWindow(ulong window)
@@ -1174,9 +1196,10 @@ unsafe partial class FerroNative
     }
 
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
-    /// entering a blocking OS event loop. Call <c>ferro_avalonia_run_loop</c> afterwards to enter the OS
-    /// desktop event loop. Idempotent once initialized. UI thread only.</summary>
-    public static void InitBackend(int windowing, int renderer, int theme, ulong flags) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, flags)); }
+    /// entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread
+    /// only. <c>headless_options</c> are those of the platform without a screen, which reads them for as
+    /// long as it is in use (<c>members_headless.rs</c>), or 0.</summary>
+    public static void InitBackend(int windowing, int renderer, int theme, ulong headlessOptions) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, headlessOptions)); }
 
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread
     /// only.</summary>

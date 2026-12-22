@@ -5,10 +5,10 @@
 use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
 use crate::slots::{kind_of, take, ManagedDecimal, Room};
-use crate::store::{ferro_avalonia_store_end, given, keep_open, net_beside, number_of, Takes};
+use crate::store::{ferro_avalonia_store_end, given, keep_following, keep_open, net_beside, number_of, own_beside, Takes};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueType};
-use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType};
+use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType, TemplateBinding};
 use ferroui_base::metadata::MarkupValue;
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver};
 use ferroui_base::utilities::{CultureInfo, Decimal};
@@ -67,6 +67,24 @@ static CALLS: AtomicPtr<BindingCalls> = AtomicPtr::new(std::ptr::null_mut());
 pub unsafe extern "C" fn ferro_avalonia_binding_calls(calls: *const BindingCalls) {
     // SAFETY: the caller's.
     CALLS.store(Box::leak(Box::new(unsafe { *calls })), Ordering::Release);
+}
+
+/// Has a property of an object follow a property of the control its template is for: the number of what does, for `ferro_avalonia_store_end`,
+/// 0 for a failure. Both properties have values of one type. `expression` is what .NET has for it, which is kept as long. UI thread only.
+///
+/// # Safety
+/// The addresses are those of an object, two properties and the form of an object of .NET.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_template_follow(object: *const FerroObject, property: *const FerroProperty, source: *const FerroProperty, expression: *const Form) -> i64 {
+    // SAFETY: the caller's; a property lives as long as the program.
+    let (object, property, source, expression) = unsafe { (&*object, &*property, &*source, ManagedObject::new(*expression)) };
+    let mut number = 0;
+    ferroui_capi::call(|| {
+        // First the one FerroUI shows: when the other changes, it is there.
+        let own = own_beside(property).zip(own_beside(source)).map(|(property, source)| object.bind_binding(property, &*TemplateBinding::new(source)));
+        number = keep_following(object, own, object.bind_binding(property, &*TemplateBinding::new(source)), expression);
+    });
+    number
 }
 
 fn calls() -> &'static BindingCalls {

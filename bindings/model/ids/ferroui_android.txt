@@ -69,3 +69,4 @@
 68	assoc_const ferroui_android::AndroidBackEvent::EDGE_NONE
 69	struct ferroui_android::platform::AndroidImageFetcher
 70	method ferroui_android::automation::NodeActionError::to_string
+71	method ferroui_android::AndroidRenderingMode::to_string

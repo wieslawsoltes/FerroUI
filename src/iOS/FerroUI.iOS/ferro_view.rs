@@ -521,9 +521,27 @@ impl FerroView {
             // `NSNull` disables implicit animations for each named property.
             let _: () = unsafe { msg_send![&*metal_layer, setActions: &*actions] };
             let top_level_impl = &self.state().top_level_impl;
-            let surface: Arc<dyn IPlatformRenderSurface> =
-                MetalPlatformSurface::new(metal_layer, top_level_impl.shared.clone());
-            top_level_impl.set_surfaces(vec![surface]);
+            #[cfg(feature = "dawn")]
+            let surfaces = {
+                let hooks = FerroLocator::current()
+                    .get_service::<Arc<dyn crate::dawn::IosDawnSurfaceHooks>>()
+                    .map(|h| (*h).clone());
+                let dawn_surface: Arc<dyn IPlatformRenderSurface> = crate::dawn::IosDawnSurface::from_metal_layer(
+                    metal_layer.clone(),
+                    top_level_impl.shared.clone(),
+                    hooks,
+                );
+                let metal_surface: Arc<dyn IPlatformRenderSurface> =
+                    MetalPlatformSurface::new(metal_layer, top_level_impl.shared.clone());
+                vec![metal_surface, dawn_surface]
+            };
+            #[cfg(not(feature = "dawn"))]
+            let surfaces = {
+                let surface: Arc<dyn IPlatformRenderSurface> =
+                    MetalPlatformSurface::new(metal_layer, top_level_impl.shared.clone());
+                vec![surface]
+            };
+            top_level_impl.set_surfaces(surfaces);
         }
     }
 

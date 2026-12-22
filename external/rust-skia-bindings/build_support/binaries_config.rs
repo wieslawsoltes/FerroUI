@@ -26,6 +26,7 @@ pub mod lib {
     pub const SK_RESOURCES: &str = "skresources";
     pub const SK_UNICODE_CORE: &str = "skunicode_core";
     pub const SK_UNICODE_ICU: &str = "skunicode_icu";
+    pub const DAWN_COMBINED: &str = "dawn_combined";
 }
 
 /// The configuration of the resulting binaries.
@@ -47,6 +48,10 @@ pub struct BinariesConfiguration {
     /// with.
     pub binding_libraries: Vec<String>,
 
+    /// Additional static libraries built indirectly by Ninja (not passed as direct Ninja target
+    /// names) that must be linked after `skia` and `skia-bindings` and packaged in archives.
+    pub extra_static_libraries: Vec<String>,
+
     /// Files that are generated in the binding process (this is `bindings.rs`).
     pub binding_files: Vec<PathBuf>,
 
@@ -65,6 +70,7 @@ impl BinariesConfiguration {
 
         let mut ninja_built_libraries = Vec::new();
         let mut binding_libraries = Vec::new();
+        let mut extra_static_libraries = Vec::new();
         let binding_files = vec!["bindings.rs".into()];
         let mut additional_files = Vec::new();
 
@@ -101,6 +107,9 @@ impl BinariesConfiguration {
 
         ninja_built_libraries.push(lib::SKIA.into());
         binding_libraries.push(lib::SKIA_BINDINGS.into());
+        if features[feature::DAWN] && !target.is_emscripten() {
+            extra_static_libraries.push(lib::DAWN_COMBINED.into());
+        }
 
         BinariesConfiguration {
             features: features.clone(),
@@ -108,6 +117,7 @@ impl BinariesConfiguration {
             link_libraries,
             ninja_built_libraries,
             binding_libraries,
+            extra_static_libraries,
             binding_files,
             additional_files,
             skia_debug,
@@ -122,6 +132,7 @@ impl BinariesConfiguration {
             } else {
                 [].iter()
             })
+            .chain(self.extra_static_libraries.iter())
             .map(|x| x.as_str())
     }
 

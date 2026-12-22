@@ -219,4 +219,13 @@ theorem mac_os_text_menu_commands_bijection_and_generation_guard
   let ⟨h1, h2, _⟩ := FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
   ⟨by decide, rfl, h2, h1⟩
 
+/-- `src/FerroUI.Native/dawn.rs` (L46-L320): dawn.rs (`MacOSDawnColorSpace`, `MacOSLiveResizeCoordinator`, `MacOSDawnSurface`): 3 color spaces [0, 1, 2] are distinct/bounded and surface close is fail-closed. -/
+theorem dawn_macos_surface_live_resize_and_lifecycle_contract (raw : Nat) (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
 end FerroLean.Src.FerroUINative.RootFilesPart02

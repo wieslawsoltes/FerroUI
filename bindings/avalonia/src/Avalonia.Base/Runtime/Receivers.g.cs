@@ -14,6 +14,11 @@ namespace Avalonia.Animation
 {
     unsafe partial class NativeAnimations
     {
+        static NativeAnimations()
+        {
+            var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
+            FerroImports.AnimationCalls(&calls);
+        }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static ulong PrepareCalled(FerroObjectForm* p0, void* p1)
         {
@@ -66,10 +71,39 @@ namespace Avalonia.Animation
     }
 }
 
+namespace Avalonia.Data.Core.ExpressionNodes
+{
+    unsafe partial class ElementNode
+    {
+        static ElementNode()
+        {
+            var calls = new ElementCalls { Found = &FoundCalled, Is = &IsCalled };
+            FerroImports.ElementCalls(&calls);
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void FoundCalled(FerroObjectForm* p0, void* p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is ElementNode o0) Found(o0, (nint)p1); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte IsCalled(FerroObjectForm* p0, void* p1)
+        {
+            try { return default(FerroHeld).Read(in *p0, 0) is ElementNode o0 ? (Is(o0, (nint)p1) ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+    }
+}
+
 namespace Avalonia.Data
 {
     unsafe partial class NativeBindings
     {
+        static NativeBindings()
+        {
+            var calls = new BindingCalls { Follow = &FollowCalled, Bind = &BindCalled, End = &EndCalled, Convert = &ConvertCalled };
+            FerroImports.BindingCalls(&calls);
+        }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, long p3, Followed* p4)
         {

@@ -11,12 +11,6 @@ namespace Avalonia.Controls
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => what == FerroByEvent.Selects ? UpdateSelectionFromEvent((Control)of, e)
             : e is KeyEventArgs key ? ShouldTriggerSelection(of, key) : ShouldTriggerSelection(of, (PointerEventArgs)e);
 
-        static TreeView()
-        {
-            SelectedItemProperty.KeepManaged();
-            SelectedItemsProperty.KeepManaged();
-        }
-
         internal override void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed)
         {
             var items = new object?[added + removed];

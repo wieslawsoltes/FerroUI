@@ -42,9 +42,6 @@ namespace Avalonia
             return _ferroId = known.Id;
         }
 
-        /// <summary>FerroUI is not given this property: what it is about, only .NET knows.</summary>
-        internal void KeepManaged() => _ferroId = 0;
-
         /// <summary>The property of FerroUI that has the values: the one of the same name where its values have a form both sides know, else one
         /// of its own.</summary>
         internal ref readonly FerroSlotProperty Slot

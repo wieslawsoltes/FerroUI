@@ -188,6 +188,8 @@ internal static partial class ElementBinder
 
     private static bool Takes(string head, MethodInfo m, Func<Type, string> format)
     {
+        // The annotations of nullable references are no part of a type.
+        head = head.Replace("?", "", StringComparison.Ordinal);
         int from = head.IndexOf($" {m.Name}(", StringComparison.Ordinal) + m.Name.Length + 2;
         foreach (var p in m.GetParameters())
         {
@@ -229,7 +231,7 @@ internal static partial class ElementBinder
     [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?(?:RegisterDirect<.*?>\(""\w+"", |\.AddOwner<.*?>\()static _ => (.*?), null")] private static partial Regex DirectField();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); \}$")] private static partial Regex DirectGet();
-    [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)? (\w+);$")] private static partial Regex PlainEvent();
+    [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)?\?? (\w+);$")] private static partial Regex PlainEvent();
     [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\([^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
     [GeneratedRegex(@"^        public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex InnerPattern();

@@ -26,6 +26,7 @@
 #define FERRO_WAYLAND_WAYLAND_RENDERING_MODE_SOFTWARE 1
 #define FERRO_WAYLAND_WAYLAND_RENDERING_MODE_EGL 2
 #define FERRO_WAYLAND_WAYLAND_RENDERING_MODE_VULKAN 3
+#define FERRO_WAYLAND_WAYLAND_RENDERING_MODE_DAWN 4
 
 /* The members of `ferroui_wayland::screens::WaylandOutputSubpixel`. */
 #define FERRO_WAYLAND_WAYLAND_OUTPUT_SUBPIXEL_UNKNOWN 0
@@ -801,6 +802,10 @@ FerroStatus ferro_ferro_wayland_error_is_network(FerroHandle this, bool* out);
 // Calls `ferroui_wayland::FerroWaylandError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_wayland_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_wayland::WaylandRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_wayland::WaylandPlatformOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

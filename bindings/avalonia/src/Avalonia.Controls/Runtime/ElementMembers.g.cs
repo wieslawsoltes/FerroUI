@@ -13,10 +13,11 @@ namespace Avalonia.Controls
     {
         protected virtual void OnLoaded(RoutedEventArgs e) => CallElementMember(FerroInput.Loaded, e);
         protected virtual void OnUnloaded(RoutedEventArgs e) => CallElementMember(FerroInput.Unloaded, e);
+        protected virtual void OnSizeChanged(SizeChangedEventArgs e) => CallElementMember(FerroInput.SizeChanged, e);
 
         /// <summary>What FerroUI has to call for an application that overrides one of them.</summary>
         private FerroHooks OverriddenLoad() =>
-            IsOfApplication((System.Action<RoutedEventArgs>)OnLoaded) || IsOfApplication((System.Action<RoutedEventArgs>)OnUnloaded) ? FerroHooks.Load : 0;
+            IsOfApplication((System.Action<RoutedEventArgs>)OnLoaded) || IsOfApplication((System.Action<RoutedEventArgs>)OnUnloaded) || IsOfApplication((System.Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Load : 0;
 
         internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
         {
@@ -24,6 +25,7 @@ namespace Avalonia.Controls
             {
                 case FerroInput.Loaded: OnLoaded(e); break;
                 case FerroInput.Unloaded: OnUnloaded(e); break;
+                case FerroInput.SizeChanged: OnSizeChanged((SizeChangedEventArgs)e); break;
                 default: base.CallInputMember(kind, e); break;
             }
         }
@@ -35,7 +37,6 @@ namespace Avalonia.Controls
     public partial class Control
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
-            | (IsOfApplication((System.Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0)
             | (this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType()) ? FerroHooks.Scroll : 0)
             | OverriddenLoad();
     }
@@ -92,15 +93,6 @@ namespace Avalonia.Controls.Presenters
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
             | (true ? FerroHooks.Places : 0);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class ComboBox
-    {
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
-            | (true ? FerroHooks.Trees : 0);
     }
 }
 
@@ -272,8 +264,8 @@ namespace Avalonia.Controls
         {
             switch (e.What)
             {
-                case 0: SendNavigatedTo(new NavigatedToEventArgs(PageOf(e.Page), (NavigationType)e.Kind, ParameterOf(in e))); return 0;
-                case 2: SendNavigatedFrom(new NavigatedFromEventArgs(PageOf(e.Page), (NavigationType)e.Kind, ParameterOf(in e))); return 0;
+                case 0: OnNavigatedTo(new NavigatedToEventArgs(PageOf(e.Page), (NavigationType)e.Kind, ParameterOf(in e))); return 0;
+                case 2: OnNavigatedFrom(new NavigatedFromEventArgs(PageOf(e.Page), (NavigationType)e.Kind, ParameterOf(in e))); return 0;
                 default: return 0;
             }
         }
@@ -353,9 +345,36 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls
 {
+    public partial class SplitButton
+    {
+        protected virtual void OnClickPrimary(RoutedEventArgs? e) => CallElementMember(6);
+        protected virtual void OnClickSecondary(RoutedEventArgs? e) => CallElementMember(7);
+        protected virtual void OnFlyoutOpened() => CallElementMember(8);
+        protected virtual void OnFlyoutClosed() => CallElementMember(9);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | (IsOfApplication((System.Action<RoutedEventArgs?>)OnClickPrimary) || IsOfApplication((System.Action<RoutedEventArgs?>)OnClickSecondary) || IsOfApplication((System.Action)OnFlyoutOpened) || IsOfApplication((System.Action)OnFlyoutClosed) ? FerroHooks.Members : 0);
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 6: OnClickPrimary(null); break;
+                case 7: OnClickSecondary(null); break;
+                case 8: OnFlyoutOpened(); break;
+                case 9: OnFlyoutClosed(); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class AutoCompleteBox
     {
-        public void PopulateComplete() => CallElementMember(6);
+        public void PopulateComplete() => CallElementMember(10);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -365,8 +384,8 @@ namespace Avalonia.Controls
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 63: OnDropDownOpened(System.EventArgs.Empty); break;
-                case 64: OnDropDownClosed(System.EventArgs.Empty); break;
+                case 67: OnDropDownOpened(System.EventArgs.Empty); break;
+                case 68: OnDropDownClosed(System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -377,7 +396,7 @@ namespace Avalonia.Controls
 {
     public partial class CalendarDatePicker
     {
-        public void Clear() => CallElementMember(7);
+        public void Clear() => CallElementMember(11);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -387,8 +406,8 @@ namespace Avalonia.Controls
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 49: CalendarOpened?.Invoke(this, System.EventArgs.Empty); break;
-                case 50: CalendarClosed?.Invoke(this, System.EventArgs.Empty); break;
+                case 53: CalendarOpened?.Invoke(this, System.EventArgs.Empty); break;
+                case 54: CalendarClosed?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -399,7 +418,7 @@ namespace Avalonia.Controls
 {
     public partial class ComboBox
     {
-        public void Clear() => CallElementMember(8);
+        public void Clear() => CallElementMember(12);
     }
 }
 
@@ -407,7 +426,7 @@ namespace Avalonia.Controls
 {
     public partial class DatePicker
     {
-        public void Clear() => CallElementMember(9);
+        public void Clear() => CallElementMember(13);
     }
 }
 
@@ -415,8 +434,8 @@ namespace Avalonia.Controls
 {
     public partial class MenuItem
     {
-        public void Close() => CallElementMember(10);
-        public void Open() => CallElementMember(11);
+        public void Close() => CallElementMember(14);
+        public void Open() => CallElementMember(15);
     }
 }
 
@@ -424,7 +443,7 @@ namespace Avalonia.Controls
 {
     public partial class RefreshContainer
     {
-        public void RequestRefresh() => CallElementMember(12);
+        public void RequestRefresh() => CallElementMember(16);
     }
 }
 
@@ -432,7 +451,7 @@ namespace Avalonia.Controls
 {
     public partial class RefreshVisualizer
     {
-        public void RequestRefresh() => CallElementMember(13);
+        public void RequestRefresh() => CallElementMember(17);
     }
 }
 
@@ -440,14 +459,14 @@ namespace Avalonia.Controls
 {
     public partial class ScrollViewer
     {
-        public void LineDown() => CallElementMember(14);
-        public void LineLeft() => CallElementMember(15);
-        public void LineRight() => CallElementMember(16);
-        public void LineUp() => CallElementMember(17);
-        public void PageDown() => CallElementMember(18);
-        public void PageLeft() => CallElementMember(19);
-        public void PageRight() => CallElementMember(20);
-        public void PageUp() => CallElementMember(21);
+        public void LineDown() => CallElementMember(18);
+        public void LineLeft() => CallElementMember(19);
+        public void LineRight() => CallElementMember(20);
+        public void LineUp() => CallElementMember(21);
+        public void PageDown() => CallElementMember(22);
+        public void PageLeft() => CallElementMember(23);
+        public void PageRight() => CallElementMember(24);
+        public void PageUp() => CallElementMember(25);
     }
 }
 
@@ -455,9 +474,9 @@ namespace Avalonia.Controls
 {
     public partial class SelectableTextBlock
     {
-        public void ClearSelection() => CallElementMember(22);
-        public void Copy() => CallElementMember(23);
-        public void SelectAll() => CallElementMember(24);
+        public void ClearSelection() => CallElementMember(26);
+        public void Copy() => CallElementMember(27);
+        public void SelectAll() => CallElementMember(28);
     }
 }
 
@@ -465,14 +484,14 @@ namespace Avalonia.Controls
 {
     public partial class TextBox
     {
-        public void Clear() => CallElementMember(25);
-        public void ClearSelection() => CallElementMember(26);
-        public void Copy() => CallElementMember(27);
-        public void Cut() => CallElementMember(28);
-        public void Paste() => CallElementMember(29);
-        public void Redo() => CallElementMember(30);
-        public void SelectAll() => CallElementMember(31);
-        public void Undo() => CallElementMember(32);
+        public void Clear() => CallElementMember(29);
+        public void ClearSelection() => CallElementMember(30);
+        public void Copy() => CallElementMember(31);
+        public void Cut() => CallElementMember(32);
+        public void Paste() => CallElementMember(33);
+        public void Redo() => CallElementMember(34);
+        public void SelectAll() => CallElementMember(35);
+        public void Undo() => CallElementMember(36);
     }
 }
 
@@ -480,7 +499,7 @@ namespace Avalonia.Controls
 {
     public partial class TimePicker
     {
-        public void Clear() => CallElementMember(33);
+        public void Clear() => CallElementMember(37);
     }
 }
 
@@ -488,7 +507,7 @@ namespace Avalonia.Controls
 {
     public partial class WindowBase
     {
-        public void Activate() => CallElementMember(34);
+        public void Activate() => CallElementMember(38);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -498,10 +517,10 @@ namespace Avalonia.Controls
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 52: Activated?.Invoke(this, System.EventArgs.Empty); break;
-                case 53: Deactivated?.Invoke(this, System.EventArgs.Empty); break;
-                case 61: PositionChanged?.Invoke(this, new PixelPointEventArgs(((Window)this).Position)); break;
-                case 62: OnResized(new WindowResizedEventArgs(ClientSize, (WindowResizeReason)value)); break;
+                case 56: Activated?.Invoke(this, System.EventArgs.Empty); break;
+                case 57: Deactivated?.Invoke(this, System.EventArgs.Empty); break;
+                case 65: PositionChanged?.Invoke(this, new PixelPointEventArgs(((Window)this).Position)); break;
+                case 66: OnResized(new WindowResizedEventArgs(ClientSize, (WindowResizeReason)value)); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -512,7 +531,7 @@ namespace Avalonia.Controls.Notifications
 {
     public partial class NotificationCard
     {
-        public void Close() => CallElementMember(35);
+        public void Close() => CallElementMember(39);
     }
 }
 
@@ -520,8 +539,8 @@ namespace Avalonia.Controls.Presenters
 {
     public partial class TextPresenter
     {
-        public void HideCaret() => CallElementMember(36);
-        public void ShowCaret() => CallElementMember(37);
+        public void HideCaret() => CallElementMember(40);
+        public void ShowCaret() => CallElementMember(41);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -531,7 +550,7 @@ namespace Avalonia.Controls.Presenters
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 54: CaretBoundsChanged?.Invoke(this, System.EventArgs.Empty); break;
+                case 58: CaretBoundsChanged?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -542,17 +561,17 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class ScrollBar
     {
-        public void LineDown() => CallElementMember(38);
-        public void LineLeft() => CallElementMember(39);
-        public void LineRight() => CallElementMember(40);
-        public void LineUp() => CallElementMember(41);
-        public void PageDown() => CallElementMember(42);
-        public void PageLeft() => CallElementMember(43);
-        public void PageRight() => CallElementMember(44);
-        public void PageUp() => CallElementMember(45);
-        public void ScrollHere() => CallElementMember(46);
-        public void ScrollToEnd() => CallElementMember(47);
-        public void ScrollToHome() => CallElementMember(48);
+        public void LineDown() => CallElementMember(42);
+        public void LineLeft() => CallElementMember(43);
+        public void LineRight() => CallElementMember(44);
+        public void LineUp() => CallElementMember(45);
+        public void PageDown() => CallElementMember(46);
+        public void PageLeft() => CallElementMember(47);
+        public void PageRight() => CallElementMember(48);
+        public void PageUp() => CallElementMember(49);
+        public void ScrollHere() => CallElementMember(50);
+        public void ScrollToEnd() => CallElementMember(51);
+        public void ScrollToHome() => CallElementMember(52);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -562,7 +581,7 @@ namespace Avalonia.Controls.Primitives
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 56: Scroll?.Invoke(this, new ScrollEventArgs((ScrollEventType)value, Value)); break;
+                case 60: Scroll?.Invoke(this, new ScrollEventArgs((ScrollEventType)value, Value)); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -582,7 +601,7 @@ namespace Avalonia.Controls
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 51: CurrentPageChanged?.Invoke(this, System.EventArgs.Empty); break;
+                case 55: CurrentPageChanged?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -602,7 +621,7 @@ namespace Avalonia.Controls.Primitives
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 55: SelectionChanged?.Invoke(this, System.EventArgs.Empty); break;
+                case 59: SelectionChanged?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -624,8 +643,8 @@ namespace Avalonia.Controls.Primitives
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 57: OnConfirmed(); break;
-                case 58: OnDismiss(); break;
+                case 61: OnConfirmed(); break;
+                case 62: OnDismiss(); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -645,8 +664,8 @@ namespace Avalonia.Controls
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 59: OnOpened(System.EventArgs.Empty); break;
-                case 60: ScalingChanged?.Invoke(this, System.EventArgs.Empty); break;
+                case 63: OnOpened(System.EventArgs.Empty); break;
+                case 64: ScalingChanged?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -666,8 +685,8 @@ namespace Avalonia.Controls.Primitives
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 65: Opened?.Invoke(this, System.EventArgs.Empty); break;
-                case 66: Closed?.Invoke(this, System.EventArgs.Empty); break;
+                case 69: Opened?.Invoke(this, System.EventArgs.Empty); break;
+                case 70: Closed?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -678,7 +697,7 @@ namespace Avalonia.Controls.Presenters
 {
     public partial class ContentPresenter
     {
-        public sealed override void ApplyTemplate() => CallElementMember(67);
+        public sealed override void ApplyTemplate() => CallElementMember(71);
     }
 }
 
@@ -686,7 +705,7 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class TemplatedControl
     {
-        public sealed override void ApplyTemplate() => CallElementMember(68);
+        public sealed override void ApplyTemplate() => CallElementMember(72);
     }
 }
 
@@ -694,7 +713,7 @@ namespace Avalonia.Controls
 {
     public partial class ContextMenu
     {
-        public override void Close() => CallElementMember(69);
+        public override void Close() => CallElementMember(73);
     }
 }
 

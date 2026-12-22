@@ -75,13 +75,9 @@ namespace Avalonia.Interactivity
         /// <summary>The element above, or the owner of a tree of its own, as that of a popup.</summary>
         internal Interactive? InteractiveParent => Above(FerroTree.InteractiveParent) as Interactive;
 
-        /// <summary>An event FerroUI only tells about when asked.</summary>
-        private protected virtual void OnHandlerAdded(RoutedEvent routedEvent) { }
-
         private void AddEventSubscription(RoutedEvent routedEvent, EventSubscription subscription)
         {
             AddSubscription(routedEvent, subscription);
-            OnHandlerAdded(routedEvent);
             if (_eventHandlers![routedEvent].Count == 1) routedEvent.HearOn(this, true);
         }
 
@@ -145,7 +141,7 @@ namespace Avalonia.Input
             get
             {
                 s_keys ??= KeyDownEvent.RouteFinished.Subscribe(new Reactive.AnonymousObserver<RoutedEventArgs>(RunKeyBindings));
-                return _keyBindings ??= new List<KeyBinding>();
+                return Extra.KeyBindings ??= new List<KeyBinding>();
             }
         }
 
@@ -153,7 +149,7 @@ namespace Avalonia.Input
         private static void RunKeyBindings(RoutedEventArgs e)
         {
             for (var element = e.Source as StyledElement; element != null && !e.Handled; element = (element as Visual)?.VisualParent ?? element.Parent)
-                foreach (var binding in (element as InputElement)?._keyBindings?.ToArray() ?? [])
+                foreach (var binding in (element as InputElement)?._extra?.KeyBindings?.ToArray() ?? [])
                     if (!e.Handled) binding.TryHandle((KeyEventArgs)e);
         }
 
@@ -233,7 +229,7 @@ namespace Avalonia.Input
         internal static unsafe bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what)
         {
             var routedEvent = e.RoutedEvent ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
-            var input = new FerroInputEvent { Kind = routedEvent.Number ?? -1, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
+            var input = new FerroInputEvent { Kind = routedEvent.Number, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
             Visual? root = null;
             string? text = null;
             if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref text, ref root)) return false;

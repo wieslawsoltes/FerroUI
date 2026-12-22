@@ -1,7 +1,6 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
@@ -28,13 +27,12 @@ namespace Avalonia.Themes.Fluent
     [FerroHears]
     public unsafe partial class FluentTheme
     {
-        private readonly AvaloniaDictionary<ThemeVariant, ColorPaletteResources> _palettes = new(2);
         private DensityStyle _densityStyle;
 
         public FluentTheme(IServiceProvider? sp = null)
         {
             Resources.MergedDictionaries.Add(new OwnThemes(typeof(FluentTheme).Assembly));
-            _palettes.ForEachItem(Use, (variant, _) => Use(variant, null), static () => throw new NotSupportedException("Dictionary reset not supported"));
+            Palettes = NativeResources.ByVariant<ColorPaletteResources>(Use);
         }
 
         private void Use(ThemeVariant variant, ColorPaletteResources? palette)
@@ -43,7 +41,7 @@ namespace Avalonia.Themes.Fluent
             FerroCalls.ThemePalette((void*)NativeAddress, variant == ThemeVariant.Dark, (void*)(palette?.NativeAddress ?? 0));
         }
 
-        public IDictionary<ThemeVariant, ColorPaletteResources> Palettes => _palettes;
+        public IDictionary<ThemeVariant, ColorPaletteResources> Palettes { get; }
 
         public DensityStyle DensityStyle
         {

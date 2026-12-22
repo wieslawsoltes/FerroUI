@@ -11,16 +11,11 @@ namespace Avalonia.Controls
 
         private readonly AvaloniaList<object?> _view = new();
         private ItemsSourceView? _itemsView;
-        private IList? _leaving;
+        private NotifyCollectionChangedEventArgs? _change;
         private object? _selected;
         private bool _isFollowing;
 
-        static AutoCompleteBox()
-        {
-            foreach (var property in new AvaloniaProperty[] { ItemsSourceProperty, SelectedItemProperty, ValueMemberBindingProperty, TextFilterProperty, ItemFilterProperty, TextSelectorProperty, ItemSelectorProperty, AsyncPopulatorProperty })
-                property.KeepManaged();
-            TextChangedEvent.AddClassHandler<AutoCompleteBox>(static (box, e) => box.OnTextChanged(e));
-        }
+        static AutoCompleteBox() => TextChangedEvent.AddClassHandler<AutoCompleteBox>(static (box, e) => box.OnTextChanged(e));
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
@@ -61,14 +56,9 @@ namespace Avalonia.Controls
             FerroElementBridge.ItemsReset(FerroHandle, _itemsView?.Count ?? 0);
         }
 
-        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            _leaving = e.OldItems;
-            try { FerroElementBridge.ItemsChanged(FerroHandle, FerroItemsChange.Of(e, _itemsView!.Count)); }
-            finally { _leaving = null; }
-        }
+        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ItemsControl.Tell(this, ref _change, e, _itemsView!.Count);
 
-        internal override object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _leaving, place);
+        internal override object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _change, place);
 
         private void Select(object? item)
         {

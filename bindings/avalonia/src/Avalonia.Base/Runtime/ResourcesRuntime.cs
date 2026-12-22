@@ -44,7 +44,7 @@ namespace Avalonia.Controls
         internal static int KeyOf(object key)
         {
             ArgumentNullException.ThrowIfNull(key);
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             var keys = (t_known ??= new()).Keys;
             int place = RuntimeHelpers.GetHashCode(key) & (Places - 1);
             if (ReferenceEquals(keys[place], key)) return place;
@@ -197,6 +197,14 @@ namespace Avalonia.Controls
         internal static void Change<T>(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count, Func<T, ulong> handleOf)
             => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<T>().Select(handleOf).ToArray());
 
+        /// <summary>A dictionary with something for each variant, whose changes FerroUI is told by <paramref name="use"/>: with nothing for a variant that has none any more.</summary>
+        internal static AvaloniaDictionary<ThemeVariant, T> ByVariant<T>(Action<ThemeVariant, T?> use) where T : class
+        {
+            AvaloniaDictionary<ThemeVariant, T> all = new(2);
+            all.ForEachItem(use, (variant, _) => use(variant, null), static () => throw new NotSupportedException("Dictionary reset not supported"));
+            return all;
+        }
+
         internal static void Theme(AvaloniaObject dictionary, ThemeVariant variant, IThemeVariantProvider? provider)
         {
             if (provider is not null) provider.Key = variant;
@@ -244,12 +252,12 @@ namespace Avalonia.Controls
 
         /// <summary>What a setter has for a resource (<see cref="SetterForm"/>) without a target, else the number of what has a property of that follow the
         /// resource (<see cref="FerroImports.StoreEnd"/>).</summary>
-        internal static long Follow(AvaloniaObject? target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority = default)
+        internal static long Follow(AvaloniaObject? target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority = default, FerroObjectForm* expression = null)
         {
             var (place, variant, of) = (PlaceOf(resource.Place), resource.Variant?.Number ?? 0, (nint)property.Slot.Address);
             return target is null
                 ? (long)FerroImports.ResourceReference((void*)of, KeyOf(resource.Key), variant, place)
-                : FerroCalls.ResourceFollow((void*)target.NativeAddress, (void*)of, KeyOf(resource.Key), variant, place, (int)priority);
+                : FerroCalls.ResourceFollow((void*)target.NativeAddress, (void*)of, KeyOf(resource.Key), variant, place, (int)priority, expression);
         }
 
         internal static ThemeVariant VariantOf(int number)
@@ -322,24 +330,10 @@ namespace Avalonia.Controls
         }
     }
 
-    /// <summary>A property that follows a resource: FerroUI finds it and hears when it is another one.</summary>
-    internal sealed class ResourceExpression((object Key, object?, ThemeVariant?) resource, BindingPriority priority) : Data.Core.UntypedBindingExpressionBase(priority)
-    {
-        private long _number;
-
-        public override string Description => $"DynamicResource {resource.Key}";
-        protected override void StartCore() => _number = TryGetTarget(out var target) ? NativeResources.Follow(target, TargetProperty!, resource, Priority) : 0;
-        protected override void StopCore() { if (System.Threading.Interlocked.Exchange(ref _number, 0) is not 0 and var number) FerroNative.Check(FerroImports.StoreEnd(number)); }
-    }
-
     public abstract partial class ResourceProvider
     {
         public ResourceProvider(IResourceHost? owner) { if (owner != null) ((IResourceProvider)this).AddOwner(owner); }
-        protected void RaiseResourcesChanged() => NativeResources.Notify(this);
-
         /// <summary>FerroUI tells the owner that it has other resources, after this.</summary>
-        protected virtual void OnAddOwner(IResourceHost owner) { }
-        protected virtual void OnRemoveOwner(IResourceHost owner) { }
         internal void Owned(IResourceHost owner, bool isOwned) { if (isOwned) OnAddOwner(owner); else OnRemoveOwner(owner); }
     }
 
@@ -348,24 +342,12 @@ namespace Avalonia.Controls
         private AvaloniaList<IResourceProvider>? _merged;
         private AvaloniaDictionary<ThemeVariant, IThemeVariantProvider>? _themed;
 
-        protected sealed override void OnAddOwner(IResourceHost owner) { }
-        protected sealed override void OnRemoveOwner(IResourceHost owner) { }
         ThemeVariant? IThemeVariantProvider.Key { get; set; }
 
         public IList<IResourceProvider> MergedDictionaries => _merged ??= NativeResources.ListOf<IResourceProvider>(this, NativeResources.HandleOf);
 
-        public IDictionary<ThemeVariant, IThemeVariantProvider> ThemeDictionaries
-        {
-            get
-            {
-                if (_themed is not null) return _themed;
-                _themed = new(2);
-                _themed.ForEachItem((variant, themed) => NativeResources.Theme(this, variant, themed), (variant, _) => NativeResources.Theme(this, variant, null), () => throw new NotSupportedException("Dictionary reset not supported"));
-                return _themed;
-            }
-        }
+        public IDictionary<ThemeVariant, IThemeVariantProvider> ThemeDictionaries => _themed ??= NativeResources.ByVariant<IThemeVariantProvider>((variant, themed) => NativeResources.Theme(this, variant, themed));
 
-        public int Count => NativeResources.Ask(this, 3);
         public ICollection<object> Keys => NativeResources.KeysOf(this);
         public ICollection<object?> Values => NativeResources.KeysOf(this).Select(key => this[key]).ToArray();
         public object? this[object key] { get => TryGetValue(key, out var value) ? value : null; set => NativeResources.Put(this, key, value, isNew: false); }
@@ -376,8 +358,6 @@ namespace Avalonia.Controls
         }
 
         public void SetItems(IEnumerable<KeyValuePair<object, object?>> values) { foreach (var (key, value) in values) this[key] = value; }
-        public void EnsureCapacity(int capacity) { }
-        public void Clear() => NativeResources.Ask(this, 2);
         public bool ContainsKey(object key) => NativeResources.Ask(this, 0, key ?? throw new ArgumentNullException(nameof(key))) != 0;
         public bool Remove(object key) => NativeResources.Ask(this, 1, key ?? throw new ArgumentNullException(nameof(key))) != 0;
         public bool TryGetValue(object key, out object? value) => NativeResources.Find(this, NativeResources.Itself, key, null, out value);
@@ -413,9 +393,5 @@ namespace Avalonia.Styling
             0 => null, 1 => Default, 2 => Light, 3 => Dark,
             _ => s_known.TryGetValue(number, out var known) ? known : s_known[number] = NativeResources.VariantOf(number),
         };
-
-        public override bool Equals(object? obj) => obj is ThemeVariant variant && Equals(variant);
-        public static bool operator ==(ThemeVariant? left, ThemeVariant? right) => Equals(left, right);
-        public static bool operator !=(ThemeVariant? left, ThemeVariant? right) => !Equals(left, right);
     }
 }

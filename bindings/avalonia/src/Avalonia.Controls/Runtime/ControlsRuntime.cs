@@ -12,16 +12,7 @@ namespace Avalonia.Controls
 
         /// <summary>An item that is its own container: its items control gives it nothing to show.</summary>
         internal bool IsOwnContainer;
-
-        /// <summary><see cref="SizeChanged"/> follows the bounds, which FerroUI tells an object somebody asked for.</summary>
-        private protected override void OnHandlerAdded(RoutedEvent routedEvent)
-        {
-            base.OnHandlerAdded(routedEvent);
-            if (routedEvent == SizeChangedEvent) OnBoundsRequested();
-        }
     }
-
-    public partial class ContentControl : IContentControl;
 
     public partial class Panel
     {
@@ -32,13 +23,6 @@ namespace Avalonia.Controls
             => FerroObjects.Take<Avalonia.Input.InputElement>(FerroImports.NextControl((void*)NativeAddress, (int)direction, (void*)((from as AvaloniaObject)?.NativeAddress ?? 0), wrap));
 
         internal override bool IsOfTemplate => IsFilledByFerro || this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
-    }
-
-    public abstract partial class DefinitionBase
-    {
-        internal int Index { get; set; }
-        internal void OnEnterParentTree() { }
-        internal void OnExitParentTree() { }
     }
 
     public partial class TableViewRow
@@ -61,7 +45,7 @@ namespace Avalonia.Controls
         private static Control? s_built;
 
         /// <summary>The change of the items FerroUI is being told: it names those that leave by their places in it.</summary>
-        internal NotifyCollectionChangedEventArgs? Change { get; private set; }
+        internal NotifyCollectionChangedEventArgs? Change;
         /// <summary>How many items FerroUI knows of.</summary>
         private int _told;
         private bool _isSourceNew, _isSourceChanging, _isAhead;
@@ -143,15 +127,16 @@ namespace Avalonia.Controls
             if (_isSourceNew && !_isSourceChanging) TellSource();
             if (_isSourceNew || _items.Count == _told) return;
             (_isAhead, _told) = (true, _items.Count);
-            TellChange(EventArgsCache.ResetCollectionChanged);
+            Tell(this, ref Change, EventArgsCache.ResetCollectionChanged, _told);
         }
 
-        private protected virtual void TellChange(NotifyCollectionChangedEventArgs e)
+        /// <summary>Tells FerroUI how the items of a control changed, of which there are <paramref name="count"/> now.</summary>
+        internal static void Tell(Control of, ref NotifyCollectionChangedEventArgs? told, NotifyCollectionChangedEventArgs e, int count)
         {
-            var before = Change;
-            Change = e;
-            try { FerroElementBridge.ItemsChanged(FerroHandle, FerroItemsChange.Of(e, _told)); }
-            finally { Change = before; }
+            var before = told;
+            told = e;
+            try { FerroElementBridge.ItemsChanged(of.FerroHandle, FerroItemsChange.Of(e, count)); }
+            finally { told = before; }
         }
 
         private void OnItemsViewCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -165,7 +150,7 @@ namespace Avalonia.Controls
             {
                 bool isKnown = _isAhead && _told == _items.Count;
                 (_isAhead, _told) = (false, _items.Count);
-                if (!isKnown) TellChange(e);
+                if (!isKnown) Tell(this, ref Change, e, _told);
             }
             RaisePropertyChanged(ItemCountProperty, -1, _items.Count);
             _childIndexChanged?.Invoke(this, ChildIndexChangedEventArgs.TotalCountChanged);
@@ -180,11 +165,11 @@ namespace Avalonia.Controls
         }
 
         /// <summary>The item at an index, or for -1 - n the n-th of those that leave.</summary>
-        internal override object? ItemAt(int place) => ItemOf(_items, Change?.OldItems, place);
+        internal override object? ItemAt(int place) => ItemOf(_items, Change, place);
 
-        internal static object? ItemOf(IList? items, IList? leaving, int place)
+        internal static object? ItemOf(IList? items, NotifyCollectionChangedEventArgs? told, int place)
         {
-            var (among, index) = place >= 0 ? (items, place) : (leaving, -1 - place);
+            var (among, index) = place >= 0 ? (items, place) : (told?.OldItems, -1 - place);
             return index < among?.Count ? among[index] : null;
         }
 
@@ -228,10 +213,9 @@ namespace Avalonia.Controls
         protected internal virtual void PrepareContainerForItemOverride(Control container, object? item, int index)
         {
             var form = ReferenceEquals(item, container) || ReferenceEquals(item, container.DataContext) ? default : KeepValue(item);
-            fixed (char* text = item as string)
-                FerroCalls.PrepareContainer((void*)NativeAddress, (void*)container.NativeAddress, form.Number != 0 ? &form : null, (void*)((item as StyledElement)?.NativeAddress ?? 0), (ushort*)text, (item as string)?.Length ?? 0, index);
+            FerroCalls.PrepareContainer((void*)NativeAddress, (void*)container.NativeAddress, form.Number != 0 ? &form : null, (void*)((item as StyledElement)?.NativeAddress ?? 0), item as string, index);
             // An item of an application may have a header without being an element.
-            if (item is Primitives.IHeadered headered and not AvaloniaObject && container is Primitives.HeaderedContentControl known && !known.IsSet(Primitives.HeaderedContentControl.HeaderProperty))
+            if (item is IHeadered headered and not AvaloniaObject && container is Primitives.HeaderedContentControl known && !known.IsSet(Primitives.HeaderedContentControl.HeaderProperty))
                 known.SetCurrentValue(Primitives.HeaderedContentControl.HeaderProperty, headered.Header);
         }
 
@@ -291,7 +275,7 @@ namespace Avalonia.Controls
 
         public void RequestAnimationFrame(Action<TimeSpan> action)
         {
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             FerroNative.RequestAnimationFrame(FerroHandle, action);
         }
 

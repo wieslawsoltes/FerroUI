@@ -6,6 +6,9 @@ use ferroui_base::platform::surfaces::{
     IBrowserWebGpuPlatformSurface, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
     PlatformTextRenderingParameters, SubpixelGeometry,
 };
+use ferroui_dawn::{
+    IDawnPlatformGraphicsContext, IDawnRenderTarget, IDawnRenderTargetPlatformSurface,
+};
 use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget};
 use ferroui_opengl::IGlContext;
 use std::any::{Any, TypeId};
@@ -103,6 +106,13 @@ impl IPlatformRenderSurface for BrowserRenderSurface {
                 return Some(Rc::new(this));
             }
         }
+        if kind == TypeId::of::<dyn IDawnRenderTargetPlatformSurface>() {
+            if let Some(BrowserRenderTarget::DawnWebGpu(_)) = self.target() {
+                let this: Rc<dyn IDawnRenderTargetPlatformSurface> =
+                    Rc::new(Self { shared: self.shared.clone() });
+                return Some(Rc::new(this));
+            }
+        }
         None
     }
 
@@ -139,6 +149,22 @@ impl IGlPlatformSurface for BrowserRenderSurface {
         match self.target() {
             Some(BrowserRenderTarget::WebGl(target)) => target.create_gl_render_target(self.shared.clone()),
             _ => panic!("the thread has no WebGL render target of the canvas"),
+        }
+    }
+}
+
+impl IDawnRenderTargetPlatformSurface for BrowserRenderSurface {
+    /// # Panics
+    /// Panics on a thread that has no Skia Dawn WebGPU render target of the canvas.
+    fn create_render_target(
+        &self,
+        _context: &Rc<dyn IDawnPlatformGraphicsContext>,
+    ) -> Rc<dyn IDawnRenderTarget> {
+        match self.target() {
+            Some(BrowserRenderTarget::DawnWebGpu(target)) => {
+                target.create_dawn_render_target(self.shared.clone())
+            }
+            _ => panic!("the thread has no Skia Dawn WebGPU render target of the canvas"),
         }
     }
 }
@@ -308,5 +334,55 @@ mod tests {
         assert!(params.composited);
         assert_eq!(Some(BROWSER_TEXT_CONTRAST), params.text_contrast);
         assert_eq!(Some(BROWSER_TEXT_GAMMA), params.text_gamma);
+    }
+
+    #[test]
+    fn a_dawn_webgpu_target_exposes_dawn_render_target_surface_and_not_progpu_bridge() {
+        use crate::interop::canvas_helper::RENDER_TARGET_KIND_DAWN_WEB_GPU;
+        use crate::rendering::{SkiaWebGpuHandles, SkiaWebGpuRenderTarget, SkiaWebGpuRuntimeBridge};
+        use ferroui_base::PixelSize;
+        use ferroui_dawn::{try_get_dawn_render_target_surface, DawnError, DawnTextureFormat};
+
+        struct StubBridge;
+        impl SkiaWebGpuRuntimeBridge for StubBridge {
+            fn handles(&self) -> SkiaWebGpuHandles {
+                SkiaWebGpuHandles::new(0x100, 0x200, 0x300, DawnTextureFormat::Bgra8Unorm)
+            }
+            fn is_device_lost(&self) -> bool { false }
+            fn device_loss_reason(&self) -> Option<String> { None }
+            fn configure_size(&self, _size: PixelSize) -> Result<(), DawnError> { Ok(()) }
+            fn acquire_current_texture(&self, _size: PixelSize) -> Result<usize, DawnError> { Ok(0x400) }
+            fn release_current_texture(&self, _texture_handle: usize) {}
+            fn present_frame(&self, _size: PixelSize, _scaling: f64) {}
+        }
+
+        fn dawn_script(_id: i32) -> Option<BrowserRenderTarget> {
+            Some(BrowserRenderTarget::DawnWebGpu(
+                SkiaWebGpuRenderTarget::with_bridge(Rc::new(StubBridge)).expect("stub dawn target"),
+            ))
+        }
+
+        set_script_render_targets_for_unit_tests(dawn_script);
+        let surf = surface(901);
+        surf.shared().set_target_kind(RENDER_TARGET_KIND_DAWN_WEB_GPU);
+        surf.shared().on_size_changed(400.0, 300.0, 1.0);
+
+        assert!(surf.is_ready());
+        assert!(try_get_dawn_render_target_surface(&*surf).is_some());
+        assert!(surf.try_get_surface_kind(TypeId::of::<dyn IBrowserWebGpuPlatformSurface>()).is_none());
+        assert!(try_get_gl_surface(&*surf).is_none());
+
+        let target = get_render_target(901).expect("dawn target");
+        assert_eq!(RENDER_TARGET_KIND_DAWN_WEB_GPU, target.kind());
+        let ctx = target.platform_graphics_context().expect("dawn target provides graphics context");
+        let dawn_ctx = ctx
+            .try_get_feature(TypeId::of::<dyn IDawnPlatformGraphicsContext>())
+            .and_then(|any| any.downcast_ref::<Rc<dyn IDawnPlatformGraphicsContext>>().cloned())
+            .expect("context implements IDawnPlatformGraphicsContext");
+        let rt = dawn_ctx.create_render_target(&[surf.clone()]);
+        let session = rt.try_begin_draw().expect("begin dawn frame");
+        assert_eq!(PixelSize::new(400, 300), session.size());
+        session.dispose();
+        assert_eq!(1, surf.shared().frames());
     }
 }

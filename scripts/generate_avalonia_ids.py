@@ -23,6 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "bindings/model/ferroui-api.json"
+# The properties of .NET that FerroUI is not given (`kept`): what they are about, only .NET knows.
+TABLE = ROOT / "bindings/avalonia/bridge.json"
 OUT = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroIds.g.cs"
 SIZES = ROOT / "bindings/avalonia/native/src/table_sizes.rs"
 
@@ -66,7 +68,7 @@ def lookup(title: str, value: str, entries: list, text) -> list:
     ]
 
 
-def render(model: dict) -> str:
+def render(model: dict, kept: list) -> str:
     types, properties, events = model["classes"], model["properties"], model["events"]
     number = lambda e: f"{e['id']}L"  # noqa: E731
     lines = [
@@ -89,7 +91,8 @@ def render(model: dict) -> str:
         *constants("Properties", properties),
         *constants("Events", events),
         *lookup("TypeIdByName", "long", types, number), "",
-        *lookup("PropertyByName", "(long Id, FerroPropKind Kind)", properties, lambda e: f"({e['id']}L, FerroPropKind.{kind(e)})"), "",
+        *lookup("PropertyByName", "(long Id, FerroPropKind Kind)", [*properties, *({"name": name} for name in kept)],
+                lambda e: f"({e['id']}L, FerroPropKind.{kind(e)})" if "id" in e else "default"), "",
         *lookup("EventIdByName", "long", events, number),
         "}",
     ]
@@ -141,7 +144,7 @@ def main() -> int:
         print("functions in the virtual tables of classes that are not public: " + ", ".join(added))
         return 1
     stale = 0
-    for out, text in ((OUT, render(model)), (SIZES, render_sizes(model))):
+    for out, text in ((OUT, render(model, json.loads(TABLE.read_text(encoding="utf-8"))["kept"])), (SIZES, render_sizes(model))):
         if out.exists() and out.read_bytes().replace(b"\r\n", b"\n") == text.encode("utf-8"):
             continue
         if options.check:

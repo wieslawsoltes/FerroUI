@@ -39,19 +39,14 @@ namespace Avalonia.Animation
         private static readonly Dictionary<long, Action?> s_runs = new();
         private static long s_number;
 
-        static NativeAnimations()
-        {
-            var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
-            FerroImports.AnimationCalls(&calls);
-        }
-
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
 
         /// <summary>Gives FerroUI what the animation is now, for an object it starts on: the handle of the animation.</summary>
         internal static ulong Prepare(Animation animation, AvaloniaObject target)
         {
             var (handle, count) = (animation.FerroHandle, animation.IterationCount);
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             FerroCalls.AnimationSet(handle, animation.Duration.Ticks, animation.Delay.Ticks, animation.DelayBetweenIterations.Ticks, count.IsInfinite ? -1 : (long)count.Value,
                 (int)animation.PlaybackDirection, (int)animation.PlaybackBehavior, (int)animation.FillMode, animation.SpeedRatio, animation.Easing?.FerroName);
             foreach (var frame in animation.Children)

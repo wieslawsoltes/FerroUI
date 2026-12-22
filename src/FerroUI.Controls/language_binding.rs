@@ -180,6 +180,20 @@ pub fn own_model(control: &SelectingItemsControl) -> Rc<dyn ISelectionModel> {
     model
 }
 
+/// Has the own model of a control select what the list of the selected items of the binding has, in one change with `select`. The list does not follow
+/// it ([`is_listed`]).
+pub fn select_listed(control: &SelectingItemsControl, select: impl FnOnce(&SelectionModel<BoxedValue>)) {
+    if let Some(own) = own_model(control).as_internal_selection_model() {
+        own.select_listed(select);
+    }
+}
+
+/// Whether the list of the selected items of the binding follows the change of the selection it is told now: the list did not make it, and does not say
+/// afterwards what is selected.
+pub fn is_listed(control: &SelectingItemsControl) -> bool {
+    control.known_selection().is_some_and(|model| model.as_internal_selection_model().is_some_and(InternalSelectionModel::is_followed))
+}
+
 /// The model a control has.
 pub fn model_of(control: &SelectingItemsControl) -> Option<Rc<dyn ISelectionModel>> {
     control.known_selection()

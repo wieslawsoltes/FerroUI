@@ -1,6 +1,8 @@
 //! The outputs of the platform: what the one top-level is drawn onto.
 
 pub mod drm;
+#[cfg(feature = "dawn")]
+pub mod dawn_drm_output;
 mod drm_bindings;
 mod drm_output;
 pub mod drm_scanout;
@@ -18,6 +20,11 @@ pub use drm::{DrmModeConnection, DrmModeSubPixel};
 pub use drm_bindings::{DrmCard, DrmConnector, DrmModeInfo, DrmResources};
 #[cfg(target_os = "linux")]
 pub use drm_output::DrmOutput;
+#[cfg(feature = "dawn")]
+pub use dawn_drm_output::{
+    prepare_drm_dawn_options, resolve_drm_dawn_backends, DawnDrmOutput, DawnDrmOutputOptions,
+    DawnDrmPresentationMode, DawnDrmScanoutBuffer, DawnDrmScanoutHooks,
+};
 pub use fb_dev_output_options::FbDevOutputOptions;
 #[cfg(target_os = "linux")]
 pub use fb_device::LinuxFbDevice;

@@ -244,7 +244,7 @@ namespace Avalonia
             "TableViewColumn" => ["ActualWidth", "CanUserEffectivelyResize"],
             "TableViewColumnHeader" => ["Column"],
             "MenuItem" => ["IsSelected", "IsChecked", "IsSubMenuOpen"],
-            "ComboBox" => ["IsDropDownOpen", "Text"],
+            "ComboBox" => ["IsDropDownOpen", "Text", "SelectionBoxItem"],
             "Expander" => ["IsExpanded"],
             "SplitView" => ["IsPaneOpen", "DisplayMode"],
             "Popup" => ["IsOpen"],

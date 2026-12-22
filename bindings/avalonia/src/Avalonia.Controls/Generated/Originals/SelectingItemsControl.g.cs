@@ -87,7 +87,7 @@ namespace Avalonia.Controls.Primitives
                 else if (Selection is InternalSelectionModel ism)
                 {
                     var result = ism.WritableSelectedItems;
-                    _oldSelectedItems.SetTarget(result);
+                    _oldSelectedItems = result;
                     return result;
                 }
 
@@ -139,11 +139,11 @@ namespace Avalonia.Controls.Primitives
 
                     InitializeSelectionModel(_selection);
                     var selectedItems = SelectedItems;
-                    _oldSelectedItems.TryGetTarget(out var oldSelectedItems);
+                    var oldSelectedItems = _oldSelectedItems;
                     if (oldSelectedItems != selectedItems)
                     {
                         RaisePropertyChanged(SelectedItemsProperty, oldSelectedItems, selectedItems);
-                        _oldSelectedItems.SetTarget(selectedItems);
+                        _oldSelectedItems = selectedItems;
                     }
                 }
             }
@@ -276,21 +276,21 @@ namespace Avalonia.Controls.Primitives
             else if (e.PropertyName == nameof(ISelectionModel.SelectedItem))
             {
                 var selectedItem = SelectedItem;
-                var oldSelectedItem = _oldSelectedItem.Target;
+                var oldSelectedItem = _oldSelectedItem;
                 if (selectedItem != oldSelectedItem)
                 {
                     RaisePropertyChanged(SelectedItemProperty, oldSelectedItem, selectedItem);
-                    _oldSelectedItem.Target = selectedItem;
+                    _oldSelectedItem = selectedItem;
                 }
             }
             else if (e.PropertyName == nameof(InternalSelectionModel.WritableSelectedItems))
             {
-                _oldSelectedItems.TryGetTarget(out var oldSelectedItems);
+                var oldSelectedItems = _oldSelectedItems;
                 if (oldSelectedItems != (Selection as InternalSelectionModel)?.SelectedItems)
                 {
                     var selectedItems = SelectedItems;
                     RaisePropertyChanged(SelectedItemsProperty, oldSelectedItems, selectedItems);
-                    _oldSelectedItems.SetTarget(selectedItems);
+                    _oldSelectedItems = selectedItems;
                 }
             }
             else if (e.PropertyName == nameof(ISelectionModel.Source))
@@ -299,20 +299,23 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
-        private void OnSelectionModelSelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
+        internal void OnSelectionModelSelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
         {
-            TellGiven(FerroSelected.Changed, [..e.SelectedIndexes, ..e.DeselectedIndexes], e.SelectedIndexes.Count);
+            if (_isGiven)
+                TellGiven(FerroSelected.Changed, [..e.SelectedIndexes, ..e.DeselectedIndexes], e.SelectedIndexes.Count);
             if (!_isSelectionChangeActive)
             {
                 UpdateSelectedValueFromItem();
             }
 
-            _selectedItemsSnapshot = [..Selection.SelectedItems];
+            if (_isGiven)
+                _selectedItemsSnapshot = [..Selection.SelectedItems];
             _selectedItemsBeforeReset = null;
-            RaiseSelectionChanged(e.DeselectedItems, e.SelectedItems);
+            if (e != null)
+                RaiseSelectionChanged(e.DeselectedItems, e.SelectedItems);
         }
 
-        private void OnSelectionModelLostSelection(object? sender, EventArgs e)
+        internal void OnSelectionModelLostSelection(object? sender, EventArgs e)
         {
             if (_selectedItemsBeforeReset?.Length > 0)
             {

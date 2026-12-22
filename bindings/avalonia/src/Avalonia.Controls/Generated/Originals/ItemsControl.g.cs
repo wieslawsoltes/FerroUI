@@ -22,7 +22,7 @@ using Avalonia.Styling;
 
 namespace Avalonia.Controls
 {
-    public partial class ItemsControl
+    public partial class ItemsControl : IChildIndexProvider
     {
         private static readonly FuncTemplate<Panel?> DefaultPanel = new(() => new StackPanel());
         public static readonly StyledProperty<ITemplate<Panel?>> ItemsPanelProperty = AvaloniaProperty.Register<ItemsControl, ITemplate<Panel?>>(nameof(ItemsPanel), DefaultPanel);

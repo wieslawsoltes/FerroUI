@@ -544,6 +544,16 @@ internal static partial class Program
         Assert(both.IndexOf(second) == 0 && both.IndexOf(first) == 1, $"All are found, the one on top first: {string.Join(", ", both)}");
         Assert(canvas.GetVisualAt(new Point(75, 75), visual => visual != second) == first, "One that does not count is left out");
 
+        // Of the elements that take input, one that takes none leaves the place to what is below it, and so does a disabled one unless it is asked for.
+        Assert(canvas.InputHitTest(new Point(75, 75)) == second && canvas.GetInputElementsAt(new Point(75, 75)).First() == second, "The one that has the input");
+        second.IsHitTestVisible = false;
+        Assert(canvas.InputHitTest(new Point(75, 75)) == first && canvas.GetVisualAt(new Point(75, 75)) == second, "One that takes no input is seen, but has none");
+        (second.IsHitTestVisible, second.IsEnabled) = (true, false);
+        Assert(canvas.InputHitTest(new Point(75, 75)) == first && canvas.InputHitTest(new Point(75, 75), enabledElementsOnly: false) == second, "A disabled one");
+        second.IsEnabled = true;
+        Assert(canvas.InputHitTest(new Point(75, 75), visual => visual != second) == first, "The filter of the caller counts beside that of FerroUI");
+        Assert(canvas.InputHitTest(new RectangleGeometry(new Rect(240, 240, 120, 120)))?.VisualHit == far, "The first that has input and meets a shape");
+
         // The bounds of the circle meet the far box, the circle does not.
         var circle = new EllipseGeometry(new Rect(100, 100, 170, 170));
         var met = canvas.GetVisualsAt(circle).Select(hit => hit.VisualHit).ToList();
@@ -965,6 +975,46 @@ internal static partial class Program
         var copy = (PolylineGeometry)new PolylineGeometry([new Point(0, 0), new Point(5, 5)], true, FillRule.NonZero).Clone();
         Assert(copy is { FillRule: FillRule.NonZero, IsFilled: true, Points: [_, { X: 5, Y: 5 }] }, $"A copy of a polyline has its points and its rule: {copy.FillRule}, {copy.Points.Count}");
         Assert(new Animation() is { IterationCount: { Value: 1 }, SpeedRatio: 1 }, "An animation runs once");
+    }
+
+    /// <summary>Keys, gestures and points have their tables and rules in FerroUI, and their types in .NET.</summary>
+    private static void TestKeysAndPoints()
+    {
+        Assert(PhysicalKey.Slash.ToQwertyKey() == Key.OemQuestion && PhysicalKey.A.ToQwertyKeySymbol() == "a" && PhysicalKey.Digit1.ToQwertyKeySymbol(true) == "!" && PhysicalKey.F1.ToQwertyKeySymbol() is null, "Physical keys");
+        Assert(Key.Tab.ToNavigationDirection(KeyModifiers.Shift) == NavigationDirection.Previous && Key.A.ToNavigationDirection() is null, "The direction of a key");
+        Assert(NavigationDirection.Next.IsTab() && !NavigationDirection.Next.IsDirectional() && NavigationDirection.PageDown.IsDirectional(), "Kinds of directions");
+        Assert(PointerUpdateKind.XButton1Released.GetMouseButton() == MouseButton.XButton1 && PointerUpdateKind.Other.GetMouseButton() == MouseButton.None, "The button of a change");
+
+        Assert(KeyGesture.Parse("Ctrl++") is { Key: Key.OemPlus, KeyModifiers: KeyModifiers.Control } && KeyGesture.Parse(" shift + Cmd+a").ToString() == "Shift+Cmd+A", "Gestures are read and written");
+        foreach (var key in Enum.GetValues<Key>()) Assert(new KeyGesture(key).ToString() == key.ToString(), $"The name of {key}: {new KeyGesture(key)}");
+        Refuses<ArgumentException>(() => KeyGesture.Parse("Ctrl+Nothing"), "A name that is no key");
+        Refuses<FormatException>(() => new KeyGesture(Key.A).ToString("x", null), "A format that is none");
+        Assert(new KeyGesture(Key.Add).Matches(new KeyEventArgs { Key = Key.OemPlus }) && !new KeyGesture(Key.Add).Matches(null), "Keys of the number pad");
+
+        var names = new KeyGestureFormatInfo(new Dictionary<Key, string> { [Key.Left] = "to the\nleft", [Key.A] = "" }, ctrl: "C", shift: "S");
+        Assert(names.FormatKey(Key.Left) == "to the\nleft" && names.FormatKey(Key.A) == "" && names.FormatKey(Key.D1) == "1" && names is { Ctrl: "C", Shift: "S", Meta: "Cmd", Alt: "Alt" }, "The names of a format");
+        Assert(new KeyGesture(Key.Left, KeyModifiers.Control | KeyModifiers.Shift).ToString("p", names) == "C+S+to the\nleft", "A gesture in the names of a format");
+        Assert(new KeyGesture(Key.A, KeyModifiers.Meta).ToString("p", KeyGestureFormatInfo.Apple) == "\u2318+A", "A gesture in the names of Apple");
+        Assert(KeyGestureFormatInfo.GetInstance(names) == names && names.GetFormat(typeof(string)) is null && KeyGestureFormatInfo.Invariant.FormatKey(Key.D1) == "D1", "A format gives itself");
+        Assert(new KeyGestureFormatInfo(new Dictionary<Key, string>()).FormatKey(Key.Left) == "Left Arrow" && new KeyGestureFormatInfo().FormatKey(Key.Left) == "Left", "Names nobody gave");
+
+        var keys = new PlatformHotkeyConfiguration(KeyModifiers.Meta, wholeWordTextActionModifiers: KeyModifiers.Alt);
+        Assert(keys is { CommandModifiers: KeyModifiers.Meta, SelectionModifiers: KeyModifiers.Shift, WholeWordTextActionModifiers: KeyModifiers.Alt }, "The modifiers of the gestures");
+        Assert(keys.Copy.SequenceEqual([new(Key.C, KeyModifiers.Meta), new(Key.Insert, KeyModifiers.Control)]) && keys.PageLeft.SequenceEqual([new(Key.PageUp, KeyModifiers.Shift)]), "The gestures of modifiers");
+        Assert(new PlatformHotkeyConfiguration().Redo.SequenceEqual([new(Key.Y, KeyModifiers.Control), new(Key.Z, KeyModifiers.Control | KeyModifiers.Shift)]), "The gestures without modifiers of its own");
+        Assert(PlatformHotkeyConfiguration.Apple.MoveCursorToTheStartOfLine.SequenceEqual([new(Key.Home), new(Key.Left, KeyModifiers.Meta)]), "The gestures of Apple");
+
+        Assert(new PointerPointProperties() == PointerPointProperties.None && !new PointerPointProperties().IsLeftButtonPressed && new PointerPointProperties().Pressure == 0.5f, "Properties of no point");
+        var pen = new PointerPointProperties(RawInputModifiers.RightMouseButton | RawInputModifiers.PenEraser, PointerUpdateKind.RightButtonPressed, 1, 0.25f, 2, 3);
+        Assert(pen is { IsRightButtonPressed: true, IsEraser: true, IsLeftButtonPressed: false, Pressure: 0.25f, Twist: 1, XTilt: 2, YTilt: 3, PointerUpdateKind: PointerUpdateKind.RightButtonPressed }, "Properties of a pen");
+        Assert(new RawPointerPoint { Position = new(3, 4) } is { Pressure: 0.5f, ContactRect: { X: 3, Y: 4, Width: 0 } } && new RawSizeEventArgs(3, 4).Size == new Size(3, 4), "Raw events");
+    }
+
+    private static void Refuses<T>(Action action, string what) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        Assert(false, what);
     }
 
     private static void TestConverters()
