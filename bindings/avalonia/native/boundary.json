@@ -293,6 +293,21 @@
     "takes the address of pixels as a number, in which nothing but null can be wrong": [
       "ferro_avalonia_bitmap_copy_pixels", "ferro_avalonia_bitmap_copy_pixels_to", "ferro_avalonia_bitmap_new_pixels",
       "ferro_avalonia_writeable_bitmap_new_pixels"
+    ],
+    "works with a screen or an input of the machine, in a library for the frame buffer of Linux": [
+      "ferro_avalonia_drm_card_dispose", "ferro_avalonia_drm_card_fd", "ferro_avalonia_drm_card_new", "ferro_avalonia_drm_card_new_fd",
+      "ferro_avalonia_drm_connector_connection", "ferro_avalonia_drm_connector_connector_type", "ferro_avalonia_drm_connector_connector_type_id",
+      "ferro_avalonia_drm_connector_id", "ferro_avalonia_drm_connector_modes", "ferro_avalonia_drm_connector_name",
+      "ferro_avalonia_drm_connector_size_mm", "ferro_avalonia_drm_connector_sub_pixel", "ferro_avalonia_drm_mode_info_is_preferred",
+      "ferro_avalonia_drm_mode_info_name", "ferro_avalonia_drm_mode_info_resolution", "ferro_avalonia_drm_output_new",
+      "ferro_avalonia_drm_output_new_card", "ferro_avalonia_drm_output_new_mode", "ferro_avalonia_drm_output_options_new",
+      "ferro_avalonia_drm_output_orientation", "ferro_avalonia_drm_output_pixel_size", "ferro_avalonia_drm_output_scaling",
+      "ferro_avalonia_drm_output_set_orientation", "ferro_avalonia_drm_output_set_scaling", "ferro_avalonia_drm_resources_connectors",
+      "ferro_avalonia_drm_resources_new", "ferro_avalonia_ev_dev_backend_create_from_environment", "ferro_avalonia_ev_dev_backend_new",
+      "ferro_avalonia_fbdev_output_dispose", "ferro_avalonia_fbdev_output_id", "ferro_avalonia_fbdev_output_lock", "ferro_avalonia_fbdev_output_new",
+      "ferro_avalonia_fbdev_output_new_format", "ferro_avalonia_fbdev_output_new_options", "ferro_avalonia_fbdev_output_pixel_size",
+      "ferro_avalonia_fbdev_output_scaling", "ferro_avalonia_fbdev_output_set_scaling", "ferro_avalonia_lib_input_backend_new",
+      "ferro_avalonia_lib_input_backend_new_options", "ferro_avalonia_linux_framebuffer_top_level", "ferro_avalonia_null_input_backend_new"
     ]
   },
   "left_of_the_c_abi": "Every other function of the C ABI: only those of the first part are called.",
