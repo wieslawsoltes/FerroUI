@@ -1,3 +1,4 @@
+use crate::OpenGlError;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::ServerJobTask;
 use ferroui_base::threading::JoinHandle;
@@ -27,7 +28,14 @@ pub trait ICompositionGlTexture {
     /// # Panics
     /// Panics if the texture is not ready for drawing, see
     /// [`is_ready_for_draw`](Self::is_ready_for_draw).
-    fn begin_draw(&self) -> Rc<dyn ICompositionGlTextureLease>;
+    fn begin_draw(&self) -> Rc<dyn ICompositionGlTextureLease> {
+        self.try_begin_draw().unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    /// [`begin_draw`](Self::begin_draw) that fails, instead of panicking: a presentation can
+    /// fail, and a context can be lost at any time.
+    #[doc(hidden)]
+    fn try_begin_draw(&self) -> Result<Rc<dyn ICompositionGlTextureLease>, OpenGlError>;
 
     /// Releases the texture (`DisposeAsync`), once the compositor has stopped using it.
     fn dispose_async(&self) -> JoinHandle<()>;

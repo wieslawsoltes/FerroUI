@@ -97,10 +97,16 @@ namespace Avalonia.Media.Fonts
         public override Uri Key { get; } = new("fonts:SystemFonts");
     }
 
-    /// <summary>The assets of .NET, which FerroUI reads the fonts of a family from (<c>managed_fonts.rs</c>).</summary>
+    /// <summary>The assets of .NET, which FerroUI reads the fonts of a family from (<c>managed_fonts.rs</c>). It has them once the program names a font in a text
+    /// or loads a document: before that no address of one can reach it, and a program that never does either has no code that reads assets.</summary>
     internal static unsafe partial class FontAssets
     {
-        internal static void Start() => FerroImports.Assets(&ReadCalled);
+        internal static void Start()
+        {
+            if (Threading.Dispatcher.Given != null) return;
+            Threading.Dispatcher.Given = static () => FerroImports.Assets(&ReadCalled);
+            Threading.Dispatcher.Given();
+        }
 
         private static void Read(string address, bool isFolder, void* into)
         {

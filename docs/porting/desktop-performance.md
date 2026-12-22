@@ -8942,7 +8942,7 @@ small controls costs most where nothing can be seen: a control clips to its boun
 inside, and a caption is a draw of its own. The drawing context of the Skia backend keeps both back
 until a draw needs them. What it keeps back and why the pixels are the same is in
 `docs/avalonia-shim-architecture.md`, "What the Renderer Is Not Told"; the laws are in
-`formal/FerroLean/Src/Skia/FerroUISkia/HeldDrawing.lean`.
+`formal/FerroLean/Src/Skia/FerroUISkiaCore/HeldDrawing.lean`.
 
 ### 9.114 A clip around a few drawings is a drawing item
 
@@ -9144,12 +9144,14 @@ same for every button. The rules now:
   control, as a template in markup does, and no binding expressions. Each cell of a table has one.
 - **Boxes.** The default value of a property for a class, and a member of an enumeration, have one
   box for the thread (`property_store/shared_boxes.rs`), which everything that follows them holds.
-
 - **Coercion is a matter of a class.** A property that any class coerces had an effective value in
   every object: a text box coerces its text, so each text block of the application had 640 bytes for
   its own. The property knows now for which classes its values are coerced (`FerroProperty::coerces`),
   and the objects of all others keep the value in a slot, take it from a template without an
   expression, and answer a language binding as if nobody coerced it.
+- **A binding to a named element** whose target has the nullable form of the source's type has the light
+  expression of one block too: three of the six bindings of the scroll gesture of each scroll viewer had
+  the general one, with four nodes each. The light one hears its property without a handler of its own.
 
 With a language binding the setters that name a resource are values of the states that elements
 share (`styling/engine/found.rs`), so an element has no entries and no effective values of theirs.
@@ -9157,8 +9159,9 @@ Without it, each element looks its resources up itself.
 
 The laws are `TemplateShape.lean`, `FollowedRows.one_place_for_many` and
 `InheritedRecord.asked_is_a_walk` in `formal/FerroLean/Src/FerroUIBase`. Tests on random histories:
-`template_shape_tests.rs` (shared lists against a list of each element), `differential_tests.rs` of
-the styling engine (values of a template as a part and as entries), the walk up the parents in
+`template_shape_tests.rs` (shared lists against a list of each element),
+`property_changed_listeners_tests.rs` (one place for several subscriptions against one for each),
+`differential_tests.rs` of the styling engine (values of a template as a part and as entries), the walk up the parents in
 `value_store_tests_inheritance.rs`, and the binding of a property to its own object in
 `ferro_object_tests_get_observable.rs`.
 

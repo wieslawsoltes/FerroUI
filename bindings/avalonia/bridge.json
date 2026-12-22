@@ -1423,6 +1423,13 @@
       "name": "PlatformInputPaneRect",
       "told": "InputPane?.OccludedRect ?? default",
       "answers": "Rect"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_decorations",
+      "name": "PlatformDecorations",
+      "told": "PlatformImpl is global::Avalonia.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1",
+      "answers": "i32"
     }
   ],
   "kept": {
@@ -2377,6 +2384,12 @@
     "Avalonia.Controls.ScrollViewer": {
       "scroll_changed": "OnScrollChanged ScrollChangedEventArgs Vector:width,height Vector:x,y Vector:viewport_width,viewport_height"
     },
+    "Avalonia.Controls.Primitives.TemplatedControl": {
+      "build_template": "Avalonia.Controls.Templates.IControlTemplate.Build this > built"
+    },
+    "Avalonia.Controls.Chrome.WindowDrawnDecorations": {
+      "build_template": "IWindowDrawnDecorationsTemplate.Build > built"
+    },
     "Avalonia.Controls.TopLevel": {
       "made": {
         "6": "_ownScreens?.OnChanged"
@@ -2999,6 +3012,7 @@
         "setters": "StyleBase.Give(void*)",
         "build": "Build(ITemplate, AvaloniaObject, int, void*)",
         "apply": "Setter.ApplyTo(AvaloniaObject, bool)",
+        "known": "Known(AvaloniaObject)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
     ],
@@ -3062,7 +3076,14 @@
       "Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport": [
         "managed_designer.rs",
         {
-          "Hear": "Hear(HtmlWebSocketTransport, bool, Guid*, byte*, int)"
+          "Hear": "Hear(HtmlWebSocketTransport, bool, message)"
+        }
+      ],
+      "Avalonia.DesignerSupport.Remote.RemoteDesignerEntryPoint": [
+        "managed_previewer.rs",
+        {
+          "Say": "Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection.Send(message)",
+          "Show": "Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection.Send(new Avalonia.Remote.Protocol.Viewport.FrameMessage { Format: Avalonia.Remote.Protocol.Viewport.PixelFormat })"
         }
       ]
     },
@@ -3090,6 +3111,7 @@
     "Avalonia.Base": {
       "Avalonia.Media.FontManagerOptions": {
         "is": "ferroui_base::media::FontManagerOptions",
+        "first": "if (DefaultFamilyName != null) Fonts.FontAssets.Start();",
         "fields": {
           "DefaultFamilyName": "text?",
           "FontFallbacks": "fallbacks",
@@ -3264,16 +3286,17 @@
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
     ],
+    "bindings/avalonia/native/src/managed_events.rs": [
+      "ferro_avalonia_member_*"
+    ],
     "bindings/avalonia/native/src/managed_input.rs": [
       "ferro_avalonia_focus_options",
       "ferro_avalonia_event_of",
       "ferro_avalonia_listen",
       "ferro_avalonia_hears",
-      "ferro_avalonia_member_with",
       "FerroRoutedEvent",
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
-      "ferro_avalonia_member_is",
       "ferro_avalonia_pointer_of",
       "ferro_avalonia_event_text"
     ],
@@ -3314,6 +3337,7 @@
     "bindings/avalonia/native/src/managed_typefaces.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],
     "bindings/avalonia/native/src/managed_designer.rs": [],
+    "bindings/avalonia/native/src/managed_previewer.rs": [],
     "bindings/avalonia/native/src/managed_dialogs.rs": [],
     "bindings/avalonia/native/src/managed_remote.rs": [],
     "bindings/avalonia/native/src/managed_storage.rs": [],
@@ -4241,6 +4265,9 @@
       ],
       "prefix": "FERRO_WINDOWING_",
       "backend": "UseFerroWindowing",
+      "no_backend": [
+        "Previewer"
+      ],
       "offers": {
         "in": "FerroWindowings",
         "kind": "windowing",
@@ -4525,21 +4552,39 @@
       "name": "OnRaised",
       "type": "FerroPostDataFn",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "of": "Of",
+      "raises": {
+        "Raised": "EventHandler: _owner, EventArgs.Empty",
+        "RaisedWith": "EventHandler<EventArgs>: _owner, EventArgs.Empty"
+      }
     },
     {
       "in": "FerroEvent",
       "name": "OnNamed",
       "type": "unsafe extern \"C\" fn(user_data: *mut c_void, name: *const u8, length: i64)",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "as": {
+        "name": "Encoding.UTF8.GetString"
+      },
+      "takes": "string name",
+      "of": "OfNames",
+      "raises": {
+        "Named": "System.ComponentModel.PropertyChangedEventHandler: _owner, new(name)"
+      }
     },
     {
       "in": "FerroEvent",
       "name": "OnPlaced",
       "type": "unsafe extern \"C\" fn(user_data: *mut c_void, at: i32, removed: i32, added: i32)",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "takes": "int at, int removed, int added",
+      "of": "OfPlaces",
+      "raises": {
+        "Placed": "Action<int, int, int>: at, removed, added"
+      }
     },
     {
       "in": "FerroEvent",
@@ -4608,18 +4653,9 @@
       "input_base"
     ],
     [
-      "CallMember",
-      "member"
-    ],
-    [
       "HearSignal",
       "hear_signal",
       "plain"
-    ],
-    [
-      "AskMember",
-      "member_is",
-      "reads"
     ],
     [
       "WatchClasses",

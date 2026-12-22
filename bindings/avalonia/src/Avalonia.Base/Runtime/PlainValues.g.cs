@@ -32,6 +32,10 @@ namespace Avalonia
             26 => *(ushort*)at,
             27 => *(uint*)at,
             28 => *(ulong*)at,
+            29 => *(DateTime*)at,
+            31 => *(DateTimeOffset*)at,
+            33 => *(TimeSpan*)at,
+            35 => *(TimeSpan*)at,
             _ => null,
         };
 
@@ -62,6 +66,9 @@ namespace Avalonia
                 case ushort known: *(ushort*)to = known; return 26;
                 case uint known: *(uint*)to = known; return 27;
                 case ulong known: *(ulong*)to = known; return 28;
+                case DateTime known: *(DateTime*)to = known; return 29;
+                case DateTimeOffset known: *(DateTimeOffset*)to = known; return 31;
+                case TimeSpan known: *(TimeSpan*)to = known; return 33;
                 default: return 0;
             }
         }

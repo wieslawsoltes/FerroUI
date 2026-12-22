@@ -754,7 +754,7 @@ internal static partial class Program
     }
 
     /// <summary>A write may leave a value the one it is and still say who gives it: the property of FerroUI beside follows, whether a style of .NET
-    /// gives the other value or a theme of FerroUI, which .NET does not see.</summary>
+    /// gives the other value or a theme of FerroUI. .NET reads that of the theme where it gives none itself.</summary>
     private static void TestWhoGivesAValue()
     {
         foreach (bool isStyled in new[] { false, true })
@@ -769,6 +769,8 @@ internal static partial class Program
             window.Show();
             double height = MinHeight(plain);
             Assert(HasBrush(plain) && HasBrush(red) && height == (isStyled ? 40 : 0), $"The theme gives values, {height}");
+            Assert(plain.Background is ISolidColorBrush && plain.IsSet(TemplatedControl.BackgroundProperty), $"They are read, got {plain.Background}");
+            Assert(!isStyled || ReferenceEquals(plain.Background, Brushes.Red), "A style of .NET comes before the theme");
             late.Background = back.Background = null;
             late.MinHeight = back.MinHeight = 0;
             var binding = bound.Bind(TemplatedControl.BackgroundProperty, new Constant(null));
@@ -778,7 +780,8 @@ internal static partial class Program
             back.ClearValue(Layoutable.MinHeightProperty);
             red.ClearValue(TemplatedControl.BackgroundProperty);
             binding.Dispose();
-            foreach (var button in new[] { back, bound, red }) Assert(HasBrush(button), "What is taken away leaves the value of the theme");
+            foreach (var button in new[] { back, bound, red }) Assert(HasBrush(button) && button.Background is ISolidColorBrush, "What is taken away leaves the value of the theme");
+            Assert(late.Background is null && late.IsSet(TemplatedControl.BackgroundProperty), "None is read as none");
             Assert(MinHeight(back) == height && !HasBrush(late), $"The height of the theme again, got {MinHeight(back)} for {height}");
             // A current value has no giver, and is one all the same.
             plain.SetCurrentValue(Layoutable.MinHeightProperty, 7.0);

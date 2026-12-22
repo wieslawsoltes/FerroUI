@@ -8,7 +8,7 @@ namespace Avalonia.OpenGL.Controls
 {
     public partial class OpenGlControlBase
     {
-        public void RequestNextFrameRendering() => FerroElementBridge.CallMember(FerroHandle, 36);
+        public void RequestNextFrameRendering() { FerroElementBridge.Enter(); int status = FerroImports.MemberOpenGlControlBaseRequestNextFrameRendering(FerroHandle); FerroElementBridge.Leave(); FerroNative.Check(status); }
 
         /// <summary>The functions of the context FerroUI draws with, while the control has one.</summary>
         private GlInterface? _gl;
