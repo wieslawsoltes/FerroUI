@@ -1345,17 +1345,22 @@ unsafe partial class FerroSharedSignals
 public static unsafe class FerroLayout
 {
     private static readonly LayoutPlaces s_places = FerroImports.LayoutPlaces();
+    private static readonly nint s_bounds = (nint)s_places.Bounds;
+    private static readonly nint s_desiredSize = (nint)s_places.DesiredSize;
+    private static readonly nint s_previousMeasure = (nint)s_places.PreviousMeasure;
+    private static readonly nint s_previousArrange = (nint)s_places.PreviousArrange;
+    private static readonly nint s_flags = (nint)s_places.Flags;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static FerroRect Bounds(nint element) { return *(FerroRect*)(element + (nint)s_places.Bounds); }
+    public static ref readonly FerroRect Bounds(nint element) { return ref *(FerroRect*)(element + s_bounds); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static FerroSize DesiredSize(nint element) { FerroChanges.TakeIfPending(); return *(FerroSize*)(element + (nint)s_places.DesiredSize); }
+    public static ref readonly FerroSize DesiredSize(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroSize*)(element + s_desiredSize); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static FerroSize PreviousMeasure(nint element) { FerroChanges.TakeIfPending(); return *(FerroSize*)(element + (nint)s_places.PreviousMeasure); }
+    public static ref readonly FerroSize PreviousMeasure(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroSize*)(element + s_previousMeasure); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static FerroRect PreviousArrange(nint element) { FerroChanges.TakeIfPending(); return *(FerroRect*)(element + (nint)s_places.PreviousArrange); }
+    public static ref readonly FerroRect PreviousArrange(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroRect*)(element + s_previousArrange); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsMeasureValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + (nint)s_places.Flags) & s_places.MeasureValid) != 0; }
+    public static bool IsMeasureValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.MeasureValid) != 0; }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsArrangeValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + (nint)s_places.Flags) & s_places.ArrangeValid) != 0; }
+    public static bool IsArrangeValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.ArrangeValid) != 0; }
 }
