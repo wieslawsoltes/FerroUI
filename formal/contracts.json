@@ -18036,7 +18036,7 @@
       "id": "src.ferro_ui_base.styled_value_property_slot_precedence",
       "file": "src/FerroUI.Base/styled_value.rs",
       "law": "FerroLean.Src.FerroUIBase.RootFilesPart02.styled_value_property_slot_precedence",
-      "pattern": "crate::interactivity::RoutedEvent,\\ crate::data::core::ValueType,\\ crate::numerics::Quaternion,"
+      "pattern": "crate::interactivity::RoutedEvent,\\ crate::data::core::ValueType,"
     },
     {
       "id": "src.ferro_ui_geometry.thickness_rect_extents_nonneg",
@@ -61404,7 +61404,7 @@
     {
       "id": "avalonia.values.number_below_unused",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "property\\.is_direct\\(\\) != is_direct \\|\\| property\\.id\\(\\) >= u32::from\\(u16::MAX\\)",
+      "pattern": "let has_room = \\|property: &&'static FerroProperty\\| property\\.id\\(\\) < u32::from\\(u16::MAX\\);",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.number_of_unused_lanes_is_found"
     },
     {
