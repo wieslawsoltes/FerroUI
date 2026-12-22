@@ -229,7 +229,8 @@ animated rules, and the values it looked up by key.
 - **Values looked up by key** (`ResourceEntry`): the element resolves a `DynamicResource` setter itself,
   with the lookup and the conversion of the expression it replaces, and keeps where the value was
   found, as the expression does. The element tells its store when its resources or theme variant
-  change (`style_resources_changed`); no expression and no handler per setter.
+  change (`style_resources_changed`); no expression and no handler per setter. An element that inherits
+  its theme variant is told of another one where it has such a value (`style_hears_resources`).
 - **Values looked up by key, shared** (`engine/found.rs`, feature `language-binding`): elements with the
   same rules that find the same resources have the state of a set with those resources, where such a
   setter is a value like any other, without an entry or an effective value of the element. A change of
@@ -245,7 +246,11 @@ animated rules, and the values it looked up by key.
   that give one property a resource and a binding are not shared: which of them gives the value is known by
   the element alone.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
-  when the element gets its rules and when the rule turns.
+  when the element gets its rules and when the rule turns. Where several are told together, those of
+  styles that always hold come first, in the order of the document, then the others from the strongest
+  rule to the weakest: which of two animations of one property gives the value, and from which value
+  the other one starts, goes by that order. Animations that end with their rules end from the strongest
+  to the weakest.
 
 ## 7. When a look is still made
 
