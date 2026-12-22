@@ -17,6 +17,9 @@ namespace Avalonia
     /// overflow, the popups that are open in a window, and the pages of a navigation page and those over all.</summary>
     internal enum FerroBelow { Logical, Visual, Panel, Columns, Rows, Inlines, Primary, Secondary, Shown, Overflow, Popups, Pages, Modals }
 
+    /// <summary>The ways through the trees, as <c>managed_trees.rs</c> numbers them.</summary>
+    internal enum FerroWalk { LogicalAncestors, VisualAncestors, LogicalDescendants, VisualDescendants }
+
     public partial class AvaloniaObject
     {
         /// <summary>The object of one FerroUI tells of, none for 0. An element FerroUI made gets its object when somebody comes to it.</summary>
@@ -75,6 +78,59 @@ namespace Avalonia
         }
 
         private protected T[] Below<T>(FerroBelow which) where T : AvaloniaObject => Array.ConvertAll(Below(which), static one => (T)one!);
+
+        /// <summary>The elements on a way through a tree. Who reads them may change the tree meanwhile: the next one above, or the children of the one read
+        /// last, are asked for when it goes on, and the children asked for already are as they were.</summary>
+        internal static IEnumerable<T> Walk<T>(T from, FerroWalk how, bool andSelf) where T : class
+        {
+            if (andSelf) yield return from;
+            if (how <= FerroWalk.VisualAncestors)
+            {
+                for (object? at = from; (at = how == FerroWalk.VisualAncestors ? ((Visual)at).VisualParent : ((LogicalTree.ILogical)at).LogicalParent) is not null;) yield return (T)at;
+                yield break;
+            }
+            var way = new Stack<(object?[] Children, int Next)>();
+            way.Push((ChildrenOf(from), 0));
+            while (way.TryPop(out var level))
+            {
+                if (level.Next == level.Children.Length) continue;
+                way.Push((level.Children, level.Next + 1));
+                if (level.Children[level.Next] is not { } one) continue;
+                if (one is T known) yield return known;
+                way.Push((ChildrenOf(one), 0));
+            }
+
+            // An application has classes of its own with a parent and children, which are no elements.
+            object?[] ChildrenOf(object one) => one is not AvaloniaObject element ? [.. ((LogicalTree.ILogical)one).LogicalChildren]
+                : element.Below(how == FerroWalk.VisualDescendants ? FerroBelow.Visual : FerroBelow.Logical);
+        }
+
+        /// <summary>The first of a type on a way through a tree that is wanted. FerroUI goes the way and knows the classes: where one is looked for, no other
+        /// element is seen here.</summary>
+        internal static unsafe T? Find<T>(object? from, FerroWalk how, bool andSelf, Predicate<T>? wanted = null) where T : class
+        {
+            if (andSelf && from is T self && wanted?.Invoke(self) != false) return self;
+            if (from is not AvaloniaObject start) return from is LogicalTree.ILogical other ? Walk(other, how, false).OfType<T>().FirstOrDefault() : null;
+            if (!FerroNative.IsUiThread) start.VerifyAccess();
+            if (start._address == 0) return null;
+            FerroSharedRing.FlushIfPending();
+            nint type = typeof(T).IsAssignableTo(typeof(AvaloniaObject)) ? FerroClasses.Of(typeof(T)) : 0;
+            int room = type != 0 && wanted is null ? 1 : 16;
+            var found = stackalloc TreeChild[room];
+            for (AvaloniaObject? last = null, before; ;)
+            {
+                before = last;
+                int count = FerroImports.TreeWalk((void*)start._address, (void*)(last?._address ?? 0), (int)how, (void*)type, found, room);
+                for (int i = 0; i < count; i++)
+                {
+                    var one = Known(found[i].Data, found[i].Place);
+                    if (one is T known && wanted?.Invoke(known) != false) return known;
+                    last = one ?? last;
+                }
+                if (count < room || last == before) return null;
+            }
+        }
+
         internal unsafe int CountBelow(FerroBelow which) => _address == 0 ? 0 : FerroImports.TreeChildren((void*)_address, (int)which, 0, null, 0);
         private protected unsafe int TreeState => _address == 0 ? 0 : FerroImports.TreeState((void*)_address);
     }

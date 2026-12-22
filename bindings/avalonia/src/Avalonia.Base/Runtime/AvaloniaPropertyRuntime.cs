@@ -14,7 +14,7 @@ namespace Avalonia
 
         public static bool Contains(Type type) => !s_linked.Contains(type) && s_known.GetOrAdd(type.Assembly, static a => a.GetName().Name
             is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Dialogs" or "Avalonia.Markup" or "Avalonia.Markup.Xaml"
-            or "Avalonia.Themes.Fluent" or "Avalonia.Themes.Simple" or "Avalonia.Desktop" or "Avalonia.Headless");
+            or "Avalonia.Themes.Fluent" or "Avalonia.Themes.Simple" or "Avalonia.Desktop" or "Avalonia.Headless" or "Avalonia.OpenGL");
     }
 
     /// <summary>What FerroUI has for a property. The original has the rest (<c>originals.json</c>): what a property is, and its metadata.</summary>
@@ -130,14 +130,6 @@ namespace Avalonia
             IsElement = slot.Kind == ValueKind<object>.Element;
             FerroImports.StoreName(slot.Address, Number, slot.Answers);
             foreach (var type in _metadata.Keys) TellClass(type);
-        }
-
-        /// <summary>Has FerroUI make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class invalid when they have another
-        /// value of one of these properties.</summary>
-        internal static void Affects<T>(AvaloniaProperty[] properties, int effects) where T : Visual
-        {
-            foreach (var property in properties)
-                FerroImports.PropertyAffects(property.FerroPropertyId > 0 ? property.OwnerType.Name : null, property.Name, property.Id, property.IsDirect && !property._isThere && (OfNumber(property.Id)._isWatched = true), (void*)FerroClasses.Of(typeof(T)), effects);
         }
 
         private protected virtual FerroSlotProperty RegisterSlot() => default;

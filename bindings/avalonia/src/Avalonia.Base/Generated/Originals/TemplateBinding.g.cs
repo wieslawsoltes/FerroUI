@@ -15,7 +15,7 @@ namespace Avalonia.Data
         {
             if (Mode is BindingMode.OneTime or BindingMode.OneWayToSource)
                 throw new NotSupportedException("TemplateBinding does not support OneTime or OneWayToSource bindings.");
-            return new Core.BindingExpression(target, BindingPaths.NodesOf(this), AvaloniaProperty.UnsetValue, converter: Converter, converterCulture: ConverterCulture, converterParameter: ConverterParameter, mode: Mode == BindingMode.TwoWay ? Mode : BindingMode.OneWay, priority: BindingPriority.Template, targetProperty: targetProperty, targetTypeConverter: Core.TargetTypeConverter.GetDefaultConverter());
+            return new Core.BindingExpression(target, Nodes, AvaloniaProperty.UnsetValue, converter: Converter, converterCulture: ConverterCulture, converterParameter: ConverterParameter, mode: Mode == BindingMode.TwoWay ? Mode : BindingMode.OneWay, priority: BindingPriority.Template, targetProperty: targetProperty, targetTypeConverter: Core.TargetTypeConverter.GetDefaultConverter());
         }
     }
 }

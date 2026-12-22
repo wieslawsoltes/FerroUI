@@ -25,8 +25,6 @@ namespace Avalonia.Layout
             else FerroElementBridge.UpdateLayout(FerroHandle);
         }
 
-        protected static void AffectsMeasure<T>(params AvaloniaProperty[] properties) where T : Layoutable => AvaloniaProperty.Affects<T>(properties, 1);
-        protected static void AffectsArrange<T>(params AvaloniaProperty[] properties) where T : Layoutable => AvaloniaProperty.Affects<T>(properties, 2);
         public void InvalidateMeasure() => FerroNative.Invalidate(FerroHandle, 1);
         public void InvalidateArrange() => FerroNative.Invalidate(FerroHandle, 2);
 

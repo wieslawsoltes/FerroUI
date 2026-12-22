@@ -324,6 +324,7 @@ namespace Avalonia
                 FerroValueKind.Text => value.Text(),
                 FerroValueKind.Handle => FerroObjects.Take<AvaloniaObject>(FerroElementBridge.Retain((ulong)value.Data.Integer)),
                 FerroValueKind.F64 => value.Data.Number,
+                FerroValueKind.Bool => value.Data.Integer != 0,
                 _ when typeof(T) == typeof(object) => (int)value.Data.Integer,
                 _ when typeof(T) == typeof(Color?) => Color.FromUInt32((uint)value.Data.Integer),
                 _ => value.Data.Integer,

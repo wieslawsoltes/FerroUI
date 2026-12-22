@@ -53,7 +53,7 @@ namespace Avalonia.Controls.Templates
         /// <summary>Converts with a converter of FerroUI (managed_convert.rs), or back. A value that comes back is the same object.</summary>
         internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings, bool isBack = false)
         {
-            // No converter takes more than four values.
+            // No converter takes more than four values. The parameter of one in markup is the text of a number.
             object?[] given = [.. (values ?? []).Take(5), parameter];
             var forms = stackalloc ValueForm[given.Length + 1];
             for (int i = 0; i < given.Length; i++)
@@ -64,7 +64,7 @@ namespace Avalonia.Controls.Templates
                 else (forms[i].What, forms[i].Object) = (2, Styling.NativeStyles.Keep(value));
             }
             var result = forms + given.Length;
-            fixed (double* set = settings) FerroNative.Check(FerroImports.Convert(converter, isBack, set, forms, given.Length - 1, result));
+            FerroNative.Check(FerroImports.Convert(converter, isBack, settings, forms, given.Length - 1, parameter as string, result));
             return result->What switch { 8 => AvaloniaProperty.UnsetValue, 9 => given[(int)result->Value], 10 => BindingOperations.DoNothing, _ => NativeResources.Read(result) };
         }
     }

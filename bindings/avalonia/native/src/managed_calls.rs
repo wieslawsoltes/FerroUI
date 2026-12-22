@@ -41,6 +41,8 @@ pub const HOOK_PLACES: u32 = 1 << 15;
 pub const HOOK_ROOT: u32 = 1 << 16;
 /// The class overrides `RegisterContentPresenter`.
 pub const HOOK_PRESENTERS: u32 = 1 << 17;
+/// The object is an automation peer of a class of an application, or a control whose class makes its own.
+pub const HOOK_PEER: u32 = 1 << 18;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -101,6 +103,9 @@ pub struct ManagedCallbacks {
     pub item_control: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
     /// Builds the item template of an items control for item `index` (0 for none).
     pub build_item: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
+    /// What a property of the object has, by the number .NET gave the property: the handle of an object of
+    /// FerroUI, 1 for true, and 0 for anything else.
+    pub value_of: unsafe extern "C" fn(*mut c_void, property: i32) -> FerroHandle,
     /// An event of the input, for the handlers of the object or for the member it overrides.
     pub input: unsafe extern "C" fn(*mut c_void, input: *mut InputEvent),
     /// Calls the member a class overrides, by its number in `members`.
@@ -213,6 +218,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn build_item(_: *mut c_void, _: i32) -> FerroHandle {
             0
         }
+        unsafe extern "C" fn value_of(_: *mut c_void, _: i32) -> FerroHandle {
+            0
+        }
         unsafe extern "C" fn input(_: *mut c_void, _: *mut InputEvent) {}
         unsafe extern "C" fn member(_: *mut c_void, _: i32) {}
         unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: *mut f64) {}
@@ -276,6 +284,7 @@ impl ManagedCallbacks {
             item_text,
             item_control,
             build_item,
+            value_of,
             input,
             member,
             member_with,
