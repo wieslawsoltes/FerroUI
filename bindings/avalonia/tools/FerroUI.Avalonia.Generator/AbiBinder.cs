@@ -272,12 +272,26 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             {
                 var not = need.StartsWith("not(", StringComparison.Ordinal) ? need[4..^1] : $"not({need})";
                 sb.AppendLine($"    #[cfg({not})]").AppendLine($"    Bound(absent::{name} as *const ()),").AppendLine($"    #[cfg({need})]");
-                absent.AppendLine($"    #[cfg({not})]").AppendLine($"    {name},");
+                absent.AppendLine($"        #[cfg({not})]").AppendLine($"        {name},");
             }
             sb.AppendLine($"    Bound({model.CrateOf[name]}::{(area == null ? "" : area + "::")}{name} as *const ()),");
         }
         sb.AppendLine("];").AppendLine();
-        sb.AppendLine("/// What this library was built without, under the names a program calls it by.").AppendLine("absent! {").Append(absent).AppendLine("}").AppendLine();
+        sb.AppendLine("""
+            /// What this library was built without, under the names a program it is linked into calls.
+            mod absent {
+                macro_rules! absent {
+                    ($($(#[$without:meta])* $name:ident,)*) => {
+                        $($(#[$without])*
+                        #[no_mangle]
+                        pub extern "C" fn $name() -> ferroui_capi::FerroStatus {
+                            crate::managed::not_supported("this library was built without it")
+                        })*
+                    };
+                }
+
+                absent! {
+            """).Append(absent).AppendLine("    }").AppendLine("}").AppendLine();
         sb.AppendLine("/// A number that differs when the functions, or what they take, do.").AppendLine($"pub const FINGERPRINT: u64 = {fingerprint};").AppendLine();
         sb.AppendLine("/// The table, or NULL for code generated for another one.").AppendLine("#[no_mangle]").AppendLine("pub extern \"C\" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {");
         sb.AppendLine("    if fingerprint == FINGERPRINT {").AppendLine("        TABLE.as_ptr()").AppendLine("    } else {").AppendLine("        std::ptr::null()").AppendLine("    }").AppendLine("}");

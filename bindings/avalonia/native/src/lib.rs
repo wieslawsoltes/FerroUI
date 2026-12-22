@@ -86,6 +86,7 @@ pub mod members_storage;
 pub mod members_windows;
 mod records;
 mod net_metadata;
+mod offered;
 pub mod ring;
 pub mod slots;
 pub mod store;
