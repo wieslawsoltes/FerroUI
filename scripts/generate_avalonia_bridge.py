@@ -1827,29 +1827,31 @@ def csharp_backends(table: dict) -> str:
 
 
 # How an option crosses, by its kind: the parameters of the function, what it sets and what .NET passes. `{x}` and `{X}` are its names in Rust and in C#,
-# `{t}` its type there, `{v}` what makes one of a number, and `{own}` leaves the first value of the class of .NET as FerroUI's own.
+# `{p}` the place of the first, `{t}` its type there, `{v}` what makes one of a number, and `{own}` leaves the first value of the class of .NET as FerroUI's own.
 OPTIONS = {
-    "bool": ("{x}: bool", "own.{x} = {x};", "{X}"),
-    "bool?": ("{x}: i32", "own.{x} = options::chosen({x});", "{X} is {{ }} {c} ? {c} ? 1 : 0 : -1"),
-    "int": ("{x}: i32", "own.{x} = {x};", "{X}"),
-    "int?": ("{x}: i64", "own.{x} = ({x} != i64::MIN).then_some({x} as i32);", "{X} ?? long.MinValue"),
-    "long?": ("{x}: i64", "{own}own.{x} = ({x} != i64::MIN).then_some({x});{end}", "{X} ?? long.MinValue"),
-    "float?": ("{x}: f32", "own.{x} = (!{x}.is_nan()).then_some({x});", "{X} ?? float.NaN"),
-    "double?": ("{x}: f64", "own.{x} = (!{x}.is_nan()).then_some({x});", "{X} ?? double.NaN"),
-    "time": ("{x}: i64", "own.{x} = options::time({x});", "{X}.Ticks"),
-    "text?": ("{x}: *const c_char, {x}_length: i64", "own.{x} = unsafe {{ options::text({x}, {x}_length) }}?;", "{X}"),
-    "texts": ("{x}: *const c_char, {x}_length: i64", "if let Some(all) = unsafe {{ options::texts({x}, {x}_length) }}? {{ own.{x} = all; }}", "{X} is null ? null : string.Join('\\n', {X})"),
-    "one": ("{x}: i32", "if let Some(one) = ({v})({x}) {{ own.{x} = one; }}", "(int){X}"),
-    "all": ("{x}: *const i32, {x}_count: i32", "if let Some(all) = unsafe {{ options::all({x}, {x}_count) }}{own} {{ own.{x} = all.iter().copied().filter_map({v}).collect(); }}",
+    "bool": ("{x}: bool", "own.{p} = {x};", "{X}"),
+    "bool?": ("{x}: i32", "own.{p} = options::chosen({x});", "{X} is {{ }} {c} ? {c} ? 1 : 0 : -1"),
+    "int": ("{x}: i32", "own.{p} = {x};", "{X}"),
+    "int?": ("{x}: i64", "own.{p} = ({x} != i64::MIN).then_some({x} as i32);", "{X} ?? long.MinValue"),
+    "long?": ("{x}: i64", "{own}own.{p} = ({x} != i64::MIN).then_some({x});{end}", "{X} ?? long.MinValue"),
+    "float?": ("{x}: f32", "own.{p} = (!{x}.is_nan()).then_some({x});", "{X} ?? float.NaN"),
+    "double?": ("{x}: f64", "own.{p} = (!{x}.is_nan()).then_some({x});", "{X} ?? double.NaN"),
+    "time": ("{x}: i64", "own.{p} = options::time({x});", "{X}.Ticks"),
+    "text?": ("{x}: *const c_char, {x}_length: i64", "own.{p} = unsafe {{ options::text({x}, {x}_length) }}?;", "{X}"),
+    "texts": ("{x}: *const c_char, {x}_length: i64", "if let Some(all) = unsafe {{ options::texts({x}, {x}_length) }}? {{ own.{p} = all; }}", "{X} is null ? null : string.Join('\\n', {X})"),
+    "version": ("{x}: *const i32, {x}_count: i32", "if let Some(&[major, minor, patch]) = unsafe {{ options::all({x}, {x}_count) }} {{ own.{p} = {t}::new(major, minor, patch); }}",
+                "(int[])[{X}.Major, {X}.Minor, Math.Max({X}.Build, 0)]"),
+    "one": ("{x}: i32", "if let Some(one) = ({v})({x}) {{ own.{p} = one; }}", "(int){X}"),
+    "all": ("{x}: *const i32, {x}_count: i32", "if let Some(all) = unsafe {{ options::all({x}, {x}_count) }}{own} {{ own.{p} = all.iter().copied().filter_map({v}).collect(); }}",
             "{X} is null ? null : (int[])[.. {X}.Select(static one => (int)one)]"),
-    "some": ("{x}: *const i32, {x}_count: i32", "own.{x} = unsafe {{ options::all({x}, {x}_count) }}.map(|all| all.iter().copied().filter_map({v}).collect());",
+    "some": ("{x}: *const i32, {x}_count: i32", "own.{p} = unsafe {{ options::all({x}, {x}_count) }}.map(|all| all.iter().copied().filter_map({v}).collect());",
              "{X} is null ? null : (int[])[.. {X}.Select(static one => (int)one)]"),
-    "versions": ("{x}: *const i32, {x}_count: i32", "if let Some(all) = unsafe {{ options::all({x}, {x}_count) }} {{ own.{x} = options::versions(all); }}",
+    "versions": ("{x}: *const i32, {x}_count: i32", "if let Some(all) = unsafe {{ options::all({x}, {x}_count) }} {{ own.{p} = options::versions(all); }}",
                  "{X} is null ? null : (int[])[.. {X}.SelectMany(static one => (int[])[(int)one.Type, one.Major, one.Minor, one.IsCompatibilityProfile ? 1 : 0])]"),
-    "fallbacks": ("{x}: *const FerroHandle, {x}_count: i32", "own.{x} = unsafe {{ options::all({x}, {x}_count) }}.map(options::fallbacks).transpose()?;",
+    "fallbacks": ("{x}: *const FerroHandle, {x}_count: i32", "own.{p} = unsafe {{ options::all({x}, {x}_count) }}.map(options::fallbacks).transpose()?;",
                   "{X} is null ? null : (ulong[])[.. {X}.SelectMany(static one => (ulong[])[one.FontFamily.FerroHandle, one.UnicodeRange.FerroHandle])]"),
     "mappings": ("{x}: *const FerroHandle, {x}_count: i32, {x}_names: *const c_char, {x}_names_length: i64",
-                 "own.{x} = match unsafe {{ (options::all({x}, {x}_count), options::text({x}_names, {x}_names_length)?) }} {{ (Some(all), Some(names)) => Some(options::mappings(&names, all)?), _ => None }};",
+                 "own.{p} = match unsafe {{ (options::all({x}, {x}_count), options::text({x}_names, {x}_names_length)?) }} {{ (Some(all), Some(names)) => Some(options::mappings(&names, all)?), _ => None }};",
                  "{X} is null ? null : (ulong[])[.. {X}.Values.Select(static one => one.FerroHandle)], {X} is null ? null : string.Join('\\n', {X}.Keys)"),
 }
 
@@ -1861,7 +1863,9 @@ def options_of(entry: dict) -> list:
         kind, _, field = kind.partition(" as ")
         kind, _, first = kind.partition(" unless ")
         kind, *known = kind.split()
-        words = {"x": field or snake(name), "X": name, "c": camel(snake(name)), "own": "", "end": "", "v": ""}
+        # An option of an object an option is.
+        *path, last = [snake(part) for part in name.split(".")]
+        words = {"x": field or last, "p": ".".join([*path, field or last]), "X": name, "c": camel(last), "t": "".join(known), "own": "", "end": "", "v": ""}
         if known:
             numbers = ", ".join(f"{known[0]}::{one}" for one in known[1:])
             words["v"] = f"|number| [{numbers}].into_iter().find(|one| *one as i32 == number)"
@@ -1895,13 +1899,20 @@ def rust_options(table: dict) -> str:
 def csharp_options(table: dict, package: str) -> str:
     """The options an application gives with `AppBuilder.With`, which go to FerroUI. A property the table does not name is an error: the text says why one is of no use."""
     source = "".join(path.read_text(encoding="utf-8") for path in sorted((CSHARP_SOURCES / package / "Generated").glob("**/*.g.cs")))
+
+    def properties(kind: str) -> set:
+        body = "".join(found[2] for found in re.finditer(rf"class {kind}\b[^\n]*\n( *)\{{\n(.*?)^\1\}}", source, re.M | re.S))
+        return set(re.findall(r"^ *public [^\n(]*? (\w+) \{ get; set; \}", body, re.M))
+
     out = [*GENERATED, "using System;", "using System.Linq;", "using FerroUI.Avalonia.Interop;"]
     if package == "Avalonia.Base":
         out += ["", "namespace Avalonia", "{", "    /// <summary>Options of a part of FerroUI, which has them before it starts.</summary>", "    internal interface IFerroOptions", "    {", "        void Give();", "    }", "}"]
     for name, entry in table["options"][package].items():
         space, kind = name.rsplit(".", 1)
-        body = "".join(found[2] for found in re.finditer(rf"class {kind}\b[^\n]*\n( *)\{{\n(.*?)^\1\}}", source, re.M | re.S))
-        there = set(re.findall(r"^ *public [^\n(]*? (\w+) \{ get; set; \}", body, re.M))
+        there = properties(kind)
+        # The class of an object an option is has the name of the option.
+        for inner in {field.split(".")[0] for field in entry["fields"] if "." in field}:
+            there = there - {inner} | {f"{inner}.{field}" for field in properties(inner)}
         left = there ^ (entry["fields"].keys() | entry.get("without", {}).keys())
         if left:
             raise ValueError(f"{name}: {', '.join(sorted(left))} is only in the class or only in the table `options`")

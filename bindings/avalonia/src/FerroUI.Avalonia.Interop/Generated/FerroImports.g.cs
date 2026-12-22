@@ -1121,6 +1121,25 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linux_framebuffer_platform_options")]
     public static partial int LinuxFramebufferPlatformOptions(int fps, [MarshalAs(UnmanagedType.U1)] bool shouldRenderOnUiThread);
 
+    /// <summary>Gives FerroUI the <c>VulkanOptions</c> of an application, which are read when the part they
+    /// are for starts; a library without it has no use for them. A negative number is a truth value that is
+    /// null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_vulkan_options")]
+    public static partial int VulkanOptions(byte* applicationName, long applicationNameLength, int* vulkanVersion, int vulkanVersionCount, byte* instanceExtensions, long instanceExtensionsLength, byte* enabledLayers, long enabledLayersLength, [MarshalAs(UnmanagedType.U1)] bool useDebug, [MarshalAs(UnmanagedType.U1)] bool requireSurfaceExtension, byte* deviceExtensions, long deviceExtensionsLength, [MarshalAs(UnmanagedType.U1)] bool preferDiscreteGpu, [MarshalAs(UnmanagedType.U1)] bool requireComputeBit, [MarshalAs(UnmanagedType.U1)] bool requireSwapchainExtension);
+
+    /// <summary>Gives FerroUI the <c>VulkanOptions</c> of an application, which are read when the part they
+    /// are for starts; a library without it has no use for them. A negative number is a truth value that is
+    /// null, the smallest number and no number are null, too. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int VulkanOptions(string? applicationName, ReadOnlySpan<int> vulkanVersion, string? instanceExtensions, string? enabledLayers, bool useDebug, bool requireSurfaceExtension, string? deviceExtensions, bool preferDiscreteGpu, bool requireComputeBit, bool requireSwapchainExtension)
+    {
+        long __applicationNameLength = 0;
+        long __instanceExtensionsLength = 0;
+        long __enabledLayersLength = 0;
+        long __deviceExtensionsLength = 0;
+        fixed (byte* __applicationName = applicationName is null ? default : FerroBound.Utf8(applicationName, stackalloc byte[256], out __applicationNameLength)) fixed (int* __vulkanVersion = &MemoryMarshal.GetReference(vulkanVersion)) fixed (byte* __instanceExtensions = instanceExtensions is null ? default : FerroBound.Utf8(instanceExtensions, stackalloc byte[256], out __instanceExtensionsLength)) fixed (byte* __enabledLayers = enabledLayers is null ? default : FerroBound.Utf8(enabledLayers, stackalloc byte[256], out __enabledLayersLength)) fixed (byte* __deviceExtensions = deviceExtensions is null ? default : FerroBound.Utf8(deviceExtensions, stackalloc byte[256], out __deviceExtensionsLength)) return VulkanOptions(__applicationName, __applicationNameLength, __vulkanVersion, vulkanVersion.Length, __instanceExtensions, __instanceExtensionsLength, __enabledLayers, __enabledLayersLength, useDebug, requireSurfaceExtension, __deviceExtensions, __deviceExtensionsLength, preferDiscreteGpu, requireComputeBit, requireSwapchainExtension);
+    }
+
     /// <summary>Gives FerroUI the <c>Win32PlatformOptions</c> of an application, which are read when the
     /// part they are for starts; a library without it has no use for them. A negative number is a truth
     /// value that is null, the smallest number and no number are null, too. UI thread only.</summary>

@@ -29,16 +29,16 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 progpu = ["dep:ferroui-progpu", "dep:ferroui-harfbuzz"]
 progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-harfbuzz"]
 desktop = ["x11"]
-x11 = ["dep:ferroui-x11", "opengl"]
-wayland = ["dep:ferroui-wayland", "opengl"]
+x11 = ["dep:ferroui-x11", "dep:ferroui-vulkan", "opengl"]
+wayland = ["dep:ferroui-wayland", "dep:ferroui-vulkan", "opengl"]
 linuxfb = ["dep:ferroui-linuxframebuffer"]
-win32 = ["dep:ferroui-win32", "opengl"]
+win32 = ["dep:ferroui-win32", "dep:ferroui-vulkan", "opengl"]
 win32-angle = ["win32", "ferroui-win32/angle"]
 direct2d = ["win32", "dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
 macos-native = ["dep:ferroui-native"]
 quartz = ["dep:ferroui-quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
-android = ["dep:ferroui-android"]
+android = ["dep:ferroui-android", "dep:ferroui-vulkan"]
 android-skia = ["android", "skia", "ferroui-android/skia"]
 ios = ["dep:ferroui-ios"]
 ios-skia = ["ios", "skia", "ferroui-ios/skia"]
@@ -150,6 +150,7 @@ ferroui-dialogs = { workspace = true, optional = true }
 ferroui-x11 = { workspace = true, optional = true }
 ferroui-wayland = { workspace = true, optional = true }
 ferroui-linuxframebuffer = { workspace = true, optional = true }
+ferroui-vulkan = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
@@ -160,9 +161,11 @@ ferroui-quartz = { workspace = true, optional = true }
 [target.'cfg(windows)'.dependencies]
 ferroui-win32 = { workspace = true, optional = true }
 ferroui-direct2d = { workspace = true, optional = true }
+ferroui-vulkan = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 ferroui-android = { workspace = true, optional = true }
+ferroui-vulkan = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "ios")'.dependencies]
 ferroui-ios = { workspace = true, optional = true }
