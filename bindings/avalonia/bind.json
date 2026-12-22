@@ -199,6 +199,11 @@
     "Avalonia.Controls.Window": "Avalonia.Platform.IWindowImpl",
     "Avalonia.Controls.WindowBase": "Avalonia.Platform.IWindowBaseImpl"
   },
+  "handled": {
+    "Avalonia.Controls.AutoCompleteBox": "TextChanged",
+    "Avalonia.Controls.Expander": "Collapsing Collapsed Expanding Expanded",
+    "Avalonia.Controls.SplitView": "PaneClosed PaneClosing PaneOpened PaneOpening"
+  },
   "told": {
     "Avalonia.Controls.WaylandProperties": "AppId Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature SetAppId",
     "Avalonia.Controls.Win32Properties": "WindowCornerPreference Avalonia.Controls.Platform.IWin32OptionsTopLevelImpl SetWindowCornerPreference",
