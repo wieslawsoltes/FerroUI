@@ -496,7 +496,8 @@ pub unsafe extern "C" fn ferro_avalonia_container_step(control: *const FerroObje
             CONTAINER_PREPARE => generator.prepare_item_container(&container, &item, index),
             CONTAINER_PREPARED => generator.item_container_prepared(&container, &item, index),
             CONTAINER_MOVED => generator.item_container_index_changed(&container, before, index),
-            _ => generator.clear_item_container(&container),
+            CONTAINER_CLEAR => generator.clear_item_container(&container),
+            _ => {}
         }
     })
 }
