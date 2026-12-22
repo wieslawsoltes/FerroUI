@@ -184,8 +184,10 @@
     "ferroui-render-tests": {
       "CompareOptions": 1
     },
-    "ferroui-skia": {
-      "Random": 1,
+    "ferroui-skia-core": {
+      "Random": 1
+    },
+    "ferroui-skia-ganesh": {
       "Semaphore": 1
     },
     "ferroui-splat": {

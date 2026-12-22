@@ -666,14 +666,12 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the setters of a style with <c>ferro_avalonia_style_setters</c>: whether it could. If
     /// not, the style has none and asks again at the next element.</summary>
     public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
-    /// <summary>Builds what the template of a setter makes for the element at an address, which keeps it, as
-    /// a value of the property with a number of .NET.</summary>
+    /// <summary>Builds what the template of a setter makes for an element, which keeps it, as a value of the
+    /// property with a number of .NET.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;
-    /// <summary>Gives the element at an address the value of a setter whose property .NET keeps; the last
-    /// argument says whether the style has an activator.</summary>
+    /// <summary>Gives an element the value of a setter whose property .NET keeps; the last argument says
+    /// whether the style has an activator.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
-    /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
-    public delegate* unmanaged[Cdecl]<void*, void> Known;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
     /// has a value equal to the second.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
@@ -683,8 +681,7 @@ public unsafe partial struct StyleCalls
 /// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 5 for what the
 /// property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c> made; the form
 /// of the object is there. <c>property</c> is null for 3. For an object <c>fourth</c> is 1 when <c>third</c>
-/// is the handle of what it is for FerroUI, whose property beside this one gets it too, and 2 when it is
-/// that of a template.</summary>
+/// is the handle of what it is for FerroUI, whose property beside this one gets it too.</summary>
 public unsafe partial struct SetterForm
 {
     public void* Property;
@@ -1453,6 +1450,388 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_device_process")]
     public static partial int DeviceProcess(ulong device, FerroInputEvent* @event, ulong root, ulong focus, ulong window, [MarshalAs(UnmanagedType.U1)] bool asks);
 
+    /// <summary><c>on_click</c> of the class <c>Button</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_button_on_click")]
+    public static partial int MemberButtonOnClick(ulong element);
+
+    /// <summary><c>open_flyout</c> of the class <c>Button</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_button_open_flyout")]
+    public static partial int MemberButtonOpenFlyout(ulong element);
+
+    /// <summary><c>close_flyout</c> of the class <c>Button</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_button_close_flyout")]
+    public static partial int MemberButtonCloseFlyout(ulong element);
+
+    /// <summary><c>on_flyout_opened</c> of the class <c>Button</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_button_on_flyout_opened")]
+    public static partial int MemberButtonOnFlyoutOpened(ulong element);
+
+    /// <summary><c>on_flyout_closed</c> of the class <c>Button</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_button_on_flyout_closed")]
+    public static partial int MemberButtonOnFlyoutClosed(ulong element);
+
+    /// <summary><c>toggle</c> of the class <c>ToggleButton</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_toggle_button_toggle")]
+    public static partial int MemberToggleButtonToggle(ulong element);
+
+    /// <summary><c>on_click_primary</c> of the class <c>SplitButton</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_split_button_on_click_primary")]
+    public static partial int MemberSplitButtonOnClickPrimary(ulong element);
+
+    /// <summary><c>on_click_secondary</c> of the class <c>SplitButton</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_split_button_on_click_secondary")]
+    public static partial int MemberSplitButtonOnClickSecondary(ulong element);
+
+    /// <summary><c>on_flyout_opened</c> of the class <c>SplitButton</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_split_button_on_flyout_opened")]
+    public static partial int MemberSplitButtonOnFlyoutOpened(ulong element);
+
+    /// <summary><c>on_flyout_closed</c> of the class <c>SplitButton</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_split_button_on_flyout_closed")]
+    public static partial int MemberSplitButtonOnFlyoutClosed(ulong element);
+
+    /// <summary><c>apply_template</c> of the class <c>ContentPresenter</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_content_presenter_apply_template")]
+    public static partial int MemberContentPresenterApplyTemplate(ulong element);
+
+    /// <summary><c>apply_template</c> of the class <c>TemplatedControl</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_templated_control_apply_template")]
+    public static partial int MemberTemplatedControlApplyTemplate(ulong element);
+
+    /// <summary><c>apply_template</c> of the class <c>ItemsPresenter</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_items_presenter_apply_template")]
+    public static partial int MemberItemsPresenterApplyTemplate(ulong element);
+
+    /// <summary><c>request_next_frame_rendering</c> of the class <c>OpenGlControlBase</c> of FerroUI,
+    /// whatever overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_open_gl_control_base_request_next_frame_rendering")]
+    public static partial int MemberOpenGlControlBaseRequestNextFrameRendering(ulong element);
+
+    /// <summary><c>on_coerce_color</c> of the class <c>ColorView</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_color_view_on_coerce_color")]
+    public static partial int MemberColorViewOnCoerceColor(ulong element, void* value);
+
+    /// <summary><c>on_coerce_hsv_color</c> of the class <c>ColorView</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_color_view_on_coerce_hsv_color")]
+    public static partial int MemberColorViewOnCoerceHsvColor(ulong element, void* value);
+
+    /// <summary><c>raise_color_changed</c> of the class <c>ColorSpectrum</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_color_spectrum_raise_color_changed")]
+    public static partial int MemberColorSpectrumRaiseColorChanged(ulong element);
+
+    /// <summary>What the class <c>InputElement</c> of FerroUI answers for <c>is_enabled_core</c>, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_input_element_is_enabled_core")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool MemberInputElementIsEnabledCore(ulong element);
+
+    /// <summary>What the class <c>Visual</c> of FerroUI answers for <c>bypass_flow_direction_policies</c>,
+    /// whatever overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_visual_bypass_flow_direction_policies")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool MemberVisualBypassFlowDirectionPolicies(ulong element);
+
+    /// <summary><c>open</c> of the class <c>MenuBase</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_menu_base_open")]
+    public static partial int MemberMenuBaseOpen(ulong element);
+
+    /// <summary><c>close</c> of the class <c>MenuBase</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_menu_base_close")]
+    public static partial int MemberMenuBaseClose(ulong element);
+
+    /// <summary><c>update_active_page</c> of the class <c>Page</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_page_update_active_page")]
+    public static partial int MemberPageUpdateActivePage(ulong element);
+
+    /// <summary><c>update_content_safe_area_padding</c> of the class <c>Page</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_page_update_content_safe_area_padding")]
+    public static partial int MemberPageUpdateContentSafeAreaPadding(ulong element);
+
+    /// <summary><c>on_system_back_button_pressed</c> of the class <c>Page</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_page_on_system_back_button_pressed")]
+    public static partial int MemberPageOnSystemBackButtonPressed(ulong element, void* value);
+
+    /// <summary><c>update_active_page_with</c> of the class <c>MultiPage</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_multi_page_update_active_page_with")]
+    public static partial int MemberMultiPageUpdateActivePageWith(ulong element, void* value);
+
+    /// <summary><c>value_from_point</c> of the class <c>Track</c> of FerroUI, whatever overrides it in .NET.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_track_value_from_point")]
+    public static partial int MemberTrackValueFromPoint(ulong element, void* value);
+
+    /// <summary><c>value_from_distance</c> of the class <c>Track</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_track_value_from_distance")]
+    public static partial int MemberTrackValueFromDistance(ulong element, void* value);
+
+    /// <summary><c>on_coerce_is_expanded</c> of the class <c>Expander</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_expander_on_coerce_is_expanded")]
+    public static partial int MemberExpanderOnCoerceIsExpanded(ulong element, void* value);
+
+    /// <summary><c>on_coerce_is_pane_open</c> of the class <c>SplitView</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_split_view_on_coerce_is_pane_open")]
+    public static partial int MemberSplitViewOnCoerceIsPaneOpen(ulong element, void* value);
+
+    /// <summary><c>on_coerce_increment</c> of the class <c>NumericUpDown</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_coerce_increment")]
+    public static partial int MemberNumericUpDownOnCoerceIncrement(ulong element, void* value);
+
+    /// <summary><c>on_coerce_maximum</c> of the class <c>NumericUpDown</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_coerce_maximum")]
+    public static partial int MemberNumericUpDownOnCoerceMaximum(ulong element, void* value);
+
+    /// <summary><c>on_coerce_minimum</c> of the class <c>NumericUpDown</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_coerce_minimum")]
+    public static partial int MemberNumericUpDownOnCoerceMinimum(ulong element, void* value);
+
+    /// <summary><c>on_coerce_value</c> of the class <c>NumericUpDown</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_coerce_value")]
+    public static partial int MemberNumericUpDownOnCoerceValue(ulong element, void* value);
+
+    /// <summary><c>apply_selected_index</c> of the class <c>SelectingMultiPage</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_selecting_multi_page_apply_selected_index")]
+    public static partial int MemberSelectingMultiPageApplySelectedIndex(ulong element, void* value);
+
+    /// <summary><c>create_native_control_core</c> of the class <c>NativeControlHost</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_native_control_host_create_native_control_core")]
+    public static partial int MemberNativeControlHostCreateNativeControlCore(ulong element, void* value);
+
+    /// <summary><c>destroy_native_control_core</c> of the class <c>NativeControlHost</c> of FerroUI,
+    /// whatever overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_native_control_host_destroy_native_control_core")]
+    public static partial int MemberNativeControlHostDestroyNativeControlCore(ulong element, void* value);
+
+    /// <summary><c>get_template_focus_target</c> of the class <c>Control</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_control_get_template_focus_target")]
+    public static partial int MemberControlGetTemplateFocusTarget(ulong element, void* value);
+
+    /// <summary><c>get_parent_grid</c> of the class <c>GridSplitter</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_grid_splitter_get_parent_grid")]
+    public static partial int MemberGridSplitterGetParentGrid(ulong element, void* value);
+
+    /// <summary><c>get_properties_value_source</c> of the class <c>GridSplitter</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_grid_splitter_get_properties_value_source")]
+    public static partial int MemberGridSplitterGetPropertiesValueSource(ulong element, void* value);
+
+    /// <summary><c>on_valid_spin_direction_changed</c> of the class <c>Spinner</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_spinner_on_valid_spin_direction_changed")]
+    public static partial int MemberSpinnerOnValidSpinDirectionChanged(ulong element, void* value);
+
+    /// <summary><c>on_allow_spin_changed</c> of the class <c>ButtonSpinner</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_button_spinner_on_allow_spin_changed")]
+    public static partial int MemberButtonSpinnerOnAllowSpinChanged(ulong element, void* value);
+
+    /// <summary><c>on_format_string_changed</c> of the class <c>NumericUpDown</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_format_string_changed")]
+    public static partial int MemberNumericUpDownOnFormatStringChanged(ulong element, void* value);
+
+    /// <summary><c>on_increment_changed</c> of the class <c>NumericUpDown</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_increment_changed")]
+    public static partial int MemberNumericUpDownOnIncrementChanged(ulong element, void* value);
+
+    /// <summary><c>on_is_read_only_changed</c> of the class <c>NumericUpDown</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_is_read_only_changed")]
+    public static partial int MemberNumericUpDownOnIsReadOnlyChanged(ulong element, void* value);
+
+    /// <summary><c>on_maximum_changed</c> of the class <c>NumericUpDown</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_maximum_changed")]
+    public static partial int MemberNumericUpDownOnMaximumChanged(ulong element, void* value);
+
+    /// <summary><c>on_minimum_changed</c> of the class <c>NumericUpDown</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_minimum_changed")]
+    public static partial int MemberNumericUpDownOnMinimumChanged(ulong element, void* value);
+
+    /// <summary><c>on_text_changed</c> of the class <c>NumericUpDown</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_text_changed")]
+    public static partial int MemberNumericUpDownOnTextChanged(ulong element, void* value);
+
+    /// <summary><c>on_value_changed</c> of the class <c>NumericUpDown</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_value_changed")]
+    public static partial int MemberNumericUpDownOnValueChanged(ulong element, void* value);
+
+    /// <summary><c>on_number_format_changed</c> of the class <c>NumericUpDown</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_number_format_changed")]
+    public static partial int MemberNumericUpDownOnNumberFormatChanged(ulong element);
+
+    /// <summary><c>on_text_converter_changed</c> of the class <c>NumericUpDown</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_numeric_up_down_on_text_converter_changed")]
+    public static partial int MemberNumericUpDownOnTextConverterChanged(ulong element);
+
+    /// <summary><c>on_is_checked_changed</c> of the class <c>ToggleSplitButton</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_toggle_split_button_on_is_checked_changed")]
+    public static partial int MemberToggleSplitButtonOnIsCheckedChanged(ulong element);
+
+    /// <summary><c>coerce_text</c> of the class <c>TextBox</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_text_box_coerce_text")]
+    public static partial int MemberTextBoxCoerceText(ulong element, void* value);
+
+    /// <summary><c>arrange_child</c> of the class <c>Canvas</c> of FerroUI, whatever overrides it in .NET.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_canvas_arrange_child")]
+    public static partial int MemberCanvasArrangeChild(ulong element, void* value);
+
+    /// <summary><c>get_control_in_direction</c> of the class <c>StackPanel</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_stack_panel_get_control_in_direction")]
+    public static partial int MemberStackPanelGetControlInDirection(ulong element, void* value);
+
+    /// <summary><c>on_geometry_changed</c> of the class <c>Shape</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_shape_on_geometry_changed")]
+    public static partial int MemberShapeOnGeometryChanged(ulong element);
+
+    /// <summary><c>is_visible_changed</c> of the class <c>WindowBase</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_window_base_is_visible_changed")]
+    public static partial int MemberWindowBaseIsVisibleChanged(ulong element);
+
+    /// <summary><c>can_execute_changed</c> of the class <c>Button</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_button_can_execute_changed")]
+    public static partial int MemberButtonCanExecuteChanged(ulong element);
+
+    /// <summary><c>can_execute_changed</c> of the class <c>MenuItem</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_menu_item_can_execute_changed")]
+    public static partial int MemberMenuItemCanExecuteChanged(ulong element);
+
+    /// <summary><c>can_execute_changed</c> of the class <c>SplitButton</c> of FerroUI, whatever overrides it
+    /// in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_split_button_can_execute_changed")]
+    public static partial int MemberSplitButtonCanExecuteChanged(ulong element);
+
+    /// <summary><c>measure_core</c> of the class <c>Layoutable</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_layoutable_measure_core")]
+    public static partial int MemberLayoutableMeasureCore(ulong element, void* value);
+
+    /// <summary><c>arrange_core</c> of the class <c>Layoutable</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_layoutable_arrange_core")]
+    public static partial int MemberLayoutableArrangeCore(ulong element, void* value);
+
+    /// <summary><c>get_next_tab_stop_override</c> of the class <c>InputElement</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_input_element_get_next_tab_stop_override")]
+    public static partial int MemberInputElementGetNextTabStopOverride(ulong element, void* value);
+
+    /// <summary><c>get_previous_tab_stop_override</c> of the class <c>InputElement</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_input_element_get_previous_tab_stop_override")]
+    public static partial int MemberInputElementGetPreviousTabStopOverride(ulong element, void* value);
+
+    /// <summary><c>get_first_focusable_element_override</c> of the class <c>InputElement</c> of FerroUI,
+    /// whatever overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_input_element_get_first_focusable_element_override")]
+    public static partial int MemberInputElementGetFirstFocusableElementOverride(ulong element, void* value);
+
+    /// <summary><c>get_last_focusable_element_override</c> of the class <c>InputElement</c> of FerroUI,
+    /// whatever overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_input_element_get_last_focusable_element_override")]
+    public static partial int MemberInputElementGetLastFocusableElementOverride(ulong element, void* value);
+
+    /// <summary><c>process_tab_stop_override</c> of the class <c>InputElement</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_input_element_process_tab_stop_override")]
+    public static partial int MemberInputElementProcessTabStopOverride(ulong element, void* value);
+
+    /// <summary><c>process_candidate_tab_stop_override</c> of the class <c>InputElement</c> of FerroUI,
+    /// whatever overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_input_element_process_candidate_tab_stop_override")]
+    public static partial int MemberInputElementProcessCandidateTabStopOverride(ulong element, void* value);
+
+    /// <summary><c>apply_template</c> of the class <c>Layoutable</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_layoutable_apply_template")]
+    public static partial int MemberLayoutableApplyTemplate(ulong element);
+
+    /// <summary><c>create_text_layout</c> of the class <c>TextBlock</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_text_block_create_text_layout")]
+    public static partial int MemberTextBlockCreateTextLayout(ulong element, void* value);
+
+    /// <summary><c>render_text_layout</c> of the class <c>TextBlock</c> of FerroUI, whatever overrides it in
+    /// .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_text_block_render_text_layout")]
+    public static partial int MemberTextBlockRenderTextLayout(ulong element, void* value);
+
+    /// <summary><c>create_text_layout</c> of the class <c>TextPresenter</c> of FerroUI, whatever overrides
+    /// it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_text_presenter_create_text_layout")]
+    public static partial int MemberTextPresenterCreateTextLayout(ulong element, void* value);
+
+    /// <summary><c>invalidate_text_layout</c> of the class <c>TextPresenter</c> of FerroUI, whatever
+    /// overrides it in .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_text_presenter_invalidate_text_layout")]
+    public static partial int MemberTextPresenterInvalidateTextLayout(ulong element);
+
+    /// <summary><c>hide</c> of the class <c>WindowBase</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_window_base_hide")]
+    public static partial int MemberWindowBaseHide(ulong element);
+
+    /// <summary><c>show</c> of the class <c>WindowBase</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_window_base_show")]
+    public static partial int MemberWindowBaseShow(ulong element);
+
+    /// <summary><c>show_at</c> of the class <c>FlyoutBase</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_flyout_base_show_at")]
+    public static partial int MemberFlyoutBaseShowAt(ulong element, void* value);
+
+    /// <summary><c>hide</c> of the class <c>FlyoutBase</c> of FerroUI, whatever overrides it in .NET. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_flyout_base_hide")]
+    public static partial int MemberFlyoutBaseHide(ulong element);
+
     /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_of")]
@@ -1474,18 +1853,6 @@ public static unsafe partial class FerroImports
     /// <summary>Says whether an element has handlers of .NET for an event. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hears")]
     public static partial int Hears(ulong element, int number, [MarshalAs(UnmanagedType.U1)] bool on);
-
-    /// <summary>What the FerroUI class of an element answers for one of <c>members</c> that answers:
-    /// <c>base.</c> of an override, or the member itself where nothing overrides it. False for an element
-    /// without the member. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_is")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool MemberIs(ulong element, int member);
-
-    /// <summary><c>ferro_avalonia_member</c> for a member that changes a value in its place, or takes and
-    /// answers with values. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_with")]
-    public static partial int MemberWith(ulong element, int member, void* value);
 
     /// <summary>Gives an event .NET raises one of its texts: a copy, which is there until the next text of
     /// the same place, null for none. The places: 0 the text, or the symbol of the key, 1 the text the key
@@ -1538,7 +1905,8 @@ public static unsafe partial class FerroImports
     public static partial int FocusOptions(ulong focusedElement, ulong searchRoot, FerroBaseRect exclusion, [MarshalAs(UnmanagedType.U1)] bool hasHint, FerroBaseRect hint, int strategy, [MarshalAs(UnmanagedType.U1)] bool ignoreOcclusivity, ulong* @out);
 
     /// <summary>Sets the function that reads the assets of .NET, which FerroUI asks for the fonts of a
-    /// family. UI thread only.</summary>
+    /// family from now on. Any thread: the first name of a font may be given on another one than that of the
+    /// interface, which calls this when it starts.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_assets")]
     public static partial void Assets(delegate* unmanaged[Cdecl]<byte*, long, byte, void*, void> read);
 
