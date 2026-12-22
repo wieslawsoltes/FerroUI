@@ -82,8 +82,9 @@ soak before removing this patch or changing the pinned Skia revision.
    - `C_BackendTextures_MakeVulkan` wraps `skgpu::graphite::BackendTextures::MakeVulkan`, so that
      FerroUI can draw with Graphite on a `VkImage` that `ferroui-vulkan` owns (a window image, a
      layer image; #1365). skia-safe 0.153.3 has no constructor of a Graphite backend texture for
-     Vulkan. The function is compiled only into a source build of the binding with the features
-     `graphite` and `vulkan` (no published binary archive has that feature set), and `ferroui-skia`
+     Vulkan. `build.rs` accepts a prebuilt `graphite` + `vulkan` binary archive only when its
+     generated `bindings.rs` exports `C_BackendTextures_MakeVulkan`, and otherwise rebuilds from
+     the patched Skia source so upstream unpatched archives cannot break linking. `ferroui-skia`
      calls it only with its feature `graphite-vulkan`, which is off by default: every other build
      is unchanged. Whether patched bindings ship in the published crates follows the owner's
      decision on #622.

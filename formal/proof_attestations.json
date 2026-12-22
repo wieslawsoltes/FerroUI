@@ -533,23 +533,23 @@
       "reason": "Printing stack: wire optional printing feature and IPortalParentWindow handle accessor on X11 windows without altering X11 event dispatch invariants."
     },
     {
-      "unit": "src/Skia/FerroUI.Skia",
+      "unit": "src/Skia/FerroUI.Skia.Core",
       "files": [
-        "src/Skia/FerroUI.Skia/Cargo.toml",
-        "src/Skia/FerroUI.Skia/geometry_impl.rs"
+        "src/Skia/FerroUI.Skia.Core/Cargo.toml",
+        "src/Skia/FerroUI.Skia.Core/geometry_impl.rs"
       ],
       "laws": [
-        "FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrency.band_queue_recv_preserves_wf"
+        "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.geometry_impl_fill_path_discriminants_valid"
       ],
       "reason": "Printing stack: add optional printing PDF document stream helper forwarding and geometry helper without changing Skia rendering or band queue invariants."
     },
     {
-      "unit": "src/Skia/FerroUI.Skia",
+      "unit": "src/Skia/FerroUI.Skia.Core",
       "files": [
-        "src/Skia/FerroUI.Skia/immutable_bitmap.rs"
+        "src/Skia/FerroUI.Skia.Core/immutable_bitmap.rs"
       ],
       "laws": [
-        "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_cold_backing_pin_preserves_raw"
+        "FerroLean.Src.Skia.FerroUISkiaCore.ImageMemory.skia_cold_backing_pin_preserves_raw"
       ],
       "reason": "#1883/#1900: materialize raster Bitmap from ColdBacking::Raw raster Image in materialize_raw_in_place() before ImmutableBitmap::lock() so GPU non-affined snapshots can be locked and read back without panicking."
     },
@@ -838,30 +838,39 @@
       "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Quartz/FerroUI.Quartz, preserving existing audited Lean invariants."
     },
     {
-      "unit": "src/Skia/FerroUI.Skia",
+      "unit": "src/Skia/FerroUI.Skia.Core",
       "files": [
-        "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
-        "src/Skia/FerroUI.Skia/font_manager_impl.rs",
-        "src/Skia/FerroUI.Skia/framebuffer_render_target.rs",
-        "src/Skia/FerroUI.Skia/geometry_group_impl.rs",
-        "src/Skia/FerroUI.Skia/geometry_impl.rs",
-        "src/Skia/FerroUI.Skia/gpu/i_skia_gpu_render_session.rs",
-        "src/Skia/FerroUI.Skia/gpu/i_skia_gpu_render_target.rs",
-        "src/Skia/FerroUI.Skia/gpu/open_gl/gl_render_target.rs",
-        "src/Skia/FerroUI.Skia/gpu/skia_gpu_render_target.rs",
-        "src/Skia/FerroUI.Skia/line_geometry_impl.rs",
-        "src/Skia/FerroUI.Skia/simple_geometry_impl.rs",
-        "src/Skia/FerroUI.Skia/skia_typeface.rs",
-        "src/Skia/FerroUI.Skia/text_tests.rs",
-        "src/Skia/FerroUI.Skia/transformed_geometry_impl.rs",
-        "src/Skia/FerroUI.Skia/unit_tests/media/font_manager_tests.rs",
-        "src/Skia/FerroUI.Skia/unit_tests/media/text_formatting/text_formatter_tests.rs",
-        "src/Skia/FerroUI.Skia/unit_tests/media/text_formatting/text_line_tests.rs"
+        "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/font_manager_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/framebuffer_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/geometry_group_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_render_session.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/gpu/skia_gpu_render_target.rs",
+        "src/Skia/FerroUI.Skia.Core/line_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/simple_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/skia_typeface.rs",
+        "src/Skia/FerroUI.Skia.Core/text_tests.rs",
+        "src/Skia/FerroUI.Skia.Core/transformed_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia.Core/unit_tests/media/font_manager_tests.rs",
+        "src/Skia/FerroUI.Skia.Core/unit_tests/media/text_formatting/text_formatter_tests.rs",
+        "src/Skia/FerroUI.Skia.Core/unit_tests/media/text_formatting/text_line_tests.rs"
       ],
       "laws": [
-        "FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrency.band_queue_recv_preserves_wf"
+        "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"
       ],
-      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Skia/FerroUI.Skia, preserving existing audited Lean invariants."
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Skia/FerroUI.Skia.Core, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Ganesh",
+      "files": [
+        "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_render_target.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaGanesh.OpenGlFiles.open_gl_gl_render_target_lifecycle_close_fail_closed"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port for Ganesh OpenGL render target, preserving existing audited Lean invariants."
     },
     {
       "unit": "src/Vello/FerroUI.Vello",
