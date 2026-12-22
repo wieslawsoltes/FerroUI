@@ -968,7 +968,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         {
             var known = string.Format(System.Globalization.CultureInfo.InvariantCulture, found, e);
             w.Arguments.Add(w.Before.Contains(Flush) ? Sent(w, known) : known);
-            if (found.StartsWith("FerroBound.HandleOf(", StringComparison.Ordinal)) w.After.Insert(0, $"global::System.GC.KeepAlive({e});");
+            if (found.Contains("FerroBound.HandleOf(", StringComparison.Ordinal)) w.After.Insert(0, $"global::System.GC.KeepAlive({e});");
             return true;
         }
         if (Temporary(w, Nullable(t) ?? t, e, Nullable(t) != null || optional)) return true;
