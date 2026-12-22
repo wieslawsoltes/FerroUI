@@ -38,6 +38,10 @@ mod dawn_ffi {
             future_id: u64,
             timeout_ns: u64,
         ) -> u32;
+        pub(super) fn C_Dawn_NativeQueueWaitIdle(
+            wgpu_instance: *mut c_void,
+            wgpu_queue: *mut c_void,
+        ) -> bool;
         pub(super) fn C_Dawn_ReleaseObject(kind: u32, object: *mut c_void);
 
         pub(super) fn C_Graphite_MakeDawnContext(
@@ -234,17 +238,6 @@ pub fn instance_wait_any(wgpu_instance: *mut c_void, future_id: u64, timeout_ns:
     }
     // SAFETY: `wgpu_instance` is a live `WGPUInstance` owned by the caller.
     unsafe { dawn_ffi::C_Dawn_InstanceWaitAny(wgpu_instance, future_id, timeout_ns) }
-}
-
-mod dawn_ffi {
-    use std::ffi::c_void;
-
-    unsafe extern "C" {
-        pub(super) fn C_Dawn_NativeQueueWaitIdle(
-            wgpu_instance: *mut c_void,
-            wgpu_queue: *mut c_void,
-        ) -> bool;
-    }
 }
 
 /// Waits until all GPU commands previously submitted to `wgpu_queue` have completed via

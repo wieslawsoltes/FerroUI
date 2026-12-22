@@ -62959,6 +62959,30 @@
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/skiaWebGpuRenderTarget.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_rendering_skia_web_gpu_render_target_kind_and_lifecycle_contract",
       "pattern": "export class SkiaWebGpuRenderTarget"
+    },
+    {
+      "id": "vulkan.offscreen_image_fallback_contract",
+      "file": "src/FerroUI.Vulkan/offscreen.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.Root.vulkan_offscreen_image_fallback_total_and_headless_preferred",
+      "pattern": "struct OffscreenVulkanImageTarget"
+    },
+    {
+      "id": "dawn.offscreen_presentation_readback_contract",
+      "file": "src/FerroUI.Dawn/offscreen.rs",
+      "law": "FerroLean.Src.FerroUIDawn.Root.dawn_offscreen_presentation_readback_and_rgba_stride",
+      "pattern": "pub type OffscreenDawnPresentation = OffscreenFramePresentation;"
+    },
+    {
+      "id": "dawn.skia_graphite_layer_retention_and_wait_contract",
+      "file": "src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_layer_retention_and_lock_free_wait_contract",
+      "pattern": "pub fn native_queue_wait_idle\\("
+    },
+    {
+      "id": "dawn.skia_graphite_pipelined_layer_dawn_retention_contract",
+      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_layer_retention_and_lock_free_wait_contract",
+      "pattern": "LayerTextureKind::Dawn \\{ \\.\\. \\} => true,"
     }
   ]
 }

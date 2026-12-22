@@ -108,4 +108,31 @@ theorem gpu_dawn_mod_module_exports_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs` (`LayerTexture::is_held_by_the_gpu`, #2416/#2422):
+    Metal (`0`) and Dawn (`2`) command buffers retain textures on the GPU (`true`), whereas raw
+    Vulkan (`1`) images are destroyed immediately on drop (`false`). -/
+def graphiteLayerHeldByGpu (kind : Nat) : Bool :=
+  match kind with
+  | 0 => true
+  | 2 => true
+  | _ => false
+
+/-- `src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn.rs` (`native_queue_wait_idle`, #2416/#2422):
+    lock-free Dawn queue wait fails closed (`false`) whenever either `wgpu_instance` or
+    `wgpu_queue` is null (`0`). -/
+def nativeQueueWaitEligible (instPtr queuePtr : Nat) : Bool :=
+  decide (instPtr ≠ 0 ∧ queuePtr ≠ 0)
+
+theorem gpu_dawn_graphite_layer_retention_and_lock_free_wait_contract (instPtr queuePtr : Nat) :
+    graphiteLayerHeldByGpu 0 = true ∧
+    graphiteLayerHeldByGpu 1 = false ∧
+    graphiteLayerHeldByGpu 2 = true ∧
+    nativeQueueWaitEligible 0 queuePtr = false ∧
+    nativeQueueWaitEligible instPtr 0 = false ∧
+    (instPtr ≠ 0 → queuePtr ≠ 0 → nativeQueueWaitEligible instPtr queuePtr = true) := by
+  refine ⟨by decide, by decide, by decide, ?_, ?_, ?_⟩
+  · simp [nativeQueueWaitEligible]
+  · simp [nativeQueueWaitEligible]
+  · intro hi hq; simp [nativeQueueWaitEligible, hi, hq]
+
 end FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02
