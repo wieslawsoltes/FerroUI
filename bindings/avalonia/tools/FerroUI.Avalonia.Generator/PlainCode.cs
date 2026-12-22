@@ -38,6 +38,9 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
 
         /// <summary>Whether nothing is refused in its place, with an exception.</summary>
         public bool IsRefused { get; init; }
+
+        /// <summary>Whether it is the same each time it is written: an argument, a variable, a constant.</summary>
+        public bool IsFixed { get => field || IsThis || IsReference || Constant != null; init; }
     }
 
     private static readonly Dictionary<string, string> Operators = new(StringComparer.Ordinal)
@@ -98,7 +101,16 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         return body == null ? null : (_chained ?? "", body);
     }
 
+    /// <summary>What a method does, and what it returns.</summary>
     private List<string> Read(MethodBase method, out Value? result)
+    {
+        // A local is written where it is used, but for one whose value would be made twice, or later than it was: that is found on the way.
+        var variables = new HashSet<int>();
+        while (true) if (Read(method, variables, out result) is { } steps) return steps;
+    }
+
+    /// <summary>What a method does with these of its locals as variables, or null when another one has to be, which is among them then.</summary>
+    private List<string>? Read(MethodBase method, HashSet<int> variables, out Value? result)
     {
         _chained = null;
         if (method.IsAbstract || method.IsStatic && method.DeclaringType is { IsValueType: true, IsGenericType: false } && method.Name is not ("op_Implicit" or "op_Explicit")) throw new NotPlain();
@@ -108,7 +120,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         var body = image.GetMethodBody(definition.RelativeVirtualAddress);
         if (body.ExceptionRegions.Length > 0) throw new NotPlain();
         var code = body.GetILReader();
-        var locals = new Dictionary<int, Value>();
+        // Each with how many steps and values were before it, and whether it was used.
+        var locals = new Dictionary<int, (Value Value, int Steps, int Depth, bool IsUsed)>();
         var stack = new Stack<Value>();
         var steps = new List<string>();
         var parameters = method.GetParameters();
@@ -123,22 +136,29 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case >= 0x02 and <= 0x05: stack.Push(Argument(op - 0x02)); break;
                 case 0x0E: stack.Push(Argument(code.ReadByte())); break;
                 // A value put aside, and asked for a default: `given ?? Default`.
-                case >= 0x0A and <= 0x0D: locals[op - 0x0A] = stack.Pop(); break;
-                case >= 0x06 and <= 0x09: stack.Push(locals.TryGetValue(op - 0x06, out var kept) ? kept : throw new NotPlain()); break;
+                case >= 0x0A and <= 0x0D:
+                    var aside = stack.Pop();
+                    locals[op - 0x0A] = (variables.Contains(op - 0x0A) && !aside.IsFixed ? Variable(aside) : aside, steps.Count, stack.Count, false);
+                    break;
+                case >= 0x06 and <= 0x09:
+                    if (Local(op - 0x06) is not { } kept) return null;
+                    stack.Push(kept);
+                    break;
                 case 0x12 or 0x0F:
                     int place = code.ReadByte();
                     // The default of a type: a local nothing was put in.
-                    if (op == 0x12 && Follows(0xFE, 0x15)) { locals[place] = new($"default({format(TypeOf(method, reader, code.ReadInt32()))})", null); break; }
+                    if (op == 0x12 && Follows(0xFE, 0x15)) { locals[place] = (new($"default({format(TypeOf(method, reader, code.ReadInt32()))})", null) { IsFixed = true }, 0, 0, false); break; }
                     // A member of an argument that is a value.
                     if (op == 0x0F && Argument(place) is { Type.Name: not "Nullable`1" } argument) { stack.Push(argument with { IsPlace = true }); break; }
-                    stack.Push(Defaulted(op == 0x0F ? Argument(place) : locals.TryGetValue(place, out var asideValue) ? asideValue : throw new NotPlain(), op, place));
+                    if ((op == 0x0F ? Argument(place) : Local(place)) is not { } given) return null;
+                    stack.Push(Defaulted(given, op, place));
                     break;
-                case 0x14: stack.Push(new("null", null)); break;
+                case 0x14: stack.Push(new("null", null) { IsFixed = true }); break;
                 case >= 0x15 and <= 0x1E: stack.Push(Number(op - 0x16)); break;
                 case 0x1F: stack.Push(Number(code.ReadSByte())); break;
                 case 0x20: stack.Push(Number(code.ReadInt32())); break;
-                case 0x23: stack.Push(new(literal(code.ReadDouble(), typeof(double)), null)); break;
-                case 0x72: stack.Push(new(literal(reader.GetUserString((UserStringHandle)MetadataTokens.Handle(code.ReadInt32())), typeof(string)), null)); break;
+                case 0x23: stack.Push(new(literal(code.ReadDouble(), typeof(double)), null) { IsFixed = true }); break;
+                case 0x72: stack.Push(new(literal(reader.GetUserString((UserStringHandle)MetadataTokens.Handle(code.ReadInt32())), typeof(string)), null) { IsFixed = true }); break;
                 case 0x26: steps.Add(stack.Pop().Text); break;
                 case 0x2A:
                     if (code.RemainingBytes > 0 || stack.Count > 1) throw new NotPlain();
@@ -167,7 +187,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0xD0: // ldtoken and what makes a type of it
                     var named = TypeOf(method, reader, code.ReadInt32());
                     if (!Follows(0x28) || Method(method, reader, code.ReadInt32()) is not { Name: "GetTypeFromHandle" } typeOf) throw new NotPlain();
-                    stack.Push(new($"typeof({format(named)})", typeOf.DeclaringType));
+                    stack.Push(new($"typeof({format(named)})", typeOf.DeclaringType) { IsFixed = true });
                     break;
                 case 0x10: // An argument that is refused where it is nothing, and has its place again.
                     if (stack.Pop() is not { IsRefused: true } refused || Argument(code.ReadByte()) is not { IsReference: false } again || !refused.Text.StartsWith($"{again.Text} ?? ", StringComparison.Ordinal)) throw new NotPlain();
@@ -206,18 +226,32 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                     if (Refused(twice) is { } sure) { stack.Push(sure); break; }
                     // Something is put in it: it has no text before all of it is.
                     if (twice.Items != null) twice = twice with { Text = "" };
-                    if (twice.Items == null && !twice.IsThis && twice.Text.StartsWith("new ", StringComparison.Ordinal))
-                    {
-                        steps.Add($"var made{steps.Count} = {twice.Text}");
-                        twice = twice with { Text = $"made{steps.Count - 1}" };
-                    }
-                    else if (twice.Items == null && twice.Text.Contains('(')) throw new NotPlain();
+                    else if (twice.Text.StartsWith("new ", StringComparison.Ordinal) || !twice.IsFixed && !twice.Text.Contains('(')) twice = Variable(twice);
+                    else if (!twice.IsFixed) throw new NotPlain();
                     stack.Push(twice); stack.Push(twice);
                     break;
                 default: throw new NotPlain();
             }
         }
         throw new NotPlain();
+
+        // Has a value made once, here.
+        Value Variable(Value value)
+        {
+            if (value.Text.Length == 0) throw new NotPlain();
+            steps.Add($"var made{steps.Count} = {value.Text}");
+            return value with { Text = $"made{steps.Count - 1}", IsAtom = true, IsFixed = true, IsRefused = false, Items = null };
+        }
+
+        // The value of a local, or nothing when it has to be a variable: it is used again, or something else was done or asked for since it was made.
+        Value? Local(int place)
+        {
+            if (!locals.TryGetValue(place, out var local)) throw new NotPlain();
+            if (!local.Value.IsFixed && (local.IsUsed || steps.Count != local.Steps || stack.Take(stack.Count - local.Depth).Any(static since => !since.IsFixed)))
+                return variables.Add(place) ? null : throw new NotPlain();
+            locals[place] = local with { IsUsed = true };
+            return local.Value;
+        }
 
         // Whether these bytes are next, which are read then.
         bool Follows(params ReadOnlySpan<byte> bytes)
@@ -269,7 +303,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         {
             if (!method.IsStatic && at-- == 0) return method.DeclaringType is { IsValueType: true, IsGenericType: false } && !method.IsConstructor ? throw new NotPlain() : new("this", method.DeclaringType, true) { IsPlace = method.DeclaringType!.IsValueType };
             return parameters[at].ParameterType is { IsByRef: true } by ? new($"{(parameters[at].IsOut ? "out" : parameters[at].IsIn ? "in" : "ref")} {escape(parameters[at].Name!)}", by.GetElementType()) { IsReference = true }
-                : new(escape(parameters[at].Name!), parameters[at].ParameterType);
+                : new(escape(parameters[at].Name!), parameters[at].ParameterType) { IsFixed = true };
         }
     }
 

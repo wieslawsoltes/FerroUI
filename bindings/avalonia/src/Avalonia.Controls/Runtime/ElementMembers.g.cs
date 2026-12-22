@@ -39,7 +39,7 @@ namespace Avalonia.Controls
     public partial class Control
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
-            | (IsOfApplication((System.Func<AutomationPeer>)OnCreateAutomationPeer) ? FerroHooks.Peer : 0)
+            | (HasPeers && IsOfApplication(OnCreateAutomationPeer) ? FerroHooks.Peer : 0)
             | (this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType()) ? FerroHooks.Scroll : 0)
             | (IsOfApplication((System.Func<global::Avalonia.Controls.Control?>)GetTemplateFocusTarget) ? FerroHooks.Members : 0)
             | OverriddenLoad();
