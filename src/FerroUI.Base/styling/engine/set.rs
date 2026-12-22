@@ -320,7 +320,7 @@ impl StyleSet {
         }
         #[cfg(feature = "language-binding")]
         let mixes = {
-            let has_own = |id| own_entries.iter().any(|(rule, place)| rules[*rule as usize].entries[*place as usize].property.id() == id);
+            let has_own = |id: u32| own_entries.iter().any(|(rule, place)| rules[*rule as usize].entries[*place as usize].property.id() == id);
             resources.iter().any(|resource| has_own(resource.property.id()))
         };
         high.sort_unstable();
