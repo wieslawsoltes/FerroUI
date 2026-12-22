@@ -339,7 +339,8 @@
   },
   "features": {
     "headless": "headless",
-    "system_core": "headless"
+    "system_core": "headless",
+    "themes_fluent": "themes-fluent"
   },
   "extends": {
     "Avalonia.Headless.HeadlessWindowExtensions": "Avalonia.Controls.TopLevel",
@@ -446,7 +447,9 @@
     "Avalonia.Controls.TopLevel.ClientSize",
     "Avalonia.Controls.TopLevel.FrameSize",
     "Avalonia.Controls.Window.WindowState",
-    "Avalonia.Controls.WindowBase.Owner"
+    "Avalonia.Controls.WindowBase.Owner",
+    "Avalonia.Themes.Fluent.ColorPaletteResources",
+    "Avalonia.Themes.Fluent.FluentTheme"
   ],
   "leaves": [
     "ferro_control_is_loaded",

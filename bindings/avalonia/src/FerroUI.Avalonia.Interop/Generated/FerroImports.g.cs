@@ -2264,20 +2264,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_follow")]
     public static partial long Follow(void* @object, void* property, FollowedForm* what, int priority, FerroObjectForm* expression);
 
-    /// <summary>Gives a palette a color by the number of its key, as <c>SystemAltHighColor</c>. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_set")]
-    public static partial int PaletteSet(void* palette, int key, uint argb);
-
     /// <summary>Gives a theme the palette of its light or dark variant, or takes it away for null. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_palette")]
     public static partial int ThemePalette(void* theme, [MarshalAs(UnmanagedType.U1)] bool isDark, void* palette);
-
-    /// <summary>Makes the controls of a theme compact, or as large as they are by themselves. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_density")]
-    public static partial int ThemeDensity(void* theme, [MarshalAs(UnmanagedType.U1)] bool isCompact);
 
     /// <summary>Sets what .NET does for resources. Once, before the first provider. UI thread
     /// only.</summary>
@@ -3162,30 +3152,12 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Gives a palette a color by the number of its key, as <c>SystemAltHighColor</c>. UI thread
-    /// only.</summary>
-    public static void PaletteSet(void* palette, int key, uint argb)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.PaletteSet(palette, key, argb)); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
     /// <summary>Gives a theme the palette of its light or dark variant, or takes it away for null. UI thread
     /// only.</summary>
     public static void ThemePalette(void* theme, bool isDark, void* palette)
     {
         FerroElementBridge.Enter();
         try { FerroNative.Check(FerroImports.ThemePalette(theme, isDark, palette)); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Makes the controls of a theme compact, or as large as they are by themselves. UI thread
-    /// only.</summary>
-    public static void ThemeDensity(void* theme, bool isCompact)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.ThemeDensity(theme, isCompact)); }
         finally { FerroElementBridge.Leave(); }
     }
 

@@ -483,8 +483,8 @@
   "guarded": {
     "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
     "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "element_follow": "", "follow": "",
-    "has_resources": "", "hit_test": "", "initialized": "", "list_change": "operation", "palette_set": "", "peer_base": "", "peer_listen": "", "peer_raise": "", "presenter_register": "", "provider_own": "operation", "resource_find": "",
-    "resources_notify": "", "resources_set": "operation", "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_density": "",
+    "has_resources": "", "hit_test": "", "initialized": "", "list_change": "operation", "peer_base": "", "peer_listen": "", "peer_raise": "", "presenter_register": "", "provider_own": "operation", "resource_find": "",
+    "resources_notify": "", "resources_set": "operation", "resources_watch": "", "style_attach": "", "style_selector": "operation",
     "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "transition_run": "operation", "transition_update": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
   },
   "answers": {

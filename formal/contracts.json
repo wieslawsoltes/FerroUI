@@ -61183,7 +61183,7 @@
       "id": "avalonia.bindings.separator_is_refused",
       "file": "bindings/avalonia/native/src/managed_paths.rs",
       "pattern": "if let Some\\(at\\) = text\\.find\\(NEXT\\) \\{\\s*return Err\\(",
-      "law": "FerroLean.Bindings.Avalonia.Followed.texts_come_as_they_were_given"
+      "law": "FerroLean.Bindings.Avalonia.PathTexts.texts_come_as_they_were_given"
     },
     {
       "id": "avalonia.classes.sent_as_numbers",
