@@ -191,6 +191,9 @@ pub(crate) struct StyleState {
     pub(super) follows: (On, u64),
     #[cfg(feature = "language-binding")]
     pub(super) asked: RefCell<Vec<Asked>>,
+    /// For which elements all resources of the state were looked for last ([`found::find_anew`](super::found::find_anew)).
+    #[cfg(feature = "language-binding")]
+    pub(super) looked: RefCell<Option<Rc<crate::controls::shared_lookups::Looked>>>,
 }
 
 crate::ferro_thread_local! {
@@ -558,6 +561,8 @@ impl StyleSet {
             follows,
             #[cfg(feature = "language-binding")]
             asked: RefCell::default(),
+            #[cfg(feature = "language-binding")]
+            looked: RefCell::default(),
         }));
         NonNull::from(&**all.last().expect("a state was added"))
     }

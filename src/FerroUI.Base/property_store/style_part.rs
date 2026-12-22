@@ -813,10 +813,7 @@ impl ValueStore {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
             return;
         }
-        let next = engine::found::find_anew(state, element);
-        if next == *state {
-            return;
-        }
+        let Some(next) = engine::found::find_anew(state, element) else { return };
         if self.flag(FLAG_STYLE_GOING) {
             self.go_on_the_way(element, Some(next), true, None);
         } else {

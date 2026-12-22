@@ -93,6 +93,13 @@ theorem what_is_shared_is_what_a_look_finds (steps : List Step) (q : Question) :
     | cons s rest ih => exact fun w k => ih _ (step_is_kept w k s)
   exact who_asks_has_it _ (all steps {} ⟨fun _ h => by simp at h, fun _ h => by simp at h⟩) q
 
+/-- A state is noted as the answer of a question where all of its resources were looked for (`StyleState::was_looked_for`). Until something changes, who
+has it and asks that question gets it again, and may stay without asking. -/
+theorem who_has_the_answer_stays (w : World) (k : Kept w) (q : Question) (a : Answer) (known : a ∈ w.known) (of : a.1 = q) (now : a.2.1 = w.version) :
+    asked w q = a.2.2 := by
+  rw [who_asks_has_it w k q, ← of]
+  exact (k.now a known now).symm
+
 /-- What a state knows: the setters of resources that give a value now, in the order of a look, and the order in which
 setters were told, where that is another one. -/
 structure Known where

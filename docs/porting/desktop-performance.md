@@ -8941,7 +8941,7 @@ The render thread walks the visuals, and the threads of the bands play what it r
 small controls costs most where nothing can be seen: a control clips to its bounds and draws only
 inside, and a caption is a draw of its own. The drawing context of the Skia backend keeps both back
 until a draw needs them. What it keeps back and why the pixels are the same is in
-`docs/avalonia-shim-architecture.md`, "What the Renderer Is Not Told"; the laws are in
+`docs/dotnet-architecture.md`, "What the Renderer Is Not Told"; the laws are in
 `formal/FerroLean/Src/Skia/FerroUISkiaCore/HeldDrawing.lean`.
 
 ### 9.114 A clip around a few drawings is a drawing item
@@ -9317,3 +9317,16 @@ more than half of the blocks of memory of a new text box, which has 41 before it
 `FerroObject::follow_own` makes an entry that reads its value from the object, and hears the changes of the properties it is told
 to follow through the one place that `follow_unset` has for its rows (section 9.119). It starts, stops and publishes at the
 moments the entry of a binding does; `an_object_follows_itself_as_a_binding_has_it` compares both on random histories.
+
+### 9.125 An element that leaves a tree looks for its resources once
+
+An element that leaves a tree or comes into one is asked for its resources twice: when the theme variant it inherits changes, and
+when it is told that resources did. The second answer is the first. A state of a set with resources now knows for which place,
+theme variant and version all of its resources were looked for last (`StyleState::looked`), and an element that has the state and
+is there stays with it (`found::find_anew`). Only a look for all of them says so: where a class turned a rule on, the resources
+that were known before may be those of another place until the element is told
+(`FoundResources.who_has_the_answer_stays`; builds with debug assertions look anyway and compare).
+
+Whether an element is at a place is asked without making the place, which took two references to the record of what is above it
+(`shared_lookups::Place::is_of`).
+
