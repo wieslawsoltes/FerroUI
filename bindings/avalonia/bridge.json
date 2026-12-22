@@ -840,7 +840,8 @@
       "class": "Popup",
       "slot": "closed",
       "name": "Closed",
-      "signal": true
+      "signal": true,
+      "handler": "System.EventHandler<System.EventArgs>"
     },
     {
       "class": "ContentPresenter",

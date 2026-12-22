@@ -684,7 +684,7 @@ def csharp_signals(signals: list) -> list:
     out = []
     for i, m in signals:
         given = signal_args(m) or "System.EventArgs"
-        kind, field = "System.EventHandler" + ("" if given == "System.EventArgs" else f"<{given}>"), handlers_of(m)
+        kind, field = m.get("handler", "System.EventHandler" + ("" if given == "System.EventArgs" else f"<{given}>")), handlers_of(m)
         out += [f"        private {kind}? {field};",
                 f"        public event {kind}? {m['name']} {{ add {{ if ({field} is null) HearSignal({i}); {field} += value; }} remove => {field} -= value; }}"]
         if m["signal"] is not True:

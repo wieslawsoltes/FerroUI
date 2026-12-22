@@ -776,8 +776,8 @@ namespace Avalonia.Controls.Primitives
     {
         private System.EventHandler? _openedHandlers;
         public event System.EventHandler? Opened { add { if (_openedHandlers is null) HearSignal(69); _openedHandlers += value; } remove => _openedHandlers -= value; }
-        private System.EventHandler? _closedHandlers;
-        public event System.EventHandler? Closed { add { if (_closedHandlers is null) HearSignal(70); _closedHandlers += value; } remove => _closedHandlers -= value; }
+        private System.EventHandler<System.EventArgs>? _closedHandlers;
+        public event System.EventHandler<System.EventArgs>? Closed { add { if (_closedHandlers is null) HearSignal(70); _closedHandlers += value; } remove => _closedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {

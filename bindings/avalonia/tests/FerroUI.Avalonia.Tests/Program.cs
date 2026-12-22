@@ -117,6 +117,7 @@ internal static partial class Program
         Run("79. The Containers of Items Show Their Items, and Are Told to Those Who Hear Them", TestContainersOfItems);
         Run("80. Another Data Context Changes the Items and the Selection at Once", TestSelectionAcrossDataContexts);
         Run("81. Items That Are Marked as Selected", TestMarkedItems);
+        Run("82. Events Are Told from Their First Handler On", TestEventsFromTheirFirstHandler);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

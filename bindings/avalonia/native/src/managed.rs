@@ -97,7 +97,7 @@ struct Subscriptions {
     layout_updated: Option<Subscription>,
     peer: Option<Subscription>,
     /// The events .NET hears, by their numbers in `members`.
-    signals: Vec<(i32, Option<Subscription>)>,
+    signals: Vec<(i32, Subscription)>,
 }
 
 /// A hasher for the addresses of objects and tables: they are distinct and aligned already.
@@ -1043,19 +1043,13 @@ fn connect(object: &Ref<FerroObject>) {
 /// Has FerroUI tell .NET an event of an object from now on (`signal` in `members`), once however often it is asked, as long as .NET has the object.
 /// Nothing for an object without the event.
 fn hear_signal(object: &Ref<FerroObject>, member: i32) {
-    let signals = |change: &mut dyn FnMut(&mut Vec<(i32, Option<Subscription>)>)| {
-        SUBSCRIPTIONS.with(|all| change(&mut all.borrow_mut().entry(address_of(object)).or_default().signals));
-    };
-    let mut is_heard = false;
-    signals(&mut |known| is_heard = known.iter().any(|one| one.0 == member));
-    if is_heard {
-        return;
-    }
+    let address = address_of(object);
+    let is_heard = SUBSCRIPTIONS.with(|all| all.borrow().get(&address).is_some_and(|known| known.signals.iter().any(|one| one.0 == member)));
     // Outside the borrow: a subscription calls the object.
-    let mut told = crate::managed_events::connect_signal(object, member);
-    if told.is_some() {
+    let told = if is_heard { None } else { crate::managed_events::connect_signal(object, member) };
+    if let Some(told) = told {
         hold(object);
-        signals(&mut |known| known.push((member, told.take())));
+        SUBSCRIPTIONS.with(|all| all.borrow_mut().entry(address).or_default().signals.push((member, told)));
     }
 }
 
@@ -1784,5 +1778,38 @@ pub(crate) mod tests {
         // SAFETY: as above.
         assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&element, &second, 1) }, 1);
         assert!(record_of(&object).is_none());
+    }
+
+    ferroui_base::ferro_thread_local! { static TOLD: RefCell<Vec<(usize, i32)>> = const { RefCell::new(Vec::new()) }; }
+
+    unsafe extern "C" fn tell_member(data: *mut c_void, member: i32) {
+        TOLD.with(|told| told.borrow_mut().push((data as usize, member)));
+    }
+
+    /// Called by the test of what needs the UI thread.
+    pub(crate) fn an_event_is_told_from_its_first_handler_on() {
+        use crate::managed_events::MEMBER_SCROLL_BAR_SCROLL;
+        use ferroui_controls::primitives::{ScrollBar, ScrollEventType};
+        assert_eq!(ferro_init(), FERRO_OK);
+        let calls = ManagedCallbacks { member: tell_member, ..ManagedCallbacks::none() };
+        // SAFETY: the table lives through the call.
+        assert_eq!(unsafe { ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+        let scrolls = |bar: &Element| bar.object.downcast_ref::<ScrollBar>().unwrap().on_scroll(ScrollEventType::SmallIncrement);
+        let told = || TOLD.with(RefCell::take);
+        let (bar, other) = (make(class("ScrollBar", 0)), make(class("Border", 0)));
+        scrolls(&bar);
+        assert!(told().is_empty(), "nobody hears it");
+        for _ in 0..2 {
+            assert_eq!(ferro_avalonia_hear_signal(bar.handle, MEMBER_SCROLL_BAR_SCROLL), FERRO_OK);
+        }
+        scrolls(&bar);
+        assert_eq!(told(), [(bar.data, MEMBER_SCROLL_BAR_SCROLL | (ScrollEventType::SmallIncrement as i32) << 16)], "once, however many hear it");
+        // An event of another class is none of this object.
+        assert_eq!(ferro_avalonia_hear_signal(other.handle, MEMBER_SCROLL_BAR_SCROLL), FERRO_OK);
+        assert!(SUBSCRIPTIONS.with(|all| !all.borrow().contains_key(&address_of(&other.object))));
+        bar.release();
+        scrolls(&bar);
+        assert!(told().is_empty(), ".NET has let go of it");
+        other.release();
     }
 }
