@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1069] = [
+static TABLE: [Bound; 1070] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -31,6 +31,7 @@ static TABLE: [Bound; 1069] = [
     Bound(ferroui_capi_controls::ferro_automation_peer_get_visual_root as *const ()),
     Bound(ferroui_capi_controls::ferro_automation_peer_raise_children_changed_event as *const ()),
     Bound(ferroui_capi_controls::ferro_automation_peer_to_screen as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_application_styles as *const ()),
     Bound(crate::members::ferro_avalonia_back_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_bounce_ease_in_ease as *const ()),
     Bound(crate::members::ferro_avalonia_bounce_ease_in_out_ease as *const ()),
@@ -39,7 +40,6 @@ static TABLE: [Bound; 1069] = [
     Bound(crate::members::ferro_avalonia_character_to_glyph_map_as_read_only_dictionary as *const ()),
     Bound(crate::members::ferro_avalonia_character_to_glyph_map_get_mapped_ranges as *const ()),
     Bound(crate::members::ferro_avalonia_circular_ease_in_out_ease as *const ()),
-    Bound(crate::members_shown::ferro_avalonia_context_menu_open as *const ()),
     Bound(crate::members::ferro_avalonia_cubic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_cue_parse as *const ()),
     Bound(crate::members_controls::ferro_avalonia_design_set_is_design_mode as *const ()),
@@ -51,6 +51,10 @@ static TABLE: [Bound; 1069] = [
     Bound(crate::members::ferro_avalonia_exponential_ease_in_ease as *const ()),
     Bound(crate::members::ferro_avalonia_exponential_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_exponential_ease_out_ease as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(absent::ferro_avalonia_ferro_headless_platform_force_render_timer_tick as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_force_render_timer_tick as *const ()),
     #[cfg(not(feature = "headless"))]
     Bound(absent::ferro_avalonia_ferro_headless_platform_options_fps as *const ()),
     #[cfg(feature = "headless")]
@@ -119,7 +123,6 @@ static TABLE: [Bound; 1069] = [
     Bound(absent::ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device as *const ()),
     #[cfg(feature = "headless")]
     Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device as *const ()),
-    Bound(crate::members_shown::ferro_avalonia_flyout_base_set_target as *const ()),
     Bound(crate::members::ferro_avalonia_font_collection_base_add_font_family as *const ()),
     Bound(crate::members::ferro_avalonia_font_collection_base_try_add_glyph_typeface as *const ()),
     Bound(crate::members::ferro_avalonia_font_feature_parse as *const ()),
@@ -128,6 +131,14 @@ static TABLE: [Bound; 1069] = [
     Bound(crate::members::ferro_avalonia_geometry_stroke_contains as *const ()),
     Bound(crate::members::ferro_avalonia_geometry_try_get_point_and_tangent_at_distance as *const ()),
     Bound(crate::members::ferro_avalonia_glyph_typeface_try_get_glyph_metrics as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(absent::ferro_avalonia_headless_window_extensions_capture_rendered_frame as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_headless_window_extensions_capture_rendered_frame as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(absent::ferro_avalonia_headless_window_extensions_get_last_rendered_frame as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_headless_window_extensions_get_last_rendered_frame as *const ()),
     #[cfg(not(feature = "headless"))]
     Bound(absent::ferro_avalonia_i_headless_touch_pointer_dispose as *const ()),
     #[cfg(feature = "headless")]
@@ -196,8 +207,6 @@ static TABLE: [Bound; 1069] = [
     Bound(crate::members::ferro_avalonia_path_markup_parser_parse as *const ()),
     Bound(crate::members::ferro_avalonia_path_segment_to_string as *const ()),
     Bound(crate::members::ferro_avalonia_pointer_point_properties_based_on as *const ()),
-    Bound(crate::members_shown::ferro_avalonia_popup_flyout_base_hide_core as *const ()),
-    Bound(crate::members_shown::ferro_avalonia_popup_flyout_base_show_at_core as *const ()),
     Bound(crate::members::ferro_avalonia_quadratic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quartic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quintic_ease_in_out_ease as *const ()),
@@ -315,8 +324,6 @@ static TABLE: [Bound; 1069] = [
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_activated as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_deactivated as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_position_changed as *const ()),
-    Bound(crate::members_shown::ferro_avalonia_window_base_hide as *const ()),
-    Bound(crate::members_shown::ferro_avalonia_window_base_show as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_begin_move_drag as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_begin_resize_drag as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_handle_allowed_window_actions_changed as *const ()),
@@ -1199,7 +1206,6 @@ static TABLE: [Bound; 1069] = [
     Bound(ferroui_capi_base::ferro_polyline_geometry_set_fill_rule as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_child as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_close as *const ()),
-    Bound(ferroui_capi_controls::ferro_popup_flyout_base_popup as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_inside_popup as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_pointer_over_popup as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_using_overlay_layer as *const ()),
@@ -1246,6 +1252,9 @@ static TABLE: [Bound; 1069] = [
     Bound(ferroui_capi_base::ferro_render_options_set_edge_mode as *const ()),
     Bound(ferroui_capi_base::ferro_render_options_set_requires_full_opacity_handling as *const ()),
     Bound(ferroui_capi_base::ferro_render_options_set_text_rendering_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_renderer_diagnostics_debug_overlays as *const ()),
+    Bound(ferroui_capi_base::ferro_renderer_diagnostics_new as *const ()),
+    Bound(ferroui_capi_base::ferro_renderer_diagnostics_set_debug_overlays as *const ()),
     Bound(ferroui_capi_base::ferro_resource_dictionary_clear as *const ()),
     Bound(ferroui_capi_base::ferro_resource_dictionary_count as *const ()),
     Bound(ferroui_capi_base::ferro_resource_dictionary_ensure_capacity as *const ()),
@@ -1407,6 +1416,7 @@ static TABLE: [Bound; 1069] = [
     Bound(ferroui_capi_controls::ferro_top_level_client_size as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_focus_manager as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_frame_size as *const ()),
+    Bound(ferroui_capi_controls::ferro_top_level_renderer_diagnostics as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_set_client_size as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_set_frame_size as *const ()),
     Bound(ferroui_capi_base::ferro_transform_changed as *const ()),
@@ -1534,6 +1544,8 @@ mod absent {
         #[cfg(not(feature = "color-picker"))]
         ferro_accent_color_converter_get_accent,
         #[cfg(not(feature = "headless"))]
+        ferro_avalonia_ferro_headless_platform_force_render_timer_tick,
+        #[cfg(not(feature = "headless"))]
         ferro_avalonia_ferro_headless_platform_options_fps,
         #[cfg(not(feature = "headless"))]
         ferro_avalonia_ferro_headless_platform_options_frame_buffer_format,
@@ -1567,6 +1579,10 @@ mod absent {
         ferro_avalonia_ferro_headless_platform_options_use_logical_desktop_coordinates,
         #[cfg(not(feature = "headless"))]
         ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device,
+        #[cfg(not(feature = "headless"))]
+        ferro_avalonia_headless_window_extensions_capture_rendered_frame,
+        #[cfg(not(feature = "headless"))]
+        ferro_avalonia_headless_window_extensions_get_last_rendered_frame,
         #[cfg(not(feature = "headless"))]
         ferro_avalonia_i_headless_touch_pointer_dispose,
         #[cfg(target_arch = "wasm32")]
@@ -1827,7 +1843,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 10485471409589151407;
+pub const FINGERPRINT: u64 = 2810134459474161986;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

@@ -416,6 +416,46 @@
     "InputElement": [
       "ferroui_base::input",
       "Avalonia.Input"
+    ],
+    "Page": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "MenuBase": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "Menu": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "MenuFlyoutPresenter": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "NumericUpDown": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "NativeControlHost": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "Track": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
+    ],
+    "SelectingMultiPage": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "CarouselPage": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "TabbedPage": [
+      "ferroui_controls",
+      "Avalonia.Controls"
     ]
   },
   "members": [
@@ -608,12 +648,6 @@
       "call": "sealed override"
     },
     {
-      "class": "ContextMenu",
-      "slot": "close",
-      "name": "Close",
-      "call": "override"
-    },
-    {
       "class": "OpenGlControlBase",
       "slot": "on_open_gl_init",
       "name": "OnOpenGlInit",
@@ -732,6 +766,131 @@
       "name": "BypassFlowDirectionPolicies",
       "asks": "bool",
       "hook": "Mirror"
+    },
+    {
+      "class": "MenuBase",
+      "slot": "open",
+      "name": "Open",
+      "access": "public abstract",
+      "overrides": [
+        "Menu",
+        "MenuFlyoutPresenter"
+      ]
+    },
+    {
+      "class": "MenuBase",
+      "slot": "close",
+      "name": "Close",
+      "access": "public abstract",
+      "overrides": [
+        "ContextMenu",
+        "Menu",
+        "MenuFlyoutPresenter"
+      ]
+    },
+    {
+      "class": "Page",
+      "slot": "update_active_page",
+      "name": "UpdateActivePage"
+    },
+    {
+      "class": "Page",
+      "slot": "update_content_safe_area_padding",
+      "name": "UpdateContentSafeAreaPadding"
+    },
+    {
+      "class": "Page",
+      "slot": "on_system_back_button_pressed",
+      "name": "OnSystemBackButtonPressed",
+      "answers": "bool"
+    },
+    {
+      "class": "MultiPage",
+      "slot": "update_active_page_with",
+      "name": "UpdateActivePage",
+      "given": "navigation_type: NavigationType"
+    },
+    {
+      "class": "Track",
+      "slot": "value_from_point",
+      "name": "ValueFromPoint",
+      "access": "public",
+      "given": "point: Point",
+      "answers": "f64"
+    },
+    {
+      "class": "Track",
+      "slot": "value_from_distance",
+      "name": "ValueFromDistance",
+      "access": "public",
+      "given": "horizontal: f64, vertical: f64",
+      "answers": "f64"
+    },
+    {
+      "class": "Expander",
+      "slot": "on_coerce_is_expanded",
+      "name": "OnCoerceIsExpanded",
+      "given": "value: bool",
+      "answers": "bool"
+    },
+    {
+      "class": "SplitView",
+      "slot": "on_coerce_is_pane_open",
+      "name": "OnCoerceIsPaneOpen",
+      "given": "value: bool",
+      "answers": "bool"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_increment",
+      "name": "OnCoerceIncrement",
+      "given": "base_value: Decimal",
+      "answers": "Decimal"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_maximum",
+      "name": "OnCoerceMaximum",
+      "given": "base_value: Decimal",
+      "answers": "Decimal"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_minimum",
+      "name": "OnCoerceMinimum",
+      "given": "base_value: Decimal",
+      "answers": "Decimal"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_value",
+      "name": "OnCoerceValue",
+      "given": "base_value: Option<Decimal>",
+      "answers": "Option<Decimal>"
+    },
+    {
+      "class": "SelectingMultiPage",
+      "slot": "apply_selected_index",
+      "name": "ApplySelectedIndex",
+      "access": "protected abstract",
+      "given": "index: i32",
+      "overrides": [
+        "CarouselPage",
+        "TabbedPage"
+      ]
+    },
+    {
+      "class": "NativeControlHost",
+      "slot": "create_native_control_core",
+      "name": "CreateNativeControlCore",
+      "given": "parent: PlatformHandle",
+      "answers": "PlatformHandle"
+    },
+    {
+      "class": "NativeControlHost",
+      "slot": "destroy_native_control_core",
+      "name": "DestroyNativeControlCore",
+      "given": "control: PlatformHandle"
     }
   ],
   "kept": {
@@ -1846,7 +2005,7 @@
     },
     "ItemsControl": {
       "Items": "true",
-      "Containers": "HasOwnContainers",
+      "Containers": "NeedsContainerOverride(*) PrepareContainerForItemOverride(*) ClearContainerForItemOverride(*)",
       "Prepared": "ContainerForItemPreparedOverride(Control,object,int) ContainerIndexChangedOverride(Control,int,int)"
     },
     "TreeViewItem": {
@@ -1927,15 +2086,15 @@
     "ItemsControl": {
       "ContainerPrepared": [
         "ContainerPreparedEventArgs",
-        "HearContainers()"
+        "RequestHooks(FerroHooks.Prepared)"
       ],
       "ContainerIndexChanged": [
         "ContainerIndexChangedEventArgs",
-        "HearContainers()"
+        "RequestHooks(FerroHooks.Prepared)"
       ],
       "ContainerClearing": [
         "ContainerClearingEventArgs",
-        "HearContainers()"
+        "RequestHooks(FerroHooks.Prepared)"
       ]
     },
     "TopLevel": {
@@ -2313,6 +2472,12 @@
         "answer": "AutomationPeer.Answer(int, PeerValue*)",
         "changed": "AutomationPeer.Changed(int, PeerValue*, PeerValue*)"
       }
+    ],
+    "Avalonia.Controls.NativeControlHost": [
+      "managed_hosts.rs",
+      {
+        "DestroyFn": "Platform.INativeControlHostDestroyableControlHandle.Destroy()"
+      }
     ]
   },
   "package_receivers": {
@@ -2494,6 +2659,7 @@
     ],
     "bindings/avalonia/native/src/managed_lists.rs": [],
     "bindings/avalonia/native/src/managed_hits.rs": [],
+    "bindings/avalonia/native/src/managed_hosts.rs": [],
     "bindings/avalonia/native/src/managed_selection.rs": [],
     "bindings/avalonia/native/src/by_event.rs": [],
     "bindings/avalonia/native/src/managed_panels.rs": [],
@@ -2567,7 +2733,6 @@
     ],
     "bindings/avalonia/native/src/immediate_drawing.rs": [],
     "bindings/avalonia/native/src/backend.rs": [
-      "FerroAvaloniaFramebuffer",
       "ferro_avalonia_theme_type"
     ],
     "src/FerroUI.CApi/signals.rs": [
@@ -2613,8 +2778,6 @@
     "animation_run": "operation",
     "animation_set": "operation",
     "animation_setter": "operation",
-    "application": "",
-    "application_variant": "",
     "canvas_render": "",
     "classes_set": "",
     "command_changed": "",
@@ -2904,6 +3067,7 @@
         "members": [
           "Resources",
           "TryGetResource(key,theme,value)",
+          "ActualThemeVariant",
           "ResourcesChanged",
           "ActualThemeVariantChanged"
         ]
@@ -3566,6 +3730,12 @@
   ],
   "entries": [
     {
+      "in": "FerroCulture",
+      "name": "OnAsked",
+      "type": "FerroConventionsFn",
+      "calls": "Give"
+    },
+    {
       "in": "FerroNative",
       "name": "OnTurn",
       "type": "FerroAnimFrameFn",
@@ -3654,18 +3824,6 @@
       "window_show"
     ],
     [
-      "HeadlessMouse",
-      "headless_mouse"
-    ],
-    [
-      "HeadlessWheel",
-      "headless_wheel"
-    ],
-    [
-      "HeadlessTouch",
-      "headless_touch"
-    ],
-    [
       "CallInputMember",
       "input_base"
     ],
@@ -3706,14 +3864,6 @@
       "BaseArrange",
       "base_arrange",
       "pair"
-    ],
-    [
-      "HeadlessKey",
-      "headless_key"
-    ],
-    [
-      "HeadlessText",
-      "headless_text_input"
     ],
     [
       "GetBool",
@@ -3834,11 +3984,6 @@
           "plain"
         ],
         [
-          "Tick",
-          "headless_tick",
-          "reads"
-        ],
-        [
           "InitBackend",
           "init_backend",
           "plain"
@@ -3848,13 +3993,6 @@
           "set_theme",
           "ignore",
           "plain"
-        ],
-        [
-          "Capture",
-          "window_render_capture",
-          "value",
-          "ignore",
-          "reads"
         ],
         [
           "BatchCreate",

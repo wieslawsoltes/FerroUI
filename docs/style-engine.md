@@ -130,6 +130,15 @@ property that inherits (its holders are counted) or is kept (the element made th
 of the element gives the property too, and while the element gets its styles or goes from one state to
 another.
 
+**The first state in one step.** With a binding of another language present, an element that has no rules
+yet and asks for the lists another one like it asked for gets its set, its state and what the state gives
+without a styling pass (`apply_known_styles`, `known_set`, `ValueStore::begin_with`): the numbers of the
+lists come from the record of what is above it, the state from its own classes. That is the answer of the
+pass where the set is *plain*: no rule is open, asks for a class of the templated parent or has animations,
+and an element makes no entry for itself. An element with styles of its own, with frames, or with rules
+already takes the pass. A test holds both against each other over random histories, and a build with
+assertions compares the state each time.
+
 **Changes nobody hears.** A change that is told goes to every class of the element and to every handler
 of the property, and most of them look at the property only to find that it does not concern them. With
 a binding of another language present, a change whose whole effect is known is not told at all

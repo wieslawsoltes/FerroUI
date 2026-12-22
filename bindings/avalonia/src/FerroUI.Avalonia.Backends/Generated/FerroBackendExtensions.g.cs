@@ -32,4 +32,9 @@ public static partial class FerroBackendAppBuilderExtensions
     public static AppBuilder UseFerroMetal(this AppBuilder builder) => builder.UseFerroRendering(FerroRenderers.Metal, "FerroUI.Metal");
     public static AppBuilder UseFerroOpenGL(this AppBuilder builder) => builder.UseFerroRendering(FerroRenderers.OpenGL, "FerroUI.OpenGL");
     public static AppBuilder UseFerroHeadlessStub(this AppBuilder builder) => builder.UseFerroRendering(FerroRenderers.HeadlessStub, "FerroUI.HeadlessStub");
+
+    public static FerroCapabilities Capabilities => FerroBackendHost.Capabilities;
+    public static FerroWindowingBackend ActiveWindowing => FerroBackendHost.ActiveWindowing;
+    public static FerroRenderingBackend ActiveRenderer => FerroBackendHost.ActiveRenderer;
+    public static FerroThemeKind ActiveTheme => FerroBackendHost.ActiveTheme;
 }

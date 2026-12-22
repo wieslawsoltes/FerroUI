@@ -439,7 +439,7 @@ internal partial class BindingExpression : UntypedBindingExpressionBase, IDescri
         return true;
     }
 
-    private class UncommonFields
+    private partial class UncommonFields
     {
         public TimeSpan _delay;
         public DispatcherTimer? _delayTimer;
