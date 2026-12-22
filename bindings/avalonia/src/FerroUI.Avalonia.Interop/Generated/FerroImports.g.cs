@@ -3351,7 +3351,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>Returns the static versioned function-pointer table owned by the library for the lifetime of
     /// the process. Who calls over it has all the library has: every window system, renderer and theme is
-    /// offered, and every class is entered. Never fails. Any thread.</summary>
+    /// offered, and the classes .NET has are entered. Never fails. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_api_table")]
     public static partial FerroAvaloniaApiTableNative* ApiTable();
 
