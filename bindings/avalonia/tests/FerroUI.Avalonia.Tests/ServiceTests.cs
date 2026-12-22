@@ -986,6 +986,7 @@ internal static partial class Program
         Assert(PointerUpdateKind.XButton1Released.GetMouseButton() == MouseButton.XButton1 && PointerUpdateKind.Other.GetMouseButton() == MouseButton.None, "The button of a change");
 
         Assert(KeyGesture.Parse("Ctrl++") is { Key: Key.OemPlus, KeyModifiers: KeyModifiers.Control } && KeyGesture.Parse(" shift + Cmd+a").ToString() == "Shift+Cmd+A", "Gestures are read and written");
+        foreach (var key in Enum.GetValues<Key>()) Assert(new KeyGesture(key).ToString() == key.ToString(), $"The name of {key}: {new KeyGesture(key)}");
         Refuses<ArgumentException>(() => KeyGesture.Parse("Ctrl+Nothing"), "A name that is no key");
         Refuses<FormatException>(() => new KeyGesture(Key.A).ToString("x", null), "A format that is none");
         Assert(new KeyGesture(Key.Add).Matches(new KeyEventArgs { Key = Key.OemPlus }) && !new KeyGesture(Key.Add).Matches(null), "Keys of the number pad");
