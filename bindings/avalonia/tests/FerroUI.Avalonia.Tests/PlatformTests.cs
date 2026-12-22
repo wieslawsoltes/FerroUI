@@ -1,19 +1,27 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Embedding;
 using Avalonia.Controls.Embedding.Offscreen;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Surfaces;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace FerroUI.Avalonia.Tests;
 
@@ -92,6 +100,32 @@ internal static partial class Program
         }
     }
 
+    /// <summary>A platform of a window that wants the title bar drawn: it keeps what it is given.</summary>
+    internal class OwnWindowPlatform : DispatchProxy
+    {
+        private readonly Dictionary<string, object?> _kept = new() { ["NeedsManagedDecorations"] = true, ["RequestedDrawnDecorations"] = PlatformRequestedDrawnDecoration.TitleBar };
+
+        protected override object? Invoke(MethodInfo? method, object?[]? given)
+        {
+            var (name, answer) = (method!.Name, method.ReturnType);
+            if (name.StartsWith("set_", StringComparison.Ordinal)) _kept[name[4..]] = given![0];
+            return name.StartsWith("get_", StringComparison.Ordinal) && _kept.TryGetValue(name[4..], out var known) ? known : answer.IsValueType && answer != typeof(void) ? Activator.CreateInstance(answer) : null;
+        }
+    }
+
+    private sealed class OwnDecorations : IWindowDrawnDecorationsTemplate
+    {
+        public readonly List<Button> Built = new();
+        object? ITemplate.Build() => Build();
+        public TemplateResult<WindowDrawnDecorationsContent> Build()
+        {
+            var (close, names) = (new Button { Name = "PART_CloseButton" }, new NameScope());
+            names.Register(close.Name!, close);
+            Built.Add(close);
+            return new(new WindowDrawnDecorationsContent { Overlay = new Panel { Children = { close } } }, names);
+        }
+    }
+
     /// <summary>The platform of an application is told the cursor, and its insets and its input pane are those of the window.</summary>
     private static void TestPlatformOfAnApplication()
     {
@@ -162,5 +196,43 @@ internal static partial class Program
         Assert(flyout.Told is ["at button", "hide"], $"And hides the one it had, got {string.Join("|", flyout.Told)}");
         child.Close();
         owner.Close();
+    }
+    /// <summary>A style of an application gives its templates to elements FerroUI made too: the parts of a theme, and the decorations of a window whose platform
+    /// wants them drawn.</summary>
+    private static void TestTemplatesForFerro()
+    {
+        var bars = new List<ScrollBar>();
+        var content = new WindowDrawnDecorationsContent { Overlay = new Border(), Underlay = new Panel() };
+        Assert(content.Overlay is Border over && content.GetLogicalChildren().SequenceEqual([over, content.Underlay!]) && over.Parent == content, "The decorations have what they are given as children");
+        content.Overlay = null;
+        Assert(content.Overlay is null && content.GetLogicalChildren().Single() == content.Underlay && content.FullscreenPopover is null, "And no longer what is taken away");
+
+        var viewer = new ScrollViewer { Width = 100, Height = 100, Content = new Border { Height = 400 } };
+        var template = new FuncControlTemplate<ScrollBar>((bar, _) =>
+        {
+            bars.Add(bar);
+            return new Border { Name = "own" };
+        });
+        var window = new Window { Width = 200, Height = 200, Content = viewer, Styles = { new Style(static x => x.OfType<ScrollBar>()) { Setters = { new Setter(TemplatedControl.TemplateProperty, template) } } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var shown = viewer.GetVisualDescendants().OfType<ScrollBar>().ToArray();
+        Assert(shown.Length > 0 && shown.All(bar => bars.Contains(bar) && ReferenceEquals(bar.Template, template) && bar.GetVisualChildren().SingleOrDefault() is Border { Name: "own" }),
+            $"The bars of the theme have the template of the style, got {shown.Length} bars and {bars.Count} built");
+        window.Close();
+
+        var decorations = new OwnDecorations();
+        var decorated = new Window(DispatchProxy.Create<IWindowImpl, OwnWindowPlatform>())
+        {
+            Width = 200, Height = 200,
+            WindowDecorationsTheme = new ControlTheme(typeof(WindowDrawnDecorations)) { Setters = { new Setter(WindowDrawnDecorations.TemplateProperty, decorations) } },
+        };
+        bool isClosed = false;
+        decorated.Closed += (_, _) => isClosed = true;
+        decorated.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(decorations.Built is [{ } close] && close.IsAttachedToVisualTree(), $"The window draws the decorations of its theme, got {decorations.Built.Count}");
+        close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(isClosed, "The button with the name of the part closes the window");
     }
 }

@@ -344,6 +344,40 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Controls.Primitives
+{
+    public partial class TemplatedControl
+    {
+        private StyledElement? _templateChild;
+        private INameScope? _templateScope;
+
+        internal override ulong ElementBuildTemplate(object? template, long scope)
+        {
+            if (scope == 0 && template != null) return base.ElementBuildTemplate(template, scope);
+            var built = (template as Avalonia.Controls.Templates.IControlTemplate)?.Build(this);
+            (_templateChild, _templateScope) = (built?.Result, built?.NameScope);
+            return Primitives.TemplatedControl.Built(scope, _templateChild, _templateScope);
+        }
+    }
+}
+
+namespace Avalonia.Controls.Chrome
+{
+    public partial class WindowDrawnDecorations
+    {
+        private StyledElement? _templateChild;
+        private INameScope? _templateScope;
+
+        internal override ulong ElementBuildTemplate(object? template, long scope)
+        {
+            if (scope == 0 && template != null) return base.ElementBuildTemplate(template, scope);
+            var built = (template as IWindowDrawnDecorationsTemplate)?.Build();
+            (_templateChild, _templateScope) = (built?.Result, built?.NameScope);
+            return Primitives.TemplatedControl.Built(scope, _templateChild, _templateScope);
+        }
+    }
+}
+
 namespace Avalonia.Controls
 {
     public partial class TopLevel
@@ -866,6 +900,7 @@ namespace Avalonia.Controls
                 case 128: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var color = *(global::Avalonia.Media.Color*)__room; if (InsetsManager is { } insets) insets.SystemBarColor = color; } break;
                 case 129: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); bool __answer = InputPane?.State == global::Avalonia.Controls.Platform.InputPaneState.Open; *(bool*)__room = __answer; } break;
                 case 130: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); global::Avalonia.Rect __answer = InputPane?.OccludedRect ?? default; *(global::Avalonia.Rect*)__room = __answer; } break;
+                case 131: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); int __answer = PlatformImpl is global::Avalonia.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1; *(int*)__room = __answer; } break;
                 default: base.ElementMemberWith(member, values); break;
             }
         }

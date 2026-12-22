@@ -666,12 +666,14 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the setters of a style with <c>ferro_avalonia_style_setters</c>: whether it could. If
     /// not, the style has none and asks again at the next element.</summary>
     public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
-    /// <summary>Builds what the template of a setter makes for an element, which keeps it, as a value of the
-    /// property with a number of .NET.</summary>
+    /// <summary>Builds what the template of a setter makes for the element at an address, which keeps it, as
+    /// a value of the property with a number of .NET.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;
-    /// <summary>Gives an element the value of a setter whose property .NET keeps; the last argument says
-    /// whether the style has an activator.</summary>
+    /// <summary>Gives the element at an address the value of a setter whose property .NET keeps; the last
+    /// argument says whether the style has an activator.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
+    /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Known;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
     /// has a value equal to the second.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
@@ -681,7 +683,8 @@ public unsafe partial struct StyleCalls
 /// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 5 for what the
 /// property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c> made; the form
 /// of the object is there. <c>property</c> is null for 3. For an object <c>fourth</c> is 1 when <c>third</c>
-/// is the handle of what it is for FerroUI, whose property beside this one gets it too.</summary>
+/// is the handle of what it is for FerroUI, whose property beside this one gets it too, and 2 when it is
+/// that of a template.</summary>
 public unsafe partial struct SetterForm
 {
     public void* Property;

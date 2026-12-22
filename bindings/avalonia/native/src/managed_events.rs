@@ -652,6 +652,7 @@ pub const MEMBER_TOP_LEVEL_PLATFORM_EDGE_TO_EDGE: i32 = 127;
 pub const MEMBER_TOP_LEVEL_PLATFORM_SYSTEM_BAR_COLOR: i32 = 128;
 pub const MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_IS_OPEN: i32 = 129;
 pub const MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT: i32 = 130;
+pub const MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS: i32 = 131;
 
 /// The number of the first member of a handler (`DefaultMenuInteractionHandler` of `handlers`), above those of `members`.
 pub const HANDLER: i32 = 16384;

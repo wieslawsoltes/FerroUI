@@ -1423,6 +1423,13 @@
       "name": "PlatformInputPaneRect",
       "told": "InputPane?.OccludedRect ?? default",
       "answers": "Rect"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_decorations",
+      "name": "PlatformDecorations",
+      "told": "PlatformImpl is global::Avalonia.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1",
+      "answers": "i32"
     }
   ],
   "kept": {
@@ -2377,6 +2384,12 @@
     "Avalonia.Controls.ScrollViewer": {
       "scroll_changed": "OnScrollChanged ScrollChangedEventArgs Vector:width,height Vector:x,y Vector:viewport_width,viewport_height"
     },
+    "Avalonia.Controls.Primitives.TemplatedControl": {
+      "build_template": "Avalonia.Controls.Templates.IControlTemplate.Build this > built"
+    },
+    "Avalonia.Controls.Chrome.WindowDrawnDecorations": {
+      "build_template": "IWindowDrawnDecorationsTemplate.Build > built"
+    },
     "Avalonia.Controls.TopLevel": {
       "made": {
         "6": "_ownScreens?.OnChanged"
@@ -2999,6 +3012,7 @@
         "setters": "StyleBase.Give(void*)",
         "build": "Build(ITemplate, AvaloniaObject, int, void*)",
         "apply": "Setter.ApplyTo(AvaloniaObject, bool)",
+        "known": "Known(AvaloniaObject)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
     ],
@@ -3090,6 +3104,7 @@
     "Avalonia.Base": {
       "Avalonia.Media.FontManagerOptions": {
         "is": "ferroui_base::media::FontManagerOptions",
+        "first": "if (DefaultFamilyName != null) Fonts.FontAssets.Start();",
         "fields": {
           "DefaultFamilyName": "text?",
           "FontFallbacks": "fallbacks",

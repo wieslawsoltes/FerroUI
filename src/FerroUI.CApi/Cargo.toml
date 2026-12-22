@@ -260,5 +260,12 @@ path = "benches/memory.rs"
 harness = false
 required-features = ["theme-units"]
 
+# The time of an element's life, step by step (docs/element-memory.md): made, attached, laid out, dropped.
+[[bench]]
+name = "making"
+path = "benches/making.rs"
+harness = false
+required-features = ["theme-units"]
+
 [package.metadata.release]
 group = "tools"

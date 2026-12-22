@@ -37,6 +37,11 @@ impl Bound {
     ferro_property!(pub fn count_property() -> StyledProperty<i32> {
         FerroProperty::register::<Bound, _>("Count", 0)
     });
+
+    // The type of the source with a value for none, as a gesture has the offset of what it scrolls.
+    ferro_property!(pub fn limit_property() -> StyledProperty<Option<f64>> {
+        FerroProperty::register::<Bound, _>("Limit", None)
+    });
 }
 
 /// The general expression of a one-way binding to the path.
@@ -82,7 +87,11 @@ fn is_light(expression: &Rc<dyn BindingExpressionBase>) -> bool {
 }
 
 fn shown(value: &dyn std::any::Any) -> String {
-    value.downcast_ref::<f64>().map_or_else(|| format!("{:?}", value.downcast_ref::<Option<String>>()), f64::to_string)
+    match (value.downcast_ref::<f64>(), value.downcast_ref::<Option<f64>>()) {
+        (Some(number), _) => number.to_string(),
+        (_, Some(limit)) => format!("{limit:?}"),
+        _ => format!("{:?}", value.downcast_ref::<Option<String>>()),
+    }
 }
 
 struct Case {
@@ -92,6 +101,7 @@ struct Case {
     told: Rc<RefCell<Vec<String>>>,
     size: Option<Rc<dyn BindingExpressionBase>>,
     title: Option<Rc<dyn BindingExpressionBase>>,
+    limit: Option<Rc<dyn BindingExpressionBase>>,
     priority: BindingPriority,
     is_light: bool,
 }
@@ -129,7 +139,7 @@ impl Case {
             })
             .detach();
         let priority = [BindingPriority::LocalValue, BindingPriority::Template, BindingPriority::Style][seed as usize % 3];
-        Self { scope, source: Some(source), target, told, size: None, title: None, priority, is_light }
+        Self { scope, source: Some(source), target, told, size: None, title: None, limit: None, priority, is_light }
     }
 
     fn step(&mut self, what: u64, value: u64) {
@@ -156,7 +166,15 @@ impl Case {
                 self.title = Some(target.bind_binding(Bound::title_property().as_property(), &*text));
             }
             13 => self.size.take().into_iter().for_each(|size| size.dispose()),
-            14 => self.title.iter().chain(&self.size).for_each(|bound| bound.update_target()),
+            14 => self.title.iter().chain(&self.size).chain(&self.limit).for_each(|bound| bound.update_target()),
+            16 => {
+                let limit = binding(path(&self.scope, Named::number_property().as_property()), self.priority, self.is_light);
+                let made = target.bind_binding(Bound::limit_property().as_property(), &*limit);
+                assert!(is_light(&made) || !self.is_light || self.source.is_none());
+                self.limit = Some(made);
+            }
+            17 if value < 4 => self.limit.take().into_iter().for_each(|limit| limit.dispose()),
+            17 => target.set_current_value(Bound::limit_property(), (value > 5).then_some(number)),
             // The last reference to the named element goes, but for that of the scope where it is not its own.
             15 if value == 0 => self.source = None,
             _ => {}
@@ -175,12 +193,12 @@ fn run(seed: u64, is_light: bool) -> Vec<String> {
     let mut case = Case::new(seed, is_light);
     let mut lines = Vec::new();
     for _ in 0..50 {
-        let (what, value) = (next(16), next(8));
+        let (what, value) = (next(18), next(8));
         case.step(what, value);
         lines.push(format!("{what} {value}"));
         lines.append(&mut case.told.borrow_mut());
         let (size, title) = (case.target.get_value(Bound::size_property()), case.target.get_value(Bound::title_property()));
-        lines.push(format!("= {size} {title:?}"));
+        lines.push(format!("= {size} {title:?} {:?}", case.target.get_value(Bound::limit_property())));
     }
     lines
 }
@@ -210,6 +228,7 @@ fn bindings_that_ask_for_more_have_the_general_expression() {
     assert!(!bind(size, &|_| {}));
     scope.register("part", source.clone().upcast());
     assert!(bind(size, &|_| {}));
+    assert!(bind(Bound::limit_property().as_property(), &|_| {}));
     // Another type, another mode, a format, a value for when there is none, a source.
     assert!(!bind(Bound::count_property().as_property(), &|_| {}));
     assert!(!bind(size, &|binding| binding.set_mode(BindingMode::TwoWay)));

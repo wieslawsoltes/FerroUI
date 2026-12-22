@@ -371,6 +371,19 @@ fn has_own(this: &FerroObject, property: &'static FerroProperty) -> bool {
     this.value_priority(property) < BindingPriority::Inherited || this.value_is_overridden(property)
 }
 
+/// Whether the value of a property of .NET is the one of the property of FerroUI beside it: a theme of FerroUI, or a class, gave that one a value .NET
+/// has no object for. The nearest element with one of the two counts where they are inherited, and the one of .NET where an element has both
+/// (`formal/FerroLean/Bindings/Avalonia/Givers.lean`, `what_is_read_is_what_is_shown`).
+pub(crate) fn is_beside(this: &FerroObject, property: &'static FerroProperty) -> bool {
+    let Some(own) = own_beside(property) else { return false };
+    let is_of_own = |at: &FerroObject| if has_own(at, property) { Some(false) } else { has_own(at, own).then_some(true) };
+    if property.inherits() && own.inherits() {
+        ferroui_base::language_binding::holders(this, own).find_map(|holder| is_of_own(&holder)).unwrap_or(false)
+    } else {
+        is_of_own(this).unwrap_or(false)
+    }
+}
+
 fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, had: bool) -> FerroStatus {
     if !has_own(this, property) {
         return if had { call(|| clear(this, own)) } else { FERRO_OK };
@@ -873,7 +886,8 @@ pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, p
 }
 
 /// The priority of the value of a property (`BindingPriority` and 1, 255 for none), and whether an animation gives it (256) and whether the
-/// property is set (512) and has a current value over the one of the priority (1024). UI thread only.
+/// property is set (512) and has a current value over the one of the priority (1024). Where .NET gave it none, those of the property of FerroUI
+/// beside it. UI thread only.
 ///
 /// # Safety
 /// As [`ferro_avalonia_store_open`].
@@ -882,6 +896,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, 
     let _leaf = leaf();
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let property = own_beside(property).filter(|own| !has_own(object, property) && has_own(object, own)).unwrap_or(property);
     let priority = object.value_priority(property);
     let state = if priority == BindingPriority::Unset { 255 } else { priority as i32 + 1 };
     state | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10
