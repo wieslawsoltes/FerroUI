@@ -14,6 +14,8 @@ mod layoutable;
 pub(crate) mod measure_hold;
 mod min_max;
 mod orientation;
+#[cfg(feature = "language-binding")]
+pub(crate) mod own_layout;
 pub(crate) mod window_layout_arena;
 
 pub use bring_into_view_request::BringIntoViewRequest;
@@ -50,3 +52,5 @@ mod layout_manager_look_tests;
 mod layout_queue_tests;
 #[cfg(all(test, feature = "language-binding"))]
 mod layout_ways_tests;
+#[cfg(all(test, feature = "language-binding"))]
+mod own_layout_tests;

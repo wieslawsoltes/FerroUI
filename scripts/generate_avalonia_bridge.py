@@ -2955,7 +2955,10 @@ def received(rust: str, at: int, wanted: str, rest: list = ()) -> tuple:
     if re.fullmatch(r"int|long|double|nint|ulong|.*\*", wanted):
         return None, given if imported(rust) == wanted else f"({wanted}){given}"
     if rust == "*const FerroObject":
-        return None, f"AvaloniaObject.At((nint){given})" + ("" if wanted == "AvaloniaObject?" else "!" if wanted == "AvaloniaObject" else f" as {wanted.rstrip('?')}")
+        found, is_any = f"AvaloniaObject.At((nint){given})", wanted.rstrip("?") == "AvaloniaObject"
+        if wanted.endswith("?"):
+            return None, found if is_any else f"{found} as {wanted[:-1]}"
+        return None, f"{found}!" if is_any else f"({wanted}){found}!"
     form = imported(rust)
     held = f"default(FerroHeld).Read(in *{given}, 0)" if form == "FerroObjectForm*" else f"NativeResources.Read({given})" if form == "ValueForm*" else f"FerroReceivers.At((nint){given})"
     return (None, f"{held} as {wanted[:-1]}") if wanted.endswith("?") else (f"{held} is {wanted} o{at}", f"o{at}")
@@ -3024,17 +3027,18 @@ def starter(name: str, declared: tuple, method: str, owner: str) -> list:
             *(["            ulong made;"] if makes else []), "            " + called, *(["            return new(made);"] if makes else []), "        }"]
 
 
-def heard_event(owner: str, events: list, call: str) -> list:
-    """What FerroUI hears of the events of an object: the number it gave goes to the call for as long as FerroUI wants it, on the thread that said so, and of
-    several events the place of the one that came. Neither keeps the object: it has the handler, and FerroUI the number."""
+def heard_event(owner: str, events: list, call: str, given: str) -> list:
+    """What FerroUI hears of the events of an object, which is given as in `received`: the number it gave goes to the call for as long as FerroUI wants it, on
+    the thread that said so, and of several events the place of the one that came. Neither keeps the object: it has the handler, and FerroUI the number."""
+    pattern = received(given, 0, owner)[0]
     several = len(events) > 1
     tell = f"FerroCalls.{call}(p1{', what' if several else ''})"
     handler = f"(_, _) => {{ if (thread.CheckAccess()) {tell}; else thread.Post(() => {tell}); }};"
     names = [f"heard[{at}]" if several else "heard" for at in range(len(events))]
     return ["        [ThreadStatic] private static Dictionary<long, Action>? t_heard;", "        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]",
-            f"        private static void {events[0]}Called(FerroObjectForm* p0, long p1, byte p2)", "        {", "            try", "            {", "                if (p2 == 0)", "                {",
+            f"        private static void {events[0]}Called({imported(given)} p0, long p1, byte p2)", "        {", "            try", "            {", "                if (p2 == 0)", "                {",
             "                    if (t_heard?.Remove(p1, out var end) == true) end();", "                    return;", "                }",
-            f"                if (default(FerroHeld).Read(in *p0, 0) is not {owner} o0) return;",
+            f"                if ({pattern.replace(' is ', ' is not ')}) return;",
             f"                var (of, thread) = (new WeakReference<{owner}>(o0), global::Avalonia.Threading.Dispatcher.UIThread);",
             *(["                EventHandler Told(int what) => " + handler, f"                EventHandler[] heard = [{', '.join(f'Told({at})' for at in range(len(events)))}];"] if several else ["                EventHandler heard = " + handler]),
             *(f"                o0.{event} += {name};" for name, event in zip(names, events)),
@@ -3088,7 +3092,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
             named = [re.match(r"\s*(?:(\w+): )?(.*\S)", argument, re.S).groups() for argument in found[1].split(",") if argument.strip()]
             rust = [kind for _, kind in named]
             if event := re.fullmatch(r"([\w.]+)\.([\w|]+) \+= (\w+)", text):
-                out += heard_event(event[1], event[2].split("|"), event[3])
+                out += heard_event(event[1], event[2].split("|"), event[3], rust[0])
                 continue
             answers = found[2] in ("bool", "u8")
             if said := re.fullmatch(r"([\w.]+)\?\.(\w+)(?:\((.*?)\))? to ([\w.]+(?:\[\])?)", text):
