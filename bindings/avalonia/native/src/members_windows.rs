@@ -16,15 +16,15 @@ use ferroui_base::input::{Cursor, InputElement, PointerPressedEventArgs};
 use ferroui_base::media::Color;
 use ferroui_base::platform::IOptionalFeatureProvider;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{FerroObject, PixelPoint, Point, Rect, Ref, Thickness, Upcast, WeakRef};
+use ferroui_base::{FerroObject, PixelPoint, PixelRect, Point, Rect, Ref, Thickness, Upcast, Visual, WeakRef};
 use ferroui_capi::shim::{self, Outcome};
-use ferroui_capi::{FerroHandle, FerroStatus};
+use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use ferroui_base::platform::IPlatformHandle;
-use ferroui_capi_base::{opaque, FerroBasePixelPoint, FerroBaseRect, FerroBaseSize, FerroBaseThickness};
+use ferroui_capi_base::{opaque, FerroBasePixelPoint, FerroBasePixelRect, FerroBaseRect, FerroBaseSize, FerroBaseThickness};
 use ferroui_capi_controls::enums;
 use ferroui_controls::language_binding::{self, GivenPlatform};
 use ferroui_controls::platform::{
-    CustomWindowStylesCallback, CustomWndProcHookCallback, IInputPane, IInsetsManager, ITopLevelImpl, IWin32OptionsTopLevelImpl, IWindowBaseImpl, IWindowImpl, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase, PlatformRequestedDrawnDecoration, SafeAreaChangedArgs,
+    CustomWindowStylesCallback, CustomWndProcHookCallback, IInputPane, IInsetsManager, ITopLevelImpl, IWin32OptionsTopLevelImpl, IWindowBaseImpl, IWindowImpl, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase, PlatformRequestedDrawnDecoration, SafeAreaChangedArgs, Screen, ScreenHelper,
 };
 use ferroui_controls::embedding::{EmbeddableControlRoot, EmbeddableControlRootImplExt};
 use ferroui_controls::{FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
@@ -579,6 +579,51 @@ pub extern "C" fn ferro_avalonia_i_native_control_host_destroyable_control_handl
         if let Some(handle) = opaque::get_rc_dyn::<dyn IPlatformHandle>(this)?.as_native_control_host_destroyable_control_handle() {
             handle.destroy();
         }
+        Ok(())
+    })
+}
+
+/// The place of the screen the largest part of a rectangle is on, among screens a platform of .NET has; -1 for one that is on none.
+///
+/// # Safety
+/// There are `screens_count` rectangles at `screens`, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_screen_helper_screen_from_rect(
+    bounds: FerroBasePixelRect,
+    screens: *const FerroBasePixelRect,
+    screens_count: i64,
+    out: *mut i32,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for both.
+        let (screens, out) = unsafe { (shim::slice(screens, screens_count)?, shim::out(out)?) };
+        let mut known = Vec::with_capacity(screens.len());
+        for bounds in screens {
+            let screen = Screen::new(None);
+            screen.set_bounds((*bounds).into_rust()?);
+            known.push(Rc::new(screen));
+        }
+        let found = ScreenHelper::screen_from_rect(bounds.into_rust()?, &known);
+        out.set(found.and_then(|found| known.iter().position(|screen| Rc::ptr_eq(screen, &found))).map_or(-1, |place| place as i32));
+        Ok(())
+    })
+}
+
+/// Where an element is on the screens, and its top level. An element outside a visual tree is refused. UI thread only.
+///
+/// # Safety
+/// `bounds` and `top_level` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_screens_of_visual(visual: FerroHandle, bounds: *mut FerroBasePixelRect, top_level: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for both.
+        let (bounds, top_level) = unsafe { (shim::out(bounds)?, shim::out(top_level)?) };
+        let visual = shim::object::<Visual>(visual)?;
+        let owner = TopLevel::get_top_level(Some(&visual)).ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "Control does not belong to a visual tree."))?;
+        let from = visual.point_to_screen(visual.bounds().top_left());
+        let to = visual.point_to_screen(visual.bounds().bottom_right());
+        bounds.set(FerroBasePixelRect::from_rust(&PixelRect::from_points(from, to)));
+        top_level.set(shim::handle(&owner)?);
         Ok(())
     })
 }

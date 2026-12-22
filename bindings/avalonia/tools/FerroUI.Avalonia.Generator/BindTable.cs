@@ -171,6 +171,9 @@ internal sealed class BindTable
     public Dictionary<string, string> Beside { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Static classes whose methods turn a value into one of another package, with the Rust file that has a function for each (<c>ShimEmitter.Turned.cs</c>).</summary>
     public Dictionary<string, string> Turned { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes made of functions, with the question whether an object {0} is one their functions take: a constructor goes on to one with
+    /// functions of any object (<c>ShimEmitter.Fitted.cs</c>).</summary>
+    public Dictionary<string, string> Fitted { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Formats of FerroUI that are providers of formats in .NET.</summary>
     public HashSet<string> Formats { get; private init; } = [];
     /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
@@ -240,6 +243,7 @@ internal sealed class BindTable
             Extends = Read("extends"),
             Features = Read("features"),
             First = Read("first"),
+            Fitted = Read("fitted"),
             Formats = [.. Names("formats")],
             Found = [.. Names("found")],
             Handles = Read("handles"),

@@ -6,11 +6,12 @@
 use crate::managed_jobs::MAIN_LOOP;
 use ferroui_base::reactive::Subscription;
 use ferroui_capi::shim::{self, FerroReleaseFn};
-use ferroui_capi::{FerroHandle, FerroStatus};
+use ferroui_capi::{FerroHandle, FerroStatus, FERRO_OK};
 use ferroui_capi_base::opaque;
 use ferroui_controls::application_lifetimes::{ClassicDesktopStyleApplicationLifetime, ISetupApplicationLifetime};
-use ferroui_controls::language_binding;
+use ferroui_controls::{language_binding, AppBuilder};
 use std::ffi::{c_char, c_void};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A function that hears an event with arguments: it gets its data, a number and a text, and gives a number.
 pub type Said = Option<unsafe extern "C" fn(*mut c_void, i64, *const u8, i64) -> i64>;
@@ -220,4 +221,32 @@ pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifeti
     };
     // SAFETY: the caller's.
     unsafe { hear_said(object, (handler, handler_data, handler_release), out, subscribe) }
+}
+
+/// Whether an application was set up in this process.
+static IS_SET_UP: AtomicBool = AtomicBool::new(false);
+
+/// Begins to set up an application that has these parts, and refuses that where one is missing or it is not the first.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_app_builder_begin_setup(
+    runtime_platform_services: bool,
+    windowing_subsystem: bool,
+    rendering_subsystem: bool,
+    text_shaping_subsystem: bool,
+    app_factory: bool,
+) -> FerroStatus {
+    shim::run(|| {
+        let has = [runtime_platform_services, windowing_subsystem, rendering_subsystem, text_shaping_subsystem, app_factory];
+        if AppBuilder::check_setup(has, IS_SET_UP.load(Ordering::Acquire)) {
+            IS_SET_UP.store(true, Ordering::Release);
+        }
+        Ok(())
+    })
+}
+
+/// Has an application be set up again in this process, for tests.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_app_builder_reset_setup_for_unit_tests() -> FerroStatus {
+    IS_SET_UP.store(false, Ordering::Release);
+    FERRO_OK
 }

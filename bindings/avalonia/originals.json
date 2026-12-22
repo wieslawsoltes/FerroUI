@@ -819,12 +819,23 @@
     }
   },
   "Avalonia.Controls": {
+    "Avalonia.Controls/Templates/FuncDataTemplate.cs": {
+      "only": {
+        "FuncDataTemplate": "Default Access"
+      }
+    },
     "Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs": {
       "only": {
         "ClassicDesktopStyleApplicationLifetimeExtensions": "CreateLifetime SetupWithClassicDesktopLifetime StartWithClassicDesktopLifetime"
       }
     },
     "Avalonia.Controls/AppBuilder.cs": {
+      "without": [
+        "AppBuilder.Setup",
+        "AppBuilder.SetupWithLifetime",
+        "AppBuilder.ResetSetupForUnitTests",
+        "AppBuilder.s_setupWasAlreadyCalled"
+      ],
       "replace": {
         "private AppBuilder()\n        {\n        }": "private AppBuilder() => FerroNative.LoadAhead(Platform.AssetUris.Register);",
         "ToConstant(options);": "ToConstant(options);\n                (options as IFerroOptions)?.Give();",
@@ -893,7 +904,7 @@
     },
     "Avalonia.Controls/Documents/Inline.cs": {
       "only": {
-        "Inline": "CreateTextRunProperties FindParentBackground"
+        "Inline": "CreateTextRunProperties"
       }
     },
     "Avalonia.Controls/Embedding/Offscreen/OffscreenTopLevelImpl.cs": {
@@ -903,7 +914,7 @@
     },
     "Avalonia.Controls/ItemsControl.cs": {
       "only": {
-        "ItemsControl": "_items Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate GetNextControl new()"
+        "ItemsControl": "_items Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate new()"
       },
       "replace": {
         "private readonly ItemCollection _items": "private protected readonly ItemCollection _items",
@@ -915,7 +926,7 @@
     },
     "Avalonia.Controls/Page/Page.cs": {
       "only": {
-        "Page": "static SendNavigatingAsync(NavigatingFromEventArgs)"
+        "Page": "SendNavigatingAsync(NavigatingFromEventArgs)"
       }
     },
     "Avalonia.Controls/Primitives/SelectingItemsControl.cs": {
@@ -950,6 +961,9 @@
       }
     },
     "Avalonia.Controls/Screens.cs": {
+      "only": {
+        "Screens": "_changedHandlers Changed ImplChanged Primary ScreenFromWindow ScreenFromTopLevel"
+      },
       "replace": {
         "            if (window.PlatformImpl is null)": "            if (_iScreenImpl is FerroScreens own)\n                return own.ScreenOf(window);\n            if (window.PlatformImpl is null)",
         "            if (topLevel.PlatformImpl is null)": "            if (_iScreenImpl is FerroScreens own)\n                return own.ScreenOf(topLevel);\n            if (topLevel.PlatformImpl is null)"
@@ -1016,7 +1030,6 @@
       }
     },
     "Avalonia.Controls/Controls.cs": {},
-    "Avalonia.Controls/Templates/FuncTreeDataTemplate`1.cs": {},
     "Avalonia.Controls/Primitives/TextSearch.cs": {
       "only": {
         "TextSearch": "GetEffectiveText"
