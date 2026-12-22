@@ -688,22 +688,18 @@ impl Layoutable {
         value.left.is_finite() && value.top.is_finite() && value.right.is_finite() && value.bottom.is_finite()
     }
 
-    /// Creates the class data; see [`crate::FerroObject::construct`].
     // Inlined into `Interactive::construct`, its one caller outside tests (see there).
-    #[inline]
-    pub fn construct() -> Self {
-        Self {
-            base: Visual::construct(),
-            desired_size: Cell::new(Size::default()),
-            hot_sizes: HotSizes::default(),
-            previous_measure: AbsentCell::new(),
-            measure_hold: AbsentCell::new(),
-            previous_arrange: AbsentCell::new(),
-            rare: OnceCell::new(),
-            layout_flags: Cell::new(0),
-            queue_places: Default::default(),
-        }
-    }
+    crate::ferro_construct!(#[inline] Layoutable {
+        base: Visual::construct(),
+        desired_size: Cell::new(Size::default()),
+        hot_sizes: HotSizes::default(),
+        previous_measure: AbsentCell::new(),
+        measure_hold: AbsentCell::new(),
+        previous_arrange: AbsentCell::new(),
+        rare: OnceCell::new(),
+        layout_flags: Cell::new(0),
+        queue_places: Default::default(),
+    });
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())

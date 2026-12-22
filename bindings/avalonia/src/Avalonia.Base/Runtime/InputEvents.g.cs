@@ -60,6 +60,74 @@ namespace Avalonia.Input
 
 namespace Avalonia
 {
+    public partial class StyledElement
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Action)OnDataContextBeginUpdate) || IsOfApplication((System.Action)OnDataContextEndUpdate) ? FerroHooks.DataContext : 0)
+            | (IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnAttachedToLogicalTree) || IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnDetachedFromLogicalTree) || IsOfApplication((System.Action)OnInitialized) ? FerroHooks.Trees : 0)
+            | (HearsInApplication ? FerroHooks.Places : 0)
+            | (IsRootItself ? FerroHooks.Root : 0);
+
+        public event System.EventHandler? Initialized
+        {
+            add
+            {
+                HearTrees();
+                Extra.Initialized += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.Initialized -= value;
+            }
+        }
+
+        public event System.EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree
+        {
+            add
+            {
+                HearTrees();
+                Extra.AttachedToLogicalTree += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.AttachedToLogicalTree -= value;
+            }
+        }
+
+        public event System.EventHandler<LogicalTreeAttachmentEventArgs>? DetachedFromLogicalTree
+        {
+            add
+            {
+                HearTrees();
+                Extra.DetachedFromLogicalTree += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.DetachedFromLogicalTree -= value;
+            }
+        }
+
+        public event System.EventHandler? DataContextChanged
+        {
+            add
+            {
+                Hear(DataContextProperty);
+                Extra.DataContextChanged += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.DataContextChanged -= value;
+            }
+        }
+    }
+}
+
+namespace Avalonia
+{
     public partial class Visual
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()

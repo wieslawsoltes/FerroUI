@@ -15,7 +15,7 @@ pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
 use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_range::ManagedRange;
-use crate::records::{give_record, hold, numbered, record_of, take_from, Record};
+use crate::records::{give_first_record, give_record, hold, numbered, record_of, take_from, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
@@ -114,6 +114,8 @@ pub(crate) type Addresses<T> = HashMap<usize, T, std::hash::BuildHasherDefault<A
 ferroui_base::ferro_thread_local! {
     static CALLBACKS: Cell<Option<ManagedCallbacks>> = const { Cell::new(None) };
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
+    /// The handlers that tell the changes of an object FerroUI made, as long as .NET has one for it.
+    static TOLD: RefCell<Addresses<u64>> = RefCell::new(Addresses::default());
     static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
     /// The name scopes of the templates being built, the innermost last.
     static SCOPES: RefCell<Vec<NameScopeRef>> = const { RefCell::new(Vec::new()) };
@@ -810,7 +812,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             let Some(handle) = ferroui_capi::handle_of(object) else { return };
             // SAFETY: the handle keeps the object.
             let object = unsafe { &*address };
-            let record = give_record(object);
+            let record = give_first_record(object);
             if is_style {
                 crate::managed_styles::connect(object);
             }
@@ -859,6 +861,10 @@ pub(crate) fn forget(handle: FerroHandle, data: *mut c_void) {
 /// Forgets what is in a table by the address of an object ([`hold`]).
 #[cold]
 fn forget_held(address: usize) {
+    if let Some(handler) = TOLD.with(|told| told.borrow_mut().remove(&address)) {
+        // SAFETY: .NET holds the object until the release this is of has ended.
+        unsafe { &*(address as *const FerroObject) }.remove_property_changed_handler(handler);
+    }
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
     crate::managed_resources::forget(address);
@@ -913,8 +919,11 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
         crate::managed_selection::listen();
     }
     if before.is_none() && class_of(&object).is_none() {
-        // An element FerroUI made: no table of a class of .NET tells its changes.
-        object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)));
+        // An object FerroUI made: no table of a class of .NET tells its changes.
+        let handler = object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)));
+        if let Some(before) = TOLD.with(|told| told.borrow_mut().insert(address_of(&object), handler)) {
+            object.remove_property_changed_handler(before);
+        }
     }
     if before.is_none_or(|peer| !peer.is_known) {
         connect(&object);

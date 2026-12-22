@@ -1,6 +1,7 @@
 use super::*;
 use crate::animation::{Animatable, DoubleTransition, Transitions};
 use crate::data::BindingPriority;
+use crate::input::InputElement;
 use crate::property_store::StoreLayout;
 use crate::styling::test_support::{set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
@@ -62,7 +63,7 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     };
     // Without a binding every change is raised.
     set(1.0);
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false } });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, assets: |_, _| None });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
     // Whoever listens is told, and the binding is not asked for what is raised anyway.
@@ -333,7 +334,7 @@ fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
 /// Hooks of a binding nobody of which hears anything, that counts what it is asked.
 fn count_questions() -> impl Fn() -> u32 {
     crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false } });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, assets: |_, _| None });
     ASKED.with(|asked| asked.set(0));
     || ASKED.with(|asked| asked.replace(0))
 }
@@ -405,6 +406,7 @@ fn a_handler_while_a_change_is_settled_finds_the_value() {
             SEEN.with(|seen| seen.borrow_mut().push(element.max_width()));
             false
         },
+        assets: |_, _| None,
     });
     let element = element();
     element.set_max_width(7.0);
@@ -430,5 +432,34 @@ fn marks_of_several_properties_miss_none() {
         if count == 0 {
             assert!((0..5000).all(|id| !marks.have(id)));
         }
+    }
+}
+
+/// The value `construct_in` writes where the object stays is that of `construct`.
+#[test]
+fn an_element_made_where_it_stays_is_one_that_was_moved_there() {
+    fn seen(element: &InputElement) -> (bool, bool, bool, bool, bool, bool, crate::Rect, crate::Size, usize) {
+        (
+            element.is_effectively_enabled(),
+            element.is_focused(),
+            element.is_effectively_visible(),
+            element.is_initialized(),
+            element.is_measure_valid(),
+            element.is_arrange_valid(),
+            element.bounds(),
+            element.desired_size(),
+            element.classes().count(),
+        )
+    }
+    // SAFETY: `construct_in` writes every field.
+    let there = unsafe { crate::instantiate_in(|place| InputElement::construct_in(place)) };
+    let moved = crate::instantiate(InputElement::construct());
+    assert_eq!(seen(&there), seen(&moved));
+    // Transitions wait for the tree in both, and a value has its effects.
+    for element in [&there, &moved] {
+        assert_eq!(watched_by(element), Marks::default());
+        element.set_width(7.0);
+        element.measure(crate::Size::new(100.0, 100.0));
+        assert_eq!(element.desired_size().width, 7.0);
     }
 }
