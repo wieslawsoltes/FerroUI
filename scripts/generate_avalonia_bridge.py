@@ -467,7 +467,8 @@ def rust_members(table: dict) -> list:
             handler = (f"{{ let tell = crate::managed_input::signal_values(object, {number}); move |e| tell([{', '.join(m['values'][1:])}]) }}" if "values" in m
                        else f"{{ let tell = crate::managed_input::signal_with(object, {number}); move |{'e' if 'e.' in m['value'] else '_'}| tell({m['value']}) }}" if "value" in m
                        else f"crate::managed_input::signal(object, {number})")
-            out.append(f"        this.{m['slot']}({handler}).detach();")
+            # A crate beside the controls gives what ends the subscription when it is disposed of, not when it is dropped.
+            out.append(f"        let _ = this.{m['slot']}({handler});" if feature_of(table, name) else f"        this.{m['slot']}({handler}).detach();")
         out.append("    }")
     return out + ["}", ""]
 
