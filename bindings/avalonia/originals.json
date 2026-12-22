@@ -817,7 +817,7 @@
       },
       "replace": {
         "private readonly ItemCollection _items": "private protected readonly ItemCollection _items",
-        "add => _childIndexChanged += value;": "add { HearContainers(); _childIndexChanged += value; }",
+        "add => _childIndexChanged += value;": "add { RequestHooks(FerroHooks.Prepared); _childIndexChanged += value; }",
         "ContainerPrepared?.Invoke": "_containerPrepared?.Invoke",
         "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
       }
@@ -1038,6 +1038,11 @@
       "replace": {
         "new SelectedItems<T>.Untyped(DeselectedItems)": "DeselectedItems.Cast<object?>().ToArray()",
         "new SelectedItems<T>.Untyped(SelectedItems)": "SelectedItems.Cast<object?>().ToArray()"
+      }
+    },
+    "Avalonia.Controls/VirtualizingPanel.cs": {
+      "only": {
+        "VirtualizingPanel": "EnsureItemsControl ThrowNotAttached"
       }
     }
   },

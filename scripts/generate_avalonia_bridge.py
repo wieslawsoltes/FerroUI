@@ -938,13 +938,14 @@ def csharp_member_classes(table: dict, package: str) -> list:
 
 
 def overridden(members: str) -> str:
-    """The condition that a class of an application overrides one of `members`, each as `Name(Types)` or `Name(Types):Returned`."""
-    member = r"(\w+)\(([\w,<>?]*)\)(?::([\w<>?]+))?"
+    """The condition that a class of an application overrides one of `members`, each as `Name(Types)` or `Name(Types):Returned`, or `Name(*)` where there is
+    one of the name."""
+    member = r"(\w+)\(([\w,<>?]*|\*)\)(?::([\w<>?]+))?"
     if not re.fullmatch(rf"{member}(?: {member})*", members):
         return members
     found = re.findall(member, members)
     types = [(name, ", ".join(part for part in (taken.replace(",", ", "), returned) if part), returned) for name, taken, returned in found]
-    return " || ".join(f"IsOfApplication((System.{'Func' if returned else 'Action'}{f'<{given}>' if given else ''}){name})" for name, given, returned in types)
+    return " || ".join(f"IsOfApplication({name})" if given == "*" else f"IsOfApplication((System.{'Func' if returned else 'Action'}{f'<{given}>' if given else ''}){name})" for name, given, returned in types)
 
 
 # What the arguments of an event of the trees are made of: the condition that goes before, and the arguments.
