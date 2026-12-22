@@ -629,6 +629,9 @@
     "Avalonia.Controls.SplitButton.InvokePrimary",
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation"
   ],
+  "at_once": [
+    "Avalonia.Rendering.Composition.Transport.CompositionBatch"
+  ],
   "known": [
     "Avalonia.Rendering.Composition.CompositionObject",
     "Avalonia.Rendering.Composition.Compositor",
