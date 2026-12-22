@@ -13,7 +13,7 @@ namespace Avalonia.Controls
     {
         public bool IsCompleted { get; private set; }
 
-        private readonly Dictionary<string, object> _inner = new Dictionary<string, object>();
+        internal readonly Dictionary<string, object> _inner = new Dictionary<string, object>();
         private readonly Dictionary<string, SynchronousCompletionAsyncResultSource<object?>> _pendingSearches = new Dictionary<string, SynchronousCompletionAsyncResultSource<object?>>();
         public static INameScope? GetNameScope(StyledElement styled)
         {

@@ -42980,7 +42980,7 @@
     },
     {
       "id": "src.ferro_ui_skia.drawing_context_impl_canvas_source_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
+      "file": "src/Skia/FerroUI.Skia/context_canvas.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.drawing_context_impl_canvas_source_discriminants_valid",
       "pattern": "pub\\ enum\\ CanvasSource\\ \\{"
     },
@@ -56442,7 +56442,7 @@
     {
       "id": "src.ferro_ui_skia.drawing_context_resolves_device_text_options",
       "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
-      "pattern": "effective_text_options\\.for_device_transform\\(m\\.scale_x\\(\\), m\\.skew_y\\(\\), m\\.skew_x\\(\\), m\\.scale_y\\(\\)\\)",
+      "pattern": "effective_text_options\\.for_device_transform\\(m11, m12, m21, m22\\)",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
     },
     {
@@ -64087,6 +64087,36 @@
       "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_layer_retention_and_lock_free_wait_contract",
       "pattern": "LayerTextureKind::Dawn \\{ \\.\\. \\} => true,"
+    },
+    {
+      "id": "src.ferro_ui_skia.context_canvas_waiting_draws",
+      "file": "src/Skia/FerroUI.Skia/context_canvas.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.waiting_draws_end_as_drawn_in_order",
+      "pattern": "if\\ self\\.text\\.get\\(index\\)\\.is_some_and\\(\\|text\\|\\ text\\.meets\\(pixels\\)\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_skia.drawing_context_impl_held_clips",
+      "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.clips_that_keep_the_area_change_nothing",
+      "pattern": "fn\\ push_clip_shape\\(\\&mut\\ self,\\ shape:\\ ClipShape\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_skia.held_clips_needed",
+      "file": "src/Skia/FerroUI.Skia/held_clips.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.clips_that_keep_the_area_change_nothing",
+      "pattern": "if\\ clip\\.all_kept\\.contains\\(pixels\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_skia.merged_text_meets",
+      "file": "src/Skia/FerroUI.Skia/merged_text.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.disjoint_draws_in_any_order",
+      "pattern": "!self\\.is_empty\\(\\)\\ \\&\\&\\ pixels\\.is_none_or\\(\\|pixels\\|\\ self\\.covered\\.meets\\(pixels\\)\\)"
+    },
+    {
+      "id": "src.ferro_ui_skia.glyph_ink_scaled",
+      "file": "src/Skia/FerroUI.Skia/glyph_ink.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.scaled_ink_encloses_the_scaled_outline",
+      "pattern": "let\\ scale\\ =\\ font\\.size\\(\\)\\ /\\ MEASURED_SIZE;"
     }
   ]
 }

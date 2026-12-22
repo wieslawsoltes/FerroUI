@@ -1,3 +1,4 @@
+use crate::glyph_ink::Ink;
 use crate::sk_text_blob_builder_cache::SkTextBlobBuilderCache;
 use crate::two_level_cache::TwoLevelCache;
 use crate::skia_typeface::SkiaTypeface;
@@ -130,6 +131,8 @@ pub struct GlyphRunImpl {
     font_rendering_em_size: f64,
     baseline_origin: Point,
     bounds: Rect,
+    /// What the glyphs cover, made when a draw first asks for it (`ink`).
+    ink: std::sync::OnceLock<Ink>,
 }
 
 impl GlyphRunImpl {
@@ -233,7 +236,43 @@ impl GlyphRunImpl {
             font_rendering_em_size,
             baseline_origin,
             bounds: run_bounds.translate(Vector::new(baseline_origin.x, baseline_origin.y)),
+            ink: std::sync::OnceLock::new(),
         }
+    }
+
+    /// The font of the run, without text options.
+    pub(crate) fn font(&self) -> &Font {
+        &self.font
+    }
+
+    /// The font of the run with resolved text options.
+    pub(crate) fn font_with(&self, text_options: TextOptions) -> Font {
+        create_font(&self.font, text_options)
+    }
+
+    pub(crate) fn glyph_indices(&self) -> &[u16] {
+        &self.glyph_indices
+    }
+
+    pub(crate) fn glyph_positions(&self) -> &[skia_safe::Point] {
+        &self.glyph_positions
+    }
+
+    /// What the glyphs of the run cover.
+    pub(crate) fn ink(&self) -> &Ink {
+        self.ink.get_or_init(|| {
+            let bounds = self.bounds.translate(Vector::new(-self.baseline_origin.x, -self.baseline_origin.y));
+            Ink::new(&self.font, &self.glyph_indices, &self.glyph_positions, bounds)
+        })
+    }
+
+    /// Whether glyphs are drawn as their outlines instead of the masks of the font scaler.
+    #[inline]
+    pub(crate) fn draws_outlines() -> bool {
+        #[cfg(feature = "outline-text")]
+        return text_as_outlines();
+        #[cfg(not(feature = "outline-text"))]
+        false
     }
 
     /// The text blob of the run for the given text options. An unspecified
@@ -272,7 +311,7 @@ impl GlyphRunImpl {
 
     /// The text options a blob of the run is made with: an unspecified rendering mode follows
     /// the edge mode.
-    fn resolve_text_options(mut text_options: TextOptions, render_options: RenderOptions) -> TextOptions {
+    pub(crate) fn resolve_text_options(mut text_options: TextOptions, render_options: RenderOptions) -> TextOptions {
         if text_options.text_rendering_mode == TextRenderingMode::Unspecified {
             text_options.text_rendering_mode = if render_options.edge_mode == EdgeMode::Aliased {
                 TextRenderingMode::Alias

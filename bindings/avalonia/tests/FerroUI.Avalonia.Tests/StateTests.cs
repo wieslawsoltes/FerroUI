@@ -60,7 +60,9 @@ internal static partial class Program
         var (first, second) = (new Border { Width = 10, Height = 10 }, new TextBlock { Text = "second" });
         var holder = new Border { Child = first };
         var told = new List<(object?, object?)>();
+        var parents = new List<object?>();
         holder.PropertyChanged += (_, e) => { if (e.Property == Decorator.ChildProperty) told.Add((e.OldValue, e.NewValue)); };
+        first.PropertyChanged += (_, e) => { if (e.Property == Visual.VisualParentProperty) parents.Add(e.NewValue); };
         var window = new Window { Width = 100, Height = 100, Content = holder };
         window.Show();
         Assert(ReferenceEquals(holder.Child, first) && first.Parent == holder && first.GetVisualParent() == holder && first.Bounds.Width == 10, $"The child is there: {holder.Child}, {first.Bounds}");
@@ -70,6 +72,13 @@ internal static partial class Program
         holder.SetCurrentValue(Decorator.ChildProperty, first);
         holder.Child = null;
         Assert(holder.Child is null && first.Parent == null && !holder.GetVisualChildren().GetEnumerator().MoveNext(), "No child is there any more");
+        Assert(parents.Count == 3 && parents[0] is null && parents[1] == holder && parents[2] is null, $"Each visual parent is told once: {parents.Count}");
+        var followed = new Border { [!StyledElement.DataContextProperty] = new Binding("Length") };
+        holder.DataContext = "four";
+        holder.Child = followed;
+        Assert(followed.DataContext is 4, $"The data of the element is a part of its parent's, got {followed.DataContext}");
+        holder.Child = null;
+        told.RemoveRange(3, 2);
         Assert(told.Count == 3 && told[0] == (first, second) && told[1] == (second, first) && told[2] == (first, null), $"Each change is told once: {told.Count}");
 
         // It goes to another one after the first let it go.
