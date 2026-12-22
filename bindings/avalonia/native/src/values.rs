@@ -12,17 +12,21 @@ use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
-use ferroui_base::media::{text_trimming_named, BoxShadows, Color, FontFamily, IBrush, ITransform, MediaCollection, Points, TextTrimming};
+use ferroui_base::media::{
+    text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, IBrush, ITransform, MediaCollection, Points, TextTrimming,
+};
+use ferroui_base::utilities::SpanStringTokenizer;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
 use ferroui_capi::images::bitmap_of_handle as bitmap_of;
 use ferroui_capi::{
-    call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, FerroHandle,
-    FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
+    call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, shim,
+    FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
 };
-use ferroui_capi_base::opaque;
+use ferroui_capi_base::{memory, opaque, FerroBasePoint, FerroSlice};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{AssignedBinding, Control, Panel, TickList, WindowIcon};
 use std::any::TypeId;
+use std::ffi::c_char;
 use std::rc::Rc;
 
 /// Sets a property to the value `make` has for its type; `None` where it has none.
@@ -281,6 +285,53 @@ pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, propert
         }
     });
     made.unwrap_or(FERRO_INVALID_ARGUMENT)
+}
+
+/// A feature of a font as numbers. The units of its tag in UTF-16 are one after the other in `tag`, none for a text that names no feature.
+#[repr(C)]
+pub struct FontFeatureForm {
+    pub tag: u64,
+    pub value: i32,
+    pub start: i32,
+    pub end: i32,
+}
+
+/// The features of a font a text names, with commas between them. It calls nobody.
+///
+/// # Safety
+/// `text` has `length` bytes and `out` can be written; `ferro_slice_release` gives the features back.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_font_features(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, out) = unsafe { (shim::text(text, length)?, shim::out(out)?) };
+        let features = FontFeatureCollection::parse(text).map_err(|error| shim::failed_display(&error))?;
+        let form = |feature: FontFeature| {
+            let tag = feature.tag.encode_utf16().take(4).enumerate().fold(0, |tag, (at, unit)| tag | u64::from(unit) << (16 * at));
+            FontFeatureForm { tag, value: feature.value, start: feature.start, end: feature.end }
+        };
+        memory::view(features.iter().map(form).collect(), out)
+    })
+}
+
+/// The points of a text, two numbers for each with commas or spaces between them. It calls nobody.
+///
+/// # Safety
+/// `text` has `length` bytes and `out` can be written; `ferro_slice_release` gives the points back.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_points(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, out) = unsafe { (shim::text(text, length)?, shim::out(out)?) };
+        let points = SpanStringTokenizer::with_message(text, "Invalid PointsList.").scope(|numbers| {
+            let mut points = Vec::new();
+            while let Some(x) = numbers.try_read_double()? {
+                points.push(FerroBasePoint { x, y: numbers.read_double()? });
+            }
+            Ok(points)
+        });
+        memory::view(points.map_err(|error| shim::failed_display(&error))?, out)
+    })
 }
 
 #[cfg(test)]
