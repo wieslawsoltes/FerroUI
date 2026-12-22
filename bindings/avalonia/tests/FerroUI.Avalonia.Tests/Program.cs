@@ -106,6 +106,7 @@ internal static partial class Program
         Run("59. Members FerroUI Asks, and the Points of a Move", TestAskedMembersAndPoints);
         Run("60. Key Bindings Before the Key, Handlers That Go, and a Captured Pointer", TestKeyBindingsAndCaptures);
         Run("61. Pointers and the Focus Are FerroUI's", TestPointersAndFocus);
+        Run("62. The Devices of the Input", TestInputDevices);
         Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
@@ -115,6 +116,10 @@ internal static partial class Program
         Run("76. The Page of the Previewer Between Two Connections", TestPreviewer);
         Run("77. The Walks Through the Trees Are Those Over the Lists of the Children", TestWalksWhileTheTreeChanges);
         Run("78. An Exception Below a Call, and What FerroUI Refuses", TestExceptionsBelowCalls);
+        Run("79. The Containers of Items Show Their Items, and Are Told to Those Who Hear Them", TestContainersOfItems);
+        Run("80. Another Data Context Changes the Items and the Selection at Once", TestSelectionAcrossDataContexts);
+        Run("81. Items That Are Marked as Selected", TestMarkedItems);
+        Run("82. Events Are Told from Their First Handler On", TestEventsFromTheirFirstHandler);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

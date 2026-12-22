@@ -36,7 +36,6 @@ namespace Avalonia
             _changed.OnNext(e);
         }
 
-        private protected override IObservable<AvaloniaPropertyChangedEventArgs> GetChanged() => Changed;
         [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingMessages.ImplicitTypeConversionSupressWarningMessage)]
         private protected BindingValue<object?> TryConvert(object? value)
         {

@@ -143,6 +143,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x2A:
                     if (code.RemainingBytes > 0 || stack.Count > 1) throw new NotPlain();
                     if (stack.Count == 1) result = stack.Pop();
+                    if (result?.Text.Length == 0) throw new NotPlain();
                     return steps;
                 case 0x28 or 0x6F: Call(method, Method(method, reader, code.ReadInt32()), op == 0x28, stack, steps); break;
                 case 0x73:
@@ -203,6 +204,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x25:
                     var twice = stack.Pop();
                     if (Refused(twice) is { } sure) { stack.Push(sure); break; }
+                    // Something is put in it: it has no text before all of it is.
+                    if (twice.Items != null) twice = twice with { Text = "" };
                     if (twice.Items == null && !twice.IsThis && twice.Text.StartsWith("new ", StringComparison.Ordinal))
                     {
                         steps.Add($"var made{steps.Count} = {twice.Text}");
@@ -271,12 +274,24 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     }
 
     private static Value Number(int value) => new(value.ToString(CultureInfo.InvariantCulture), null, Constant: value);
+    /// <summary>Before the other constructor there are no steps: an object that is made and set for it is made with what it has.</summary>
+    private static string Inline(List<string> steps, string given)
+    {
+        if (steps.Count == 0) return given;
+        var made = steps[0].Split(" = ", 2);
+        var name = made[0].StartsWith("var ", StringComparison.Ordinal) ? made[0][4..] : throw new NotPlain();
+        if (steps.Skip(1).Any(step => !step.StartsWith(name + ".", StringComparison.Ordinal) || step.IndexOf(" = ", StringComparison.Ordinal) < 0) || given != name) throw new NotPlain();
+        given = $"{made[1]} {{ {string.Join(", ", steps.Skip(1).Select(step => step[(name.Length + 1)..]))} }}";
+        steps.Clear();
+        return given;
+    }
+
     private static string Atom(Value value) => value.IsReference ? throw new NotPlain() : value.IsAtom ? value.Text : $"({value.Text})";
 
     /// <summary>A value where a type is expected: the numbers of the machine are truths and members of enumerations too.</summary>
     private string As(Value value, Type type)
     {
-        if (value.IsReference) throw new NotPlain();
+        if (value.IsReference || value.Text.Length == 0) throw new NotPlain();
         if (value.Constant is not int number)
             return value.Type is { } has && has != type && (has.IsPrimitive || has.IsEnum) && (type.IsPrimitive || type.IsEnum) ? has.FullName == "System.Boolean" || type.FullName == "System.Boolean" ? throw new NotPlain() : $"({format(type)}){Atom(value)}" : value.Text;
         if (type.FullName == "System.Boolean") return number != 0 ? "true" : "false";
@@ -325,6 +340,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             // What the constructor of the base class takes is written by the one who writes the constructor.
             if (from is not ConstructorInfo || !stack.Pop().IsThis || owner != from.DeclaringType!.BaseType && owner != from.DeclaringType || _chained != null) throw new NotPlain();
             if (!(IsKnown(called) || called.IsFamily || called.IsFamilyOrAssembly)) throw new NotPlain();
+            given = Inline(steps, given);
             _chained = owner.FullName == "System.Object" ? "" : $" : {(owner == from.DeclaringType ? "this" : "base")}({given})";
             return;
         }

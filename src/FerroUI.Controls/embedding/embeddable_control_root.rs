@@ -20,6 +20,8 @@ pub struct EmbeddableControlRoot {
     enforce_client_size: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(EmbeddableControlRoot { enforce_client_size });
+
 ferro_class! {
     EmbeddableControlRoot: TopLevel, virtuals EmbeddableControlRootImpl: TopLevelImpl {
         /// Releases the platform implementation and tears the root down.

@@ -95,6 +95,8 @@ pub struct DateTimePickerPanel {
     selection_changed: HandlerList<dyn Fn()>,
 }
 
+ferroui_base::ferro_cells!(DateTimePickerPanel { increment, maximum_value, minimum_value, offset, selected_value });
+
 ferro_class!(DateTimePickerPanel: Panel);
 
 ferro_class_info!(DateTimePickerPanel {

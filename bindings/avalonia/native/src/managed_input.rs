@@ -14,7 +14,7 @@ use crate::managed_services::data_of_drag;
 use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::{
-    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, ICommand, IPointer,
+    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
     PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPoint, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerType, PointerWheelEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs,
@@ -22,8 +22,7 @@ use ferroui_base::input::{
     TextInputEventArgs, VectorEventArgs, XYFocusNavigationStrategy,
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
-use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual, WeakRef};
+use ferroui_base::{FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{enums, opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
 use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
@@ -819,117 +818,6 @@ pub unsafe extern "C" fn ferro_avalonia_member_with(element: FerroHandle, member
     if status == FERRO_OK && !known { not_supported("the element has no such member") } else { status }
 }
 
-/// What is called when the state of a command changes, with the number it is forgotten by.
-type CommandListeners = Vec<(u64, Rc<dyn Fn()>)>;
-
-/// The command of an element whose command is one of .NET.
-struct ManagedCommand {
-    element: WeakRef<FerroObject>,
-    changed: RefCell<CommandListeners>,
-    next: Cell<u64>,
-}
-
-impl ManagedCommand {
-    fn ask(&self, execute: bool) -> bool {
-        let Some(element) = self.element.upgrade() else {
-            return false;
-        };
-        let data = data_of(&element);
-        // SAFETY: .NET gave the function and the data.
-        callbacks().filter(|_| !data.is_null()).is_some_and(|calls| unsafe { (calls.command)(data, execute) })
-    }
-}
-
-/// The command as FerroUI holds it: its handlers are found through it.
-#[derive(Clone)]
-struct SharedCommand(Rc<ManagedCommand>);
-
-impl ICommand for SharedCommand {
-    fn can_execute(&self, _parameter: Option<&BoxedValue>) -> bool {
-        self.0.ask(false)
-    }
-    fn execute(&self, _parameter: Option<&BoxedValue>) {
-        self.0.ask(true);
-    }
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
-        let id = self.0.next.get();
-        self.0.next.set(id + 1);
-        self.0.changed.borrow_mut().push((id, handler));
-        let command = Rc::downgrade(&self.0);
-        Subscription::new(Disposable::create(move || {
-            if let Some(command) = command.upgrade() {
-                let removed = {
-                    let mut handlers = command.changed.borrow_mut();
-                    handlers.iter().position(|(known, _)| *known == id).map(|position| handlers.remove(position))
-                };
-                drop(removed);
-            }
-        }))
-    }
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-}
-
-/// Gives an element a command of .NET, or takes it away. With the command it has, the command says that
-/// whether it can run changed. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_command(element: FerroHandle, has_command: bool) -> FerroStatus {
-    let Some(object) = object_of(element) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let current = command_of(&object);
-    let Some(current) = current else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    status_of(|| match (current, has_command) {
-        (Some(command), true) => {
-            let shared = command.as_any().and_then(|any| any.downcast_ref::<SharedCommand>()).cloned();
-            let handlers: Vec<Rc<dyn Fn()>> =
-                shared.map(|shared| shared.0.changed.borrow().iter().map(|(_, handler)| handler.clone()).collect()).unwrap_or_default();
-            for handler in handlers {
-                handler();
-            }
-        }
-        (None, true) => {
-            let command = ManagedCommand { element: object.downgrade(), changed: RefCell::new(Vec::new()), next: Cell::new(0) };
-            set_command(&object, Some(Rc::new(SharedCommand(Rc::new(command)))));
-        }
-        (_, false) => set_command(&object, None),
-    })
-}
-
-/// The command of an element that has one; the outer `None`: its class has no command.
-fn command_of(object: &FerroObject) -> Option<Option<Rc<dyn ICommand>>> {
-    if let Some(button) = object.downcast_ref::<Button>() {
-        return Some(button.command());
-    }
-    if let Some(item) = object.downcast_ref::<MenuItem>() {
-        return Some(item.command());
-    }
-    if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
-        return Some(item.command());
-    }
-    if let Some(icon) = object.downcast_ref::<TrayIcon>() {
-        return Some(icon.command());
-    }
-    object.downcast_ref::<SplitButton>().map(SplitButton::command)
-}
-
-fn set_command(object: &FerroObject, command: Option<Rc<dyn ICommand>>) {
-    if let Some(button) = object.downcast_ref::<Button>() {
-        button.set_command(command);
-    } else if let Some(item) = object.downcast_ref::<MenuItem>() {
-        item.set_command(command);
-    } else if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
-        item.set_command(command);
-    } else if let Some(icon) = object.downcast_ref::<TrayIcon>() {
-        icon.set_command(command);
-    } else if let Some(button) = object.downcast_ref::<SplitButton>() {
-        button.set_command(command);
-    }
-}
-
 // ---- events .NET raises -------------------------------------------------------------------------
 
 fn mouse_button(value: i32) -> MouseButton {
@@ -1231,18 +1119,6 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_points(sequence: i64, relative_t
     let item = |point: &PointerPoint| FerroPointerPoint { x: point.position.x, y: point.position.y, properties: FerroBasePointerPointProperties::from_rust(&point.properties) };
     // SAFETY: the caller's.
     unsafe { give(points.iter().map(item).collect(), out) }
-}
-
-/// Captures a pointer to an element; 0: releases it. Whether another element has the pointer after it, itself or through one of its recognizers, which
-/// the platform of the pointer has to know. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_capture(pointer: FerroHandle, element: FerroHandle) -> bool {
-    let Ok(pointer) = opaque::get_rc::<Pointer>(pointer) else { return false };
-    let element = object_of(element).and_then(|object| object.cast::<InputElement>());
-    let holder = || pointer.captured_gesture_recognizer().and_then(|recognizer| recognizer.target()).or_else(|| pointer.captured());
-    let before = holder();
-    status_of(|| pointer.capture(element.as_ref()));
-    holder() != before
 }
 
 /// The pointer with a number FerroUI told, or one an application made: a handle the caller releases, 0 for a pointer that is gone. UI thread only.

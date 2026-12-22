@@ -4,6 +4,7 @@
 //! (`FerroObject::record_number`), so that no object of FerroUI is larger for it, and none is looked up in a map. Records lie in
 //! blocks that never move and are never given back: .NET keeps the address of one as long as it holds its object.
 
+use crate::managed_calls::HOOK_UPDATING;
 use ferroui_base::language_binding::{watched_by, watched_when_made, Marks};
 use ferroui_base::{FerroObject, Ref};
 use std::cell::{Cell, RefCell};
@@ -16,6 +17,10 @@ const BLOCK: usize = 1024;
 
 /// Something is in a table by the address of the object: in a bit of `hooks` no member has.
 const HELD: u32 = 1 << 31;
+/// Another mark beside them: .NET waits for the end of the updates that run ([`Record::updates`]).
+const WAITS: u32 = 1 << 30;
+/// What a record keeps with the members, which no class overrides.
+const OWN: u32 = HELD | WAITS | HOOK_UPDATING;
 
 /// The .NET object of an object, and what the two sides tell each other of it. .NET has the same struct (`FerroRecord`).
 #[repr(C, align(64))]
@@ -82,11 +87,25 @@ impl Record {
     /// The members the class of .NET overrides.
     #[inline]
     pub(crate) fn hooks(&self) -> u32 {
-        self.hooks.get() & !HELD
+        self.hooks.get() & !OWN
     }
 
     pub(crate) fn set_hooks(&self, hooks: u32) {
-        self.hooks.set(hooks | self.hooks.get() & HELD);
+        self.hooks.set(hooks | self.hooks.get() & OWN);
+    }
+
+    /// So many updates run now, of which .NET reads that there are some. Whether it waited for all to end but the one it began itself.
+    pub(crate) fn updates(&self, count: i32) -> bool {
+        let hooks = self.hooks.get();
+        let is_over = count == 1 && hooks & WAITS != 0;
+        let left = hooks & !HOOK_UPDATING & if is_over { !WAITS } else { !0 };
+        self.hooks.set(if count > 0 { left | HOOK_UPDATING } else { left });
+        is_over
+    }
+
+    /// .NET waits for the end of the updates that run.
+    pub(crate) fn wait(&self) {
+        self.hooks.set(self.hooks.get() | WAITS);
     }
 
     /// The element is in no tree any more, and counts among those that may wait for the collector.

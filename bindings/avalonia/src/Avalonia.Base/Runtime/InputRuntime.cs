@@ -260,54 +260,17 @@ namespace Avalonia.Input
             if (s_known.Count > 16) s_known.Clear();
             return s_known[number] = pointer;
         }
-
-        public void Capture(IInputElement? control)
-        {
-            if (FerroElementBridge.CapturePointer(FerroHandle, (ulong)InputElement.HandleOf(control))) PlatformCapture(control);
-        }
     }
 }
 
 namespace Avalonia
 {
-    public abstract partial class AvaloniaProperty
-    {
-        /// <summary>The classes whose objects get the value from FerroUI too: a write to it does not wait in a batch.</summary>
-        private HashSet<Type>? _reportedBy;
-
-        internal bool IsReportedBy(AvaloniaObject target) => _reportedBy != null && _reportedBy.Contains(target.GetType());
-
-        /// <summary>Has FerroUI tell the changes of the property it has beside this one: of the objects of the class of <paramref name="element"/>, or of
-        /// this object alone. Those of one that has its values there it tells in any case.</summary>
-        internal void Report(AvaloniaObject element, bool isClass = false)
-        {
-            if (IsDirect || !IsInStore) return;
-            if (isClass) (_reportedBy ??= []).Add(element.GetType());
-            FerroElementBridge.Report(element.FerroHandle, FerroPropertyId, Id, isClass);
-        }
-
-        /// <summary>Asks FerroUI for the value it has: after a write, where it keeps the one it had and tells no change, or where it set one itself.</summary>
-        internal void ReadBack(AvaloniaObject target)
-        {
-            if (IsInStore) Adopt(target, NativeResources.Own(target, FerroPropertyId));
-        }
-
-        /// <summary>Gives an object the value FerroUI gave its element.</summary>
-        internal virtual void Adopt(AvaloniaObject target, object? given) { }
-    }
-
     public partial class StyledProperty<TValue>
     {
         /// <summary>The value of an element FerroUI made: what FerroUI gave it, where .NET gave it none.</summary>
         internal TValue OfFerro(AvaloniaObject target)
             => FerroPropertyId > 0 && TypeUtilities.TryConvert(typeof(TValue), NativeResources.Own(target, FerroPropertyId), CultureInfo.InvariantCulture, out var value)
                 && value is TValue own ? own : GetDefaultValue(target);
-
-        internal override void Adopt(AvaloniaObject target, object? given)
-        {
-            if (TypeUtilities.TryConvert(typeof(TValue), given, CultureInfo.InvariantCulture, out var value) && !EqualityComparer<TValue>.Default.Equals(target.GetValue(this), (TValue)value!))
-                target.Adopt(this, (TValue)value!);
-        }
     }
 
     public partial class DirectProperty<TOwner, TValue>
@@ -335,31 +298,6 @@ namespace Avalonia
 
     public partial class AvaloniaObject
     {
-        /// <summary>The property of an object that gets its value from FerroUI, which does not go back.</summary>
-        private static (AvaloniaObject? Target, AvaloniaProperty? Property) s_adopting;
-
-        /// <summary>Gives the object a value FerroUI has.</summary>
-        internal void Adopt<T>(AvaloniaProperty<T> property, T value, bool isLocal = false)
-        {
-            var before = s_adopting;
-            s_adopting = (this, property);
-            try
-            {
-                if (isLocal) SetValue((AvaloniaProperty)property, value);
-                else SetCurrentValue((StyledProperty<T>)property, value);
-            }
-            finally { s_adopting = before; }
-        }
-
-        /// <summary>Whether FerroUI has this value already.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private bool IsAdopted(AvaloniaProperty property)
-        {
-            if (!ReferenceEquals(s_adopting.Target, this) || !ReferenceEquals(s_adopting.Property, property)) return false;
-            s_adopting = default;
-            return true;
-        }
-
         /// <summary>Calls the member an event of FerroUI is for, which the class overrides.</summary>
         internal virtual void CallInputMember(FerroInput kind, RoutedEventArgs e) { }
     }

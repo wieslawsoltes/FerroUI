@@ -392,6 +392,23 @@ namespace Avalonia.Controls.Primitives
         /// <summary>What the model of an application has selected.</summary>
         private IList<object?> _selectedItemsSnapshot = Array.Empty<object?>();
         private bool _isGiven, _isReplaced;
+        private UpdateState? _waiting;
+
+        /// <summary>What waits for the end of an update (the field of the original). FerroUI has the updates around another data context itself: .NET has something that waits
+        /// from where it reads or changes the selection meanwhile, and is told their end then (<see cref="EndUpdating"/>).</summary>
+        private UpdateState? _updateState
+        {
+            get
+            {
+                if (_waiting is null && NativeRecord != 0 && (((FerroRecord*)NativeRecord)->Hooks & (uint)FerroHooks.Updating) != 0)
+                {
+                    _waiting = new() { UpdateCount = 1 };
+                    Do(FerroSelect.Wait);
+                }
+                return _waiting;
+            }
+            set => _waiting = value;
+        }
 
         /// <summary>Has FerroUI change its selection, which knows of the items first.</summary>
         internal void Do(FerroSelect what, int first = 0, int last = 0)
@@ -435,7 +452,7 @@ namespace Avalonia.Controls.Primitives
         private protected override void OnItemsViewSourceChanged()
         {
             if (_isGiven) TellSource();
-            if (_updateState is null) TryInitializeSelectionSource(_selection, true);
+            if (_selection != null && _updateState is null) TryInitializeSelectionSource(_selection, true);
             base.OnItemsViewSourceChanged();
         }
 
@@ -444,6 +461,7 @@ namespace Avalonia.Controls.Primitives
             bool isGiven = model is not InternalSelectionModel;
             if (!isGiven && _isReplaced) Give(null);
             if (_updateState is null) TryInitializeSelectionSource(model, false);
+            if (SelectedValue != null) HearValue();
             (_oldSelectedIndex, _oldSelectedItem, _isGiven) = (model.SelectedIndex, model.SelectedItem, isGiven);
             if (isGiven)
             {
@@ -465,6 +483,12 @@ namespace Avalonia.Controls.Primitives
             model!.PropertyChanged -= OnGivenPropertyChanged;
             model.SelectionChanged -= OnSelectionModelSelectionChanged;
             model.LostSelection -= OnSelectionModelLostSelection;
+        }
+
+        /// <summary>The item with the selected value may come only when the control is initialized.</summary>
+        private void HearValue()
+        {
+            if (!IsInitialized) HearTrees();
         }
 
         /// <summary>Tells FerroUI what happened to the model of an application: the indexes that joined, and behind them those that left.</summary>

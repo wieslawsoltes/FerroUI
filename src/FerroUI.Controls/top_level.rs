@@ -146,6 +146,8 @@ pub struct TopLevel {
     opened_popups: RefCell<Vec<Ref<crate::primitives::Popup>>>,
 }
 
+ferroui_base::ferro_cells!(TopLevel { client_size });
+
 ferro_class! {
     TopLevel: ContentControl, virtuals TopLevelImpl: ContentControlImpl {
         /// Handles a closed notification from the platform implementation.

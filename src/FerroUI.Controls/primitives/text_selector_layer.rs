@@ -16,6 +16,8 @@ pub struct TextSelectorLayer {
     available_size: Cell<Size>,
 }
 
+ferroui_base::ferro_cells!(TextSelectorLayer { available_size });
+
 ferro_class!(TextSelectorLayer: Canvas);
 ferroui_base::ferro_class_info!(TextSelectorLayer { new: TextSelectorLayer::new });
 ferro_impl_classes!(

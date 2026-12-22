@@ -19,11 +19,6 @@ namespace Avalonia.Data
             TargetNullValue = AvaloniaProperty.UnsetValue;
         }
 
-        internal override BindingExpressionBase CreateInstance(AvaloniaObject target, AvaloniaProperty? targetProperty, object? anchor)
-        {
-            return InstanceCore(target, targetProperty);
-        }
-
         private MultiBindingExpression InstanceCore(AvaloniaObject target, AvaloniaProperty? targetProperty)
         {
             var targetType = targetProperty?.PropertyType ?? typeof(object);

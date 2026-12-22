@@ -54,9 +54,6 @@ public static unsafe class FerroClasses
         fixed (byte* name = FerroBound.Utf8(type.FullName ?? type.Name, stackalloc byte[256], out long length)) return (nint)FerroImports.Class(name, (int)length, (void*)parent);
     }
 
-    /// <summary>An element has all its first values.</summary>
-    public static int Initialized(nint target) => FerroImports.Initialized((void*)target);
-
     /// <summary>What the objects of a class override, for those that are made from now on: they need no call of their own.</summary>
     public static void SetHooks(Type type, FerroHooks hooks) => FerroImports.ClassHooks((void*)s_made.GetOrAdd(type, MadeAs).Type, (uint)hooks);
 
