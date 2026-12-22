@@ -596,7 +596,7 @@ internal sealed partial class ShimEmitter
         // What an interface has an answer for of its own, FerroUI answers for the object of a class that says nothing of it.
         if (_table.Views.ContainsKey(t.FullName ?? ""))
             foreach (var p in t.GetInterfaces().SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.Instance)).Where(p => p is { GetMethod.IsAbstract: false, SetMethod: null } && !emittedPropNames.Contains(p.Name)))
-                if (Binder!.Getter(t, p) is { } answers && answers.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{mIndent}{FormatType(p.PropertyType)} {FormatType(p.DeclaringType!)}.{Esc(p.Name)} {{ get {answers} }}");
+                if (Binder!.Getter(t, p) is { } viewed && viewed.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{mIndent}{FormatType(p.PropertyType)} {FormatType(p.DeclaringType!)}.{Esc(p.Name)} {{ get {viewed} }}");
 
         // 5. Events
         foreach (var e in t.GetEvents(declaredFlags).OrderBy(e => e.Name, StringComparer.Ordinal))
@@ -1298,6 +1298,12 @@ internal sealed partial class ShimEmitter
         if (!isIndexer && !isStatic && Shows(owner, primary) && (gVis ? Plain(owner, getter!) : "") is { } shown && (sVis ? Plain(owner, setter!) : "") is { } given)
         {
             sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {shown} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set {given} " : "")}}}");
+            return;
+        }
+
+        if (!isIndexer && !avaloniaPropFields.ContainsKey(p.Name) && NowNamed(owner, p) is { } now)
+        {
+            sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get => {now}; " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set => {now} = value; " : "")}}}");
             return;
         }
 

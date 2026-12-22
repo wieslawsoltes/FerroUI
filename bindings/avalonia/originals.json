@@ -82,11 +82,11 @@
     },
     "Avalonia.Base/AvaloniaProperty`1.cs": {
       "replace": {
-        "private readonly LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>> _changed;": "/// <summary>The property this one was added from, whose observers hear this one too.</summary>\n        private readonly AvaloniaProperty<TValue>? _source;\n\n        /// <summary>Those who hear the property on all objects. Few do, so it is made for the first one.</summary>\n        private LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>? _changed;",
+        "private readonly LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>> _changed;": "/// <summary>The property this one was added from, whose observers hear this one too.</summary>\n        private readonly AvaloniaProperty<TValue>? _source;\n        private event Action<AvaloniaPropertyChangedEventArgs<TValue>>? _changed;",
         "_changed = new LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>();": "",
         "_changed = source._changed;": "_source = source._source ?? source;",
-        "> Changed => _changed;": "> Changed\n        {\n            get\n            {\n                Heard();\n                ref var changed = ref (_source ?? this)._changed;\n                if (changed is null) System.Threading.Interlocked.CompareExchange(ref changed, new(), null);\n                return changed!;\n            }\n        }",
-        "_changed.OnNext(e);": "(_source ?? this)._changed?.OnNext(e);"
+        "> Changed => _changed;": "> Changed\n            => Observable.Of<AvaloniaPropertyChangedEventArgs<TValue>>(one => { Heard(); (_source ?? this)._changed += one; }, one => (_source ?? this)._changed -= one);",
+        "_changed.OnNext(e);": "(_source ?? this)._changed?.Invoke(e);"
       }
     },
     "Avalonia.Base/Controls/ChildNameScope.cs": {
@@ -296,8 +296,13 @@
     },
     "Avalonia.Base/Interactivity/RoutedEvent.cs": {
       "replace": {
-        "Raised => _raised;": "Raised => Listen(2)._raised;",
-        "RouteFinished => _routeFinished;": "RouteFinished => Listen(4)._routeFinished;"
+        "private readonly LightweightSubject<(object, RoutedEventArgs)> _raised = new();": "private event Action<(object, RoutedEventArgs)>? _raised;",
+        "private readonly LightweightSubject<RoutedEventArgs> _routeFinished = new();": "private event Action<RoutedEventArgs>? _routeFinished;",
+        "_raised.HasObservers": "_raised != null",
+        "Raised => _raised;": "Raised => Observable.Of<(object, RoutedEventArgs)>(one => Listen(2)._raised += one, one => _raised -= one);",
+        "RouteFinished => _routeFinished;": "RouteFinished => Observable.Of<RoutedEventArgs>(one => Listen(4)._routeFinished += one, one => _routeFinished -= one);",
+        "_raised.OnNext((sender, e));": "_raised?.Invoke((sender, e));",
+        "_routeFinished.OnNext(e);": "_routeFinished?.Invoke(e);"
       }
     },
     "Avalonia.Base/Media/DashStyle.cs": {
@@ -327,17 +332,6 @@
     "Avalonia.Base/Platform/DefaultPlatformSettings.cs": {
       "only": {
         "DefaultPlatformSettings": "ColorValuesChanged PreferredApplicationLanguageChanged OnColorValuesChanged(PlatformColorValues) OnPreferredApplicationLanguageChanged()"
-      }
-    },
-    "Avalonia.Base/Reactive/AvaloniaPropertyChangedObservable.cs": {
-      "replace": {
-        "target.PropertyChanged += PropertyChanged;": "target.AddPropertyListener(PropertyChanged, _property);"
-      }
-    },
-    "Avalonia.Base/Reactive/AvaloniaPropertyObservable.cs": {
-      "replace": {
-        "target.PropertyChanged += PropertyChanged_WithConversion;": "target.AddPropertyListener(PropertyChanged_WithConversion, _property);",
-        "target.PropertyChanged += PropertyChanged;": "target.AddPropertyListener(PropertyChanged, _property);"
       }
     },
     "Avalonia.Base/StyledElement.cs": {
@@ -378,7 +372,17 @@
       }
     },
     "Avalonia.Base/Utilities/TypeUtilities.cs": {
+      "without": [
+        "TypeUtilities.AcceptsNull",
+        "TypeUtilities.CanCast",
+        "TypeUtilities.ConvertOrDefault",
+        "TypeUtilities.ConvertImplicitOrDefault",
+        "TypeUtilities.ConvertImplicit",
+        "TypeUtilities.IsNullableType"
+      ],
       "replace": {
+        "{\n            const string implicitName…return null;\n        }": "=> Array.Find(fromType.GetMethods(), method => method.IsSpecialName && method.ReturnType == toType\n                && (operatorType.HasAllFlags(OperatorType.Implicit) && method.Name == \"op_Implicit\" || operatorType.HasAllFlags(OperatorType.Explicit) && method.Name == \"op_Explicit\"));",
+        "{\n            if (type.IsValueType || type == typeof(string))…return ReferenceEquals(a, b);\n        }": "=> type.IsValueType || type == typeof(string) ? Equals(a, b) : ReferenceEquals(a, b);",
         "public static bool AcceptsNull(Type type)": "/// <summary>A number as one of another type. Convert.ChangeType has dates and texts with it, and all that reads and writes them.</summary>\n        internal static object Number(IConvertible value, TypeCode to) => to switch\n        {\n            TypeCode.Boolean => value.ToBoolean(CultureInfo.InvariantCulture),\n            TypeCode.Char => value.ToChar(CultureInfo.InvariantCulture),\n            TypeCode.SByte => value.ToSByte(CultureInfo.InvariantCulture),\n            TypeCode.Byte => value.ToByte(CultureInfo.InvariantCulture),\n            TypeCode.Int16 => value.ToInt16(CultureInfo.InvariantCulture),\n            TypeCode.UInt16 => value.ToUInt16(CultureInfo.InvariantCulture),\n            TypeCode.Int32 => value.ToInt32(CultureInfo.InvariantCulture),\n            TypeCode.UInt32 => value.ToUInt32(CultureInfo.InvariantCulture),\n            TypeCode.Int64 => value.ToInt64(CultureInfo.InvariantCulture),\n            TypeCode.UInt64 => value.ToUInt64(CultureInfo.InvariantCulture),\n            TypeCode.Single => value.ToSingle(CultureInfo.InvariantCulture),\n            TypeCode.Double => value.ToDouble(CultureInfo.InvariantCulture),\n            TypeCode.Decimal => value.ToDecimal(CultureInfo.InvariantCulture),\n            _ => throw new InvalidCastException(),\n        };\n\n        public static bool AcceptsNull(Type type)",
         "result = Convert.ChangeType(value, to, CultureInfo.InvariantCulture);": "result = Number((IConvertible)value, Type.GetTypeCode(to));",
         "private static readonly int[] Conversions =…};": "private static bool CanConvert(int from, int to)\n            => from == to || from == 14 || to == 14 || from != 13 && to != 13 && (from != 1 || to is > 1 and < 10) && (to != 1 || from is > 1 and < 10);",
@@ -449,6 +453,11 @@
       }
     },
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {
+      "without": [
+        "ResourceObservable",
+        "FloatingResourceObservable",
+        "ResourceNodeExtensions.FindResource"
+      ],
       "replace": {
         "current.TryGetResource(key, theme, out value)": "NativeResources.FindFrom(ref current, key, theme, out value)",
         "using var activity = Diagnostic.FindingResource()?\n                .AddTag(Diagnostic.Tags.Key, key)\n                .AddTag(Diagnostic.Tags.ThemeVariant, theme);\n": "\n",
@@ -509,20 +518,6 @@
       "only": {
         "RawPointerEventArgs": "_point Point Position new(IInputDevice,ulong,IInputRoot,RawPointerEventType,Point,RawInputModifiers)",
         "RawPointerPoint": "ContactRect _contactRect new()"
-      }
-    },
-    "Avalonia.Base/Reactive/LightweightObservableBase.cs": {
-      "replace": {
-        "private List<IObserver<T>>? _observers = new List<IObserver<T>>();": "private List<object>? _observers = new();",
-        "IObserver<T>[]? observers = null;": "object[]? observers = null;",
-        "switch (count)…default:": "switch (count)\n                    {\n                        case 3:\n                            observer2 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[2]);\n                            goto case 2;\n                        case 2:\n                            observer1 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[1]);\n                            goto case 1;\n                        case 1:\n                            observer0 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[0]);\n                            break;\n                        case 0:\n                            return;\n                        default:",
-        "ArrayPool<IObserver<T>>.Shared.Rent(count)": "ArrayPool<object>.Shared.Rent(count)",
-        "observers[i].OnNext(value);": "System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(observers[i]).OnNext(value);",
-        "ArrayPool<IObserver<T>>.Shared.Return(observers)": "ArrayPool<object>.Shared.Return(observers)",
-        "{\n                IObserver<T>[] observers;": "{\n                object[] observers;",
-        "{\n\n                IObserver<T>[] observers;": "{\n\n                object[] observers;",
-        "foreach (var observer in observers)\n                {\n                    observer.OnCompleted();": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnCompleted();",
-        "foreach (var observer in observers)\n                {\n                    observer.OnError(error);": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnError(error);"
       }
     },
     "Avalonia.Base/Reactive/Disposable.cs": {
@@ -746,7 +741,26 @@
     "Avalonia.Base/Reactive/AnonymousObserver.cs": {},
     "Avalonia.Base/Data/Core/Plugins/PropertyError.cs": {},
     "Avalonia.Base/Data/Core/Plugins/PropertyInfoAccessorPlugin.cs": {},
-    "Avalonia.Base/Data/Core/ExpressionNodes/StreamNode.cs": {},
+    "Avalonia.Base/Data/Core/ExpressionNodes/StreamNode.cs": {
+      "replace": {
+        "WeakObserverSubscription<object?>.Subscribe(accessor, this)": "accessor.Follow(this)"
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/TaskStreamPlugin.cs": {
+      "replace": {
+        "var subject = …return subject;": "return Observable.Create<object?>(observer =>\n                {\n                    var over = new System.Threading.CancellationTokenSource();\n                    task.ContinueWith(_ => HandleCompleted(task).Subscribe(observer), over.Token, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());\n                    return Disposable.Create(over.Cancel);\n                });"
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/TaskStreamPlugin`1.cs": {
+      "replace": {
+        "var subject = …return subject;": "return Observable.Create<object?>(observer =>\n                {\n                    var over = new System.Threading.CancellationTokenSource();\n                    task.ContinueWith(_ => HandleCompleted(task).Subscribe(observer), over.Token, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());\n                    return Disposable.Create(over.Cancel);\n                });"
+      }
+    },
+    "Avalonia.Base/Data/Core/UntypedObservableBindingExpression.cs": {
+      "replace": {
+        "WeakObserverSubscription<object?>.Subscribe(_observable, this)": "_observable.Follow(this)"
+      }
+    },
     "Avalonia.Base/Data/Core/ExpressionNodes/FuncTransformNode.cs": {},
     "Avalonia.Base/Data/BindingValue.cs": {},
     "Avalonia.Base/Data/IndexerBinding.cs": {},

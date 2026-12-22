@@ -10,6 +10,7 @@ import FerroLean.Bindings.Avalonia.BoundaryPlaces
 
 namespace FerroLean.Bindings.Avalonia.Lifetimes
 open FerroLean.Bindings.Avalonia.BoundaryMap FerroLean.Bindings.Avalonia.BoundaryPlaces
+open FerroLean.Bindings.Avalonia.BoundaryPlaceForms (CodePlace)
 
 inductive Kind where
   | element | netObject | weakHandle | place | source | subscription | template | binding | styleFrame | text | bitmap

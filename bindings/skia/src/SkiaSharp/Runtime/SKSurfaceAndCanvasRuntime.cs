@@ -1149,6 +1149,7 @@ namespace SkiaSharp
         private SKCanvas? _canvas;
         private SKSurfaceProperties? _props;
         private GRRecordingContext? _grContext;
+        private Action? _release;
 
         internal SKSurface(nint handle, bool owns, SKSurfaceProperties? props = null, GRRecordingContext? grContext = null) : base(handle, owns)
         {
@@ -1177,6 +1178,14 @@ namespace SkiaSharp
             var ni = info.ToNative();
             void* h = FerroSkiaNative.Api->SurfaceNewRasterDirect(&ni, (byte*)pixels, (nuint)rowBytes);
             return h != null ? new SKSurface((nint)h, true, props) : null;
+        }
+        public static SKSurface? Create(SKImageInfo info, nint pixels, int rowBytes, SKSurfaceReleaseDelegate releaseProc, object context)
+            => Create(info, pixels, rowBytes, releaseProc, context, null);
+        public static SKSurface? Create(SKImageInfo info, nint pixels, int rowBytes, SKSurfaceReleaseDelegate releaseProc, object context, SKSurfaceProperties? props)
+        {
+            var surface = Create(info, pixels, rowBytes, props);
+            if (surface != null && releaseProc != null) surface._release = () => releaseProc(pixels, context);
+            return surface;
         }
         public static SKSurface? Create(SKImageInfo info, nint pixels) => Create(info, pixels, info.RowBytes, null);
         public static SKSurface? Create(SKImageInfo info, nint pixels, SKSurfaceProperties? props) => Create(info, pixels, info.RowBytes, props);
@@ -1395,6 +1404,7 @@ namespace SkiaSharp
         {
             if (_handle != IntPtr.Zero)
                 FerroSkiaNative.Api->SurfaceDestroy((void*)_handle);
+            _release?.Invoke();
         }
     }
 
@@ -1440,6 +1450,22 @@ namespace SkiaSharp
                 : Span<byte>.Empty;
         }
         public Span<T> GetPixelSpan<T>() where T : unmanaged => MemoryMarshal.Cast<byte, T>(GetPixelSpan());
+        public Span<byte> GetPixelSpan(int x, int y) => GetPixelSpan().Slice(y * _rowBytes + x * BytesPerPixel);
+        public Span<T> GetPixelSpan<T>(int x, int y) where T : unmanaged => MemoryMarshal.Cast<byte, T>(GetPixelSpan(x, y));
+
+        public SKPixmap? ExtractSubset(SKRectI subset)
+        {
+            var result = new SKPixmap();
+            return ExtractSubset(result, subset) ? result : null;
+        }
+        public bool ExtractSubset(SKPixmap result, SKRectI subset)
+        {
+            if (result is null) throw new ArgumentNullException(nameof(result));
+            var part = SKRectI.Intersect(subset, _info.Rect);
+            if (part.Width <= 0 || part.Height <= 0) return false;
+            result.Reset(_info.WithSize(part.Width, part.Height), GetPixels(part.Left, part.Top), _rowBytes);
+            return true;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static SKColor UnpremultiplyIfNeeded(byte r, byte g, byte b, byte a, SKAlphaType alphaType)
@@ -1573,9 +1599,6 @@ namespace SkiaSharp
             using var img = SKImage.FromPixelCopy(_info, _addr, _rowBytes);
             return img?.Encode(encoder, quality);
         }
-        public SKData? Encode(SKPngEncoderOptions options) => Encode(SKEncodedImageFormat.Png, 100);
-        public SKData? Encode(SKJpegEncoderOptions options) => Encode(SKEncodedImageFormat.Jpeg, options.Quality);
-        public SKData? Encode(SKWebpEncoderOptions options) => Encode(SKEncodedImageFormat.Webp, (int)options.Quality);
 
         public bool Encode(Stream dst, SKEncodedImageFormat encoder, int quality)
         {
@@ -1945,6 +1968,19 @@ namespace SkiaSharp
                 FerroSkiaRing.FlushCurrentIfCanvas((void*)_attachedCanvasHandle);
         }
 
+        internal void* NativeRead()
+        {
+            ThrowIfDisposed();
+            FlushAttachedCanvas();
+            return (void*)_handle;
+        }
+
+        internal void* NativeWrite()
+        {
+            _infoValid = false;
+            return NativeRead();
+        }
+
         private void RefreshInfoCache()
         {
             if (_handle == IntPtr.Zero)
@@ -2013,6 +2049,7 @@ namespace SkiaSharp
             long bytes = (long)RowBytes * Height;
             return p != IntPtr.Zero && bytes > 0 && bytes <= int.MaxValue ? new Span<byte>((void*)p, (int)bytes) : Span<byte>.Empty;
         }
+        public Span<byte> GetPixelSpan(int x, int y) => GetPixelSpan().Slice(y * RowBytes + x * BytesPerPixel);
         public byte[] Bytes => GetPixelSpan().ToArray();
 
         public SKColor GetPixel(int x, int y)
