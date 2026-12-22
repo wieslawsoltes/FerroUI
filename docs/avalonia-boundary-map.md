@@ -314,10 +314,10 @@ A binding is an expression of .NET, that of the official package: its mode, fall
 - **Form:** expressions of .NET, whose values go into the slot of the property; FerroUI has the number of one where it has the setter.
 - **Cost:**
   - The source of a binding changes: 0 crossings, 80 bytes of .NET; planned 0 crossings, 0 bytes of .NET
-- **Laws:** [`an_old_number_finds_no_other_source`](../formal/FerroLean/Bindings/Avalonia/SourceTable.lean).
-- **Code:** [`BindingCalls`](../bindings/avalonia/native/src/managed_binding.rs), [`BoundValues`](../bindings/avalonia/native/src/managed_binding.rs), [`ferro_avalonia_path`](../bindings/avalonia/native/src/managed_paths.rs), [`ferro_avalonia_element_follow`](../bindings/avalonia/native/src/managed_elements.rs), [`NativeBindings`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs), [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
+- **Laws:** [`an_old_number_finds_no_other_source`](../formal/FerroLean/Bindings/Avalonia/SourceTable.lean), [`told_once_for_each_change`](../formal/FerroLean/Bindings/Avalonia/Followed.lean), [`nobody_is_told_after_its_end`](../formal/FerroLean/Bindings/Avalonia/Followed.lean), [`event_tells_one_that_ended`](../formal/FerroLean/Bindings/Avalonia/Followed.lean), [`first_followed_is_told_first`](../formal/FerroLean/Bindings/Avalonia/Followed.lean), [`texts_come_as_they_were_given`](../formal/FerroLean/Bindings/Avalonia/Followed.lean), [`nodes_are_read_back`](../formal/FerroLean/Bindings/Avalonia/Followed.lean).
+- **Code:** [`BindingCalls`](../bindings/avalonia/native/src/managed_binding.rs), [`BoundValues`](../bindings/avalonia/native/src/managed_binding.rs), [`ferro_avalonia_follow`](../bindings/avalonia/native/src/managed_binding.rs), [`ferro_avalonia_path`](../bindings/avalonia/native/src/managed_paths.rs), [`ferro_avalonia_element_follow`](../bindings/avalonia/native/src/managed_elements.rs), [`NativeBindings`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs), [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
 - **Tests:** [`TestDataBinding`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestInlinesAndMultiBindingInpc`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
-- **Source contracts:** `avalonia.bindings.asked_for_with_a_number` in [contracts.json](../formal/contracts.json).
+- **Source contracts:** `avalonia.bindings.asked_for_with_a_number`, `avalonia.bindings.over_is_asked`, `avalonia.bindings.shown_is_followed_first`, `avalonia.bindings.separator_is_refused` in [contracts.json](../formal/contracts.json).
 - **Open:** A number goes through the expression in a box, which the collector takes.
 
 ### Styles

@@ -452,7 +452,9 @@ So that the whole surface is there, and each member does what it says:
 | `imports` | Native functions .NET calls, by source file; their C# declarations and comments come from the Rust source |
 | `calls` | The functions .NET gives FerroUI |
 | `leaves` | Functions of the table that call nobody and end at once: no transition of the collector |
-| `receivers` | What FerroUI calls in .NET through a function it was given: the method of .NET, by the class. The generated function (`Receivers.g.cs`) takes what crosses as the Rust source says, turns it into what the method takes (the object of a weak handle or of a form, a text, a flag), and gives FerroUI what the method throws. A method that is not called for an object that is gone names an argument to answer with. A class that has all functions of a table gives it to FerroUI in a static constructor written here too |
+| `receivers` | What FerroUI calls in .NET through a function it was given: the method of .NET, by the class. The generated function (`Receivers.g.cs`) takes what crosses as the Rust source says, turns it into what the method takes (the object of a weak handle or of a form, a text, a flag), and gives FerroUI what the method throws. A method that is not called for an object that is gone names an argument to answer with. A class that has all functions of a table gives it to FerroUI in a static constructor written here too. `quiet` after a method answers nothing for what it throws, and `throws M` gives the exception to the method `M`, which writes it where FerroUI reads it |
+| `described` | The values that cross as a list of numbers with their kind first (`described.rs`): the constructor of each kind, or its properties, and what each number is |
+| `path_nodes` | The nodes of the path of a binding: the class of each, and the texts of the path it is made of (`managed_paths.rs`) |
 
 The table of functions itself is the struct of `api_table.rs`; its C# form (`FerroApiTable.g.cs`) is written from it.
 
@@ -497,13 +499,15 @@ A member the C ABI has no function for yet has one in `native/src/members.rs`, b
 
 **Plain members.** A member whose official code is a line without a branch over the public API (a constant, a cast, a call of another member, a property set from a parameter) is a fact as a default value is. `PlainCode` reads it from the official assembly, and writes it as C#. Anything with logic has no answer there: it is bound to FerroUI, linked from upstream, or written by hand. With the variable `GUESSED` set to a file the generator lists the members it has neither for.
 
+**Classes that keep values.** An easing, a key frame, a transition between pages, an immutable brush or a typeface is values and a few rules about them. The values are properties of .NET, and what is computed from them is one call that gets them all (`ferro_avalonia_spline_easing_ease`, `ShimEmitter.Kept.cs`, `AbiBinder.Held.cs`). The rules are data in `bind.json`: `ranges` (the least and the greatest number, or that the value says itself whether it is one), `either` (properties of which one can be set), `refusals` (the exception of a class whose text cannot be read, where that is not one of the format), `compared` (the values that make two objects equal), `says` (members that give the value of another one, as the text of an immutable brush gives its color), `keeps` (a class that passes its members on to one object), and `served` (an interface whose members the runtime has for all classes of these packages). What an immutable object copies from another one, `Affects…`, `MergeWith` and `CompareTo` follow from the names and types. Such a class has no object in FerroUI, or one with its handle; it never has both.
+
 ### 4.5 Recorded Facts
 
 Metadata does not say what a default value is, which values a property refuses, whether it is inherited or how an event is routed. The generator runs the official assemblies once (`--facts`) and records this in `bindings/avalonia/model/avalonia-properties.json`, which the generated code is written from. Prefer a new fact or a new rule of the generator to handwritten code: a class needs a file in `Runtime/` only for behaviour that is of .NET.
 
 ### 4.6 Members of the Classes of Elements
 
-`ElementBinder.cs` gives the members of the controls that nobody wrote their calls of the C ABI: methods that are not virtual, properties that can only be read, and lists of elements. What FerroUI gives back becomes an object through `FerroObjects.Take`: the one it has, or a new one of its class (`FerroClasses.g.cs`, by the numbers of the classes). Where .NET must not have an object for an element of FerroUI, as the panel of a template of FerroUI, the member is written by hand; `idle` in `bind.json` names members that stay without a body. Virtual members are not bound: FerroUI calls them. A direct property that can only be read and has an object of FerroUI, as `ContentPresenter.Child`, reads it in FerroUI. The settings a template reads of a control (`TemplateSettings`) are one object for the life of the control, which keeps it.
+`ElementBinder.cs` gives the members of the controls that nobody wrote their calls of the C ABI: methods that are not virtual, properties that can only be read, and lists of elements. What FerroUI gives back becomes an object through `FerroObjects.Take`: the one it has, or a new one of its class (`FerroClasses.g.cs`, by the numbers of the classes). Where .NET must not have an object for an element of FerroUI, as the panel of a template of FerroUI, the member is written by hand; `idle` in `bind.json` names members that stay without a body, or keep their value in .NET. Virtual members are not bound: FerroUI calls them. A direct property that can only be read and has an object of FerroUI, as `ContentPresenter.Child`, reads it in FerroUI. The settings a template reads of a control (`TemplateSettings`) are one object for the life of the control, which keeps it.
 
 ### 4.7 Linked Upstream Source
 
@@ -534,6 +538,18 @@ A class whose work FerroUI does itself and that no application makes is in `abse
 Such a control must not draw, handle text, virtualize, or measure many elements itself: each member it overrides is a call for each element in each pass. A control with such work stays in FerroUI, also when its tests would pass with the linked source. Its gaps are closed in FerroUI, in the C ABI or in the generator.
 
 A class of linked source counts as one of an application: the generator names it to the runtime (`OwnAssemblies.Linked`), so that FerroUI calls the members it overrides. Its themes are the documents of the release, as `LinkedResource` items with the name `Theme.<Control>.xaml`.
+
+### 4.8 Controls of a Crate Beside the Others
+
+The color picker is a crate of its own in FerroUI (`ferroui-controls-color-picker`), a package of its own in .NET, and a feature of the native library (`color-picker`). It is generated as the controls of `Avalonia.Controls` are. What differs is that a library without the feature has none of it:
+
+- **Classes.** The model of the C ABI numbers the classes of the main crates only. `classes` in `bridge.json` says the feature, the package and the class above for each of the crate, and `FerroIds` has numbers below 0 for them. The objects of FerroUI have other numbers, which the library gives when it loads the crate: .NET asks for the number of a class by its name (`beside.rs`). Without the feature the answer is 0.
+- **Functions.** `features` in `bind.json` says which header of the C ABI needs which feature. In a library without it the places of its functions in the table answer that the call is not supported, so the numbers of all others stay the same.
+- **Members and events.** They are in `members` with the others. One that changes a value (`changes`) or an event with values (`values`) gets them in the place of four numbers, in the form both sides have.
+- **Receivers.** A function of .NET that only the crate calls is under `package_receivers`, and is given to FerroUI when the first object of its class is made. The palettes an application implements (`IColorPalette`) are asked that way; one of FerroUI crosses by its handle, and no call comes back for it.
+- **Converters.** They have the numbers in `converting` after those of the controls, and convert through the same function (`ferro_avalonia_convert`), which gives those of a crate to `beside.rs`. The object of .NET has only what is set of it, and an answer that is a value given is the same object of .NET. The static functions of its class are calls as those of a static class.
+
+A second crate of this kind needs its classes in `bridge.json`, a line in `features`, and in `beside.rs` what it has values of.
 
 ---
 

@@ -106,6 +106,7 @@ internal static partial class Program
         Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
+        Run("73. The Color Picker: Palettes, Overrides, Events, Converters & XAML", TestColorPicker);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -391,6 +392,14 @@ internal static partial class Program
         };
         multiTb.Bind(TextBlock.TextProperty, mb);
         Assert(multiTb.Text == "Edited Back:3", $"MultiBinding failed: '{multiTb.Text}'");
+
+        // Both hear that their element comes into a tree: the one the other ends then gives nothing any more.
+        var child = new TextBlock();
+        child.Bind(TextBlock.TextProperty, new Binding("$parent.Name"));
+        var ended = child.Bind(Control.TagProperty, new Binding("$parent.Name"));
+        child.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) ended.Dispose(); };
+        _ = new Window { Content = new Border { Name = "around", Child = child } };
+        Assert(child.Text == "around" && child.Tag == null, $"The parent is '{child.Text}', and the binding that ended gave '{child.Tag}'");
     }
 
     private static void TestResourcesAndThemes()

@@ -6,16 +6,17 @@
 
 use crate::managed::Addresses;
 use crate::managed::managed_of;
+use crate::managed_binding::{FollowedForm, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
-use crate::store::{keep_following, number_of as number_of_property, own_beside, priority_of};
+use crate::store::{number_of as number_of_property, own_beside};
 use ferroui_base::controls::{
     element_answers_changed, element_answers_version, resource_answers_version, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
-use ferroui_base::data::BindingPriority;
+use ferroui_base::data::{BindingBase, BindingPriority};
 use ferroui_base::media::IBrush;
 use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
@@ -183,8 +184,8 @@ struct KnownKey {
     answers: Vec<Answer>,
     /// Whether .NET may know the place of an answer ([`ResourceAnswers`]).
     is_shared: bool,
-    /// What follows the resource for a property, a variant and a priority: every element with that takes the same.
-    followed: Vec<((*const FerroProperty, i32, BindingPriority), ResourceReference)>,
+    /// What follows the resource for a property and a variant: every element and every setter with that takes the same.
+    followed: Vec<((*const FerroProperty, i32), Reference)>,
 }
 
 /// What a host has for a key and the number of a variant.
@@ -501,6 +502,14 @@ pub(crate) unsafe fn value_of(form: &ValueForm) -> ResourceValue {
         }
         _ => None,
     }
+}
+
+/// [`write()`] for a value nothing else keeps: its text lies there until the next one is written.
+pub(crate) fn write_kept(value: ResourceValue, out: &mut ValueForm) -> bool {
+    let is_written = write(&value, out);
+    let before = LAST.with(|last| last.replace(value));
+    drop(before);
+    is_written
 }
 
 /// Writes a resource for .NET: whether it has a form there.
@@ -1276,10 +1285,6 @@ pub unsafe extern "C" fn ferro_avalonia_resource_find(object: *const FerroObject
 
 // ---- properties that follow a resource ----------------------------------------------------------------------------------
 
-/// A resource a property follows, for the setter of a style.
-#[derive(Clone)]
-pub struct ResourceReference(Rc<DynamicResourceExtension>, Option<Rc<DynamicResourceExtension>>);
-
 /// The last resource of a reference and the value made of it, which all elements of its style have. Who uses them keeps them.
 type Adapted = RefCell<Option<(Weak<dyn AnyValue>, Weak<dyn AnyValue>)>>;
 
@@ -1321,13 +1326,13 @@ fn own_value(own: &'static FerroProperty, value: ResourceValue) -> ResourceValue
     ValueTypes::try_cast(&value, target)
 }
 
-/// What follows a resource for a property, and for the one of FerroUI beside it, with the number of its key; `place` is the handle of an
-/// object or 0.
-fn following(property: &'static FerroProperty, key: i32, variant: i32, place: FerroHandle, priority: BindingPriority) -> Option<ResourceReference> {
+/// What follows a resource for a property, and for the one of FerroUI beside it.
+pub(crate) fn resource(property: &'static FerroProperty, what: &FollowedForm) -> Option<Reference> {
+    let &FollowedForm { place, key, variant, .. } = what;
     if place != 0 {
-        return make_following(property, key_at(key)?, variant, place, priority);
+        return Some(make_following(property, key_at(key)?, variant, place));
     }
-    let wanted = (std::ptr::from_ref(property), variant, priority);
+    let wanted = (std::ptr::from_ref(property), variant);
     let known = KEYS.with(|keys| {
         let keys = keys.borrow();
         let known = keys.get(key as usize)?.as_ref()?;
@@ -1337,7 +1342,7 @@ fn following(property: &'static FerroProperty, key: i32, variant: i32, place: Fe
     if reference.is_some() {
         return reference;
     }
-    let made = make_following(property, known, variant, 0, priority)?;
+    let made = make_following(property, known, variant, 0);
     let before = KEYS.with(|keys| {
         let mut keys = keys.borrow_mut();
         let followed = &mut keys.get_mut(key as usize)?.as_mut()?.followed;
@@ -1349,72 +1354,38 @@ fn following(property: &'static FerroProperty, key: i32, variant: i32, place: Fe
     Some(made)
 }
 
-fn make_following(property: &'static FerroProperty, key: ResourceKey, variant: i32, place: FerroHandle, priority: BindingPriority) -> Option<ResourceReference> {
+fn make_following(property: &'static FerroProperty, key: ResourceKey, variant: i32, place: FerroHandle) -> Reference {
     let place = object_of(place);
     let host = place.as_ref().and_then(|place| match place.cast::<StyledElement>() {
         Some(element) => Some(ResourceHostRef::Element(element)),
         None => application_of(place).map(|application| ResourceHostRef::Other(application.as_resource_host())),
     });
     let provider = place.filter(|_| host.is_none()).and_then(|place| provider_of(&place));
-    let make = |adapter: Option<ResourceAdapter>| DynamicResourceExtension::for_language(key.clone(), host.clone(), provider.clone(), variant_at(variant), priority, adapter);
+    // Who binds a property to it says at which priority.
+    let make = |adapter: Option<ResourceAdapter>| -> Rc<dyn BindingBase> {
+        DynamicResourceExtension::for_language(key.clone(), host.clone(), provider.clone(), variant_at(variant), BindingPriority::Style, adapter)
+    };
     if kind_of(property) != 13 {
-        return Some(ResourceReference(make(None), None));
+        return Reference(make(None), None);
     }
     let own = own_beside(property);
     let last = Adapted::default();
     let adapter: ResourceAdapter = Rc::new(move |property, value| adapt(property, own, &last, value));
-    Some(ResourceReference(make(Some(adapter)), own.map(|_| make(None))))
-}
-
-/// Makes a reference to a resource for the setter of a style (`SetterForm`), which takes it over: `key` is the number of its key. With
-/// `place` an object that is no element looks there, and with a variant the resource is one of that. UI thread only.
-///
-/// # Safety
-/// `property` is the address of a property.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_resource_reference(property: *const FerroProperty, key: i32, variant: i32, place: FerroHandle) -> *mut ResourceReference {
-    let mut made = std::ptr::null_mut();
-    // SAFETY: the caller's; a property lives as long as the program.
-    let property: &'static FerroProperty = unsafe { &*property };
-    call(|| made = following(property, key, variant, place, BindingPriority::Style).map_or(made, |reference| Box::into_raw(Box::new(reference))));
-    made
+    Reference(make(Some(adapter)), own.map(|_| make(None)))
 }
 
 /// Gives a style the setters of a reference.
 ///
 /// # Safety
-/// `reference` is one of [`ferro_avalonia_resource_reference`], which is not used again.
-pub(crate) unsafe fn add_following(style: &StyleBase, property: &'static FerroProperty, reference: *mut ResourceReference) {
+/// `reference` is one of [`crate::managed_binding::ferro_avalonia_follow`], which is not used again.
+pub(crate) unsafe fn add_following(style: &StyleBase, property: &'static FerroProperty, reference: *mut Reference) {
     // SAFETY: the caller's.
-    let ResourceReference(following, own) = *unsafe { Box::from_raw(reference) };
+    let Reference(following, own) = *unsafe { Box::from_raw(reference) };
     // First the one FerroUI shows: when the other changes, it is there.
     if let Some((beside, own)) = own_beside(property).zip(own) {
         style.add_setter(Setter::with_value(beside, SetterValue::BindingBase(own)));
     }
     style.add_setter(Setter::with_value(property, SetterValue::BindingBase(following)));
-}
-
-/// Has a property of an object follow the resource with the number of a key: the number of what does, for `ferro_avalonia_store_end`, 0 for
-/// a failure. `expression` is what .NET has for it, which is kept as long. UI thread only.
-///
-/// # Safety
-/// The addresses are those of an object, a property and the form of an object of .NET.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_resource_follow(
-    object: *const FerroObject, property: *const FerroProperty, key: i32, variant: i32, place: FerroHandle, priority: i32, expression: *const Form,
-) -> i64 {
-    // SAFETY: the caller's.
-    let expression = ManagedObject::new(unsafe { *expression });
-    let Some(priority) = priority_of(priority) else { return 0 };
-    // SAFETY: the caller's; a property lives as long as the program.
-    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    let mut number = 0;
-    call(|| {
-        let Some(ResourceReference(following, own)) = following(property, key, variant, place, priority) else { return };
-        let own = own_beside(property).zip(own).map(|(beside, own)| object.bind_binding(beside, &*own));
-        number = keep_following(object, own, object.bind_binding(property, &*following), expression);
-    });
-    number
 }
 
 // ---- changes ----------------------------------------------------------------------------------------------------------

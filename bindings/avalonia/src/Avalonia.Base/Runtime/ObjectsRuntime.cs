@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Concurrent;
 using FerroAbi = global::FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
@@ -6,20 +7,25 @@ namespace Avalonia
     /// <summary>The objects of .NET for those FerroUI gives back.</summary>
     internal static unsafe class FerroObjects
     {
-        private static Dictionary<long, Func<AvaloniaObject>>? s_classes;
+        private static readonly ConcurrentDictionary<long, Func<AvaloniaObject>?> s_classes = new();
 
-        /// <summary>Adds what makes the objects of an assembly, by the numbers of their classes (<c>FerroClasses.g.cs</c>).</summary>
-        internal static event Action<Dictionary<long, Func<AvaloniaObject>>>? Filling;
+        private static Func<long, Func<AvaloniaObject>?>[] s_makers = [];
+
+        /// <summary>Adds what makes the objects of the classes of an assembly, by their numbers (<c>FerroClasses.g.cs</c>): one may be loaded later
+        /// than the first object is made.</summary>
+        internal static void Add(Func<long, Func<AvaloniaObject>?> maker)
+        {
+            s_makers = [.. s_makers, maker];
+            s_classes.Clear();
+        }
 
         /// <summary>What makes the object of a class of FerroUI: for one .NET does not have, that of the nearest class above it.</summary>
-        private static Func<AvaloniaObject>? MakerOf(long type)
+        private static Func<AvaloniaObject>? MakerOf(long type) => s_classes.GetOrAdd(type, static type =>
         {
-            if (s_classes is null) Filling?.Invoke(s_classes = []);
-            Func<AvaloniaObject>? make = null;
-            for (long at = type; at != 0 && !s_classes.TryGetValue(at, out make); at = FerroImports.BaseType(at)) { }
-            if (make != null) s_classes[type] = make;
-            return make;
-        }
+            for (long at = type; at != 0; at = FerroImports.BaseType(at))
+                foreach (var maker in s_makers) if (maker(at) is { } make) return make;
+            return null;
+        });
 
         /// <summary>The object of a handle, whose reference it takes over. One FerroUI made itself gets an object of its class, or the one
         /// <paramref name="make"/> makes; null where that is no <typeparamref name="T"/>.</summary>

@@ -6,7 +6,7 @@
 //! the member of the event, in place of the member of the FerroUI class, which `base.` runs; and after the
 //! class for its handlers, where it says it has some ([`ferro_avalonia_hears`]).
 
-use crate::managed::{address_of, callbacks, change_interest, interest_of, peer_data, status_of};
+use crate::managed::{address_of, callbacks, change_interest, interest_of, not_supported, peer_data, status_of};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_events::{self as events, InputEvent};
 use crate::managed_transfer::data_of_drag;
@@ -23,7 +23,7 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual, WeakRef};
-use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
+use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{opaque, FerroBasePointerPointProperties, FerroBaseRect};
 use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
 use std::cell::{Cell, RefCell, UnsafeCell};
@@ -617,17 +617,6 @@ pub(crate) fn overridden_member(object: &FerroObject, member: i32) -> bool {
     true
 }
 
-/// Calls the member of the .NET class that overrides one of `members` that takes something, with a number of that. False: there is no object.
-#[cfg(feature = "opengl")]
-pub(crate) fn overridden_with(object: &FerroObject, member: i32, value: i64) -> bool {
-    let (Some(data), Some(calls)) = (peer_data(object), callbacks()) else {
-        return false;
-    };
-    // SAFETY: .NET gave the function and the data.
-    unsafe { (calls.member_with)(data, member, value) };
-    true
-}
-
 /// Tells .NET an event that has one number, which is above the one of the event.
 pub(crate) fn signal_with(object: &Ref<FerroObject>, member: i32) -> impl Fn(i32) + 'static {
     let weak = object.downgrade();
@@ -648,6 +637,33 @@ pub(crate) fn signal(object: &Ref<FerroObject>, member: i32) -> impl Fn() + 'sta
     }
 }
 
+/// As [`overridden_member`], for a member that takes values both sides have in the same form, or changes the first of them in its place.
+#[cfg(any(feature = "color-picker", feature = "opengl"))]
+pub(crate) fn overridden_with<T: Copy, const N: usize>(object: &FerroObject, member: i32, values: &mut [T; N]) -> bool {
+    const { assert!(size_of::<[T; N]>() <= 4 * size_of::<f64>()) };
+    let (Some(data), Some(calls)) = (peer_data(object), callbacks()) else { return false };
+    let mut room = [0f64; 4];
+    let place = room.as_mut_ptr().cast::<[T; N]>();
+    // SAFETY: .NET gave the function and the data; the room has the size of the values, and .NET leaves values of the same form there.
+    unsafe {
+        place.write_unaligned(*values);
+        (calls.member_with)(data, member, room.as_mut_ptr());
+        *values = place.read_unaligned();
+    }
+    true
+}
+
+/// Tells .NET an event with values of an object, by its number in `members`.
+#[cfg(feature = "color-picker")]
+pub(crate) fn signal_values<T: Copy, const N: usize>(object: &Ref<FerroObject>, member: i32) -> impl Fn([T; N]) + 'static {
+    let weak = object.downgrade();
+    move |mut values| {
+        if let Some(object) = weak.upgrade() {
+            overridden_with(&object, member, &mut values);
+        }
+    }
+}
+
 /// `base.` of an override of one of `members`, or the member itself where nothing overrides it. UI thread
 /// only.
 #[no_mangle]
@@ -657,7 +673,22 @@ pub extern "C" fn ferro_avalonia_member(element: FerroHandle, member: i32) -> Fe
     };
     let mut known = false;
     let status = status_of(|| known = events::call_member(&object, member));
-    if status == FERRO_OK && !known { FERRO_NOT_SUPPORTED } else { status }
+    if status == FERRO_OK && !known { not_supported("the element has no such member") } else { status }
+}
+
+/// [`ferro_avalonia_member`] for a member that changes a value in its place. UI thread only.
+///
+/// # Safety
+/// `value` is a value of the type the member takes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_member_with(element: FerroHandle, member: i32, value: *mut c_void) -> FerroStatus {
+    let Some(object) = object_of(element) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let mut known = false;
+    // SAFETY: the caller's.
+    let status = status_of(|| known = unsafe { events::call_member_with(&object, member, value) });
+    if status == FERRO_OK && !known { not_supported("the element has no such member") } else { status }
 }
 
 /// What is called when the state of a command changes, with the number it is forgotten by.
@@ -961,7 +992,7 @@ pub(crate) unsafe fn press_of(element: FerroHandle, event: &InputEvent, root: Fe
 }
 
 /// Routes an event .NET raises on an element; its `sequence` is negative, and .NET finds its arguments by
-/// it. `root` is an element of the tree its position is one of the root of, 0 for the tree of the element. [`FERRO_NOT_SUPPORTED`]: only
+/// it. `root` is an element of the tree its position is one of the root of, 0 for the tree of the element. [`FERRO_NOT_SUPPORTED`](ferroui_capi::FERRO_NOT_SUPPORTED): only
 /// FerroUI raises the event. UI thread only.
 ///
 /// # Safety
@@ -988,7 +1019,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
     let root = object_of(root).and_then(|object| object.cast::<Visual>());
     // SAFETY: the caller's.
     let Some(args) = (unsafe { args_for(event, &target, root.as_ref()) }) else {
-        return FERRO_NOT_SUPPORTED;
+        return not_supported("only FerroUI raises this event");
     };
     take(&*args, event, 0);
     // .NET has the elements of the focus in its own arguments: the handles are for this side.
@@ -1009,7 +1040,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
     let last = unsafe { &*routed.get() };
     (event.handled, event.count, event.contact) = (last.handled, last.count, last.contact);
     write(&*args, event);
-    if is_known { status } else { FERRO_NOT_SUPPORTED }
+    if is_known { status } else { not_supported("the recognizer does not take this event") }
 }
 
 // ---- pointers and focus -------------------------------------------------------------------------

@@ -130,14 +130,15 @@ pub unsafe extern "C" fn ferro_avalonia_gl_address(name: *const u8, length: i32)
 #[cfg(all(test, feature = "opengl"))]
 pub(crate) mod tests {
     use super::*;
-    use crate::managed::tests::make;
+    use crate::managed::tests::{class as class_of, make};
     use crate::managed_calls::{ManagedCallbacks, HOOK_MEMBERS};
     use crate::managed_events::*;
-    use ferroui_capi::{ferro_init, FERRO_OK};
+    use crate::managed_input::ferro_avalonia_member;
+    use ferroui_capi::{ferro_init, ferro_last_error, FERRO_NOT_SUPPORTED, FERRO_OK};
     use ferroui_opengl::controls::OpenGlControlBase;
     use ferroui_opengl::{GlInterface, GlProfileType, GlVersion};
     use std::cell::RefCell;
-    use std::ffi::{c_char, c_void};
+    use std::ffi::{c_char, c_void, CStr};
     use std::rc::Rc;
 
     ferroui_base::ferro_thread_local! {
@@ -163,7 +164,9 @@ pub(crate) mod tests {
         unsafe { ferro_avalonia_gl_address(name.as_ptr(), name.len() as i32) }
     }
 
-    unsafe extern "C" fn member_with(_: *mut c_void, member: i32, value: i64) {
+    unsafe extern "C" fn member_with(_: *mut c_void, member: i32, values: *mut f64) {
+        // SAFETY: the number lies in the place of the first value.
+        let value = unsafe { values.cast::<i64>().read() };
         CALLED.with(|called| called.borrow_mut().push((member, value, address("glGetError"))));
     }
 
@@ -206,6 +209,13 @@ pub(crate) mod tests {
                 (MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST, 0, 0),
             ]
         );
+        // The object .NET has is the control itself, and another element says what it is not.
+        assert_eq!(ferro_avalonia_member(element.handle, MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING), FERRO_OK);
+        let other = make(class_of("Border", 0));
+        assert_eq!(ferro_avalonia_member(other.handle, MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING), FERRO_NOT_SUPPORTED);
+        // SAFETY: the text is there until the next failure.
+        assert_eq!(unsafe { CStr::from_ptr(ferro_last_error()) }, c"the element has no such member");
+        other.release();
         // Without its object the control draws nothing.
         element.release();
         control.on_open_gl_render(&gl, 1);
