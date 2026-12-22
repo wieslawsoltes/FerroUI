@@ -32,6 +32,8 @@ pub struct NotificationCard {
     is_closing: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(NotificationCard { is_closing });
+
 ferro_class!(NotificationCard: ContentControl);
 
 ferro_class_info!(NotificationCard {

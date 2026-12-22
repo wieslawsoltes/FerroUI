@@ -375,6 +375,7 @@ A walk through a tree takes no call: up, down, by type, and for what holds for a
 | Children, visual and logical | The list of FerroUI. In front of its items it has a `ListView`: where they are, how many, and a version (16 bytes for a list) | A load for the list, one for a child, one for the version |
 | In the logical tree, in a visual tree, initialized, mirrored, effectively visible, effectively enabled, focused, focus within, pointer over | Flags and words of the element | One load. What .NET wrote and FerroUI has not taken yet comes first where it may change the answer |
 | Bounds, sizes | In the element (`LayoutPlaces`) | As before |
+| A member of a control that gives one cell of the object | In the object or in a box of it (`ferro_cells!`) | One load, or two |
 | The object of .NET for an element | The record with the number of the element (`records.rs`), found over the blocks | Three loads and the weak handle |
 
 **Why no table.** An element would have had two names, its address and the number of its row, and somebody would have had to turn one into the other, or to keep both. The record of an object of .NET is no better place either: most elements a walk passes were made by FerroUI and have none, and giving them one would have cost 64 bytes for each. What a row would have had is in the element: the parents and the flags as they are, the children as the list FerroUI walks itself. So there is one name, the address; no copy that could be old; no work when an element comes, goes or is arranged; and elements in no window are walked like the others. The only thing that is written for .NET is the view of a list, with each change of it.
@@ -398,7 +399,8 @@ What a row would have had for it: the links of siblings lie together in the cach
 | An element FerroUI made and nobody asked for yet | It gets its object of .NET, once (`ferro_avalonia_handle_at`) |
 | `FindDescendantOfType<T>` for a class | One call for the whole search. No object is made for the elements on the way |
 | The lists of `VisualChildren`, `LogicalChildren` and of a panel | They are made and followed by calls, for one change or for a range |
-| Members of the C ABI, as `TranslatePoint` and `IsVisualAncestorOf` | They run in FerroUI |
+| `IsVisualAncestorOf`, `IsLogicalAncestorOf`, `CalculateDistanceFromAncestor` and `CalculateDistanceFromRoot` (`ferro_avalonia_tree_distance`), `FindCommonVisualAncestor` (`ferro_avalonia_tree_common`) | One leaf call by the addresses of the two, for the whole way. Before, a call looked up two handles, or an iterator made an object for each element on the way |
+| Members of the C ABI, as `TranslatePoint` and `TransformToVisual` | They run in FerroUI |
 
 Selectors, the route of an event, hit tests and the layout have always walked the trees in FerroUI, so .NET has no walk for them to make faster.
 
@@ -406,9 +408,25 @@ Selectors, the route of an event, hit tests and the layout have always walked th
 
 **Cost.** Nothing for an element; 16 bytes for each list of children, which an element has once it had a child, and three writes with a change of it. All of it is behind the feature `language-binding`: a program in Rust has neither the fields nor the writes, and the guard of the size of an element holds in both forms.
 
-**Tests.** `the_trees_are_read_where_they_are` compares what lies at the places with what the elements answer, after each of 6,000 random changes, and `a_list_that_changed_has_another_version` the views of lists somebody goes through (`language_binding_tests.rs`). `the_trees_in_place_are_those_of_the_elements` does it with elements of both sides, handlers that make changes and windows that close (`managed_trees_tests.rs`). Own test 57 compares the walks of the public API with the lists of the children. The budgets have a row for each walk.
+**Tests.** `the_trees_are_read_where_they_are` compares what lies at the places with what the elements answer, after each of 6,000 random changes, and `a_list_that_changed_has_another_version` the views of lists somebody goes through (`language_binding_tests.rs`). `the_trees_in_place_are_those_of_the_elements` does it with elements of both sides, handlers that make changes and windows that close (`managed_trees_tests.rs`), and compares how far it is between two elements and where they meet with the ways up. Own test 74 compares the walks of the public API with the lists of the children. The budgets have a row for each walk.
 
-### 3.7 What Waits, and What Is Shared
+**Members that are one cell.** Many members of a class of FerroUI do nothing but give what one cell of the object has: `Button::is_pressed`, `ScrollViewer::viewport`, `Slider::track`. .NET reads 64 of them where they are, too. The class names them once, next to its fields:
+
+```rust
+ferroui_base::ferro_cells!(ScrollViewer { extent, large_change, small_change, viewport } state: ScrollViewerState { is_expanded });
+```
+
+The generator of the bridge writes a table of their places (`cells.rs`) and the class `FerroCells`, which has the address of each cell by the name of its function in the C ABI. The generator of the packages takes the cell wherever it would have written a call of that function, so no list of properties is kept for it, and the function goes from the table when nobody calls it. A cell in a box of the object, as the state of a text box, takes one more load: the box is read each time, as an object may get another one. A cell with an object gives the .NET object of its address, as a parent does.
+
+What could go wrong without a word is refused when the package is built ([`CellsInPlace.lean`](../formal/FerroLean/Bindings/Avalonia/CellsInPlace.lean)):
+
+- A member that does more than give its cell is no cell. The generator reads the member and ends where it is anything but `self.member.get()`, so who changes such a member later has to take its name out of the list. It does the same where the C ABI makes another value of it, as for an enumeration.
+- The type of the member has to be the one of the cell, and the box a box: the macro does not compile otherwise.
+- What .NET wrote and FerroUI has not taken yet comes first, as before a call.
+
+What a caller sees is the same, with one difference, which is as in the original: on another thread the value is read, where the call was refused. The macro is nothing without the feature `language-binding`.
+
+### 3.8 What Waits, and What Is Shared
 
 Six mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
 
@@ -424,7 +442,7 @@ Six mechanisms save a call, a list or a walk where most changes need none. Each 
 
 **One class at a time.** `Classes` crosses as the numbers of all names. FerroUI compares them with what the element has, and makes no list for the usual change, one class that comes or goes. Several at once are one change for the styles, as before.
 
-### 3.8 The Answer of a Write Tells Its Change
+### 3.9 The Answer of a Write Tells Its Change
 
 A write .NET makes changes a value, and a handler of .NET may hear that change. It used to hear it in a callback from inside the write: two transitions more for each value somebody hears, and for a value that is an object a third call from the callback, which gave the property of FerroUI beside it what the object is there. Now .NET gives the write room for nine numbers on its stack. FerroUI writes the change there (its priority and its flags, the value before and the new one), returns the status `FERRO_AVALONIA_TOLD`, and .NET calls the handlers itself (`Answered`, which the bridge generator writes from the entry `value_changed` in `bridge.json`: the same member, by either way).
 
@@ -444,7 +462,7 @@ If the same write makes a second change that has to be told, the one that waits 
 
 **The calls themselves.** A function that reads, calls nobody and waits for nobody is a *leaf*: .NET calls it without telling its collector. One in the library of the binding says so in its first line (`let _leaf = leaf();`), which the generator reads and the tests hold it to: the functions of .NET cannot be reached while a leaf runs. The leaves of the C ABI are in `leaves` of `bridge.json`. A call that may run code of .NET is `Enter`, the call, `Leave` and then the check of its status, without `try`: nothing is thrown through FerroUI, so there is nothing to unwind. What FerroUI calls of an object is a virtual member of `AvaloniaObject`; the function it calls takes the object from its weak handle and does not look for an interface.
 
-### 3.9 What Is Refused and What Is Thrown
+### 3.10 What Is Refused and What Is Thrown
 
 .NET calls FerroUI, FerroUI calls handlers, overrides, converters and templates of .NET, and those call FerroUI again. Neither side can end the frames of the other: an exception does not pass frames of Rust, and a library that ends the process at a panic (`panic = "abort"`) has no unwinding at all. So whatever an application can cause is a result, kept until the call returns.
 

@@ -27,7 +27,9 @@
   "net": {
     "Avalonia.Automation.Peers.AutomationPeer.EnsureEnabled()": "{ if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); }",
     "Avalonia.Automation.Peers.AutomationPeer.GetProvider()": "=> (T)GetProviderCore(typeof(T));",
-    "Avalonia.VisualTree.VisualExtensions.CalculateDistanceFromRoot(Visual)": "=> global::System.Linq.Enumerable.Count(GetVisualAncestors(visual));",
+    "Avalonia.VisualTree.VisualExtensions.IsAttachedToVisualTree(Visual)": "=> visual.IsAttachedToVisualTree;",
+    "Avalonia.Layout.LayoutInformation.GetPreviousMeasureConstraint(Layoutable)": "=> control.PreviousMeasure;",
+    "Avalonia.Layout.LayoutInformation.GetPreviousArrangeBounds(Layoutable)": "=> control.PreviousArrange;",
     "Avalonia.VisualTree.VisualExtensions.GetVisualChildren(Visual)": "=> visual.EachVisual();",
     "Avalonia.VisualTree.VisualExtensions.GetPresentationSource(Visual)": "=> visual.PresentationSource;",
     "Avalonia.VisualTree.VisualExtensions.GetLayoutManager(Visual)": "=> visual.PresentationSource?.LayoutRoot.LayoutManager;",

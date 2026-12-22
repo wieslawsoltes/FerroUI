@@ -36,6 +36,17 @@ pub struct ProgressBarTemplateSettings {
     indeterminate_ending_offset: Cell<f64>,
 }
 
+ferroui_base::ferro_cells!(ProgressBarTemplateSettings {
+    container2_animation_end_position,
+    container2_animation_start_position,
+    container2_width,
+    container_animation_end_position,
+    container_animation_start_position,
+    container_width,
+    indeterminate_ending_offset,
+    indeterminate_starting_offset,
+});
+
 ferro_class!(ProgressBarTemplateSettings: FerroObject);
 ferroui_base::ferro_class_info!(ProgressBarTemplateSettings {
     new: ProgressBarTemplateSettings::new,
@@ -269,6 +280,8 @@ pub struct ProgressBar {
     track_size_changed_listener: RefCell<Option<Subscription>>,
     template_settings: Ref<ProgressBarTemplateSettings>,
 }
+
+ferroui_base::ferro_cells!(ProgressBar { percentage });
 
 ferro_class!(ProgressBar: RangeBase);
 // The `markup:` part is declared here and not generated: `TemplateSettings` is a plain property

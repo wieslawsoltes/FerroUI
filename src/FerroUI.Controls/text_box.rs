@@ -91,6 +91,8 @@ pub struct TextBox {
     scroll_viewer: RefCell<Option<Ref<ScrollViewer>>>,
 }
 
+ferroui_base::ferro_cells!(TextBox {} state: TextBoxState { can_copy, can_cut, can_paste, can_redo, can_undo });
+
 /// What a text box keeps beside its parts: the undo history, the input method client, the
 /// password privacy, the selection and touch state and the flags of its commands
 /// (`TextBox::state`).
