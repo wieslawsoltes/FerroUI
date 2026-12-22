@@ -219,13 +219,6 @@ FerroStatus ferro_skia_default_frame_pipelining_bands(int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_max_frame_pipelining_bands(int64_t* out);
 
-// Environment variable overriding [`SkiaOptions::gpu_backend`] (`auto`, `graphite`, `ganesh`,
-// `dawn`). Any thread.
-//
-// Calls `ferroui_skia::ENV_SKIA_BACKEND`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_skia_env_skia_backend(char* buffer, int64_t capacity, int64_t* length);
-
 // The prefix of the environment variables of the override. Any thread.
 //
 // Calls `ferroui_skia::TEXT_OVERRIDE_ENV_PREFIX`. Returns FERRO_OK, or a negative status with the message in
@@ -353,10 +346,6 @@ FerroStatus ferro_picture_render_target_dispose(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_render_interface_new(bool has_max_resource_bytes, int64_t max_resource_bytes, bool has_use_stencil_buffers, bool use_stencil_buffers, FerroHandle* out);
 
-// Calls `ferroui_skia::PlatformRenderInterface::supports_dawn_backend`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_platform_render_interface_supports_dawn_backend(FerroHandle this, bool* out);
-
 // Calls `ferroui_skia::RectangleGeometryImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rectangle_geometry_impl_new(FerroBaseRect rect, FerroHandle* out);
@@ -385,10 +374,6 @@ FerroStatus ferro_sk_text_blob_builder_cache_clear(void);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_context_new(FerroHandle gpu, FerroHandle* out);
 
-// Calls `ferroui_skia::SkiaGpuBackendPreference::from_env_str`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_skia_gpu_backend_preference_from_env_str(const char* value, int64_t value_length_, int32_t* out, bool* present);
-
 // Calls `ferroui_skia::SkiaOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_options_new(FerroHandle* out);
@@ -412,14 +397,6 @@ FerroStatus ferro_skia_options_effective_frame_pipelining_bands(FerroHandle this
 // Calls `ferroui_skia::SkiaOptions::should_avoid_stencil_buffers`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_options_should_avoid_stencil_buffers(bool has_use_stencil_buffers, bool use_stencil_buffers, bool* out);
-
-// Calls `ferroui_skia::SkiaOptions::resolve_gpu_backend`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_skia_options_resolve_gpu_backend(FerroHandle this, bool has_env_override, const char* env_override, int64_t env_override_length, int32_t* out);
-
-// Calls `ferroui_skia::SkiaOptions::selects_dawn_backend`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_skia_options_selects_dawn_backend(FerroHandle this, bool* out);
 
 // Calls `ferroui_skia::SkiaPlatform::initialize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -2371,6 +2371,26 @@
       "kind": "method",
       "path": "ferroui_skia::gpu::graphite::GraphiteGrContext::async_read_pixels",
       "reason": "Opt-in feature-gated Skia Graphite Dawn async-polling/readback method (#2416); internal to the Rust Graphite Dawn runtime."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_skia::ENV_SKIA_BACKEND",
+      "reason": "Opt-in feature-gated Dawn backend configuration helper (#2416, behind feature = \"dawn-interop\") so default C ABI binaries incur zero thunk overhead."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_skia::PlatformRenderInterface::supports_dawn_backend",
+      "reason": "Opt-in feature-gated Dawn backend configuration helper (#2416, behind feature = \"dawn-interop\") so default C ABI binaries incur zero thunk overhead."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_skia::SkiaOptions::resolve_gpu_backend",
+      "reason": "Opt-in feature-gated Dawn backend configuration helper (#2416, behind feature = \"dawn-interop\") so default C ABI binaries incur zero thunk overhead."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_skia::SkiaOptions::selects_dawn_backend",
+      "reason": "Opt-in feature-gated Dawn backend configuration helper (#2416, behind feature = \"dawn-interop\") so default C ABI binaries incur zero thunk overhead."
     }
   ]
 }

@@ -713,17 +713,6 @@ pub unsafe extern "C" fn ferro_skia_max_frame_pipelining_bands(out: *mut i64) ->
     })
 }
 
-/// Calls `ferroui_skia::ENV_SKIA_BACKEND` (generated; see `include/ferroui_skia.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_skia_env_skia_backend(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
-        let result = ::ferroui_skia::ENV_SKIA_BACKEND;
-        buffer.set(result)?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_skia::TEXT_OVERRIDE_ENV_PREFIX` (generated; see `include/ferroui_skia.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_text_override_env_prefix(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1106,20 +1095,6 @@ pub unsafe extern "C" fn ferro_platform_render_interface_new(has_max_resource_by
     })
 }
 
-/// Calls `ferroui_skia::PlatformRenderInterface::supports_dawn_backend` (generated; see `include/ferroui_skia.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_platform_render_interface_supports_dawn_backend(this: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_skia::PlatformRenderInterface, _>(this, |receiver| {
-            let result = ::ferroui_skia::PlatformRenderInterface::supports_dawn_backend(receiver);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_skia::RectangleGeometryImpl::new` (generated; see `include/ferroui_skia.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_rectangle_geometry_impl_new(rect: ::ferroui_capi_base::FerroBaseRect, out: *mut FerroHandle) -> FerroStatus {
@@ -1191,19 +1166,6 @@ pub unsafe extern "C" fn ferro_skia_context_new(gpu: FerroHandle, out: *mut Ferr
         let gpu = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpu>(gpu)?;
         let result = ::ferroui_skia::SkiaContext::new(gpu);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::SkiaContext>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_skia::SkiaGpuBackendPreference::from_env_str` (generated; see `include/ferroui_skia.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_skia_gpu_backend_preference_from_env_str(value: *const c_char, value_length_: i64, out: *mut i32, present: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let present = unsafe { shim::out(present) }?;
-        let value = unsafe { shim::text(value, value_length_) }?;
-        let result = ::ferroui_skia::SkiaGpuBackendPreference::from_env_str(value);
-        match result { Some(result) => { present.set(true); out.set(crate::skia::enums::skia_gpu_backend_preference_to(result)); } None => present.set(false), }
         Ok(())
     })
 }
@@ -1280,35 +1242,6 @@ pub unsafe extern "C" fn ferro_skia_options_should_avoid_stencil_buffers(has_use
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_skia::SkiaOptions::should_avoid_stencil_buffers(has_use_stencil_buffers.then_some(use_stencil_buffers));
         out.set(result);
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_skia::SkiaOptions::resolve_gpu_backend` (generated; see `include/ferroui_skia.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_skia_options_resolve_gpu_backend(this: FerroHandle, has_env_override: bool, env_override: *const c_char, env_override_length: i64, out: *mut i32) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let env_override = if has_env_override { Some(unsafe { shim::text(env_override, env_override_length) }?) } else { None };
-        ::ferroui_capi_base::opaque::with::<::ferroui_skia::SkiaOptions, _>(this, |receiver| {
-            let result = ::ferroui_skia::SkiaOptions::resolve_gpu_backend(receiver, env_override);
-            out.set(crate::skia::enums::skia_gpu_backend_preference_to(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_skia::SkiaOptions::selects_dawn_backend` (generated; see `include/ferroui_skia.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_skia_options_selects_dawn_backend(this: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_skia::SkiaOptions, _>(this, |receiver| {
-            let result = ::ferroui_skia::SkiaOptions::selects_dawn_backend(receiver);
-            out.set(result);
-            Ok(())
-        })?;
         Ok(())
     })
 }

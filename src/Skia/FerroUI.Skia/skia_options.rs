@@ -15,6 +15,7 @@ pub const MAX_FRAME_PIPELINING_BANDS: usize = 16;
 
 /// Environment variable overriding [`SkiaOptions::gpu_backend`] (`auto`, `graphite`, `ganesh`,
 /// `dawn`).
+#[cfg(feature = "dawn-interop")]
 pub const ENV_SKIA_BACKEND: &str = "FERROUI_SKIA_BACKEND";
 
 /// Preferred Skia GPU backend when more than one GPU backend (for example
@@ -38,7 +39,7 @@ pub enum SkiaGpuBackendPreference {
 
 impl SkiaGpuBackendPreference {
     /// Parses an environment-variable backend selector (`auto`, `graphite`, `ganesh`, `dawn`).
-    pub fn from_env_str(value: &str) -> Option<Self> {
+    pub(crate) fn from_env_str(value: &str) -> Option<Self> {
         let trimmed = value.trim();
         if trimmed.eq_ignore_ascii_case("auto") || trimmed.eq_ignore_ascii_case("default") {
             Some(Self::Auto)
@@ -161,7 +162,7 @@ pub struct SkiaOptions {
     /// Ganesh, Dawn) are compiled into the binary (#2404, #2416).
     ///
     /// [`Auto`](SkiaGpuBackendPreference::Auto) by default; overridden at
-    /// runtime by [`ENV_SKIA_BACKEND`] (`auto`, `graphite`, `ganesh`, `dawn`) or the
+    /// runtime by `FERROUI_SKIA_BACKEND` (`auto`, `graphite`, `ganesh`, `dawn`) or the
     /// backwards-compatible `FERROUI_SKIA_VULKAN` environment variable.
     pub gpu_backend: SkiaGpuBackendPreference,
 }
@@ -236,12 +237,14 @@ impl SkiaOptions {
     }
 
     /// Resolves the effective GPU backend preference, letting `env_override` (typically
-    /// [`ENV_SKIA_BACKEND`]) take precedence over [`gpu_backend`](Self::gpu_backend).
+    /// `FERROUI_SKIA_BACKEND`) take precedence over [`gpu_backend`](Self::gpu_backend).
+    #[cfg(feature = "dawn-interop")]
     pub fn resolve_gpu_backend(&self, env_override: Option<&str>) -> SkiaGpuBackendPreference {
         SkiaGpuBackendPreference::resolve(self.gpu_backend, env_override, None)
     }
 
     /// Whether the effective options explicitly ask for Skia Graphite on Dawn / WebGPU.
+    #[cfg(feature = "dawn-interop")]
     pub fn selects_dawn_backend(&self) -> bool {
         self.effective_gpu_backend() == SkiaGpuBackendPreference::Dawn
     }

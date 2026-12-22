@@ -101,6 +101,7 @@ impl PlatformRenderInterface {
 
     /// Whether this Skia render interface build has Graphite Dawn (WebGPU) support compiled in
     /// (`#2416`).
+    #[cfg(feature = "dawn-interop")]
     pub fn supports_dawn_backend(&self) -> bool {
         cfg!(feature = "graphite-dawn")
     }
@@ -399,7 +400,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
     }
 
     fn supports_dawn(&self) -> bool {
-        self.supports_dawn_backend()
+        cfg!(feature = "graphite-dawn")
     }
 
     fn default_alpha_format(&self) -> AlphaFormat {

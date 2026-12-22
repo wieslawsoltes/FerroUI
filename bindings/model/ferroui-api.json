@@ -71641,7 +71641,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 4382106581867816327,
+ "model_fingerprint": 7063463079036076571,
  "generated_areas": [
   {
    "name": "base",
@@ -102928,7 +102928,6 @@
     "ferro_skia_application_extensions_use_skia",
     "ferro_skia_default_frame_pipelining_bands",
     "ferro_skia_max_frame_pipelining_bands",
-    "ferro_skia_env_skia_backend",
     "ferro_skia_text_override_env_prefix",
     "ferro_skia_startup_text_rendering_override",
     "ferro_skia_text_rendering_override",
@@ -102959,7 +102958,6 @@
     "ferro_picture_render_target_create_drawing_context",
     "ferro_picture_render_target_dispose",
     "ferro_platform_render_interface_new",
-    "ferro_platform_render_interface_supports_dawn_backend",
     "ferro_rectangle_geometry_impl_new",
     "ferro_render_target_bitmap_impl_new",
     "ferro_render_target_bitmap_impl_is_corrupted",
@@ -102967,15 +102965,12 @@
     "ferro_sk_round_rect_cache_clear",
     "ferro_sk_text_blob_builder_cache_clear",
     "ferro_skia_context_new",
-    "ferro_skia_gpu_backend_preference_from_env_str",
     "ferro_skia_options_new",
     "ferro_skia_options_gpu_backend",
     "ferro_skia_options_with_gpu_backend",
     "ferro_skia_options_effective_gpu_backend",
     "ferro_skia_options_effective_frame_pipelining_bands",
     "ferro_skia_options_should_avoid_stencil_buffers",
-    "ferro_skia_options_resolve_gpu_backend",
-    "ferro_skia_options_selects_dawn_backend",
     "ferro_skia_platform_initialize",
     "ferro_skia_platform_initialize_with_options",
     "ferro_skia_platform_options",
