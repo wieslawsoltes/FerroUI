@@ -277,6 +277,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
 // The ways through the trees (`FerroWalk` in .NET).
 const WALK_LOGICAL_ANCESTORS: i32 = 0;
 const WALK_VISUAL_ANCESTORS: i32 = 1;
+#[cfg(test)]
 const WALK_LOGICAL_DESCENDANTS: i32 = 2;
 const WALK_VISUAL_DESCENDANTS: i32 = 3;
 
