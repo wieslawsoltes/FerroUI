@@ -1417,5 +1417,19 @@
         "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
       }
     }
+  },
+  "Avalonia.Browser": {
+    "Browser/Avalonia.Browser/BrowserAppBuilder.cs": {
+      "replace": {
+        "if (BrowserWindowingPlatform.IsThreadingEnabled)\n        {\n            var tcs = new TaskCompletionSource();…                .SetupWithLifetime(lifetime);\n        }": "builder.SetupWithLifetime(lifetime);",
+        "options ??= AvaloniaLocator…await RenderWorker.InitializeAsync();\n        }": "if (options != null) builder.With(options);"
+      }
+    },
+    "Browser/Avalonia.Browser/JSObjectControlHandle.cs": {
+      "replace": {
+        "Object = reference;": "Object = reference;\n        JSHost.GlobalThis.SetProperty(\"ferroui-object-\" + Handle, reference);",
+        "inProcess.Dispose();": "JSHost.GlobalThis.SetProperty(\"ferroui-object-\" + Handle, (string?)null);\n            inProcess.Dispose();"
+      }
+    }
   }
 }

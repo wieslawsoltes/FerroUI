@@ -55,6 +55,34 @@ public unsafe partial struct FerroTypeface
     public int Stretch;
 }
 
+/// <summary>What .NET answers for a collection of fonts, which comes first in each call by its weak handle.
+/// A typeface it finds is its own handle, <c>0</c> for none; the style, the weight and the stretch are their
+/// numbers, and a text that is not there is null.</summary>
+public unsafe partial struct FontCalls
+{
+    /// <summary>How many families there are.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int> Count;
+    /// <summary>The family at a place, by its handle.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, ulong> Family;
+    /// <summary>The typeface of a family: its name, the style, the weight and the stretch.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte*, long, int, int, int, ulong> Glyphs;
+    /// <summary>The one of a family that is nearest to them.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte*, long, int, int, int, ulong> Nearest;
+    /// <summary>A typeface that is made from another one, whose handle .NET gets.</summary>
+    public delegate* unmanaged[Cdecl]<void*, ulong, int, int, int, ulong> Synthetic;
+    /// <summary>The typefaces of a family, for which it calls <c>ferro_avalonia_font_faces_give</c> with the
+    /// last value.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte*, long, void*, void> Faces;
+    /// <summary>The typeface for a character: the code point, the three numbers, the name of a family, the
+    /// culture, and the place for the answer.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, int, int, int, byte*, long, byte*, long, FerroTypeface*, byte> Matches;
+    /// <summary>The typeface for a character no font of the collection has: the code point, the three
+    /// numbers at an address, the name of a family and the culture.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, int*, byte*, long, byte*, long, ulong> FromPlatform;
+    /// <summary>Releases the collection.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Dispose;
+}
+
 /// <summary>A frame, or a value of the one before it. For a frame <c>what</c> is its type
 /// (<c>IValueFrameDiagnostic.FrameType</c>) and <c>value</c> the object it is from; its values have the
 /// <c>priority</c>, and count where it <c>is_active</c>. They come after it, or are the setters of a style
@@ -204,6 +232,8 @@ public unsafe partial struct FerroTextParagraph
     public int AlwaysCollapsible;
     public double LineHeight;
     public double Indent;
+    public double ParagraphIndent;
+    public double DefaultIncrementalTab;
     public double LetterSpacing;
     public double LineSpacing;
 }
@@ -437,27 +467,14 @@ public unsafe partial struct ElementCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte> Is;
 }
 
-/// <summary>A value, by its <c>kind</c>: nothing; an object of the type <c>type_id</c>; a number or a member
-/// of an enumeration of the type <c>type_id</c>, whose memory begins at <c>bits</c>; a text, with its
-/// address in <c>bits</c>; an array with items of the type <c>type_id</c>, with the address of the values
-/// there; a type or a member of one, by its number in <c>type_id</c>; and of .NET alone what this side reads
-/// itself, in <c>bits</c>: a truth value, and a number.</summary>
-public unsafe partial struct ManagedItem
-{
-    public int Kind;
-    public int TypeId;
-    public long Bits;
-    public long Length;
-}
-
 /// <summary>What .NET answers while a document is loaded: the number of a type or a member by its token;
 /// where the type of a number is; the result of a member; and nothing, for a handle that is needed no
 /// more.</summary>
 public unsafe partial struct MarkupCalls
 {
-    public delegate* unmanaged[Cdecl]<int, int, int> Resolve;
-    public delegate* unmanaged[Cdecl]<int, int*, int> Place;
-    public delegate* unmanaged[Cdecl]<int, ManagedItem*, int, ManagedItem*, int> Invoke;
+    public delegate* unmanaged[Cdecl]<nint, int, nint> Resolve;
+    public delegate* unmanaged[Cdecl]<nint, int*, nint> Place;
+    public delegate* unmanaged[Cdecl]<nint, ValueForm*, int, ValueForm*, int> Invoke;
     public delegate* unmanaged[Cdecl]<void*, void> Release;
 }
 
@@ -543,7 +560,9 @@ public unsafe partial struct KeyForm
 /// of .NET that makes it (<c>kind</c> is 1 where all get the same), and 6 for a brush of one color that does
 /// not change, with the color and the opacity; 7 for an element or the application by its weak handle, and 8
 /// for an item of a control, by the weak handle of that (<c>value</c>) and the place of the item
-/// (<c>second</c>). What .NET gave has its <c>object</c>, which .NET gets back.</summary>
+/// (<c>second</c>). What .NET gave has its <c>object</c>, which .NET gets back. Of the other numbers, 9 and
+/// 10 are answers of converters, 11 and 12 values of properties of FerroUI, and 13 to 16 the forms of
+/// markup.</summary>
 public unsafe partial struct ValueForm
 {
     public FerroObjectForm Object;
@@ -1321,6 +1340,19 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
+    /// <summary>The weak handle of the object of .NET for what a handle is of, 0 where there was none, and
+    /// the number of its class, 0 for a handle of something else. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_known_peer")]
+    [SuppressGCTransition]
+    public static partial nint KnownPeer(ulong handle, int* @class);
+
+    /// <summary>Records the weak handle of a new object of .NET. With 0 it gives the one that is there for
+    /// it, which .NET lets know the new object: that of the object before, or of one nobody has any more; 0
+    /// when there is none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_known_as")]
+    [SuppressGCTransition]
+    public static partial nint KnownAs(ulong handle, nint weak);
+
     /// <summary>Has a device process a raw event of .NET, and tells whether it is handled; or with
     /// <c>asks</c> only finds the pointer the device has for it, whose number is <c>pointer</c> then, −1 for
     /// none. <c>root</c> and <c>focus</c> are the elements of the root the event names, 0 for one .NET does
@@ -1457,22 +1489,59 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_system_fonts")]
     public static partial ulong SystemFonts();
 
-    /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
-    /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
-    /// <c>own</c> is the weak handle of an object whose class finds typefaces for characters itself, with
-    /// <c>find</c>, else null. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection")]
-    public static partial ulong FontCollection(byte* key, long keyLength, ulong* filled, void* own, delegate* unmanaged[Cdecl]<void*, int, int*, byte*, long, byte*, long, ulong> find);
+    /// <summary>Sets what .NET answers for its collections. Once, before the first of them. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_calls")]
+    public static partial void FontCalls(FontCalls* calls);
+
+    /// <summary>Gives FerroUI the typefaces of a family it asked for.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_faces_give")]
+    public static partial void FontFacesGive(void* into, FerroTypeface* faces, long count);
 
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
     /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
-    /// <c>own</c> is the weak handle of an object whose class finds typefaces for characters itself, with
-    /// <c>find</c>, else null. UI thread only.</summary>
+    /// <c>own</c> is the weak handle of the object where its class is one of an application, which may find
+    /// fonts itself, else null. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection")]
+    public static partial ulong FontCollection(byte* key, long keyLength, ulong* filled, void* own);
+
+    /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
+    /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
+    /// <c>own</c> is the weak handle of the object where its class is one of an application, which may find
+    /// fonts itself, else null. UI thread only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static ulong FontCollection(string? key, ulong* filled, void* own, delegate* unmanaged[Cdecl]<void*, int, int*, byte*, long, byte*, long, ulong> find)
+    public static ulong FontCollection(string? key, ulong* filled, void* own)
     {
         long __keyLength = 0;
-        fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollection(__key, __keyLength, filled, own, find);
+        fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollection(__key, __keyLength, filled, own);
+    }
+
+    /// <summary>Gives the font manager a collection of .NET, whose object it keeps until the fonts are taken
+    /// away: by its handle, or with <c>0</c> one that has nothing of FerroUI, by its key. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection_add")]
+    public static partial int FontCollectionAdd(ulong collection, byte* key, long keyLength, void* own, FerroObjectForm* @object);
+
+    /// <summary>Gives the font manager a collection of .NET, whose object it keeps until the fonts are taken
+    /// away: by its handle, or with <c>0</c> one that has nothing of FerroUI, by its key. UI thread
+    /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int FontCollectionAdd(ulong collection, string? key, void* own, FerroObjectForm* @object)
+    {
+        long __keyLength = 0;
+        fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollectionAdd(collection, __key, __keyLength, own, @object);
+    }
+
+    /// <summary>Takes the collection with a key from the font manager. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection_remove")]
+    public static partial int FontCollectionRemove(byte* key, long keyLength);
+
+    /// <summary>Takes the collection with a key from the font manager. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int FontCollectionRemove(string? key)
+    {
+        long __keyLength = 0;
+        fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollectionRemove(__key, __keyLength);
     }
 
     /// <summary>Finds the typeface that is nearest to a key among some, each with the key it is known by
@@ -1820,9 +1889,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_line_end")]
     public static partial int TextLineEnd(ulong text);
 
-    /// <summary>Widens the spaces of a line to a width. UI thread only.</summary>
+    /// <summary>Measures a line again whose glyphs a class of .NET has spread
+    /// (<c>JustificationProperties</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_justify")]
-    public static partial int TextJustify(ulong text, double width);
+    public static partial int TextJustify(ulong text);
 
     /// <summary>Draws a line, a layout or a run at a point, and gives the runs in it .NET has to draw
     /// itself: the number of each, and its place. The list is the caller's (<c>ferro_slice_release</c>). UI
@@ -2732,11 +2802,11 @@ public static unsafe partial class FerroImports
     /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, by its number, once or again. Any
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_assembly")]
-    public static partial void MarkupAssembly(int number, byte* data, int length);
+    public static partial void MarkupAssembly(nint number, byte* data, int length);
 
     /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, by its number, once or again. Any
     /// thread.</summary>
-    public static void MarkupAssembly(int number, ReadOnlySpan<byte> data)
+    public static void MarkupAssembly(nint number, ReadOnlySpan<byte> data)
     {
         fixed (byte* __data = &MemoryMarshal.GetReference(data)) MarkupAssembly(number, __data, data.Length);
     }
@@ -2752,7 +2822,7 @@ public static unsafe partial class FerroImports
     /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_build")]
-    public static partial int MarkupBuild(ulong content, byte* texts, long length, ManagedItem* given, int count, ManagedItem* result);
+    public static partial int MarkupBuild(ulong content, byte* texts, long length, ValueForm* given, int count, ValueForm* result);
 
     /// <summary>Builds content that was left for later, by its handle, or, with 0 for one, loads the
     /// documents <c>texts</c> has (<c>load</c>). For content, <c>given</c> are the services it is built with
@@ -2760,7 +2830,7 @@ public static unsafe partial class FerroImports
     /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static int MarkupBuild(ulong content, string? texts, ManagedItem* given, int count, ManagedItem* result)
+    public static int MarkupBuild(ulong content, string? texts, ValueForm* given, int count, ValueForm* result)
     {
         long __length = 0;
         fixed (byte* __texts = texts is null ? default : FerroBound.Utf8(texts, stackalloc byte[256], out __length)) return MarkupBuild(content, __texts, __length, given, count, result);
@@ -2877,9 +2947,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_set")]
     public static partial int ResourcesSet(void* owner, ulong dictionary);
 
-    /// <summary>The owner of a provider, a style or a list of styles. UI thread only.</summary>
+    /// <summary>The owner of a provider, a style or a list of styles. One that includes a document is asked
+    /// by what the document has, which is loaded for that. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_provider_owner")]
-    [SuppressGCTransition]
     public static partial void ProviderOwner(void* provider, ValueForm* owner);
 
     /// <summary>Gives a provider, a style or a list of styles an owner, or takes the one it has. The owner
@@ -3001,7 +3071,6 @@ public static unsafe partial class FerroImports
 
     /// <summary>The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_of")]
-    [SuppressGCTransition]
     public static partial void* TypeOf(ulong handle);
 
     /// <summary>Sets what .NET does for its animations. Once, before the first animation. UI thread
@@ -3194,15 +3263,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_changed")]
     public static partial int DirectChanged(void* @object, int number);
 
-    /// <summary>Opens a source of values of a property at a priority: an observable, a binding or one value
-    /// of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
+    /// <summary>Opens a source of values of a property at a priority other than that of local values: an
+    /// observable, a binding or one value of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a
+    /// failure. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_open")]
     public static partial long StoreOpen(void* @object, void* property, uint kind, int priority);
 
-    /// <summary>Gives a source its next value: <c>state</c> is 0 for none (the property is as without the
-    /// source), 1 to leave the value as it is, 2 for <c>value</c>, and 3 when there are no more. 1 for a
-    /// source that ended. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>. UI thread
-    /// only.</summary>
+    /// <summary>Gives a source its next value: <c>state</c> is 0 for none (the property has its default
+    /// value at the priority), 1 to leave the value as it is, 2 for <c>value</c>, and 3 when there are no
+    /// more. 1 for a source that ended. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_next")]
     public static partial int StoreNext(long number, int state, void* value, ulong* told);
 

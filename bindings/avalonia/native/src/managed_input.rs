@@ -1511,10 +1511,10 @@ pub(crate) mod tests {
     use super::*;
 
     /// What a value is after it lay in a room, among the numbers it had.
-    fn laid<T: Laid>(value: T) -> (T, [f64; ROOM]) {
+    fn laid<T: Laid>(value: T) -> (T, [f64; 4]) {
         let mut room = [0f64; ROOM];
         value.lay(&mut room);
-        (T::taken(&room).unwrap(), room)
+        (T::taken(&room).unwrap(), std::array::from_fn(|at| room[at]))
     }
 
     /// Each value a member takes or answers with is what it was after it lay in the room of its call, each at its place.

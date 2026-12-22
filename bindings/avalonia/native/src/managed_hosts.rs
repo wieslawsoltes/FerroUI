@@ -149,7 +149,7 @@ mod tests {
                 handle.destroy();
             }
             assert_eq!(DESTROYED.get(), if can_destroy { 9 } else { 0 });
-            assert_eq!(laid(handle).map(f64::to_bits), [form.number, form.serial, 0, 0]);
+            assert_eq!(laid(handle).map(f64::to_bits)[..4], [form.number, form.serial, 0, 0]);
         }
     }
 

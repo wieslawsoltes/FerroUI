@@ -72,6 +72,12 @@ impl CompositionProperty {
         self.read.is_some()
     }
 
+    /// Whether an animation can write the property.
+    #[cfg(test)]
+    pub(crate) fn is_writeable(&self) -> bool {
+        self.write.is_some()
+    }
+
     /// Reads the property of an object as an expression variant; `None` for
     /// a property whose type has no variant form.
     pub(crate) fn read(&self, obj: &dyn IServerObject) -> Option<ExpressionVariant> {

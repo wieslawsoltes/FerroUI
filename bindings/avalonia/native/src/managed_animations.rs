@@ -5,7 +5,7 @@
 //! for values of the type of its property moves them.
 
 use crate::described::describe;
-use crate::managed::managed_of;
+use crate::managed::{for_call, managed_of};
 use crate::managed_binding::BoundValues;
 use crate::managed_media::{easing_of, give, slice};
 use crate::managed_object::{Form, ManagedObject};
@@ -91,7 +91,7 @@ pub unsafe extern "C" fn ferro_avalonia_animation_calls(calls: *const AnimationC
 /// The values have the form of the property `number`, and `out` has room for one.
 pub(crate) unsafe fn step(own: &ManagedObject, number: i32, progress: f64, old: *const c_void, new: *const c_void, out: *mut c_void) -> bool {
     // SAFETY: .NET gave the function; the rest is the caller's.
-    CALLS.with(Cell::get).is_some_and(|calls| unsafe { (calls.step)(&own.form(), number, progress, old, new, out) } != 0)
+    for_call(CALLS.with(Cell::get)).is_some_and(|calls| unsafe { (calls.step)(&own.form(), number, progress, old, new, out) } != 0)
 }
 
 /// An easing an application writes, by its weak handle.
@@ -100,7 +100,7 @@ struct ManagedEasing(usize);
 impl IEasing for ManagedEasing {
     fn ease(&self, progress: f64) -> f64 {
         // SAFETY: .NET gave the function and the handle, which it keeps as long as the animation.
-        CALLS.with(Cell::get).map_or(progress, |calls| unsafe { (calls.ease)(self.0 as *mut c_void, progress) })
+        for_call(CALLS.with(Cell::get)).map_or(progress, |calls| unsafe { (calls.ease)(self.0 as *mut c_void, progress) })
     }
 
     fn to_shared(&self) -> std::sync::Arc<SharedEasing> {
@@ -285,7 +285,7 @@ pub unsafe extern "C" fn ferro_avalonia_animation_setter(
 }
 
 fn tell_ended(number: i64) {
-    if let Some(calls) = CALLS.with(Cell::get) {
+    if let Some(calls) = for_call(CALLS.with(Cell::get)) {
         // SAFETY: .NET gave the function, which takes a number.
         unsafe { (calls.ended)(number) };
     }
@@ -349,7 +349,7 @@ pub(crate) struct StyleAnimation(pub(crate) ManagedObject);
 impl StyleAnimation {
     /// The animation of FerroUI, with the key frames .NET has now.
     fn prepared(&self, control: &Animatable) -> Option<Ref<Animation>> {
-        let (calls, (data, _)) = (CALLS.with(Cell::get)?, managed_of(control.upcast())?);
+        let (calls, (data, _)) = (for_call(CALLS.with(Cell::get))?, managed_of(control.upcast())?);
         // SAFETY: .NET gave the function and the data; the form lives through the call.
         object_of(unsafe { (calls.prepare)(&self.0.form(), data) })?.cast::<Animation>()
     }
@@ -447,7 +447,7 @@ pub unsafe extern "C" fn ferro_avalonia_between(old_value: FerroHandle, new_valu
 impl ITransition for PropertyTransition {
     fn apply(&self, control: &Animatable, clock: Rc<dyn IClock>, old_value: &BoxedValue, new_value: &BoxedValue) -> Rc<dyn IDisposable> {
         let mut start: Option<Start> = None;
-        if let Some(calls) = CALLS.with(Cell::get) {
+        if let Some(calls) = for_call(CALLS.with(Cell::get)) {
             // SAFETY: .NET gave the function and the handle, which it has as long as the transition is in its list; the place lives through the call.
             unsafe { (calls.begin)(self.own as *mut c_void, (&raw mut start).cast()) };
         }

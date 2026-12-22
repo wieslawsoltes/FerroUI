@@ -8,6 +8,7 @@ namespace Avalonia.Layout
 {
     public partial class Layoutable
     {
+        public virtual void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 116);
         protected virtual global::Avalonia.Size MeasureCore(global::Avalonia.Size availableSize) { unsafe { double* __room = stackalloc double[9]; *(global::Avalonia.Size*)__room = availableSize; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 108, __room)); return *(global::Avalonia.Size*)__room; } }
         protected virtual void ArrangeCore(global::Avalonia.Rect finalRect) { unsafe { double* __room = stackalloc double[9]; *(global::Avalonia.Rect*)__room = finalRect; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 109, __room)); } }
 
@@ -18,6 +19,16 @@ namespace Avalonia.Layout
                 case 108: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var __answer = MeasureCore(*(global::Avalonia.Size*)__room); *(global::Avalonia.Size*)__room = __answer; } break;
                 case 109: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); ArrangeCore(*(global::Avalonia.Rect*)__room); } break;
                 default: base.ElementMemberWith(member, values); break;
+            }
+        }
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 116: ApplyTemplate(); break;
+                default: base.ElementMember(member); break;
             }
         }
     }

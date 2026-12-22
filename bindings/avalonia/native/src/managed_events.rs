@@ -637,6 +637,7 @@ pub const MEMBER_INPUT_ELEMENT_GET_FIRST_FOCUSABLE_ELEMENT_OVERRIDE: i32 = 112;
 pub const MEMBER_INPUT_ELEMENT_GET_LAST_FOCUSABLE_ELEMENT_OVERRIDE: i32 = 113;
 pub const MEMBER_INPUT_ELEMENT_PROCESS_TAB_STOP_OVERRIDE: i32 = 114;
 pub const MEMBER_INPUT_ELEMENT_PROCESS_CANDIDATE_TAB_STOP_OVERRIDE: i32 = 115;
+pub const MEMBER_LAYOUTABLE_APPLY_TEMPLATE: i32 = 116;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -1120,6 +1121,12 @@ fn input_element_process_candidate_tab_stop_override_slot(this: &InputElement, f
     answer
 }
 
+fn layoutable_apply_template_slot(this: &Layoutable) {
+    if !overridden_member(this.upcast(), MEMBER_LAYOUTABLE_APPLY_TEMPLATE) {
+        (original_table(this).apply_template)(this);
+    }
+}
+
 /// Replaces the members of a table a class of .NET overrides.
 ///
 /// # Safety
@@ -1358,6 +1365,10 @@ pub(crate) unsafe fn patch_asked(table: *mut u8, object: &FerroObject, hooks: u3
         // SAFETY: a table starts with the one of its base class.
         unsafe { (*(table as *mut <Layoutable as ObjectType>::VTable)).arrange_core = layoutable_arrange_core_slot };
     }
+    if hooks & crate::managed_calls::HOOK_CORE != 0 && object.is::<Layoutable>() && !object.is::<ContentPresenter>() && !object.is::<TemplatedControl>() && !object.is::<ItemsPresenter>() {
+        // SAFETY: a table starts with the one of its base class.
+        unsafe { (*(table as *mut <Layoutable as ObjectType>::VTable)).apply_template = layoutable_apply_template_slot };
+    }
 }
 
 /// What the FerroUI class of an element answers for a member.
@@ -1401,6 +1412,7 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_BUTTON_CAN_EXECUTE_CHANGED => object.downcast_ref::<Button>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some(),
         MEMBER_MENU_ITEM_CAN_EXECUTE_CHANGED => object.downcast_ref::<MenuItem>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some(),
         MEMBER_SPLIT_BUTTON_CAN_EXECUTE_CHANGED => object.downcast_ref::<SplitButton>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some(),
+        MEMBER_LAYOUTABLE_APPLY_TEMPLATE => object.downcast_ref::<Layoutable>().map(|this| (original(this).apply_template)(this)).is_some(),
         _ => false,
     }
 }
