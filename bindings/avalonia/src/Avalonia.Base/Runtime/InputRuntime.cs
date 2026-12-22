@@ -141,7 +141,7 @@ namespace Avalonia.Input
             get
             {
                 s_keys ??= KeyDownEvent.RouteFinished.Subscribe(new Reactive.AnonymousObserver<RoutedEventArgs>(RunKeyBindings));
-                return _keyBindings ??= new List<KeyBinding>();
+                return Extra.KeyBindings ??= new List<KeyBinding>();
             }
         }
 
@@ -149,7 +149,7 @@ namespace Avalonia.Input
         private static void RunKeyBindings(RoutedEventArgs e)
         {
             for (var element = e.Source as StyledElement; element != null && !e.Handled; element = (element as Visual)?.VisualParent ?? element.Parent)
-                foreach (var binding in (element as InputElement)?._keyBindings?.ToArray() ?? [])
+                foreach (var binding in (element as InputElement)?._extra?.KeyBindings?.ToArray() ?? [])
                     if (!e.Handled) binding.TryHandle((KeyEventArgs)e);
         }
 

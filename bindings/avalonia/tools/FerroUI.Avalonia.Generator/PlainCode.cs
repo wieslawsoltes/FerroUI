@@ -30,6 +30,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     {
         /// <summary>The items of an array that is being filled.</summary>
         public string[]? Items { get; init; }
+        /// <summary>A parameter by reference, which can only be given on.</summary>
+        public bool IsReference { get; init; }
     }
 
     private static readonly Dictionary<string, string> Operators = new(StringComparer.Ordinal)
@@ -218,16 +220,18 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         Value Argument(int at)
         {
             if (!method.IsStatic && at-- == 0) return method.DeclaringType!.IsValueType ? throw new NotPlain() : new("this", method.DeclaringType, true);
-            return parameters[at].ParameterType.IsByRef ? throw new NotPlain() : new(escape(parameters[at].Name!), parameters[at].ParameterType);
+            return parameters[at].ParameterType is { IsByRef: true } by ? new($"{(parameters[at].IsOut ? "out" : parameters[at].IsIn ? "in" : "ref")} {escape(parameters[at].Name!)}", by.GetElementType()) { IsReference = true }
+                : new(escape(parameters[at].Name!), parameters[at].ParameterType);
         }
     }
 
     private static Value Number(int value) => new(value.ToString(CultureInfo.InvariantCulture), null, Constant: value);
-    private static string Atom(Value value) => value.IsAtom ? value.Text : $"({value.Text})";
+    private static string Atom(Value value) => value.IsReference ? throw new NotPlain() : value.IsAtom ? value.Text : $"({value.Text})";
 
     /// <summary>A value where a type is expected: the numbers of the machine are truths and members of enumerations too.</summary>
     private string As(Value value, Type type)
     {
+        if (value.IsReference) throw new NotPlain();
         if (value.Constant is not int number)
             return value.Type is { } has && has != type && (has.IsPrimitive || has.IsEnum) && (type.IsPrimitive || type.IsEnum) ? has.FullName == "System.Boolean" || type.FullName == "System.Boolean" ? throw new NotPlain() : $"({format(type)}){Atom(value)}" : value.Text;
         if (type.FullName == "System.Boolean") return number != 0 ? "true" : "false";
@@ -240,8 +244,9 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         var given = new List<string>();
         foreach (var p in called.GetParameters().Reverse())
         {
-            if (p.ParameterType.IsByRef) throw new NotPlain();
             var one = stack.Pop();
+            if (p.ParameterType.IsByRef != one.IsReference || one.IsReference && p.ParameterType.GetElementType() != one.Type) throw new NotPlain();
+            if (one.IsReference) { given.Add(one.Text); continue; }
             given.Add(one.Items != null ? throw new NotPlain() : As(one, p.ParameterType));
         }
         given.Reverse();
