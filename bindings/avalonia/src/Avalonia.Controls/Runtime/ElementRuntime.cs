@@ -21,9 +21,16 @@ namespace Avalonia.Controls
         private ControlExtra MakeOfControl() => (ControlExtra)(Extra.OfControl ??= new ControlExtra());
 
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
-        private Avalonia.Automation.Peers.AutomationPeer? _automationPeer { get => OfControl?.AutomationPeer; set => MakeOfControl().AutomationPeer = value; }
 
-        static Control() => Templates.NativeContent.Start();
+        internal Avalonia.Automation.Peers.AutomationPeer? GetAutomationPeer() => OfControl?.AutomationPeer;
+        internal Avalonia.Automation.Peers.AutomationPeer GetOrCreateAutomationPeer() => GetAutomationPeer() ?? Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(this);
+        internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => MakeOfControl().AutomationPeer = OnCreateAutomationPeer();
+
+        static Control()
+        {
+            Templates.NativeContent.Start();
+            Avalonia.Automation.Peers.AutomationPeer.Start();
+        }
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {

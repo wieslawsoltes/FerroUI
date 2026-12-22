@@ -43,7 +43,7 @@ namespace Avalonia.Controls
             if (_itemsView != null) _itemsView.CollectionChanged -= OnItemsChanged;
             _itemsView = ItemsSource is { } source ? ItemsSourceView.GetOrCreate(source) : null;
             if (_itemsView != null) _itemsView.CollectionChanged += OnItemsChanged;
-            FerroElementBridge.ItemsReset(FerroHandle, _itemsView?.Count ?? 0);
+            FerroElementBridge.ItemsChanged(FerroHandle, null, _itemsView?.Count ?? 0);
         }
 
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ItemsControl.Tell(this, ref _change, e, _itemsView!.Count);

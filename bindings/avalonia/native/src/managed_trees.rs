@@ -9,7 +9,7 @@ use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, Notify
 use ferroui_base::interactivity::Interactive;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEventSender;
-use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, Upcast, Visual, VisualTreeAttachmentEventArgs};
+use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, TypeInfo, Upcast, Visual, VisualTreeAttachmentEventArgs};
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
@@ -271,6 +271,99 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
     }
 }
 
+// The ways through the trees (`FerroWalk` in .NET): of the visual tree or of the logical one, down or up.
+const WALK_VISUAL: i32 = 1;
+const WALK_DOWN: i32 = 2;
+
+/// The child of an element at a place, of one of the two trees.
+fn child_at(object: &FerroObject, is_visual: bool, at: usize) -> Option<Ref<FerroObject>> {
+    if is_visual {
+        object.downcast_ref::<Visual>()?.visual_children_snapshot()?.get(at).cloned().map(Ref::upcast)
+    } else {
+        object.downcast_ref::<StyledElement>()?.logical_children_snapshot()?.get(at).cloned().map(Ref::upcast)
+    }
+}
+
+/// The place an element has among the children of another, of one of the two trees.
+fn place_in(parent: &FerroObject, child: &FerroObject, is_visual: bool) -> Option<usize> {
+    fn find<T: ObjectType + Upcast<FerroObject>>(all: &[Ref<T>], child: &FerroObject) -> Option<usize> {
+        all.iter().position(|one| std::ptr::eq::<FerroObject>((**one).upcast(), child))
+    }
+    if is_visual {
+        find(&*parent.downcast_ref::<Visual>()?.visual_children_snapshot()?, child)
+    } else {
+        find(&*parent.downcast_ref::<StyledElement>()?.logical_children_snapshot()?, child)
+    }
+}
+
+/// What is above an element in one of the two trees for .NET: nothing above a root of it.
+fn parent_in(object: &FerroObject, is_visual: bool) -> Option<Ref<FerroObject>> {
+    above(object, if is_visual { VISUAL_PARENT } else { PARENT }).filter(|found| !is_top(object) || is_of_net(found))
+}
+
+/// The elements from one down to another that is below it, each with the place of the child that comes next; none where the other is below it
+/// no more.
+fn way_to(from: &FerroObject, to: &FerroObject, is_visual: bool) -> Option<Vec<(Ref<FerroObject>, usize)>> {
+    let mut way = vec![(to.to_ref(), 0)];
+    while let Some((at, _)) = way.last().filter(|(at, _)| !std::ptr::eq::<FerroObject>(&**at, from)) {
+        let parent = above(at, if is_visual { VISUAL_PARENT } else { PARENT })?;
+        let place = place_in(&parent, at, is_visual)?;
+        way.push((parent, place + 1));
+    }
+    way.reverse();
+    Some(way)
+}
+
+/// Writes up to `room` elements on a way through a tree from an element on, which is none of them, and returns how many there were: with
+/// `how` 0 those above it in the logical tree, with 1 those above it in the visual tree, with 2 and 3 those below it in these trees, each
+/// before what is below it. With `after`, one of the elements of the way, it goes on after that. With `class` it gives only the elements of
+/// that class. It reads, and calls nobody; UI thread only.
+///
+/// # Safety
+/// `from` is the address of an object, `after` too or null; `class` is a type this library gave, or null; `found` has room for `room`.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_tree_walk(from: *const FerroObject, after: *const FerroObject, how: i32, class: *const TypeInfo, found: *mut TreeChild, room: i32) -> i32 {
+    // SAFETY: the caller's; a type lives as long as the process.
+    let (from, after, class) = unsafe { (&*from, after.as_ref(), class.as_ref()) };
+    let is_visual = how & WALK_VISUAL != 0;
+    let mut count = 0;
+    // False when there is no room for another.
+    let mut give = |object: &FerroObject| {
+        if class.is_none_or(|class| class.is_assignable_from(object.get_type())) {
+            // SAFETY: the caller's.
+            unsafe { found.add(count as usize).write(TreeChild { data: data_or_unknown(object), place: std::ptr::from_ref(object).cast() }) };
+            count += 1;
+        }
+        count < room
+    };
+    if room <= 0 {
+        return 0;
+    }
+    if how & WALK_DOWN == 0 {
+        let mut at = after.unwrap_or(from).to_ref();
+        while let Some(next) = parent_in(&at, is_visual) {
+            if !give(&next) {
+                break;
+            }
+            at = next;
+        }
+        return count;
+    }
+    let Some(mut way) = after.map_or_else(|| Some(vec![(from.to_ref(), 0)]), |after| way_to(from, after, is_visual)) else { return 0 };
+    while let Some((at, next)) = way.last_mut() {
+        let Some(child) = child_at(at, is_visual, *next) else {
+            way.pop();
+            continue;
+        };
+        *next += 1;
+        if !give(&child) {
+            break;
+        }
+        way.push((child, 0));
+    }
+    count
+}
+
 /// Has FerroUI tell .NET the changes of a list of the children of an element (`children_changed`), which has the list as it is now. A
 /// change is told by its place where it is the only one since the last that was told. Where a handler that heard of it first changed the
 /// list again, .NET hears of that one before: both times it is told to read the whole list. Once for a list; UI thread only.
@@ -322,7 +415,7 @@ fn leave_host(child: &FerroObject) {
 
 /// Changes a list of the children of an element as .NET changed its own: at `at` the `gone` go, and then the `came` come. Where the list
 /// has others at that place, those that go are looked for. A visual child leaves where it was. One that is no child of such a list, or is
-/// the element itself or above it, is an error before anything changes. The commands of a command bar (6, and 7 the secondary ones) are
+/// the element itself or above it, is an error before anything changes. At `i32::MAX` a logical child that is one already stays where it is. The commands of a command bar (6, and 7 the secondary ones) are
 /// those that come, whatever was there. UI thread only.
 ///
 /// # Safety
@@ -382,6 +475,9 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
     let object = unsafe { (*object).to_ref() };
     let (gone, came) = (all(gone, gone_count), all(came, came_count));
     let changed = match which {
+        // One that is added without a place is there once.
+        // SAFETY: the caller's.
+        LOGICAL_CHILDREN if at == i32::MAX && came.iter().all(|child| parent_in(unsafe { &**child }, false).is_some_and(|parent| parent == object)) => Ok(FERRO_OK),
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().ok_or(FERRO_TYPE_MISMATCH).and_then(|element| change_of(&object, element.logical_children(), at, gone, came)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().ok_or(FERRO_TYPE_MISMATCH).and_then(|visual| {
             let coming = coming::<Visual>(&object, came)?;

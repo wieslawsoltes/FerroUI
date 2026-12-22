@@ -2,6 +2,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -37,6 +38,7 @@ namespace Avalonia.Controls
     public partial class Control
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Func<AutomationPeer>)OnCreateAutomationPeer) ? FerroHooks.Peer : 0)
             | (this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType()) ? FerroHooks.Scroll : 0)
             | OverriddenLoad();
     }

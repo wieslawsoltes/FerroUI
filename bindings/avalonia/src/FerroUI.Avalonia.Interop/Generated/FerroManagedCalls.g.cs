@@ -51,6 +51,8 @@ public enum FerroHooks : uint
     Selecting = 1 << 18,
     /// <summary>The class overrides a member of a panel that makes the containers it shows.</summary>
     Virtualizing = 1 << 19,
+    /// <summary>The object is an automation peer of a class of an application, or a control whose class makes its own.</summary>
+    Peer = 1 << 20,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -130,6 +132,9 @@ public partial interface IFerroElement
 
     /// <summary>The element item <c>index</c> is, 0 where it is none.</summary>
     ulong ElementItemControl(int index);
+
+    /// <summary>What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.</summary>
+    ulong ElementValueOf(int property);
 
     /// <summary>An event of the input, for the handlers of the object or for the member it overrides.</summary>
     void ElementInput(ref FerroInputEvent input);
@@ -317,6 +322,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, double*, ulong, long> Scroll;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int> ItemText;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ItemControl;
+    public delegate* unmanaged[Cdecl]<void*, int, ulong> ValueOf;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, void> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
     public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
@@ -372,6 +378,7 @@ public static unsafe partial class FerroElementBridge
             Scroll = &OnScroll,
             ItemText = &OnItemText,
             ItemControl = &OnItemControl,
+            ValueOf = &OnValueOf,
             Input = &OnInput,
             Member = &OnMember,
             Command = &OnCommand,
@@ -583,6 +590,13 @@ public static unsafe partial class FerroElementBridge
     private static ulong OnItemControl(void* data, int index)
     {
         try { return Of(data)?.ElementItemControl(index) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static ulong OnValueOf(void* data, int property)
+    {
+        try { return Of(data)?.ElementValueOf(property) ?? 0; }
         catch (Exception e) { Failed(e); return 0; }
     }
 

@@ -398,6 +398,22 @@ public enum FerroFound
     Denied = 4,
 }
 
+/// <summary>What the platform says of itself (<c>FERRO_PLATFORM_*</c>).</summary>
+public enum FerroPlatform
+{
+    /// <summary>The theme, the contrast and the three accent colors (kind 30 of
+    /// <c>crate::described</c>).</summary>
+    Colors = 0,
+    /// <summary>How far a pointer may move in a tap (kind 31).</summary>
+    TapSize = 1,
+    /// <summary>How far apart the taps of a double tap may be (kind 31).</summary>
+    DoubleTapSize = 2,
+    /// <summary>How long after a tap another one makes a double tap (kind 32).</summary>
+    DoubleTapTime = 3,
+    /// <summary>How long a pointer is held for a press that is long (kind 32).</summary>
+    HoldTime = 4,
+}
+
 /// <summary>What a call of the C ABI answers: 0, or why it failed.</summary>
 public enum FerroStatus
 {
@@ -453,6 +469,9 @@ public enum FerroStatus
     /// <summary>What a write returns when a handler of .NET threw: .NET has the exception, and throws it to
     /// who wrote the value.</summary>
     Thrown = -100,
+    /// <summary>What the file system refuses, with its reason as the last error. For somebody who may not do
+    /// it, it is <c>FERRO_ACCESS_DENIED</c>.</summary>
+    Io = -101,
 }
 
 unsafe partial class FerroNative

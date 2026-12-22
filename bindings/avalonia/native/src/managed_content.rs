@@ -9,7 +9,7 @@ use crate::managed_resources::{application_of, write, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::ManagedProperties;
-use crate::store::{call, give_untold, net_beside, tell_given};
+use crate::store::{both, call, give_untold, net_beside, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
 use ferroui_base::reactive::IDisposable;
@@ -340,7 +340,7 @@ pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dy
             _ => target.clear_value_untyped(property),
         }));
     }
-    write();
+    both(target, values.iter().map(|value| value.property), write);
     for given in &told {
         tell_given(target, given);
     }

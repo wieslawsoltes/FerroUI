@@ -62,7 +62,7 @@ namespace Avalonia.Controls.Templates
         internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings)
         {
             // No converter takes more than four values. The parameter of one in markup is the text of a number.
-            object?[] given = [.. (values ?? []).Take(5), parameter is string text ? double.Parse(text, System.Globalization.CultureInfo.InvariantCulture) : parameter];
+            object?[] given = [.. (values ?? []).Take(5), parameter];
             var forms = stackalloc ValueForm[given.Length + 1];
             for (int i = 0; i < given.Length; i++)
             {
@@ -71,7 +71,7 @@ namespace Avalonia.Controls.Templates
                 forms[i].What = forms[i].Kind != 0 ? 1 : 2;
             }
             var result = forms + given.Length;
-            fixed (double* set = settings) FerroNative.Check(FerroImports.Convert(converter, set, forms, given.Length - 1, result));
+            FerroNative.Check(FerroImports.Convert(converter, settings, forms, given.Length - 1, parameter as string, result));
             return result->What switch { 8 => AvaloniaProperty.UnsetValue, 9 => given[(int)result->Value], _ => NativeResources.Read(result) };
         }
     }

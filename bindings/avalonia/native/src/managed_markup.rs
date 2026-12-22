@@ -13,7 +13,8 @@ use crate::slots::ManagedDecimal;
 use ferroui_base::metadata::{from_markup_value, IServiceProvider, MarkupInvokeError, MarkupValue};
 use ferroui_base::utilities::Decimal;
 use ferroui_base::BoxedValue;
-use ferroui_capi::{FerroStatus, FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_OK};
+use ferroui_capi::{FerroHandle, FerroStatus, FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_OK};
+use ferroui_capi_base::opaque;
 use ferroui_markup_xaml::{RuntimeXamlDiagnostic, RuntimeXamlDiagnosticSeverity, RuntimeXamlLoaderConfiguration};
 use ferroui_markup_xaml_loader::runtime::foreign::{ForeignBackEnd, ForeignDocument, ForeignGroup, ForeignTypes};
 use ferroui_markup_xaml_loader::runtime::type_system::{RuntimeTypeSystem, RuntimeTypeValue};
@@ -22,7 +23,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI64, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::{Mutex, PoisonError};
 use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::type_system::{IXamlField, IXamlType, IXamlTypeSystem, XamlPseudoType};
@@ -365,12 +366,10 @@ impl ForeignTypes for Types {
 /// Builds the content of a place with the services it is given, or sets up an object from it.
 pub(crate) type Build = Rc<dyn Fn(Option<Rc<dyn IServiceProvider>>, MarkupValue) -> XamlResult<MarkupValue>>;
 
-enum Kept {
-    /// Documents that are given one after the other.
-    Documents(Box<Documents>),
-    Content(Build),
-}
+/// Content that is built when .NET asks for it: a value of [`opaque`], which .NET holds.
+struct Content(Build);
 
+/// Documents that are given one after the other, by the handle of their group.
 struct Documents {
     configuration: RuntimeXamlLoaderConfiguration,
     local: Option<String>,
@@ -384,7 +383,6 @@ struct Markup {
     types: Rc<ManagedTypes>,
     values: Rc<RuntimeTypeSystem>,
     back_end: Rc<dyn ForeignBackEnd>,
-    kept: RefCell<HashMap<i64, Kept>>,
     /// The members this side calls by their names.
     members: RefCell<HashMap<(&'static str, &'static str, usize), i32>>,
     /// The last exception of .NET.
@@ -403,7 +401,6 @@ fn markup() -> &'static Markup {
                 values: RuntimeTypeSystem::of_foreign(Rc::new(Types(types.clone()))),
                 types,
                 back_end: Rc::new(ManagedBackEnd),
-                kept: RefCell::default(),
                 members: RefCell::default(),
                 thrown: RefCell::default(),
             }));
@@ -413,22 +410,14 @@ fn markup() -> &'static Markup {
     })
 }
 
-static NEXT: AtomicI64 = AtomicI64::new(1);
-
-fn keep(kept: Kept) -> i64 {
-    let id = NEXT.fetch_add(1, Ordering::Relaxed);
-    markup().kept.borrow_mut().insert(id, kept);
-    id
-}
-
-/// Keeps the builder of content until .NET releases its number, and gives .NET a delegate of a type that calls it: the method `name` of the
+/// Keeps the builder of content until .NET releases its handle, and gives .NET a delegate of a type that calls it: the method `name` of the
 /// class for such content, with a parameter of the type `taken`.
-pub(crate) fn content(build: Build, type_: &dyn IXamlType, name: &'static str, taken: &str) -> XamlResult<(i64, MarkupValue)> {
+pub(crate) fn content(build: Build, type_: &dyn IXamlType, name: &'static str, taken: &str) -> XamlResult<(FerroHandle, MarkupValue)> {
     const CONTENT: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupContent";
-    let id = keep(Kept::Content(build));
-    let made = ask(CONTENT, ".ctor", &["System.Int64"], &[boxed(id)])?;
+    let kept = opaque::insert(Content(build));
+    let made = ask(CONTENT, ".ctor", &["System.Int64"], &[boxed(kept as i64)])?;
     let method = boxed(ManagedMember(member(CONTENT, name, &[taken])?));
-    Ok((id, delegate(boxed(ManagedMember(ManagedType::number_of(type_))), made, method)?))
+    Ok((kept, delegate(boxed(ManagedMember(ManagedType::number_of(type_))), made, method)?))
 }
 
 /// What .NET throws for the errors a load ended with: the exception it threw itself, or one for each error, in its names.
@@ -513,14 +502,14 @@ pub unsafe extern "C" fn ferro_avalonia_markup_host(host: *const MarkupCalls) {
     HOST.store(Box::leak(Box::new(unsafe { *host })), Ordering::Release);
 }
 
-/// Starts a group of documents, which may include each other, and returns its number. `local` is the assembly of names without one;
+/// Starts a group of documents, which may include each other, and returns its handle. `local` is the assembly of names without one;
 /// `flags` are 1 for compiled bindings by default, 2 for the design mode, 4 for the places of the objects in their documents;
 /// `diagnostics` is the delegate that is told what is found in the documents, or nothing. Its handle is this side's.
 ///
 /// # Safety
 /// `local` has `local_length` bytes, or is null; `diagnostics` has a value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_group(local: *const c_char, local_length: i64, flags: i32, diagnostics: *const ManagedItem) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_markup_group(local: *const c_char, local_length: i64, flags: i32, diagnostics: *const ManagedItem) -> FerroHandle {
     // SAFETY: the caller's.
     let (local, handler) = unsafe { (text_of(local, local_length), value(*diagnostics)) };
     let mut configuration = RuntimeXamlLoaderConfiguration::new();
@@ -532,7 +521,7 @@ pub unsafe extern "C" fn ferro_avalonia_markup_group(local: *const c_char, local
         let tell = move |diagnostic: &RuntimeXamlDiagnostic| diagnose(&handler, diagnostic).unwrap_or(RuntimeXamlDiagnosticSeverity::Fatal);
         configuration.diagnostic_handler = Some(Rc::new(tell));
     }
-    keep(Kept::Documents(Box::new(Documents { configuration, local, all: Vec::new(), given: Vec::new() })))
+    opaque::insert(Documents { configuration, local, all: Vec::new(), given: Vec::new() })
 }
 
 fn diagnose(handler: &MarkupValue, diagnostic: &RuntimeXamlDiagnostic) -> XamlResult<RuntimeXamlDiagnosticSeverity> {
@@ -565,7 +554,7 @@ fn diagnose(handler: &MarkupValue, diagnostic: &RuntimeXamlDiagnostic) -> XamlRe
 /// The texts have their lengths, or are null; `given` has two values.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_markup_document(
-    group: i64,
+    group: FerroHandle,
     text: *const c_char,
     text_length: i64,
     name: *const c_char,
@@ -579,11 +568,13 @@ pub unsafe extern "C" fn ferro_avalonia_markup_document(
         (text_of(text, text_length), text_of(name, name_length), text_of(base_uri, base_uri_length), value(*given), value(*given.add(1)))
     };
     let root_type = root.as_ref().map(|root| Types(markup().types.clone()).type_of(root));
-    let mut kept = markup().kept.borrow_mut();
-    let Some(Kept::Documents(documents)) = kept.get_mut(&group) else { return FERRO_NOT_FOUND };
-    documents.all.push(ForeignDocument { xaml: ferro_markup(text.unwrap_or_default()), root_type, name, base_uri });
-    documents.given.push((services, root));
-    FERRO_OK
+    let document = ForeignDocument { xaml: ferro_markup(text.unwrap_or_default()), root_type, name, base_uri };
+    let added = opaque::with_mut::<Documents, ()>(group, |documents| {
+        documents.all.push(document);
+        documents.given.push((services, root));
+        Ok(())
+    });
+    if added.is_ok() { FERRO_OK } else { FERRO_NOT_FOUND }
 }
 
 /// Loads the documents of a group, which is gone then: parses and resolves all, and builds the object of each, or sets up the one it
@@ -592,14 +583,13 @@ pub unsafe extern "C" fn ferro_avalonia_markup_document(
 /// # Safety
 /// `results` takes `count` values, one for each document, and at least one.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_load(group: i64, results: *mut ManagedItem, count: i32) -> FerroStatus {
-    let kept = markup().kept.borrow_mut().remove(&group);
-    let Some(Kept::Documents(documents)) = kept else { return FERRO_NOT_FOUND };
+pub unsafe extern "C" fn ferro_avalonia_markup_load(group: FerroHandle, results: *mut ManagedItem, count: i32) -> FerroStatus {
+    let Ok(documents) = opaque::take::<Documents>(group) else { return FERRO_NOT_FOUND };
     if usize::try_from(count).ok() != Some(documents.given.len()) || count == 0 {
         return FERRO_INVALID_ARGUMENT;
     }
     let mut built = Vec::new();
-    if let Err(error) = load(*documents, &mut built) {
+    if let Err(error) = load(documents, &mut built) {
         // What was built is .NET's again before the exception is.
         drop(built);
         // SAFETY: the caller's.
@@ -648,40 +638,30 @@ fn replaced(group: &Rc<ForeignGroup>, index: usize, services: MarkupValue, type_
     };
     let group = group.clone();
     let populate: Build = Rc::new(move |_, target| group.populate(index, provider(services.clone()), &target).map(|()| None));
-    let (id, action) = content(populate, &*field.field_type(), "Populate", "System.Object")?;
+    let (kept, action) = content(populate, &*field.field_type(), "Populate", "System.Object")?;
     let made = set(action).and_then(|_| {
         let made = ask("System.Activator", "CreateInstance", &["System.Type"], &[boxed(ManagedMember(ManagedType::number_of(type_)))]);
         // The document is not for the next object of the class.
         set(None).and(made)
     });
-    ferro_avalonia_markup_free(id);
+    // The document goes now, not when .NET collects what called it.
+    drop(opaque::take::<Content>(kept));
     made
 }
 
-/// Builds content that was left for later, by its number. `given` are the services it is built with and the object it sets up, or
+/// Builds content that was left for later, by its handle. `given` are the services it is built with and the object it sets up, or
 /// nothing; their handles are this side's. The result is an object of .NET or a number, or the exception to throw when it fails. On the
-/// thread the number is from.
+/// thread the handle is from.
 ///
 /// # Safety
 /// `given` has two values; `result` takes one.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_build(id: i64, given: *const ManagedItem, result: *mut ManagedItem) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_markup_build(content: FerroHandle, given: *const ManagedItem, result: *mut ManagedItem) -> FerroStatus {
     // SAFETY: the caller's.
     let (services, target) = unsafe { (value(*given), value(*given.add(1))) };
-    let build = match markup().kept.borrow().get(&id) {
-        Some(Kept::Content(build)) => build.clone(),
-        _ => return FERRO_NOT_FOUND,
-    };
+    let Ok(build) = opaque::with::<Content, Build>(content, |content| Ok(content.0.clone())) else { return FERRO_NOT_FOUND };
     // SAFETY: the caller's.
     unsafe { give(build(provider(services), target), result) }
-}
-
-/// Releases content that was left for later, or a group that is not to be loaded, by its number. On the thread the number is from.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_markup_free(id: i64) {
-    let freed = markup().kept.borrow_mut().remove(&id);
-    // It may call .NET, which may load more: nothing is borrowed any more.
-    drop(freed);
 }
 
 #[cfg(test)]

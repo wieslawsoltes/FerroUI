@@ -6,7 +6,6 @@ using Avalonia.Input.Raw;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using FerroUI.Avalonia.Interop;
-using FerroAbi = FerroUI.Abi.Avalonia_Headless.FerroAbi;
 
 namespace Avalonia.Headless
 {
@@ -54,14 +53,6 @@ namespace Avalonia.Headless
                 Input.DragDrop.Dragged = before;
             }
         }
-    }
-
-    /// <summary>A touch FerroUI has.</summary>
-    internal sealed class FerroTouchPointer(ulong handle) : IHeadlessTouchPointer
-    {
-        private readonly FerroOwned _ferro = new(handle);
-        internal static ulong HandleOf(IHeadlessTouchPointer pointer) => pointer is FerroTouchPointer own ? own._ferro.Handle : throw new ArgumentException("The touch pointer was not created by TouchBegin.", "touchPointer");
-        public void Dispose() => FerroAbi.Check(FerroAbi.ferro_i_disposable_dispose(_ferro.Handle));
     }
 
     // The session closes the service of the tool tips, which no application has here: FerroUI shows them itself.

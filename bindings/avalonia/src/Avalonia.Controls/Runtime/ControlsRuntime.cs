@@ -94,7 +94,7 @@ namespace Avalonia.Controls
         {
             if (!_isSourceNew) return;
             (_isSourceNew, _isAhead, _told) = (false, false, _items.Count);
-            FerroElementBridge.ItemsReset(FerroHandle, _items.TryGetInitializedSource() is null ? -1 : _told);
+            FerroElementBridge.ItemsChanged(FerroHandle, null, _items.TryGetInitializedSource() is null ? -1 : _told);
         }
 
         /// <summary>Who hears of a change of the items first may select one at once: FerroUI has to know of the items by then.</summary>
@@ -374,10 +374,6 @@ namespace Avalonia.Controls.Primitives
                 if (element is not AvaloniaObject { NativeAddress: not 0 and var place }) continue;
                 lengths.Add((int)System.Text.Encoding.UTF8.GetBytes(name, names));
                 places.Add(place);
-                // A control of FerroUI writes to its parts.
-                if (!name.StartsWith("PART_", StringComparison.Ordinal)) continue;
-                if (element is TextBlock text) TextBlock.TextProperty.Report(text);
-                else if (element is ContentControl content) ContentControl.ContentProperty.Report(content);
             }
             fixed (byte* first = names.WrittenSpan)
             fixed (int* counts = CollectionsMarshal.AsSpan(lengths))

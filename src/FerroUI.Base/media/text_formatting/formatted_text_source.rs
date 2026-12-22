@@ -36,6 +36,29 @@ impl FormattedTextSource {
         default_properties: &Rc<dyn TextRunProperties>,
         text_modifier: Option<&[ValueSpan<Rc<dyn TextRunProperties>>]>,
     ) -> ValueSpan<Rc<dyn TextRunProperties>> {
+        Self::style_run(text, first_text_source_index, default_properties, text_modifier)
+    }
+
+    /// The runs of a whole text with modifiers that are the numbers of properties; the default properties are 0.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn create_style_runs(text: &[u16], text_modifier: &[ValueSpan<i32>]) -> Vec<ValueSpan<i32>> {
+        let mut runs = Vec::new();
+        let mut first = 0usize;
+        while first < text.len() {
+            let run = Self::style_run(&text[first..], first as i32, &0, Some(text_modifier));
+            first += run.length().max(1) as usize;
+            runs.push(run);
+        }
+        runs
+    }
+
+    fn style_run<P: Clone + PartialEq>(
+        text: &[u16],
+        first_text_source_index: i32,
+        default_properties: &P,
+        text_modifier: Option<&[ValueSpan<P>]>,
+    ) -> ValueSpan<P> {
         let text_length = text.len() as i32;
 
         let text_modifier = match text_modifier {
@@ -64,7 +87,7 @@ impl FormattedTextSource {
                 break;
             }
 
-            if text_range.start > first_text_source_index && **properties_override.value() != **current_properties {
+            if text_range.start > first_text_source_index && properties_override.value() != current_properties {
                 length = (text_range.start - first_text_source_index).abs().min(text_length);
 
                 break;
@@ -75,11 +98,11 @@ impl FormattedTextSource {
             break;
         }
 
-        if length < text_length && i == text_modifier.len() && **current_properties == **default_properties {
+        if length < text_length && i == text_modifier.len() && current_properties == default_properties {
             length = text_length;
         }
 
-        if length == 0 && **current_properties != **default_properties {
+        if length == 0 && current_properties != default_properties {
             current_properties = default_properties;
             length = text_length;
         }

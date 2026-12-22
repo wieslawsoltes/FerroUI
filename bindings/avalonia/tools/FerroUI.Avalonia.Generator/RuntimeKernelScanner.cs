@@ -54,6 +54,7 @@ internal sealed class RuntimeKernelIndex
                 break;
             case EnumDeclarationSyntax eds:
                 idx.DeclaredTypes.Add(Qualify(ns, eds.Identifier.Text));
+                foreach (var value in eds.Members) idx.ExplicitMembers.Add($"{Qualify(ns, eds.Identifier.Text)}::V:{value.Identifier.Text}");
                 break;
             case DelegateDeclarationSyntax dds:
                 var dArity = dds.TypeParameterList?.Parameters.Count ?? 0;
