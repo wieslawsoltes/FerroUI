@@ -2947,9 +2947,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_set")]
     public static partial int ResourcesSet(void* owner, ulong dictionary);
 
-    /// <summary>The owner of a provider, a style or a list of styles. UI thread only.</summary>
+    /// <summary>The owner of a provider, a style or a list of styles. One that includes a document is asked
+    /// by what the document has, which is loaded for that. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_provider_owner")]
-    [SuppressGCTransition]
     public static partial void ProviderOwner(void* provider, ValueForm* owner);
 
     /// <summary>Gives a provider, a style or a list of styles an owner, or takes the one it has. The owner
@@ -3071,7 +3071,6 @@ public static unsafe partial class FerroImports
 
     /// <summary>The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_of")]
-    [SuppressGCTransition]
     public static partial void* TypeOf(ulong handle);
 
     /// <summary>Sets what .NET does for its animations. Once, before the first animation. UI thread
@@ -3264,15 +3263,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_changed")]
     public static partial int DirectChanged(void* @object, int number);
 
-    /// <summary>Opens a source of values of a property at a priority: an observable, a binding or one value
-    /// of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
+    /// <summary>Opens a source of values of a property at a priority other than that of local values: an
+    /// observable, a binding or one value of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a
+    /// failure. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_open")]
     public static partial long StoreOpen(void* @object, void* property, uint kind, int priority);
 
-    /// <summary>Gives a source its next value: <c>state</c> is 0 for none (the property is as without the
-    /// source), 1 to leave the value as it is, 2 for <c>value</c>, and 3 when there are no more. 1 for a
-    /// source that ended. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>. UI thread
-    /// only.</summary>
+    /// <summary>Gives a source its next value: <c>state</c> is 0 for none (the property has its default
+    /// value at the priority), 1 to leave the value as it is, 2 for <c>value</c>, and 3 when there are no
+    /// more. 1 for a source that ended. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_next")]
     public static partial int StoreNext(long number, int state, void* value, ulong* told);
 
