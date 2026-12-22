@@ -201,6 +201,10 @@ namespace Avalonia
         /// <summary>Whether a virtual member is one an application wrote. The delegate names it, also where the names of members are not kept (Native AOT).</summary>
         private protected static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
 
+        /// <summary>The same for a property, which no delegate names: one whose name is not kept counts as written by the application.</summary>
+        private protected bool IsOfApplication(string property)
+            => !OwnAssemblies.Contains(GetType()) && !(GetType().GetProperty(property, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.DeclaringType is { } type && OwnAssemblies.Contains(type));
+
         /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
         internal bool HearsInApplication => IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChanged) || IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChangedCore);
 

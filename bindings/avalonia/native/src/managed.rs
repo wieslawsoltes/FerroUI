@@ -577,6 +577,7 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if hooks & HOOK_MEMBERS != 0 {
             crate::managed_events::patch_members(table, object);
         }
+        crate::managed_events::patch_asked(table, object, hooks);
         if object.is::<PopupFlyoutBase>() && hooks & HOOK_TEMPLATE != 0 {
             (*(table as *mut <PopupFlyoutBase as ObjectType>::VTable)).create_presenter = create_presenter_slot;
         }

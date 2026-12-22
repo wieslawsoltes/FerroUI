@@ -103,6 +103,7 @@ internal static partial class Program
         Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
         Run("57. Keys, Gestures, Their Names & Points", TestKeysAndPoints);
         Run("58. OpenGL Functions & Control", TestOpenGl);
+        Run("59. Members FerroUI Asks, and the Points of a Move", TestAskedMembersAndPoints);
         Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
@@ -1309,10 +1310,11 @@ internal static partial class Program
         window.Close();
     }
 
-    private sealed class InputCommand(Action run) : System.Windows.Input.ICommand
+    private sealed class InputCommand(Action run, Func<bool>? can = null) : System.Windows.Input.ICommand
     {
-        public event EventHandler? CanExecuteChanged { add { } remove { } }
-        public bool CanExecute(object? parameter) => true;
+        public event EventHandler? CanExecuteChanged;
+        public void Changed() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+        public bool CanExecute(object? parameter) => can?.Invoke() ?? true;
         public void Execute(object? parameter) => run();
     }
 

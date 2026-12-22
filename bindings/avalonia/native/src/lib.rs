@@ -229,6 +229,7 @@ mod tests {
         managed_drawn::tests::a_value_counts_from_when_it_is_the_one_to_when_another_is();
         managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
+        managed_input::tests::a_move_gives_all_its_points();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
