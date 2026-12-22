@@ -576,6 +576,9 @@ pub(crate) fn hears(this: &FerroObject, property: &'static FerroProperty) -> boo
     if number != 0 && !is_unheard || number == 0 && back_of(this, property).is_some() && !is_taking(this, property) {
         return true;
     }
+    if property.is_direct() && crate::managed_trees::hears_place(this, property) {
+        return true;
+    }
     // The property beside has to follow, unless the write gives it the value.
     let is_followed = number != 0 && own.is_some() && WRITTEN.with(Cell::get).is_told(this, property);
     if !is_followed {
@@ -909,6 +912,18 @@ fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Option<&'stati
 pub(crate) fn hears_inherited(this: &FerroObject, property: &'static FerroProperty) -> bool {
     let (number, own, is_unheard) = hearing(this, property);
     number != 0 && !(is_unheard && own.is_none_or(|own| this.value_priority(own) == BindingPriority::Inherited))
+}
+
+/// Whether an object with a number [`hearer`] gave has to be asked [`hears_inherited`]
+/// ([`ferroui_base::language_binding::Hooks::asks_inherited`]).
+pub(crate) fn asks_inherited(hearer: u64, property: &'static FerroProperty) -> bool {
+    let class = hearer as u32;
+    KNOWN.with(|known| {
+        let known = known.borrow();
+        known.get(property.id() as usize).is_some_and(|known| {
+            known.number != 0 && (known.own.is_some() || class != NO_CLASS && !known.answers.is_some_and(|answers| answers.is_unheard_by(class)))
+        })
+    })
 }
 
 /// Tells .NET a change of a property it knows: with a callback, or with the answer of the write that made it. The answer is for a change that nobody

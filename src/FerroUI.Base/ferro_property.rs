@@ -471,7 +471,7 @@ enum Heard {
 }
 
 /// A question to an object about a property.
-type Question = fn(&FerroObject, &'static FerroProperty) -> bool;
+pub(crate) type Question = fn(&FerroObject, &'static FerroProperty) -> bool;
 
 /// The questions kept for a class: more than these are answered with yes.
 type Questions = [Option<Question>; 3];
@@ -791,6 +791,20 @@ impl PropertyChangedObservable {
             Heard::No => false,
             Heard::One(question) => question(object, property),
             Heard::While(questions) => hearing.ask(questions, object, property),
+        }
+    }
+
+    /// Whether an object of `class` may hear a change of the property that reaches it from an ancestor, as far as the class goes: where it may,
+    /// [`hears_inherited`](Self::hears_inherited) is asked for the object. `asks` answers for a condition of a class or of a handler: whether an object
+    /// has to be asked it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn may_hear_inherited(&self, class: &'static TypeInfo, property: &'static FerroProperty, asks: impl Fn(Question) -> bool) -> bool {
+        let Some(hearing) = &self.hearing else { return true };
+        match hearing.of_class(class, property) {
+            Heard::Yes => true,
+            Heard::No => false,
+            Heard::One(question) => asks(question),
+            Heard::While(questions) => hearing.asked.borrow()[usize::from(questions)].iter().flatten().any(|question| asks(*question)),
         }
     }
 

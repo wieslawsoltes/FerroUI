@@ -751,6 +751,7 @@ impl TopLevel {
         *self.keyboard_navigation_handler.borrow_mut() =
             try_get_service::<dyn IKeyboardNavigationHandler>(dependency_resolver);
         *self.global_styles.borrow_mut() = try_get_service::<dyn IGlobalStyles>(dependency_resolver);
+        self.styling_parent_changed();
         *self.application_theme_host.borrow_mut() = try_get_service::<dyn IThemeVariantHost>(dependency_resolver);
 
         let weak = this.downgrade();
