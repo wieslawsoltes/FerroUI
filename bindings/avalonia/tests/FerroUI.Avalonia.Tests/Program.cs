@@ -159,6 +159,7 @@ internal static partial class Program
         Run("118. Templates of a Style for What FerroUI Made", TestTemplatesForFerro);
         Run("119. Dates and Times", TestDatesAndTimes);
         Run("121. The Arguments of an Event Go with Its Route", TestRoutesThatEnd);
+        Run("124. The Platform of an Application Says Where Its Window Is", TestPlaceOfAnApplication);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

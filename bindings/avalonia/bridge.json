@@ -1430,6 +1430,22 @@
       "name": "PlatformDecorations",
       "told": "PlatformImpl is global::Avalonia.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1",
       "answers": "i32"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_point_to_screen",
+      "name": "PlatformPointToScreen",
+      "told": "PlatformImpl?.PointToScreen(point) ?? default",
+      "given": "point: Point",
+      "answers": "PixelPoint"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_point_to_client",
+      "name": "PlatformPointToClient",
+      "told": "PlatformImpl?.PointToClient(point) ?? default",
+      "given": "point: PixelPoint",
+      "answers": "Point"
     }
   ],
   "kept": {
@@ -1828,7 +1844,7 @@
     [
       "place",
       "i32",
-      "Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet."
+      "Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign."
     ]
   ],
   "arguments": {

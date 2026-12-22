@@ -221,6 +221,7 @@ namespace Avalonia.UnitTests
             // FerroUI has one UI thread: another one fails here, before anything is changed.
             Dispatcher.UIThread.VerifyAccess();
             var locatorScope = AvaloniaLocator.EnterScope();
+            if (services?.PlatformSettings is { } settings) AvaloniaLocator.CurrentMutable.Bind<IPlatformSettings>().ToConstant(settings);
             var app = new UnitTestApplication(services);
             if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
             // The keyboard is that of FerroUI, which the test before had, too.

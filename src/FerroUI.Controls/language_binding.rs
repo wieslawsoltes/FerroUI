@@ -23,7 +23,7 @@ use ferroui_base::data::BindingBase;
 use ferroui_base::input::{Cursor, InputElement};
 use ferroui_base::language_binding::is_own;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, Size, StyledElement};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, PixelPoint, Point, Ref, Size, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -329,6 +329,16 @@ pub trait GivenPlatform: ferroui_base::platform::IOptionalFeatureProvider {
 
     /// The decorations the platform wants the window to draw, `None` for one that says nothing of them.
     fn drawn_decorations(&self) -> Option<PlatformRequestedDrawnDecoration> {
+        None
+    }
+
+    /// Where a point of the window is on the screens, `None` for a platform that leaves it to FerroUI's own.
+    fn point_to_screen(&self, _point: Point) -> Option<PixelPoint> {
+        None
+    }
+
+    /// Where a point of the screens is in the window, `None` for a platform that leaves it to FerroUI's own.
+    fn point_to_client(&self, _point: PixelPoint) -> Option<Point> {
         None
     }
 
