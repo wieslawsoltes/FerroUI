@@ -1064,7 +1064,7 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>Whether a class that comes from the original as it is has no constructor another class could chain to without arguments of its own.</summary>
-    private bool IsClosed(Type? t) => t != null && _kernel.LinkedTypes.Contains(GetTypeKey(t)) && t.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is var all && all.Length > 0 && all.All(static c => c.IsAssembly && c.GetParameters().Length > 0);
+    private bool IsClosed(Type? t) => t != null && _kernel.LinkedTypes.Contains(GetTypeKey(t)) && t.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is var all && all.Length > 0 && all.All(static c => !(c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly) && c.GetParameters().Length > 0);
 
     private string FormatBaseCtorCall(Type? baseType)
     {
