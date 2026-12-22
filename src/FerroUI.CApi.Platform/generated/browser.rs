@@ -1440,7 +1440,7 @@ pub unsafe extern "C" fn ferro_skia_web_gpu_runtime_bridge_handles(this: FerroHa
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge, _>(this, |receiver| {
             let result = ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::handles(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_browser::rendering::SkiaWebGpuHandles>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_browser::rendering::SkiaWebGpuHandles>(result));
             Ok(())
         })?;
         Ok(())
@@ -3226,7 +3226,7 @@ pub unsafe extern "C" fn ferro_browser_platform_options_with_dawn_webgpu(this: F
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_browser::BrowserPlatformOptions>(this)?;
         let result = ::ferroui_browser::BrowserPlatformOptions::with_dawn_webgpu(receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_browser::BrowserPlatformOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_browser::BrowserPlatformOptions>(result));
         Ok(())
     })
 }

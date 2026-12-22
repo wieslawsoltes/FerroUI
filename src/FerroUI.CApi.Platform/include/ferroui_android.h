@@ -220,6 +220,10 @@ FerroStatus ferro_android_keyboard_device_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_keyboard_device_convert_key(int32_t key, int32_t* out);
 
+// Calls `ferroui_android::AndroidRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_android::ApplicationLifetime::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_application_lifetime_new(FerroHandle* out);

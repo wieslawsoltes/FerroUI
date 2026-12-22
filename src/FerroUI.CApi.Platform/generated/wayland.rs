@@ -2411,6 +2411,18 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_to_string(this: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_wayland::WaylandRenderingMode::to_string` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_rendering_mode_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::wayland::enums::wayland_rendering_mode_from(this)?;
+        let result = ::ferroui_wayland::WaylandRenderingMode::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::WaylandPlatformOptions::new` (generated; see `include/ferroui_wayland.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_wayland_platform_options_new(out: *mut FerroHandle) -> FerroStatus {

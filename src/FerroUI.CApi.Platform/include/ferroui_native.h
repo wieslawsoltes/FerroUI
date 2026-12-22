@@ -40,6 +40,10 @@ typedef struct FerroNativeMacOSPlatformOptions {
 extern "C" {
 #endif
 
+// Calls `ferroui_native::FerroNativeRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_native_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 #ifdef __cplusplus
 }
 #endif
