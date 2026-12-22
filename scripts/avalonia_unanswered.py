@@ -15,10 +15,12 @@ What a line says after the name:
     set         a property that takes a value and drops it
     kept        a property that is only a place in .NET which no member of its class reads, where the official one does something with the value
     unset       a property without a setter that nothing gives a value
+    base        an override that only calls the member of the class above it, which answers nothing itself
 
 A constructor without parameters of a class of the property system is left out: that of its base class makes the object of FerroUI, which sets itself up.
 
-`right` in `bindings/avalonia/unanswered.json` maps a pattern of members to the reason nothing is right there.
+`right` in `bindings/avalonia/unanswered.json` maps a pattern of members to the reason nothing is right there; one that begins with `base ` is only for what
+the last line says.
 """
 
 import argparse
@@ -133,6 +135,9 @@ def types_of(text, source, at=0, end=None, outer="", words=()):
         if sign in "([":
             at = closing(text, place)
             continue
+        if sign == "=" and re.search(r"\boperator\s*[!=<>]$", text[start:place]):
+            at = found.end()
+            continue
         head = head_of(text[start:place])
         if sign == "{" and (space := NAMESPACE.match(head)):
             stop = closing(text, place)
@@ -208,6 +213,17 @@ def is_nothing(does):
     return not text or bool(re.fullmatch(rf"return\s+(?:{NOTHING.pattern})\s*;", text))
 
 
+def is_chain(member):
+    """Whether a constructor gives another one something."""
+    return member.form == "new" and member.start.startswith(":") and not re.search(r":\s*\w+\s*\(\s*\)$", member.start)
+
+
+def calls_base(member):
+    """Whether an override only calls the member above it."""
+    does = member.does if isinstance(member.does, str) else member.does.get("get", "") if member.does and len(member.does) == 1 else ""
+    return "override" in member.words and bool(re.fullmatch(rf"(?:=>|\{{\s*(?:return)?)\s*base\.{member.name}\b(?:\([^()]*\))?\s*;\s*\}}?", does.strip()))
+
+
 def is_place(member):
     """Whether a property only gives and takes the value of one field."""
     got = PLACE.fullmatch(member.does.get("get", "").strip())
@@ -242,8 +258,8 @@ def official(types, name, member):
     return [one for one in same if one.parameters == member.parameters] or [one for one in same if len(one.parameters) == len(member.parameters)]
 
 
-def verdict(member, others, text):
-    """Why a member answers nothing, and an example of what the official one does; None when it answers."""
+def verdict(member, others, text, above=None):
+    """Why a member answers nothing, and an example of what the official one does; None when it answers. `above` finds the member an override calls."""
     def differs(does):
         """The official members of which one does something; it is not in the source where a tool of the build writes it."""
         return "it is written by a tool of its build" if not others else next((one for one in map(does, others) if one), None)
@@ -253,12 +269,18 @@ def verdict(member, others, text):
             return None
         found = differs(lambda other: other.start if other.start and not NOTHING.fullmatch(other.start) else None)
         return found and ("nothing", found)
+    if above and calls_base(member):
+        base = above(member)
+        if base is None or not is_nothing(base.does if isinstance(base.does, str) else base.does.get("get") or ";"):
+            return None
+        found = next((does for one in others for does in [one.does if isinstance(one.does, str) else (one.does or {}).get("get", ";")] if does and does != ";" and not is_nothing(does) and not calls_base(one)), None)
+        return found and ("base", found)
     if member.form in ("method", "new"):
-        if member.does is None or not is_nothing(member.does) or member.start.startswith(":") and not re.search(r":\s*\w+\s*\(\s*\)$", member.start):
+        if member.does is None or not is_nothing(member.does) or is_chain(member):
             return None
         if member.form == "new" and not member.parameters and not others:
             return None
-        found = differs(lambda other: other.does if other.does and not is_nothing(other.does) else None)
+        found = differs(lambda other: other.does if other.does and not is_nothing(other.does) else other.start if is_chain(other) else None)
         return found and ("nothing", found)
     got, put = member.does.get("get"), member.does.get("set")
     if got and got != ";" and is_nothing(got):
@@ -288,6 +310,20 @@ def unanswered():
     # The constructor of the base class makes the object of FerroUI, which sets itself up.
     bases = {one.name.rsplit(".", 1)[-1]: one.bases for all_parts in parts.values() for one in all_parts.values() if one.form == "class" and one.bases}
 
+    classes = {one.name.rsplit(".", 1)[-1]: one for all_parts in parts.values() for one in all_parts.values() if one.form == "class"}
+
+    def above(name, member):
+        """The member an override of a class calls, through the ones that only call the next."""
+        seen = {name}
+        while (name := next(iter(bases.get(name, [])), None)) and name not in seen and name in classes:
+            seen.add(name)
+            same = [one for one in classes[name].members if one.name == member.name and one.form == member.form and len(one.parameters) == len(member.parameters) and one.does]
+            # A generated file can be older than the one with the member that answers.
+            same = [one for one in same if not calls_base(one)] if same else []
+            if same:
+                return next((one for one in same if not is_nothing(one.does if isinstance(one.does, str) else one.does.get("get") or ";")), same[0])
+        return None
+
     def is_object(name):
         seen = set()
         while name != "AvaloniaObject" and name in bases and name not in seen:
@@ -303,7 +339,7 @@ def unanswered():
             for member in one.members:
                 if not member.words & {"public", "protected"} or "private" in member.words or member.form == "new" and not member.parameters and is_object(member.name):
                     continue
-                if why := verdict(member, official(types, one.name, member), parts[folder.name][one.name].text):
+                if why := verdict(member, official(types, one.name, member), parts[folder.name][one.name].text, lambda member, of=one.name.rsplit(".", 1)[-1]: above(of, member)):
                     shown = f"{one.name}.{'new' if member.form == 'new' else member.name}" + (f"({', '.join(member.parameters)})" if member.form in ("method", "new") or member.parameters else "")
                     found.setdefault(folder.name, {})[shown] = why
     return found
@@ -324,7 +360,7 @@ def main():
         members = {name: why for name, why in members.items() if options.only.lower() in name.lower()}
         without = {}
         for name, why in members.items():
-            reasons = [pattern for pattern in right if fnmatch.fnmatchcase(name, pattern)]
+            reasons = [pattern for pattern in right if fnmatch.fnmatchcase(f"base {name}" if why[0] == "base" and pattern.startswith("base ") else name, pattern)]
             used.update(reasons)
             if not reasons:
                 without[name] = why
