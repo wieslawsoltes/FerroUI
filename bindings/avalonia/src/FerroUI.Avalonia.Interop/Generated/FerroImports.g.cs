@@ -55,6 +55,23 @@ public unsafe partial struct FerroTypeface
     public int Stretch;
 }
 
+/// <summary>A frame, or a value of the one before it. For a frame <c>what</c> is its type
+/// (<c>IValueFrameDiagnostic.FrameType</c>) and <c>value</c> the object it is from; its values have the
+/// <c>priority</c>, and count where it <c>is_active</c>. For a value <c>what</c> is -1 and <c>number</c>
+/// that of the property in .NET. A property .NET has not used yet has none: it goes by its <c>class</c> and
+/// its <c>name</c>. What <c>value</c> has the address of is there until the next question.</summary>
+public unsafe partial struct FrameForm
+{
+    public ValueForm Value;
+    public void* Class;
+    public byte* Name;
+    public int Length;
+    public int Number;
+    public int What;
+    public int Priority;
+    public bool IsActive;
+}
+
 /// <summary>What .NET does for a palette of an application.</summary>
 public unsafe partial struct PaletteCalls
 {
@@ -1452,6 +1469,22 @@ public static unsafe partial class FerroImports
     public static long FontNearest(ReadOnlySpan<int> keys, ReadOnlySpan<ulong> typefaces)
     {
         fixed (int* __keys = &MemoryMarshal.GetReference(keys)) fixed (ulong* __typefaces = &MemoryMarshal.GetReference(typefaces)) return FontNearest(__keys, keys.Length, __typefaces, typefaces.Length);
+    }
+
+    /// <summary>The frames of values an object has, on or off: the values set on it, then the others, the
+    /// weakest first, each with its values after it. A frame of a style of .NET has none here, as .NET has
+    /// its setters. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_frames")]
+    public static partial int StoreFrames(void* @object, FerroSlice* @out);
+
+    /// <summary>The frames of values an object has, on or off: the values set on it, then the others, the
+    /// weakest first, each with its values after it. A frame of a style of .NET has none here, as .NET has
+    /// its setters. UI thread only.</summary>
+    public static T[] StoreFrames<T>(nint @object) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(StoreFrames((void*)@object, &items));
+        return items.Take<T>();
     }
 
     /// <summary>Sets what .NET does for the palettes of applications. Once, before the first view. Any

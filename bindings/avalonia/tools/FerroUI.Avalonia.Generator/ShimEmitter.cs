@@ -624,6 +624,7 @@ internal sealed partial class ShimEmitter
         }
 
         sb.AppendLine($"{indent}}}");
+        if (Valued(t) is { } valued) sb.AppendLine(indent + valued);
     }
 
     private void EmitField(StringBuilder sb, Type owner, FieldInfo f, string indent, bool isReadOnlyStruct)

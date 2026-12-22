@@ -2629,6 +2629,7 @@
       "ferro_avalonia_event_text"
     ],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
+    "bindings/avalonia/native/src/managed_frames.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
     "bindings/avalonia/native/src/beside.rs": [],
     "bindings/avalonia/native/src/managed_registry.rs": [],

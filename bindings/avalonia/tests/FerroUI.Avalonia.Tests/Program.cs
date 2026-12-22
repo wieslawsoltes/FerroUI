@@ -128,6 +128,7 @@ internal static partial class Program
         Run("87. What an Operation of an Application Draws", TestOperations);
         Run("88. Members With Values That an Application Overrides", TestMembersWithValues);
         Run("89. Handles of Native Controls That an Application Makes", TestHandlesOfNativeControls);
+        Run("90. What Gives an Element Its Values", TestFramesOfValues);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

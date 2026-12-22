@@ -600,34 +600,37 @@ fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
 
 /// [`read_own`] for a property that is known; `None` for a value that only has a text ([`read_text`]).
 pub(crate) fn read_value(object: &FerroObject, property: &'static FerroProperty, form: &mut ValueForm) -> Option<bool> {
+    let (is_written, value) = write_of(property, object.get_value_untyped(property), form)?;
+    let before = LAST.with(|last| last.replace(value));
+    drop(before);
+    Some(is_written)
+}
+
+/// Writes a value of a property as [`read_own`] gives it: whether there is one, and what has to be there as long as the form is read.
+pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form: &mut ValueForm) -> Option<(bool, Option<BoxedValue>)> {
     /// The kinds of the numbers of 64 and of 32 bits (`slots.rs`).
     const LONG: i32 = 12;
     const INT: i32 = 4;
-    let (value, kind) = (object.get_value_untyped(property), kind_of(property));
+    let kind = kind_of(property);
     if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
         if let Some(data) = template.as_ref().and_then(data_of_template) {
             (form.what, form.value) = (7, data as u64);
         }
-        return Some(form.what != 0);
+        return Some((form.what != 0, None));
     }
     // SAFETY: four numbers have room for a value of every kind.
     if (kind == ENUMERATION || kind >= FLAGS) && unsafe { give(property, kind, (*value).as_any(), std::ptr::addr_of_mut!(form.value).cast()) } {
         (form.what, form.kind) = (1, if kind == ENUMERATION { LONG } else { INT });
-        return Some(true);
+        return Some((true, None));
     }
     if crate::beside::kind_of_property(property.property_type()) != 0 {
-        return Some(crate::beside::write((*value).as_any(), form) && form.what != 0);
+        return Some((crate::beside::write((*value).as_any(), form) && form.what != 0, None));
     }
     if let Some(transform) = (*value).as_any().downcast_ref::<Option<Rc<dyn ITransform>>>() {
-        return Some(write_transform(transform.as_deref(), form));
+        return Some((write_transform(transform.as_deref(), form), None));
     }
     let value = ValueTypes::normalize(value);
-    if write(&value, form) {
-        let before = LAST.with(|last| last.replace(value));
-        drop(before);
-        return Some(true);
-    }
-    None
+    write(&value, form).then_some((true, value))
 }
 
 /// Writes the text a value has that has no other form: whether there is one.

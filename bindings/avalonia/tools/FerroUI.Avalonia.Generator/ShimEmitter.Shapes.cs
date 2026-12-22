@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Reflection;
 
 namespace FerroUI.Avalonia.Generator;
@@ -24,6 +25,11 @@ internal sealed partial class ShimEmitter
             _ => null,
         };
     }
+
+    /// <summary>The record that has a value for each property of an interface, for those the runtime makes of a block of FerroUI (`valued` of the table), in the order the
+    /// interface has them.</summary>
+    private string? Valued(Type t) => _table.Valued.TryGetValue(t.FullName ?? "", out var name)
+        ? $"internal sealed record {name}({string.Join(", ", t.GetProperties().Select(p => $"{TypeOf(p)} {Esc(p.Name)}"))}) : {FormatType(t)};" : null;
 
     /// <summary>The two members a scope calls of its owner (`scopes` of the table): one when it is made, and the other when it ends, which it does once.</summary>
     private (string Begins, string Ends)? Scope(Type t) => _table.Scopes.TryGetValue(t.FullName ?? "", out var calls) && calls.Split(' ') is [var begins, var ends] ? (begins, ends) : null;
