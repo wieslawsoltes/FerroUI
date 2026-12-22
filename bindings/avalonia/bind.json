@@ -53,6 +53,25 @@
     "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
   "net": {
+    "Avalonia.Controls.MenuFlyout.CreatePresenter()": "{ ulong __made; FerroAbi.Check(FerroAbi.ferro_avalonia_popup_flyout_base_create_presenter(FerroHandle, &__made)); var __presenter = FerroObjects.Take<global::Avalonia.Controls.MenuFlyoutPresenter>(__made)!; __presenter.ItemsSource = Items; return __presenter; }",
+    "Avalonia.Controls.MenuFlyout.new()": "{ Items = new global::Avalonia.Controls.ItemCollection(); }",
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.Hide()": "=> HideCore();",
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.ShowAt(Control,Boolean)": "=> ShowAtCore(placementTarget, showAtPointer);",
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.ShowAt(Control)": "=> ShowAtCore(placementTarget);",
+    "Avalonia.Controls.Documents.Span.Avalonia.Metadata.IAddChild`1.AddChild(String)": "=> Inlines?.Add(new global::Avalonia.Controls.Documents.Run(child));",
+    "Avalonia.Controls.Documents.Span.Avalonia.Metadata.IAddChild`1.AddChild(Control)": "=> Inlines?.Add(new global::Avalonia.Controls.Documents.InlineUIContainer(child));",
+    "Avalonia.Controls.Documents.Span.Avalonia.Metadata.IAddChild`1.AddChild(Inline)": "=> Inlines?.Add(child);",
+    "Avalonia.Controls.Window.Close(Object)": "{ _dialogResult = dialogResult; Close(); }",
+    "Avalonia.Controls.Window.ShowDialog(Window)": "=> ShowDialog<object>(owner);",
+    "Avalonia.Controls.Window.Show(Window)": "=> ShowCore(owner ?? throw new global::System.ArgumentNullException(nameof(owner), \"Showing a child window requires valid parent.\"));",
+    "Avalonia.Controls.Window.Show()": "=> ShowCore(null);",
+    "Avalonia.Controls.ContextMenu.Avalonia.Styling.ISetterValue.Initialize(SetterBase)": "=> FerroAbi.Check(FerroAbi.ferro_avalonia_control_initialize_setter(FerroHandle, (setter as global::Avalonia.Styling.Setter)?.Property?.FerroPropertyId ?? 0));",
+    "Avalonia.Controls.Control.Avalonia.Styling.ISetterValue.Initialize(SetterBase)": "=> FerroAbi.Check(FerroAbi.ferro_avalonia_control_initialize_setter(FerroHandle, (setter as global::Avalonia.Styling.Setter)?.Property?.FerroPropertyId ?? 0));",
+    "Avalonia.Controls.WindowTransparencyLevel.ToString()": "=> _value;",
+    "Avalonia.Controls.TreeViewItem.ContainerForItemPreparedOverride(Control,Object,Int32)": "=> EnsureTreeView().ContainerForItemPreparedOverride(container, item, index);",
+    "Avalonia.Controls.TreeViewItem.PrepareContainerForItemOverride(Control,Object,Int32)": "=> EnsureTreeView().PrepareContainerForItemOverride(container, item, index);",
+    "Avalonia.Controls.TreeViewItem.EnsureTreeView()": "=> TreeViewOwner ?? throw new global::System.InvalidOperationException(\"The TreeViewItem is not part of a TreeView.\");",
+    "Avalonia.Controls.VirtualizingPanel.EnsureItemsControl()": "=> ItemsControl ?? throw new global::System.InvalidOperationException(\"The VirtualizingPanel does not belong to an ItemsControl.\");",
     "Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase.RaiseAndSetIfChanged(T&,T,String)": "{ if (global::System.Collections.Generic.EqualityComparer<T>.Default.Equals(field, value)) return false; field = value; RaisePropertyChanged(propertyName); return true; }",
     "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Avalonia.Controls.ApplicationLifetimes.ISetupApplicationLifetime.AfterAppInit()": "{ FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init(FerroHandle)); if (global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.IPlatformLifetimeEventsImpl>() is { } platform) platform.ShutdownRequested += (_, e) => { byte isCancelled; FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(FerroHandle, (byte)(e.IsOSShutdown ? 1 : 0), &isCancelled)); e.Cancel = isCancelled != 0; }; }",
     "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start()": "=> Start(Args ?? []);",
@@ -605,6 +624,8 @@
     ],
     "Avalonia.Controls": [
       "ferro_avalonia_input_element_next_element",
+      "ferro_avalonia_popup_flyout_base_create_presenter",
+      "ferro_avalonia_control_initialize_setter",
       "ferro_popup_child",
       "ferro_light_dismiss_overlay_layer_get_light_dismiss_overlay_layer",
       "ferro_popup_overlay_layer_get_popup_overlay_layer",
@@ -626,6 +647,11 @@
     "Avalonia.Media.PathMarkupParser": "Avalonia.Platform.IGeometryContext",
     "Avalonia.Media.StreamGeometryContext": "Avalonia.Platform.IGeometryContext"
   },
+  "posted": [
+    "Avalonia.Controls.ApplicationLifetimes.ActivatableLifetimeBase",
+    "Avalonia.Controls.Platform.InputPaneBase",
+    "Avalonia.Controls.Platform.InsetsManagerBase"
+  ],
   "ranges": {
     "Avalonia.Animation.KeyFrame.KeySpline": "valid||KeySpline must have X coordinates >= 0.0 and <= 1.0.",
     "Avalonia.Animation.KeySpline.ControlPointX1": "0|1|Invalid KeySpline X1 value. Must be >= 0.0 and <= 1.0.",
@@ -657,6 +683,7 @@
     "Avalonia.Media.StreamGeometry": "Data"
   },
   "compared": {
+    "Avalonia.Controls.Platform.MountedVolumeInfo": "VolumeSizeBytes VolumePath VolumeLabel?",
     "Avalonia.Media.FontVariationInstance": "Index PostScriptNameId Name",
     "Avalonia.Media.TextFormatting.TextRunProperties": "Typeface FontRenderingEmSize TextDecorations ForegroundBrush BackgroundBrush CultureInfo FontFeatures"
   },
@@ -747,6 +774,12 @@
     "Avalonia.Input.Platform.PlatformHotkeyConfiguration": "Hotkeys Apple new given"
   },
   "says": [
+    "Avalonia.Controls.Flyout.OnOpening",
+    "Avalonia.Controls.MenuFlyout.OnOpening",
+    "Avalonia.Controls.Documents.Span.new",
+    "Avalonia.Controls.Shapes.Polyline.new",
+    "Avalonia.Controls.Shapes.Polygon.new",
+    "Avalonia.Controls.Primitives.PopupRoot.SetChild",
     "Avalonia.Controls.Notifications.WindowNotificationManager.Close",
     "Avalonia.Controls.Notifications.WindowNotificationManager.Show",
     "Avalonia.Controls.Button.PerformClick",
@@ -851,6 +884,12 @@
     "Avalonia.Input.IInputRoot.PointerOverInvalidated": "FerroUI finds the element below a pointer itself."
   },
   "internals": [
+    "Avalonia.Controls.Window._dialogResult",
+    "Avalonia.Controls.RefreshRequestedEventArgs._refreshCompletionDeferral",
+    "Avalonia.Controls.Generators.ItemContainerGenerator._owner",
+    "Avalonia.Controls.WindowTransparencyLevel._value",
+    "Avalonia.Controls.TreeViewItem.EnsureTreeView",
+    "Avalonia.Controls.VirtualizingPanel.EnsureItemsControl",
     "Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs.set_IsOSShutdown",
     "Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs.get_IsOSShutdown",
     "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore",

@@ -43,9 +43,9 @@ internal sealed partial class ShimEmitter
         => t is { IsAbstract: true, IsSealed: true } && HasAttr(t, "System.Runtime.CompilerServices.ExtensionAttribute")
             && t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly).Any(m => HasAttr(m, "System.Runtime.CompilerServices.ExtensionAttribute") && Named.Contains(m.Name));
 
-    /// <summary>The constructor of a structure that is one number: its own values are made by it.</summary>
+    /// <summary>The constructor of a structure that is one number or one text: its own values are made by it.</summary>
     private static bool IsNumber(ConstructorInfo c)
-        => c.DeclaringType is { IsValueType: true } t && t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is [{ FieldType.IsPrimitive: true } only] && c.GetParameters() is [var one] && one.ParameterType == only.FieldType;
+        => c.DeclaringType is { IsValueType: true } t && t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is [{ FieldType: { IsPrimitive: true } or { FullName: "System.String" } } only] && c.GetParameters() is [var one] && one.ParameterType == only.FieldType;
 
     private static bool IsPrivate(Type t) => t.IsNestedPrivate || t.DeclaringType != null && IsPrivate(t.DeclaringType);
 
@@ -162,7 +162,7 @@ internal sealed partial class ShimEmitter
         if (_kernel.LinkedTypes.Contains(key)) return true;
         bool isDeclared = _kernel.DeclaredTypes.Contains(key) || Parts.Contains(key);
         bool Has(string name) => _kernel.ExplicitMembers.Contains(name) || _kernel.LeftMembers.Contains(name);
-        if (member is FieldInfo) return isDeclared && Has($"{key}::F:{member.Name}");
+        if (member is FieldInfo field) return isDeclared && Has($"{key}::F:{member.Name}") || IsNamed(field);
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         var m = owner.GetMethods(All).Cast<MethodBase>().Concat(owner.GetConstructors(All)).First(one => one.MetadataToken == member.MetadataToken);
         if (!isDeclared) return IsWrittenHere(owner, m);

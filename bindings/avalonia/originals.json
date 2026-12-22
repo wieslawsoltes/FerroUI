@@ -862,27 +862,6 @@
         "                HandleTextValueBindingValueChanged(null, change);\n": ""
       }
     },
-    "Avalonia.Controls/CommandBar/CommandBar.cs": {
-      "only": {
-        "CommandBar": "PrimaryCommands SecondaryCommands _visiblePrimaryCommands _overflowItems VisiblePrimaryCommands OverflowItems new()"
-      },
-      "omit": [
-        "RebuildCommandVisibilitySubscriptions"
-      ],
-      "replace": {
-        "            SizeChanged += CommandBar_SizeChanged;\n": ""
-      }
-    },
-    "Avalonia.Controls/ContextMenu.cs": {
-      "only": {
-        "ContextMenu": "ISetterValue.Initialize(SetterBase)"
-      }
-    },
-    "Avalonia.Controls/Control.cs": {
-      "only": {
-        "Control": "ISetterValue.Initialize(SetterBase)"
-      }
-    },
     "Avalonia.Controls/ControlExtensions.cs": {
       "only": {
         "ControlExtensions": "FindControl(Control,string) GetControl(Control,string)"
@@ -898,11 +877,6 @@
         "(converter is null ?\n                originalErrors :\n                originalErrors?.Select(converter)\n                    .Where(e => e is not null))?\n                .ToArray()": "converter is null && originalErrors != null ? new List<object>(originalErrors).ToArray() : Among.Made(originalErrors, converter!)",
         "newErrors?.Any() == true": "newErrors is { Length: > 0 }",
         "exceptions.Where(x => !(x is BindingChainException)).ToArray()": "Array.FindAll(new List<Exception>(exceptions).ToArray(), static x => !(x is BindingChainException))"
-      }
-    },
-    "Avalonia.Controls/DateTimePickers/TimePicker.cs": {
-      "only": {
-        "TimePicker": "new()"
       }
     },
     "Avalonia.Controls/Documents/InlineCollection.cs": {
@@ -922,29 +896,9 @@
         "Inline": "CreateTextRunProperties FindParentBackground"
       }
     },
-    "Avalonia.Controls/Documents/Span.cs": {
-      "only": {
-        "Span": "new() IAddChild<Inline>.AddChild(Inline) IAddChild<Control>.AddChild(Control) IAddChild<string>.AddChild(string)"
-      }
-    },
     "Avalonia.Controls/Embedding/Offscreen/OffscreenTopLevelImpl.cs": {
       "only": {
         "OffscreenTopLevelImplBase": "new() InputRoot IsDisposed Dispose _scaling _clientSize Compositor DesktopScaling ClientSize RenderScaling AcrylicCompensationLevels SetInputRoot"
-      }
-    },
-    "Avalonia.Controls/Flyouts/Flyout.cs": {
-      "only": {
-        "Flyout": "CreatePresenter() OnOpening(CancelEventArgs)"
-      }
-    },
-    "Avalonia.Controls/Flyouts/MenuFlyout.cs": {
-      "only": {
-        "MenuFlyout": "CreatePresenter() new() Items OnOpening(CancelEventArgs) OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"
-      }
-    },
-    "Avalonia.Controls/Flyouts/PopupFlyoutBase.cs": {
-      "only": {
-        "PopupFlyoutBase": "ShowAt(Control) ShowAt(Control,bool) Hide() OnOpening(CancelEventArgs) OnClosing(CancelEventArgs) CancelClosing() CancelOpening() SetPresenterClasses(Control?,Classes)"
       }
     },
     "Avalonia.Controls/ItemsControl.cs": {
@@ -959,26 +913,9 @@
         "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
       }
     },
-    "Avalonia.Controls/Page/NavigationPage.cs": {
-      "only": {
-        "NavigationPage": "_restoringPagesProperty OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"
-      },
-      "branches": {
-        "NavigationPage.OnPropertyChanged": "PagesProperty"
-      },
-      "replace": {
-        " &&\n                !ReferenceEquals(change.NewValue, _navigationStack))": ")",
-        "                    SetCurrentValue(PagesProperty, _navigationStack);": "                    SetCurrentValue(PagesProperty, change.OldValue);"
-      }
-    },
     "Avalonia.Controls/Page/Page.cs": {
       "only": {
         "Page": "static SendNavigatingAsync(NavigatingFromEventArgs)"
-      }
-    },
-    "Avalonia.Controls/Primitives/PopupRoot.cs": {
-      "only": {
-        "PopupRoot": "SetChild(Control?)"
       }
     },
     "Avalonia.Controls/Primitives/SelectingItemsControl.cs": {
@@ -1018,16 +955,6 @@
         "            if (topLevel.PlatformImpl is null)": "            if (_iScreenImpl is FerroScreens own)\n                return own.ScreenOf(topLevel);\n            if (topLevel.PlatformImpl is null)"
       }
     },
-    "Avalonia.Controls/Shapes/Polygon.cs": {
-      "only": {
-        "Polygon": "new()"
-      }
-    },
-    "Avalonia.Controls/Shapes/Polyline.cs": {
-      "only": {
-        "Polyline": "new()"
-      }
-    },
     "Avalonia.Controls/TextBlock.cs": {
       "only": {
         "TextBlock": "SimpleTextSource InlinesTextSource"
@@ -1052,21 +979,6 @@
         "TreeView": "TreeContainerFromItem(object)"
       }
     },
-    "Avalonia.Controls/Window.cs": {
-      "only": {
-        "Window": "PlatformImpl _dialogResult Show() Show(Window) ShowDialog(Window) Close() Close(object?)"
-      },
-      "replace": {
-        "ShowCore<object>(null, false);": "ShowCore(null);",
-        "ShowCore<object>(owner, false);": "ShowCore(owner);",
-        "ShowCore<TResult>(owner, true)!;": "ShowDialogCore<TResult>(owner);"
-      }
-    },
-    "Avalonia.Controls/WindowBase.cs": {
-      "only": {
-        "WindowBase": "Screens PlatformImpl"
-      }
-    },
     "Avalonia.Controls/Selection/InternalSelectionModel.cs": {
       "only": {
         "InternalSelectionModel": "_writableSelectedItems _ignoreSelectedItemsChanges _skipSyncFromSelectedItems WritableSelectedItems Update SetSource SyncToSelectedItems SubscribeToSelectedItems UnsubscribeFromSelectedItems OnSelectionChanged"
@@ -1080,19 +992,6 @@
         "            if (_ignoreModelChanges > 0)\n            {\n                return;\n            }\n\n": ""
       }
     },
-    "Avalonia.Controls/TreeViewItem.cs": {
-      "only": {
-        "TreeViewItem": "EnsureTreeView CreateContainerForItemOverride NeedsContainerOverride PrepareContainerForItemOverride ContainerForItemPreparedOverride"
-      },
-      "replace": {
-        "=> _treeView ??": "=> TreeViewOwner ??"
-      }
-    },
-    "Avalonia.Controls/SizeChangedEventArgs.cs": {
-      "only": {
-        "SizeChangedEventArgs": "WidthChanged HeightChanged"
-      }
-    },
     "Avalonia.Controls/Templates/FuncTemplateNameScopeExtensions.cs": {
       "only": {
         "FuncTemplateNameScopeExtensions": "RegisterInNameScope"
@@ -1101,39 +1000,6 @@
     "Avalonia.Controls/Design.cs": {
       "only": {
         "Design": "ApplyDesignModeProperties"
-      }
-    },
-    "Avalonia.Controls/ApplicationLifetimes/ActivatableLifetimeBase.cs": {
-      "only": {
-        "ActivatableLifetimeBase": "OnActivated(ActivatedEventArgs) OnDeactivated(ActivatedEventArgs)"
-      }
-    },
-    "Avalonia.Controls/Platform/Dialogs/MountedDriveInfo.cs": {
-      "only": {
-        "MountedVolumeInfo": "Equals(MountedVolumeInfo?)"
-      }
-    },
-    "Avalonia.Controls/ApplicationLifetimes/StartupEventArgs.cs": {
-      "only": {
-        "ControlledApplicationLifetimeStartupEventArgs": "new(IEnumerable<string>)"
-      },
-      "replace": {
-        "args?.ToArray() ?? Array.Empty<string>()": "args is null ? [] : new List<string>(args).ToArray()"
-      }
-    },
-    "Avalonia.Controls/Platform/IInputPane.cs": {
-      "only": {
-        "InputPaneBase": "OnStateChanged"
-      }
-    },
-    "Avalonia.Controls/Platform/IInsetsManager.cs": {
-      "only": {
-        "InsetsManagerBase": "OnSafeAreaChanged"
-      }
-    },
-    "Avalonia.Controls/Platform/IPlatformFeedback.cs": {
-      "only": {
-        "FeedbackAction": "Key new(string) Click Hold"
       }
     },
     "Avalonia.Controls/Platform/IScreenImpl.cs": {
@@ -1149,22 +1015,8 @@
         "var sb = StringBuilderCache.Acquire();…return StringBuilderCache.GetStringAndRelease(sb);": "return $\"Screen {{ DisplayName = {DisplayName}{(TryGetPlatformHandle() is { } handle ? $\", {handle.HandleDescriptor}: {handle.Handle}\" : null)} }} \";"
       }
     },
-    "Avalonia.Controls/PullToRefresh/RefreshRequestedEventArgs.cs": {
-      "without": [
-        "RefreshRequestedEventArgs.IncrementCount",
-        "RefreshRequestedEventArgs.DecrementCount"
-      ],
-      "replace": {
-        "private RefreshCompletionDeferral _": "internal RefreshCompletionDeferral _"
-      }
-    },
     "Avalonia.Controls/Controls.cs": {},
     "Avalonia.Controls/Templates/FuncTreeDataTemplate`1.cs": {},
-    "Avalonia.Controls/Generators/ItemContainerGenerator.cs": {
-      "only": {
-        "ItemContainerGenerator": "_owner new(ItemsControl)"
-      }
-    },
     "Avalonia.Controls/Primitives/TextSearch.cs": {
       "only": {
         "TextSearch": "GetEffectiveText"
@@ -1176,11 +1028,6 @@
       },
       "replace": {
         "GetItemAt(_selectedIndex)": "GetItemAt(SelectedIndex)"
-      }
-    },
-    "Avalonia.Controls/VirtualizingPanel.cs": {
-      "only": {
-        "VirtualizingPanel": "EnsureItemsControl ThrowNotAttached"
       }
     },
     "Avalonia.Controls/Platform/PlatformManager.cs": {

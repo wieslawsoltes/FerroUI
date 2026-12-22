@@ -3064,13 +3064,13 @@ public static unsafe partial class FerroImports
         fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, isBack, __settings, settings.Length, values, count, __text, (int)__textLength, result);
     }
 
-    /// <summary>Gives an element the classes .NET has for it, by the numbers of their names: those it has
-    /// not come, the others go. UI thread only.</summary>
+    /// <summary>Gives an element, or what shows the content of a flyout, the classes .NET has for it, by the
+    /// numbers of their names: those it has not come, the others go. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_classes_set")]
     public static partial int ClassesSet(void* element, int* names, int count);
 
-    /// <summary>Gives an element the classes .NET has for it, by the numbers of their names: those it has
-    /// not come, the others go. UI thread only.</summary>
+    /// <summary>Gives an element, or what shows the content of a flyout, the classes .NET has for it, by the
+    /// numbers of their names: those it has not come, the others go. UI thread only.</summary>
     public static int ClassesSet(void* element, ReadOnlySpan<int> names)
     {
         fixed (int* __names = &MemoryMarshal.GetReference(names)) return ClassesSet(element, __names, names.Length);
@@ -4861,8 +4861,8 @@ public static unsafe class FerroCalls
         FerroNative.Check(result);
     }
 
-    /// <summary>Gives an element the classes .NET has for it, by the numbers of their names: those it has
-    /// not come, the others go. UI thread only.</summary>
+    /// <summary>Gives an element, or what shows the content of a flyout, the classes .NET has for it, by the
+    /// numbers of their names: those it has not come, the others go. UI thread only.</summary>
     public static void ClassesSet(void* element, ReadOnlySpan<int> names)
     {
         FerroElementBridge.Begin();
