@@ -1,7 +1,7 @@
 //! What the handlers of a layout write without a call is laid out in the same pass.
 
 use super::{ILayoutManager, Layoutable};
-use crate::language_binding::{set_hooks, Hooks};
+use crate::language_binding::{set_hooks, Hears, Hooks};
 use crate::threading::Dispatcher;
 use crate::tree_tests::{TestRoot, TestSource};
 use crate::Ref;
@@ -26,7 +26,7 @@ fn written_in_a_layout(write: fn(&Layoutable)) -> Ref<Layoutable> {
         watch: |_, _| {},
         is_own: |_| false,
         hears: |_, _| true,
-        hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {},
+        hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {},
         look: || {
             // The first look is the one before the pass.
             LOOKS.set(LOOKS.get() + 1);

@@ -12,7 +12,7 @@ namespace Avalonia.Controls
         {
             base.OnElementWritten();
             // FerroUI turns the child: the transform is one of its own.
-            if (Child is { } child) RenderTransformProperty.ReadBack(child);
+            if (Child is { } child) child.Adopt(RenderTransformProperty, (ITransform?)NativeResources.Own(child, RenderTransformProperty.FerroPropertyId));
         }
     }
 

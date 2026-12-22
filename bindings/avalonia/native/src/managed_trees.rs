@@ -454,7 +454,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
     let changed = match which {
         // One that is added without a place is there once.
         // SAFETY: the caller's.
-        LOGICAL_CHILDREN if at == i32::MAX && came.iter().all(|child| parent_in(unsafe { &**child }, false).is_some_and(|parent| parent == object)) => Ok(FERRO_OK),
+        LOGICAL_CHILDREN if at == i32::MAX && came.iter().all(|child| above_in_net(unsafe { &**child }, PARENT).is_some_and(|parent| std::ptr::eq(&*parent, &*object))) => Ok(FERRO_OK),
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().ok_or(FERRO_TYPE_MISMATCH).and_then(|element| change_of(&object, element.logical_children(), at, gone, came)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().ok_or(FERRO_TYPE_MISMATCH).and_then(|visual| {
             let coming = coming::<Visual>(&object, came)?;
@@ -627,6 +627,18 @@ fn detached_visual_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
     // One above it is its root still, where that is one of .NET.
     let root = visual_root(this).unwrap_or_else(|| top_of(e.root_visual().clone()));
     tell(this.upcast(), DETACHED_VISUAL, [address(Some(&root)), address(e.attachment_point()), std::ptr::null()]);
+}
+
+/// Whether [`placed_slot`] has something to tell of a change of `property` on an object: what is not heard is not raised, and does not come there.
+pub(crate) fn hears_place(object: &FerroObject, property: &FerroProperty) -> bool {
+    record_of(object).is_some_and(|record| record.hooks() & HOOK_PLACES != 0)
+        && [
+            StyledElement::parent_property().as_property(),
+            StyledElement::templated_parent_property().as_property(),
+            Visual::visual_parent_property().as_property(),
+            ContentPresenter::child_property().as_property(),
+        ]
+        .contains(&property)
 }
 
 /// The slot of the changes for an object somebody hears about its place: its parents are properties, too.

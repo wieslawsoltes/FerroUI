@@ -734,13 +734,13 @@ namespace Avalonia.Controls.Converters
     }
     public unsafe partial class ColorToHexConverter : global::Avalonia.Data.Converters.IValueConverter
     {
-        public ColorToHexConverter() { this.IsAlphaVisible = true; }
+        public ColorToHexConverter() { }
         public global::Avalonia.Controls.AlphaComponentPosition AlphaPosition { get; set; }
         public bool IsAlphaVisible { get; set; } = true;
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(7, [value], parameter, [(double)AlphaPosition, IsAlphaVisible ? 1 : 0]);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(7, [value], parameter, [(double)AlphaPosition, IsAlphaVisible ? 1 : 0], true);
-        public static global::System.Nullable<global::Avalonia.Media.Color> ParseHexString(string hexColor, global::Avalonia.Controls.AlphaComponentPosition alphaPosition) { global::System.ArgumentNullException.ThrowIfNull(hexColor); global::Avalonia.Media.Color __result; byte __present; fixed (byte* hexColor_0 = FerroBound.Utf8(hexColor, stackalloc byte[256], out long hexColor_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_color_to_hex_converter_parse_hex_string(hexColor_0, hexColor_0_length, (int)alphaPosition, &__result, &__present)); return __present != 0 ? __result : null; }
-        public static string ToHexString(global::Avalonia.Media.Color color, global::Avalonia.Controls.AlphaComponentPosition alphaPosition, bool includeAlpha = true, bool includeSymbol = false) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_color_to_hex_converter_to_hex_string(color, (int)alphaPosition, (byte)(includeAlpha ? 1 : 0), (byte)(includeSymbol ? 1 : 0), __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public static global::System.Nullable<global::Avalonia.Media.Color> ParseHexString(string hexColor, global::Avalonia.Controls.AlphaComponentPosition alphaPosition) { global::System.ArgumentNullException.ThrowIfNull(hexColor); global::Avalonia.Media.Color __result; byte __present; fixed (byte* hexColor_0 = FerroBound.Utf8(hexColor, stackalloc byte[256], out long hexColor_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_color_to_hex_converter_parse_hex_string(hexColor_0, hexColor_0_length, (int)alphaPosition, &__result, &__present)); return __present != 0 ? __result : null; }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public static string ToHexString(global::Avalonia.Media.Color color, global::Avalonia.Controls.AlphaComponentPosition alphaPosition, bool includeAlpha = true, bool includeSymbol = false) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_color_to_hex_converter_to_hex_string(color, (int)alphaPosition, (byte)(includeAlpha ? 1 : 0), (byte)(includeSymbol ? 1 : 0), __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public unsafe partial class DoNothingForNullConverter : global::Avalonia.Data.Converters.IValueConverter
     {
@@ -768,7 +768,7 @@ namespace Avalonia.Controls.Primitives
     {
         public static bool ToDisplayNameExists { get { byte __result; FerroAbi.Check(FerroAbi.ferro_color_helper_to_display_name_exists(&__result)); return __result != 0; } }
         public static double GetRelativeLuminance(global::Avalonia.Media.Color color) { double __result; FerroAbi.Check(FerroAbi.ferro_color_helper_get_relative_luminance(color, &__result)); return __result; }
-        public static string ToDisplayName(global::Avalonia.Media.Color color) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_color_helper_to_display_name(color, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public static string ToDisplayName(global::Avalonia.Media.Color color) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_color_helper_to_display_name(color, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AccentDecrement1Border", typeof(global::Avalonia.Controls.Border))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AccentDecrement2Border", typeof(global::Avalonia.Controls.Border))]
