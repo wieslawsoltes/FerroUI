@@ -23,7 +23,7 @@ use ferroui_controls::{
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::OnceLock;
 
 // Windowing backend identifiers
@@ -100,12 +100,6 @@ pub const FERRO_CAP_BROWSER: u64 = 1 << 28;
 static ACTIVE_WINDOWING: AtomicI32 = AtomicI32::new(FERRO_WINDOWING_AUTO);
 static ACTIVE_RENDERER: AtomicI32 = AtomicI32::new(FERRO_RENDERER_AUTO);
 static ACTIVE_THEME: AtomicI32 = AtomicI32::new(FERRO_THEME_NONE);
-static RUNNING: AtomicBool = AtomicBool::new(false);
-
-/// Whether a thread is the UI thread and has its platform (any thread).
-pub(crate) fn is_running() -> bool {
-    RUNNING.load(Ordering::Acquire)
-}
 
 /// Animation-frame callback signature invoked by FerroUI's native compositor tick.
 pub type FerroAnimFrameFn = Option<unsafe extern "C" fn(token: i64, ticks: i64)>;
@@ -480,7 +474,6 @@ pub extern "C" fn ferro_avalonia_init_backend(
     }
 
     INITIALIZED.with(|c| c.set(true));
-    RUNNING.store(true, Ordering::Release);
     FERRO_OK
 }
 
