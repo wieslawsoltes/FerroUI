@@ -13,6 +13,7 @@ import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.CostModel
 import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.FinalizerOwner
+import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.LifetimeRules
 import FerroLean.Bindings.Avalonia.Lifetimes

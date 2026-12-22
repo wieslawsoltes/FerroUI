@@ -100,6 +100,11 @@ can choose `ConcurrentGarbageCollection` for itself; the packages do not.
 | A property is heard by two exact marks, so that the listener of the data context does not make `Width` heard, and what a binding gives has its slot in the object: .NET writes it there | a binding to a number, updated | 234 ns | 65 to 92 ns | 2.6 to 3.6x faster (1.3 to 1.9x of the official packages) |
 | All that inherit from the same object read a value together, until one of two versions changes | read a value that is inherited | 19 ns | 5.8 ns | 3.3x faster (the same as the official packages) |
 | A text goes past the expression of its binding to both properties with one call | a binding to a text, updated | 370 ns | 253 ns | 1.5x faster (0.66x of the official packages) |
+| An inherited object, as a font family, is given to FerroUI where it is set, not again to every element below, which inherits it there as well | the first frame of the wall of 352,000 elements, started again | 1.97 s | 1.69 s | 1.2x faster |
+| The same | the first frame of the page of pictures, text and a chat, started again | 0.57 s | 0.51 s | 1.1x faster |
+
+The last two are times from the start of the program to its first frame, the median of five starts, without the
+tools of the comparison above; they do not replace the figures of that table.
 
 A text had been kept twice, as the object of .NET and as the text of FerroUI, with a call back to .NET
 between the two. That was taken for half of the time of an update; without it an update takes a sixth

@@ -356,7 +356,6 @@ namespace Avalonia
 
         private protected virtual bool IsValidated => false;
 
-        /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
         /// <summary>Whether somebody in .NET hears the changes of a property that .NET gives the property of FerroUI beside it, besides that, for
         /// an object of a class (its number in FerroUI): 1 no, 2 yes, 0 not asked yet.</summary>
         private byte[] _heardBesides = [];
@@ -372,9 +371,10 @@ namespace Avalonia
             return isHeard;
         }
 
+        /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
         private bool IsHeardBy(AvaloniaObject target)
         {
-            if (target.HearsInApplication) return true;
+            if (target.HearsInApplication || target.OverridesMemberFor(this)) return true;
             for (var type = target.GetType(); type != null && type != typeof(AvaloniaObject); type = type.BaseType)
                 if (OwnAssemblies.Contains(type))
                     foreach (var own in type.GetCustomAttributes(typeof(FerroHearsAttribute), false))
@@ -656,7 +656,12 @@ namespace Avalonia
         internal override void RouteClearValue(AvaloniaObject target) => target.ClearValue(this);
         internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority) => target.Bind(this, source, priority);
         internal override unsafe void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
-            => target.ValueChanged(this, (flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)), priority, (flags & 1) != 0, (flags & 4) != 0 || HasObjects && NeedsSync && target.IsInFerro((void*)(values + 32)));
+        {
+            var (old, value) = ((flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)));
+            // It may be no other value, which the object has from a stronger giver now.
+            if ((flags & 8) != 0 && NeedsSync && EqualityComparer<TValue>.Default.Equals(old, value)) target.SyncPropertyToFerro(this, old, value);
+            else target.ValueChanged(this, old, value, priority, (flags & 1) != 0, (flags & 4) != 0 || HasObjects && NeedsSync && target.IsInFerro((void*)(values + 32)));
+        }
         internal override unsafe bool Coerce(AvaloniaObject target, nint value) => target.Coerce(this, (void*)value);
         internal override unsafe uint WriteGiven(AvaloniaObject holder, object? value, void* room)
         {

@@ -138,7 +138,7 @@ namespace Avalonia
 
         public event EventHandler? DataContextChanged
         {
-            add => Extra.DataContextChanged += value;
+            add { Hear(DataContextProperty); Extra.DataContextChanged += value; }
             remove { if (_extra != null) _extra.DataContextChanged -= value; }
         }
         public event EventHandler? ActualThemeVariantChanged
@@ -348,11 +348,7 @@ namespace Avalonia
                 _parent = null;
                 InheritanceParent = null;
 
-                if (prevRoot != null && this is not ILogicalRoot)
-                {
-                    var args = new LogicalTreeAttachmentEventArgs(prevRoot, this, oldParent);
-                    ((ILogical)this).NotifyDetachedFromLogicalTree(args);
-                }
+                if (prevRoot != null && this is not ILogicalRoot) ((ILogical)this).NotifyDetachedFromLogicalTree(new(prevRoot, this, oldParent));
 
                 if (IsHeard(ParentProperty)) RaisePropertyChanged(ParentProperty, oldParent!, null!);
                 return;
@@ -363,11 +359,7 @@ namespace Avalonia
             InheritanceParent ??= parent;
 
             var root = parent.GetLogicalRoot();
-            if (root != null && this is not ILogicalRoot)
-            {
-                var args = new LogicalTreeAttachmentEventArgs(root, this, parent);
-                ((ILogical)this).NotifyAttachedToLogicalTree(args);
-            }
+            if (root != null && this is not ILogicalRoot) ((ILogical)this).NotifyAttachedToLogicalTree(new(root, this, parent));
 
             if (IsHeard(ParentProperty)) RaisePropertyChanged(ParentProperty, oldParent!, parent);
             // FerroUI tells those that come into a tree; a root that is put into one is in its own already.
@@ -377,6 +369,7 @@ namespace Avalonia
         protected virtual void OnDataContextBeginUpdate() { }
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         protected virtual void OnDataContextEndUpdate() { }
+        internal override bool OverridesMemberFor(AvaloniaProperty property) => property == DataContextProperty && IsOfApplication((Action<EventArgs>)OnDataContextChanged);
 
         /// <summary>Takes the values that are inherited from an element that is no logical parent.</summary>
         internal void InheritFrom(StyledElement? parent)
@@ -387,21 +380,12 @@ namespace Avalonia
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property == DataContextProperty)
-            {
-                OnDataContextChanged(EventArgs.Empty);
-            }
+            if (change.Property == DataContextProperty) OnDataContextChanged(EventArgs.Empty);
             else if (change.Property.IsClass)
             {
-                var clsName = change.Property.Name["Classes.".Length..];
-                if (change.NewValue is true)
-                {
-                    ClassList.Add(clsName);
-                }
-                else
-                {
-                    ClassList.Remove(clsName);
-                }
+                var name = change.Property.Name["Classes.".Length..];
+                if (change.NewValue is true) ClassList.Add(name);
+                else ClassList.Remove(name);
             }
         }
 

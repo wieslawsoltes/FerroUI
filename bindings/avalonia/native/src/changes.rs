@@ -13,7 +13,6 @@ use ferroui_base::{FerroObject, FerroProperty, Ref};
 use ferroui_capi::{call, FerroStatus};
 use std::cell::{Cell, RefCell};
 use std::mem::offset_of;
-use std::sync::atomic::Ordering;
 
 /// The records a list holds before .NET has it taken.
 const CAPACITY: usize = 1020;

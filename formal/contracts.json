@@ -61252,6 +61252,18 @@
       "law": "FerroLean.Bindings.Avalonia.SeenValues.a_default_is_not_for_others"
     },
     {
+      "id": "avalonia.values.inherited_is_not_given",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "clear\\(this, own\\);\\s*return this\\.value_priority\\(own\\) != BindingPriority::Unset",
+      "law": "FerroLean.Bindings.Avalonia.Givers.settled_sides_show_the_same"
+    },
+    {
+      "id": "avalonia.values.same_value_from_another_giver",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if status == FERRO_OK && !has_changed \\{\\s*if let Some\\(own\\) = own_beside\\(property\\) \\{\\s*return follow\\(this, property, own, had\\);",
+      "law": "FerroLean.Bindings.Avalonia.Givers.an_equal_value_is_no_giver"
+    },
+    {
       "id": "base.language_binding.two_marks_of_a_property",
       "file": "src/FerroUI.Base/language_binding.rs",
       "pattern": "self\\.low & one\\.low != 0 && self\\.high & one\\.high != 0",

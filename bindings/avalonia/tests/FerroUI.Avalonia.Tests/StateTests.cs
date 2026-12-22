@@ -1,12 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -305,18 +310,38 @@ internal static partial class Program
         var panels = Enumerable.Range(0, 24).Select(static i => i % 3 == 0 ? new OtherLevelPanel() : new LevelPanel()).ToArray();
         var levels = new Dictionary<LevelPanel, double>();
         var marks = new Dictionary<LevelPanel, string?>();
+        // An inherited object reaches the property of FerroUI where it is set, and those below inherit it there.
+        FontFamily[] families = [new("Family A"), new("Family B, Family C"), new("Family D")];
+        var given = new Dictionary<LevelPanel, FontFamily>();
+        var contexts = new Dictionary<LevelPanel, object?>();
+        var (seen, told, expected) = (new object?[panels.Length], new int[panels.Length], new int[panels.Length]);
+        // What shows text reads its family from the property of FerroUI, which it inherits there.
+        var readers = panels.Select(static _ => new TextPresenter()).ToArray();
+        for (int i = 0; i < panels.Length; i++) panels[i].Children.Add(readers[i]);
+        string none = readers[0].FontFamily.Name;
+        // Every other one is listened to, so that some of a tree are and some are not.
+        for (int i = 0; i < panels.Length; i += 2)
+        {
+            int number = i;
+            panels[i].DataContextChanged += (_, _) => told[number]++;
+        }
         for (int step = 0; step < 6000; step++)
         {
             int at = random.Next(panels.Length);
             var panel = panels[at];
-            switch (random.Next(7))
+            switch (random.Next(11))
             {
+                case 7: panel.SetValue(TextElement.FontFamilyProperty, given[panel] = families[random.Next(families.Length)]); break;
+                case 8: panel.ClearValue(TextElement.FontFamilyProperty); given.Remove(panel); break;
+                case 9: panel.DataContext = contexts[panel] = $"context {random.Next(3)}"; break;
+                case 10: panel.ClearValue(StyledElement.DataContextProperty); contexts.Remove(panel); break;
                 case 0: panel.SetValue(LevelPanel.LevelProperty, levels[panel] = random.Next(5)); break;
                 case 1: panel.SetValue(LevelPanel.MarkProperty, marks[panel] = random.Next(4) is > 0 and var mark ? $"mark {mark}" : null); break;
                 case 2: panel.ClearValue(LevelPanel.LevelProperty); levels.Remove(panel); break;
                 case 3: panel.ClearValue(LevelPanel.MarkProperty); marks.Remove(panel); break;
                 default:
                     (panel.Parent as Panel)?.Children.Remove(panel);
+                    SeeContexts();
                     // Parents have lower numbers, so that no element is its own ancestor.
                     if (at > 0 && random.Next(3) > 0) panels[random.Next(at)].Children.Add(panel);
                     break;
@@ -326,6 +351,26 @@ internal static partial class Program
                 var (level, mark) = (Of(each, levels, each is OtherLevelPanel ? 2 : 1), Of(each, marks, each is OtherLevelPanel ? "two" : "one"));
                 Assert(each.GetValue(LevelPanel.LevelProperty) == level, $"Step {step}: a number, got {each.GetValue(LevelPanel.LevelProperty)} for {level}");
                 Assert(each.GetValue(LevelPanel.MarkProperty) == mark, $"Step {step}: a text, got {each.GetValue(LevelPanel.MarkProperty)} for {mark}");
+                var family = Of(each, given, null!);
+                Assert(ReferenceEquals(each.GetValue(TextElement.FontFamilyProperty), family ?? FontFamily.Default), $"Step {step}: a family of .NET");
+                string own = readers[Array.IndexOf(panels, each)].FontFamily.Name;
+                Assert(own == (family?.Name ?? none), $"Step {step}: the family of FerroUI, got {own} for {family}");
+            }
+            SeeContexts();
+            for (int i = 0; i < panels.Length; i++)
+            {
+                Assert(Equals(panels[i].DataContext, seen[i]), $"Step {step}: a context, got {panels[i].DataContext} for {seen[i]}");
+                Assert(told[i] == expected[i], $"Step {step}: {told[i]} changes of the context of {i} for {expected[i]}");
+            }
+        }
+
+        void SeeContexts()
+        {
+            for (int i = 0; i < panels.Length; i++)
+            {
+                var context = Of(panels[i], contexts, null);
+                if (i % 2 == 0 && !Equals(seen[i], context)) expected[i]++;
+                seen[i] = context;
             }
         }
 
@@ -335,6 +380,62 @@ internal static partial class Program
                 if (values.TryGetValue(at, out var value)) return value;
             return other;
         }
+    }
+
+    /// <summary>A write may leave a value the one it is and still say who gives it: the property of FerroUI beside follows, whether a style of .NET
+    /// gives the other value or a theme of FerroUI, which .NET does not see.</summary>
+    private static void TestWhoGivesAValue()
+    {
+        foreach (bool isStyled in new[] { false, true })
+        {
+            var buttons = Enumerable.Range(0, 5).Select(static _ => new Button { Content = "a" }).ToArray();
+            var (plain, late, back, bound, red) = (buttons[0], buttons[1], buttons[2], buttons[3], buttons[4]);
+            red.Background = Brushes.Green;
+            var panel = new StackPanel();
+            foreach (var button in buttons) panel.Children.Add(button);
+            var window = new Window { Content = panel };
+            if (isStyled) window.Styles.Add(new Style(static x => x.OfType<Button>()) { Setters = { new Setter(TemplatedControl.BackgroundProperty, Brushes.Red), new Setter(Layoutable.MinHeightProperty, 40.0) } });
+            window.Show();
+            double height = MinHeight(plain);
+            Assert(HasBrush(plain) && HasBrush(red) && height == (isStyled ? 40 : 0), $"The theme gives values, {height}");
+            late.Background = back.Background = null;
+            late.MinHeight = back.MinHeight = 0;
+            var binding = bound.Bind(TemplatedControl.BackgroundProperty, new Constant(null));
+            foreach (var button in new[] { late, back, bound }) Assert(!HasBrush(button), "None is a value too");
+            Assert(MinHeight(late) == 0 && MinHeight(back) == 0, $"A number like the default is a value too, got {MinHeight(late)}");
+            back.ClearValue(TemplatedControl.BackgroundProperty);
+            back.ClearValue(Layoutable.MinHeightProperty);
+            red.ClearValue(TemplatedControl.BackgroundProperty);
+            binding.Dispose();
+            foreach (var button in new[] { back, bound, red }) Assert(HasBrush(button), "What is taken away leaves the value of the theme");
+            Assert(MinHeight(back) == height && !HasBrush(late), $"The height of the theme again, got {MinHeight(back)} for {height}");
+            // A current value has no giver, and is one all the same.
+            plain.SetCurrentValue(Layoutable.MinHeightProperty, 7.0);
+            Assert(MinHeight(plain) == 7, $"A current value, got {MinHeight(plain)}");
+            window.Close();
+        }
+
+        static unsafe bool HasBrush(Button button)
+        {
+            ulong brush = 0;
+            var read = (delegate* unmanaged<ulong, long, ulong*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_handle");
+            // A brush that is no object has no handle, and none has the handle 0.
+            return read(button.FerroHandle, FerroIds.Properties.Background, &brush) != 0 || brush != 0;
+        }
+
+        static unsafe double MinHeight(Button button)
+        {
+            double height = 0;
+            var read = (delegate* unmanaged<ulong, long, double*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_f64");
+            Assert(read(button.FerroHandle, FerroIds.Properties.MinHeight, &height) == 0, "The height is a number");
+            return height;
+        }
+    }
+
+    private sealed class Constant(object? value) : IObservable<object?>, IDisposable
+    {
+        public IDisposable Subscribe(IObserver<object?> observer) { observer.OnNext(value); return this; }
+        public void Dispose() { }
     }
 
     private sealed class Seen(List<double> values) : IObserver<double>

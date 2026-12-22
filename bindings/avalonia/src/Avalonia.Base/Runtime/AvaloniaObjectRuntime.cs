@@ -289,9 +289,11 @@ namespace Avalonia
             if (property.ReportedBy is not null) OnReportRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
             // Who sets a direct property tells its change itself.
-            if (!property.IsDirect) Hear(1UL << (int)property.Slot.Id, 1U << (int)(property.Slot.Id >> 6));
+            if (!property.IsDirect) Hear(property);
             _propertyChanged += handler;
         }
+
+        private protected void Hear(AvaloniaProperty property) => Hear(1UL << (int)property.Slot.Id, 1U << (int)(property.Slot.Id >> 6));
 
         internal void RemovePropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler) => _propertyChanged -= handler;
 
@@ -589,6 +591,7 @@ namespace Avalonia
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
             if (!StyledProperty<T>.HasObjects && _record != 0 && ClearsShared(property)) return;
+            FerroSharedRing.FlushIfPending();
             FerroNative.Check(FerroSlots.Clear(Address, property.Slot.Address));
             if (StyledProperty<T>.HasObjects) FerroFreed.Take();
         }
@@ -767,6 +770,9 @@ namespace Avalonia
 
         /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
         internal bool HearsInApplication => IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChanged) || IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChangedCore);
+
+        /// <summary>Whether the class is one of an application that overrides the member that is called for the changes of one property.</summary>
+        internal virtual bool OverridesMemberFor(AvaloniaProperty property) => false;
 
         protected virtual void OnPropertyChangedCore(AvaloniaPropertyChangedEventArgs change) { }
         protected virtual void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) { }

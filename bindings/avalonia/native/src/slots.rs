@@ -178,13 +178,16 @@ unsafe fn taken<T: Shared>(at: *const c_void) -> T {
 /// The values of a source of .NET. Who listens later gets the last one.
 struct Values<T> {
     this: Weak<Self>,
+    object: WeakRef<FerroObject>,
+    property: &'static FerroProperty,
     last: RefCell<Option<BindingValue<T>>>,
     listeners: LightweightSubject<BindingValue<T>>,
 }
 
 impl<T: Clone + 'static> Values<T> {
-    fn new() -> Rc<Self> {
-        Rc::new_cyclic(|this| Self { this: this.clone(), last: RefCell::new(None), listeners: LightweightSubject::new() })
+    fn new(object: &FerroObject, property: &'static FerroProperty) -> Rc<Self> {
+        let object = object.to_weak();
+        Rc::new_cyclic(|this| Self { this: this.clone(), object, property, last: RefCell::new(None), listeners: LightweightSubject::new() })
     }
 
     fn give(&self, value: BindingValue<T>) {
@@ -212,6 +215,10 @@ impl<T: Shared + Clone + 'static> Takes for Values<T> {
             Some(value) => self.give(value.map(|value| unsafe { taken::<T>(value) })),
             None => self.listeners.on_completed(),
         }
+    }
+
+    fn target(&self) -> Option<(Ref<FerroObject>, &'static FerroProperty)> {
+        Some((self.object.upgrade()?, self.property))
     }
 }
 
@@ -324,7 +331,7 @@ macro_rules! kinds {
         pub(crate) unsafe fn open(object: &FerroObject, property: &'static FerroProperty, kind: u32, priority: BindingPriority) -> Option<Source> {
             match kind {
                 $($number => {
-                    let values = Values::<$type>::new();
+                    let values = Values::<$type>::new(object, property);
                     let lease = object.bind_value(property.as_styled::<$type>()?, values.clone(), priority);
                     Some(Source { next: values, lease, is_kept: false })
                 })*
@@ -538,6 +545,10 @@ impl EnumerationValues {
 }
 
 impl Takes for EnumerationValues {
+    fn target(&self) -> Option<(Ref<FerroObject>, &'static FerroProperty)> {
+        Some((self.object.upgrade()?, self.property))
+    }
+
     fn is_over(&self) -> bool {
         self.object.upgrade().is_none()
     }
@@ -687,7 +698,9 @@ pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const u8, owner_le
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, current: bool) -> FerroStatus {
     // SAFETY: the caller's; a property lives as long as the program.
-    unsafe { write(&*object, &*property, kind, value, current) }
+    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    // SAFETY: the caller's.
+    crate::store::settled(object, property, false, || unsafe { write(object, property, kind, value, current) })
 }
 
 /// What the property of FerroUI beside one of .NET gets for an object of .NET.
@@ -714,12 +727,14 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     // SAFETY: the caller's; properties live as long as the program.
     let (object, property, own): (&FerroObject, &'static FerroProperty, &Counterpart) = unsafe { (&*object, &*property, &*own) };
     // SAFETY: as above.
-    let (status, has_changed) = crate::store::untold(object, property, || unsafe { write(object, property, 13, value.cast(), current) });
-    if status != FERRO_OK || !has_changed {
-        return status;
-    }
+    let (status, has_changed) = crate::store::written(object, property, true, || unsafe { write(object, property, 13, value.cast(), current) });
+    let has = object.value_priority(property);
     // SAFETY: as above.
     let property: &'static FerroProperty = unsafe { &*own.property };
+    // The object may have the same value from another giver now, which is stronger than that of the other property.
+    if status != FERRO_OK || !has_changed && has >= object.value_priority(property) {
+        return status;
+    }
     match own.kind {
         1 => {
             let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Color::from_uint32(own.value as u32)));
@@ -790,5 +805,5 @@ pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, pr
 pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, property: *const FerroProperty) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    call(|| object.clear_value_untyped(property))
+    crate::store::settled(object, property, true, || call(|| object.clear_value_untyped(property)))
 }
