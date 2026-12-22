@@ -484,7 +484,15 @@ pub struct PropertyChangedObservable {
     /// What a change does to the objects of a class, `None` where somebody hears it: kept as the routes are.
     #[cfg(feature = "language-binding")]
     settled: RefCell<smallvec::SmallVec<[(&'static crate::TypeInfo, Option<Settled>); 4]>>,
+    /// The change handlers of a class that do something with a change (`language_binding::find_layers`), for the classes whose objects had one that is
+    /// not settled.
+    #[cfg(feature = "language-binding")]
+    layers: RefCell<Vec<KnownLayers>>,
 }
+
+/// A class, and its handlers that react to a property.
+#[cfg(feature = "language-binding")]
+type KnownLayers = (&'static crate::TypeInfo, Option<Rc<[crate::language_binding::Handler]>>);
 
 /// All that a change of a property does to an object of a class that does not hear it.
 #[cfg(feature = "language-binding")]
@@ -494,13 +502,15 @@ pub(crate) struct Settled {
     pub effects: u8,
     /// Where a class reacts to it for some of its objects: whether it does for one.
     pub unless: Option<Question>,
+    /// The objects below inherit the value: who writes it without a change that is raised would leave them out.
+    pub is_inherited: bool,
 }
 
 #[cfg(feature = "language-binding")]
 impl Settled {
-    /// The effects, where neither the object nor the value has to be asked for them.
+    /// The effects, where neither the object nor the value has to be asked for them, and no other object has the value.
     pub fn plain_effects(self) -> Option<u8> {
-        (self.unless.is_none() && self.effects & (crate::language_binding::FOLLOWED | crate::language_binding::PLACED) == 0).then_some(self.effects)
+        (self.unless.is_none() && !self.is_inherited && self.effects & (crate::language_binding::FOLLOWED | crate::language_binding::PLACED) == 0).then_some(self.effects)
     }
 }
 
@@ -822,6 +832,8 @@ impl PropertyChangedObservable {
             effects: RefCell::new(Vec::new()),
             #[cfg(feature = "language-binding")]
             settled: RefCell::new(smallvec::SmallVec::new()),
+            #[cfg(feature = "language-binding")]
+            layers: RefCell::new(Vec::new()),
         }
     }
 
@@ -997,6 +1009,22 @@ impl PropertyChangedObservable {
     pub(crate) fn settled_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Settled> {
         let known = self.settled.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, settled)| *settled);
         known.unwrap_or_else(|| self.find_settled_on(class, property, is_own))
+    }
+
+    /// The change handlers of a class that do something with a change of `property`, whose observers these are (`language_binding::find_layers`).
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn layers_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Rc<[crate::language_binding::Handler]>> {
+        let known = self.layers.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, layers)| layers.clone());
+        known.unwrap_or_else(|| {
+            let found = crate::language_binding::find_layers(class, property, is_own);
+            let mut layers = self.layers.borrow_mut();
+            if layers.len() >= 32 {
+                layers.clear();
+            }
+            layers.push((class, found.clone()));
+            found
+        })
     }
 
     #[cfg(feature = "language-binding")]

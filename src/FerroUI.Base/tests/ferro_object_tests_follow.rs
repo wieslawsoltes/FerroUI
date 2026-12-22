@@ -4,9 +4,9 @@
 use super::*;
 use crate::data::BindingPriority;
 use crate::property_store::FollowRow;
-use crate::reactive::IDisposable;
+use crate::reactive::{CompositeDisposable, IDisposable, IObservable, IObserver, Observable, ObservableExt};
 use crate::*;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 test_class!(Followed: FerroObject);
@@ -34,6 +34,10 @@ impl Follower {
 
     ferro_property!(pub fn small_property() -> StyledProperty<f64> {
         FerroProperty::register_with::<Follower, _>("Small", StyledPropertyOptions::new(1.0).validate(|value| *value < 6.0))
+    });
+
+    ferro_property!(pub fn other_property() -> StyledProperty<f64> {
+        FerroProperty::register::<Follower, _>("Other", 2.0)
     });
 
     ferro_property!(pub fn label_property() -> StyledProperty<String> {
@@ -229,4 +233,84 @@ fn a_row_does_not_hold_the_target_or_the_source() {
     source.set_value(Followed::text_property(), s("heard by nobody"));
     drop(source);
     assert!(weak_source.upgrade().is_none());
+}
+
+/// The sum of the latest values of two observables, once both have one.
+fn sum_of_latest(first: Rc<dyn IObservable<f64>>, second: Rc<dyn IObservable<f64>>) -> Rc<dyn IObservable<f64>> {
+    Observable::create(move |observer: Rc<dyn IObserver<f64>>| {
+        let latest: Rc<Cell<(Option<f64>, Option<f64>)>> = Rc::default();
+        let known = latest.clone();
+        let tell = move || {
+            if let (Some(first), Some(second)) = known.get() {
+                observer.on_next(first + second);
+            }
+        };
+        let (known, tell_first) = (latest.clone(), tell.clone());
+        let first = first.subscribe_fn(move |value| {
+            known.set((Some(value), known.get().1));
+            tell_first();
+        });
+        let second = second.subscribe_fn(move |value| {
+            latest.set((latest.get().0, Some(value)));
+            tell();
+        });
+        let both: Rc<dyn IDisposable> = Rc::new(CompositeDisposable::from_disposables([first, second]));
+        both
+    })
+}
+
+/// A property that follows two others of its own object, against a binding to the latest values of the observables of both.
+#[test]
+fn an_object_follows_itself_as_a_binding_has_it() {
+    let run = |seed: u64, as_entry: bool| {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        let mut next = |of: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 16) % of
+        };
+        let target = Follower::new();
+        let told: Rc<RefCell<Vec<String>>> = Rc::default();
+        let log = told.clone();
+        target
+            .property_changed(move |e| {
+                let line = format!("{} {:?} {} {:?}", e.property().name(), e.old_value().map(shown), shown(e.new_value()), e.priority());
+                log.borrow_mut().push(line);
+            })
+            .detach();
+        let mut following: Option<Rc<dyn IDisposable>> = None;
+        let mut set: Vec<Rc<dyn IDisposable>> = Vec::new();
+        for _ in 0..60 {
+            let (what, value) = (next(10), next(6));
+            let number = value as f64;
+            let priority = [TEMPLATE, BindingPriority::Style, BindingPriority::StyleTrigger, BindingPriority::Animation][value as usize % 4];
+            match what {
+                0 | 1 => target.set_value(Follower::small_property(), number),
+                2 | 3 => target.set_value(Follower::other_property(), number),
+                4 => target.set_value(Follower::sum_property(), -number),
+                5 => target.clear_value(Follower::sum_property()),
+                6 => set.extend(target.set_value_with_priority(Follower::sum_property(), number * 100.0, priority)),
+                7 => set.pop().iter().for_each(|set| set.dispose()),
+                8 if following.is_none() => {
+                    let (small, other, style) = (Follower::small_property(), Follower::other_property(), BindingPriority::Style);
+                    following = Some(if as_entry {
+                        target.follow_own(Follower::sum_property().as_property(), &[small.as_property(), other.as_property()], style, |_, object| {
+                            Rc::new(object.get_value(Follower::small_property()) + object.get_value(Follower::other_property()))
+                        })
+                    } else {
+                        let object: &FerroObject = &target;
+                        target.bind_typed(Follower::sum_property(), sum_of_latest(object.get_observable(small), object.get_observable(other)), style)
+                    });
+                }
+                9 if value > 3 => following.take().iter().for_each(|following| following.dispose()),
+                _ => {}
+            }
+            told.borrow_mut().push(format!("{what} {value} = {}", target.get_value(Follower::sum_property())));
+        }
+        told.take()
+    };
+    for seed in 1..=400 {
+        assert_eq!(run(seed, false), run(seed, true), "seed {seed}");
+    }
 }
