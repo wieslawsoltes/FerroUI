@@ -24,9 +24,6 @@ public enum FerroWindowingBackend
     LinuxFramebuffer = 9,
     HeadlessVnc = 10,
     WinUI = 11,
-    /// <summary>From this bit on <c>windowing</c> of <c>ferro_avalonia_init_backend</c> has the number, and
-    /// one, of the window system that is used where the first one cannot be started; 0 for none.</summary>
-    OrShift = 16,
 }
 
 /// <summary>What draws (<c>FERRO_RENDERER_*</c>).</summary>
@@ -914,13 +911,12 @@ public static class FerroWindowings
     public static FerroWindowingBackend Android { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_android(); return FerroWindowingBackend.Android; } }
     public static FerroWindowingBackend IOS { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_ios(); return FerroWindowingBackend.IOS; } }
     public static FerroWindowingBackend Browser { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_browser(); return FerroWindowingBackend.Browser; } }
-    public static FerroWindowingBackend LinuxFramebuffer { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_linux_fb(); return FerroWindowingBackend.LinuxFramebuffer; } }
+    public static FerroWindowingBackend LinuxFramebuffer { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_linux_framebuffer(); return FerroWindowingBackend.LinuxFramebuffer; } }
     public static FerroWindowingBackend HeadlessVnc { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.HeadlessVnc; } }
     public static FerroWindowingBackend WinUI { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.WinUI; } }
-    public static FerroWindowingBackend OrShift { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_or_shift(); return FerroWindowingBackend.OrShift; } }
 
     /// <summary>One that is not known before the program runs: it has all of them.</summary>
-    public static FerroWindowingBackend Of(FerroWindowingBackend one) => !FerroAbi.IsLinked ? one : one switch { FerroWindowingBackend.Auto => Auto, FerroWindowingBackend.Headless => Headless, FerroWindowingBackend.X11 => X11, FerroWindowingBackend.Wayland => Wayland, FerroWindowingBackend.Win32 => Win32, FerroWindowingBackend.MacOSNative => MacOSNative, FerroWindowingBackend.Android => Android, FerroWindowingBackend.IOS => IOS, FerroWindowingBackend.Browser => Browser, FerroWindowingBackend.LinuxFramebuffer => LinuxFramebuffer, FerroWindowingBackend.HeadlessVnc => HeadlessVnc, FerroWindowingBackend.WinUI => WinUI, FerroWindowingBackend.OrShift => OrShift, _ => one };
+    public static FerroWindowingBackend Of(FerroWindowingBackend one) => !FerroAbi.IsLinked ? one : one switch { FerroWindowingBackend.Auto => Auto, FerroWindowingBackend.Headless => Headless, FerroWindowingBackend.X11 => X11, FerroWindowingBackend.Wayland => Wayland, FerroWindowingBackend.Win32 => Win32, FerroWindowingBackend.MacOSNative => MacOSNative, FerroWindowingBackend.Android => Android, FerroWindowingBackend.IOS => IOS, FerroWindowingBackend.Browser => Browser, FerroWindowingBackend.LinuxFramebuffer => LinuxFramebuffer, FerroWindowingBackend.HeadlessVnc => HeadlessVnc, FerroWindowingBackend.WinUI => WinUI, _ => one };
 
     private static class Linked
     {
@@ -933,8 +929,7 @@ public static class FerroWindowings
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_android();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_ios();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_browser();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_linux_fb();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_or_shift();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_linux_framebuffer();
     }
 }
 
