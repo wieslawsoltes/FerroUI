@@ -324,6 +324,10 @@ internal sealed partial class ShimEmitter
                 sb.AppendLine($"{inner}{(p.GetMethod!.IsPublic ? overrides : "internal override")} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads}{(string.IsNullOrEmpty(writes) ? "" : " set " + writes)} }}");
             }
             else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
+        // An interface has no member that raises its events: FerroUI does.
+        foreach (var e in t.IsInterface ? all.SelectMany(static of => of.GetEvents(BindingFlags.Public | BindingFlags.Instance)).Where(e => !_kernel.ExplicitMembers.Contains($"{key}::E:{e.Name}")) : [])
+            if (e.EventHandlerType!.FullName == "System.EventHandler" && Binder.Event(e.DeclaringType!, e) is { } tells) sb.Append(Heard(e.Name, FormatType(e.EventHandlerType), "public", tells, "Raised", inner));
+            else Guess(t, e.Name);
         // What an interface has an answer for of its own, FerroUI answers for its object where it has the member.
         foreach (var p in all.Where(static of => of.IsInterface).SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.Instance)).Where(p => p is { GetMethod: { IsVirtual: true, IsAbstract: false }, SetMethod: null } && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
             if (Bound(of => Binder.Getter(of, p)) is { } answers && answers.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {answers} }}");
@@ -827,7 +831,7 @@ internal sealed partial class ShimEmitter
     /// generated reads the property, which keeps the value.</summary>
     private string DirectAccess(Type owner, string name)
     {
-        if (!_kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::P:{name}") && _table.Parts.GetValueOrDefault(owner.FullName ?? "") != name)
+        if (!_kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::P:{name}") && !_table.Trees.ContainsKey($"{owner.FullName}.{name}") && _table.Parts.GetValueOrDefault(owner.FullName ?? "") != name)
             return $"static _ => {(_facts.Values.GetValueOrDefault($"{owner.FullName}.{name}") is { } value && !IsMade(value) ? value : "default!")}, null";
         var property = owner.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         if (property?.GetMethod is null) return "static _ => default!, null";
@@ -1282,13 +1286,10 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        // What is above an element in a tree is read where FerroUI has it: no handle is made for it.
-        if (_table.Trees.GetValueOrDefault($"{owner.FullName}.{p.Name}") is { } above)
+        // What FerroUI has at a place of the object, or above it in a tree, is read there: no handle is made for it.
+        if (!isIndexer && !isStatic && Placed(owner, p, propType, sVis) is { } placed)
         {
-            // It may be a property of that: `Calendar.BlackoutDates`.
-            var (place, of) = above.Split('.') is [var first, var part] ? (first, part) : (above, null);
-            string found = $"Above(global::FerroUI.Avalonia.Interop.FerroTree.{place}) as {(of is null ? propType.TrimEnd('?') : FormatType(owner.Assembly.GetType($"{owner.Namespace}.{place}", throwOnError: true)!))}";
-            sb.AppendLine($"{indent}{header} => {(of is null ? found : $"({found})?.{of}")};");
+            sb.AppendLine($"{indent}{header} {{ {AccessorPrefix(getter!, propVis)}get => {placed.Read}; {(sVis ? $"{AccessorPrefix(setter!, propVis)}set {placed.Write} " : "")}}}");
             return;
         }
 
@@ -1481,10 +1482,7 @@ internal sealed partial class ShimEmitter
         var names = e.EventHandlerType!.FullName == "System.ComponentModel.PropertyChangedEventHandler" && _table.Owned.Contains(owner.FullName!);
         if (!adder.IsStatic && (names || (e.EventHandlerType.FullName == "System.EventHandler" || e.EventHandlerType.IsGenericType && e.EventHandlerType.GetGenericArguments() is [{ FullName: "System.EventArgs" }]) && (IsAvaloniaObject(owner) || AbiBinder.IsPeer(owner)) && IsAsked(owner)) && Binder!.Event(owner, e) is { } raised)
         {
-            var held = $"_{char.ToLowerInvariant(e.Name[0])}{e.Name[1..]}";
-            var by = names ? "Named" : e.EventHandlerType.IsGenericType ? "RaisedWith" : "Raised";
-            sb.AppendLine($"{indent}private global::FerroUI.Avalonia.Interop.FerroEvent {held};");
-            sb.AppendLine($"{indent}{string.Join(" ", mods)} unsafe event {eType} {Esc(e.Name)} {{ add => global::FerroUI.Avalonia.Interop.FerroEvent.{(names ? "OfNames" : "Of")}(ref {held}, this, FerroHandle, &FerroAbi.{raised}).{by} += value; remove {{ if ({held} != null) {held}.{by} -= value; }} }}");
+            sb.Append(Heard(e.Name, eType, string.Join(" ", mods), raised, names ? "Named" : e.EventHandlerType.IsGenericType ? "RaisedWith" : "Raised", indent));
             return;
         }
 
@@ -1497,6 +1495,14 @@ internal sealed partial class ShimEmitter
         // Who raises it is not in the API, but may be in the table.
         if (!_table.Net.Any(body => body.Key.StartsWith(owner.FullName + ".", StringComparison.Ordinal) && body.Value.Contains($" {e.Name}?.Invoke(", StringComparison.Ordinal))) Guess(owner, e.Name);
         sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)};");
+    }
+
+    /// <summary>An event FerroUI raises by a function that subscribes to it, from its first handler on.</summary>
+    private static string Heard(string name, string type, string modifiers, string function, string by, string indent)
+    {
+        var held = $"_{char.ToLowerInvariant(name[0])}{name[1..]}";
+        return $"{indent}private global::FerroUI.Avalonia.Interop.FerroEvent {held};{Environment.NewLine}"
+            + $"{indent}{modifiers} unsafe event {type} {Esc(name)} {{ add => global::FerroUI.Avalonia.Interop.FerroEvent.{(by == "Named" ? "OfNames" : "Of")}(ref {held}, this, FerroHandle, &FerroAbi.{function}).{by} += value; remove {{ if ({held} != null) {held}.{by} -= value; }} }}{Environment.NewLine}";
     }
 
     internal static bool IsAvaloniaObject(Type? type)

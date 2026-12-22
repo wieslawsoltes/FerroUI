@@ -291,6 +291,40 @@ namespace Avalonia.Layout
         }
 
         internal override void ElementLayoutUpdated() => _extra?.LayoutUpdated?.Invoke(this, System.EventArgs.Empty);
+
+        protected virtual Size MeasureOverride(Size availableSize)
+        {
+            var answer = FerroElementBridge.BaseMeasure(FerroHandle, availableSize.Width, availableSize.Height);
+            return new Size(answer.X, answer.Y);
+        }
+
+        protected virtual Size ArrangeOverride(Size finalSize)
+        {
+            var answer = FerroElementBridge.BaseArrange(FerroHandle, finalSize.Width, finalSize.Height);
+            return new Size(answer.X, answer.Y);
+        }
+
+        internal override void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight)
+        {
+            var answer = MeasureOverride(new Size(width, height));
+            (measuredWidth, measuredHeight) = answer;
+        }
+
+        internal override void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight)
+        {
+            var answer = ArrangeOverride(new Size(width, height));
+            (arrangedWidth, arrangedHeight) = answer;
+        }
+
+        internal override void ElementMeasureInvalidated()
+        {
+            OnMeasureInvalidated();
+        }
+
+        internal override void ElementEffectiveViewportChanged(in FerroRect viewport)
+        {
+            _extra?.EffectiveViewportChanged?.Invoke(this, new EffectiveViewportChangedEventArgs(Unsafe.BitCast<FerroRect, Rect>(viewport)));
+        }
     }
 }
 

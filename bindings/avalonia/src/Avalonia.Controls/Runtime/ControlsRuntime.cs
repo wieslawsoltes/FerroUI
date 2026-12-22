@@ -155,7 +155,6 @@ namespace Avalonia.Controls
 
     public partial class TopLevel : Avalonia.Layout.ILayoutRoot
     {
-        private Avalonia.Layout.ILayoutManager? _layoutManager;
         private FerroScreens? _ownScreens;
 
         /// <summary>One in FerroUI is a root by its class.</summary>
@@ -169,7 +168,6 @@ namespace Avalonia.Controls
         Avalonia.Layout.Layoutable? Avalonia.Layout.ILayoutRoot.RootVisual => this;
 
         internal new PresentationSource PresentationSource => (PresentationSource)SourceOf(this);
-        internal Avalonia.Layout.ILayoutManager LayoutManager => _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this);
         public Screens Screens => _screens ??= new Screens(PlatformImpl?.TryGetFeature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
         public double RenderScaling => PlatformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroNative.GetRenderScaling(FerroHandle);
 

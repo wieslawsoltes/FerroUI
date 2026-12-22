@@ -162,11 +162,25 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private string? InCell(Type owner, PropertyInfo p)
     {
         if (_view != null || p.GetMethod!.IsStatic || FormOf(owner) is not (Form.Element, { } type)) return null;
+        if (InPlace(owner, p) is { } place) return $"=> {place};";
         var name = table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? AbiModel.Snake(p.Name);
         var function = new[] { name, "is_" + name }.Select(n => model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => i.Name == n && i.Receiver != null)?.Function).FirstOrDefault(static f => f != null);
         if (function == null || !table.Cells.TryGetValue(function, out var cell)) return null;
         var (of, at) = (format(p.PropertyType), $"global::FerroUI.Avalonia.Interop.FerroCells.{cell}(NativeAddress)");
         return p.PropertyType.IsValueType ? $"{{ return *({of}*){at}; }}" : $"{{ return ({of}?)global::Avalonia.AvaloniaObject.At(global::FerroUI.Avalonia.Interop.FerroCells.Object({at})); }}";
+    }
+
+    /// <summary>A property FerroUI has at a place of the object (<c>placed</c>): a truth, or a struct, that says with a width that is no number that there is none.</summary>
+    public string? InPlace(Type owner, PropertyInfo p)
+    {
+        if (table.Placed.GetValueOrDefault(owner.FullName ?? "") is not { } places || table.Places.GetValueOrDefault($"{places}.{p.Name}") is not { } kind) return null;
+        string read = $"global::FerroUI.Avalonia.Interop.{places}.{p.Name}(Address)";
+        if (kind == "bool") return p.PropertyType.FullName == "System.Boolean" ? read : null;
+        bool isMissable = p.PropertyType is { IsGenericType: true, IsValueType: true } && p.PropertyType.GetGenericTypeDefinition().FullName == "System.Nullable`1";
+        var type = isMissable ? p.PropertyType.GetGenericArguments()[0] : p.PropertyType;
+        if (!type.IsValueType || !HasLayout(type)) return null;
+        string Cast(string value) => $"global::System.Runtime.CompilerServices.Unsafe.BitCast<global::FerroUI.Avalonia.Interop.{kind}, {format(type)}>({value})";
+        return isMissable ? $"{read} is {{ Width: not double.NaN }} there ? {Cast("there")} : null" : Cast(read);
     }
 
     /// <summary>An index that is none of the list is an error of the caller, not of FerroUI. The function of an object that is known says so itself.</summary>

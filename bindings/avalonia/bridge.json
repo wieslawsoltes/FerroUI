@@ -2724,6 +2724,12 @@
     "Visual": {
       "render": "Render(DrawingContext)",
       "bounds_changed": "=Bounds Rect"
+    },
+    "Layoutable": {
+      "measure": "MeasureOverride(Size availableSize): Size > BaseMeasure",
+      "arrange": "ArrangeOverride(Size finalSize): Size > BaseArrange",
+      "measure_invalidated": "OnMeasureInvalidated()",
+      "effective_viewport_changed": "EffectiveViewportChanged?(EffectiveViewportChangedEventArgs Rect)"
     }
   },
   "reports": {
