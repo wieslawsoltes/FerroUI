@@ -65,7 +65,8 @@ pub extern "C" fn ferro_avalonia_release_later(handle: FerroHandle, peer: isize)
         return;
     }
     if is_opaque(handle) {
-        // It goes back to its thread by itself.
+        // It goes back to its thread by itself, after what an operation drew with it here.
+        crate::immediate_drawing::settle();
         ferroui_capi_base::ferro_opaque_release(handle);
         return;
     }

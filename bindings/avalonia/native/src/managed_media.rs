@@ -14,12 +14,12 @@ use ferroui_base::media::imaging::{
 use ferroui_base::media::{
     BaselinePixelAlignment, DrawingGroup, EdgeMode, FillRule, Geometry, GeometryGroup,
     GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
-    Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, RenderOptions, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
+    Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, RenderOptions, SharedBrush, SharedPen, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
 };
 use ferroui_base::platform::{AlphaFormat, IGeometryContext, ILockedFramebuffer, PixelFormat, PixelFormats};
 use ferroui_base::{BoxedValue, FerroObject, ObjectType, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector};
 use ferroui_capi::images::{bitmap_of_handle as bitmap_of, issue_bitmap, issue_target, issue_writeable};
-use ferroui_capi_base::{memory, FerroSlice};
+use ferroui_capi_base::{memory, opaque, FerroSlice};
 use ferroui_capi::{
     shim, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
@@ -694,7 +694,10 @@ pub struct FerroStroke {
 pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>> {
     // SAFETY: as the caller says.
     let paint = unsafe { paint.as_ref() }?;
-    if paint.object != 0 {
+    if opaque::is_opaque(paint.object) {
+        // One that does not change (`ferro_avalonia_shared_paint`).
+        Some(Rc::new(opaque::clone_value::<SharedBrush>(paint.object).ok()?))
+    } else if paint.object != 0 {
         value_of::<Rc<dyn IBrush>>(paint.object)
     } else {
         (paint.is_set != 0).then(|| cached_solid_brush(paint.argb))
@@ -706,7 +709,13 @@ pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>
 pub(crate) unsafe fn pen_of(stroke: *const FerroStroke) -> Option<Rc<dyn IPen>> {
     // SAFETY: as the caller says.
     let stroke = unsafe { stroke.as_ref() }?;
-    if stroke.object != 0 { value_of::<Rc<dyn IPen>>(stroke.object) } else { solid_pen(stroke.paint.argb, stroke.thickness) }
+    if opaque::is_opaque(stroke.object) {
+        Some(Rc::new(opaque::clone_value::<SharedPen>(stroke.object).ok()?))
+    } else if stroke.object != 0 {
+        value_of::<Rc<dyn IPen>>(stroke.object)
+    } else {
+        solid_pen(stroke.paint.argb, stroke.thickness)
+    }
 }
 
 /// A rectangle (`x, y, width, height`) and the radii of its corners: the two above, then the two below, each from the left.

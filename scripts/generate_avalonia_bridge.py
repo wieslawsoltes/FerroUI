@@ -1347,7 +1347,8 @@ def csharp_plain(table: dict) -> str:
 def csharp_described(table: dict) -> str:
     """The objects written as numbers (`described` of the table): by the kind, what is read in its order, and what the constructor takes of it. One with
     a name is a part of others; `Next` is a number, `#` a member of an enumeration, `[]` as many as the number before them says, and `?` one that is there
-    where the number before it says so. In braces are properties, and after `=` is what makes it where that is no constructor."""
+    where the number before it says so. In braces are properties, and after `=` is what makes it where that is no constructor. The other way is `written`: by the
+    kind, the type, and the numbers of `it`; one with a name is a part of others here too."""
     def one(kind: str) -> str:
         return "numbers[at++]" if kind == "Next" else f"({kind[1:]})(int)numbers[at++]" if kind[0] == "#" else f"{kind}(numbers, ref at)"
 
@@ -1374,6 +1375,10 @@ def csharp_described(table: dict) -> str:
             out += [f"                case {kind}:", "                {", *(f"                    {line}" for line in body), "                }"]
         else:
             parts += ["", f"        private static {name} {kind}(ReadOnlySpan<double> numbers, ref int at)", "        {", *(f"            {line}" for line in body), "        }"]
+    kinds = {kind: written for kind, written in table["written"].items() if kind.isdigit()}
+    parts += ["", "        /// <summary>The numbers of a brush or a pen that does not change (<c>written</c> of <c>bridge.json</c>), none for one that has more than numbers say.</summary>",
+              "        internal static double[] Write(object value) => value switch", "        {", *(f"            {name} it => [{kind}, {numbers}]," for kind, (name, numbers) in kinds.items()), "            _ => [],", "        };",
+              *(f"        private static double[] {kind}({name} it) => [{numbers}];" for kind, (name, numbers) in table["written"].items() if kind not in kinds)]
     return "\n".join(out + parts + ["    }", "}", ""])
 
 

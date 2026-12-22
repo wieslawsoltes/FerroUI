@@ -28,6 +28,13 @@ pub(crate) mod call {
     pub const PUSH_RENDER_OPTIONS: u16 = 13;
     pub const PUSH_TEXT_OPTIONS: u16 = 14;
     pub const POP: u16 = 15;
+    // Those of `ImmediateDrawingContext` alone (`immediate_drawing.rs`).
+    pub const DRAW_BITMAP: u16 = 16;
+    pub const FILL_RECTANGLE: u16 = 17;
+    pub const PUSH_SET_TRANSFORM: u16 = 18;
+    pub const PUSH_PRE_TRANSFORM: u16 = 19;
+    pub const PUSH_POST_TRANSFORM: u16 = 20;
+    pub const PUSH_TRANSFORM_CONTAINER: u16 = 21;
 }
 
 /// The start of every record of a drawing; the numbers of the call follow it, as they lie in the memory of .NET.
@@ -41,6 +48,12 @@ pub struct FerroDrawRecord {
     pub object: FerroHandle,
     pub fill: FerroPaint,
     pub stroke: FerroStroke,
+}
+
+/// The matrix a record begins with, row by row.
+pub(crate) fn matrix_of(numbers: &[f64]) -> Option<Matrix> {
+    let m = numbers.first_chunk::<9>()?;
+    Some(Matrix::new_3x3(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]))
 }
 
 /// Draws the record of a [`call`].
@@ -117,8 +130,7 @@ pub(crate) fn draw(what: u16, record: &FerroDrawRecord, numbers: &[f64]) -> Ferr
             Some(with_context_push(token, |context| context.push_opacity_mask(mask, rect)))
         }
         call::PUSH_TRANSFORM => {
-            let m = numbers.first_chunk::<9>()?;
-            let matrix = Matrix::new_3x3(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]);
+            let matrix = matrix_of(numbers)?;
             Some(with_context_push(token, |context| context.push_transform(matrix)))
         }
         call::PUSH_EFFECT => {

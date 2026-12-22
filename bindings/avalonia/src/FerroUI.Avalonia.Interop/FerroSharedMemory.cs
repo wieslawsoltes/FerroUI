@@ -48,9 +48,47 @@ public readonly struct FerroSignal<T>(FerroSharedSignals signals, long slot, lon
     }
 }
 
-/// <summary>The ring in shared memory for what a drawing draws (`ring.rs`): records are written there one after the other, and FerroUI draws them
-/// with one call. Everything else goes to FerroUI at once: a value is a store in the object itself (<see cref="FerroSlots"/>).</summary>
-public sealed unsafe class FerroSharedRing
+/// <summary>What a drawing draws, as records in shared memory (`FerroDrawRecord`), with what they name: that lives until FerroUI has drawn them.</summary>
+public abstract unsafe class FerroRecords
+{
+    private int _drawn;
+    public List<object?> Kept { get; } = [];
+
+    /// <summary>Has FerroUI draw what waits.</summary>
+    protected abstract void Draw();
+
+    /// <summary>Writes a record where the last one ended. All that wait are drawn first where there is no room for it.</summary>
+    protected void Add(byte* memory, uint capacity, uint* end, ushort what, long drawing, ulong known, in FerroPaint fill, in FerroStroke stroke, ReadOnlySpan<double> numbers)
+    {
+        uint size = (uint)(sizeof(FerroDrawRecord) + numbers.Length * sizeof(double));
+        if (size > capacity) throw new InvalidOperationException($"A record of a drawing of {size} bytes does not fit into the ring.");
+        while (size > capacity - *end)
+        {
+            // The brush and the pen of this one are still to be drawn with.
+            object?[] last = [.. Kept.TakeLast(2)];
+            Flush();
+            Kept.AddRange(last);
+        }
+        var record = (FerroDrawRecord*)(memory + *end);
+        *record = new() { Header = (ulong)FerroRingOp.Draw | (ulong)what << 16 | (ulong)size << 32, Token = drawing, Object = known, Fill = fill, Stroke = stroke };
+        numbers.CopyTo(new Span<double>(record + 1, numbers.Length));
+        Volatile.Write(ref *end, *end + size);
+    }
+
+    /// <summary>Draws all that waits. What draws may call .NET, which records again: that lets go of its own objects only.</summary>
+    public void Flush()
+    {
+        int from = _drawn;
+        _drawn = Kept.Count;
+        Draw();
+        if (Kept.Count > from) Kept.RemoveRange(from, Kept.Count - from);
+        _drawn = from;
+    }
+}
+
+/// <summary>The ring in shared memory for what a drawing on the UI thread draws (`ring.rs`): FerroUI draws all of its records with one call. Everything else goes to
+/// FerroUI at once: a value is a store in the object itself (<see cref="FerroSlots"/>).</summary>
+public sealed unsafe class FerroSharedRing : FerroRecords
 {
     private static FerroSharedRing? s_instance;
     /// <summary>Where the next record goes is in it too: 0 when none waits. FerroUI reads all of them at once, and .NET writes the next ones from the start.</summary>
@@ -76,22 +114,14 @@ public sealed unsafe class FerroSharedRing
         FerroChanges.TakeIfPending();
     }
 
-    /// <summary>Records what a drawing draws (`FerroDrawRecord`).</summary>
+    /// <summary>Records what a drawing draws. It has no other way to FerroUI: none is lost without a word.</summary>
     public void EnqueueDraw(ushort what, long drawing, ulong known, in FerroPaint fill, in FerroStroke stroke, ReadOnlySpan<double> numbers)
     {
-        uint size = (uint)(sizeof(FerroDrawRecord) + numbers.Length * sizeof(double));
-        // A drawing has no other way to FerroUI: none is lost without a word.
         if (!FerroNative.IsUiThread) throw new InvalidOperationException("A drawing is recorded on the UI thread.");
-        if (size > _ring->Capacity) throw new InvalidOperationException($"A record of a drawing of {size} bytes does not fit into the ring.");
-        while (size > _ring->Capacity - *_ring->WritePos) Flush();
-        uint at = *_ring->WritePos;
-        var record = (FerroDrawRecord*)(_ring->Buffer + at);
-        *record = new() { Header = (ulong)FerroRingOp.Draw | (ulong)what << 16 | (ulong)size << 32, Token = drawing, Object = known, Fill = fill, Stroke = stroke };
-        numbers.CopyTo(new Span<double>(record + 1, numbers.Length));
-        Volatile.Write(ref *_ring->WritePos, at + size);
+        Add(_ring->Buffer, _ring->Capacity, _ring->WritePos, what, drawing, known, fill, stroke, numbers);
     }
 
-    public void Flush()
+    protected override void Draw()
     {
         if (*_ring->WritePos != 0) FerroNative.Api->RingFlush();
     }

@@ -211,6 +211,7 @@
   },
   "recorded": {
     "Avalonia.Media.DrawingContext": "FerroDrawingContext",
+    "Avalonia.Media.ImmediateDrawingContext": "ImmediateDrawingContext",
     "Avalonia.Platform.IGeometryContext": "FigureNumbers"
   },
   "twins": {
