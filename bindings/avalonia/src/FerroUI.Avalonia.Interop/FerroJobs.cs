@@ -56,7 +56,7 @@ public static partial class FerroJobs
         {
             if (*places.GoesOn == 0 || places.First + BitOperations.Log2(Volatile.Read(ref *places.Waiting)) != priority || Environment.TickCount64 != s_since) return false;
             uint now = Interlocked.CompareExchange(ref last, seen - 1, seen);
-            if (now == seen) return true;
+            if (now == seen) { FerroCulture.Send(); return true; }
             seen = now;
         }
         return false;

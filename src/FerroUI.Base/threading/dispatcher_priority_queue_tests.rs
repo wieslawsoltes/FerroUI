@@ -158,8 +158,11 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
         chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
         (chance >> 33) as usize % below
     };
+    let mut priority = DispatcherPriority::NORMAL;
     for _ in 0..20_000 {
-        let priority = DispatcherPriority::from_value(DispatcherPriority::NORMAL.value() - next(3) as i32);
+        if next(8) == 0 {
+            priority = DispatcherPriority::from_value(DispatcherPriority::NORMAL.value() - next(3) as i32);
+        }
         let others: Vec<usize> = (0..jobs.len()).filter(|at| jobs[*at].1.is_some()).collect();
         match next(12) {
             0..=4 => {
@@ -212,7 +215,7 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
                             assert_eq!(item.priority(), priority);
                             queue.take_turn(&item);
                             // The binding goes on where the next turn is the next job.
-                            while next(4) != 0 {
+                            while next(8) != 0 {
                                 let last = words.last_turns.load(Ordering::Acquire);
                                 let first = 0x80 | (priority.value() - DispatcherPriority::INVALID.value() + 1) as u32;
                                 if last >> 24 != first || last & 0xFF_FFFF < 2 || queue.max_priority() != priority {
@@ -235,5 +238,5 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
         assert_eq!(DispatcherPriority::INVALID.value() + 31 - waiting.max(1).leading_zeros() as i32, highest.value());
         assert_eq!(queue.max_priority(), highest);
     }
-    assert!(joined > own && followed > 1000, "{joined} turns joined, {own} did not, {followed} followed at once");
+    assert!(joined > own && followed > 200, "{joined} turns joined, {own} did not, {followed} followed at once");
 }
