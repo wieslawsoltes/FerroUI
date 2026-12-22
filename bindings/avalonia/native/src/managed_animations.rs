@@ -60,6 +60,18 @@ ferroui_base::ferro_thread_local! {
     static RUNS: RefCell<HashMap<i64, Rc<dyn IDisposable>>> = RefCell::new(HashMap::new());
 }
 
+/// The steps between two decimals, which only .NET has properties of.
+#[derive(Default)]
+struct DecimalSteps;
+
+impl InterpolatingAnimator for DecimalSteps {
+    type Value = Decimal;
+
+    fn interpolate(&self, progress: f64, old_value: &Decimal, new_value: &Decimal) -> Decimal {
+        (*new_value - *old_value) * Decimal::from_f64(progress) + *old_value
+    }
+}
+
 /// Sets what .NET does for its animations. Once, before the first animation. UI thread only.
 ///
 /// # Safety
@@ -68,20 +80,7 @@ ferroui_base::ferro_thread_local! {
 pub unsafe extern "C" fn ferro_avalonia_animation_calls(calls: *const AnimationCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
-    Animation::register_custom_animator::<Decimals>();
-}
-
-/// The numbers FerroUI has no animator of.
-#[derive(Default)]
-struct Decimals;
-
-impl InterpolatingAnimator for Decimals {
-    type Value = Decimal;
-
-    fn interpolate(&self, progress: f64, old_value: &Decimal, new_value: &Decimal) -> Decimal {
-        let way = || new_value.checked_sub(*old_value)?.checked_mul(Decimal::try_from_f64(progress)?)?.checked_add(*old_value);
-        way().unwrap_or(*new_value)
-    }
+    Animation::register_custom_animator::<DecimalSteps>();
 }
 
 /// Asks an animator of .NET for a step: whether it wrote a value to `out`.

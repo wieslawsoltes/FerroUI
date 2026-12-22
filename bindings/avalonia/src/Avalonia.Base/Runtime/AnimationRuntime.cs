@@ -1,4 +1,5 @@
 #nullable enable
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Animation.Animators;
 using Avalonia.Media;
 
@@ -7,18 +8,19 @@ namespace Avalonia.Animation
     /// <summary>What finds the values between two others in .NET, for FerroUI at each step: an animator or a transition of an application.</summary>
     internal interface IAnimator
     {
-        /// <summary>The values lie in the form they cross in, and there is room for the result.</summary>
-        void Step(AvaloniaProperty property, double progress, nint old, nint next, nint result);
+        /// <summary>The values lie in the form they cross in, and there is room for the result, which is there for true.</summary>
+        bool Step(int property, double progress, nint old, nint next, nint result);
     }
 
     internal unsafe interface IAnimator<T> : IAnimator
     {
         T Interpolate(double progress, T oldValue, T newValue);
 
-        void IAnimator.Step(AvaloniaProperty property, double progress, nint old, nint next, nint result)
+        bool IAnimator.Step(int property, double progress, nint old, nint next, nint result)
         {
-            var (values, of) = (NativeStyles.Values, (StyledProperty<T>)property);
+            var (values, of) = (NativeStyles.Values, (StyledProperty<T>)AvaloniaProperty.OfNumber(property));
             of.WriteGiven(values, Interpolate(progress, values.FromForm(of, (void*)old), values.FromForm(of, (void*)next)), (void*)result);
+            return true;
         }
     }
 
@@ -81,7 +83,7 @@ namespace Avalonia.Animation
             var (handle, count) = (animation.FerroHandle, animation.IterationCount);
             FerroChanges.TakeIfPending();
             FerroCalls.AnimationSet(handle, animation.Duration.Ticks, animation.Delay.Ticks, animation.DelayBetweenIterations.Ticks, count.IsInfinite ? -1 : (long)count.Value,
-                (int)animation.PlaybackDirection, (int)animation.PlaybackBehavior, (int)animation.FillMode, animation.SpeedRatio, animation.Easing?.FerroName);
+                (int)animation.PlaybackDirection, (int)animation.PlaybackBehavior, (int)animation.FillMode, animation.SpeedRatio, OwnTransitions.WordsOf(animation.Easing));
             foreach (var frame in animation.Children)
             {
                 ReadOnlySpan<double> curve = frame.KeySpline is { } spline ? [spline.ControlPointX1, spline.ControlPointY1, spline.ControlPointX2, spline.ControlPointY2] : [];
@@ -95,20 +97,19 @@ namespace Avalonia.Animation
         private static void Give(Animation animation, IAnimationSetter setter, AvaloniaObject target)
         {
             var property = setter.Property ?? throw new InvalidOperationException("No Setter property assigned.");
-            object? animator = Animation.AnimatorOf(setter, property);
-            string? text = null;
+            var (value, text, animator) = (setter.Value, default(string), (object?)Animation.AnimatorOf(setter, property));
             var form = new SetterForm { Kind = property.IsDirect ? 0 : property.Slot.Kind };
             if (form.Kind != 0) form.Property = property.Slot.Address;
             if (form.Kind != 0 && (animator != null || !property.NeedsSync && form.Kind != FerroSlots.Object && (form.Kind != 12 || !property.PropertyType.IsEnum)))
             {
-                if (setter.Value is BindingBase) { NativeBindings.Start(); form.What = 1; *(FerroObjectForm*)&form.Value = animation.KeepValue(setter.Value); }
-                else property.WriteGiven(animation, setter.Value, &form.Value);
+                if (value is not BindingBase) property.WriteGiven(animation, value, &form.Value);
+                else { NativeBindings.Start(); form.What = 1; *(FerroObjectForm*)&form.Value = animation.KeepValue(value); }
             }
+            else if (property.FerroPropertyId <= 0)
+                throw new InvalidOperationException($"No animator registered for the property {property}. Add an animator to the Animation.Animators collection that matches this property to animate it.");
             else
             {
-                if (property.FerroPropertyId <= 0)
-                    throw new InvalidOperationException($"No animator registered for the property {property}. Add an animator to the Animation.Animators collection that matches this property to animate it.");
-                var value = setter.Value is BindingBase binding ? ValueOf(binding, target, property) : setter.Value;
+                if (value is BindingBase binding) value = ValueOf(binding, target, property);
                 (form.Second, form.Value) = ((ulong)property.FerroPropertyId, NativeMedia.HandleOf(value));
                 if (form.Value == 0 && value is not null) text = AvaloniaObject.TextOf(value) ?? throw new InvalidOperationException($"{value} is no value {property} is animated to.");
                 form.What = text is null ? 5u : 6u;
@@ -140,63 +141,44 @@ namespace Avalonia.Animation
             return Reactive.Disposable.Create(number, FerroImports.AnimationCancel);
         }
 
-        private static bool Step(IAnimator animator, int property, double progress, nint old, nint next, nint result)
-        {
-            animator.Step(AvaloniaProperty.OfNumber(property), progress, old, next, result);
-            return true;
-        }
-
         /// <summary>Says what a transition that starts is now. One of an application finds the values itself.</summary>
         private static void Begin(TransitionBase transition, nint start)
         {
             var own = (transition as IAnimator ?? Animation.Between(transition.Property!)) is { } found ? transition.KeepValue(found) : default;
-            FerroNative.Check(FerroImports.TransitionStart((void*)start, transition.Duration.Ticks, transition.Delay.Ticks, transition.Easing.FerroName, &own));
+            FerroNative.Check(FerroImports.TransitionStart((void*)start, transition.Duration.Ticks, transition.Delay.Ticks, OwnTransitions.WordsOf(transition.Easing), &own));
         }
 
-        private static double Ease(Easings.Easing easing, double progress) => easing.Ease(progress);
         private static void Ended(long number) { if (s_runs.Remove(number, out var ended)) ended?.Invoke(); }
     }
 
-    /// <summary>The transition of FerroUI of the same kind as lines of text. One an application writes runs here when FerroUI starts it.</summary>
+    /// <summary>The members of the transitions of these packages: a call each, for who calls them without a control that has the transition.</summary>
     internal static class PageTransitions
     {
-        internal static string TextOf(IPageTransition transition)
-            => OwnAssemblies.Contains(transition.GetType()) ? KindOf(transition) : $"{(transition is IProgressPageTransition ? "progress" : "own")} {OwnTransitions.NumberOf(transition)}\n";
+        /// <summary>What the transition is without what a class of an application adds to it, which calls it. What was written to the elements is there first.</summary>
+        private static string Now(IPageTransition transition) { FerroSharedRing.FlushIfPending(); return ((IFerroWords)transition).Words; }
 
-        /// <summary>What a transition is without what a class of an application adds to it, which calls it.</summary>
-        private static string KindOf(IPageTransition transition) => transition switch
-        {
-            CompositePageTransition all => string.Concat(all.PageTransitions.Select(TextOf)),
-            PageSlide slide => FormattableString.Invariant($"{(slide is Rotate3DTransition ? "rotate" : "slide")} {slide.Duration.TotalMilliseconds} {(int)slide.Orientation} {slide.SlideInEasing.FerroName} {slide.SlideOutEasing.FerroName} {(int)slide.FillMode} {(slide as Rotate3DTransition)?.Depth}\n"),
-            CrossFade fade => FormattableString.Invariant($"fade {fade.Duration.TotalMilliseconds} 0 {fade.FadeInEasing.FerroName} {fade.FadeOutEasing.FerroName} {(int)fade.FillMode}\n"),
-            _ => "",
-        };
-
-        // The members of the transitions of these packages: a call each, for who calls them without a control that has the transition.
         internal static async Task Start(IPageTransition transition, Visual? from, Visual? to, CancellationToken cancellationToken, bool forward = true)
         {
             if (cancellationToken.IsCancellationRequested) return;
             var over = new TaskCompletionSource();
-            var run = NativeAnimations.Run(number => FerroCalls.TransitionRun(KindOf(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, number), over.SetResult);
-            using var cancellation = cancellationToken.Register(run.Dispose);
+            using var cancellation = cancellationToken.Register(NativeAnimations.Run(number => FerroCalls.TransitionRun(Now(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, number), over.SetResult).Dispose);
             await over.Task;
         }
 
-        internal static void Reset(IPageTransition transition, Visual visual) => FerroCalls.TransitionUpdate(KindOf(transition), visual.FerroHandle, 0, false, null, null);
+        internal static void Reset(IPageTransition transition, Visual visual) => FerroCalls.TransitionUpdate(Now(transition), visual.FerroHandle, 0, false, null, null);
 
         internal static void Update(IPageTransition transition, double progress, Visual? from, Visual? to, bool forward, double pageLength, IReadOnlyList<PageTransitionItem> visibleItems)
-            => FerroCalls.TransitionUpdate(KindOf(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, visibleItems.Select(static item => item.Visual.FerroHandle).ToArray(),
+            => FerroCalls.TransitionUpdate(Now(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, visibleItems.Select(static item => item.Visual.FerroHandle).ToArray(),
                 [progress, pageLength, .. visibleItems.SelectMany(static item => (double[])[item.Index, item.ViewportCenterOffset])]);
     }
 
-    /// <summary>The transitions applications write. FerroUI says when one starts, and waits for its end.</summary>
+    /// <summary>The transitions and easings applications write. FerroUI says when one starts, and waits for the end of a transition.</summary>
     internal static unsafe partial class OwnTransitions
     {
         private sealed class Handle(object own)
         {
-            private readonly GCHandle _weak = GCHandle.Alloc(own, GCHandleType.Weak);
-            public nint Number => GCHandle.ToIntPtr(_weak);
-            ~Handle() => _weak.Free();
+            public readonly GCHandle Weak = FerroWeak.For(own);
+            ~Handle() => Weak.Free();
         }
 
         private static readonly ConditionalWeakTable<object, Handle> s_handles = new();
@@ -204,12 +186,17 @@ namespace Avalonia.Animation
 
         static OwnTransitions() => FerroImports.Transitions(&StartCalled, &CancelCalled, &UpdateCalled);
 
-        /// <summary>The weak handle of a transition or an easing of an application.</summary>
+        /// <summary>The weak handle of an object of an application.</summary>
         public static nint NumberOf(object own)
         {
             NativeAnimations.Start();
-            return s_handles.GetValue(own, static own => new Handle(own)).Number;
+            return GCHandle.ToIntPtr(s_handles.GetValue(own, static own => new Handle(own)).Weak);
         }
+
+        /// <summary>What FerroUI knows an easing or a transition by: the words of one it has, or the handle of one an application writes.</summary>
+        [return: NotNullIfNotNull(nameof(own))]
+        public static string? WordsOf(object? own)
+            => own is null ? null : OwnAssemblies.Contains(own.GetType()) ? ((IFerroWords)own).Words : $"{(own is IProgressPageTransition ? "progress" : "own")}:{NumberOf(own)}";
 
         private static int Start(IPageTransition own, Visual? from, Visual? to, bool forward, long question)
         {
@@ -243,21 +230,6 @@ namespace Avalonia.Animation
         {
             if (s_running.TryGetValue(question, out var source)) source.Cancel();
         }
-    }
-}
-
-namespace Avalonia.Animation.Easings
-{
-    public abstract partial class Easing
-    {
-        /// <summary>The curve of FerroUI, by its name or its numbers. One an application writes is asked for each step.</summary>
-        internal string FerroName => this switch
-        {
-            _ when !OwnAssemblies.Contains(GetType()) => $"own:{OwnTransitions.NumberOf(this)}",
-            SplineEasing curve => FormattableString.Invariant($"{curve.X1},{curve.Y1},{curve.X2},{curve.Y2}"),
-            SpringEasing spring => FormattableString.Invariant($"spring:{spring.Mass},{spring.Stiffness},{spring.Damping},{spring.InitialVelocity}"),
-            _ => GetType().Name,
-        };
     }
 }
 

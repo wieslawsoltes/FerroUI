@@ -16,6 +16,9 @@ internal sealed partial class ShimEmitter
     /// <summary>Internal types and members that are named and not written, as the API does not say what they do: whoever needs one takes it from the C ABI.</summary>
     public List<string> Unsure { get; } = [];
 
+    /// <summary>Internal types that are named and not written, each with the first thing that is not known of it.</summary>
+    public List<(string Type, string Why)> LeftOut { get; } = [];
+
     private static bool IsInternal(MethodBase m) => m.IsAssembly || m.IsFamilyAndAssembly;
     private static bool IsInternal(Type t) => t.IsNested ? t.IsNestedAssembly || t.IsNestedFamANDAssem || IsInternal(t.DeclaringType!) : t.IsNotPublic;
 
@@ -39,6 +42,59 @@ internal sealed partial class ShimEmitter
 
     /// <summary>The internal types that exist in the packages, whoever writes them, and those of this assembly that nobody writes.</summary>
     private static readonly HashSet<string> s_present = new(StringComparer.Ordinal);
+
+    /// <summary>The types of which the generator writes a part, and the rest is taken from the source: a guess in them is a member that is taken next.</summary>
+    public HashSet<string> Parts { get; init; } = [];
+
+    /// <summary>Those of them of which something is taken: what they do they do here, so that no part of their work is asked of FerroUI beside it, unless the table says that both have the same (<c>mixed</c>).</summary>
+    public HashSet<string> Mixed { get; init; } = [];
+
+    /// <summary>Writes a member of a type of which something is taken: one that asks FerroUI is taken as well.</summary>
+    private void Own(StringBuilder sb, Type t, string member, Action write)
+    {
+        int length = sb.Length;
+        var used = Binder is { } binder && Mixed.Contains(GetTypeKey(t)) && !_table.Mixed.Contains(t.FullName ?? "") ? binder.Used.ToArray() : null;
+        write();
+        if (used is null || !sb.ToString(length, sb.Length - length).Contains("FerroAbi.", StringComparison.Ordinal)) return;
+        sb.Length = length;
+        Binder!.Used.IntersectWith(used);
+        Guess(t, member);
+    }
+
+    /// <summary>Forgets the types of the packages, which are written once more.</summary>
+    public static void Restart() { s_present.Clear(); s_answered.Clear(); }
+
+    /// <summary>The operator a token stands for.</summary>
+    public static string OperatorName(string token, int operands)
+        => Operators.First(one => one.Value == token && (one.Key is "op_UnaryPlus" or "op_UnaryNegation") == (operands == 1 && token is "+" or "-" && operands == 1)).Key;
+
+    /// <summary>Whether the generator writes a class as one whose object is FerroUI's.</summary>
+    public bool IsOwned(string key) => TypeOf(key) is { } type && Binder?.IsOwned(type) == true;
+
+    /// <summary>Whether the generator writes a type as a record.</summary>
+    public bool IsRecord(string key) => TypeOf(key) is { } type && IsRecordHere(type);
+
+    private Type? TypeOf(string key) => (_byKey ??= _types.ToLookup(GetTypeKey))[key].FirstOrDefault();
+    private ILookup<string, Type>? _byKey;
+
+    /// <summary>Whether nobody needs what an internal type calls so: no class and no interface asks for it, and no source names it.</summary>
+    public bool IsUnused(string key, string name)
+        => !Named.Contains(name) && TypeOf(key) is { IsVisible: false } type && !IsVisible(type) && type.GetMember(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly) is { Length: > 0 } members
+            && members.All(static one => one switch
+            {
+                MethodInfo method => !method.IsVirtual,
+                PropertyInfo property => !(property.GetMethod ?? property.SetMethod)!.IsVirtual,
+                EventInfo raised => !raised.AddMethod!.IsVirtual,
+                _ => true,
+            });
+
+    /// <summary>The fields a type has besides those of the source: those of the values the generator writes, none where FerroUI has the object, or null.</summary>
+    public IReadOnlyCollection<string>? FieldsOf(string key)
+    {
+        if (TypeOf(key) is not { } type) return null;
+        if (IsBound(type)) return type.IsValueType && !Binder!.IsOwned(type) ? Binder!.Fields(type).Select(static field => field.Name).ToArray() : [];
+        return HasFields(type) ? type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Select(static field => field.Name).ToArray() : null;
+    }
     private readonly HashSet<Type> _absent = [];
 
     /// <summary>Whether a type says that it has an interface: all that the interface names exists, and somebody asks for it.</summary>
@@ -62,6 +118,19 @@ internal sealed partial class ShimEmitter
 
     private bool IsAnswered(MethodBase m)
     {
+        // What a class leaves open is there when all classes under it say what they do.
+        if (m is MethodInfo { IsAbstract: true, DeclaringType: { IsInterface: false } of } && !_kernel.LinkedTypes.Contains(GetTypeKey(of)))
+        {
+            string slot = $"{m.Module.Name}:{m.MetadataToken}";
+            if (s_answered.TryGetValue(slot, out bool isSaid)) return isSaid;
+            s_answered[slot] = true;
+            return s_answered[slot] = _types.Where(t => t.IsSubclassOf(of) && IsWritten(t) && !_kernel.DeclaredTypes.Contains(GetTypeKey(t)) && !Parts.Contains(GetTypeKey(t)))
+                .SelectMany(static t => t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(one => (Type: t, Answer: one)))
+                .Where(one => one.Answer.IsVirtual && one.Answer.Name == m.Name && one.Answer.GetParameters().Length == m.GetParameters().Length)
+                .All(one => one.Answer.IsAbstract || (one.Answer.IsSpecialName
+                    ? one.Type.GetProperty(NameOf(one.Answer), BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) is { } p && Certainly(new StringBuilder(), true, () => EmitProperty(new StringBuilder(), one.Type, p, p.GetMethod, p.SetMethod, p.GetMethod != null, p.SetMethod != null, "", false, false, false, false, []))
+                    : Certainly(new StringBuilder(), true, () => EmitMethod(new StringBuilder(), one.Type, one.Answer, "", false, false, false, []))));
+        }
         if (m is not MethodInfo { IsAbstract: true, DeclaringType: { IsInterface: true } iface } member || !IsVisible(iface)) return true;
         string key = $"{m.Module.Name}:{m.MetadataToken}";
         if (s_answered.TryGetValue(key, out bool isKnown)) return isKnown;
@@ -102,13 +171,10 @@ internal sealed partial class ShimEmitter
         for (int before = -1; before != _absent.Count;)
         {
             before = _absent.Count;
-            foreach (var t in written.Where(t => !_absent.Contains(t)))
+            foreach (var t in written.Where(t => !_absent.Contains(t) && !Parts.Contains(GetTypeKey(t))))
                 if (!Certainly(new StringBuilder(), true, () => EmitType(new StringBuilder(), t, ""))) { _absent.Add(t); s_present.Remove(GetTypeKey(t)); }
         }
     }
-
-    /// <summary>An internal member of a class of the applications that other classes have to answer, or that answers one: who overrides it is not known here.</summary>
-    private static bool IsOnlyOverridden(MethodBase m) => m.IsVirtual && !m.IsFinal && !m.DeclaringType!.IsInterface && !IsInternal(m.DeclaringType);
 
     /// <summary>Writes something internal, or leaves it out when a part of it would be a guess: nobody hears of a wrong one, the compiler hears of a missing one.</summary>
     private bool Certainly(StringBuilder sb, bool isInternal, Action write)

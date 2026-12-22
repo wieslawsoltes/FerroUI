@@ -790,14 +790,17 @@ internal static partial class Program
         protected override double Interpolate(double progress, double from, double to) => progress < 1 ? 7 : to;
     }
 
-    /// <summary>An object with values FerroUI has no property of.</summary>
+    /// <summary>An object with a brush and a property of each type of numbers.</summary>
     private sealed class Gauge : Control
     {
-        public static readonly StyledProperty<uint> CountProperty = AvaloniaProperty.Register<Gauge, uint>("Count");
-        public static readonly StyledProperty<byte> ShareProperty = AvaloniaProperty.Register<Gauge, byte>("Share");
-        public static readonly StyledProperty<decimal> PriceProperty = AvaloniaProperty.Register<Gauge, decimal>("Price");
         public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<Gauge, IBrush?>("Fill", Brushes.Red);
         public static readonly StyledProperty<float> LevelProperty = AvaloniaProperty.Register<Gauge, float>(nameof(Level));
+        public static readonly StyledProperty<byte> ByteProperty = AvaloniaProperty.Register<Gauge, byte>("Byte", 1);
+        public static readonly StyledProperty<short> ShortProperty = AvaloniaProperty.Register<Gauge, short>("Short", 1);
+        public static readonly StyledProperty<ushort> UShortProperty = AvaloniaProperty.Register<Gauge, ushort>("UShort", 1);
+        public static readonly StyledProperty<uint> UIntProperty = AvaloniaProperty.Register<Gauge, uint>("UInt", 1);
+        public static readonly StyledProperty<ulong> ULongProperty = AvaloniaProperty.Register<Gauge, ulong>("ULong", 1);
+        public static readonly StyledProperty<decimal> DecimalProperty = AvaloniaProperty.Register<Gauge, decimal>("Decimal", 1);
         public float Level { get => GetValue(LevelProperty); set => SetValue(LevelProperty, value); }
     }
 
@@ -845,16 +848,28 @@ internal static partial class Program
         Play(Of(Border.BackgroundProperty, Brushes.Red, new SolidColorBrush(Colors.Blue)).RunAsync(target));
         Play(Of(Gauge.LevelProperty, 1f, 3f).RunAsync(gauge));
         Assert(gauge.Level == 3f, $"A property of an application is animated: {gauge.Level}");
-        Play(Of(Gauge.CountProperty, 1u, 4_000_000_000u).RunAsync(gauge));
-        Play(Of(Gauge.ShareProperty, (byte)1, (byte)200).RunAsync(gauge));
-        Play(Of(Gauge.PriceProperty, 1m, 2.5m).RunAsync(gauge));
         var filled = Of(Gauge.FillProperty, Brushes.Red, new SolidColorBrush(Colors.Blue));
         int colors = 0;
         gauge.PropertyChanged += (_, e) => { if (e.Property == Gauge.FillProperty && e.NewValue is ISolidColorBrush { Color: var now } && now != Colors.Red && now != Colors.Blue) colors++; };
         Play(filled.RunAsync(gauge));
         Assert(colors > 0 && gauge.GetValue(Gauge.FillProperty) is ISolidColorBrush { Color: var last } && last == Colors.Blue, $"So is a brush of an application, {colors} times between the two");
         gauge.ClearValue(Gauge.FillProperty);
-        Assert((gauge.GetValue(Gauge.CountProperty), gauge.GetValue(Gauge.ShareProperty), gauge.GetValue(Gauge.PriceProperty)) == (4_000_000_000u, 200, 2.5m), "Numbers of every size are animated");
+        void Numbers<T>(StyledProperty<T> property, T low, T high) where T : struct, IComparable<T>
+        {
+            Assert(gauge.GetValue(property).Equals(property.GetDefaultValue(typeof(Gauge))), $"{property.Name} has its default value: {gauge.GetValue(property)}");
+            gauge.SetValue(property, high);
+            Assert(gauge.GetValue(property).Equals(high), $"{property.Name} is what it was set to: {gauge.GetValue(property)}");
+            var steps = new List<T>();
+            gauge.PropertyChanged += (_, e) => { if (e.Property == property) steps.Add((T)e.NewValue!); };
+            Play(Of(property, low, high, FillMode.None).RunAsync(gauge));
+            Assert(gauge.GetValue(property).Equals(high) && steps.Count > 1 && steps.TrueForAll(step => step.CompareTo(low) >= 0 && step.CompareTo(high) <= 0), $"{property.Name} grows from {low} to {high}: {string.Join(", ", steps)}");
+        }
+        Numbers(Gauge.ByteProperty, (byte)10, (byte)250);
+        Numbers(Gauge.ShortProperty, (short)-3000, (short)3000);
+        Numbers(Gauge.UShortProperty, (ushort)10, (ushort)60000);
+        Numbers(Gauge.UIntProperty, 10u, 4000000000u);
+        Numbers(Gauge.ULongProperty, 10ul, 1000000000000ul);
+        Numbers(Gauge.DecimalProperty, -1.5m, 2.25m);
 
         var custom = Of(Layoutable.HeightProperty, 1.0, 50.0);
         foreach (var frame in custom.Children) Animation.SetAnimator(frame.Setters[0], new StepAnimator());

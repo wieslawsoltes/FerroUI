@@ -54,6 +54,7 @@
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/DataFormat.cs" />
+    <Linked Include="Avalonia.Base/Input/DataFormatOfT.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
@@ -120,6 +121,8 @@
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs" />

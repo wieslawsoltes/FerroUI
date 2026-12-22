@@ -42,7 +42,7 @@ namespace Avalonia.Controls
                 _pages = [.. NavigationStack, .. ModalStack];
                 return PageOf((void*)ended.Value);
             });
-            FerroNative.Check(FerroImports.PageGo(FerroHandle, way, page?.FerroHandle ?? 0, before?.FerroHandle ?? 0, animates, animates && transition is not null ? PageTransitions.TextOf(transition) : null, form.Number, form.Serial, &FerroAsked.OnEnded, token));
+            FerroNative.Check(FerroImports.PageGo(FerroHandle, way, page?.FerroHandle ?? 0, before?.FerroHandle ?? 0, animates, animates ? OwnTransitions.WordsOf(transition) : null, form.Number, form.Serial, &FerroAsked.OnEnded, token));
             return answer;
         }
     }

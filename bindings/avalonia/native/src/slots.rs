@@ -40,7 +40,7 @@ static NO_CHANGE: i32 = 0;
 /// The place of an object of .NET.
 const OBJECT: u32 = 13;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
-pub(crate) const FLAGS: u32 = 24;
+pub(crate) const FLAGS: u32 = 29;
 /// The kind of an element, as the child of a decorator.
 pub(crate) const ELEMENT: u32 = 16;
 
@@ -147,7 +147,7 @@ macro_rules! plain {
     };
 }
 
-plain!(f64 f32 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64);
+plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64 f32 u8 i16 u16 u32 u64);
 
 /// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
 macro_rules! flags {
@@ -674,7 +674,7 @@ kinds! {
     9 => Size,
     10 => Vector,
     11 => Color,
-    // A number of .NET: an enumeration FerroUI does not know, or one of another size.
+    // A number of .NET: an enumeration FerroUI does not know.
     12 => i64,
     // The place of an object of .NET.
     13 => ManagedObject,
@@ -689,8 +689,13 @@ kinds! {
     21 => HsvColor,
     22 => HslColor,
     23 => f32,
-    24 => SelectionMode,
-    25 => XYFocusNavigationModes,
+    24 => u8,
+    25 => i16,
+    26 => u16,
+    27 => u32,
+    28 => u64,
+    29 => SelectionMode,
+    30 => XYFocusNavigationModes,
 }
 
 /// The value of a property at a progress between two others, as .NET finds it (`own`): the old one where that failed.
