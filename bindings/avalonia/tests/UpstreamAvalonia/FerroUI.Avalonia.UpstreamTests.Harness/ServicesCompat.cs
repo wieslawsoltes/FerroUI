@@ -1,9 +1,11 @@
+using System.Linq;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
@@ -47,6 +49,28 @@ namespace Avalonia.UnitTests
         {
             public static string pcDropdownOpen => ":dropdownopen";
             public static string pcPressed => ":pressed";
+        }
+
+        extension(TabControl tabs)
+        {
+            public ContentPresenter? ContentPart => tabs.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault(one => one.TemplatedParent == tabs && one.Name == "PART_SelectedContentHost");
+        }
+
+        extension(Viewbox box)
+        {
+            public ITransform? InternalTransform => box.GetVisualChildren().FirstOrDefault()?.RenderTransform;
+        }
+
+        extension(Control)
+        {
+            /// <summary>FerroUI has no queue of elements to load that is left from the dispatcher of another test.</summary>
+            public static void ResetLoadedQueueForUnitTests() { }
+        }
+
+        extension(Application application)
+        {
+            /// <summary>FerroUI has the theme variant of an application from the start.</summary>
+            public void InitializeThemeVariant() { }
         }
 
         extension(ItemsPresenter presenter)
