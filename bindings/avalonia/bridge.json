@@ -2727,12 +2727,6 @@
         false,
         "FerroUI native macOS / Apple HIG theme (`ferroui-themes-macos`)."
       ]
-    },
-    "Avalonia.Themes.Fluent/Runtime/Themes.g.cs": {
-      "Avalonia.Themes.Fluent.FluentTheme": [
-        true,
-        "The Fluent theme of FerroUI, with its palettes and its density."
-      ]
     }
   },
   "resources": {
