@@ -40,6 +40,8 @@ namespace SkiaSharp
         private bool _subpixelText;
         private bool _fakeBoldText;
         private bool _isLinearText;
+        private bool _isAutohinted, _isEmbeddedBitmapText;
+        private SKPaintHinting _hintingLevel = SKPaintHinting.Normal;
         private bool _lcdRenderText;
         private SKFont? _cachedFont;
         private bool _fontDirty = true;
@@ -67,6 +69,9 @@ namespace SkiaSharp
                 _subpixelText = font.Subpixel;
                 _fakeBoldText = font.Embolden;
                 _isLinearText = font.LinearMetrics;
+                _isAutohinted = font.ForceAutoHinting;
+                _isEmbeddedBitmapText = font.EmbeddedBitmaps;
+                _hintingLevel = (SKPaintHinting)font.Hinting;
                 _fontDirty = true;
             }
         }
@@ -481,6 +486,9 @@ namespace SkiaSharp
         public bool SubpixelText { get => _subpixelText; set { if (_subpixelText != value) { _subpixelText = value; _fontDirty = true; } } }
         public bool FakeBoldText { get => _fakeBoldText; set { if (_fakeBoldText != value) { _fakeBoldText = value; _fontDirty = true; } } }
         public bool IsLinearText { get => _isLinearText; set { if (_isLinearText != value) { _isLinearText = value; _fontDirty = true; } } }
+        public bool IsAutohinted { get => _isAutohinted; set { if (_isAutohinted != value) { _isAutohinted = value; _fontDirty = true; } } }
+        public bool IsEmbeddedBitmapText { get => _isEmbeddedBitmapText; set { if (_isEmbeddedBitmapText != value) { _isEmbeddedBitmapText = value; _fontDirty = true; } } }
+        public SKPaintHinting HintingLevel { get => _hintingLevel; set { if (_hintingLevel != value) { _hintingLevel = value; _fontDirty = true; } } }
         public bool LcdRenderText { get => _lcdRenderText; set { if (_lcdRenderText != value) { _lcdRenderText = value; _fontDirty = true; } } }
 
         public SKFont ToFont()
@@ -489,6 +497,9 @@ namespace SkiaSharp
             f.Subpixel = _subpixelText;
             f.Embolden = _fakeBoldText;
             f.LinearMetrics = _isLinearText;
+            f.ForceAutoHinting = _isAutohinted;
+            f.EmbeddedBitmaps = _isEmbeddedBitmapText;
+            f.Hinting = (SKFontHinting)_hintingLevel;
             f.Edging = _lcdRenderText ? SKFontEdging.SubpixelAntialias
                 : (IsAntialias ? SKFontEdging.Antialias : SKFontEdging.Alias);
             return f;
@@ -513,6 +524,9 @@ namespace SkiaSharp
                 _cachedFont.Subpixel = _subpixelText;
                 _cachedFont.Embolden = _fakeBoldText;
                 _cachedFont.LinearMetrics = _isLinearText;
+                _cachedFont.ForceAutoHinting = _isAutohinted;
+                _cachedFont.EmbeddedBitmaps = _isEmbeddedBitmapText;
+                _cachedFont.Hinting = (SKFontHinting)_hintingLevel;
                 _cachedFont.Edging = _lcdRenderText ? SKFontEdging.SubpixelAntialias
                     : (IsAntialias ? SKFontEdging.Antialias : SKFontEdging.Alias);
                 _fontDirty = false;
@@ -607,6 +621,7 @@ namespace SkiaSharp
             _textSize = 12f; _textScaleX = 1f; _textSkewX = 0f; _textAlign = SKTextAlign.Left;
             _textEncoding = SKTextEncoding.Utf8; _typeface = null;
             _subpixelText = false; _fakeBoldText = false; _isLinearText = false; _lcdRenderText = false;
+            _isAutohinted = false; _isEmbeddedBitmapText = false; _hintingLevel = SKPaintHinting.Normal;
             _fontDirty = true;
             _podDirty = true;
             if (_handle != IntPtr.Zero)
@@ -624,6 +639,7 @@ namespace SkiaSharp
                 _textSize = _textSize, _textScaleX = _textScaleX, _textSkewX = _textSkewX,
                 _textAlign = _textAlign, _textEncoding = _textEncoding, _typeface = _typeface,
                 _subpixelText = _subpixelText, _fakeBoldText = _fakeBoldText, _isLinearText = _isLinearText,
+                _isAutohinted = _isAutohinted, _isEmbeddedBitmapText = _isEmbeddedBitmapText, _hintingLevel = _hintingLevel,
                 _lcdRenderText = _lcdRenderText, _shader = _shader, _colorFilter = _colorFilter,
                 _imageFilter = _imageFilter, _maskFilter = _maskFilter, _pathEffect = _pathEffect, _blender = _blender,
                 _fontDirty = true,

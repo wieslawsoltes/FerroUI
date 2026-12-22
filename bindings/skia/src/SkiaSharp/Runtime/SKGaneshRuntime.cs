@@ -119,6 +119,108 @@ namespace SkiaSharp
         public static bool operator !=(GRVkImageInfo left, GRVkImageInfo right) => !left.Equals(right);
     }
 
+    /// <summary>What .NET says about a device and an image of Vulkan, as `VulkanDevice` and `VulkanImage` in `members.rs`.</summary>
+    internal static unsafe class SKVulkan
+    {
+        internal struct Device
+        {
+            public nint Instance, PhysicalDevice, LogicalDevice, Queue;
+            public delegate* unmanaged[Cdecl]<void*, byte*, nint, nint, nint> Resolve;
+            public nint Context;
+            public byte* InstanceExtensions; public nuint InstanceExtensionsSize;
+            public byte* DeviceExtensions; public nuint DeviceExtensionsSize;
+            public uint QueueIndex, MaxApiVersion, Protected;
+        }
+
+        internal struct Image
+        {
+            public ulong Handle, Memory, Offset, Size;
+            public nint BackendMemory;
+            public ulong ExternalFormat;
+            public uint Flags, Tiling, Layout, Format, Usage, SampleCount, LevelCount, QueueFamily, Protected, SharingMode;
+            public uint YcbcrFormat, YcbcrModel, YcbcrRange, XChromaOffset, YChromaOffset, ChromaFilter, ForceExplicitReconstruction;
+            public GRVkYcbcrComponents Components;
+            public uint MustMatchChromaFilter, SupportsLinearFilter;
+
+            internal Image(in GRVkImageInfo info)
+            {
+                this = default;
+#if !FERRO_SKIA_V4
+                if (info.YcbcrConversionInfo.YcbcrModel != 0 || info.YcbcrConversionInfo.ExternalFormat != 0)
+                    throw new NotSupportedException("GRVkImageInfo with a conversion from YCbCr is not supported by FerroUI.SkiaSharp yet.");
+#endif
+                Handle = info.Image; Memory = info.Alloc.Memory; Offset = info.Alloc.Offset; Size = info.Alloc.Size; BackendMemory = info.Alloc.BackendMemory;
+                Flags = info.Alloc.Flags; Tiling = info.ImageTiling; Layout = info.ImageLayout; Format = info.Format; Usage = info.ImageUsageFlags;
+                SampleCount = info.SampleCount; LevelCount = info.LevelCount; QueueFamily = info.CurrentQueueFamily;
+                Protected = info.Protected ? 1u : 0; SharingMode = info.SharingMode;
+                GRVkYcbcrConversionInfo color = info.YcbcrConversionInfo;
+                ExternalFormat = color.ExternalFormat; YcbcrFormat = color.Format; YcbcrModel = color.YcbcrModel; YcbcrRange = color.YcbcrRange;
+                XChromaOffset = color.XChromaOffset; YChromaOffset = color.YChromaOffset; ChromaFilter = color.ChromaFilter;
+                ForceExplicitReconstruction = color.ForceExplicitReconstruction; Components = color.Components;
+                MustMatchChromaFilter = color.SamplerFilterMustMatchChromaFilter ? 1u : 0; SupportsLinearFilter = color.SupportsLinearFilter ? 1u : 0;
+            }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        private static nint Resolve(void* context, byte* name, nint instance, nint device)
+            => GCHandle.FromIntPtr((nint)context).Target is Func<string, nint, nint, nint> get ? get(Marshal.PtrToStringUTF8((nint)name) ?? "", instance, device) : 0;
+
+        /// <summary>Calls the library with a device, which Skia asks for its functions until the call returns.</summary>
+        internal static void* With(Device device, Func<string, nint, nint, nint>? get, string[]? instanceExtensions, string[]? deviceExtensions, Func<nint, nint> make)
+        {
+            if (get is null) return null;
+            byte[] ofInstance = Encoding.UTF8.GetBytes(string.Join('\0', instanceExtensions ?? Array.Empty<string>()));
+            byte[] ofDevice = Encoding.UTF8.GetBytes(string.Join('\0', deviceExtensions ?? Array.Empty<string>()));
+            var context = GCHandle.Alloc(get);
+            try
+            {
+                fixed (byte* first = ofInstance, second = ofDevice)
+                {
+                    device.Resolve = &Resolve;
+                    device.Context = GCHandle.ToIntPtr(context);
+                    device.InstanceExtensions = first; device.InstanceExtensionsSize = (nuint)ofInstance.Length;
+                    device.DeviceExtensions = second; device.DeviceExtensionsSize = (nuint)ofDevice.Length;
+                    return (void*)make((nint)(&device));
+                }
+            }
+            finally
+            {
+                context.Free();
+            }
+        }
+
+        /// <summary>Only a library that was built with it draws with Vulkan.</summary>
+        internal static void Check()
+        {
+            if (FerroSkiaMembers.GrContextHasVulkan() == 0)
+                throw new NotSupportedException("Skia is built without Vulkan for this platform.");
+        }
+    }
+
+    public unsafe partial class GRVkExtensions
+    {
+        internal string[]? _instance, _device;
+
+        public GRVkExtensions() { }
+
+        public static GRVkExtensions Create(GRVkGetProcedureAddressDelegate getProc, nint vkInstance, nint vkPhysicalDevice, string[]? instanceExtensions, string[]? deviceExtensions)
+        {
+            var extensions = new GRVkExtensions();
+            extensions.Initialize(getProc, vkInstance, vkPhysicalDevice, instanceExtensions, deviceExtensions);
+            return extensions;
+        }
+
+        public void Initialize(GRVkGetProcedureAddressDelegate getProc, nint vkInstance, nint vkPhysicalDevice) => Initialize(getProc, vkInstance, vkPhysicalDevice, null, null);
+
+        // The names are what Skia needs: it asks the device of the context for the versions when the context is made.
+        public void Initialize(GRVkGetProcedureAddressDelegate getProc, nint vkInstance, nint vkPhysicalDevice, string[]? instanceExtensions, string[]? deviceExtensions)
+        {
+            if (getProc is null) throw new ArgumentNullException(nameof(getProc));
+            _instance = instanceExtensions;
+            _device = deviceExtensions;
+        }
+    }
+
     public unsafe partial class GRGlInterface
     {
         internal GRGlInterface(nint handle, bool owns) : base(handle, owns) { }
@@ -220,6 +322,24 @@ namespace SkiaSharp
             return h != null ? new GRContext((nint)h, true, GRBackend.OpenGL) : null;
         }
 
+        public static GRContext? CreateVulkan(GRVkBackendContext backendContext) => CreateVulkan(backendContext, null);
+        public static GRContext? CreateVulkan(GRVkBackendContext backendContext, GRContextOptions? options)
+        {
+            if (backendContext is null) throw new ArgumentNullException(nameof(backendContext));
+            SKVulkan.Check();
+            options ??= new GRContextOptions();
+            var get = backendContext.GetProcedureAddress;
+            void* h = SKVulkan.With(new SKVulkan.Device
+            {
+                Instance = backendContext.VkInstance, PhysicalDevice = backendContext.VkPhysicalDevice,
+                LogicalDevice = backendContext.VkDevice, Queue = backendContext.VkQueue, QueueIndex = backendContext.GraphicsQueueIndex,
+                MaxApiVersion = backendContext.MaxAPIVersion, Protected = backendContext.ProtectedContext ? 1u : 0,
+            }, get is null ? null : new Func<string, nint, nint, nint>(get), backendContext.Extensions?._instance, backendContext.Extensions?._device,
+                device => (nint)FerroSkiaMembers.GrContextCreateVulkan((void*)device, options.AvoidStencilBuffers ? (byte)1 : (byte)0, options.RuntimeProgramCacheSize,
+                    (nuint)Math.Max(0, options.GlyphCacheTextureMaximumBytes), options.AllowPathMaskCaching ? (byte)1 : (byte)0, options.DoManualMipmapping ? (byte)1 : (byte)0, options.BufferMapThreshold));
+            return h != null ? new GRContext((nint)h, true, GRBackend.Vulkan) : null;
+        }
+
         public void Flush(SKImage image)
         {
             if (_handle != IntPtr.Zero && image != null && image._handle != IntPtr.Zero && FerroSkiaNative.HasV3)
@@ -298,6 +418,15 @@ namespace SkiaSharp
             }
         }
 
+        public GRBackendTexture(int width, int height, GRVkImageInfo vkInfo) : base(IntPtr.Zero, owns: false)
+        {
+            SKVulkan.Check();
+            _width = width; _height = height; _mipmapped = vkInfo.LevelCount > 1; _backend = GRBackend.Vulkan;
+            var image = new SKVulkan.Image(in vkInfo);
+            void* h = FerroSkiaMembers.GrBackendTextureCreateVulkan(width, height, &image);
+            if (h != null) AdoptOwnedNativeHandle((nint)h);
+        }
+
         public bool IsValid => _handle != IntPtr.Zero;
         public int Width => _width;
         public int Height => _height;
@@ -331,6 +460,16 @@ namespace SkiaSharp
                 void* h = FerroSkiaNative.Api->GrBackendRtNewGl(width, height, sampleCount, stencilBits, glInfo.FramebufferObjectId, glInfo.Format);
                 if (h != null) AdoptOwnedNativeHandle((nint)h);
             }
+        }
+
+        public GRBackendRenderTarget(int width, int height, int sampleCount, GRVkImageInfo vkImageInfo) : this(width, height, vkImageInfo) { }
+        public GRBackendRenderTarget(int width, int height, GRVkImageInfo vkImageInfo) : base(IntPtr.Zero, owns: false)
+        {
+            SKVulkan.Check();
+            _width = width; _height = height; _sampleCount = (int)Math.Max(1, vkImageInfo.SampleCount); _backend = GRBackend.Vulkan;
+            var image = new SKVulkan.Image(in vkImageInfo);
+            void* h = FerroSkiaMembers.GrBackendRenderTargetCreateVulkan(width, height, &image);
+            if (h != null) AdoptOwnedNativeHandle((nint)h);
         }
 
         public bool IsValid => _handle != IntPtr.Zero;
