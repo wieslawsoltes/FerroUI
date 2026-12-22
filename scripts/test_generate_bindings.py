@@ -369,6 +369,43 @@ class OspreyTests(unittest.TestCase):
                                 "an unused handler parameter starts with `_`")
             self.assertNotIn("Success { value } =>", text, "an unused field of a pattern is `_`")
 
+    def test_full_constants_and_signal_helpers(self):
+        header = OSPREY.read_header()
+        expected_constants = OSPREY.header_constants(header)
+        self.assertGreaterEqual(len(expected_constants), 319)
+        self.assertIn("constants.osp", self.text)
+        constants_osp = self.text["constants.osp"]
+        self.assertIn("fn ferroOk() = 0", constants_osp)
+        self.assertIn("fn ferroNotSupported() = -12", constants_osp)
+        self.assertIn("fn ferroWakeNone() = 9223372036854775807", constants_osp)
+        # Selections stay pay-for-use: constants.osp is omitted unless opted in.
+        model, names = OSPREY.load_model()
+        sel_files, _ = OSPREY.outputs({"layers": ["objects"], "classes": ["Window", "Button"]}, model, names, header)
+        self.assertNotIn("constants.osp", dict(sel_files))
+        opt_files, _ = OSPREY.outputs(
+            {"layers": ["objects"], "classes": ["Window", "Button"], "constants": True}, model, names, header
+        )
+        self.assertIn("constants.osp", dict(opt_files))
+        # Runtime equality short-circuiting & lifecycle helpers.
+        core = OSPREY.read_runtime("core.osp")
+        for helper in (
+            "fn signalSetTextIfChanged(",
+            "fn signalSetNumberIfChanged(",
+            "fn signalSetIntegerIfChanged(",
+            "fn signalSetBoolIfChanged(",
+            "fn signalFree(",
+            "fn signalBindId(",
+            "fn signalWatchId(",
+            "fn signalUnbind(",
+            "fn signalTakeChanged(",
+            "fn integerProperty(",
+            "fn boolProperty(",
+        ):
+            self.assertIn(helper, core)
+        runtime = OSPREY.read_runtime("runtime.osp")
+        for helper in ("fn stringKey(", "fn eventNumber(", "fn clearFrame("):
+            self.assertIn(helper, runtime)
+
     def test_the_generated_files_are_up_to_date(self):
         model, names = OSPREY.load_model()
         for directory, manifest_path in OSPREY.targets():
@@ -487,6 +524,16 @@ class DartTests(unittest.TestCase):
             with open(os.path.join(directory, DART.FILE), encoding="utf-8") as file:
                 self.assertEqual(file.read(), DART.generate(self.model, manifest),
                                  f"{directory} is stale: python3 scripts/generate_dart_bindings.py")
+
+    def test_full_abi_surface_and_lazy_caches(self):
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f"'{fn['name']}'", self.text, f"missing C ABI function {fn['name']} in ferroui.dart")
+        self.assertIn("abstract final class FerroAbiCore {", self.text)
+        self.assertIn("abstract final class FerroConstants {", self.text)
+        self.assertIn("static const int FERRO_ABI_VERSION = 1;", self.text)
+        self.assertIn("class FerroSignalTable {", self.text)
+        self.assertIn("class FerroFrameEncoder {", self.text)
+        self.assertIn("static late final _", self.text)
 
 
 def up_to_date(test, backend):
