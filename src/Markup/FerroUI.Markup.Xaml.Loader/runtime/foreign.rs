@@ -31,11 +31,13 @@ pub trait ForeignTypes {
 pub trait ForeignBackEnd {
     /// Adds the evaluators and the services of the host.
     fn configure(&self, interpreter: &mut Interpreter);
-    /// Whether an include of the document at `absolute_uri`, which is none of the group, stays one that is
-    /// loaded when it is asked for.
+    /// Whether the document at `absolute_uri`, which is none of the group, can be loaded where another one includes it.
     fn can_load(&self, absolute_uri: &str) -> bool;
     /// The scheme of the URIs of its assets.
     fn scheme(&self) -> &'static str;
+    /// The static method that gives the object of such a document, as the full name of its type and its own
+    /// ([`XamlRuntimeIncludeFallback::set_loader`]).
+    fn loader(&self) -> (&'static str, &'static str);
 }
 
 /// A document of a group.
@@ -57,8 +59,10 @@ impl RuntimeBackEnd for BackEnd {
     }
     fn configure(&self, configuration: &TransformerConfiguration) {
         let host = self.0.clone();
-        configuration.get_or_create_extra::<XamlRuntimeIncludeFallback>().set_scheme(host.scheme());
-        configuration.get_or_create_extra::<XamlRuntimeIncludeFallback>().set(Some(Rc::new(move |uri: &str| host.can_load(uri))));
+        let fallback = configuration.get_or_create_extra::<XamlRuntimeIncludeFallback>();
+        fallback.set_scheme(host.scheme());
+        fallback.set_loader(host.loader());
+        fallback.set(Some(Rc::new(move |uri: &str| host.can_load(uri))));
     }
     fn interpreter(
         &self,

@@ -246,7 +246,7 @@ pub struct Hooks {
     /// for the properties that are heard on the object itself. An answer may only become no while the number and [`hearing_version`] stay.
     pub asks_inherited: fn(u64, &'static FerroProperty) -> bool,
     /// The bytes of an asset of the binding, by its address; with `true` the addresses of the assets in and below a folder, one on
-    /// each line. None for what it does not have. It is asked for the scheme [`ASSET_SCHEME`] and for embedded resources (`resm:`),
+    /// each line. None for what it does not have. It is asked for its own scheme ([`set_asset_scheme`]) and for embedded resources (`resm:`),
     /// before the assets of the crates.
     pub assets: fn(&url::Url, bool) -> Option<Vec<u8>>,
     /// A key goes down: the binding runs the key bindings it has on the element with the focus and around it, before those of FerroUI and before
@@ -265,12 +265,22 @@ pub enum Hears {
     Unless(&'static FerroProperty, fn(&dyn AnyValue, Option<&dyn AnyValue>) -> bool),
 }
 
-/// The scheme of the assets of a binding.
-pub const ASSET_SCHEME: &str = "avares";
+/// The scheme of the assets of a binding ([`set_asset_scheme`]).
+static ASSET_SCHEME: OnceLock<&'static str> = OnceLock::new();
+
+/// Sets the scheme of the addresses of the binding's assets, once for the process: they are read as those of the crates.
+pub fn set_asset_scheme(scheme: &'static str) {
+    let _ = ASSET_SCHEME.set(scheme);
+}
+
+/// Whether a scheme is that of the binding's assets.
+pub(crate) fn is_asset_scheme(scheme: &str) -> bool {
+    ASSET_SCHEME.get().is_some_and(|own| *own == scheme)
+}
 
 /// What the binding has at an address ([`Hooks::assets`]).
 pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
-    if uri.scheme() != ASSET_SCHEME && uri.scheme() != "resm" {
+    if !is_asset_scheme(uri.scheme()) && uri.scheme() != "resm" {
         return None;
     }
     HOOKS.with(Cell::get).and_then(|hooks| (hooks.assets)(uri, is_folder))
@@ -777,6 +787,11 @@ pub fn member_slot(object: &FerroObject, property: &'static FerroProperty, is_ow
     Some(MemberSlot { effects: effects_of(object, property, is_own)?, meta, count })
 }
 
+/// Whether the values of `property` are coerced on the objects of the class of `object`: a binding that keeps a value beside it asks what became of the one it gave.
+pub fn is_coerced(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    property.coerces(|| object.get_type())
+}
+
 /// Whether a property refuses some values: a binding writes only what it has checked in the same way.
 pub fn is_validated<T: StyledValue>(property: &'static StyledProperty<T>) -> bool {
     property.is_validated()
@@ -790,6 +805,12 @@ pub fn slot_meta<T: StyledValue>(property: &'static StyledProperty<T>) -> Option
 /// Whether an object has the default value of a property, which is that of its class: it has none of its own and inherits none.
 pub fn has_default(object: &FerroObject, property: &'static FerroProperty) -> bool {
     object.values().get_priority(property) == BindingPriority::Unset
+}
+
+/// The objects with values `object` inherits, the nearest first, which is the object itself where it has one: none where no object has one for `property`.
+pub fn holders(object: &FerroObject, property: &'static FerroProperty) -> impl Iterator<Item = Ref<FerroObject>> {
+    let nearest = if property.holders() == 0 { None } else { object.values().inheritance_ancestor() };
+    std::iter::successors(nearest, |holder| holder.values().holder_above(holder))
 }
 
 /// Does what changes with `effects` have an effect on.

@@ -13,10 +13,11 @@
 pub mod content;
 pub mod menus;
 
+use crate::platform::PlatformRequestedDrawnDecoration;
 use crate::presenters::ScrollContentPresenter;
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ContentControl, Control, ItemsSource, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
+use crate::{ContentControl, Control, DefinitionBase, Grid, ItemsSource, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
 use ferroui_base::input::{Cursor, InputElement};
@@ -25,6 +26,11 @@ use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, Size, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
+
+/// The grid a row or a column belongs to.
+pub fn grid_of(definition: &DefinitionBase) -> Option<Ref<Grid>> {
+    definition.parent()
+}
 
 /// What happens to the selection of a control that has the model of FerroUI.
 #[derive(Clone, Copy)]
@@ -326,6 +332,11 @@ pub trait GivenPlatform: ferroui_base::platform::IOptionalFeatureProvider {
     /// The window shows a cursor, the default one for `None`. It is that of `element` where that has one of its name.
     fn set_cursor(&self, cursor: Option<&Cursor>, element: Option<&Ref<InputElement>>);
 
+    /// The decorations the platform wants the window to draw, `None` for one that says nothing of them.
+    fn drawn_decorations(&self) -> Option<PlatformRequestedDrawnDecoration> {
+        None
+    }
+
     /// The platform as the binding knows it.
     fn as_any(&self) -> &dyn std::any::Any;
 }
@@ -338,6 +349,12 @@ pub fn give_platform(window: &TopLevel, platform: Rc<dyn GivenPlatform>) {
 /// The platform a binding gave a window.
 pub fn given_platform(window: &TopLevel) -> Option<&Rc<dyn GivenPlatform>> {
     window.given_platform()
+}
+
+/// The input method of the platform a binding gave the window `root` is, if that has one.
+pub(crate) fn given_input_method(root: &InputElement) -> Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodImpl>> {
+    let given: &dyn ferroui_base::platform::IOptionalFeatureProvider = &**root.downcast_ref::<TopLevel>()?.given_platform()?;
+    given.try_get::<dyn ferroui_base::input::text_input::ITextInputMethodImpl>()
 }
 
 /// Tells the platform a binding gave the window `root` is, which cursor that shows.

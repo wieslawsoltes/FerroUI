@@ -9,6 +9,7 @@ using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using Avalonia.Animation;
@@ -361,7 +362,17 @@ namespace Avalonia.UnitTests
         public IInputElement? PointerOverElement { get; set; }
         public IInputElement? CursorElement { get; set; }
         public InputElement RootElement => this;
-        public global::Avalonia.Input.TextInput.ITextInputMethodImpl? InputMethod { get; set; }
+        /// <summary>The input method of the root is that of the platform of its window.</summary>
+        public unsafe global::Avalonia.Input.TextInput.ITextInputMethodImpl? InputMethod
+        {
+            get;
+            set
+            {
+                field = value;
+                global::Avalonia.Input.TextInput.NativeInputMethod.Start();
+                if (_host != 0 && value != null) FerroNative.Check(FerroImports.TopLevelHasPlatform(_host, false, false, (void*)GCHandle.ToIntPtr(FerroWeak.For(value))));
+            }
+        }
         public void PointerOverInvalidated() { }
         public InputElement FocusRoot => this;
 
@@ -440,17 +451,17 @@ namespace Avalonia.UnitTests
     {
         private static readonly Size s_screenSize = new Size(1280, 1024);
         private readonly Func<IWindowImpl>? _windowImpl;
-        private readonly Func<IWindowBaseImpl, IPopupImpl>? _popupImpl;
-        private readonly Func<ITrayIconImpl>? _trayIconImpl;
+        private readonly Func<IWindowBaseImpl, IPopupImpl?>? _popupImpl;
+        private readonly Func<ITrayIconImpl?>? _trayIconImpl;
 
         public MockWindowingPlatform(
-            Func<IWindowImpl>? window = null,
-            Func<IWindowBaseImpl, IPopupImpl>? popup = null,
-            Func<ITrayIconImpl>? trayIcon = null)
+            Func<IWindowImpl>? windowImpl = null,
+            Func<IWindowBaseImpl, IPopupImpl?>? popupImpl = null,
+            Func<ITrayIconImpl?>? trayIconImpl = null)
         {
-            _windowImpl = window;
-            _popupImpl = popup;
-            _trayIconImpl = trayIcon;
+            _windowImpl = windowImpl;
+            _popupImpl = popupImpl;
+            _trayIconImpl = trayIconImpl;
         }
 
         public static Mock<IWindowImpl> CreateWindowMock(double initialWidth = 800, double initialHeight = 600, Compositor? compositor = null)

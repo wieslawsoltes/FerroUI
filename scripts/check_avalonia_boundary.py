@@ -7,7 +7,8 @@
 
 What it calls is in `bindings/avalonia/native/boundary.json`, by group, and beside it what it leaves out and why. Nothing else is called: a function
 of the binding that is in neither part is named at the end and makes the check fail, so a new one has to be put into one of them. `--check` only
-compares the list with the sources, without a library and on any system: it names what is missing, what is gone, and what is there twice.
+compares the list with the sources, without a library and on any system: it names what is missing, what is gone, and what is there twice. The functions
+that a macro writes are among those of the sources.
 
 Each function gets null, handles of nothing, of a released object and of objects of other classes, objects of its own class, numbers at the ends of
 their ranges and numbers that are none, texts that are none of its values, and a call from another thread; then each property of each class gets
@@ -75,19 +76,61 @@ def split(text):
     return [part.strip() for part in [*parts, text[last:]] if part.strip()]
 
 
+def past(text, at):
+    """The place behind the bracket that closes the one before `at`."""
+    depth = 1
+    while depth:
+        depth += 1 if text[at] in '([{' else -1 if text[at] in ')]}' else 0
+        at += 1
+    return at
+
+
+def matcher_of(tokens):
+    """The expression for what a macro takes again and again: the fragments by their names, and anything where the macro repeats once more."""
+    made, at, after_fragment = '', 0, False
+    while at < len(tokens):
+        if tokens.startswith('$(', at):
+            at, after_fragment = past(tokens, at + 2), False
+            while tokens[at - 1] not in '*+?' or tokens[at - 1:at + 1] == '**': at += 1
+            made += r'(?:.*?)'
+        elif fragment := re.compile(r'\$(\w+):(\w+)').match(tokens, at):
+            made += f'(?P<{fragment[1]}>' + {'ident': r'\w+', 'literal': r'[^\s,;]+'}.get(fragment[2], r'[^;{}]+?') + ')'
+            at, after_fragment = fragment.end(), True
+        elif tokens[at].isspace():
+            space = re.compile(r'\s+').match(tokens, at)
+            made += r'\s+' if after_fragment and tokens.startswith('$', space.end()) and not tokens.startswith('$(', space.end()) else r'\s*'
+            at = space.end()
+        else:
+            made, at, after_fragment = made + re.escape(tokens[at]), at + 1, False
+    return re.compile(made, re.S)
+
+
+def by_macros(text):
+    """The heads of the exported functions that the macros of a file write, a function for each time a macro repeats them."""
+    heads = []
+    for macro in re.finditer(r'macro_rules! (\w+)\s*\{\s*\(', text):
+        end = past(text, macro.end())
+        tokens, body = text[macro.end():end - 1].strip(), text[end:past(text, text.index('{', end) + 1)]
+        written = re.findall(r'#\[no_mangle\]\s*pub\s+(?:unsafe\s+)?extern "C" fn \$\w+\s*\([^{]*\{', body)
+        if not written or not tokens.startswith('$('): continue
+        matcher = matcher_of(tokens[2:past(tokens, 2) - 1])
+        for call in re.finditer(rf'\b{macro[1]}!\s*\{{', text):
+            for one in matcher.finditer(text[call.end():past(text, call.end()) - 1]):
+                heads += [re.sub(r'\$(\w+)', lambda name: one.groupdict().get(name[1]) or name[0], head) for head in written]
+    return '\n'.join(heads)
+
+
 def functions():
     """The exported functions with the names and types of what they take, and the structs that are passed by value."""
     found, structs = {}, {}
     for folder in SOURCES:
         for path in sorted((ROOT / folder).rglob('*.rs')):
             text = re.sub(r'//[^\n]*', '', path.read_text(encoding='utf-8'))
+            if 'macro_rules!' in text and 'no_mangle' in text: text += by_macros(text)
             for name, body in re.findall(r'#\[repr\(C[^)]*\)\][^{;]*?pub struct (\w+)\s*\{(.*?)\n\}', text, re.S):
                 structs[name] = [(field.split(':')[0].replace('pub ', '').strip(), field.split(':', 1)[1].strip()) for field in split(re.sub(r'#\[[^\]]*\]', '', body)) if ':' in field]
             for start in re.finditer(r'#\[no_mangle\](?:\s*#\[[^\]]*\])*\s*pub\s+(?:unsafe\s+)?extern "C" fn (\w+)\s*\(', text):
-                end, depth = start.end(), 1
-                while depth:
-                    depth += {'(': 1, ')': -1}.get(text[end], 0)
-                    end += 1
+                end = past(text, start.end())
                 gives = re.match(r'\s*->\s*([^{]+?)\s*(?:where\b[^{]*)?\{', text[end:end + 300])
                 parameters = [tuple(piece.strip() for piece in part.split(':', 1)) for part in split(' '.join(text[start.end():end - 1].split()))]
                 found.setdefault(start[1], (parameters, gives[1] if gives else ''))

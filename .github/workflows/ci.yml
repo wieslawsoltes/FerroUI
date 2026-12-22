@@ -647,7 +647,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           python3 scripts/ci/parallel_tests.py --jobs 3 --locked --lib --tests \
-            -p ferroui-native -p ferroui-metal -p ferroui-desktop -p ferroui-skia -p virtualization-demo \
+            -p ferroui-native -p ferroui-metal -p ferroui-desktop -p ferroui-skia-core -p ferroui-skia-graphite -p ferroui-skia -p virtualization-demo \
             -p ferroui-hot-reload
           cargo check --locked -p control-catalog-desktop
           # The C ABI of Skia has code of its own for Graphite on Metal, which no Linux job compiles.
@@ -1401,7 +1401,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           FERROUI_VULKAN_TEST_REQUIRE: 1
-        run: cargo test --locked -p ferroui-skia --test vulkan_frames -- --nocapture
+        run: cargo test --locked -p ferroui-skia-ganesh --features vulkan --test vulkan_frames -- --nocapture
       # The input methods over D-Bus against doubles of the IBus and Fcitx services: first over a
       # socket pair, without a bus (as on every host), then on a private session bus, where the
       # doubles take and release the well-known names for real (one test at a time: the names are

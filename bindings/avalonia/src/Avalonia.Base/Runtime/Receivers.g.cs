@@ -136,7 +136,7 @@ namespace Avalonia.Data
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void BindCalled(FerroObjectForm* p0, void* p1, void* p2, int p3, FerroObjectForm* p4)
         {
-            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Bind(o0, o1, AvaloniaObject.At((nint)p2), p3, p4); }
+            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Bind(o0, o1, AvaloniaObject.At((nint)p2)!, p3, p4); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -517,7 +517,7 @@ namespace Avalonia.Styling
     {
         static NativeStyles()
         {
-            var calls = new StyleCalls { Setters = &GiveCalled, Build = &BuildCalled, Apply = &ApplyToCalled, Equal = &IsEqualCalled };
+            var calls = new StyleCalls { Setters = &GiveCalled, Build = &BuildCalled, Apply = &ApplyToCalled, Known = &KnownCalled, Equal = &IsEqualCalled };
             FerroImports.StyleCalls(&calls);
             Started();
         }
@@ -533,13 +533,19 @@ namespace Avalonia.Styling
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void BuildCalled(FerroObjectForm* p0, void* p1, int p2, void* p3)
         {
-            try { if (default(FerroHeld).Read(in *p0, 0) is ITemplate o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Build(o0, o1, p2, p3); }
+            try { if (default(FerroHeld).Read(in *p0, 0) is ITemplate o0) Build(o0, AvaloniaObject.At((nint)p1)!, p2, p3); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void ApplyToCalled(FerroObjectForm* p0, void* p1, byte p2)
         {
-            try { if (default(FerroHeld).Read(in *p0, 0) is Setter o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) o0.ApplyTo(o1, p2 != 0); }
+            try { if (default(FerroHeld).Read(in *p0, 0) is Setter o0) o0.ApplyTo(AvaloniaObject.At((nint)p1)!, p2 != 0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void KnownCalled(void* p0)
+        {
+            try { Known(AvaloniaObject.At((nint)p0)!); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -660,6 +666,46 @@ namespace Avalonia.Input.TextInput
                 o0.InputPaneActivationRequested += heard[5];
                 (t_heard ??= [])[p1] = () => { if (of.TryGetTarget(out var known)) { known.TextViewVisualChanged -= heard[0]; known.CursorRectangleChanged -= heard[1]; known.SurroundingTextChanged -= heard[2]; known.SelectionChanged -= heard[3]; known.ResetRequested -= heard[4]; known.InputPaneActivationRequested -= heard[5]; } };
             }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
+namespace Avalonia.Input.TextInput
+{
+    unsafe partial class NativeInputMethod
+    {
+        static NativeInputMethod()
+        {
+            var calls = new InputMethodCalls { TalkTo = &SetClientCalled, CursorAt = &SetCursorRectCalled, Options = &SetOptionsCalled, Reset = &ResetCalled };
+            FerroImports.InputMethodCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SetClientCalled(void* p0, FerroObjectForm* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ITextInputMethodImpl o0) o0.SetClient(NativeTextInput.Of(in *p1, null)); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SetCursorRectCalled(void* p0, double* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ITextInputMethodImpl o0) o0.SetCursorRect(*(Rect*)p1); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SetOptionsCalled(void* p0, int p1, int p2, byte p3, byte p4, byte p5, byte p6, byte p7, int p8, byte* p9, long p10)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ITextInputMethodImpl o0) o0.SetOptions(new TextInputOptions { ContentType = (TextInputContentType)p1, ReturnKeyType = (TextInputReturnKeyType)p2, Multiline = p3 != 0, Lowercase = p4 != 0, Uppercase = p5 != 0, AutoCapitalization = p6 != 0, IsSensitive = p7 != 0, ShowSuggestions = p8 < 0 ? null : p8 != 0, LocaleHints = p9 == null ? null : Encoding.UTF8.GetString(p9, (int)p10).Split('\n') }); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ResetCalled(void* p0)
+        {
+            try { if (FerroReceivers.At((nint)p0) is ITextInputMethodImpl o0) o0.Reset(); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }

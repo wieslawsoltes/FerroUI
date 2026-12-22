@@ -14,6 +14,8 @@ pub mod diagnostics;
 pub use ferroui_system::ferro_thread_local;
 /// An allocator that gives what the thread of the user interface frees to what it makes next.
 pub use ferroui_system::memory;
+/// The cell of code that is copied often, and the options of such code (`ferroui_system::cell`).
+pub use ferroui_system::{cell, expected};
 #[doc(hidden)]
 pub use ferroui_system::__ferro_thread_local_table;
 pub mod input;
@@ -27,6 +29,7 @@ pub mod numerics;
 pub mod platform;
 pub mod reactive;
 pub mod rendering;
+mod stored_call;
 pub mod styling;
 pub mod threading;
 pub mod utilities;
@@ -85,8 +88,8 @@ pub use ferro_property::{
 };
 #[doc(hidden)]
 pub use ferro_property::{
-    __property_first_use, __NoPropertyValueType, __NoValueMarkup, __RegisterPropertyValueType, __RegisterValueMarkup,
-    __ValueMarkupProbe,
+    __property_first_use, __FirstUse, __NoValueConversions, __NoValueMarkup, __PropertyProbe, __UsedValueType,
+    __ValueConversions, __ValueMarkup,
 };
 pub use ferro_property_changed_event_args::{FerroPropertyChangedEventArgs, OwnedFerroPropertyChangedEventArgs};
 pub use property_change_handler::PropertyChangeHandler;

@@ -613,17 +613,20 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             else if (form == Form.Enum && instance != null && Plain.ContainsKey(self.Type) && Converted(owner, instance, true) is { } member) w.Arguments.Add(member);
             else return No("receiver " + self.Type);
         }
+        if (item.Receiver == null && parameters.Any(static p => p.Type.FullName == "System.String") && table.First.TryGetValue(owner.FullName ?? "", out var does)) w.Before.Add($"{does}();");
         // What a stream gets is written into it at the end: the bytes the function gives under its name.
         var written = IsOwn(item) && declared is [.., { Type: "FerroSlice*", Name: var into }] ? parameters.FirstOrDefault(p => p.Type.FullName == "System.IO.Stream" && AbiModel.Snake(p.Name) == into).Name : null;
         var taken = parameters.Where(p => !p.IsOut && p.Name != written).ToArray();
         // FerroUI takes the numbers of a struct one by one, under their names: contains(x, y) for Contains(Point).
-        if (taken.Length < item.Parameters.Length)
+        if (taken.Length < item.Parameters.Length || IsOwn(item) && taken.Zip(item.Parameters).Any(static pair => AsksOne(pair.First.Type, pair.First.Name, pair.Second)))
         {
             var expanded = new List<(string Name, Type Type, bool IsOut)>();
             foreach (var p in taken)
             {
                 var fields = HasLayout(p.Type) ? Fields(p.Type).ToArray() : [];
-                if (fields.Length == 0 && (p.Type.IsClass || p.Type.IsInterface && IsOwn(item) || p.Type.IsValueType && !p.Type.IsPrimitive && !p.Type.IsEnum) && Asked(p.Type, Escape(p.Name), item.Parameters[expanded.Count..], IsOwn(item)) is { Length: > 1 } asked)
+                // One value of an object that need not be there, as nothing it says need be.
+                if (IsOwn(item) && item.Parameters.ElementAtOrDefault(expanded.Count) is { } one && AsksOne(p.Type, p.Name, one)) expanded.Add(Asked(p.Type, Escape(p.Name) + "?", [one], true)[0]);
+                else if (fields.Length == 0 && (p.Type.IsClass || p.Type.IsInterface && IsOwn(item) || p.Type.IsValueType && !p.Type.IsPrimitive && !p.Type.IsEnum) && Asked(p.Type, Escape(p.Name), item.Parameters[expanded.Count..], IsOwn(item)) is { Length: > 1 } asked)
                 {
                     // What FerroUI asks of an object of .NET: matches(key, key_modifiers) for Matches(KeyEventArgs).
                     if (!p.Type.IsValueType) w.Before.Add(returns?.FullName == "System.Boolean" ? $"if ({Escape(p.Name)} is null) return false;" : $"global::System.ArgumentNullException.ThrowIfNull({Escape(p.Name)});");
@@ -687,11 +690,11 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         }
         else if (IsOwn(item) && c.Count == 3 && c.Peek() is { Name: "completed", Type: "callback" })
         {
-            // What FerroUI does later ends a task, on the thread that does it.
+            // What FerroUI does later ends a task, on the thread that does it. Who waits for it goes on with a job of its own: FerroUI is still at work there.
             var gives = returns is { IsGenericType: true } ? returns.GetGenericArguments()[0] : null;
             if (returns?.Namespace != "System.Threading.Tasks" || (gives is null ? "null" : Made(gives, "handle")) is not { } made) return No("no task");
             c.Clear();
-            w.Before.Add($"var __task = new global::System.Threading.Tasks.TaskCompletionSource<{(gives is null ? "object" : format(gives))}>();");
+            w.Before.Add($"var __task = new global::System.Threading.Tasks.TaskCompletionSource<{(gives is null ? "object" : format(gives))}>({(table.AtOnce.Contains(owner.FullName ?? "") ? "" : "global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously")});");
             w.Arguments.AddRange(["global::FerroUI.Avalonia.Interop.FerroEvent.Ended", $"global::FerroUI.Avalonia.Interop.FerroKnown.Ends(__task, static handle => {made})", "global::FerroUI.Avalonia.Interop.FerroEvent.Released"]);
             last = returns.IsValueType ? "return new(__task.Task);" : "return __task.Task;";
         }
@@ -750,6 +753,11 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         var asked = rest.Select(i => t.GetProperties().FirstOrDefault(o => AbiModel.Snake(o.Name) == i.Name) is { } own ? ($"{e}.{own.Name}", own.PropertyType, false) : isOwn ? Inside(t, e, i) : default).TakeWhile(static one => one.Item2 != null).ToArray();
         return isOwn || asked.Length == rest.Length ? asked : [];
     }
+
+    /// <summary>Whether an own function takes one optional value of an object, under the name of its property, and nothing for the object itself: `gl_profiles`
+    /// of the options for a context.</summary>
+    private static bool AsksOne(Type t, string name, AbiValue asks)
+        => t.IsClass && asks.Shape == "option<>" && AbiModel.Snake(name) != asks.Name && t.GetProperties().Any(p => AbiModel.Snake(p.Name) == asks.Name && !p.PropertyType.IsValueType);
 
     private static (string Name, Type Type, bool IsOut) Inside(Type t, string e, AbiValue asks)
     {
@@ -913,7 +921,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             w.After.Insert(0, $"global::System.GC.KeepAlive({provided});");
             return true;
         }
-        if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && (shape == AbiModel.AnyObject || shape.Contains("CultureInfo", StringComparison.Ordinal)))
+        if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && (shape is AbiModel.AnyObject or "option<>" || shape.Contains("CultureInfo", StringComparison.Ordinal)))
         {
             w.Arguments.Add($"FerroBound.Culture({e})");
             return true;
@@ -1083,6 +1091,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         {
             w.Before.Add($"ulong {held};");
             if (Made(want, held) is { } made) value = made;
+            // What an own function gives to be ended: the object ends when its handle is released.
+            else if (w.IsOwn && want.FullName == "System.IDisposable") value = $"new FerroBound.Temporary({held}, null)";
             else if (want.FullName == "System.Object") return No("object has no handle yet");
             else if (FormOf(want).Form == Form.Element) value = string.Format(System.Globalization.CultureInfo.InvariantCulture, Taken(want), held);
             else if (FormOf(want).Form is Form.Owned or Form.Interface) return No($"{want.Name} has no handle yet");

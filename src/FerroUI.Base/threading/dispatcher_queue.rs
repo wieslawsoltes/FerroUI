@@ -29,6 +29,7 @@ impl Dispatcher {
     }
 
     pub(crate) fn on_ready_for_explicit_background_processing(&self) {
+        crate::count_activity!(turns);
         self.lock().explicit_background_processing_requested = false;
         self.execute_jobs_core(true);
     }
@@ -111,7 +112,7 @@ impl Dispatcher {
             st.queue.take_turn(item);
             (std::mem::take(&mut st.dead_local_operations), st.turn_host.clone())
         };
-        let goes_on = priority > DispatcherPriority::INPUT && !self.has_shutdown_started();
+        let goes_on = priority > DispatcherPriority::INPUT && !self.has_shutdown_started() && !host.as_ref().is_some_and(|host| host.is_beside());
         self.words.goes_on.store(u32::from(goes_on), Ordering::Relaxed);
         for operation_id in dead_local_operations {
             self.discard_local_operation(operation_id);
@@ -152,6 +153,7 @@ impl Dispatcher {
     }
 
     pub(crate) fn signaled(&self) {
+        crate::count_activity!(turns);
         self.lock().signaled = false;
 
         self.execute_jobs_core(false);

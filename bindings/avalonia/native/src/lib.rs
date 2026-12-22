@@ -42,6 +42,8 @@ mod managed_convert;
 mod managed_culture;
 #[cfg(feature = "designer-support")]
 mod managed_designer;
+#[cfg(feature = "designer-support")]
+mod managed_previewer;
 #[cfg(feature = "dialogs")]
 mod managed_dialogs;
 mod managed_drawn;
@@ -65,6 +67,7 @@ mod managed_raw;
 pub mod managed_hits;
 mod managed_hosts;
 mod managed_input;
+mod managed_interfaces;
 mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
@@ -101,6 +104,8 @@ pub mod managed_scroll;
 pub mod members_controls;
 mod members_input;
 pub mod members_items;
+#[cfg(feature = "opengl")]
+pub mod members_opengl;
 pub mod members_menus;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
@@ -120,10 +125,12 @@ pub mod members_windows;
 pub mod members_x11;
 mod records;
 mod net_metadata;
+mod object_parts;
 mod offered;
 mod options;
 pub mod ring;
 pub mod slots;
+pub mod start_ahead;
 pub mod store;
 pub mod values;
 
@@ -278,6 +285,7 @@ mod tests {
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
         store::tests::a_member_of_an_enumeration_is_its_number();
+        store::tests::what_a_theme_gives_is_read_where_net_gives_nothing();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
@@ -295,12 +303,14 @@ mod tests {
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_input::tests::a_move_gives_all_its_points();
         managed_input::tests::the_details_of_a_key_cross_whole();
+        managed_input::tests::an_event_leaves_both_lists();
         managed_raw::tests::a_device_takes_raw_events_of_dotnet();
         managed_text_input::tests::a_client_of_dotnet_is_one_for_the_input_method();
         managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_animations::tests::a_list_has_the_transitions_it_is_given();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
+        managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_frames::tests::the_frames_of_an_object_are_one_block();
@@ -316,6 +326,10 @@ mod tests {
         members_interop::tests::a_picture_crosses_with_what_it_is_like();
         members_interop::tests::a_renderer_says_what_it_can_import();
         members_interop::tests::a_task_ends_as_the_job_does();
+        #[cfg(feature = "opengl")]
+        members_opengl::tests::a_context_is_current_as_long_as_its_handle();
+        #[cfg(feature = "opengl")]
+        members_opengl::tests::a_frame_keeps_what_it_is_drawn_with();
         errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();

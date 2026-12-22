@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.OpenGL;
 using Avalonia.OpenGL.Controls;
 using Avalonia.OpenGL.Egl;
+using Avalonia.Rendering.Composition;
 using Avalonia.Skia;
 using FerroUI.Avalonia.Interop;
 
@@ -82,6 +83,9 @@ internal static unsafe partial class Program
         window.UpdateLayout();
         control.RequestNextFrameRendering();
         Assert(control.Bounds.Width == 100 && control.Version == default, $"It has its place, and no version without a context: {control.Bounds}, {control.Version}");
+        var compositor = ElementComposition.GetElementVisual(window)!.Compositor;
+        foreach (var options in new[] { null, new CompositionGlContextOptions(), new CompositionGlContextOptions { GlProfiles = [new GlVersion(GlProfileType.OpenGLES, 3, 0)] } })
+            Assert(Frames(compositor.TryCreateCompatibleGlContextAsync(options).AsTask()) is null, "What draws in the memory of the process shows no texture of a graphics card");
         window.Close();
 
         var renderer = FerroBackendHost.ConfiguredRenderer;

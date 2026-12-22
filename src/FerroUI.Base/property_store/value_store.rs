@@ -26,7 +26,8 @@ use crate::{
 };
 use std::any::Any;
 use smallvec::SmallVec;
-use std::cell::{Cell, OnceCell, RefCell, UnsafeCell};
+use ferroui_system::cell::RefCell;
+use std::cell::{Cell, OnceCell, UnsafeCell};
 use std::rc::{Rc, Weak};
 
 #[cfg(feature = "language-binding")]
@@ -1920,7 +1921,7 @@ impl ValueStore {
 
     /// The holder that a holder inherits from.
     #[inline]
-    fn holder_above(&self, owner: &Ref<FerroObject>) -> Option<Ref<FerroObject>> {
+    pub(crate) fn holder_above(&self, owner: &Ref<FerroObject>) -> Option<Ref<FerroObject>> {
         self.inheritance_ancestor().filter(|above| !above.ptr_eq(owner))
     }
 

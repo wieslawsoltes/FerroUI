@@ -9,7 +9,8 @@ use crate::reactive::{
 };
 use crate::{AnyValue, BoxedValue, FerroProperty, FerroPropertyRegistry, Ref, StyledProperty, StyledValue, Visual};
 use std::any::TypeId;
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The rejection of an animator without a target property.

@@ -21,6 +21,7 @@ namespace Avalonia.Remote.Protocol
         private readonly MemoryStream _outputBlock = new MemoryStream();
         private readonly object _lock = new object ();
         private bool _writeOperationPending;
+        private bool _readingAlreadyStarted;
         private bool _writerIsBroken;
         private static readonly byte[] ZeroLength = new byte[4];
         public BsonStreamTransportConnection(IMessageTypeResolver resolver, Stream inputStream, Stream outputStream, Action disposeCallback)
@@ -37,6 +38,53 @@ namespace Avalonia.Remote.Protocol
         {
             _cancelSource.Cancel();
             _disposeCallback?.Invoke();
+        }
+
+        public void StartReading()
+        {
+            lock (_lock)
+            {
+                if (_readingAlreadyStarted)
+                    throw new InvalidOperationException("Reading has already started");
+                _readingAlreadyStarted = true;
+                Task.Run(Reader, _cancel);
+            }
+        }
+
+        async Task ReadExact(byte[] buffer)
+        {
+            int read = 0;
+            while (read != buffer.Length)
+            {
+                var readNow = await _inputStream.ReadAsync(buffer, read, buffer.Length - read, _cancel).ConfigureAwait(false);
+                if (readNow == 0)
+                    throw new EndOfStreamException();
+                read += readNow;
+            }
+        }
+
+        async Task Reader()
+        {
+            try
+            {
+                while (true)
+                {
+                    var infoBlock = new byte[20];
+                    await ReadExact(infoBlock).ConfigureAwait(false);
+                    var length = BitConverter.ToInt32(infoBlock, 0);
+                    var guidBytes = new byte[16];
+                    Buffer.BlockCopy(infoBlock, 4, guidBytes, 0, 16);
+                    var guid = new Guid(guidBytes);
+                    var buffer = new byte[length];
+                    await ReadExact(buffer).ConfigureAwait(false);
+                    var message = Deserializer.Deserialize(buffer, _resolver.GetByGuid(guid));
+                    OnMessage?.Invoke(this, message);
+                }
+            }
+            catch (Exception e)
+            {
+                FireException(e);
+            }
         }
 
         public async Task Send(object data)

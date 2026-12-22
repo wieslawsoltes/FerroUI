@@ -12,6 +12,12 @@ namespace Avalonia.Controls.Documents
 {
     public partial class InlineCollection
     {
+        public InlineCollection()
+        {
+            ResetBehavior = ResetBehavior.Remove;
+            this.ForEachItem(OnAdd, OnRemove, () => throw new NotSupportedException());
+        }
+
         public override void Add(Inline inline)
         {
             if (InlineHost is TextBlock textBlock && !string.IsNullOrEmpty(textBlock.Text))
@@ -34,6 +40,23 @@ namespace Avalonia.Controls.Documents
             {
                 Add(new Run(text));
             }
+        }
+
+        protected void Invalidate()
+        {
+            if (InlineHost is { } host)
+                FerroUI.Abi.Avalonia_Controls.FerroAbi.Check(FerroUI.Abi.Avalonia_Controls.FerroAbi.ferro_text_block_invalidate_text_layout(host.FerroHandle));
+            Invalidated?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void OnAdd(TextElement inline)
+        {
+            Invalidated?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void OnRemove(TextElement inline)
+        {
+            Invalidated?.Invoke(this, EventArgs.Empty);
         }
     }
 }

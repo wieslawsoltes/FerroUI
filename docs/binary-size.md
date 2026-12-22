@@ -427,9 +427,9 @@ What keeps code in this library, and what decides it:
   `scripts/generate_avalonia_ids.py`). No set is built that way: `FerroUI.Avalonia.Crates` makes any class by its name. For the set
   `standard-macos` it would be 4.49 MB less, computed from the archive of the baseline and not built.
 - **The loader of XAML.** The documents of an application (`ferro_avalonia_markup_build`) and those of FerroUI without classes of .NET
-  (`ferro_markup_load`, for `FerroCrates.LoadNativeMarkup` alone) are read by two forms of the loader. The second keeps 1.72 MB, the first
-  0.36 MB beside it (computed from the archive of the baseline). The second is a feature of its own, `own-markup`, which every library .NET
-  loads has; the sets a program is linked with do not, as it keeps every class.
+  (`ferro_markup_load`, for `FerroCrates.LoadNativeMarkup` alone) are read by two forms of the loader. The second is a feature of its own,
+  `own-markup`, which every library .NET loads has; the sets a program is linked with do not, as it keeps every class. What each of them and
+  the tables of the types keep is listed below ("What markup keeps").
 - **Relocations.** A library for macOS 11.0 has a list of all pointers in its constants, 254,680 bytes in the library of 22 December, and all
   of them are changed when it is loaded. For macOS 12.0, which the packages need at least, the linker writes chained fixups instead. The last
   link asks for 12.0 now (`scripts/avalonia_linker.py`); the difference is not measured yet.
@@ -445,6 +445,35 @@ What keeps code in this library, and what decides it:
   keep the names they had.
 - **Unwinding.** The packages ship `dist`, which ends the program at a panic (docs/avalonia-build-configuration.md, section 2.2). The tables of
   unwinding were 12.1 MB of the baseline, and the landing pads are code beside them.
+
+**What markup keeps, and what of it an application with compiled XAML reaches.** The build compiles the XAML of a .NET application to code
+that makes objects of .NET. That code calls `ferro_avalonia_document` (1 kB), `ferro_avalonia_path` (8 kB),
+`ferro_avalonia_selector_property` (3 kB) and the functions every property and object has, and no loader. The numbers are from the shipped
+library itself (`standard-macos`, `dist`, 36,221,048 bytes): its link map, the calls and addresses in its code and the pointers in its
+constants give a graph that reaches 99.4 % of it. Each number is what goes when that row alone is cut, in kB, so shared parts are in no row
+and the rows do not add up.
+
+| Function or table | kB | Of it code | Reached by an application with compiled XAML |
+| --- | ---: | ---: | --- |
+| Typed path of each declared property (`MarkupProperty::typed_path_element`, 448 properties) | 920.7 | 787.3 | No. Only a document of FerroUI read at run time asks for it. **Removed** (section 4.41) |
+| Methods by name (`MarkupType::methods`, 173 types) | 313.2 | 279.5 | No: a binding to a method runs in .NET. With `own-markup` only |
+| Constructors with arguments (`MarkupType::constructors`, 260 types) | 128.7 | 113.5 | No. With `own-markup` only |
+| Static properties by name (`MarkupType::static_properties`) | 86.1 | 62.5 | No. With `own-markup` only |
+| `ferro_markup_load`: the classes of FerroUI as types of the compiler, the standard evaluation | 211.9 | 195.0 | No. `own-markup` |
+| `ferro_avalonia_markup_build`, `_host`, `_assembly`: the types of .NET from their metadata, their evaluation | 317.3 | 304.5 | Not by its own documents; by `AvaloniaRuntimeXamlLoader` and by `AvaloniaXamlLoader.Load` of a document that has no compiled form |
+| What the two loaders share: the transformers 375, `xamlx` 323, types 137, evaluation 71, `roxmltree` 42, others | 1,516.0 | 1,356.0 | As the row above |
+| Getters and setters of the properties | 533.7 | 530.0 | Yes: `ferro_get_*` and `ferro_set_*` of a property without a styled one, and the 56 bindings by name of the two themes |
+| Events by name | 158.5 | 138.0 | Yes: the numbers of events |
+| Members of enumerations, `parse`, fields, attributes | 226.0 | 73.3 | Yes: conversions of values |
+
+So a program whose XAML is all compiled needs none of 2.0 MB of loaders, but the public API of the official packages does: both classes named
+above are in it, and whether a program calls them is known only when it is trimmed. A program linked with the static library leaves the loader
+out then (`FerroUILoadsMarkup`). In a library that .NET loads it stays, and what follows is a choice of the flavors, not made here:
+
+| `standard` after section 4.41 without | kB less | What is missing then |
+| --- | ---: | --- |
+| `own-markup`, with the three tables that go with it | 768 | `FerroCrates.LoadNativeMarkup` and `FerroNative.LoadMarkup` answer "not supported"; nothing of the official packages |
+| both loaders and the three tables | 2,603 | the above, and `AvaloniaRuntimeXamlLoader`: not possible without a loss of the official API |
 
 What an application that references `FerroUI.Avalonia` alone would lose with a library that has the classes of .NET only and no `own-markup`,
 from comparing the public types of the 29 assemblies with the entries of the library and following each call that looks a type up:
@@ -462,7 +491,8 @@ The list is not empty, so `standard` keeps every class and `own-markup`. It woul
 `FerroUI.Avalonia.Crates`, whose applications need the full library in any case.
 
 **The gate** (`scripts/avalonia_size_gate.py`): `features` checks with `cargo tree` that a loaded library has the tables, that a linked one
-has none of what keeps every class, that the standard flavor has one renderer and two themes, that no profile the packages ship unwinds and that each has link-time optimization; it runs with the gate of the C ABI.
+has none of what keeps every class, that none has the typed paths of the declarations and that their members by name come with `own-markup`
+alone, that the standard flavor has one renderer and two themes, that no profile the packages ship unwinds and that each has link-time optimization; it runs with the gate of the C ABI.
 `sizes <stage>` compares the libraries `scripts/native_build.py` made with `bindings/avalonia/native/sizes.json`: more than 0.5 % larger
 fails, and more than 2 % smaller fails until the size is recorded. One size is recorded, `standard` for macOS arm64.
 
@@ -2409,6 +2439,32 @@ What changed, in the order of the bytes:
   (`StyledValue::Storage`), not for the type of the property. Enumerations share `EnumValue`, references `StoredRef` and `StoredWeakRef`, and
   the types few properties have `StoredShared`; a type with a form of its own keeps it, so a read is what it was.
 - **Untyped values are compared by one body.** `any_value_eq` had the type check and the downcast in each copy; a copy is the comparison only.
+- **An untyped value is its own `Any`.** `AnyValue` had a function for each type that gave the value as `dyn Any`, and with it a second table of
+  methods for the type. The value is upcast instead, which needs neither; only what stands for another value (a member of the table of an
+  enumeration, a resource of .NET) says which. `is` and `downcast_ref` are one function for all types. It asks the type of the value first, so a value
+  of the type is found with one call through its table instead of two. In the library of FerroUI.Avalonia before (standard, 22 December, without
+  link-time optimization): 2,976 functions with 35,840 bytes and 2,503 tables with 80,096 bytes, none of them equal to another, and 3,325
+  places with 54 bytes on average. Expected: 0.12 to 0.15 MB less; not built and not measured yet.
+- **A stored closure has no second copy of its code.** The table of a `dyn Fn` has a slot for `FnOnce::call_once`, which consumes the closure and
+  which nothing can call through an `Rc`. The compiler fills it with a copy of the closure's code, and no linker finds that it is dead. In the
+  same library 3,329 functions with 382,124 bytes were named by such a slot alone. Where one crate keeps closures of many types, they are trait
+  objects of one method now (`stored_call.rs`), and the cast to an interface, which held a function and nothing else, is that function with an
+  adapter:
+
+  | Closures | Tables | Copies, bytes | The same after folding equal functions |
+  |---|---:|---:|---:|
+  | Handlers of routed events | 212 | 38,272 | 38,272 |
+  | Casts to interfaces | 117 | 24,188 | 24,188 |
+  | Functions of composition expressions | 163 | 21,116 | 772 |
+  | Class handlers of properties | 179 | 11,736 | 288 |
+  | Casts of boxed values | 42 | 6,012 | 400 |
+  | Orders of values | 20 | 4,572 | 4,572 |
+  | Conversions with a state | 14 | 1,776 | 1,776 |
+  | Together | 747 | 107,672 | 70,268 |
+
+  The slots and the tables of the casts to interfaces are 15,696 bytes more. A closure without a state has the same code in both slots, which a
+  linker that folds equal functions would keep once; the one in use does not. Not built and not measured yet. What is left are the closures
+  whose type is part of the API (`Rc<dyn Fn(..)>`), in about 900 places.
 - **Sorts of few items share one body** (`shared_sort.rs`). The sort of the standard library is about 4 kB for each type of item and each order.
   The shared one sorts the numbers of the items and moves the items once. Sorts that run in a frame or over many items keep the other one.
 - **A run of an animation is compiled once.** `AnimationRun` has the time, the iterations, the delay and the state; the part for a type is
@@ -2442,6 +2498,26 @@ What changed, in the order of the bytes:
   them. A property of a class and a value type is a view of the one of the value type: 122 of them had the construction written out. A read
   or a write on an object whose class declared the property asks nothing, where it compared the bases before; on a derived class it is one
   search where it was one search and two walks over the bases. Estimated 230 kB.
+- **The first use of a property is a description.** 1,791 accessors had 357 kB in their first call: the initialisation of the class, the
+  second look at the cell, ten options with their defaults, the write of the cell and the registration of the type of the values, about 200
+  bytes each. `__property_first_use` of an accessor now gives the cell it has in a register anyway, the class, the function that registers
+  and what the type of the values has to one function for all. A property with a default value and nothing else, as four in five are, names
+  its class, its name and the value; the options are written once for each storage type. The inlined part of an accessor is what it was:
+  the read of the cell and a call. Estimated 200 kB.
+- **A place that makes something is a size and a call.** The library has 22,300 of them, 19,200 with a size known when it is compiled. Each
+  had the call of an empty function, the alignment, a look for null and, for 14,800, a call with both numbers for the case without
+  memory: 440 kB. The allocator (`ferroui_system::memory`) never answers a size of its lists with null, so the compiler leaves the look
+  and the case out; it takes the size alone. With whole-program optimization the lists themselves would be written out at each place,
+  about 100 bytes for a new block and 60 for a freed one, 3 MB together. The functions of the allocator are not inlined for that reason. The
+  instructions of a block made and freed are those of the library without that optimization (14.4 against 14.5 billion in the same run).
+  A block above 2,048 bytes can be null as before: a picture with a wrong size is refused, not a fault.
+- **A fault in code that is copied has no position.** Of 37,300 places that end the process with a text, 50 lines of the source make 45 %:
+  small functions that are inlined, and functions made for each type. Each place kept its position (24 bytes) and the instructions that
+  load it, and for a missing value the text and its length. `ferroui_system::cell::RefCell` is the cell of the standard library with one
+  function for all borrows that fail, and `ferroui_system::expected!` is `Option::expect` with the text in a function of its own. The 43
+  files with the most copied borrows use the cell for their private fields (9,186 places), and 29 lines use the option (5,698 places). A cell
+  of a public function stays the one of the standard library. The instructions of a borrow that succeeds are the same, compared in a small
+  program; a build with debug assertions still tells the position. Estimated 240 kB, also for applications in Rust.
 
 **Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
 1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,
@@ -2463,6 +2539,41 @@ with the real files over small stand-ins for the framework (Rust 1.90, arm64, wh
 
 A copy of these that comes back is counted by the same script, `--limits` with a file of names and the most copies there may be. The bytes after
 are not measured yet; the figures above are from the archive and need no build.
+
+### 4.41 What only a document read at run time asks the metadata for
+
+The declaration of a type for markup (`ferro_markup_type!`) is one table for three readers: the markup compiler, the run-time loader and the
+bindings by name. A table is data with pointers to functions, so each entry is linked with the table, whoever reads it.
+
+**The typed path of a property.** `MarkupProperty::typed_path_element` adds a property to a binding path in its typed form, so that a binding
+whose path is this property alone is evaluated without a box. Every entry kept `TypedClrPropertyInfo` and `TypedBindingExpression` for its
+two types. The one reader that needs all of them is the run-time loader. A compiled document names the typed functions itself, and takes the
+entry from the table only for a getter that can fail or for none. The feature `typed-path-metadata` of `ferroui-base` records them all, and
+the feature `runtime` of the loader enables it; without it the table has the entry in those cases alone. In the library of FerroUI.Avalonia
+it was 920,689 bytes, 7,104 functions and constants:
+
+| | Functions | Bytes |
+| --- | ---: | ---: |
+| `TypedClrPropertyInfo` as a property (get, set, name, box) | 759 | 200,420 |
+| Constants (tables of functions, the entries' types) | 1,851 | 133,429 |
+| Closures: getter, setter and entry of each property | 984 | 128,728 |
+| Reading the source into the slot (`read_into_slot`) | 112 | 62,072 |
+| Writing the target to the source (`write_target_to_source`) | 112 | 60,692 |
+| All others | 3,286 | 335,348 |
+
+It has the loader without its feature `runtime`, as the library of the C ABI with `markup` has now: the documents they read bind to objects of
+another language, which have no Rust type. A path to a property of a Rust type in such a document has the element with boxes, which gives the
+same values and is the one paths of more than one property always had there.
+
+**Members a document finds by name.** Constructors with arguments, methods and static properties are read by the loader and by a binding of
+FerroUI that names a method. The library of a language that compiles its documents itself and runs its bindings itself has neither. With the
+feature `compiled-documents` of `ferroui-base` the declarations of the framework record none of the three, 556 kB once the loader is gone; `named-members` records
+them again, and `own-markup` of FerroUI.Avalonia enables it, as its documents are documents of FerroUI. So the libraries .NET loads
+have them today and the sets a program is linked with do not. No program in Rust has the feature: the tables are as they were.
+
+Expected for `standard-macos` with `dist`: 36,221,048 bytes less about 921,000 of code and constants, and less of `__unwind_info` and of the
+list of pointers. It is **not built yet**, so the recorded size is the one before. `scripts/avalonia_size_gate.py features` fails when one of
+the two comes back.
 
 ## 5. What an executable is made of
 

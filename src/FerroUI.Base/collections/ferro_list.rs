@@ -4,7 +4,8 @@ pub use ferroui_system::collections::specialized::{
     NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs, SharedNotifyCollectionChangedEventArgs,
 };
 use crate::utilities::{HandlerList, WeakEventSender};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 /// Describes the action notified on a clear of a [`FerroList`].

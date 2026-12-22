@@ -26,7 +26,7 @@ pub use markup_type::{
     MarkupValue, TypeOf,
 };
 #[doc(hidden)]
-pub use markup_type::{__NoTypeMarkup, __TypeMarkup, __TypeMarkupProbe};
+pub use markup_type::{__named_members, __NoTypeMarkup, __TypeMarkup, __TypeMarkupProbe};
 #[cfg(feature = "compiler-metadata")]
 pub use property_accessors::{declared_property_accessors, property_accessors, record_property_accessor, PropertyAccessor};
 #[cfg(feature = "compiler-metadata")]

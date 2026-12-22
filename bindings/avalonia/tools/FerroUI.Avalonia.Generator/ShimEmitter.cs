@@ -138,7 +138,9 @@ internal sealed partial class ShimEmitter
         foreach (var ca in SafeCustomAttributes(asm))
         {
             var fn = ca.AttributeType.FullName;
-            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute")
+            // The assembly of the proxies of a test sees what it sees in the original: a test stands in for an internal interface.
+            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute"
+                || fn is "System.Runtime.CompilerServices.InternalsVisibleToAttribute" && ca.ConstructorArguments[0].Value is string friend && friend.StartsWith("DynamicProxyGenAssembly2,"))
             {
                 var args = string.Join(", ", ca.ConstructorArguments.Select(FormatAttrArg));
                 sb.AppendLine($"[assembly: global::{fn}({args})]");
@@ -256,8 +258,14 @@ internal sealed partial class ShimEmitter
         foreach (var callback in platform.GetProperties().Where(static p => p.SetMethod != null && p.PropertyType.GetMethod("Invoke") != null))
             if (Binder!.Handler(t, callback) is { } hears) says.Append($" platform.{callback.Name} = {hears};");
             else Binder.Unbound.Add($"{by}.{callback.Name}: {Binder.Why}");
-        return $"private unsafe void Hear({FormatType(platform)} platform) {{{says}{(more.Length > 0 ? $" {more};" : "")} }}";
+        return $"internal unsafe void Hear({FormatType(platform)} platform) {{{says}{(more.Length > 0 ? $" {more};" : "")} }}";
     }
+
+    /// <summary>The members of the interface of a platform that have a window hear one. A program that has no such platform calls nobody there, and what a window
+    /// hears of one, its clipboards among it, is not in the program.</summary>
+    private IEnumerable<string> HeardOf(Type t)
+        => from known in t.IsInterface ? _table.Heard : [] where known.Value.Split(' ')[0] == t.FullName
+           select $"internal void HeardBy{known.Key.Split('.')[^1]}({FormatType(t.Assembly.GetType(known.Key)!)} window) => window.Hear(this);";
 
     /// <summary>The member of an abstract class that raises one of its events: `RaiseChanged` for `Changed`, `RequestReset` for `ResetRequested`.</summary>
     private static string? RaiserOf(Type t, string name)
@@ -270,7 +278,7 @@ internal sealed partial class ShimEmitter
     {
         if (!IsHeard(t, out var by, out _) || c.GetParameters() is not [{ } given, .. var more] || given.ParameterType.FullName != by) return null;
         var platform = Esc(given.Name!);
-        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}if ({platform} != null) Hear({platform}); }}";
+        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}{platform}?.HeardBy{t.Name}(this); }}";
     }
 
     /// <summary>The property of a window that keeps its platform; those of the classes below show it.</summary>
@@ -313,6 +321,7 @@ internal sealed partial class ShimEmitter
             {
                 string? writes = p.SetMethod is { IsAbstract: true, IsPublic: true } ? Bound(of => Binder.Setter(of, p)) : "";
                 if (writes is null) Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
+                if (string.IsNullOrEmpty(writes)) (reads, _) = ElementBinder.Kept(t, p, reads, "", _table);
                 sb.AppendLine($"{inner}{(p.GetMethod!.IsPublic ? overrides : "internal override")} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads}{(string.IsNullOrEmpty(writes) ? "" : " set " + writes)} }}");
             }
             else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
@@ -501,8 +510,10 @@ internal sealed partial class ShimEmitter
         }
 
         if (IsHeard(t, out var heard, out var more)) sb.AppendLine(mIndent + Hear(t, heard, more));
+        foreach (var member in HeardOf(t)) sb.AppendLine(mIndent + member);
         if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
             sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
+        EmitCombined(sb, t, mIndent);
         if (t.FullName == "Avalonia.Media.Colors")
         {
             sb.AppendLine($"{mIndent}/// <summary>The colors by their names.</summary>");
@@ -727,7 +738,7 @@ internal sealed partial class ShimEmitter
             return $$"""
                 namespace {{type[..^(name.Length + 1)]}}
                 {
-                    public partial class {{name}}
+                    public partial {{(IsRecordHere(assembly.GetType(type)!) ? "record class" : "class")}} {{name}}
                     {
                         static {{name}}()
                         {
@@ -788,7 +799,8 @@ internal sealed partial class ShimEmitter
         if (genName == "StyledProperty" && ft.IsGenericType && !isStaticOwner)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            return $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
+            var registered = $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
+            return _table.Brought.TryGetValue(ft.GetGenericArguments()[0].FullName ?? "", out var brought) ? $"{brought}({registered})" : registered;
         }
         if (genName == "DirectProperty" && ft.IsGenericType && ft.GetGenericArguments().Length == 2)
         {
@@ -1559,7 +1571,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Shaped(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
+        if ((Shaped(owner, m) ?? Turned(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Combines(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;
@@ -1792,6 +1804,8 @@ internal sealed partial class ShimEmitter
                 if (_kernel.ExplicitMembers.Contains($"{typeKey}::EXPLICIT:E:{normIface}.{e.Name}")) continue;
                 var expKey = $"{ifaceName}.E.{eKey}";
                 if (!emittedExplicit.Add(expKey)) continue;
+                // One that nobody raises: who waits for it would wait for ever.
+                Guess(t, $"{iface.Name}.{e.Name}");
                 sb.AppendLine($"{indent}event {FormatType(e.EventHandlerType!)} {ifaceName}.{Esc(e.Name)} {{ add {{ }} remove {{ }} }}");
             }
             foreach (var m in iface.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(Counts))

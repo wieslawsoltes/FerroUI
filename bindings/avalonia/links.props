@@ -118,7 +118,6 @@
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
     <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
-    <Linked Include="Avalonia.Controls/Platform/PlatformManager.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/SystemFontAppBuilderExtension.cs" />
@@ -136,7 +135,7 @@
     <Linked Include="Avalonia.Controls/WindowTransparencyLevel.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.DesignerSupport'">
-    <Linked Include="Avalonia.DesignerSupport/DesignWindowLoader.cs" />
+    <Linked Include="Avalonia.DesignerSupport/Remote/FileWatcherTransport.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Dialogs'">
     <Linked Include="Avalonia.Dialogs/Internal/AvaloniaDialogsInternalViewModelBase.cs" />
@@ -174,7 +173,6 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup.Xaml'">
     <Linked Include="Markup/Avalonia.Markup.Xaml/EagerParentStackEnumerator.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Extensions.cs" />
-    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/FunctionPointerPropertyInfo.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlParentStackProviderWrapper.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlRuntimeHelpers.cs" />
   </ItemGroup>

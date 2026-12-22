@@ -642,7 +642,7 @@ impl FerroObject {
 
     #[inline]
     fn vt(&self) -> &'static FerroObjectVTable {
-        self.vtable.get().expect("object is not instantiated")
+        ferroui_system::expected!(self.vtable.get(), "object is not instantiated")
     }
 
     /// Returns the virtual table of the object viewed as class `T`'s table.
@@ -662,11 +662,7 @@ impl FerroObject {
     #[inline]
     pub fn ref_of<T: ObjectType>(this: &T) -> Ref<T> {
         let object: &FerroObject = this.upcast();
-        let ptr = object
-            .this
-            .get()
-            .and_then(Weak::upgrade)
-            .expect("object is not instantiated or is being dropped");
+        let ptr = ferroui_system::expected!(object.this.get().and_then(Weak::upgrade), "object is not instantiated or is being dropped");
         // `this` is the `T` part of the object behind `ptr`.
         Ref::from_rc(ptr)
     }
@@ -680,7 +676,7 @@ impl FerroObject {
     /// A weak reference to this object.
     #[inline]
     pub fn to_weak(&self) -> WeakRef<FerroObject> {
-        WeakRef::from_weak(self.this.get().expect("object is not instantiated").clone())
+        WeakRef::from_weak(ferroui_system::expected!(self.this.get(), "object is not instantiated").clone())
     }
 
     /// The runtime type of the object.
@@ -1813,3 +1809,7 @@ fn value_marker<T: 'static>(value: &T) -> Option<ValueMarker> {
         None
     }
 }
+
+#[cfg(test)]
+#[path = "property_changed_listeners_tests.rs"]
+mod property_changed_listeners_tests;

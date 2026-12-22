@@ -165,4 +165,48 @@ internal static partial class Program
             return new(one);
         }
     }
+
+    /// <summary>The arguments of an event are there until the last handler is done and go with its route, also where a handler throws after it took the element away.</summary>
+    private static void TestRoutesThatEnd()
+    {
+        var (seen, order) = (new List<WeakReference>(), new List<string>());
+        Raise();
+        Assert(string.Join(", ", order) == "first, clicked, second, around second", $"the handlers of the events: {string.Join(", ", order)}");
+        for (var i = 0; i < 20 && seen.Exists(static one => one.IsAlive); i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert(seen.Count == 3 && !seen.Exists(static one => one.IsAlive), "the arguments of an event live longer than its route");
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        void Raise()
+        {
+            var (first, second) = (new Button(), new Button());
+            var panel = new StackPanel { Children = { first, second } };
+            var window = new Window { Width = 100, Height = 100, Content = panel };
+            window.Show();
+            first.GotFocus += (_, e) =>
+            {
+                seen.Add(new(e));
+                order.Add("first");
+                panel.Children.Remove(first);
+                throw new InvalidOperationException("first");
+            };
+            second.Click += (_, e) => { seen.Add(new(e)); order.Add("clicked"); };
+            second.GotFocus += (_, e) =>
+            {
+                seen.Add(new(e));
+                // An event that begins and ends on the way of this one.
+                second.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                order.Add("second");
+            };
+            panel.GotFocus += (_, e) => { if (ReferenceEquals(e.Source, second)) order.Add("around second"); };
+            Assert(Thrown<InvalidOperationException>(() => first.Focus()) == "first", "what a handler throws comes to the call around the event");
+            second.Focus();
+            window.Close();
+        }
+    }
 }
