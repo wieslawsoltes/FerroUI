@@ -28,6 +28,11 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/Properties/AssemblyInfo.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/testproject/**/*.cs" />
   </ItemGroup>
+  <!-- The messages of the remote protocol, those of an application among them. -->
+  <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/tests/Avalonia.DesignerSupport.Tests')">
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.DesignerSupport.Tests/RemoteProtocolTests.cs" Link="Upstream/DesignerSupport/RemoteProtocolTests.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.DesignerSupport.Tests/Helpers.cs" Link="Upstream/DesignerSupport/Helpers.cs" />
+  </ItemGroup>
   <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes -->
   <ItemGroup>
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/BindingExpressionExtensions.cs" />
