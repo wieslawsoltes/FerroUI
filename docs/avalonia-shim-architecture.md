@@ -532,6 +532,18 @@ Such a control must not draw, handle text, virtualize, or measure many elements 
 
 A class of linked source counts as one of an application: the generator names it to the runtime (`OwnAssemblies.Linked`), so that FerroUI calls the members it overrides. Its themes are the documents of the release, as `LinkedResource` items with the name `Theme.<Control>.xaml`.
 
+### 4.8 Controls of a Crate Beside the Others
+
+The color picker is a crate of its own in FerroUI (`ferroui-controls-color-picker`), a package of its own in .NET, and a feature of the native library (`color-picker`). It is generated as the controls of `Avalonia.Controls` are. What differs is that a library without the feature has none of it:
+
+- **Classes.** The model of the C ABI numbers the classes of the main crates only. `beside.rs` names those of the crate, with the sizes of their tables; .NET asks for the number of one by its name when it meets the class. Without the feature the answer is 0.
+- **Functions.** `features` in `bind.json` says which crate needs which feature. In a library without it the places of its functions in the table answer that the call is not supported, so the numbers of all others stay the same.
+- **Members and events.** `crates` in `bridge.json` says the feature and the package of the crate. Its members are in `members` with the others. One that changes a value (`changes`) or an event with values (`values`) gets them in the place of four numbers, in the form both sides have.
+- **Receivers.** A function of .NET that only the crate calls is under `receivers` of the crate, and is given to FerroUI when the first object of its class is made. The palettes an application implements (`IColorPalette`) are asked that way; one of FerroUI crosses by its handle, and no call comes back for it.
+- **Converters.** A converter of FerroUI converts a value of .NET through one function (`ferro_avalonia_convert`): the value, the parameter and the answer have the form of a resource. An answer that is the value itself is the same object of .NET.
+
+A second crate of this kind needs a line in `features`, one in `crates`, and its classes in `beside.rs`.
+
 ---
 
 ## 5. Bait-and-Switch NuGet Packaging Strategy (`FerroUI.Avalonia.*`)
