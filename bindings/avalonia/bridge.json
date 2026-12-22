@@ -3299,8 +3299,8 @@
       "Avalonia.DesignerSupport.Remote.RemoteDesignerEntryPoint": [
         "managed_previewer.rs",
         {
-          "Say": "Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection.Send(message)",
-          "Show": "Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection.Send(new Avalonia.Remote.Protocol.Viewport.FrameMessage { Format: Avalonia.Remote.Protocol.Viewport.PixelFormat })"
+          "show": "OnTransportMessage(string?, string?, string?)",
+          "end": "Die(string)"
         }
       ]
     },
@@ -3780,6 +3780,7 @@
     "peer_new": "",
     "peer_raise": "",
     "presenter_register": "",
+    "previewed_window": "",
     "provider_own": "operation",
     "resource_find": "",
     "resources_notify": "",

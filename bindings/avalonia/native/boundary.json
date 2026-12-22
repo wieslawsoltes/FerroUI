@@ -547,7 +547,8 @@
       "ferro_avalonia_i_gl_external_semaphore_wait_semaphore", "ferro_avalonia_i_gl_external_semaphore_wait_timeline_semaphore"
     ],
     "starts the platform of the previewer, or says that a designer runs the program": [
-      "ferro_avalonia_is_designer_mode", "ferro_avalonia_previewer", "ferro_avalonia_previewer_message", "ferro_avalonia_previewer_render_scaling",
+      "ferro_avalonia_is_designer_mode", "ferro_avalonia_previewed_window", "ferro_avalonia_previewer", "ferro_avalonia_previewer_answer",
+      "ferro_avalonia_previewer_calls", "ferro_avalonia_previewer_has_windows", "ferro_avalonia_previewer_program", "ferro_avalonia_previewer_start",
       "ferro_avalonia_set_is_design_mode", "ferro_avalonia_set_is_designer_mode"
     ]
   },
