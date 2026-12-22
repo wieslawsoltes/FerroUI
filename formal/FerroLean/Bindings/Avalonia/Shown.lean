@@ -58,11 +58,11 @@ theorem tell_fits (first : V) (s : State V) (after : V) (fits : Fits first s) : 
   obtain ⟨chain, known⟩ := fits
   unfold State.tell
   by_cases same : s.before = after
-  · rw [if_pos same]
+  · rw [ite_eq_left same]
     refine ⟨chain, ?_⟩
     show after = last first s.told
     rw [← known, same]
-  · rw [if_neg same]
+  · rw [ite_eq_right same]
     exact ⟨⟨same, known, chain⟩, rfl⟩
 
 theorem step_fits (first : V) (s : State V) (next : Step V) (fits : Fits first s) : Fits first (step s next) := by

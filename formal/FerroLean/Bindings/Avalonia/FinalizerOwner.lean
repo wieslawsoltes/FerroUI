@@ -2,8 +2,8 @@
   # FerroLean.Bindings.Avalonia.FinalizerOwner
 
   What FerroUI keeps for an object of .NET is owned by a small object beside it (`FerroOwner`), whose finalizer gives it
-  back. Finalizers run in any order, and one that ran before may hand the object to somebody. So the owner asks whether
-  the memory of the object is there (its weak handle tracks that), and waits for the next collection if it is.
+  back. Finalizers run in any order, and one that ran before may hand the object to somebody. So the small object looks
+  whether the memory of the object is there (its weak handle tracks that), and waits for the next collection if it is.
 
   Elements have no owner of their own: after a collection there is one look over them (`FerroElements`). It asks about those
   whose object the collection may have taken, and about no others.

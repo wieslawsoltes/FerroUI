@@ -1712,6 +1712,22 @@ pub unsafe extern "C" fn ferro_browser_app_builder_with_text_scaling(this: Ferro
     })
 }
 
+/// Calls `ferroui_browser::pre_setup_browser` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_pre_setup_browser(builder: FerroHandle, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let options = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_browser::BrowserPlatformOptions>(options)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::AppBuilder, _>(builder, |builder| {
+            let result = ::ferroui_browser::pre_setup_browser(builder, options);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::DEFAULT_WINDOWS_STORAGE_KEY` (generated; see `include/ferroui_browser.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_browser_default_windows_storage_key(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {

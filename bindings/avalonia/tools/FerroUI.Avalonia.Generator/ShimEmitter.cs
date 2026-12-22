@@ -119,7 +119,7 @@ internal sealed partial class ShimEmitter
     public ShimEmitter(string asmName, FerroApiModel ferro, RuntimeKernelIndex kernel, PropertyFacts facts, BindTable table)
     {
         _table = table;
-        _plain = new PlainCode(FormatType, Esc, FormatLiteral, KeepsFields, IsMemberVisible, IsPresent, IsThere, Names);
+        _plain = new PlainCode(FormatType, Esc, FormatLiteral, KeepsFields, IsMemberVisible, IsPresent, IsThere, IsNamed, Names);
         _facts = facts;
         _asmName = asmName;
         _ferro = ferro;
@@ -673,7 +673,7 @@ internal sealed partial class ShimEmitter
     private void EmitField(StringBuilder sb, Type owner, FieldInfo f, string indent, bool isReadOnlyStruct)
     {
         EmittedMembers++;
-        var vis = GetFieldVisibility(f);
+        var vis = IsNamed(f) ? "internal" : GetFieldVisibility(f);
         if (Row(f, vis) is { } row)
         {
             sb.AppendLine(indent + row);
@@ -930,7 +930,7 @@ internal sealed partial class ShimEmitter
         }
         var plain = _plain.Constructor(c);
         if (plain is null && !IsEmpty(owner, c) || IsAvaloniaObject(owner) && !IsAsked(owner) && !IsSaid(owner, c)) Guess(owner, Signature(c));
-        else if (plain != null && (isStruct || SetsMore(owner, plain.Value.Body) || plain.Value.Chained.Length > 0 && !plain.Value.Chained.EndsWith("()", StringComparison.Ordinal) || c.GetParameters().Length > 0 || (plain.Value.Body != "{ }" || plain.Value.Chained.EndsWith(')') && !plain.Value.Chained.EndsWith("()", StringComparison.Ordinal)) && !IsAvaloniaObject(owner)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
+        else if (plain != null && (isStruct || SetsMore(owner, plain.Value.Body) || plain.Value.Chained.Length > 0 && !plain.Value.Chained.EndsWith("()", StringComparison.Ordinal) || c.GetParameters().Length > 0 || IsSaid(owner, c) && plain.Value.Body != "{ }" || (plain.Value.Body != "{ }" || plain.Value.Chained.EndsWith(')') && !plain.Value.Chained.EndsWith("()", StringComparison.Ordinal)) && !IsAvaloniaObject(owner)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? plain.Value.Body : WithParts(owner, plain.Value.Body))}");
             return;
@@ -1058,9 +1058,10 @@ internal sealed partial class ShimEmitter
             }
     }
 
-    /// <summary>Whether a property has a list of what a parameter lists.</summary>
+    /// <summary>Whether a property has a list or an array of what a parameter lists.</summary>
     private static bool IsListOf(Type property, Type parameter)
-        => property.IsGenericType && parameter.IsGenericType && property.GetGenericTypeDefinition().FullName is "System.Collections.Generic.IReadOnlyList`1" or "System.Collections.Generic.IReadOnlyCollection`1"
+        => property.IsSZArray && parameter.IsGenericType && parameter.GetGenericTypeDefinition().FullName == "System.Collections.Generic.IEnumerable`1" && property.GetElementType() == parameter.GenericTypeArguments[0]
+            || property.IsGenericType && parameter.IsGenericType && property.GetGenericTypeDefinition().FullName is "System.Collections.Generic.IReadOnlyList`1" or "System.Collections.Generic.IReadOnlyCollection`1"
             && parameter.GetGenericTypeDefinition().FullName == "System.Collections.Generic.IEnumerable`1" && property.GenericTypeArguments[0] == parameter.GenericTypeArguments[0];
 
     private bool IsCarried(Type owner, PropertyInfo property)
@@ -1080,7 +1081,7 @@ internal sealed partial class ShimEmitter
     /// <summary>The values two objects of a class are compared by: what its constructors take, or all that a record holds.</summary>
     private List<PropertyInfo> ComparedBy(Type owner)
     {
-        if (_table.Compared.TryGetValue(owner.FullName ?? "", out var names)) return [.. names.Split(' ').Select(name => owner.GetProperty(name) ?? throw new InvalidOperationException($"{owner.FullName} has no {name}"))];
+        if (_table.Compared.TryGetValue(owner.FullName ?? "", out var names)) return [.. names.Replace("?", "").Split(' ').Select(name => owner.GetProperty(name) ?? throw new InvalidOperationException($"{owner.FullName} has no {name}"))];
         var all = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         var known = all.Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && (IsPlain(owner, p) || KeepsFields(owner) && _plain.IsRead(p))).ToList();
         // A value somebody wrote by hand is one as well: without it different objects would be equal.
@@ -1106,7 +1107,7 @@ internal sealed partial class ShimEmitter
         if (IsEqualsOf(owner, m) && ComparedBy(owner) is { Count: > 0 } values)
         {
             string other = Esc(ps[0].Name!);
-            var compared = string.Join(" && ", values.Select(v => $"global::System.Collections.Generic.EqualityComparer<{FormatType(v.PropertyType)}>.Default.Equals({Esc(v.Name)}, {other}.{Esc(v.Name)})"));
+            var compared = string.Join(" && ", values.Select(v => _table.Compared.GetValueOrDefault(owner.FullName ?? "")?.Split(' ').Contains(v.Name + "?") == true ? $"({Esc(v.Name)} ?? \"\") == ({other}.{Esc(v.Name)} ?? \"\")" : $"global::System.Collections.Generic.EqualityComparer<{FormatType(v.PropertyType)}>.Default.Equals({Esc(v.Name)}, {other}.{Esc(v.Name)})"));
             return owner.IsValueType ? $"=> {compared};" : $"=> {other} is not null && {compared};";
         }
         if (m.Name == "Equals" && ps is [{ ParameterType.FullName: "System.Object" }] && IsComparable(owner))
@@ -1877,7 +1878,7 @@ internal sealed partial class ShimEmitter
                 if (!emittedExplicit.Add(expKey)) continue;
                 var (gp, _) = FormatMethodGenericParams(m);
                 _isOverride = true;
-                sb.AppendLine($"{indent}{TypeOf(m.ReturnParameter)} {ifaceName}.{Esc(m.Name)}{gp}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {Binder?.Net(t, m, $"{m.DeclaringType!.FullName}.{m.Name}") ?? Binder?.Explicit(t, m) ?? Shown(t, m) ?? Forward(t, m)}");
+                sb.AppendLine($"{indent}{TypeOf(m.ReturnParameter)} {ifaceName}.{Esc(m.Name)}{gp}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {Binder?.Net(t, m, $"{(m.DeclaringType!.IsGenericType ? m.DeclaringType.GetGenericTypeDefinition() : m.DeclaringType).FullName}.{m.Name}") ?? Binder?.Explicit(t, m) ?? Shown(t, m) ?? Forward(t, m)}");
                 _isOverride = false;
             }
         }
@@ -2326,8 +2327,11 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>What applications see, and the internal members linked source needs (<c>internals</c> of the table).</summary>
-    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo && IsAwaited(m.DeclaringType!) || m is ConstructorInfo { IsPrivate: true } made && (IsNumber(made) || PropertyFacts.IsMaker(made)) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || m.IsAssembly && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
-    private bool IsMemberVisible(FieldInfo f) => f.IsPublic && (!f.IsStatic || !IsInternal(f.DeclaringType!) || f.DeclaringType!.IsEnum || Named.Contains(f.Name)) || f.IsFamily || f.IsFamilyOrAssembly || f.IsAssembly && Named.Contains(f.Name);
+    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo && IsAwaited(m.DeclaringType!) || m is ConstructorInfo { IsPrivate: true } made && (IsNumber(made) || PropertyFacts.IsMaker(made)) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || (m.IsAssembly || m.IsPrivate) && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
+    private bool IsMemberVisible(FieldInfo f) => f.IsPublic && (!f.IsStatic || !IsInternal(f.DeclaringType!) || f.DeclaringType!.IsEnum || Named.Contains(f.Name)) || f.IsFamily || f.IsFamilyOrAssembly || f.IsAssembly && Named.Contains(f.Name) || IsNamed(f);
+
+    /// <summary>Whether the table names a field that is not public: the class keeps something there that members written here read, and it is internal then.</summary>
+    private bool IsNamed(FieldInfo f) => (f.IsPrivate || f.IsAssembly) && _table.Internals.Contains($"{(f.DeclaringType!.IsConstructedGenericType ? f.DeclaringType.GetGenericTypeDefinition() : f.DeclaringType).FullName}.{f.Name}");
 
     /// <summary>Whether a public member of an internal type is there: somebody names it, or a class above it or an interface asks for it.</summary>
     private bool IsUsed(MethodBase m) => !IsInternal(m.DeclaringType!) || m.IsVirtual || m.IsConstructor || m.IsSpecialName && !m.IsStatic || m.Name.StartsWith("op_", StringComparison.Ordinal) || m.Name.StartsWith('<') || Named.Contains(NameOf(m)) || IsRecord(m.DeclaringType!);

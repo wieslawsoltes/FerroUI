@@ -112,7 +112,6 @@
     <Linked Include="Avalonia.Controls/Utils/BindingEvaluator.cs" />
     <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
     <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />
-    <Linked Include="Avalonia.Controls/WindowTransparencyLevel.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Dialogs'">
     <Linked Include="Avalonia.Dialogs/Internal/ChildFitter.cs" />

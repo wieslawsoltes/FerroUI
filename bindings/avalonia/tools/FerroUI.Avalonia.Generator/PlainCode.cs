@@ -14,7 +14,7 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>Members of the official assemblies that only say something of the public API in other words: a constant, a call of
 /// another member, a cast, that they are not for use. Their code is a line without a branch over members that applications could call too, so it is a fact
 /// of the API as the default of a property is. Anything else has no answer here.</summary>
-internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps, Func<MethodBase, bool> isWritten, Func<Type, bool> isPresent, Func<MemberInfo, bool> isThere, Action<MethodBase> names)
+internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps, Func<MethodBase, bool> isWritten, Func<Type, bool> isPresent, Func<MemberInfo, bool> isThere, Func<FieldInfo, bool> isNamed, Action<MethodBase> names)
 {
     private readonly Dictionary<string, (PEReader Image, MetadataReader Reader)> _images = new(StringComparer.Ordinal);
 
@@ -152,7 +152,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                     // A member of an argument that is a value.
                     if (op == 0x0F && Argument(place) is { Type.Name: not "Nullable`1" } argument) { stack.Push(argument with { IsPlace = true }); break; }
                     if ((op == 0x0F ? Argument(place) : Local(place)) is not { } given) return null;
-                    stack.Push(Defaulted(given, op, place));
+                    // A value put aside is where it lies: a member is called on it.
+                    stack.Push(given.Type is { IsValueType: true, Name: not "Nullable`1" } ? given with { IsPlace = true } : Defaulted(given, op, place));
                     break;
                 case 0x14: stack.Push(new("null", null) { IsFixed = true }); break;
                 case >= 0x15 and <= 0x1E: stack.Push(Number(op - 0x16)); break;
@@ -160,7 +161,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x20: stack.Push(Number(code.ReadInt32())); break;
                 case 0x23: stack.Push(new(literal(code.ReadDouble(), typeof(double)), null) { IsFixed = true }); break;
                 case 0x72: stack.Push(new(literal(reader.GetUserString((UserStringHandle)MetadataTokens.Handle(code.ReadInt32())), typeof(string)), null) { IsFixed = true }); break;
-                case 0x26: var unused = stack.Pop(); Settle(); steps.Add(unused.IsRefused ? $"global::System.ArgumentNullException.ThrowIfNull({unused.Text.Split(" ?? ", 2)[0]})" : unused.Text); break;
+                case 0x26: var unused = stack.Pop(); Settle(); steps.Add(unused.IsRefused ? $"global::System.ArgumentNullException.ThrowIfNull({unused.Text.Split(" ?? ", 2)[0]})" : unused.Text.Contains(" ?? throw ", StringComparison.Ordinal) ? "_ = " + unused.Text : unused.Text); break;
                 case 0x2A:
                     if (code.RemainingBytes > 0 || stack.Count > 1) throw new NotPlain();
                     if (stack.Count == 1) result = stack.Pop();
@@ -213,6 +214,11 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x58 or 0x59 or 0x5A or 0x5B:
                     var (right, left) = (stack.Pop(), stack.Pop());
                     stack.Push(new($"{Atom(left)} {"+-*/"[op - 0x58]} {Atom(right)}", left.Type ?? right.Type, IsAtom: false));
+                    break;
+                // A truth that is compared with the other one.
+                case 0xFE01:
+                    if (stack.Pop().Constant is not 0 || stack.Pop() is not { Type.FullName: "System.Boolean" } truth) throw new NotPlain();
+                    stack.Push(new($"!{Atom(truth)}", truth.Type, IsAtom: false));
                     break;
                 case 0x65: var positive = stack.Pop(); stack.Push(new($"-{Atom(positive)}", positive.Type, IsAtom: false)); break;
                 // An array and what is in it.
@@ -283,15 +289,15 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             return true;
         }
 
-        // brtrue L; pop; ldstr name; newobj ArgumentNullException; throw; L: which refuses nothing.
+        // brtrue L; pop; ldstr text; newobj an exception that says it; throw; L: which refuses nothing.
         Value? Refused(Value given)
         {
             if (!given.IsAtom || given.IsReference || given.Items != null || !Follows(0x2D)) return null;
             int over = code.ReadSByte(), from = code.Offset;
             if (!Follows(0x26, 0x72)) throw new NotPlain();
             var name = reader.GetUserString((UserStringHandle)MetadataTokens.Handle(code.ReadInt32()));
-            if (!Follows(0x73) || Method(method, reader, code.ReadInt32()) is not { DeclaringType.FullName: "System.ArgumentNullException" } made || made.GetParameters().Length != 1 || !Follows(0x7A) || code.Offset != from + over) throw new NotPlain();
-            return new($"{given.Text} ?? throw new global::System.ArgumentNullException({literal(name, typeof(string))})", given.Type, IsAtom: false) { IsRefused = true };
+            if (!Follows(0x73) || Method(method, reader, code.ReadInt32()) is not ConstructorInfo { DeclaringType: { IsPublic: true } refusal } made || made.GetParameters() is not [{ ParameterType.FullName: "System.String" }] || !Follows(0x7A) || code.Offset != from + over) throw new NotPlain();
+            return new($"{given.Text} ?? throw new {format(refusal)}({literal(name, typeof(string))})", given.Type, IsAtom: false) { IsRefused = refusal.FullName == "System.ArgumentNullException" };
         }
 
         // call HasValue; brtrue L; <default>; br M; L: load again; call GetValueOrDefault; M:
@@ -363,11 +369,17 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             var one = stack.Pop();
             if (p.ParameterType.IsByRef != one.IsReference || one.IsReference && p.ParameterType.GetElementType() != one.Type) throw new NotPlain();
             if (one.IsReference) { given.Add(one.Text); continue; }
-            given.Add(one.Items != null ? throw new NotPlain() : As(one, p.ParameterType));
+            given.Add(one.Items != null ? throw new NotPlain() : IsOfOther(called, p, one) ? $"({format(p.ParameterType)}){Atom(one)}" : As(one, p.ParameterType));
         }
         given.Reverse();
         return string.Join(", ", given);
     }
+
+    /// <summary>Whether another member of the name takes the value as what it is: the compiler would call that one, where the code gives the value as less.</summary>
+    private static bool IsOfOther(MethodBase called, ParameterInfo place, Value value)
+        => value is { Constant: null, Type: { IsValueType: false } type } && !Same(type, place.ParameterType) && called is MethodInfo
+            && called.DeclaringType!.GetMember(called.Name, MemberTypes.Method, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance).Cast<MethodBase>()
+                .Any(other => other != called && other.GetParameters() is var given && given.Length == called.GetParameters().Length && given[place.Position].ParameterType.IsAssignableFrom(type) && !Same(given[place.Position].ParameterType, place.ParameterType));
 
     private bool Usable(Type t) => t.IsGenericParameter || (t.HasElementType ? Usable(t.GetElementType()!) : (t.IsVisible || isPresent(t.IsGenericType ? t.GetGenericTypeDefinition() : t)) && (!t.IsGenericType || t.GetGenericArguments().All(Usable)));
 
@@ -491,6 +503,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     {
         var (owner, field) = FieldOf(from, reader, token);
         if (!self.IsThis || owner != from.DeclaringType) throw new NotPlain();
+        if (isNamed(field)) return new($"this.{escape(field.Name)}", field.FieldType);
         if (Held(owner, field.Name, token) is not { } held || from.Name == "get_" + held.Name || held.GetMethod?.IsPublic != true || held.PropertyType != field.FieldType) throw new NotPlain();
         return new($"this.{escape(held.Name)}", held.PropertyType);
     }

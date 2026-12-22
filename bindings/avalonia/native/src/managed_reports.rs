@@ -7,10 +7,11 @@ use crate::managed_input::data_of;
 use crate::managed_object::ManagedObject;
 use crate::managed_resources::{change_of_classes, key_at, ValueForm};
 use crate::store::number_of;
-use ferroui_base::controls::ResourceKey;
+use ferroui_base::controls::{Classes, ResourceKey};
 use ferroui_base::language_binding::ClassesChange;
 use ferroui_base::{FerroObject, FerroProperty, StyledElement};
 use ferroui_capi::{call, ferro_property_id, known_handle, object_of, FERRO_BAD_HANDLE, FERRO_OK, FERRO_TYPE_MISMATCH, FerroHandle, FerroStatus};
+use ferroui_controls::{Flyout, MenuFlyout};
 use std::rc::Rc;
 
 /// What a class of FerroUI gave the property `own` of an element, as a value of the property `net` .NET has beside it. The object of .NET makes it and keeps it. `None`:
@@ -54,22 +55,28 @@ pub extern "C" fn ferro_avalonia_watch_classes(element: FerroHandle) -> FerroSta
     FERRO_OK
 }
 
-/// Gives an element the classes .NET has for it, by the numbers of their names: those it has not come, the others go. UI thread only.
+/// The classes a flyout gives what shows its content.
+fn of_flyout(object: &FerroObject) -> Option<Classes> {
+    let classes = object.downcast_ref::<Flyout>().map(Flyout::flyout_presenter_classes);
+    classes.or_else(|| object.downcast_ref::<MenuFlyout>().map(MenuFlyout::flyout_presenter_classes))
+}
+
+/// Gives an element, or what shows the content of a flyout, the classes .NET has for it, by the numbers of their names: those it has not come, the
+/// others go. UI thread only.
 ///
 /// # Safety
-/// `element` is the address of an element, and `names` has `count` numbers.
+/// `element` is the address of an element or of a flyout, and `names` has `count` numbers.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject, names: *const i32, count: i32) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (element, names) = unsafe { (&*element, if count == 0 { &[][..] } else { std::slice::from_raw_parts(names, count as usize) }) };
-    let Some(element) = element.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };
+    let Some(classes) = element.downcast_ref::<StyledElement>().map(StyledElement::classes).or_else(|| of_flyout(element)) else { return FERRO_TYPE_MISMATCH };
     let text = |number: &i32| match key_at(*number) {
         Some(ResourceKey::String(name)) => Some(name),
         _ => None,
     };
     call(|| {
-        let classes = element.classes();
         // The one that changes, as most of the time, comes or goes by itself. .NET has it already, and is not told.
         match change_of_classes(&classes, names) {
             ClassesChange::Nothing => return,
