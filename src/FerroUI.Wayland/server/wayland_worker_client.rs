@@ -171,19 +171,25 @@ impl WaylandWorkerClient {
 
     /// The render surfaces of a surface of the worker: Vulkan (`VK_KHR_wayland_surface`),
     /// the two surfaces of EGL (the window system integration of the driver, the dmabuf
-    /// swapchain), then the software `wl_shm` framebuffer.
+    /// swapchain), optional Dawn surface, then the software `wl_shm` framebuffer.
     fn render_surfaces(
         &self,
         id: WSurfaceId,
         metrics: Arc<WaylandVulkanSurfaceMetrics>,
     ) -> Vec<Arc<dyn IPlatformRenderSurface>> {
         let graphics = self.worker.platform_graphics().clone();
-        vec![
+        let mut surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = vec![
             Arc::new(WaylandVulkanSurface::new(id, graphics.clone(), metrics)),
             Arc::new(WaylandEglWsiSurface::new(id, graphics.clone())),
-            Arc::new(WaylandEglDmaBufSurface::new(id, graphics)),
-            Arc::new(WaylandFramebuffer::new(WaylandRenderSurfaceTarget::Surface(id))),
-        ]
+            Arc::new(WaylandEglDmaBufSurface::new(id, graphics.clone())),
+        ];
+        #[cfg(feature = "dawn")]
+        surfaces.push(super::transient::rendering::wayland_dawn::WaylandDawnSurface::for_worker_surface(
+            id,
+            graphics,
+        ));
+        surfaces.push(Arc::new(WaylandFramebuffer::new(WaylandRenderSurfaceTarget::Surface(id))));
+        surfaces
     }
 
     /// Creates a new xdg_toplevel surface and returns the bundle of UI-thread

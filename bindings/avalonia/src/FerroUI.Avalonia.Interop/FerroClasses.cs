@@ -21,6 +21,9 @@ public static unsafe class FerroClasses
         return known;
     }
 
+    /// <summary>The type of a class FerroUI has just this one for; 0 for an interface, and for a class of this package it has no counterpart of.</summary>
+    public static nint Exactly(Type type) => type.IsInterface || IsOwn?.Invoke(type) == true && !FerroIds.TypeIdByName.ContainsKey(type.Name) ? 0 : Of(type);
+
     /// <summary>The class a type stands for, when .NET has used it.</summary>
     public static Type? ClassOf(nint type) => s_classes.GetValueOrDefault(type);
 

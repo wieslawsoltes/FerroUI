@@ -21,6 +21,8 @@
 
 pub mod automation;
 pub mod d_composition;
+#[cfg(feature = "dawn")]
+pub mod dawn;
 pub mod direct_x;
 pub mod input;
 pub mod interop;
@@ -129,6 +131,11 @@ pub use win32_platform_options::{Win32CompositionMode, Win32DpiAwareness, Win32P
 pub use win32_top_level_scene_info::Win32TopLevelSceneInfo;
 pub use win32_type_extensions::Win32TypeExtensions;
 pub use swap_chain_top_level_impl::SwapChainTopLevelImpl;
+#[cfg(feature = "dawn")]
+pub use dawn::{
+    Win32DawnCompositionBinding, Win32DawnPlatformGraphics, Win32DawnSupport, Win32DawnSurface,
+    Win32DawnSurfaceFactory, Win32DawnSurfaceHooks,
+};
 
 #[cfg(windows)]
 pub use app_notification_manager::Win32AppNotificationManager;

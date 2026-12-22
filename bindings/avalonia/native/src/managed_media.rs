@@ -62,7 +62,7 @@ pub(crate) fn value_of<T: PropertyValue + Clone>(handle: FerroHandle) -> Option<
 // ---- collections --------------------------------------------------------------------------------
 
 /// Puts parts into the collection of an object in the place of `removed` others from `index`, of all for a negative
-/// number: the stops of a gradient, the parts of a group, the figures of a path.
+/// number: the stops of a gradient, the parts of a group, the figures of a path, the items of a native menu, the tray icons of an application.
 ///
 /// # Safety
 /// `parts` has `count` handles.
@@ -79,6 +79,9 @@ pub unsafe extern "C" fn ferro_avalonia_set_parts(
     };
     // SAFETY: as the caller says.
     let parts = unsafe { slice(parts, count) };
+    if let Some(status) = crate::members_controls::set_parts(&owner, index, removed, parts) {
+        return status;
+    }
     fn splice<T: ObjectType>(list: &MediaCollection<Ref<T>>, index: i64, removed: i64, parts: &[FerroHandle]) {
         let at = if removed < 0 { 0 } else { usize::try_from(index).unwrap_or(0).min(list.len()) };
         if removed < 0 {
@@ -591,6 +594,8 @@ pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, out: *mut Ferr
             points(lines.points())
         } else if let Some(lines) = owner.cast::<PolyLineSegment>() {
             points(lines.points())
+        } else if let Some(items) = crate::members_controls::parts(&owner) {
+            items
         } else {
             points(owner.cast::<PolyBezierSegment>()?.points()?)
         })

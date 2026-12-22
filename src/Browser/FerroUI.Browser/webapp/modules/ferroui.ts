@@ -9,6 +9,7 @@ import { WebRenderTarget } from "./ferroui/rendering/webRenderTarget";
 import { SoftwareRenderTarget } from "./ferroui/rendering/softwareRenderTarget";
 import { WebGlRenderTarget } from "./ferroui/rendering/webGlRenderTarget";
 import { WebGpuRenderTarget } from "./ferroui/rendering/webGpuRenderTarget";
+import { SkiaWebGpuRenderTarget } from "./ferroui/rendering/skiaWebGpuRenderTarget";
 import { ProGpuWebGpuBridge } from "./ferroui/rendering/progpuWebGpuBridge";
 import { SharedGlFrames } from "./ferroui/rendering/sharedGlFrames";
 import { FerroExports } from "./ferroui/ferroExports";
@@ -69,6 +70,7 @@ export {
     SoftwareRenderTarget,
     WebGlRenderTarget,
     WebGpuRenderTarget,
+    SkiaWebGpuRenderTarget,
     ProGpuWebGpuBridge,
     SharedGlFrames,
     FerroExports,

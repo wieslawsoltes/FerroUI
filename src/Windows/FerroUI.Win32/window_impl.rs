@@ -588,6 +588,22 @@ mod imp {
             let surface_factory = locator.get_service::<dyn IWindowsSurfaceFactory>();
             let use_redirection_bitmap = if Win32GlManager::platform_graphics_kind() == Some(Win32PlatformGraphicsKind::NativeDirect3D11) {
                 false
+            } else if Win32GlManager::platform_graphics_kind() == Some(Win32PlatformGraphicsKind::Dawn) {
+                #[cfg(feature = "dawn")]
+                {
+                    let mode = crate::dawn::select_win32_dawn_composition_mode(
+                        &Win32Platform::options().composition_mode,
+                        Some(Win32Platform::windows_version()),
+                        Win32Platform::windows_version() >= crate::dawn::MIN_WINUI_COMPOSITION_VERSION,
+                        Win32Platform::windows_version() >= PlatformConstants::WINDOWS8,
+                    )
+                    .unwrap_or(crate::win32_platform_options::Win32CompositionMode::RedirectionSurface);
+                    !crate::dawn::requires_no_redirection_bitmap(mode)
+                }
+                #[cfg(not(feature = "dawn"))]
+                {
+                    true
+                }
             } else { match &surface_factory {
                 Some(surface_factory) => gl_platform.is_none() || !surface_factory.requires_no_redirection_bitmap(),
                 None => true,
@@ -700,6 +716,52 @@ mod imp {
                     } else if Win32GlManager::platform_graphics_kind() == Some(Win32PlatformGraphicsKind::Wgl) {
                         let gl_surface: Arc<dyn IPlatformRenderSurface> = WglGlPlatformSurface::new(handle);
                         *this.gl_surface.borrow_mut() = Some(gl_surface);
+                    } else if Win32GlManager::platform_graphics_kind() == Some(Win32PlatformGraphicsKind::Dawn) {
+                        #[cfg(feature = "dawn")]
+                        {
+                            use crate::dawn::{
+                                select_win32_dawn_composition_mode, Win32DawnCompositionBinding, Win32DawnSurface,
+                                Win32DawnSurfaceHooks,
+                            };
+                            use crate::win32_platform_options::Win32CompositionMode;
+                            use ferroui_controls::platform::{INativePlatformHandleSurface, IPlatformHandle};
+
+                            let mode = select_win32_dawn_composition_mode(
+                                &Win32Platform::options().composition_mode,
+                                Some(Win32Platform::windows_version()),
+                                Win32Platform::windows_version() >= crate::dawn::MIN_WINUI_COMPOSITION_VERSION,
+                                Win32Platform::windows_version() >= PlatformConstants::WINDOWS8,
+                            )
+                            .unwrap_or(Win32CompositionMode::RedirectionSurface);
+                            let hwnd = IPlatformHandle::handle(&*handle) as usize;
+                            let hinstance = get_module_handle(None) as usize;
+                            let initial_size = INativePlatformHandleSurface::size(&*handle);
+                            let initial_scaling = INativePlatformHandleSurface::scaling(&*handle);
+                            let hooks = locator
+                                .get_service::<Arc<dyn Win32DawnSurfaceHooks>>()
+                                .map(|h| (*h).clone());
+                            let handle_for_metrics = handle.clone();
+                            let provider = Arc::new(move || {
+                                (
+                                    INativePlatformHandleSurface::size(&*handle_for_metrics),
+                                    INativePlatformHandleSurface::scaling(&*handle_for_metrics),
+                                    handle_for_metrics.is_ready(),
+                                )
+                            });
+                            let dawn_surface = Win32DawnSurface::with_hooks(
+                                Win32DawnCompositionBinding::Hwnd { hinstance, hwnd },
+                                mode,
+                                initial_size,
+                                initial_scaling,
+                                hooks,
+                                Some(provider),
+                            );
+                            let dispose_surface = dawn_surface.clone();
+                            *this.gl_surface.borrow_mut() = Some(dawn_surface);
+                            *this.gl_surface_dispose.borrow_mut() = Some(Arc::new(move || {
+                                ferroui_dawn::IDawnPlatformSurface::dispose(&*dispose_surface);
+                            }));
+                        }
                     }
                 }
             }

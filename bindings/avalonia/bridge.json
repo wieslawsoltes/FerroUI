@@ -61,6 +61,8 @@
     "DragDrop": ["ferroui_base::input", "Avalonia.Input"],
     "Thumb": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "TimePicker": ["ferroui_controls", "Avalonia.Controls"],
+    "TransitioningContentControl": ["ferroui_controls", "Avalonia.Controls"],
+    "SplitButton": ["ferroui_controls", "Avalonia.Controls"],
     "ToggleButton": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "TopLevel": ["ferroui_controls", "Avalonia.Controls"],
     "Popup": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
@@ -81,6 +83,10 @@
     {"class": "Button", "slot": "on_flyout_opened", "name": "OnFlyoutOpened"},
     {"class": "Button", "slot": "on_flyout_closed", "name": "OnFlyoutClosed"},
     {"class": "ToggleButton", "slot": "toggle", "name": "Toggle"},
+    {"class": "SplitButton", "slot": "on_click_primary", "name": "OnClickPrimary", "takes": "RoutedEventArgs"},
+    {"class": "SplitButton", "slot": "on_click_secondary", "name": "OnClickSecondary", "takes": "RoutedEventArgs"},
+    {"class": "SplitButton", "slot": "on_flyout_opened", "name": "OnFlyoutOpened"},
+    {"class": "SplitButton", "slot": "on_flyout_closed", "name": "OnFlyoutClosed"},
     {"class": "AutoCompleteBox", "slot": "populate_complete", "name": "PopulateComplete", "call": true},
     {"class": "CalendarDatePicker", "slot": "clear", "name": "Clear", "call": true},
     {"class": "ComboBox", "slot": "clear", "name": "Clear", "call": true},
@@ -145,10 +151,10 @@
     {"class": "ContentPresenter", "slot": "apply_template", "name": "ApplyTemplate", "call": "sealed override"},
     {"class": "TemplatedControl", "slot": "apply_template", "name": "ApplyTemplate", "call": "sealed override"},
     {"class": "ContextMenu", "slot": "close", "name": "Close", "call": "override"},
-    {"class": "OpenGlControlBase", "slot": "on_open_gl_init", "name": "OnOpenGlInit", "takes": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "value": "crate::graphics::version_of(gl)", "args": "_gl = new GlInterface(new GlVersion((GlProfileType)(value & 255), (int)(value >> 8 & 255), (int)(value >> 16 & 255), value >> 24 != 0), static name => FerroImports.GlAddress(System.Text.Encoding.UTF8.GetBytes(name)))"},
-    {"class": "OpenGlControlBase", "slot": "on_open_gl_deinit", "name": "OnOpenGlDeinit", "takes": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "args": "_gl!", "after": "_gl = null"},
-    {"class": "OpenGlControlBase", "slot": "on_open_gl_lost", "name": "OnOpenGlLost", "takes": "", "after": "_gl = null"},
-    {"class": "OpenGlControlBase", "slot": "on_open_gl_render", "name": "OnOpenGlRender", "takes": "gl: &ferroui_opengl::GlInterface, framebuffer: i32", "within": "crate::graphics::Current::of(gl)", "value": "i64::from(framebuffer)", "args": "_gl!, (int)value"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_init", "name": "OnOpenGlInit", "parameters": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "value": "crate::graphics::version_of(gl)", "args": "_gl = new GlInterface(new GlVersion((GlProfileType)(value & 255), (int)(value >> 8 & 255), (int)(value >> 16 & 255), value >> 24 != 0), static name => FerroImports.GlAddress(System.Text.Encoding.UTF8.GetBytes(name)))"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_deinit", "name": "OnOpenGlDeinit", "parameters": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "args": "_gl!", "after": "_gl = null"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_lost", "name": "OnOpenGlLost", "parameters": "", "after": "_gl = null"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_render", "name": "OnOpenGlRender", "parameters": "gl: &ferroui_opengl::GlInterface, framebuffer: i32", "within": "crate::graphics::Current::of(gl)", "value": "i64::from(framebuffer)", "args": "_gl!, (int)value"},
     {"class": "OpenGlControlBase", "slot": "request_next_frame_rendering", "name": "RequestNextFrameRendering", "call": true}
   ],
   "kept": {
@@ -193,8 +199,10 @@
     {"name": "drag_over", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_leave", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drop", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
+    {"name": "transition_completed", "args": "TransitionCompletedEventArgs", "member": false, "owner": "TransitioningContentControl"},
     {"name": "loaded", "args": "RoutedEventArgs", "owner": "Control", "hook": "Load"},
-    {"name": "unloaded", "args": "RoutedEventArgs", "owner": "Control", "hook": "Load"}
+    {"name": "unloaded", "args": "RoutedEventArgs", "owner": "Control", "hook": "Load"},
+    {"name": "size_changed", "args": "SizeChangedEventArgs", "owner": "Control", "hook": "Load"}
   ],
   "input_event": [
     ["kind", "i32", "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."],
@@ -225,7 +233,8 @@
     ["text", "text", "The text, or the symbol of the key, as UTF-8; null where there is none."],
     ["text_length", "i64", "The bytes of the text."],
     ["old_focus", "data", "The .NET object that had the focus; its handle where .NET raises the event."],
-    ["new_focus", "data", "The .NET object that gets the focus, or is to be seen; its handle where .NET says it."]
+    ["new_focus", "data", "The .NET object that gets the focus, or is to be seen; its handle where .NET says it."],
+    ["contents", "data", "The content before and the one that came: two `ValueForm`, which live until the next event of the kind."]
   ],
   "arguments": {
     "RoutedEventArgs": {"new": ["event", "source"]},
@@ -258,13 +267,15 @@
     "TextChangedEventArgs": {"in": "Avalonia.Controls", "new": ["event", "source"]},
     "TextChangingEventArgs": {"in": "Avalonia.Controls", "make": "new TextChangingEventArgs(routedEvent, TextBox.WithText(source))"},
     "RequestBringIntoViewEventArgs": {"in": "Avalonia.Controls", "set": ["TargetObject Visual new_focus"], "change": ["TargetRect Rect contact"]},
-    "DrawerClosingEventArgs": {"in": "Avalonia.Controls", "new": ["event"], "cancel": "Cancel"}
+    "DrawerClosingEventArgs": {"in": "Avalonia.Controls", "new": ["event"], "cancel": "Cancel"},
+    "SizeChangedEventArgs": {"in": "Avalonia.Controls", "new": ["event", "source", "PreviousSize Size position", "NewSize Size delta"]},
+    "TransitionCompletedEventArgs": {"in": "Avalonia.Controls", "new": ["From object contents.0", "To object contents.1", "HasRunToCompletion bool count"]}
   },
   "navigates": {
     "Avalonia.Controls.NavigationPage": {"Push": "page parameter", "Pop": "result", "PopToRoot": "", "PopToPage": "page", "PushModal": "page parameter", "PopModal": "result", "PopAllModals": "", "Replace": "page parameter", "InsertPage": "page before waits", "RemovePage": "page waits"}
   },
   "happens": {
-    "Avalonia.Controls.Page": {"0": "SendNavigatedTo NavigatedToEventArgs page? kind parameter", "2": "SendNavigatedFrom NavigatedFromEventArgs page? kind parameter"},
+    "Avalonia.Controls.Page": {"0": "OnNavigatedTo NavigatedToEventArgs page? kind parameter", "2": "OnNavigatedFrom NavigatedFromEventArgs page? kind parameter"},
     "Avalonia.Controls.NavigationPage": {
       "4": "Pushed NavigationEventArgs page kind parameter", "5": "Popped NavigationEventArgs page kind parameter", "6": "PoppedToRoot NavigationEventArgs page kind parameter",
       "7": "PageInserted PageInsertedEventArgs page before", "8": "PageRemoved PageRemovedEventArgs page", "9": "ModalPushed ModalPushedEventArgs page", "10": "ModalPopped ModalPoppedEventArgs page"
@@ -298,11 +309,17 @@
   "changed": {
     "Avalonia.Controls": {
       "Avalonia.Controls.Calendar": {"DisplayDate": "DisplayDateChanged CalendarDateChangedEventArgs", "DisplayMode": "DisplayModeChanged CalendarModeChangedEventArgs"},
-      "Avalonia.Controls.CalendarDatePicker": {"SelectedDate": "OnDateSelected"},
+      "Avalonia.Controls.CalendarDatePicker": {"SelectedDate": "SelectedDateChanged SelectionChangedEventArgs:Primitives.SelectingItemsControl.SelectionChangedEvent items"},
       "Avalonia.Controls.DatePicker": {"SelectedDate": "SelectedDateChanged DatePickerSelectedValueChangedEventArgs"},
+      "Avalonia.Controls.NumericUpDown": {
+        "NumberFormat": "OnNumberFormatChanged", "FormatString": "OnFormatStringChanged", "Increment": "OnIncrementChanged", "IsReadOnly": "OnIsReadOnlyChanged", "Maximum": "OnMaximumChanged",
+        "Minimum": "OnMinimumChanged", "Text": "OnTextChanged", "TextConverter": "OnTextConverterChanged", "Value": ["OnValueChanged", "RaiseValueChangedEvent"]
+      },
+      "Avalonia.Controls.PageNavigationHost": {"Page": "=Content"},
       "Avalonia.Controls.PipsPager": {"SelectedPageIndex": "RaiseEvent PipsPagerSelectedIndexChangedEventArgs"},
       "Avalonia.Controls.TimePicker": {"SelectedTime": "OnSelectedTimeChanged"},
       "Avalonia.Controls.Window": {"IsVisible": "OnIsVisibleChanged", "Owner": "OnOwnerChanged"},
+      "Avalonia.Controls.Primitives.ToggleButton": {"IsChecked": "OnIsCheckedChanged RoutedEventArgs:IsCheckedChangedEvent"},
       "Avalonia.Controls.Shapes.Polygon": {"Points": "OnPointsChanged"},
       "Avalonia.Controls.Shapes.Polyline": {"Points": "OnPointsChanged"}
     }
@@ -312,7 +329,7 @@
       "Places": "HearsInApplication", "Root": "IsRootItself"},
     "Visual": {"Render": "Render(DrawingContext)", "Bounds": "HearsInApplication", "Trees": "OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs)", "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()"},
     "Layoutable": {"Measure": "MeasureOverride(Size):Size", "Arrange": "ArrangeOverride(Size):Size", "MeasureInvalidated": "OnMeasureInvalidated()"},
-    "Control": {"Bounds": "OnSizeChanged(SizeChangedEventArgs)", "Scroll": "this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType())"},
+    "Control": {"Scroll": "this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType())"},
     "ContentControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
     "HeaderedItemsControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
     "HeaderedSelectingItemsControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
@@ -376,6 +393,7 @@
     "Avalonia.Animation.OwnTransitions": ["managed_pages.rs", {
       "start": "Start(IPageTransition, Visual?, Visual?, bool, long)", "cancel": "Cancel(long)", "update": "Update(IProgressPageTransition, FerroPageProgress*)"
     }],
+    "Avalonia.Data.Core.ExpressionNodes.ElementNode": ["managed_elements.rs", {"found": "Found(ElementNode, nint)", "is": "Is(ElementNode, nint)"}],
     "Avalonia.Data.NativeBindings": ["managed_binding.rs", {
       "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)", "end": "End(BindingExpressionBase)", "convert": "Convert(Converters.IValueConverter, bool, ConvertedValue*, bool)"
     }],
@@ -403,8 +421,13 @@
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_typefaces.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],
+    "bindings/avalonia/native/src/managed_designer.rs": [],
+    "bindings/avalonia/native/src/managed_dialogs.rs": [],
+    "bindings/avalonia/native/src/managed_remote.rs": [],
+    "bindings/avalonia/native/src/managed_storage.rs": [],
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_content.rs": [],
+    "bindings/avalonia/native/src/managed_convert.rs": [],
     "bindings/avalonia/native/src/managed_reports.rs": ["ferro_avalonia_report_of", "ferro_avalonia_own_value", "ferro_avalonia_classes_set"],
     "bindings/avalonia/native/src/managed.rs": ["Made", "ferro_avalonia_box_templated", "ferro_avalonia_template", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants", "ferro_avalonia_layout_places", "ferro_avalonia_type", "ferro_avalonia_class", "ferro_avalonia_class_style_key", "ferro_avalonia_make", "ferro_avalonia_initialized", "ferro_avalonia_class_hooks"],
     "src/FerroUI.Base/layout/layoutable.rs": ["LayoutPlaces"],
@@ -416,6 +439,8 @@
     "bindings/avalonia/native/src/managed_made.rs": [],
     "bindings/avalonia/native/src/managed_trees.rs": [],
     "bindings/avalonia/native/src/managed_pages.rs": [],
+    "bindings/avalonia/native/src/managed_paths.rs": [],
+    "bindings/avalonia/native/src/managed_elements.rs": [],
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_binding.rs": [],
     "bindings/avalonia/native/src/managed_theme.rs": [],
@@ -447,9 +472,10 @@
   },
   "guarded": {
     "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
-    "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "", "hit_test": "", "initialized": "",
-    "list_change": "operation", "palette_set": "", "presenter_register": "", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
-    "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_density": "", "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
+    "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "element_follow": "",
+    "has_resources": "", "hit_test": "", "initialized": "", "list_change": "operation", "palette_set": "", "presenter_register": "", "provider_own": "operation", "resource_find": "",
+    "resource_follow": "", "resources_notify": "", "resources_set": "operation", "resources_watch": "", "style_attach": "", "style_selector": "operation", "template_follow": "", "theme_density": "",
+    "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
   },
   "answers": {
     "bindings/avalonia/native/src/managed_resources.rs": {"ResourceCalls": "Avalonia.Controls.NativeResources"},
@@ -545,7 +571,6 @@
     {"name": "FerroRenderingBackend", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_RENDERER_", "backend": "SetRenderer", "doc": "What draws (`FERRO_RENDERER_*`)."},
     {"name": "FerroThemeKind", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_THEME_", "doc": "A theme of FerroUI (`FERRO_THEME_*`)."},
     {"name": "FerroCapabilities", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_CAP_", "flags": true, "doc": "What the library was built with (`FERRO_CAP_*`)."},
-    {"name": "FerroHeadless", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_HEADLESS_", "flags": true, "doc": "How the platform without a screen places its windows (`flags` of `ferro_avalonia_init_backend`)."},
     {"name": "FerroRingOp", "of": ["bindings/avalonia/native/src/ring.rs"], "prefix": "FERRO_RING_OP_", "type": "u16", "doc": "What a record of the shared ring is (`FERRO_RING_OP_*`)."},
     {"name": "FerroSignalKind", "of": ["src/FerroUI.CApi/signals.rs"], "prefix": "FERRO_SIGNAL_", "doc": "The kind of a shared signal (`FERRO_SIGNAL_*`)."},
     {"name": "FerroValueKind", "of": ["src/FerroUI.CApi/value_types.rs"], "prefix": "FERRO_VALUE_", "doc": "The kind of a value (`FERRO_VALUE_*`)."},
@@ -554,6 +579,9 @@
     {"name": "FerroSelected", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "TOLD_", "doc": "What happens to a selection (`managed_selection.rs`)."},
     {"name": "FerroChange", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "CHANGE_", "doc": "What is said with a change of a selection (`managed_selection.rs`)."},
     {"name": "FerroScrollMember", "of": ["bindings/avalonia/native/src/managed_scroll.rs"], "doc": "The members of `ILogicalScrollable` FerroUI asks a control of .NET for (`managed_scroll.rs`)."},
+    {"name": "FerroBson", "of": ["bindings/avalonia/native/src/managed_remote.rs"], "prefix": "FERRO_BSON_", "doc": "What a number in the JSON of a message stands for (`FERRO_BSON_*`)."},
+    {"name": "FerroStorage", "of": ["bindings/avalonia/native/src/managed_storage.rs"], "prefix": "FERRO_STORAGE_", "doc": "What is asked of a file or a folder (`FERRO_STORAGE_*`)."},
+    {"name": "FerroFound", "of": ["bindings/avalonia/native/src/managed_storage.rs"], "prefix": "FERRO_FOUND_", "doc": "What an answer about files is: the character before its text (`FERRO_FOUND_*`)."},
     {"name": "FerroStatus", "of": ["src/FerroUI.CApi/lib.rs", "bindings/avalonia/native/src/store.rs"], "prefix": "FERRO_(?:AVALONIA_)?", "type": "FerroStatus", "doc": "What a call of the C ABI answers: 0, or why it failed."}
   ],
   "entries": [

@@ -6,6 +6,58 @@ using FerroUI.SkiaSharp.Interop;
 
 namespace SkiaSharp
 {
+    internal static class SKGraphiteBackendMap
+    {
+        // Native C ABI backend IDs: 0 = Metal, 1 = Vulkan, 2 = Dawn.
+        // Managed SkiaSharp v4 `SKGraphiteBackend` enum: Dawn = 0, Metal = 1, Vulkan = 2, Unknown = -1.
+        public static int ToNative(SKGraphiteBackend backend) => backend switch
+        {
+            SKGraphiteBackend.Metal => 0,
+            SKGraphiteBackend.Vulkan => 1,
+            SKGraphiteBackend.Dawn => 2,
+            _ => -1,
+        };
+
+        public static SKGraphiteBackend FromNative(int native) => native switch
+        {
+            0 => SKGraphiteBackend.Metal,
+            1 => SKGraphiteBackend.Vulkan,
+            2 => SKGraphiteBackend.Dawn,
+            _ => SKGraphiteBackend.Unknown,
+        };
+    }
+
+    public partial struct SKGraphiteDawnTextureInfo : IEquatable<SKGraphiteDawnTextureInfo>
+    {
+        public byte SampleCount { get; set; }
+        public bool Mipmapped { get; set; }
+        public uint Format { get; set; }
+        public uint ViewFormat { get; set; }
+        public uint Aspect { get; set; }
+        public ulong Usage { get; set; }
+        public uint Slice { get; set; }
+
+        internal FerroSkiaGraphiteDawnTextureInfoNative ToNative() => new()
+        {
+            SampleCount = SampleCount == 0 ? (byte)1 : SampleCount,
+            Mipmapped = Mipmapped ? (byte)1 : (byte)0,
+            Format = Format,
+            ViewFormat = ViewFormat,
+            Aspect = Aspect == 0 ? 1u : Aspect,
+            Usage = Usage,
+            Slice = Slice,
+        };
+
+        public bool Equals(SKGraphiteDawnTextureInfo obj) =>
+            SampleCount == obj.SampleCount && Mipmapped == obj.Mipmapped && Format == obj.Format
+            && ViewFormat == obj.ViewFormat && Aspect == obj.Aspect && Usage == obj.Usage
+            && Slice == obj.Slice;
+        public override bool Equals(object? obj) => obj is SKGraphiteDawnTextureInfo o && Equals(o);
+        public override int GetHashCode() => HashCode.Combine(SampleCount, Mipmapped, Format, ViewFormat, Aspect, Usage, Slice);
+        public static bool operator ==(SKGraphiteDawnTextureInfo left, SKGraphiteDawnTextureInfo right) => left.Equals(right);
+        public static bool operator !=(SKGraphiteDawnTextureInfo left, SKGraphiteDawnTextureInfo right) => !left.Equals(right);
+    }
+
     public partial struct SKGraphiteContextOptions : IEquatable<SKGraphiteContextOptions>
     {
         public bool DisableDriverCorrectnessWorkarounds { get; set; }
@@ -148,12 +200,14 @@ namespace SkiaSharp
         public nint WgpuInstance { get; set; }
         public nint WgpuDevice { get; set; }
         public nint WgpuQueue { get; set; }
+        public bool NonYielding { get; set; }
 
         protected virtual void Dispose(bool disposing)
         {
             WgpuInstance = IntPtr.Zero;
             WgpuDevice = IntPtr.Zero;
             WgpuQueue = IntPtr.Zero;
+            NonYielding = false;
         }
         public void Dispose() { Dispose(true); GC.SuppressFinalize(this); }
     }
@@ -214,7 +268,7 @@ namespace SkiaSharp
         public bool IsValid => _handle != IntPtr.Zero && FerroSkiaNative.HasV3 && FerroSkiaNative.Api->GraphiteTextureInfoIsValid((void*)_handle) != 0;
 
         public SKGraphiteBackend Backend => _handle != IntPtr.Zero && FerroSkiaNative.HasV3
-            ? (SKGraphiteBackend)FerroSkiaNative.Api->GraphiteTextureInfoBackend((void*)_handle)
+            ? SKGraphiteBackendMap.FromNative(FerroSkiaNative.Api->GraphiteTextureInfoBackend((void*)_handle))
             : _backend;
 
         public int SampleCount => _sampleCount;
@@ -223,7 +277,7 @@ namespace SkiaSharp
         public static SKGraphiteTextureInfo? CreateVulkan(SKGraphiteVkTextureInfo info)
         {
             if (!FerroSkiaNative.HasV3) return null;
-            if (FerroSkiaNative.Api->GraphiteIsBackendAvailable((int)SKGraphiteBackend.Vulkan) == 0) return null;
+            if (FerroSkiaNative.Api->GraphiteIsBackendAvailable(SKGraphiteBackendMap.ToNative(SKGraphiteBackend.Vulkan)) == 0) return null;
             return new SKGraphiteTextureInfo(IntPtr.Zero, false, SKGraphiteBackend.Vulkan, info.SampleCount, info.Mipmapped);
         }
 
@@ -278,7 +332,31 @@ namespace SkiaSharp
             return h != null ? new SKGraphiteBackendTexture((nint)h, true, SKGraphiteBackend.Vulkan, width, height) : null;
         }
 
-        public static SKGraphiteBackendTexture? CreateDawn(nint wgpuTexture) => null;
+        public static SKGraphiteBackendTexture? CreateDawn(nint wgpuTexture)
+        {
+            if (wgpuTexture == IntPtr.Zero || !FerroSkiaNative.HasGraphiteDawn) return null;
+            void* h = FerroSkiaNative.Api->GraphiteBackendTextureMakeDawn((void*)wgpuTexture);
+            if (h == null) return null;
+            int w = 0, hgt = 0;
+            FerroSkiaNative.Api->GraphiteBackendTextureDimensions(h, &w, &hgt);
+            return new SKGraphiteBackendTexture((nint)h, true, SKGraphiteBackend.Dawn, w, hgt);
+        }
+
+        public static SKGraphiteBackendTexture? CreateDawn(int width, int height, SKGraphiteDawnTextureInfo info, nint wgpuTexture)
+        {
+            if (wgpuTexture == IntPtr.Zero || width <= 0 || height <= 0 || !FerroSkiaNative.HasGraphiteDawn) return null;
+            var ni = info.ToNative();
+            void* h = FerroSkiaNative.Api->GraphiteBackendTextureMakeDawnWithInfo(width, height, &ni, (void*)wgpuTexture);
+            return h != null ? new SKGraphiteBackendTexture((nint)h, true, SKGraphiteBackend.Dawn, width, height) : null;
+        }
+
+        public static SKGraphiteBackendTexture? CreateDawnView(int width, int height, SKGraphiteDawnTextureInfo info, nint wgpuTextureView)
+        {
+            if (wgpuTextureView == IntPtr.Zero || width <= 0 || height <= 0 || !FerroSkiaNative.HasGraphiteDawn) return null;
+            var ni = info.ToNative();
+            void* h = FerroSkiaNative.Api->GraphiteBackendTextureMakeDawnView(width, height, &ni, (void*)wgpuTextureView);
+            return h != null ? new SKGraphiteBackendTexture((nint)h, true, SKGraphiteBackend.Dawn, width, height) : null;
+        }
 
         protected override void DisposeNative()
         {
@@ -311,7 +389,7 @@ namespace SkiaSharp
         }
 
         public SKGraphiteBackend Backend => _handle != IntPtr.Zero && FerroSkiaNative.HasV3
-            ? (SKGraphiteBackend)FerroSkiaNative.Api->GraphiteRecorderBackend((void*)_handle)
+            ? SKGraphiteBackendMap.FromNative(FerroSkiaNative.Api->GraphiteRecorderBackend((void*)_handle))
             : _backend;
 
         public int MaxTextureSize => _handle != IntPtr.Zero ? 8192 : 0;
@@ -358,6 +436,9 @@ namespace SkiaSharp
 
         public bool IsDeviceLost => _handle == IntPtr.Zero || (FerroSkiaNative.HasV3 && FerroSkiaNative.Api->GraphiteContextIsDeviceLost((void*)_handle) != 0);
 
+        public bool HasUnfinishedGpuWork => _handle != IntPtr.Zero && FerroSkiaNative.HasGraphiteDawn
+            && FerroSkiaNative.Api->GraphiteContextHasUnfinishedGpuWork((void*)_handle) != 0;
+
         public int MaxTextureSize => _handle != IntPtr.Zero ? 8192 : 0;
         public bool SupportsProtectedContent => false;
         public long CurrentBudgetedBytes => 0;
@@ -365,7 +446,7 @@ namespace SkiaSharp
 
         public static bool IsBackendAvailable(SKGraphiteBackend backend)
             => FerroSkiaNative.IsAvailable && FerroSkiaNative.HasV3
-                && FerroSkiaNative.Api->GraphiteIsBackendAvailable((int)backend) != 0;
+                && FerroSkiaNative.Api->GraphiteIsBackendAvailable(SKGraphiteBackendMap.ToNative(backend)) != 0;
 
         public static SKGraphiteContext? CreateMetal(SKGraphiteMtlBackendContext backendContext)
             => CreateMetal(backendContext, default);
@@ -391,8 +472,47 @@ namespace SkiaSharp
             return h != null ? new SKGraphiteContext((nint)h, true, SKGraphiteBackend.Vulkan, options.GpuBudgetInBytes > 0 ? options.GpuBudgetInBytes : 256L * 1024 * 1024) : null;
         }
 
-        public static SKGraphiteContext? CreateDawn(SKGraphiteDawnBackendContext backendContext) => null;
-        public static SKGraphiteContext? CreateDawn(SKGraphiteDawnBackendContext backendContext, SKGraphiteContextOptions options) => null;
+        public static SKGraphiteContext? CreateDawn(SKGraphiteDawnBackendContext backendContext)
+            => CreateDawn(backendContext, default);
+
+        public static SKGraphiteContext? CreateDawn(SKGraphiteDawnBackendContext backendContext, SKGraphiteContextOptions options)
+        {
+            if (backendContext is null
+                || backendContext.WgpuInstance == IntPtr.Zero
+                || backendContext.WgpuDevice == IntPtr.Zero
+                || backendContext.WgpuQueue == IntPtr.Zero
+                || !FerroSkiaNative.HasGraphiteDawn)
+                return null;
+            var bc = new FerroSkiaGraphiteDawnBackendContextNative
+            {
+                Instance = (void*)backendContext.WgpuInstance,
+                Device = (void*)backendContext.WgpuDevice,
+                Queue = (void*)backendContext.WgpuQueue,
+                NonYielding = backendContext.NonYielding ? (byte)1 : (byte)0,
+            };
+            var opt = options.ToNative();
+            void* h = FerroSkiaNative.Api->GraphiteContextMakeDawn(&bc, &opt);
+            return h != null ? new SKGraphiteContext((nint)h, true, SKGraphiteBackend.Dawn, options.GpuBudgetInBytes > 0 ? options.GpuBudgetInBytes : 256L * 1024 * 1024) : null;
+        }
+
+        public static SKGraphiteContext? CreateDawn(SKGraphiteDawnBackendContextInit backendContext, SKGraphiteContextOptions options = default)
+        {
+            if (backendContext.Instance == null
+                || backendContext.Device == null
+                || backendContext.Queue == null
+                || !FerroSkiaNative.HasGraphiteDawn)
+                return null;
+            var bc = new FerroSkiaGraphiteDawnBackendContextNative
+            {
+                Instance = backendContext.Instance,
+                Device = backendContext.Device,
+                Queue = backendContext.Queue,
+                NonYielding = backendContext.NonYielding ? (byte)1 : (byte)0,
+            };
+            var opt = options.ToNative();
+            void* h = FerroSkiaNative.Api->GraphiteContextMakeDawn(&bc, &opt);
+            return h != null ? new SKGraphiteContext((nint)h, true, SKGraphiteBackend.Dawn, options.GpuBudgetInBytes > 0 ? options.GpuBudgetInBytes : 256L * 1024 * 1024) : null;
+        }
 
         public SKGraphiteRecorder? CreateRecorder(long recorderBudgetBytes = 0)
             => CreateRecorder(recorderBudgetBytes, null, null);

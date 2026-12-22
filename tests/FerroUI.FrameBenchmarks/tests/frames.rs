@@ -136,6 +136,8 @@ enum GateSurface {
     #[cfg(target_os = "macos")]
     Metal(Arc<ferroui_metal::offscreen::OffscreenMetalSurface>),
     Vulkan(Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>),
+    #[cfg(feature = "graphite-dawn")]
+    Dawn(Arc<ferroui_dawn::offscreen::OffscreenDawnSurface>),
 }
 
 impl GateSurface {
@@ -149,12 +151,18 @@ impl GateSurface {
         std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "vulkan")
     }
 
-    /// Whether the selected surface waits for a GPU device and reports `device_wait_ms_per_frame`.
-    fn has_device_wait() -> bool {
-        Self::metal() || Self::vulkan()
+    /// Whether the environment asks for the Dawn (WebGPU) offscreen surface.
+    fn dawn() -> bool {
+        cfg!(feature = "graphite-dawn")
+            && std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "dawn")
     }
 
-    /// The graphics the compositor is made with: the GPU device's for Metal or Vulkan surfaces.
+    /// Whether the selected surface waits for a GPU device and reports `device_wait_ms_per_frame`.
+    fn has_device_wait() -> bool {
+        Self::metal() || Self::vulkan() || Self::dawn()
+    }
+
+    /// The graphics the compositor is made with: the GPU device's for Metal, Vulkan, or Dawn surfaces.
     fn graphics() -> Option<Arc<dyn ferroui_base::platform::IPlatformGraphics>> {
         #[cfg(target_os = "macos")]
         if Self::metal() {
@@ -166,6 +174,10 @@ impl GateSurface {
                 |reason| panic!("GATE_SURFACE=vulkan needs a Vulkan device with VK_EXT_headless_surface: {reason}"),
             );
             return Some(graphics);
+        }
+        #[cfg(feature = "graphite-dawn")]
+        if Self::dawn() {
+            return Some(ferroui_skia::gpu::dawn::native_offscreen_dawn_graphics());
         }
         None
     }
@@ -189,6 +201,18 @@ impl GateSurface {
             window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
             return GateSurface::Vulkan(surface);
         }
+        #[cfg(feature = "graphite-dawn")]
+        if Self::dawn() {
+            use ferroui_dawn::offscreen::OffscreenDawnPresentation;
+            let size = PixelSize::new((WIDTH * scaling()) as i32, (HEIGHT * scaling()) as i32);
+            let surface = ferroui_skia::gpu::dawn::native_offscreen_dawn_surface(
+                size,
+                scaling(),
+                OffscreenDawnPresentation::Drawn,
+            );
+            window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+            return GateSurface::Dawn(surface);
+        }
         let frames = Arc::new(AtomicU32::new(0));
         window_impl.setup_surfaces(vec![Arc::new(RasterSurface { frames: frames.clone() }) as Arc<dyn IPlatformRenderSurface>]);
         GateSurface::Raster(frames)
@@ -201,6 +225,8 @@ impl GateSurface {
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.frames(),
             GateSurface::Vulkan(surface) => surface.frames(),
+            #[cfg(feature = "graphite-dawn")]
+            GateSurface::Dawn(surface) => surface.frames(),
         }
     }
 
@@ -212,6 +238,8 @@ impl GateSurface {
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.waited(),
             GateSurface::Vulkan(surface) => surface.waited(),
+            #[cfg(feature = "graphite-dawn")]
+            GateSurface::Dawn(surface) => surface.waited(),
         }
     }
 }
@@ -803,7 +831,7 @@ fn measure(scene: &Scene) {
 
     let per_frame = |time: Duration| time.as_secs_f64() * 1000.0 / f64::from(run.frames);
     let (ui, render, wall) = (per_frame(run.ui), per_frame(run.render), per_frame(run.wall));
-    // The device's part of the render time, on Metal or Vulkan GPU surfaces; the memory after the frames.
+    // The device's part of the render time, on Metal, Vulkan, or Dawn GPU surfaces; the memory after the frames.
     let device_wait = if GateSurface::has_device_wait() {
         format!(",\"device_wait_ms_per_frame\":{:.4}", per_frame(run.device_wait))
     } else {

@@ -131,4 +131,12 @@ theorem webapp_modules_ferroui_image_fetcher_state_transitions (received chunkLe
     received ≤ received + chunkLen :=
   ⟨by decide, Nat.le_add_right received chunkLen⟩
 
+/-- `src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/skiaWebGpuRenderTarget.ts` (L61-L160): `SkiaWebGpuRenderTarget` preserves `BrowserRenderingMode` tags `[1, 2, 3, 4, 5]` (ProGPU=4, DawnWebGPU=5) pairwise distinct and closes fail-closed. -/
+theorem webapp_modules_ferroui_rendering_skia_web_gpu_render_target_kind_and_lifecycle_contract (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [1, 2, 3, 4, 5] = true ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
 end FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02

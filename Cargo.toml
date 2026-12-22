@@ -169,6 +169,7 @@ members = [
     "src/Headless/FerroUI.Headless",
     "src/Headless/FerroUI.Headless.Vnc",
     "src/FerroUI",
+    "src/FerroUI.Dawn",
     "src/FerroUI.Vulkan",
     "src/Linux/FerroUI.LinuxFramebuffer",
     "src/Windows/FerroUI.WinUI",
@@ -512,6 +513,7 @@ ferroui-android = { version = "=0.7.0-preview.1", path = "src/Android/FerroUI.An
 ferroui-browser = { version = "=0.7.0-preview.1", path = "src/Browser/FerroUI.Browser", default-features = false }
 ferroui-headless = { version = "=0.7.0-preview.1", path = "src/Headless/FerroUI.Headless" }
 # Reserved names: empty placeholders until the ports exist (docs/release.md, section 2.2).
+ferroui-dawn = { version = "=0.7.0-preview.1", path = "src/FerroUI.Dawn" }
 ferroui-vulkan = { version = "=0.7.0-preview.1", path = "src/FerroUI.Vulkan" }
 ferroui-linuxframebuffer = { version = "=0.7.0-preview.1", path = "src/Linux/FerroUI.LinuxFramebuffer" }
 ferroui-winui = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.WinUI" }

@@ -364,6 +364,8 @@ namespace Avalonia.UnitTests
         public IInputElement? PointerOverElement { get; set; }
         public IInputElement? CursorElement { get; set; }
         public InputElement RootElement => this;
+        public global::Avalonia.Input.TextInput.ITextInputMethodImpl? InputMethod { get; set; }
+        public void PointerOverInvalidated() { }
         public InputElement FocusRoot => this;
 
         public void ExecuteInitialLayoutPass() => LayoutManager.ExecuteInitialLayoutPass();

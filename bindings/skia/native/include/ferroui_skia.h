@@ -149,6 +149,24 @@ typedef struct FerroSkiaGraphiteVkTextureInfo {
     uint32_t aspect_mask;
 } FerroSkiaGraphiteVkTextureInfo;
 
+typedef struct FerroSkiaGraphiteDawnBackendContext {
+    void* instance;
+    void* device;
+    void* queue;
+    uint8_t non_yielding, _pad0, _pad1, _pad2;
+    uint32_t _pad3;
+} FerroSkiaGraphiteDawnBackendContext;
+
+typedef struct FerroSkiaGraphiteDawnTextureInfo {
+    uint8_t sample_count, mipmapped, _pad0, _pad1;
+    uint32_t format;
+    uint32_t view_format;
+    uint32_t aspect;
+    uint64_t usage;
+    uint32_t slice;
+    uint32_t _pad2;
+} FerroSkiaGraphiteDawnTextureInfo;
+
 typedef struct FerroSkiaGraphiteInsertInfo {
     void* recording;
     void* target_surface;
@@ -182,6 +200,24 @@ typedef struct FerroSkiaApiTable FerroSkiaApiTable;
 const FerroSkiaApiTable* ferro_skia_api_table(void);
 const FerroSkiaRing* ferro_skia_ring_init(uint32_t capacity);
 int64_t ferro_skia_ring_flush(void* canvas);
+
+/* Skia Graphite Dawn (WebGPU) direct C exports */
+bool ferro_skia_graphite_is_backend_available(int32_t backend);
+void* ferro_skia_graphite_context_make_dawn(
+    const FerroSkiaGraphiteDawnBackendContext* backend,
+    const FerroSkiaGraphiteContextOptions* options);
+bool ferro_skia_graphite_context_has_unfinished_gpu_work(void* ctx);
+void* ferro_skia_graphite_backend_texture_make_dawn(void* wgpu_texture);
+void* ferro_skia_graphite_backend_texture_make_dawn_with_info(
+    int32_t width,
+    int32_t height,
+    const FerroSkiaGraphiteDawnTextureInfo* info,
+    void* wgpu_texture);
+void* ferro_skia_graphite_backend_texture_make_dawn_view(
+    int32_t width,
+    int32_t height,
+    const FerroSkiaGraphiteDawnTextureInfo* info,
+    void* wgpu_texture_view);
 
 #ifdef __cplusplus
 }

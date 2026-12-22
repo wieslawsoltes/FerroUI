@@ -191,6 +191,7 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_ferro_wayland_error_inner(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ferro_wayland_error_inner");
     assert!(unsafe { ferro_ferro_wayland_error_is_network(0, std::ptr::null_mut()) } < 0, "ferro_ferro_wayland_error_is_network");
     assert!(unsafe { ferro_ferro_wayland_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ferro_wayland_error_to_string");
+    assert!(unsafe { ferro_wayland_rendering_mode_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_wayland_rendering_mode_to_string");
     assert!(unsafe { ferro_wayland_platform_options_new(std::ptr::null_mut()) } < 0, "ferro_wayland_platform_options_new");
     assert!(unsafe { ferro_wayland_platform_options_for_worker(0, std::ptr::null_mut()) } < 0, "ferro_wayland_platform_options_for_worker");
     assert!(unsafe { ferro_wayland_worker_options_reconnects_disabled(0, std::ptr::null_mut()) } < 0, "ferro_wayland_worker_options_reconnects_disabled");
