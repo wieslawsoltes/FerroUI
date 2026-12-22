@@ -706,8 +706,8 @@
   "Avalonia.Controls": {
     "Avalonia.Controls/AppBuilder.cs": {
       "replace": {
-        "ToConstant(options);": "ToConstant(options);\n                (options as IRendererOptions)?.Give();",
-        "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IRendererOptions))) (options() as IRendererOptions)?.Give();"
+        "ToConstant(options);": "ToConstant(options);\n                (options as IFerroOptions)?.Give();",
+        "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IFerroOptions))) (options() as IFerroOptions)?.Give();"
       }
     },
     "Avalonia.Controls/Application.cs": {
