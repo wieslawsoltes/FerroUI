@@ -256,3 +256,24 @@ pub(crate) fn an_answer_is_what_a_callback_tells() {
     println!("{called} callbacks before, {left} after with {answered} answers");
     assert!(answered > 0 && left + answered <= called, "{called} callbacks before, {left} after with {answered} answers");
 }
+
+/// A member of an enumeration is read by its number, whatever gives it: a slot, a style, or a value that is set over both. Needs the UI thread.
+pub(crate) fn a_member_is_read_whatever_gives_it() {
+    use ferroui_base::layout::{HorizontalAlignment, Layoutable};
+    assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+    let (border, property) = (Border::new(), Layoutable::horizontal_alignment_property());
+    let (object, of): (Ref<FerroObject>, _) = (border.upcast(), property.as_property());
+    let read = || {
+        let mut number = -1i64;
+        // SAFETY: the object lives, and a member is a number in 64 bits.
+        let status = unsafe { ferro_avalonia_slot_read(&*object, of, kind_of(of), std::ptr::addr_of_mut!(number).cast()) };
+        (status, number)
+    };
+    assert_eq!(read(), (FERRO_OK, 0));
+    let _style = object.set_value_with_priority(property, HorizontalAlignment::Right, BindingPriority::Style);
+    assert_eq!(read(), (FERRO_OK, 3));
+    object.set_current_value(property, HorizontalAlignment::Center);
+    assert_eq!(read(), (FERRO_OK, 2));
+    object.set_value(property, HorizontalAlignment::Left);
+    assert_eq!(read(), (FERRO_OK, 1));
+}
