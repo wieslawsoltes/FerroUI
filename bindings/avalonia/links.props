@@ -11,8 +11,6 @@
     <Linked Include="Avalonia.Base/Collections/AvaloniaList.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaListConverter.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaListExtensions.cs" />
-    <Linked Include="Avalonia.Base/Collections/NotifyCollectionChangedExtensions.cs" />
-    <Linked Include="Avalonia.Base/Controls/NameScopeLocator.cs" />
     <Linked Include="Avalonia.Base/Data/Converters/BoolConverters.cs" />
     <Linked Include="Avalonia.Base/Data/Converters/MethodToCommandConverter.cs" />
     <Linked Include="Avalonia.Base/Data/Converters/ObjectConverters.cs" />
@@ -40,10 +38,7 @@
     <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin`1.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/PropertyAccessorBase.cs" />
-    <Linked Include="Avalonia.Base/Data/Core/Plugins/TaskStreamPlugin.cs" />
-    <Linked Include="Avalonia.Base/Data/Core/Plugins/TaskStreamPlugin`1.cs" />
     <Linked Include="Avalonia.Base/Data/Core/TargetTypeConverter.cs" />
-    <Linked Include="Avalonia.Base/Data/Core/UntypedObservableBindingExpression.cs" />
     <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferExtensions.cs" />
@@ -70,12 +65,10 @@
     <Linked Include="Avalonia.Base/Platform/IScopedResource.cs" />
     <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
     <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
-    <Linked Include="Avalonia.Base/Platform/PlatformColorValues.cs" />
     <Linked Include="Avalonia.Base/Platform/PlatformHandle.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
     <Linked Include="Avalonia.Base/Platform/Storage/OpenFilePickerResult.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
-    <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />

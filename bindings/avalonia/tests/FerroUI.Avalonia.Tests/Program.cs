@@ -170,6 +170,7 @@ internal static partial class Program
         Run("129. Direct Properties FerroUI Gives Their Values", TestDirectPropertiesOfFerro);
         Run("130. A Display and Contexts of EGL", TestEgl);
         Run("131. The Mask of a Text Box, and the Old Name of a Property", TestMaskOfABox);
+        Run("132. What an Application Observes", TestWhatIsObserved);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
