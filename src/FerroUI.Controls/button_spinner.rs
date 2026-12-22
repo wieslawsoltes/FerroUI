@@ -218,13 +218,14 @@ impl ButtonSpinner {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Spinner::construct(), decrease_button: RefCell::new(None), increase_button: RefCell::new(None) }
     }
 
     /// Creates a button spinner.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn decrease_button(&self) -> Option<Ref<Button>> {

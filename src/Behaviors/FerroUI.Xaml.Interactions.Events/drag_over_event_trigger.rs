@@ -56,13 +56,14 @@ ferroui_base::ferro_overrides! {
 
 impl DragOverEventTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: InteractiveTriggerBase::construct(), on_drag_over_handler: Cell::new(None) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn on_drag_over(&self, e: &dyn IRoutedEventArgs) {

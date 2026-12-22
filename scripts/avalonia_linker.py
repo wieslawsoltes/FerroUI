@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Links the library of FerroUI.Avalonia with the exports its C# calls, and no other.
+"""Links the library of FerroUI.DotNet with the exports its C# calls, and no other.
 
 rustc exports every function of the C ABI from a `cdylib`, so that the linker keeps all of them and
 what they reach: some 18,000, of which the packages call about a thousand. This is the linker of
@@ -12,8 +12,8 @@ export: the C# gets their addresses from `ferro_avalonia_bound`.
     FERROUI_LINKER=<linker>                        the linker that is called; without it `cc`, on Windows `link.exe`
 
 The library is for macOS 12, the lowest version the packages have a framework for (`net11.0-macos12.0`), and not for the 11.0 of a program
-in Rust. From 12 on the linker writes chained fixups: smaller, and a page of constants is changed when it is first touched, not all of them when
-the library is loaded. It is changed in the arguments of this link alone: MACOSX_DEPLOYMENT_TARGET would have Skia built anew.
+in Rust. From 12 on the linker writes chained fixups, which are smaller. (Page by page, on the first touch, the system changes only the images a
+program starts with; .NET loads this library later, and all of it is changed then.) The version is changed in the arguments of this link alone: MACOSX_DEPLOYMENT_TARGET would have Skia built anew.
 
 On Windows rustc starts it through `scripts/avalonia_linker.bat`, as it can not start a Python file there.
 
@@ -109,6 +109,12 @@ def for_macos(given):
     return [VERSION.sub(rf"\g<1>{MACOS}", one) for one in given]
 
 
+def without_idle_frameworks(plain):
+    """For the library on macOS, the option that leaves out the frameworks nothing in it calls: each one it names is loaded with it, and MetalKit alone
+    brings the model loader of the system along."""
+    return ["-Wl,-dead_strip_dylibs"] if any(LIBRARY.search(one) for one in plain) and any(VERSION.match(one) for one in plain) else []
+
+
 def main():
     if sys.argv[1:] == ["--list"]:
         print("\n".join(sorted(called())))
@@ -129,7 +135,7 @@ def main():
         raise SystemExit("the crates of the library are linked one by one, without link-time optimization: give Cargo the --crate-type, before the --")
     # rustc puts the folder of the linker of Visual Studio first in the PATH it gives this process.
     linker = os.environ.get("FERROUI_LINKER") or (shutil.which("link.exe") or "link.exe" if os.name == "nt" else "cc")
-    return subprocess.run([linker, *for_macos(given)]).returncode
+    return subprocess.run([linker, *for_macos(given), *without_idle_frameworks(plain)]).returncode
 
 
 if __name__ == "__main__":

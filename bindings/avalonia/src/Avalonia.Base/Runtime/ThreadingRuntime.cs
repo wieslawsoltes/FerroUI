@@ -4,12 +4,13 @@
 
 namespace Avalonia.Threading
 {
-    /// <summary>The jobs of a dispatcher, by their priority and in the order in which they were queued. One that is taken back or gets another priority stays
-    /// where it is, for nobody. Every member is called with the lock of the dispatcher, but <see cref="RunFirst"/>.</summary>
+    /// <summary>The jobs of a dispatcher: for each priority those that have it, in the order in which they were queued. One that is taken back or gets another
+    /// priority stays where it is, for nobody. Every member is called with the lock of the dispatcher, but <see cref="RunFirst"/>.</summary>
     internal sealed class FerroJobQueue(Dispatcher dispatcher, IDispatcherImpl platform, FerroJobQueue? before)
         : FerroJobs(platform switch { FerroDispatcherImpl => 0, IDispatcherImplWithExplicitBackgroundProcessing => 2, _ => 1 }, before)
     {
-        private readonly PriorityQueue<DispatcherOperation, long> _jobs = before?._jobs ?? new();
+        // The runtime has the code of a queue of objects; that of a heap by numbers would be compiled at every start.
+        private readonly Queue<DispatcherOperation>?[] _jobs = before?._jobs ?? new Queue<DispatcherOperation>?[DispatcherPriority.MaxValue - DispatcherPriority.Inactive + 1];
         private readonly Dictionary<long, DispatcherTimer> _timers = before?._timers ?? new();
         private long _last = before?._last ?? 0;
 
@@ -17,14 +18,18 @@ namespace Avalonia.Threading
 
         public DispatcherOperation? Peek()
         {
-            for (; _jobs.TryPeek(out var job, out long place); _jobs.Dequeue()) if (job.IsQueued && place == job.Place) return job;
+            for (int i = _jobs.Length - 1; i >= 0; i--)
+                for (var jobs = _jobs[i]; jobs != null && jobs.TryPeek(out var job); jobs.Dequeue()) if (job.IsQueued && job.Priority - DispatcherPriority.Inactive == i) return job;
             return null;
         }
 
         public void Enqueue(DispatcherPriority priority, DispatcherOperation job)
         {
+            ref var jobs = ref _jobs[priority - DispatcherPriority.Inactive];
             if (job.Number == 0) job.Number = ++_last;
-            _jobs.Enqueue(job, job.Place);
+            (jobs ??= new()).Enqueue(job);
+            // One that had another priority goes before those that were queued after it.
+            if (job.Number != _last) jobs = new(jobs.OrderBy(static one => one.Number));
             if (priority.Value >= Lowest) Place(priority.Value);
         }
 
@@ -36,7 +41,8 @@ namespace Avalonia.Threading
             platform.Signaled += () => Hear(FerroRun.Signaled);
             platform.Timer += () => Hear(FerroRun.Timer);
             if (platform is IDispatcherImplWithExplicitBackgroundProcessing background) background.ReadyForBackgroundProcessing += () => Hear(FerroRun.Ready);
-            foreach (var (job, place) in _jobs.UnorderedItems) if (job.IsQueued && place == job.Place && job.Priority.Value >= Lowest) Place(job.Priority.Value);
+            for (int i = Lowest - DispatcherPriority.Inactive; i < _jobs.Length; i++)
+                if (_jobs[i] is { } jobs) foreach (var job in jobs) if (job.IsQueued && job.Priority - DispatcherPriority.Inactive == i) Place(job.Priority.Value);
         }
 
         private void Hear(FerroRun how) { if (dispatcher._queue == this) Run(how); }
@@ -50,7 +56,7 @@ namespace Avalonia.Threading
                 if ((job = Peek()) is null || job.Priority.Value < least) return false;
                 // Another thread has queued it since FerroUI chose this turn, which is that of a job that still waits.
                 if (job.Priority.Value > least && dispatcher.CheckAccess()) Place(least);
-                _jobs.Dequeue();
+                _jobs[job.Priority - DispatcherPriority.Inactive]!.Dequeue();
                 job.Status = DispatcherOperationStatus.Executing;
             }
             job.Execute();
@@ -82,6 +88,8 @@ namespace Avalonia.Threading
                 case FerroAsk.Now: return platform.Now;
                 case FerroAsk.Input: return platform is IDispatcherImplWithPendingInput { CanQueryPendingInput: true } input ? input.HasPendingInput ? 1 : 0 : -1;
                 case FerroAsk.Ready: ((IDispatcherImplWithExplicitBackgroundProcessing)platform).RequestBackgroundProcessing(); break;
+                case FerroAsk.Loop: dispatcher.MainLoop(default); break;
+                case FerroAsk.End: dispatcher.InvokeShutdown(); break;
             }
             return 0;
         }
@@ -92,8 +100,6 @@ namespace Avalonia.Threading
         /// <summary>The number of the job in its dispatcher, 0 before it is queued.</summary>
         internal long Number { get; set; }
         internal bool IsQueued => Number != 0 && Status == DispatcherOperationStatus.Pending;
-        /// <summary>The highest priority is first, and of one priority the job that was queued first.</summary>
-        internal long Place => (long)-_priority.Value << 56 | Number;
     }
 
     /// <summary>The platform FerroUI has for a thread, which wakes it and keeps the time without .NET: that of the system for the UI thread, and one that waits

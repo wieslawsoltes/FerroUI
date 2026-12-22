@@ -10,6 +10,7 @@ use ferroui_base::threading::{
     IDispatcherImplWithPendingInput, IDispatcherSignal, TurnHost,
 };
 use ferroui_capi::{ferro_is_ui_thread, ferro_post, shim, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
+use ferroui_controls::language_binding::MainLoopHost;
 use ferroui_controls::Window;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -34,6 +35,10 @@ pub const FERRO_ASK_NOW: i32 = 4;
 pub const FERRO_ASK_INPUT: i32 = 5;
 /// The platform is to call when there is time for the jobs below input.
 pub const FERRO_ASK_READY: i32 = 6;
+/// The dispatcher is to run a main loop, until it shuts down.
+pub const FERRO_ASK_LOOP: i32 = 7;
+/// The dispatcher is to shut down.
+pub const FERRO_ASK_END: i32 = 8;
 
 /// The jobs down to a priority.
 pub const FERRO_RUN_JOBS: i32 = 0;
@@ -62,6 +67,8 @@ struct Host {
     /// The weak handle of the object that has the jobs.
     jobs: usize,
     ask: AskJobs,
+    /// Whether the platform is an object of .NET.
+    is_beside: bool,
     /// Whether the turns wait until who runs the jobs is back.
     waits: AtomicBool,
     run: Mutex<Run>,
@@ -92,6 +99,20 @@ impl Host {
         self.timers.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Whether those who run jobs go on: none of .NET has failed.
+    #[inline]
+    fn goes_on(&self) -> bool {
+        !self.waits.load(Ordering::Relaxed)
+    }
+
+    /// Runs the jobs of FerroUI down to a priority where a platform of .NET calls for those of .NET: nobody else may do it, and a program that runs the loop
+    /// itself waits for both. In the dispatcher of the thread they are among the turns anyway.
+    fn run_own(&self, least: DispatcherPriority, goes_on: impl Fn() -> bool) {
+        if self.is_beside {
+            Dispatcher::run_jobs_of_this_thread(least, || self.goes_on() && goes_on());
+        }
+    }
+
     /// Ends who runs the jobs, and has the others wait until it is back. Where FerroUI runs them on its own nobody waits for anything.
     #[cold]
     fn stop(&self) {
@@ -115,11 +136,18 @@ impl Drop for Host {
 impl TurnHost for Host {
     #[inline]
     fn turn(&self, priority: DispatcherPriority) {
-        if self.waits.load(Ordering::Relaxed) {
-            self.run().waiting.push(priority);
-        } else {
-            self.tell(FERRO_ASK_TURN, i64::from(priority.value()));
+        if let Ok(higher) = DispatcherPriority::try_from(priority.value() + 1) {
+            self.run_own(higher, || true);
         }
+        if self.goes_on() {
+            self.tell(FERRO_ASK_TURN, i64::from(priority.value()));
+        } else {
+            self.run().waiting.push(priority);
+        }
+    }
+
+    fn is_beside(&self) -> bool {
+        self.is_beside
     }
 }
 
@@ -210,7 +238,19 @@ struct Timer {
 ferroui_base::ferro_thread_local! {
     /// Those of the dispatchers of this thread, by their numbers.
     static TIMERS: RefCell<HashMap<i64, Timer>> = RefCell::new(HashMap::new());
+    /// The jobs of the dispatcher .NET has for this thread, which are those it made last.
+    static OF_THREAD: RefCell<Weak<Host>> = const { RefCell::new(Weak::new()) };
 }
+
+/// Asks the dispatcher .NET has for this thread, where there is one.
+fn ask_dispatcher(what: i32) {
+    if let Some(host) = OF_THREAD.with_borrow(Weak::upgrade) {
+        host.ask(what, 0);
+    }
+}
+
+/// The dispatcher .NET has for this thread, for the main loop of an application.
+pub(crate) const MAIN_LOOP: MainLoopHost = MainLoopHost { run: || ask_dispatcher(FERRO_ASK_LOOP), end: || ask_dispatcher(FERRO_ASK_END) };
 
 /// Ends the timer with a number, where it runs.
 fn end_timer(number: i64) {
@@ -265,8 +305,6 @@ fn move_timers(from: &Arc<Host>, dispatcher: &Arc<Dispatcher>, host: &Arc<Host>)
 pub struct Jobs {
     dispatcher: Arc<Dispatcher>,
     host: Arc<Host>,
-    /// Whether the platform is an object of .NET.
-    is_beside: bool,
 }
 
 impl Jobs {
@@ -323,7 +361,7 @@ pub struct JobPlaces {
 /// thread, and not freed.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_jobs_new(jobs: *mut c_void, ask: AskJobs, platform: i32, before: *const Jobs) -> JobPlaces {
-    let host = Arc::new(Host { jobs: jobs as usize, ask, waits: AtomicBool::new(false), run: Mutex::default(), timers: Mutex::default() });
+    let host = Arc::new(Host { jobs: jobs as usize, ask, is_beside: platform != 0, waits: AtomicBool::new(false), run: Mutex::default(), timers: Mutex::default() });
     let dispatcher = if platform == 0 {
         Dispatcher::of_this_thread()
     } else {
@@ -339,6 +377,7 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_new(jobs: *mut c_void, ask: AskJobs
     if let Some(before) = unsafe { before.as_ref() } {
         move_timers(&before.host, &dispatcher, &host);
     }
+    OF_THREAD.set(Arc::downgrade(&host));
     let words = dispatcher.queue_words();
     let places = JobPlaces {
         jobs: std::ptr::null(),
@@ -349,7 +388,7 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_new(jobs: *mut c_void, ask: AskJobs
         first: DispatcherPriority::INVALID.value(),
         last: DispatcherPriority::MAX_VALUE.value(),
     };
-    JobPlaces { jobs: Box::into_raw(Box::new(Jobs { dispatcher, host, is_beside: platform != 0 })), ..places }
+    JobPlaces { jobs: Box::into_raw(Box::new(Jobs { dispatcher, host })), ..places }
 }
 
 /// Ends a dispatcher of .NET. That of the thread goes on for the jobs of FerroUI. The answer is a weak handle nobody asks with any more, that of these jobs or
@@ -363,7 +402,7 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_free(jobs: *const Jobs) -> isize {
     let jobs = unsafe { Box::from_raw(jobs.cast_mut()) };
     let host: Arc<dyn TurnHost> = jobs.host.clone();
     jobs.dispatcher.take_turn_host(&host);
-    if jobs.is_beside {
+    if jobs.host.is_beside {
         jobs.dispatcher.close_beside();
     }
     drop((jobs, host));
@@ -403,32 +442,48 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_has_loops(jobs: *const Jobs) -> boo
     unsafe { &*jobs }.dispatcher.supports_run_loops()
 }
 
-/// Runs what `how` says, one of `FERRO_RUN_*`: the jobs of both sides down to the priority `least`, a loop, or what the platform was asked for. All of it
-/// ends with a job that fails or is the last one, and a loop with nothing else. The thread of the dispatcher only.
+/// Runs what `how` says, one of `FERRO_RUN_*`: the jobs of both sides down to the priority `least`, a loop, or what the platform was asked for, which is the
+/// jobs of FerroUI on this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing else. The thread of the dispatcher
+/// only.
 ///
 /// # Safety
 /// `jobs` is of [`ferro_avalonia_jobs_new`], and not freed, and has a platform of FerroUI for a loop.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_jobs_run(jobs: *const Jobs, how: i32, least: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: by the contract of this function.
     let jobs = unsafe { &*jobs };
     let Some(least) = DispatcherPriority::try_from(least).ok().filter(|_| (FERRO_RUN_JOBS..=FERRO_RUN_READY).contains(&how)) else {
         return FERRO_INVALID_ARGUMENT;
     };
     let frame = (how == FERRO_RUN_LOOP).then(|| DispatcherFrame::with_exit_when_requested(false));
+    let host = &jobs.host;
     jobs.run(frame.clone(), |dispatcher| {
+        if let Some(frame) = frame {
+            return dispatcher.push_frame(&frame);
+        }
+        if how == FERRO_RUN_JOBS {
+            loop {
+                dispatcher.run_jobs_while(Some(least), || host.goes_on());
+                // One of FerroUI may queue one for .NET, whose turn is by its priority.
+                host.run_own(least, || !dispatcher.has_jobs_with_priority(least));
+                if !host.is_beside || !host.goes_on() || !dispatcher.has_jobs_with_priority(least) {
+                    return;
+                }
+            }
+        }
         let platform = dispatcher.platform_impl();
-        match (how, frame) {
-            (_, Some(frame)) => dispatcher.push_frame(&frame),
-            (FERRO_RUN_SIGNALED, _) => platform.signaled().raise(),
-            (FERRO_RUN_TIMER, _) => platform.timer().raise(),
-            (FERRO_RUN_READY, _) => {
+        match how {
+            FERRO_RUN_SIGNALED => platform.signaled().raise(),
+            FERRO_RUN_TIMER => platform.timer().raise(),
+            _ => {
                 if let Some(platform) = platform.as_explicit_background_processing() {
                     platform.ready_for_background_processing().raise();
                 }
             }
-            _ => dispatcher.run_jobs_while(Some(least), || !jobs.host.waits.load(Ordering::Relaxed)),
         }
+        // Those at input and below wait for the time the platform has for them.
+        host.run_own(if how == FERRO_RUN_SIGNALED { DispatcherPriority::DEFAULT } else { least }, || true);
     })
 }
 
@@ -554,6 +609,32 @@ pub(crate) mod tests {
             // SAFETY: nobody uses the jobs after this.
             assert_eq!(unsafe { ferro_avalonia_jobs_free(places.jobs) }, 7 + platform as isize);
         }
+    }
+
+    pub(crate) fn a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too() {
+        /// What a job of FerroUI notes.
+        const OWN: i32 = -1;
+        let own = Dispatcher::ui_thread();
+        own.run_jobs(None);
+        ASKED.with_borrow_mut(Vec::clear);
+        let done = || -> Vec<_> { ASKED.with_borrow(|asked| asked.iter().filter(|(what, _)| matches!(*what, OWN | FERRO_ASK_TURN)).copied().collect()) };
+        let [normal, render, loaded, input] =
+            [DispatcherPriority::NORMAL, DispatcherPriority::RENDER, DispatcherPriority::LOADED, DispatcherPriority::INPUT].map(|one| (one, i64::from(one.value())));
+        // SAFETY: the function lives as long as the process.
+        let places = unsafe { ferro_avalonia_jobs_new(std::ptr::null_mut(), note, 1, std::ptr::null()) };
+        for (priority, _) in [loaded, normal] {
+            // SAFETY: the jobs are not freed.
+            assert_eq!(unsafe { ferro_avalonia_jobs_post(places.jobs, priority.value()) }, FERRO_OK);
+        }
+        for (priority, value) in [input, render] {
+            own.post_local(move || ASKED.with_borrow_mut(|asked| asked.push((OWN, value))), priority);
+        }
+        run(&places, FERRO_RUN_SIGNALED, DispatcherPriority::BACKGROUND);
+        assert_eq!(done(), [(FERRO_ASK_TURN, normal.1), (OWN, render.1), (FERRO_ASK_TURN, loaded.1)]);
+        run(&places, FERRO_RUN_JOBS, DispatcherPriority::BACKGROUND);
+        assert_eq!(done().last(), Some(&(OWN, input.1)));
+        // SAFETY: nobody uses the jobs after this.
+        unsafe { ferro_avalonia_jobs_free(places.jobs) };
     }
 
     pub(crate) fn a_platform_of_dotnet_is_asked_and_calls() {

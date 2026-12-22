@@ -80,6 +80,7 @@ impl RibbonGridPicker {
             .add_class_handler::<Self>(|c, _| c.build())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let grid = Grid::new();
         grid.set_row_spacing(2.);
@@ -102,7 +103,7 @@ impl RibbonGridPicker {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn rows(&self) -> i32 {
         self.get_value(Self::rows_property())

@@ -114,6 +114,7 @@ impl RibbonTab {
             })
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let groups = RibbonGroups::new_managed();
         let display_group_view = super::RibbonDisplayGroups::from_groups(groups.clone());
@@ -151,7 +152,7 @@ impl RibbonTab {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn groups(&self) -> RibbonGroups {
         self.groups.clone()
@@ -416,6 +417,7 @@ impl RibbonTabHeader {
             })
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct(tab: Ref<RibbonTab>) -> Self {
         Self {
             base: Button::construct(),
@@ -425,7 +427,7 @@ impl RibbonTabHeader {
         }
     }
     pub fn new(tab: Ref<RibbonTab>) -> Ref<Self> {
-        instantiate(Self::construct(tab))
+        instantiate!(Self::construct(tab))
     }
     pub fn tab(&self) -> Ref<RibbonTab> {
         self.tab.clone()

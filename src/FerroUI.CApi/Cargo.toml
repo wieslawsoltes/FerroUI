@@ -93,6 +93,8 @@ desktop = [
 # The entries of the classes record the units of the Fluent theme their classes need (docs/c-abi.md, section 16), and
 # `register_theme_units` has the theme apply those: for a library that makes the theme itself, with a platform of its own.
 theme-units = ["dep:ferroui-themes-fluent", "dep:ferroui-markup-xaml"]
+# The benchmarks of elements as in a library whose elements another language has (`ferroui-avalonia-native`).
+language-binding = ["ferroui-base/language-binding", "ferroui-controls/language-binding", "ferroui-themes-fluent?/language-binding"]
 # The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; with `desktop`.
@@ -127,8 +129,10 @@ headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-s
 capture = ["desktop", "ferroui-desktop/frame-capture"]
 # `ferro_markup_load` and `ferro_markup_find` (#1490, docs/c-abi.md, section 18): XAML loaded at run
 # time with the run-time loader. Off by default, so a library of controls built in code does not
-# carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
-markup = ["dep:ferroui-markup-xaml-loader"]
+# carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`. It is `runtime` of the
+# loader without `ferroui-base/typed-path-metadata` (0.9 MB): a binding to one plain property of a shared Rust type is evaluated with a box,
+# to the same values, and the data of a program in another language is of no such type.
+markup = ["dep:ferroui-markup-xaml-loader", "ferroui-base/full-themes"]
 # Tagged values (#2110, docs/c-abi.md, section 27): `ferro_set_values`, `ferro_get_values`, the
 # one-value forms and handlers that receive the values of an event. In the full library; a library
 # for one application (section 17) has them when its manifest names the group `values`. The
@@ -195,7 +199,7 @@ ferroui-themes-fluent = { workspace = true, optional = true }
 # theme is constructed with in the by-use mode.
 ferroui-markup-xaml = { workspace = true, optional = true }
 # The run-time XAML loader of `ferro_markup_load` (feature `markup`).
-ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
+ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["loader"] }
 
 # The platform options of the host-driven mode, and the views placed in windows of a host.
 [target.'cfg(target_os = "macos")'.dependencies]

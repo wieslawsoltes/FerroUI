@@ -908,7 +908,12 @@ impl GraphiteGrContext {
         // Every flush ends a frame of the window (or a read-back): Graphite is told where, with the frame's id.
         let submit_info = frame_submit_info(flush);
         let completion = std::mem::take(&mut state.frame_completion);
-        if let Some(mut recording) = state.recorder.snap() {
+        let recording = {
+            ferroui_base::start_time!(Commands);
+            state.recorder.snap()
+        };
+        ferroui_base::start_time!(Submit);
+        if let Some(mut recording) = recording {
             let mut info = InsertRecordingInfo::new(&mut recording);
             if let Some(target) = target {
                 set_target_state(&mut info, target);

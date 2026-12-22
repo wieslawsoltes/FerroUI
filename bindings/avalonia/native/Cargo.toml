@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-avalonia-native"
-description = "Shared-memory C ABI runtime bridge for FerroUI.Avalonia (.NET 11): command ring, versioned function-pointer table, multi-backend windowing/rendering router, zero-copy headless framebuffer, and full crate catalog bridge"
+description = "Shared-memory C ABI runtime bridge for FerroUI.DotNet (.NET 11): command ring, versioned function-pointer table, multi-backend windowing/rendering router, zero-copy headless framebuffer, and full crate catalog bridge"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -19,11 +19,12 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 # In a library .NET loads while it runs, every class is known by its name and its number from the start and is created by reflection, and a
 # document loaded at run time can name any class and any theme. Without this feature a class is known once its entry is called
 # (`ferro_type_<class>`, docs/c-abi.md, section 16) or FerroUI uses it: the linker of a program the library is linked into drops the others.
-all-types = ["ferroui-base/full-reflection", "ferroui-capi/type-tables", "ferroui-markup-xaml-loader/runtime"]
+# This is `runtime` of the loader without `ferroui-base/typed-path-metadata` (0.9 MB): bindings of .NET run in .NET.
+all-types = ["ferroui-base/full-themes", "ferroui-capi/type-tables"]
 # Documents of FerroUI without the classes of .NET (`ferro_markup_load`, FerroUI.Avalonia.Crates). The documents of an application do not need it:
-# they are read by `ferro_avalonia_markup_build`. In every library .NET loads, where it is 1.7 MB; not in the sets a program is linked with, as it
+# they are read by `ferro_avalonia_markup_build`. In every library .NET loads, where it is 0.8 MB; not in the sets a program is linked with, as it
 # finds classes by their names and so keeps every class.
-own-markup = ["ferroui-capi/markup"]
+own-markup = ["ferroui-capi/markup", "ferroui-base/named-members"]
 default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "designer-support", "dialogs", "own-markup", "all-types"]
 headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz", "dep:ferroui-capi-platform", "ferroui-capi-platform/headless", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core"]
 skia = ["dep:ferroui-skia", "ferroui-skia/language-binding", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
@@ -39,7 +40,7 @@ linuxfb = ["dep:ferroui-linuxframebuffer"]
 win32 = ["dep:ferroui-win32", "dep:ferroui-vulkan", "opengl"]
 win32-angle = ["win32", "ferroui-win32/angle"]
 direct2d = ["win32", "dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
-macos-native = ["dep:ferroui-native"]
+macos-native = ["dep:ferroui-native", "ferroui-native/language-binding"]
 quartz = ["dep:ferroui-quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
 android = ["dep:ferroui-android", "dep:ferroui-vulkan"]
@@ -76,7 +77,7 @@ linked-android = ["android-skia", "vello", "all-themes", "color-picker", "remote
 linked-ios = ["ios-skia", "quartz", "vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
 linked-browser = ["browser-skia", "browser-vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
 
-# Full per-OS release profiles shipped in FerroUI.Avalonia.Native.<rid>
+# Full per-OS release profiles shipped in FerroUI.DotNet.Native.<rid>
 all-linux = ["linked-linux", "own-markup", "all-types"]
 all-windows = ["linked-windows", "own-markup", "all-types"]
 all-windows-direct2d = ["linked-windows-direct2d", "own-markup", "all-types"]
@@ -85,7 +86,7 @@ all-android = ["linked-android", "own-markup", "all-types"]
 all-ios = ["linked-ios", "own-markup", "all-types"]
 all-browser = ["linked-browser", "own-markup", "all-types"]
 
-# Every control, one renderer (Skia) and the two standard themes, FerroUI.Avalonia.Native.Standard.<rid>: the full profile without the second and
+# Every control, one renderer (Skia) and the two standard themes, FerroUI.DotNet.Native.Standard.<rid>: the full profile without the second and
 # third renderer and without the themes WinUI, Material and macOS.
 standard = ["skia", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "opengl", "own-markup", "all-types"]
 standard-desktop = ["standard", "headless", "designer-support", "dialogs"]
@@ -96,7 +97,7 @@ standard-android = ["standard", "android-skia"]
 standard-ios = ["standard", "ios-skia"]
 standard-browser = ["standard", "browser-skia"]
 
-# Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
+# Granular slim zero-Skia flavors shipped in FerroUI.DotNet.Native.<Flavor>.<rid>
 slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "own-markup", "all-types"]
 slim-vello-linux = ["headless", "vello", "x11", "wayland", "linuxfb", "themes-fluent", "themes-simple", "own-markup", "all-types"]
 slim-vello-windows = ["headless", "vello", "win32", "themes-fluent", "themes-simple", "own-markup", "all-types"]
@@ -121,7 +122,7 @@ ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
 ferroui-capi-controls-extra = { path = "../../../src/FerroUI.CApi.Controls.Extra", optional = true, features = ["color-picker"] }
 ferroui-capi-frameworks = { path = "../../../src/FerroUI.CApi.Frameworks", default-features = false, optional = true }
 ferroui-capi-platform = { path = "../../../src/FerroUI.CApi.Platform", default-features = false, optional = true }
-ferroui-base = { workspace = true, features = ["language-binding", "original-names"] }
+ferroui-base = { workspace = true, features = ["language-binding", "original-names", "compiled-documents"] }
 ferroui-controls = { workspace = true, features = ["language-binding"] }
 ferroui-markup = { workspace = true }
 ferroui-markup-xaml = { workspace = true }

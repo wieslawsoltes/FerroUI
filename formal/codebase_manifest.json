@@ -255,7 +255,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1878,
+      "fileCount": 1880,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -939,7 +939,7 @@
     {
       "path": "src/FerroUI.System",
       "domain": "dataReactiveDi",
-      "fileCount": 58,
+      "fileCount": 60,
       "primaryLaw": "FerroLean.Src.FerroUISystem.RootPart01.system_slot_order_map_conservation"
     },
     {
@@ -1161,7 +1161,7 @@
     {
       "path": "src/Skia/FerroUI.Skia",
       "domain": "graphicsAndGpu",
-      "fileCount": 11,
+      "fileCount": 12,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract"
     },
     {
@@ -1185,7 +1185,7 @@
     {
       "path": "src/Skia/FerroUI.Skia.Graphite",
       "domain": "graphicsAndGpu",
-      "fileCount": 32,
+      "fileCount": 33,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"
     },
     {

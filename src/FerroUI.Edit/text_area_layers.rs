@@ -201,13 +201,13 @@ impl TextArea {
     }
 
     fn create_layers(&self) -> LayerStack {
-        let panel = instantiate(LayerPanel {
+        let panel = instantiate!(LayerPanel {
             base: Panel::construct(),
         });
         panel.set_clip_to_bounds(true);
         panel.set_use_layout_rounding(false);
         let planes = [KnownLayer::Selection, KnownLayer::Text, KnownLayer::Caret].map(|layer| {
-            let plane = instantiate(LayerPlane {
+            let plane = instantiate!(LayerPlane {
                 base: Control::construct(),
                 view: self.to_ref().downgrade(),
                 layer,

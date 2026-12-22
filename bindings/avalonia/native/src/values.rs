@@ -170,7 +170,7 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
             4 => ferro_set_f64(handle, id, f64::from_bits(own.value)),
             5 => ferro_set_bool(handle, id, own.value != 0),
             // SAFETY: the caller's.
-            7 => unsafe { ferro_avalonia_set_numbers(handle, id, own.value as *const f64, own.length.into(), false) },
+            7 => set_matrix(handle, id, unsafe { slice(own.value as *const f64, own.length.into()) }),
             _ => ferro_clear(handle, id),
         };
         // A property that takes no value of the kind is none that .NET gives one.
@@ -273,8 +273,16 @@ pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, 
     set_made(object, property, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
 }
 
-/// Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are two numbers each; or a
-/// matrix its nine. With `is_change` the list
+/// Gives a property a matrix as its nine numbers. Lists of numbers are apart ([`ferro_avalonia_set_numbers`]): fewer programs have them.
+fn set_matrix(object: FerroHandle, property: i64, numbers: &[f64]) -> FerroStatus {
+    let made = set_made(object, property, |of| {
+        let m = numbers.first_chunk::<9>().filter(|_| of == TypeId::of::<Matrix>())?;
+        boxed(Matrix::new_3x3(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]))
+    });
+    made.unwrap_or(FERRO_INVALID_ARGUMENT)
+}
+
+/// Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are two numbers each. With `is_change` the list
 /// it has gets other numbers, as what follows it has to know. UI thread only.
 ///
 /// # Safety
@@ -310,10 +318,7 @@ pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, propert
         }
     }
     let made = set_made(object, property, |of| {
-        if of == TypeId::of::<Matrix>() {
-            let m = numbers.first_chunk::<9>()?;
-            boxed(Matrix::new_3x3(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]))
-        } else if of == TypeId::of::<Option<MediaCollection<f64>>>() {
+        if of == TypeId::of::<Option<MediaCollection<f64>>>() {
             boxed(Some(MediaCollection::from_items(numbers.iter().copied())))
         } else if of == TypeId::of::<Option<Points>>() {
             boxed(Some(Points::from_items(points())))

@@ -36,7 +36,7 @@ public static unsafe partial class FerroCulture
         return FerroImports.Culture(null);
     }
 
-    private static string Text(object[] values) => string.Join('\u001f', values.Select(static value => value switch
+    private static string Text(object[] values) => string.Join('\u001f', Array.ConvertAll(values, static value => value switch
     {
         string text => text,
         string[] names => string.Join('\u001e', names),

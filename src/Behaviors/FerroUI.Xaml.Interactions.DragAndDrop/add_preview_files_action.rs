@@ -91,13 +91,14 @@ pub(crate) fn fill_items_source(items_source: &ItemsSource, files: &[Rc<dyn ISto
 
 impl AddPreviewFilesAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementAction::construct() }
     }
 
     /// Creates the action.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the items control used to display preview.

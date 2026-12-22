@@ -14,8 +14,11 @@ namespace Avalonia.Platform
         /// <summary>The settings of the application.</summary>
         internal static IPlatformSettings Current => Watch() is var _ && Own is { } own ? own : s_current ??= new DefaultPlatformSettings();
 
-        /// <summary>The settings an application has instead of those of the platform.</summary>
-        private static IPlatformSettings? Own => AvaloniaLocator.Current.GetService<IPlatformSettings>();
+        /// <summary>The settings an application has instead of those of the platform, whose changes FerroUI hears.</summary>
+        internal static IPlatformSettings? Own => Hear(AvaloniaLocator.Current.GetService<IPlatformSettings>());
+
+        /// <summary>The key gestures there are without a call.</summary>
+        internal static PlatformHotkeyConfiguration? Keys => Own?.HotkeyConfiguration ?? AvaloniaLocator.Current.GetService<PlatformHotkeyConfiguration>() ?? s_hotkeys;
 
         private static T Read<T>(FerroPlatform setting, PointerType type = default) => (T)Described.Read(FerroImports.PlatformSetting<double>((int)setting, (int)type))!;
 
@@ -42,51 +45,24 @@ namespace Avalonia.Platform
         /// <summary>An application has a service of its own: FerroUI asks for its settings and key gestures from then on.</summary>
         internal static void Bound(Type service)
         {
-            if (service == typeof(IPlatformSettings) || service == typeof(PlatformHotkeyConfiguration))
-                FerroNative.Check(FerroImports.PlatformOwn(service == typeof(IPlatformSettings) ? 0 : (int)FerroPlatform.Hotkeys, &AskCalled));
-        }
-
-        /// <summary>Gives FerroUI what an application says instead of the platform; nothing where it has nothing of its own.</summary>
-        private static void Ask(int what, int pointer, void* into)
-        {
-            var (own, setting, type) = (Own, (FerroPlatform)what, (PointerType)pointer);
-            if (setting == FerroPlatform.Hotkeys)
-            {
-                if ((own?.HotkeyConfiguration ?? AvaloniaLocator.Current.GetService<PlatformHotkeyConfiguration>() ?? s_hotkeys) is { } keys) FerroImports.AssetGive(into, MemoryMarshal.AsBytes<int>(keys.Numbers));
-                return;
-            }
-            Hear(own);
-            if (own is null) return;
-            if (setting == FerroPlatform.Language)
-            {
-                FerroImports.AssetGive(into, Encoding.UTF8.GetBytes(own.PreferredApplicationLanguage));
-                return;
-            }
-            static double[] Of(Size size) => [size.Width, size.Height];
-            static double[] Colors(PlatformColorValues of) => [(double)of.ThemeVariant, (double)of.ContrastPreference, of.AccentColor1.ToUInt32(), of.AccentColor2.ToUInt32(), of.AccentColor3.ToUInt32()];
-            double[] numbers = setting switch
-            {
-                FerroPlatform.Colors => Colors(own.GetColorValues()),
-                FerroPlatform.TapSize => Of(own.GetTapSize(type)),
-                FerroPlatform.DoubleTapSize => Of(own.GetDoubleTapSize(type)),
-                FerroPlatform.DoubleTapTime => [own.GetDoubleTapTime(type).TotalSeconds],
-                _ => [own.HoldWaitDuration.TotalSeconds],
-            };
-            FerroImports.AssetGive(into, MemoryMarshal.AsBytes<double>(numbers));
+            if (service != typeof(IPlatformSettings) && service != typeof(PlatformHotkeyConfiguration)) return;
+            AskedSettings.Start();
+            FerroNative.Check(FerroImports.PlatformOwn(service == typeof(PlatformHotkeyConfiguration)));
         }
 
         /// <summary>Tells FerroUI from now on when the settings of the application change.</summary>
-        private static void Hear(IPlatformSettings? own)
+        private static IPlatformSettings? Hear(IPlatformSettings? own)
         {
-            if (own == s_heard) return;
+            if (own == s_heard) return own;
             if (s_heard is { } last)
             {
                 last.ColorValuesChanged -= OnOwnColors;
                 last.PreferredApplicationLanguageChanged -= OnOwnLanguage;
             }
-            if ((s_heard = own) is null) return;
+            if ((s_heard = own) is null) return null;
             own.ColorValuesChanged += OnOwnColors;
             own.PreferredApplicationLanguageChanged += OnOwnLanguage;
+            return own;
         }
 
         private static void OnOwnColors(object? sender, PlatformColorValues colors) => FerroImports.PlatformOwnChanged(false);

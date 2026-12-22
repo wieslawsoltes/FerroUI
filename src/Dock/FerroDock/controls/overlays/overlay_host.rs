@@ -99,6 +99,7 @@ impl OverlayHost {
             .detach();
     }
     /// Constructs native source state for this class.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Decorator::construct(),
@@ -118,7 +119,7 @@ impl OverlayHost {
     }
     /// Creates the host with a fresh native overlay list.
     pub fn new() -> Ref<Self> {
-        let host = instantiate(Self::construct());
+        let host = instantiate!(Self::construct());
         host.set_overlays(Some(OverlayControlList::new()));
         host
     }

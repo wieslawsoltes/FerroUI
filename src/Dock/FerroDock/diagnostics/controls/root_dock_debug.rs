@@ -47,6 +47,7 @@ ferro_properties! {impl RootDockDebug {
 }}
 impl RootDockDebug {
     /// Creates original field state using the library composition root.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: UserControl::construct(),
@@ -55,7 +56,7 @@ impl RootDockDebug {
     }
     /// Creates the source inspector and initializes its compiled component.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the original mutable shared event log.
     pub fn events(&self) -> ObservableCollection<String> {

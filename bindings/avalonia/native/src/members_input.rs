@@ -53,6 +53,26 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_new(id: i32, type_: i32, is_prim
     })
 }
 
+/// The element an element that navigates by itself (`ICustomKeyboardNavigation`) goes to from another in a direction, by the class of FerroUI: whether it
+/// answers for that, and the element, 0 for none. UI thread only.
+///
+/// # Safety
+/// `handled` and `next` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_input_element_next_element(this: FerroHandle, element: FerroHandle, direction: i32, handled: *mut bool, next: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for both.
+        let (handled, next) = unsafe { (shim::out(handled)?, shim::out(next)?) };
+        let (this, element) = (shim::object::<InputElement>(this)?, shim::object::<InputElement>(element)?);
+        let direction = enums::navigation_direction_from(direction)?;
+        let navigates = (original(&*this).as_custom_keyboard_navigation)(&this);
+        let (is_handled, found) = navigates.map_or((false, None), |navigates| navigates.get_next(&element, direction));
+        handled.set(is_handled);
+        next.set(shim::optional_handle(found.as_ref())?);
+        Ok(())
+    })
+}
+
 /// Captures a pointer to an element for `source` (`CaptureSource`); 0: releases it. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: FerroHandle, source: i32) -> FerroStatus {

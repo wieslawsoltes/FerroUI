@@ -37,7 +37,8 @@ use ferroui_base::{
     Size, StyledElementImpl, StyledProperty, StyledPropertyMetadata, StyledPropertyOptions,
     Thickness, Vector, Visual, VisualImpl, VisualImplExt, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -976,6 +977,7 @@ impl RichTextBlock {
         ]);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -1013,7 +1015,7 @@ impl RichTextBlock {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn refresh_font_features_subscription(&self) {

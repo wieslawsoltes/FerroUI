@@ -8,7 +8,6 @@ namespace Avalonia.Controls
     {
         /// <summary>The items that were found, for the list of an application.</summary>
         private readonly AvaloniaList<object?> _view = new();
-        private ItemsSourceView? _itemsView;
         private object? _selected;
         private bool _isFollowing;
 
@@ -19,16 +18,6 @@ namespace Avalonia.Controls
 
         private void UseFilter(Delegate? filter) { if (filter is null || !filter.Equals(FilterOf(FilterMode))) Use(FerroSearch.TextFilter, filter); }
         private void Use(FerroSearch function, Delegate? value) => FerroCalls.SearchFunction(FerroHandle, (int)function, value != null);
-
-        private void ShowItems(IEnumerable? source)
-        {
-            if (_itemsView != null) _itemsView.CollectionChanged -= OnItemsChanged;
-            _itemsView = source is null ? null : ItemsSourceView.GetOrCreate(source);
-            if (_itemsView != null) _itemsView.CollectionChanged += OnItemsChanged;
-            FerroElementBridge.ItemsChanged(FerroHandle, null, _itemsView?.Count ?? 0);
-        }
-
-        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => FerroElementBridge.ItemsChanged(FerroHandle, e, _itemsView!.Count);
 
         /// <summary>The item at a place. One that is selected and is not among the items is at -1.</summary>
         internal override object? ItemAt(int place) => place < 0 ? SelectedItem : ItemsControl.ItemOf(_itemsView, null, place);

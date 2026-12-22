@@ -1,4 +1,4 @@
-//! Shared-memory C ABI runtime bridge for `FerroUI.Avalonia` (.NET 11).
+//! Shared-memory C ABI runtime bridge for `FerroUI.DotNet` (.NET 11).
 //!
 //! Re-exports the universal `ferroui-capi` symbols via a versioned function-pointer
 //! table (`ferro_avalonia_api_table`) and adds:
@@ -35,6 +35,7 @@ pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
 pub mod managed_animations;
+mod managed_assets;
 mod managed_automation;
 mod managed_binding;
 pub mod managed_content;
@@ -67,6 +68,7 @@ mod managed_raw;
 pub mod managed_hits;
 mod managed_hosts;
 mod managed_input;
+mod managed_interfaces;
 mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
@@ -79,6 +81,7 @@ pub mod managed_resources;
 pub mod managed_styles;
 pub mod managed_trees;
 mod managed_typefaces;
+mod managed_views;
 mod markup_nodes;
 mod markup_types;
 pub mod members;
@@ -97,13 +100,21 @@ mod managed_released;
 #[cfg(feature = "remote-protocol")]
 mod managed_remote;
 pub mod managed_reports;
+pub mod managed_routed;
 pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
 pub mod members_controls;
+pub mod members_given;
 mod members_input;
 pub mod members_items;
+pub mod members_layout;
+pub mod members_lifetime;
 pub mod members_menus;
+#[cfg(feature = "opengl")]
+pub mod members_egl;
+#[cfg(feature = "opengl")]
+pub mod members_opengl;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]
@@ -112,6 +123,7 @@ pub mod members_framebuffer;
 pub mod members_harfbuzz;
 #[cfg(feature = "headless")]
 pub mod members_headless;
+pub mod members_routes;
 pub mod members_shown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod members_storage;
@@ -122,11 +134,13 @@ pub mod members_windows;
 pub mod members_x11;
 mod records;
 mod net_metadata;
+mod object_parts;
 mod offered;
 mod options;
 pub mod ring;
 pub mod shown;
 pub mod slots;
+pub mod start_ahead;
 pub mod store;
 pub mod values;
 
@@ -280,6 +294,7 @@ mod tests {
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
+        store::tests::a_first_child_is_told_with_the_answer();
         store::tests::a_member_of_an_enumeration_is_its_number();
         store::tests::what_a_theme_gives_is_read_where_net_gives_nothing();
         store::tests::what_a_theme_changes_is_told_once();
@@ -291,6 +306,7 @@ mod tests {
             those_that_go_are_found_at_another_place();
             a_child_of_another_parent_leaves_it_or_stays();
             an_element_never_comes_below_itself();
+            what_was_written_is_taken_by_the_call_that_looks();
             a_root_of_net_in_a_host_knows_nobody_above();
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
@@ -300,12 +316,15 @@ mod tests {
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_input::tests::a_move_gives_all_its_points();
         managed_input::tests::the_details_of_a_key_cross_whole();
+        managed_input::tests::an_event_leaves_both_lists();
         managed_raw::tests::a_device_takes_raw_events_of_dotnet();
         managed_text_input::tests::a_client_of_dotnet_is_one_for_the_input_method();
         managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_animations::tests::a_list_has_the_transitions_it_is_given();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
+        managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
+        members_layout::tests::a_layout_manager_is_heard_until_its_subscription_ends();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_frames::tests::the_frames_of_an_object_are_one_block();
@@ -321,6 +340,10 @@ mod tests {
         members_interop::tests::a_picture_crosses_with_what_it_is_like();
         members_interop::tests::a_renderer_says_what_it_can_import();
         members_interop::tests::a_task_ends_as_the_job_does();
+        #[cfg(feature = "opengl")]
+        members_opengl::tests::a_context_is_current_as_long_as_its_handle();
+        #[cfg(feature = "opengl")]
+        members_opengl::tests::a_frame_keeps_what_it_is_drawn_with();
         errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();
@@ -638,7 +661,7 @@ mod tests {
         assert_eq!((t.element_measure)(win, 120.0, 120.0), ferroui_capi::FERRO_OK);
         assert_eq!((t.element_arrange)(win, 0.0, 0.0, 120.0, 120.0), ferroui_capi::FERRO_OK);
         ferroui_base::threading::Dispatcher::ui_thread().run_jobs(None);
-        assert_eq!((t.window_show)(win, 0, false), ferroui_capi::FERRO_OK);
+        assert_eq!((t.window_show)(win, 0), ferroui_capi::FERRO_OK);
 
         let top = ferroui_capi::object_of(win).and_then(|window| window.cast::<ferroui_controls::TopLevel>()).unwrap();
         let locked = ferroui_headless::HeadlessWindowExtensions::capture_rendered_frame(&*top).expect("a frame").lock();

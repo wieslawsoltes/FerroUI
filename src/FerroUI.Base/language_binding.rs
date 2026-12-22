@@ -113,7 +113,7 @@ pub(crate) fn advance_hearing() {
 }
 
 /// Where an element has what is above it, what is below it, and what holds for it and those above it, in bytes from its start: a binding
-/// reads the trees there, with no copy of them and no call for a step (docs/avalonia-shim-architecture.md, section 3.7). Only the thread of
+/// reads the trees there, with no copy of them and no call for a step (docs/dotnet-architecture.md, section 3.7). Only the thread of
 /// the interface may, as only that one changes them.
 ///
 /// What is above is a weak reference: the first word is 0 for none, else the address of the counts of the other object, the first of which is
@@ -246,7 +246,7 @@ pub struct Hooks {
     /// for the properties that are heard on the object itself. An answer may only become no while the number and [`hearing_version`] stay.
     pub asks_inherited: fn(u64, &'static FerroProperty) -> bool,
     /// The bytes of an asset of the binding, by its address; with `true` the addresses of the assets in and below a folder, one on
-    /// each line. None for what it does not have. It is asked for the scheme [`ASSET_SCHEME`] and for embedded resources (`resm:`),
+    /// each line. None for what it does not have. It is asked for its own scheme ([`set_asset_scheme`]) and for embedded resources (`resm:`),
     /// before the assets of the crates.
     pub assets: fn(&url::Url, bool) -> Option<Vec<u8>>,
     /// A key goes down: the binding runs the key bindings it has on the element with the focus and around it, before those of FerroUI and before
@@ -265,12 +265,60 @@ pub enum Hears {
     Unless(&'static FerroProperty, fn(&dyn AnyValue, Option<&dyn AnyValue>) -> bool),
 }
 
-/// The scheme of the assets of a binding.
-pub const ASSET_SCHEME: &str = "avares";
+/// The scheme of the assets of a binding ([`set_asset_scheme`]).
+static ASSET_SCHEME: OnceLock<&'static str> = OnceLock::new();
+
+/// Sets the scheme of the addresses of the binding's assets, once for the process: they are read as those of the crates.
+pub fn set_asset_scheme(scheme: &'static str) {
+    let _ = ASSET_SCHEME.set(scheme);
+}
+
+/// Whether a scheme is that of the binding's assets.
+pub(crate) fn is_asset_scheme(scheme: &str) -> bool {
+    ASSET_SCHEME.get().is_some_and(|own| *own == scheme)
+}
+
+/// FerroUI's loader for the assets of the assemblies of a binding, which makes the tables of them ([`AssemblyDescriptor::of`]) and says which assembly has a name.
+pub mod assets {
+    pub use crate::platform::internal::{AssemblyDescriptor, AssetMap, EmbeddedAssetDescriptor, IAssemblyDescriptor, IAssemblyDescriptorResolver};
+    use crate::platform::StandardAssetLoader;
+    use crate::utilities::UriRef;
+    use std::rc::Rc;
+
+    /// One question to the loader: on any thread, as it holds nothing of its own.
+    pub struct Question(StandardAssetLoader);
+
+    impl Question {
+        /// With the assembly that is meant where the address of a resource names none.
+        pub fn new(resolver: Box<dyn IAssemblyDescriptorResolver>, default: Option<Rc<dyn IAssemblyDescriptor>>) -> Self {
+            Self(StandardAssetLoader::with_resolver(resolver, default))
+        }
+
+        /// The asset at an address, with the assembly that has it.
+        pub fn asset(&self, uri: &UriRef, base: Option<&url::Url>) -> Option<(Rc<dyn IAssemblyDescriptor>, EmbeddedAssetDescriptor)> {
+            self.0.try_get_asset(uri, base)
+        }
+
+        /// The assembly an address names.
+        pub fn assembly(&self, uri: &UriRef, base: Option<&url::Url>) -> Option<Rc<dyn IAssemblyDescriptor>> {
+            self.0.assembly_at(uri, base)
+        }
+
+        /// The addresses of the assets in and below a folder, or of the resources with a text in their names.
+        pub fn assets(&self, uri: &UriRef, base: Option<&url::Url>) -> Vec<url::Url> {
+            self.0.assets_at(uri, base)
+        }
+    }
+}
+
+/// What a [`StringLogSink`](crate::logging::StringLogSink) writes of a message, without its source: with `None` for the values as of one that has none.
+pub fn log_message(area: &str, template: &str, values: Option<&[&dyn std::fmt::Display]>) -> String {
+    crate::logging::StringLogSink::format_message(area, template, values)
+}
 
 /// What the binding has at an address ([`Hooks::assets`]).
 pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
-    if uri.scheme() != ASSET_SCHEME && uri.scheme() != "resm" {
+    if !is_asset_scheme(uri.scheme()) && uri.scheme() != "resm" {
         return None;
     }
     HOOKS.with(Cell::get).and_then(|hooks| (hooks.assets)(uri, is_folder))

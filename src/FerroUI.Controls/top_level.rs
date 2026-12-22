@@ -45,7 +45,8 @@ use ferroui_base::{
     StyledPropertyOptions, Visual, VisualImpl,
 };
 use std::any::Any;
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -656,12 +657,14 @@ impl TopLevel {
     /// Field initialisation of a top-level over the platform-specific
     /// implementation `platform_impl`, with the services of the current
     /// service locator.
+    #[ferroui_base::constructor]
     pub fn construct(platform_impl: Rc<dyn ITopLevelImpl>) -> Self {
         Self::construct_with_resolver(platform_impl, None)
     }
 
     /// Field initialisation of a top-level; `dependency_resolver` is the
     /// dependency resolver to use, the current service locator when `None`.
+    #[ferroui_base::constructor]
     pub fn construct_with_resolver(
         platform_impl: Rc<dyn ITopLevelImpl>,
         dependency_resolver: Option<Rc<dyn IFerroDependencyResolver>>,

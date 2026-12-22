@@ -9,6 +9,7 @@ using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using Avalonia.Animation;
@@ -221,6 +222,7 @@ namespace Avalonia.UnitTests
             // FerroUI has one UI thread: another one fails here, before anything is changed.
             Dispatcher.UIThread.VerifyAccess();
             var locatorScope = AvaloniaLocator.EnterScope();
+            if (services?.PlatformSettings is { } settings) AvaloniaLocator.CurrentMutable.Bind<IPlatformSettings>().ToConstant(settings);
             var app = new UnitTestApplication(services);
             if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
             // The keyboard is that of FerroUI, which the test before had, too.
@@ -263,7 +265,7 @@ namespace Avalonia.UnitTests
                 FerroNative.SetHandle(_host, FerroIds.Properties.Content, _layers.FerroHandle);
                 FerroNative.SetF64(_host, FerroIds.Properties.Width, 4000);
                 FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
-                FerroElementBridge.ShowWindow(_host, 0, false);
+                FerroElementBridge.ShowWindow(_host, 0);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
                 Attach();
                 if (MockGlobalClock.IsUsed) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
@@ -313,16 +315,15 @@ namespace Avalonia.UnitTests
         /// <summary>The layout manager of the window the root is in. As in Avalonia's, the root has the size it wants.</summary>
         private sealed class RootLayoutManager(TestRoot root) : ILayoutManager
         {
-            private readonly FerroLayoutManager _manager = new(root);
-            public event EventHandler? LayoutUpdated { add => _manager.LayoutUpdated += value; remove => _manager.LayoutUpdated -= value; }
-            public void ExecuteInitialLayoutPass() => _manager.ExecuteLayoutPass();
+            public event EventHandler? LayoutUpdated { add => root.LayoutUpdated += value; remove => root.LayoutUpdated -= value; }
+            public void ExecuteInitialLayoutPass() => ExecuteLayoutPass();
 
-            public void ExecuteLayoutPass() => _manager.ExecuteLayoutPass();
-            public void InvalidateMeasure(Layoutable control) => _manager.InvalidateMeasure(control);
-            public void InvalidateArrange(Layoutable control) => _manager.InvalidateArrange(control);
+            public void ExecuteLayoutPass() => FerroElementBridge.UpdateLayout(root.FerroHandle);
+            public void InvalidateMeasure(Layoutable control) => control?.InvalidateMeasure();
+            public void InvalidateArrange(Layoutable control) => control?.InvalidateArrange();
             public void RegisterEffectiveViewportListener(Layoutable control) { }
             public void UnregisterEffectiveViewportListener(Layoutable control) { }
-            public void Dispose() => _manager.Dispose();
+            public void Dispose() { }
         }
 
         public Size ClientSize { get; set; } = new Size(1000, 1000);
@@ -361,7 +362,17 @@ namespace Avalonia.UnitTests
         public IInputElement? PointerOverElement { get; set; }
         public IInputElement? CursorElement { get; set; }
         public InputElement RootElement => this;
-        public global::Avalonia.Input.TextInput.ITextInputMethodImpl? InputMethod { get; set; }
+        /// <summary>The input method of the root is that of the platform of its window.</summary>
+        public unsafe global::Avalonia.Input.TextInput.ITextInputMethodImpl? InputMethod
+        {
+            get;
+            set
+            {
+                field = value;
+                global::Avalonia.Input.TextInput.NativeInputMethod.Start();
+                if (_host != 0 && value != null) FerroNative.Check(FerroImports.TopLevelHasPlatform(_host, false, false, (void*)GCHandle.ToIntPtr(FerroWeak.For(value))));
+            }
+        }
         public void PointerOverInvalidated() { }
         public InputElement FocusRoot => this;
 

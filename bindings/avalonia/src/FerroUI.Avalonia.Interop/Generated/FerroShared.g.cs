@@ -198,7 +198,7 @@ public enum FerroTree
     Calendar = 10,
 }
 
-/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, and the pages .NET gives a page with several.</summary>
 public enum FerroBelow
 {
     Logical = 0,
@@ -215,6 +215,7 @@ public enum FerroBelow
     Pages = 11,
     Modal = 12,
     TableColumns = 13,
+    Given = 14,
 }
 
 /// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
@@ -374,6 +375,10 @@ public enum FerroAsk
     Input = 5,
     /// <summary>The platform is to call when there is time for the jobs below input.</summary>
     Ready = 6,
+    /// <summary>The dispatcher is to run a main loop, until it shuts down.</summary>
+    Loop = 7,
+    /// <summary>The dispatcher is to shut down.</summary>
+    End = 8,
 }
 
 /// <summary>What runs the jobs of a dispatcher (<c>FERRO_RUN_*</c>).</summary>
@@ -623,7 +628,7 @@ unsafe partial class FerroNative
 {
     /// <summary>The library of FerroUI.</summary>
     public const string LibraryName = "ferroui_avalonia";
-    private const string Package = "FerroUI.Avalonia.Native", Variable = "FERROUI_AVALONIA_LIBRARY", Program = "__Internal", ProgramHas = "ferro_avalonia_api_table";
+    private const string Package = "FerroUI.DotNet.Native", Variable = "FERROUI_AVALONIA_LIBRARY", Program = "__Internal", ProgramHas = "ferro_avalonia_api_table";
     private static string? Given => Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY") ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
     private static string[] Places(string application, string file) =>
     [
@@ -903,6 +908,24 @@ unsafe partial class FerroEvent
 unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static long OnSaid(void* userData, long number, byte* text, long length)
+    {
+        try { return (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(number, Encoding.UTF8.GetString(new ReadOnlySpan<byte>(text, (int)length))) ?? 0; }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+        return 0;
+    }
+
+    public event Func<long, string, long>? Said;
+    public long Raise(long number, string text) => Said?.Invoke(number, text) ?? 0;
+
+    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>
+    public static FerroEvent OfArguments(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)
+        => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, long, byte*, long, long>)&OnSaid);
+}
+
+unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnRun(void* userData)
     {
         try { (GCHandle.FromIntPtr((nint)userData).Target as Action)?.Invoke(); }
@@ -942,7 +965,7 @@ unsafe partial class FerroEvent
 unsafe partial class FerroEvent
 {
     /// <summary>Somebody hears one of the events.</summary>
-    public bool IsHeard => Raised != null || RaisedWith != null || Named != null || Placed != null;
+    public bool IsHeard => Raised != null || RaisedWith != null || Named != null || Placed != null || Said != null;
 }
 
 /// <summary>The platform the windows are of (<c>FERRO_WINDOWING_*</c>). An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>

@@ -7,7 +7,7 @@ namespace Avalonia
     /// <summary>The assemblies of this package: what they declare is a member of FerroUI.</summary>
     internal static class OwnAssemblies
     {
-        private static readonly ConcurrentDictionary<Type, bool> s_known = new();
+        private static readonly ConcurrentDictionary<Type, Type?> s_known = new();
         private static readonly HashSet<string> s_linked = new(StringComparer.Ordinal);
 
         /// <summary>Takes the names of the classes of an assembly that are the source of Avalonia: they do in .NET what they do, as those of an application.</summary>
@@ -19,7 +19,7 @@ namespace Avalonia
 
         public static bool Contains(Type type) => s_known.GetOrAdd(type, static type => !s_linked.Contains(type.FullName ?? "") && type.Assembly.GetName().Name
             is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Dialogs" or "Avalonia.Markup" or "Avalonia.Markup.Xaml"
-            or "Avalonia.Themes.Fluent" or "Avalonia.Themes.Simple" or "Avalonia.Desktop" or "Avalonia.Headless" or "Avalonia.OpenGL");
+            or "Avalonia.Themes.Fluent" or "Avalonia.Themes.Simple" or "Avalonia.Desktop" or "Avalonia.Headless" or "Avalonia.OpenGL" ? type : null) is not null;
     }
 
     /// <summary>What FerroUI has for a property. The original has the rest (<c>originals.json</c>): what a property is, and its metadata.</summary>
@@ -395,8 +395,8 @@ namespace Avalonia
             var known = (void*)FerroClasses.Of(type);
             if (known == null) return;
             var metadata = GetMetadata(type);
-            if (metadata.CoerceValue is not null) FerroImports.PropertyCoerce(_place.Slot.Address, known, _place.Slot.Kind, Id);
-            if (HasObjects || _place.Slot.Kind == 1 || !s_defaults.TryGetValue(type, out var others) || !others.Contains(this)) return;
+            if (metadata.CoerceValue is not null) FerroCoercers.Give(this, _place.Slot.Address, known, _place.Slot.Kind, Id);
+            if (HasObjects || _place.Slot.Kind == 1 || !s_defaults.TryGetValue(type, out var others) || Array.IndexOf(others.ToArray(), this) < 0) return;
             ulong* room = stackalloc ulong[4];
             ToSlot(metadata.DefaultValue, room);
             FerroImports.PropertyDefault(_place.Slot.Address, known, _place.Slot.Kind, room);
@@ -404,7 +404,7 @@ namespace Avalonia
 
         internal override void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
         {
-            if ((flags & (64 | 128)) != 0)
+            if ((flags & (128 | 256)) != 0)
             {
                 target.Shown(this, priority, flags, (ulong*)values);
                 return;
@@ -450,16 +450,16 @@ namespace Avalonia
         internal void GiveArgs(AvaloniaPropertyChangedEventArgs<TValue> args) => _args = args;
     }
 
-    /// <summary>A change with a value FerroUI has, which is known by a number (64 in the flags for the old one, 128 for the new one): its object is made when somebody reads it.</summary>
+    /// <summary>A change with a value FerroUI has, which is known by a number (128 in the flags for the old one, 256 for the new one): its object is made when somebody reads it.</summary>
     internal sealed unsafe class ShownChange<T> : AvaloniaPropertyChangedEventArgs<T>
     {
         private readonly ulong _old, _new;
 
         internal ShownChange(AvaloniaObject target, StyledProperty<T> property, BindingPriority priority, int flags, ulong* values) : base(target, property, default, default, priority)
         {
-            if ((flags & 64) == 0) OldValue = Given(values);
-            if ((flags & 128) == 0) NewValue = Given(values + 4);
-            (_old, _new, _unmade) = (values[0], values[4], (byte)(flags >> 6 & 3));
+            if ((flags & 128) == 0) OldValue = Given(values);
+            if ((flags & 256) == 0) NewValue = Given(values + 4);
+            (_old, _new, _unmade) = (values[0], values[4], (byte)(flags >> 7 & 3));
             // What came with the answer of a write is there until the next one.
             if ((flags & 16) != 0) _ = (OldValue, NewValue);
 

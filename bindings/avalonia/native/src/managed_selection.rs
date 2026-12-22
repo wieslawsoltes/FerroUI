@@ -254,6 +254,7 @@ fn tell_tree(tree: &TreeView, removed: &[Option<BoxedValue>], added: &[Option<Bo
 /// `rows` has `count` handles.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_select(tree: FerroHandle, rows: *const FerroHandle, count: i32, others: i32) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(tree) = object_of(tree).and_then(|object| object.cast::<TreeView>()) else { return FERRO_BAD_HANDLE };
     // SAFETY: the caller's.
     let rows = if count > 0 { unsafe { std::slice::from_raw_parts(rows, count as usize) } } else { &[] };
@@ -347,6 +348,7 @@ pub unsafe extern "C" fn ferro_avalonia_selection_ranges(object: *const FerroObj
 /// Changes a selection, by the numbers above. An object of its own has `count` items now. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_selection_do(object: FerroHandle, what: i32, first: i32, last: i32, count: i32) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(object) = object_of(object) else {
         return FERRO_BAD_HANDLE;
     };
@@ -423,6 +425,7 @@ fn initialized_slot(this: &StyledElement) {
 /// `model` is an object of FerroUI, or null.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_selection_give(control: FerroHandle, model: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(control) = object_of(control).and_then(|object| object.cast::<SelectingItemsControl>()) else {
         return FERRO_BAD_HANDLE;
     };
@@ -439,6 +442,7 @@ pub unsafe extern "C" fn ferro_avalonia_selection_give(control: FerroHandle, mod
 /// `indexes` has `count` numbers.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_selection_take(control: FerroHandle, indexes: *const i32, count: i32, left: i32, is_all: bool) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(control) = object_of(control).and_then(|object| object.cast::<SelectingItemsControl>()) else {
         return FERRO_BAD_HANDLE;
     };
@@ -686,6 +690,7 @@ pub struct Selecting {
 /// `control` is an object of FerroUI, `selecting` can be read and written, and its `value` is a property or null.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_select(control: *const FerroObject, selecting: *mut Selecting) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (Some(control), selecting) = (unsafe { (control_of(&*control), &mut *selecting) }) else {
         return FERRO_BAD_HANDLE;
@@ -739,6 +744,7 @@ pub(crate) fn select_wanted(control: &SelectingItemsControl) {
 /// `indexes` has `count` numbers.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_selection_event(control: FerroHandle, what: i32, indexes: *const i32, count: i32, joined: i32) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(control) = object_of(control) else {
         return FERRO_BAD_HANDLE;
     };

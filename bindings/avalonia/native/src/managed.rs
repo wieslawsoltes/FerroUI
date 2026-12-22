@@ -40,7 +40,7 @@ use ferroui_controls::platform::PlatformManager;
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Application, AutoCompleteBox, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
+use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -637,6 +637,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if hooks & HOOK_PEER != 0 {
             crate::managed_automation::patch(table, object);
         }
+        if object.is::<Visual>() && hooks & HOOK_INTERFACES != 0 {
+            crate::managed_interfaces::patch(table, object);
+        }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {
             (*(table as *mut VisualTable)).render = render_slot;
         }
@@ -711,6 +714,8 @@ pub struct ManagedClass {
     maker: Cell<Option<Maker>>,
     /// The members its objects override, once .NET has told them: they are known to FerroUI from the moment they are made.
     hooks: Cell<Option<u32>>,
+    /// Which of the interfaces of `managed_interfaces.rs` it implements, once one of its objects was asked.
+    pub(crate) interfaces: Cell<Option<i32>>,
 }
 
 #[derive(Clone, Copy)]
@@ -792,7 +797,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
     let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: made_as.table_size(), maker: Cell::new(None), hooks: Cell::new(None) }));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: made_as.table_size(), maker: Cell::new(None), hooks: Cell::new(None), interfaces: Cell::new(None) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }
@@ -939,6 +944,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_initialized(object: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let Some(element) = object.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };
@@ -1684,7 +1690,7 @@ const LIST_OF_CONTROL: i32 = 7;
 /// None of these, but the one there is: it has another count of items, and says what has changed after this.
 const LIST_AHEAD: i32 = 8;
 
-/// Tells an items control, a box that completes what is typed, or a selection of its own how the items of .NET changed (`ItemsChange`), of which there
+/// Tells an items control, a box that completes what is typed, a page with several, or a selection of its own how the items of .NET changed (`ItemsChange`), of which there
 /// are `count` now. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_items_changed(
@@ -1697,7 +1703,8 @@ pub extern "C" fn ferro_avalonia_items_changed(
     if let Some(selection) = object.downcast_ref::<ManagedSelection>() {
         return selection.items_changed(change);
     }
-    if !object.is::<ItemsControl>() && !object.is::<AutoCompleteBox>() {
+    let gives = crate::class_parts::items(&object);
+    if gives.is_none() && !object.is::<ItemsControl>() {
         return FERRO_TYPE_MISMATCH;
     }
     let key = owner_of(&object);
@@ -1724,8 +1731,8 @@ pub extern "C" fn ferro_avalonia_items_changed(
         }
         if let Some(control) = object.downcast_ref::<ItemsControl>() {
             control.set_items_source(source);
-        } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
-            control.set_items_source(source);
+        } else if let Some(give) = gives {
+            give(&object, source);
         }
     })
 }

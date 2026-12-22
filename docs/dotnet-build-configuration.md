@@ -1,6 +1,6 @@
-# Build configuration of FerroUI.Avalonia
+# Build configuration of FerroUI.DotNet
 
-How to build an application on the FerroUI.Avalonia packages so that it is small, starts fast, or both, and how to build the
+How to build an application on the FerroUI.DotNet packages so that it is small, starts fast, or both, and how to build the
 native library yourself. The first part is for somebody who builds an application, the second for somebody who builds the library.
 
 Every number here is measured and says of what. **Not measured yet** marks a number that is missing, **not built yet** a mechanism
@@ -30,8 +30,8 @@ A build for debugging (`dotnet run`) needs none of this.
   <PublishReadyToRun>true</PublishReadyToRun>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="FerroUI.Avalonia.Desktop" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Desktop" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
 </ItemGroup>
 ```
 
@@ -57,14 +57,14 @@ An application that uses SkiaSharp as well gets a second native library with Ski
   <SelfContained>true</SelfContained>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="FerroUI.Avalonia" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Native.Vello.linux-x64" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Native.Vello.linux-x64" Version="12.2.1-ferroui.1" />
 </ItemGroup>
 ```
 
 - The flavor decides more than anything else on the native side: [2.3](#23-features-and-flavors) has the bytes of each.
-- `FerroUI.Avalonia.Fonts.Inter` is six font files, 1.88 MB. An application with the fonts of the system or its own needs neither the package nor
+- `FerroUI.DotNet.Fonts.Inter` is six font files, 1.88 MB. An application with the fonts of the system or its own needs neither the package nor
   `WithInterFont()`.
 - `PublishTrimmed` drops managed code. That the native side follows what is left is **not built yet**; see
   [Trimming the native side](#trimming-the-native-side).
@@ -80,17 +80,22 @@ only what these reach.
 <PublishReadyToRun>true</PublishReadyToRun>
 ```
 
-The assemblies have machine code beside their own, and start 1.7 times faster (155.8 to 91.2 ms, above). Compiling them all together
-(`PublishReadyToRunComposite`) gives no more than each for itself in the same measurement.
+The assemblies have machine code beside their own, and start 1.7 times faster (155.8 to 91.2 ms, above). An assembly compiled for itself has no
+code for a generic class of another one with its own types: the property of an enumeration of `Avalonia.Controls` is a class of `Avalonia.Base`
+with a type of `Avalonia.Controls`, and .NET compiles its methods at every start, some 500 until the first window is there. So the packages tell
+the compiler that their assemblies come together (`--inputbubble`, `--compilebubblegenerics`), and the application gets such code for its own types as well; the time that
+saves is **not measured yet**. The published assemblies then belong to each other: `FerroUICompilesAsOne` = `false` leaves it out, for somebody who
+replaces a single one of them in a published folder. `PublishReadyToRunComposite` makes one file of all of them and gives no more in the same
+measurement; without `SelfContained` the SDK ignores it.
 
 `PublishAot` compiles the whole application ahead of time, without assemblies beside it. The comparison application of
 [performance-review.md](performance-review.md) is published this way and runs. One fault is open: an override of `OnPropertyChanged` is
-not found there, and a class with a second member of that name throws ([boundary map](avalonia-boundary-map.md)). An application that
+not found there, and a class with a second member of that name throws ([boundary map](dotnet-boundary-map.md)). An application that
 overrides it stays with `PublishReadyToRun` until that is fixed.
 
 What the comparison application ships with `PublishAot`, `osx-arm64`, 20 December 2026, all files of the folder:
 
-| File | FerroUI.Avalonia | Official packages |
+| File | FerroUI.DotNet | Official packages |
 |---|---:|---:|
 | The application | 9.92 MB | 18.68 MB |
 | The library of the framework | 63.22 MB (`dist-unwind`, full flavor) | 1.53 MB |
@@ -104,9 +109,9 @@ What the comparison application ships with `PublishAot`, `osx-arm64`, 20 Decembe
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.Avalonia.Headless" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Native" Version="12.2.1-ferroui.1" ExcludeAssets="all" />
-  <PackageReference Include="FerroUI.Avalonia.Native.Headless.linux-x64" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Headless" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Native" Version="12.2.1-ferroui.1" ExcludeAssets="all" />
+  <PackageReference Include="FerroUI.DotNet.Native.Headless.linux-x64" Version="12.2.1-ferroui.1" />
 </ItemGroup>
 ```
 
@@ -117,9 +122,9 @@ as there is no GPU to draw with.
 
 | Platform | Package | What it links |
 |---|---|---|
-| iOS | `FerroUI.Avalonia.iOS` | a static library: the linker of the application drops what nothing reaches |
-| Android | `FerroUI.Avalonia.Android` | a shared library for each ABI; `RuntimeIdentifiers` decides which |
-| Browser | `FerroUI.Avalonia.Browser` | a static library, linked by Emscripten into the module of the application |
+| iOS | `FerroUI.DotNet.iOS` | a static library: the linker of the application drops what nothing reaches |
+| Android | `FerroUI.DotNet.Android` | a shared library for each ABI; `RuntimeIdentifiers` decides which |
+| Browser | `FerroUI.DotNet.Browser` | a static library, linked by Emscripten into the module of the application |
 
 For Android ship one ABI for each package (`android-arm64` for devices); both in one package double its native part.
 
@@ -154,15 +159,15 @@ The loader is 2.9 MB of the native library in a program that has the library lin
 
 A machine needs what [development-environment.md](development-environment.md) lists for macOS, Linux, Windows and WSL. What the
 packages have, which platform gets which flavor, and how they are packed is in
-[avalonia-native-packaging.md](avalonia-native-packaging.md).
+[dotnet-native-packaging.md](dotnet-native-packaging.md).
 
 ```bash
-python3 scripts/native_build.py build --rid host --crate avalonia --flavor full --out stage
+python3 scripts/native_build.py build --rid host --crate dotnet --flavor full --out stage
 python3 scripts/native_build.py verify --stage stage
 ```
 
 The same command builds for every platform: `--rid` names it, and `--profile` takes the place of the profile of the packages. It sets
-four things a plain `cargo build` does not:
+six things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
 - the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 294 with those of the tests, so that the linker drops
@@ -170,9 +175,12 @@ four things a plain `cargo build` does not:
   `scripts/avalonia_linker.bat`; no library has been built there with it yet.
 - the version of macOS: the same script links the library for macOS 12.0, the lowest version the packages have a framework for
   (`net11.0-macos12.0`; the runtime of .NET 11 itself needs 14.0), where a program in Rust is for 11.0. From 12.0 on the linker writes
-  chained fixups in place of the older relocations: they are smaller, and a page of constants is changed when it is first touched, not all
-  of them when the library is loaded. The effect on the start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
+  chained fixups in place of the older relocations, which are smaller. The pointers in the constants are changed while the library is loaded with
+  either form: the system does it page by page only for the images a program starts with, and .NET loads the library later. What shortens the
+  load is fewer pages with pointers in them: the profile `dist` has half as many of them as `fast-release` (3.2 and 5.9 MB). The effect on the
+  start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
   it applies to every crate and has Skia built again.
+- the frameworks of macOS: the library names only those it calls (`-dead_strip_dylibs`, the same script), as each is loaded with it.
 - the flags that strip the library without breaking its layout.
 - `--crate-type cdylib` as an option of Cargo. In a build of your own put it before the `--`: after it, Cargo goes by the manifest, which names
   an `rlib` too, and leaves link-time optimization out without a word. With `FERROUI_WHOLE_PROGRAM=1`, which the script sets, the linker refuses
@@ -214,7 +222,7 @@ type, a handle of an object that is gone, a call from another thread, an operati
 text, and .NET throws the exception that belongs to it (`InvalidOperationException`, `ArgumentException`, `NotSupportedException`). An
 exception of .NET in a handler, an override, a converter, a template or a job does not pass through FerroUI: it is kept, FerroUI finishes its
 work, and the call that was around the code throws it again with its own stack trace. What nobody called for goes to
-`Dispatcher.UnhandledException`. None of this needs unwinding ([3.9 of the architecture](avalonia-shim-architecture.md)).
+`Dispatcher.UnhandledException`. None of this needs unwinding ([3.9 of the architecture](dotnet-architecture.md)).
 
 **What is left is a fault of FerroUI itself**, a broken rule between its own parts:
 
@@ -262,6 +270,20 @@ A flavor is a set of features of the crate `ferroui-avalonia-native`; `bindings/
 What ships has no names. Keep a library with symbols of the same commit, profile and features beside each release, made in the same
 build: a later one has other addresses. On macOS and Linux build with `-C strip=none` and strip a copy; on Windows keep the `.pdb`
 beside the library.
+
+### 2.5 Folders of the machine it was built on
+
+A panic tells the place in the source it came from. For a generic function of another crate rustc writes the whole path of it into the library:
+the folder of the build and of the registry of Cargo, with the name of the user in it. The library of 22 December (`standard`, `dist`) has 188
+such texts, 12,114 bytes.
+
+`scripts/native_build.py` compiles every crate with these folders left out, so that a panic tells `src/FerroUI.Base/visual.rs` and not where
+that was. It gives rustc the option through a wrapper (`scripts/rustc_without_paths.sh`), as a build script is run again when the flags of all
+crates change, and the one of `skia-bindings` builds Skia. A crate that was compiled before keeps its paths: what is packed is built in a new target
+folder. The manifest of a library has the number of paths left in it, and `native_build.py verify`, which runs before the packages are made,
+refuses one that has any. On Windows the option is given in CI alone.
+
+**State:** the wrapper and the check have tests; no library is built with them yet.
 
 ## 3. How to check it
 

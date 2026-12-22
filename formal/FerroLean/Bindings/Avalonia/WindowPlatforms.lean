@@ -68,7 +68,7 @@ theorem with_insets_each_is_heard (paddings : List Nat) : ∀ (w : Window) (plat
   | cons padding rest ih =>
     intro w platform is has
     have next : step w (.safeAreaChanged padding) = { w with safeAreas := w.safeAreas ++ [padding] } := by simp [step, is, has]
-    rw [List.map_cons, List.foldl_cons, next, ih _ platform is has]
+    rw [List.map_cons, List.foldl_cons, next, ih { w with safeAreas := w.safeAreas ++ [padding] } platform is has]
     simp
 
 /-- What holds what, strongly: the window its platform, that its insets and its input pane. None of the three holds the window. -/

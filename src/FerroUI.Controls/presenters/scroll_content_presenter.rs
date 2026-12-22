@@ -27,7 +27,8 @@ use ferroui_base::{
     VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::cmp::Ordering;
 use rustc_hash::FxHashMap;
 use std::collections::HashMap;
@@ -544,6 +545,7 @@ impl ScrollContentPresenter {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentPresenter::construct(),
@@ -580,7 +582,7 @@ impl ScrollContentPresenter {
 
     /// Initializes a new instance of the class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets a value indicating whether the content can be scrolled

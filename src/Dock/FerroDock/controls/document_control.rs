@@ -112,6 +112,7 @@ impl FerroObjectImpl for DocumentControl {
 }
 impl DocumentControl {
     /// Constructs original state for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -125,7 +126,7 @@ impl DocumentControl {
     }
     /// Creates the original native host.
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.update_pseudo_classes(this.is_active());
         this
     }

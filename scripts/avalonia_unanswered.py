@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The members of FerroUI.Avalonia that applications see and that answer nothing: their body only gives a default, or is empty, while the one of the official
+"""The members of FerroUI.DotNet that applications see and that answer nothing: their body only gives a default, or is empty, while the one of the official
 packages does something. Each of them is bound to FerroUI, or has a reason why nothing is the right answer.
 
     python3 scripts/avalonia_unanswered.py             how many there are, by assembly
@@ -16,7 +16,7 @@ What a line says after the name:
     kept        a property that is only a place in .NET which no member of its class reads, where the official one does something with the value
     unset       a property without a setter that nothing gives a value
     base        an override that only calls the member of the class above it, which answers nothing itself
-    uncalled    a member a class of an application can override that nothing of FerroUI.Avalonia calls, where the official packages do: the override is
+    uncalled    a member a class of an application can override that nothing of FerroUI.DotNet calls, where the official packages do: the override is
                 not heard. A name that is called of another type counts as called, so that there can be more of them
     refused     a member that only throws
 
@@ -260,10 +260,10 @@ def is_open(one, member):
 
 
 def is_place(member):
-    """Whether a property only gives and takes the value of one field."""
+    """Whether a property only gives and takes the value of one field: the name of another property has a capital."""
     got = PLACE.fullmatch(member.does.get("get", "").strip())
     put = re.sub(r"\s|this\.", "", member.does.get("set", ";"))
-    return bool(got) and put in (";", f"=>{got[1]}=value;", f"{{{got[1]}=value;}}")
+    return bool(got) and not got[1][0].isupper() and put in (";", f"=>{got[1]}=value;", f"{{{got[1]}=value;}}")
 
 
 def read(paths):
@@ -392,7 +392,7 @@ def unanswered():
             for member in one.members:
                 if not member.words & {"public", "protected"} or "private" in member.words or member.form == "new" and not member.parameters and is_object(member.name):
                     continue
-                # What only FerroUI.Avalonia has is no member an application misses.
+                # What only FerroUI.DotNet has is no member an application misses.
                 if is_written and not official(types, one.name, member):
                     continue
                 if why := verdict(member, official(types, one.name, member), parts[folder.name][one.name].text, lambda member, of=one.name.rsplit(".", 1)[-1]: above(of, member)):

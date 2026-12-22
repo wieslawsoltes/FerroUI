@@ -541,6 +541,7 @@ impl ColorSpectrum {
     ]);
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -590,7 +591,7 @@ impl ColorSpectrum {
 
     /// Initializes a new instance of the [`ColorSpectrum`] class.
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.shape_from_last_bitmap_creation.set(this.shape());
         this.components_from_last_bitmap_creation.set(this.components());
         this.image_width_from_last_bitmap_creation.set(0.0);

@@ -10,7 +10,7 @@ use crate::backend::{
     ferro_avalonia_init_backend, ferro_avalonia_invalidate,
     ferro_avalonia_render_scaling,
     ferro_avalonia_set_theme,
-    ferro_avalonia_textblock_set_inlines, ferro_avalonia_window_show,
+    ferro_avalonia_textblock_set_inlines, ferro_avalonia_window_show, ferro_avalonia_window_show_dialog,
 };
 use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
 use crate::custom_draw::ferro_avalonia_skia_api_table;
@@ -96,7 +96,8 @@ pub struct FerroAvaloniaApiTable {
     pub active_theme: extern "C" fn() -> i32,
     pub init_backend: extern "C" fn(i32, i32, i32, u64) -> FerroStatus,
     pub set_theme: extern "C" fn(i32) -> FerroStatus,
-    pub window_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
+    pub window_show: extern "C" fn(FerroHandle, FerroHandle) -> FerroStatus,
+    pub window_show_dialog: extern "C" fn(FerroHandle, FerroHandle) -> FerroStatus,
     pub element_bounds: unsafe extern "C" fn(FerroHandle, *mut f64, *mut f64, *mut f64, *mut f64) -> FerroStatus,
 
     // Batch creation & crate metadata
@@ -180,6 +181,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     init_backend: ferro_avalonia_init_backend,
     set_theme: ferro_avalonia_set_theme,
     window_show: ferro_avalonia_window_show,
+    window_show_dialog: ferro_avalonia_window_show_dialog,
     element_bounds: ferro_avalonia_element_bounds,
     batch_create: ferro_avalonia_batch_create,
     create_by_name: ferro_avalonia_create_by_name,
@@ -212,6 +214,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
 /// and theme is offered, and the classes .NET has are entered. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
+    ferroui_base::diagnostics::start_times::begin();
     crate::offered::all();
     #[cfg(not(feature = "all-types"))]
     {
@@ -227,6 +230,7 @@ pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
 /// out what the program does not call. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_linked(version: u32, numbers: i64, functions: u64) -> bool {
+    ferroui_base::diagnostics::start_times::begin();
     version == FERRO_AVALONIA_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
 }
 

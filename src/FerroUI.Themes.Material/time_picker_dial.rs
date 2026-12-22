@@ -296,6 +296,7 @@ ferro_properties! { impl MaterialTimePickerDial {
     pub fn selected_number_brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> { FerroProperty::register::<Self,_>("SelectedNumberBrush",None) }
 }}
 impl MaterialTimePickerDial {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let scheme = MaterialMotionScheme::Expressive;
         Self {
@@ -324,7 +325,7 @@ impl MaterialTimePickerDial {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn hand_brush(&self) -> Option<Rc<dyn IBrush>> {
         self.get_value(Self::hand_brush_property())
@@ -802,6 +803,7 @@ impl InputElementImpl for MaterialTimePickerNumber {
     }
 }
 impl MaterialTimePickerNumber {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RadioButton::construct(),
@@ -810,7 +812,7 @@ impl MaterialTimePickerNumber {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn dial(&self) -> Option<Ref<MaterialTimePickerDial>> {
         self.dial.borrow().as_ref().and_then(WeakRef::upgrade)

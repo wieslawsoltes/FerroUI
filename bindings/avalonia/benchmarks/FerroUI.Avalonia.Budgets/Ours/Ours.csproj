@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The program of ../Official with the packages of the same names of FerroUI.Avalonia, and no others: the host reads the list of all of them
+  <!-- The program of ../Official with the packages of the same names of FerroUI.DotNet, and no others: the host reads the list of all of them
        before the program begins (run.sh <library> start). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <DefineConstants>$(DefineConstants);OFFICIAL</DefineConstants>
+    <DefineConstants>$(DefineConstants);OFFICIAL;HEARS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Operations.cs;../Styles.cs;../Walks.cs;../Uses.cs;../Media.cs;../Times.cs;../Program.cs;../Start.cs" />

@@ -2,7 +2,8 @@ use super::CollectionUtils;
 use crate::Control;
 use ferroui_base::layout::Orientation;
 use ferroui_base::Ref;
-use std::cell::{Cell, Ref as CellRef, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, Ref as CellRef};
 
 /// Stores the realized element state for a virtualizing panel that arranges
 /// its children in a stack layout, such as `VirtualizingStackPanel`.

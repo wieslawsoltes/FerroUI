@@ -267,6 +267,7 @@ ferro_properties! { impl ProgressRing {
 
 impl ProgressRing {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -327,7 +328,7 @@ impl ProgressRing {
 
     /// Creates a progress ring.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets whether the ring is shown and moves.

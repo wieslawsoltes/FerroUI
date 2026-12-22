@@ -30,7 +30,8 @@ use ferroui_base::{
     StyledElementImpl, StyledElementImplExt, StyledProperty, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The value of the `CustomPopupPlacementCallback` property: a callback,
@@ -393,7 +394,16 @@ impl Popup {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
+        Self::construct_following(false)
+    }
+
+    /// Creates the class data of a popup that follows its placement target when layout moves it, or not
+    /// ([`follows_placement_target_layout`](Self::follows_placement_target_layout)).
+    #[doc(hidden)]
+    #[ferroui_base::constructor]
+    pub fn construct_following(follows_placement_target_layout: bool) -> Self {
         Self {
             base: Control::construct(),
             dependency_resolver: RefCell::new(None),
@@ -414,13 +424,13 @@ impl Popup {
             close_deferral: RefCell::new(None),
             placement_target_transform_subscriptions: RefCell::new(Vec::new()),
             queued_for_placement_target_move: Cell::new(false),
-            follows_placement_target_layout: Cell::new(false),
+            follows_placement_target_layout: Cell::new(follows_placement_target_layout),
             last_placement_target_rect: Cell::new(None),
         }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn subscribe<F: ?Sized + 'static>(&self, select: fn(&Popup) -> &HandlerList<F>, handler: Rc<F>) -> Subscription {

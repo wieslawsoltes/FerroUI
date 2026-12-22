@@ -1,6 +1,9 @@
 //! FerroUI base library: the object model, property system, layout, input,
 //! media and rendering contracts shared by every other FerroUI crate.
 
+// The macros that make an object where it stays name this crate, here as elsewhere.
+extern crate self as ferroui_base;
+
 #[doc(hidden)]
 pub use ferroui_ident_macros::ferro_idents as __paste;
 
@@ -14,6 +17,8 @@ pub mod diagnostics;
 pub use ferroui_system::ferro_thread_local;
 /// An allocator that gives what the thread of the user interface frees to what it makes next.
 pub use ferroui_system::memory;
+/// The cell of code that is copied often, and the options of such code (`ferroui_system::cell`).
+pub use ferroui_system::{cell, expected};
 #[doc(hidden)]
 pub use ferroui_system::__ferro_thread_local_table;
 pub mod input;
@@ -117,7 +122,7 @@ pub use ferroui_system::{styled_enum, styled_value};
 pub use ferroui_system::{__shared_storage, __styled_enum, __styled_enum_variant};
 pub use element_ref::ElementRef;
 pub use type_system::{
-    __change_handler_layer, __forwards_to_parent, __parent_vtable_part, __register_class, __vtable_prefix, cast_this, instantiate, instantiate_in, instantiate_with, parent_vtable, ClassDefaults, DefaultConstructible, IntoRef,
+    __change_handler_layer, __forwards_to_parent, __parent_vtable_part, __register_class, __vtable_prefix, cast_this, constructor, instantiate, instantiate_in, instantiate_with, parent_vtable, ClassDefaults, DefaultConstructible, IntoRef,
     ChangeHandlerLayer, InheritedReaction, InheritedReactions, Nullable, ObjectType, Ref, StaticType, Subclassable, TypeIdentity, TypeInfo, TypeNotFound,
     Upcast, WeakRef,
 };
@@ -128,6 +133,8 @@ pub use visual::{
 };
 pub use visual_tree_attachment_event_args::VisualTreeAttachmentEventArgs;
 
+#[cfg(test)]
+mod constructor_tests;
 #[cfg(test)]
 mod ferro_object_tests;
 #[cfg(test)]

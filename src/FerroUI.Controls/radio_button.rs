@@ -141,13 +141,14 @@ impl RadioButton {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ToggleButton::construct(), group_manager: RefCell::new(None) }
     }
 
     /// Creates a radio button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The name that specifies which radio button controls are mutually

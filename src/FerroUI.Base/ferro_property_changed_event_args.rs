@@ -123,7 +123,7 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
     /// Gets the old and new values of the property. Panics if `T` is not the
     /// type of the property or if there is no old value.
     pub fn get_old_and_new_value<T: Clone + 'static>(&self) -> (T, T) {
-        (self.get_old_value::<T>().expect("change has no old value"), self.get_new_value::<T>())
+        (ferroui_system::expected!(self.get_old_value::<T>(), "change has no old value"), self.get_new_value::<T>())
     }
 
     /// The change held by value: the form a handler receives that cannot
@@ -142,15 +142,17 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
     }
 
     fn cast<'v, T: 'static>(property: &FerroProperty, value: &'v dyn Any) -> &'v T {
-        value.downcast_ref::<T>().unwrap_or_else(|| {
-            panic!(
-                "property '{}' is of type {}, not {}",
-                property.name(),
-                property.property_type_name(),
-                crate::type_names::type_name::<T>()
-            )
-        })
+        match value.downcast_ref::<T>() {
+            Some(value) => value,
+            None => not_of_type(property, crate::type_names::type_name::<T>()),
+        }
     }
+}
+
+#[cold]
+#[inline(never)]
+fn not_of_type(property: &FerroProperty, asked: &str) -> ! {
+    panic!("property '{}' is of type {}, not {asked}", property.name(), property.property_type_name())
 }
 
 /// The untyped form of a boxed property value: null or the contents of a

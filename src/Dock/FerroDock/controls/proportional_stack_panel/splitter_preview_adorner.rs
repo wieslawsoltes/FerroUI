@@ -26,7 +26,7 @@ ferro_class!(SplitterPreviewAdorner:Control);
 ferro_impl_classes!(SplitterPreviewAdorner:FerroObjectImpl,StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
 impl SplitterPreviewAdorner {
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Control::construct(),
             orientation: Cell::new(Orientation::Horizontal),
             thickness: Cell::new(0.0),

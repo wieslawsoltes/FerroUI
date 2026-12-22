@@ -180,6 +180,7 @@ namespace Avalonia
             | (HearsInApplication ? FerroHooks.Bounds : 0)
             | (IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTreeCore) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTreeCore) ? FerroHooks.Trees : 0)
             | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0)
+            | (this is Input.IFocusScope or Input.ICustomKeyboardNavigation or Rendering.ICustomHitTest && !OwnAssemblies.Contains(GetType()) ? FerroHooks.Interfaces : 0)
             | (IsOfApplication(nameof(BypassFlowDirectionPolicies)) ? FerroHooks.Mirror : 0);
 
         protected virtual bool BypassFlowDirectionPolicies { get { FerroChanges.TakeIfPending(); return FerroImports.MemberVisualBypassFlowDirectionPolicies(FerroHandle); } }
@@ -291,6 +292,40 @@ namespace Avalonia.Layout
         }
 
         internal override void ElementLayoutUpdated() => _extra?.LayoutUpdated?.Invoke(this, System.EventArgs.Empty);
+
+        protected virtual Size MeasureOverride(Size availableSize)
+        {
+            var answer = FerroElementBridge.BaseMeasure(FerroHandle, availableSize.Width, availableSize.Height);
+            return new Size(answer.X, answer.Y);
+        }
+
+        protected virtual Size ArrangeOverride(Size finalSize)
+        {
+            var answer = FerroElementBridge.BaseArrange(FerroHandle, finalSize.Width, finalSize.Height);
+            return new Size(answer.X, answer.Y);
+        }
+
+        internal override void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight)
+        {
+            var answer = MeasureOverride(new Size(width, height));
+            (measuredWidth, measuredHeight) = answer;
+        }
+
+        internal override void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight)
+        {
+            var answer = ArrangeOverride(new Size(width, height));
+            (arrangedWidth, arrangedHeight) = answer;
+        }
+
+        internal override void ElementMeasureInvalidated()
+        {
+            OnMeasureInvalidated();
+        }
+
+        internal override void ElementEffectiveViewportChanged(in FerroRect viewport)
+        {
+            _extra?.EffectiveViewportChanged?.Invoke(this, new EffectiveViewportChangedEventArgs(Unsafe.BitCast<FerroRect, Rect>(viewport)));
+        }
     }
 }
 
@@ -305,19 +340,28 @@ namespace Avalonia.Input.GestureRecognizers
 
 namespace Avalonia
 {
+    internal sealed partial class ElementExtra
+    {
+        public System.EventHandler<EffectiveViewportChangedEventArgs>? EffectiveViewportChanged;
+        public System.EventHandler? LayoutUpdated;
+    }
+}
+
+namespace Avalonia
+{
     /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>
     internal static class ReportedProperties
     {
         /// <summary>The classes, each with its properties: a text, which a program need not compile.</summary>
         private const string Known =
-            "|Control=DataContext|ScrollViewer=Offset|ScrollContentPresenter=Offset|TabControl=SelectedContent,SelectedContentTemplate|Page=IsInNavigationPage,CurrentPage" +
-            "|NotificationCard=IsClosed|CalendarDayButton=Content|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked" +
-            "|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text" +
-            "|ListBox=Scroll|ListBoxItem=IsSelected|TabItem=IsSelected|TreeViewItem=IsSelected,IsExpanded|TableViewCell=Column" +
-            "|TableViewColumn=ActualWidth,CanUserEffectivelyResize|TableViewColumnHeader=Column|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text,SelectionBoxItem|Expander=IsExpanded" +
-            "|SplitView=IsPaneOpen,DisplayMode|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen" +
-            "|DatePicker=SelectedDate|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen" +
-            "|CommandBarButton=IsCompact,IsInOverflow,LabelPosition|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +
+            "|Control=DataContext|ScrollViewer=Offset|ScrollContentPresenter=Offset|Page=IsInNavigationPage,CurrentPage|NotificationCard=IsClosed" +
+            "|CalendarDayButton=Content|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange" +
+            "|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text|ListBox=Scroll" +
+            "|ListBoxItem=IsSelected|TabItem=IsSelected|TreeViewItem=IsSelected,IsExpanded|TableViewCell=Column|TableViewColumn=ActualWidth,CanUserEffectivelyResize" +
+            "|TableViewColumnHeader=Column|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text,SelectionBoxItem|Expander=IsExpanded|SplitView=IsPaneOpen,DisplayMode" +
+            "|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen|DatePicker=SelectedDate" +
+            "|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen|CommandBarButton=IsCompact,IsInOverflow,LabelPosition" +
+            "|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +
             "|";
 
         public static string[] Of(string type)

@@ -9,7 +9,7 @@ use crate::managed::{managed_of, status_of};
 use crate::managed_object::ManagedObject;
 use crate::managed_resources::{managed_object, ValueForm};
 use crate::slots::{give, Room, OBJECT};
-use crate::store::{has_own, hearing, is_given_beside, is_taking, net_beside, number_of, GIVEN};
+use crate::store::{deliver_all, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, GIVEN};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, states_going, told_from, wait_for_state};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
@@ -18,7 +18,7 @@ use std::cell::{Cell, RefCell};
 
 /// The flags of `value_changed` for a value of FerroUI: the first number of its half is that for [`ferro_avalonia_told_value`]. The one before; the new one has
 /// the next bit.
-const NUMBERED: i32 = 64;
+const NUMBERED: i32 = 128;
 
 /// How many values wait for .NET at most, which reads those of the answer of a write when that is over.
 const WAITING: usize = 4;
@@ -294,6 +294,8 @@ fn tell_shown(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, o
     if before.is_same(&after) {
         return;
     }
+    // What an answer still has of the property came before.
+    deliver_all(this, net.as_property());
     let Some((data, calls)) = managed_of(this) else { return };
     let priority = this.value_priority(if matches!(after, Shown::OfFerro(_)) { own } else { net.as_property() });
     let mut sides = Sides { origin: None, net, own, before, is_noted: true, after: Some(after), told: [0; 2] };
