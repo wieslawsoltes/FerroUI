@@ -782,11 +782,8 @@
   },
   "Avalonia.Controls": {
     "Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs": {
-      "replace": {
-        "private CompositeDisposable? _globalEventsSubscriptions;": "private IDisposable[]? _globalEventsSubscriptions;",
-        "_globalEventsSubscriptions = new CompositeDisposable(": "_globalEventsSubscriptions =\n            [",
-        "HandleWindowClosed(window);\n                }));": "HandleWindowClosed(window);\n                })\n            ];",
-        "_globalEventsSubscriptions?.Dispose();": "foreach (var one in _globalEventsSubscriptions ?? []) one.Dispose();"
+      "only": {
+        "ClassicDesktopStyleApplicationLifetimeExtensions": "CreateLifetime SetupWithClassicDesktopLifetime StartWithClassicDesktopLifetime"
       }
     },
     "Avalonia.Controls/AppBuilder.cs": {

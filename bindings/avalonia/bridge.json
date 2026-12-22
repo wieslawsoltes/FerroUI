@@ -4806,6 +4806,21 @@
     },
     {
       "in": "FerroEvent",
+      "name": "OnSaid",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, number: i64, text: *const u8, length: i64) -> i64",
+      "object": "FerroEvent",
+      "calls": "Raise",
+      "as": {
+        "text": "Encoding.UTF8.GetString"
+      },
+      "takes": "long number, string text",
+      "of": "OfArguments",
+      "raises": {
+        "Said": "Func<long, string, long>: number, text"
+      }
+    },
+    {
+      "in": "FerroEvent",
       "name": "OnRun",
       "type": "FerroPostDataFn",
       "object": "Action",
