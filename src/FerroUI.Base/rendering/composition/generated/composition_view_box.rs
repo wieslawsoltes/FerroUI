@@ -10,6 +10,8 @@ use crate::rendering::composition::CompositionStretch;
 use crate::rendering::composition::ICompositionObjectHost;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
@@ -149,15 +151,10 @@ impl CompositionViewBoxProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("HorizontalAlignmentRatio") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() | CompositionViewBoxChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionViewBoxProps::id_of_horizontal_alignment_ratio_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "HorizontalAlignmentRatio", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionViewBoxProps::id_of_horizontal_alignment_ratio_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_view_box.get().contains(CompositionViewBoxChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED) {
                     self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() & !CompositionViewBoxChangedFields::HORIZONTAL_ALIGNMENT_RATIO);
@@ -194,15 +191,10 @@ impl CompositionViewBoxProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() | CompositionViewBoxChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionViewBoxProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionViewBoxProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_view_box.get().contains(CompositionViewBoxChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() & !CompositionViewBoxChangedFields::OFFSET);
@@ -239,15 +231,10 @@ impl CompositionViewBoxProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Size") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() | CompositionViewBoxChangedFields::SIZE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionViewBoxProps::id_of_size_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Size", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionViewBoxProps::id_of_size_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_view_box.get().contains(CompositionViewBoxChangedFields::SIZE_ANIMATED) {
                     self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() & !CompositionViewBoxChangedFields::SIZE);
@@ -309,15 +296,10 @@ impl CompositionViewBoxProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("VerticalAlignmentRatio") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() | CompositionViewBoxChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionViewBoxProps::id_of_vertical_alignment_ratio_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "VerticalAlignmentRatio", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionViewBoxProps::id_of_vertical_alignment_ratio_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_view_box.get().contains(CompositionViewBoxChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED) {
                     self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() & !CompositionViewBoxChangedFields::VERTICAL_ALIGNMENT_RATIO);
@@ -340,31 +322,15 @@ impl CompositionViewBoxProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "HorizontalAlignmentRatio" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionViewBoxProps::id_of_horizontal_alignment_ratio_property().base(), server);
-            self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() | CompositionViewBoxChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionViewBoxProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() | CompositionViewBoxChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Size" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionViewBoxProps::id_of_size_property().base(), server);
-            self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() | CompositionViewBoxChangedFields::SIZE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "VerticalAlignmentRatio" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionViewBoxProps::id_of_vertical_alignment_ratio_property().base(), server);
-            self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() | CompositionViewBoxChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 4] = [
+            (ServerCompositionViewBoxProps::id_of_horizontal_alignment_ratio_property().base(), CompositionViewBoxChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED.bits() as u64),
+            (ServerCompositionViewBoxProps::id_of_offset_property().base(), CompositionViewBoxChangedFields::OFFSET_ANIMATED.bits() as u64),
+            (ServerCompositionViewBoxProps::id_of_size_property().base(), CompositionViewBoxChangedFields::SIZE_ANIMATED.bits() as u64),
+            (ServerCompositionViewBoxProps::id_of_vertical_alignment_ratio_property().base(), CompositionViewBoxChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_view_box.set(self.changed_fields_of_composition_view_box.get() | CompositionViewBoxChangedFields::from_bits_retain(flag as u16));
             host.register_for_serialization();
             return true;
         }
@@ -380,19 +346,19 @@ impl CompositionViewBoxProps {
             writer.write(self.horizontal_alignment_ratio.get());
         }
         if changed.contains(CompositionViewBoxChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionViewBoxProps::id_of_horizontal_alignment_ratio_property().base()));
+            host.pending_animations().write(ServerCompositionViewBoxProps::id_of_horizontal_alignment_ratio_property().base(), writer);
         }
         if changed.contains(CompositionViewBoxChangedFields::OFFSET) {
             writer.write(self.offset.get());
         }
         if changed.contains(CompositionViewBoxChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionViewBoxProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerCompositionViewBoxProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(CompositionViewBoxChangedFields::SIZE) {
             writer.write(self.size.get());
         }
         if changed.contains(CompositionViewBoxChangedFields::SIZE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionViewBoxProps::id_of_size_property().base()));
+            host.pending_animations().write(ServerCompositionViewBoxProps::id_of_size_property().base(), writer);
         }
         if changed.contains(CompositionViewBoxChangedFields::STRETCH) {
             writer.write(self.stretch.get());
@@ -401,7 +367,7 @@ impl CompositionViewBoxProps {
             writer.write(self.vertical_alignment_ratio.get());
         }
         if changed.contains(CompositionViewBoxChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionViewBoxProps::id_of_vertical_alignment_ratio_property().base()));
+            host.pending_animations().write(ServerCompositionViewBoxProps::id_of_vertical_alignment_ratio_property().base(), writer);
         }
         self.changed_fields_of_composition_view_box.set(CompositionViewBoxChangedFields::empty());
     }
@@ -455,7 +421,7 @@ impl ServerCompositionViewBoxProps {
     }
 
     /// The composition property of `HorizontalAlignmentRatio`.
-    pub fn id_of_horizontal_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_horizontal_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerCompositionViewBoxProps.horizontal_alignment_ratio: Cell<f32>, "HorizontalAlignmentRatio" of "ServerCompositionViewBox", readable, animated)
     }
 
@@ -470,7 +436,7 @@ impl ServerCompositionViewBoxProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionViewBoxProps.offset: Cell<Vector>, "Offset" of "ServerCompositionViewBox", readable, animated)
     }
 
@@ -485,7 +451,7 @@ impl ServerCompositionViewBoxProps {
     }
 
     /// The composition property of `Size`.
-    pub fn id_of_size_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_size_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionViewBoxProps.size: Cell<Vector>, "Size" of "ServerCompositionViewBox", readable, animated)
     }
 
@@ -500,7 +466,7 @@ impl ServerCompositionViewBoxProps {
     }
 
     /// The composition property of `Stretch`.
-    pub fn id_of_stretch_property() -> &'static CompositionPropertyOf<CompositionStretch> {
+    pub const fn id_of_stretch_property() -> &'static CompositionPropertyOf<CompositionStretch> {
         server_property!(ServerCompositionViewBoxProps.stretch: Cell<CompositionStretch>, "Stretch" of "ServerCompositionViewBox")
     }
 
@@ -531,7 +497,7 @@ impl ServerCompositionViewBoxProps {
     }
 
     /// The composition property of `VerticalAlignmentRatio`.
-    pub fn id_of_vertical_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_vertical_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerCompositionViewBoxProps.vertical_alignment_ratio: Cell<f32>, "VerticalAlignmentRatio" of "ServerCompositionViewBox", readable, animated)
     }
 
@@ -597,18 +563,12 @@ impl ServerCompositionViewBoxProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "HorizontalAlignmentRatio" {
-            return Some(Self::id_of_horizontal_alignment_ratio_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "Size" {
-            return Some(Self::id_of_size_property().base());
-        }
-        if name == "VerticalAlignmentRatio" {
-            return Some(Self::id_of_vertical_alignment_ratio_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 4] = [
+            ServerCompositionViewBoxProps::id_of_horizontal_alignment_ratio_property().base(),
+            ServerCompositionViewBoxProps::id_of_offset_property().base(),
+            ServerCompositionViewBoxProps::id_of_size_property().base(),
+            ServerCompositionViewBoxProps::id_of_vertical_alignment_ratio_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

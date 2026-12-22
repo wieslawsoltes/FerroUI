@@ -251,7 +251,7 @@ impl ServerCompositionLightProps {
     }
 
     /// The composition property of `Targets`.
-    pub fn id_of_targets_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_targets_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerCompositionLightProps.targets: OptionCell<Rc<dyn IServerObject>>, "Targets" of "ServerCompositionLight")
     }
 
@@ -282,7 +282,7 @@ impl ServerCompositionLightProps {
     }
 
     /// The composition property of `ExclusionsFromTargets`.
-    pub fn id_of_exclusions_from_targets_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_exclusions_from_targets_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerCompositionLightProps.exclusions_from_targets: OptionCell<Rc<dyn IServerObject>>, "ExclusionsFromTargets" of "ServerCompositionLight")
     }
 
@@ -313,7 +313,7 @@ impl ServerCompositionLightProps {
     }
 
     /// The composition property of `IsEnabled`.
-    pub fn id_of_is_enabled_property() -> &'static CompositionPropertyOf<bool> {
+    pub const fn id_of_is_enabled_property() -> &'static CompositionPropertyOf<bool> {
         server_property!(ServerCompositionLightProps.is_enabled: Cell<bool>, "IsEnabled" of "ServerCompositionLight", readable)
     }
 
@@ -372,9 +372,9 @@ impl ServerCompositionLightProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "IsEnabled" {
-            return Some(Self::id_of_is_enabled_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 1] = [
+            ServerCompositionLightProps::id_of_is_enabled_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

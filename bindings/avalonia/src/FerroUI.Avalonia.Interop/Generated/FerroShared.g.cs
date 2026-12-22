@@ -358,7 +358,7 @@ public enum FerroAsk
     /// the others wait until who runs the jobs is back: the job failed, or was the last one it runs. A tick
     /// has the same answers.</summary>
     Turn = 0,
-    /// <summary>The timer at the address <c>value</c> is due. It is gone.</summary>
+    /// <summary>The timer with the number <c>value</c> ticks.</summary>
     Tick = 1,
     /// <summary>The platform is to call for the jobs. Any thread.</summary>
     Signal = 2,
@@ -876,6 +876,19 @@ unsafe partial class FerroEvent
 unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnEnded(void* userData, int status, ulong handle)
+    {
+        try { (GCHandle.FromIntPtr((nint)userData).Target as Action<int, ulong>)?.Invoke(status, handle); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+
+    /// <summary>The address of <see cref="OnEnded"/>.</summary>
+    public static void* Ended => (delegate* unmanaged[Cdecl]<void*, int, ulong, void>)&OnEnded;
+}
+
+unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnReleased(void* userData)
     {
         try { Release(userData); }
@@ -898,7 +911,7 @@ public static class FerroWindowings
     public static FerroWindowingBackend Android { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_android(); return FerroWindowingBackend.Android; } }
     public static FerroWindowingBackend IOS { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_ios(); return FerroWindowingBackend.IOS; } }
     public static FerroWindowingBackend Browser { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_browser(); return FerroWindowingBackend.Browser; } }
-    public static FerroWindowingBackend LinuxFramebuffer { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_linux_fb(); return FerroWindowingBackend.LinuxFramebuffer; } }
+    public static FerroWindowingBackend LinuxFramebuffer { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_linux_framebuffer(); return FerroWindowingBackend.LinuxFramebuffer; } }
     public static FerroWindowingBackend HeadlessVnc { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.HeadlessVnc; } }
     public static FerroWindowingBackend WinUI { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.WinUI; } }
 
@@ -916,7 +929,7 @@ public static class FerroWindowings
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_android();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_ios();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_browser();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_linux_fb();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_linux_framebuffer();
     }
 }
 

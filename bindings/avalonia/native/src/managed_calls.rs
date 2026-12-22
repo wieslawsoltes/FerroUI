@@ -63,6 +63,8 @@ pub const HOOK_DEFAULTS: u32 = 1 << 26;
 pub const HOOK_CLOSING: u32 = 1 << 27;
 /// No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.
 pub const HOOK_UPDATING: u32 = 1 << 28;
+/// The class overrides `MeasureCore`, `ArrangeCore` or, where it has no template by its class, `ApplyTemplate`.
+pub const HOOK_CORE: u32 = 1 << 29;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -134,7 +136,7 @@ pub struct ManagedCallbacks {
     /// Calls such a member that takes more than its number, which lies in the place of the four numbers: one
     /// that changes a value both sides have in the same form (`changes`), an event with some (`values`), or
     /// one with a number of what it takes (`parameters`).
-    pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64),
+    pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64) -> FerroStatus,
     /// A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels
     /// it.
     pub popup_event: unsafe extern "C" fn(*mut c_void, what: i32) -> bool,
@@ -248,7 +250,9 @@ impl ManagedCallbacks {
             FERRO_OK
         }
         unsafe extern "C" fn member(_: *mut c_void, _: i32) {}
-        unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: *mut f64) {}
+        unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: *mut f64) -> FerroStatus {
+            FERRO_OK
+        }
         unsafe extern "C" fn popup_event(_: *mut c_void, _: i32) -> bool {
             false
         }

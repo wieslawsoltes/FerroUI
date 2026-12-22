@@ -385,6 +385,7 @@ internal sealed partial class NeededSource
     /// <summary>Takes what the generator would have to guess.</summary>
     public void Take(string project, ShimEmitter emitter)
     {
+        IsChanged |= emitter.HasNewNames;
         if (!_types.TryGetValue(project, out var types)) return;
         foreach (var type in types.Values.Where(static type => type.IsWhole).ToArray()) Reach(type, emitter);
         foreach (var type in types.Values.Where(static type => type is { IsWhole: false, IsHidden: false }))

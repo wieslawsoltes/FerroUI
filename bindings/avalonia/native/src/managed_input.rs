@@ -25,6 +25,7 @@ use ferroui_base::input::{
     TextInputEventArgs, VectorEventArgs, XYFocusNavigationStrategy,
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
+use ferroui_base::media::text_formatting::TextLayout;
 use ferroui_base::utilities::DateTime;
 use ferroui_base::{BoxedValue, FerroObject, FerroPropertyChangedEventArgs, ObjectType, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
@@ -900,6 +901,16 @@ impl Laid for Size {
     }
 }
 
+impl Laid for ferroui_base::Rect {
+    const NUMBERS: usize = 4;
+    fn lay(self, room: &mut [f64]) {
+        room[..4].copy_from_slice(&[self.x, self.y, self.width, self.height]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(ferroui_base::Rect::new(room[0], room[1], room[2], room[3]))
+    }
+}
+
 impl Laid for ferroui_controls::ValidSpinDirections {
     const NUMBERS: usize = 1;
     fn lay(self, room: &mut [f64]) {
@@ -928,6 +939,17 @@ impl<T: ObjectType + Upcast<FerroObject>> Laid for Ref<T> {
     }
     fn taken(room: &[f64]) -> Option<Self> {
         object_of(room[0].to_bits())?.cast()
+    }
+}
+
+/// A layout of a text: who gets it owns the handle.
+impl Laid for Rc<TextLayout> {
+    const NUMBERS: usize = 1;
+    fn lay(self, room: &mut [f64]) {
+        room[0] = f64::from_bits(opaque::insert_rc::<TextLayout>(self));
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        opaque::get_rc::<TextLayout>(room[0].to_bits()).ok()
     }
 }
 
@@ -977,29 +999,37 @@ impl Laid for () {
     }
 }
 
-impl<A: Laid> Laid for (A,) {
-    const NUMBERS: usize = A::NUMBERS;
-    fn lay(self, room: &mut [f64]) {
-        self.0.lay(room);
-    }
-    fn taken(room: &[f64]) -> Option<Self> {
-        Some((A::taken(room)?,))
-    }
+/// Several values lie one behind the other.
+macro_rules! laid_together {
+    ($(($($value:ident)+))+) => {$(
+        impl<$($value: Laid),+> Laid for ($($value,)+) {
+            const NUMBERS: usize = 0 $(+ $value::NUMBERS)+;
+            #[allow(non_snake_case)]
+            fn lay(self, room: &mut [f64]) {
+                let ($($value,)+) = self;
+                $(
+                    let (own, room) = room.split_at_mut($value::NUMBERS);
+                    $value.lay(own);
+                )+
+                let _ = room;
+            }
+            #[allow(non_snake_case)]
+            fn taken(room: &[f64]) -> Option<Self> {
+                $(
+                    let (own, room) = room.split_at($value::NUMBERS);
+                    let $value = $value::taken(own)?;
+                )+
+                let _ = room;
+                Some(($($value,)+))
+            }
+        }
+    )+};
 }
 
-impl<A: Laid, B: Laid> Laid for (A, B) {
-    const NUMBERS: usize = A::NUMBERS + B::NUMBERS;
-    fn lay(self, room: &mut [f64]) {
-        self.0.lay(room);
-        self.1.lay(&mut room[A::NUMBERS..]);
-    }
-    fn taken(room: &[f64]) -> Option<Self> {
-        Some((A::taken(room)?, B::taken(&room[A::NUMBERS..])?))
-    }
-}
+laid_together! { (A) (A B) (A B C) (A B C D) (A B C D E) }
 
-/// The numbers the room of a call has: two values there may be none of, each as long as a decimal or a text.
-pub(crate) const ROOM: usize = 6;
+/// The numbers the room of a call has: four elements there may be none of, and a value beside them.
+pub(crate) const ROOM: usize = 9;
 
 /// As [`asked_member`], for a member that takes values or answers with one that is no `bool` (`given` and `answers` in `members`). `None`: there is no object, or
 /// it gave no answer.
@@ -1009,8 +1039,13 @@ pub(crate) fn asked_with<G: Laid, A: Laid>(object: &FerroObject, member: i32, gi
     let mut room = [0f64; ROOM];
     given.lay(&mut room);
     // SAFETY: .NET gave the function and the data, and reads and writes no more than the room.
-    unsafe { (calls.member_with)(data, member, room.as_mut_ptr()) };
-    A::taken(&room)
+    let status = unsafe { (calls.member_with)(data, member, room.as_mut_ptr()) };
+    // One that failed left what it was given; .NET throws it again where it called FerroUI. An object of .NET that only the answer names may be collected from
+    // here on, so it is taken first.
+    let answer = if status < 0 { None } else { A::taken(&room) };
+    // What the member changed at other objects, before FerroUI goes on with its answer.
+    crate::changes::take();
+    answer
 }
 
 /// Has the FerroUI class of an element do a member that takes values or answers with one, for .NET: what `asked_with` asks, the other way.
@@ -1490,10 +1525,10 @@ pub(crate) mod tests {
     use super::*;
 
     /// What a value is after it lay in a room, among the numbers it had.
-    fn laid<T: Laid>(value: T) -> (T, [f64; ROOM]) {
+    fn laid<T: Laid>(value: T) -> (T, [f64; 4]) {
         let mut room = [0f64; ROOM];
         value.lay(&mut room);
-        (T::taken(&room).unwrap(), room)
+        (T::taken(&room).unwrap(), std::array::from_fn(|at| room[at]))
     }
 
     /// Each value a member takes or answers with is what it was after it lay in the room of its call, each at its place.
@@ -1504,8 +1539,9 @@ pub(crate) mod tests {
         assert_eq!(laid(number).0, number);
         assert_eq!(laid(Some(number)).0, Some(number));
         assert_eq!(laid(None::<Decimal>).0, None);
-        assert_eq!(laid((1.5, -2.5)), ((1.5, -2.5), [1.5, -2.5, 0.0, 0.0]));
-        assert_eq!(laid((ferroui_base::Point::new(3.0, 4.0),)).1, [3.0, 4.0, 0.0, 0.0]);
+        let (values, room) = laid((1.5, -2.5));
+        assert_eq!((values, &room[..3]), ((1.5, -2.5), &[1.5, -2.5, 0.0][..]));
+        assert_eq!(laid((ferroui_base::Point::new(3.0, 4.0),)).1[..3], [3.0, 4.0, 0.0]);
         assert_eq!((laid(true).0, laid(false).0, laid(-7).0), (true, false, -7));
         assert_eq!(laid(ferroui_controls::NavigationType::Pop).0 as i32, ferroui_controls::NavigationType::Pop as i32);
     }

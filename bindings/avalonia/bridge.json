@@ -141,6 +141,10 @@
     [
       "Updating",
       "No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it."
+    ],
+    [
+      "Core",
+      "The class overrides `MeasureCore`, `ArrangeCore` or, where it has no template by its class, `ApplyTemplate`."
     ]
   ],
   "properties_of_net": [
@@ -174,6 +178,10 @@
     "GestureRecognizer": [
       "ferroui_base::input::gesture_recognizers",
       "Avalonia.Input.GestureRecognizers"
+    ],
+    "TextBlock": [
+      "ferroui_controls",
+      "Avalonia.Controls"
     ],
     "Control": [
       "ferroui_controls",
@@ -1205,7 +1213,7 @@
       "slot": "get_control_in_direction",
       "name": "GetControlInDirection",
       "given": "direction: NavigationDirection, from: &Control?",
-      "answers": "InputElement?"
+      "answers": "IInputElement?"
     },
     {
       "class": "Shape",
@@ -1248,6 +1256,99 @@
       "call": true,
       "declared": "object sender, System.EventArgs e",
       "does": "ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())"
+    },
+    {
+      "class": "Layoutable",
+      "slot": "measure_core",
+      "name": "MeasureCore",
+      "given": "available_size: Size",
+      "answers": "Size",
+      "hook": "Core",
+      "around": "this.forget_what_holds()"
+    },
+    {
+      "class": "Layoutable",
+      "slot": "arrange_core",
+      "name": "ArrangeCore",
+      "given": "final_rect: Rect",
+      "hook": "Core",
+      "around": "this.forget_what_holds()",
+      "base": "crate::managed::arrange_core_slot"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_next_tab_stop_override",
+      "name": "GetNextTabStopOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_previous_tab_stop_override",
+      "name": "GetPreviousTabStopOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_first_focusable_element_override",
+      "name": "GetFirstFocusableElementOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_last_focusable_element_override",
+      "name": "GetLastFocusableElementOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "process_tab_stop_override",
+      "name": "ProcessTabStopOverride",
+      "access": "protected internal",
+      "given": "focused_element: &IInputElement?, candidate_tab_stop_element: &IInputElement?, is_reverse: bool, did_cycle_focus_at_root_visual: bool, new_tab_stop: ref IInputElement?",
+      "answers": "bool"
+    },
+    {
+      "class": "InputElement",
+      "slot": "process_candidate_tab_stop_override",
+      "name": "ProcessCandidateTabStopOverride",
+      "access": "protected internal",
+      "given": "focused_element: &IInputElement?, candidate_tab_stop_element: &IInputElement?, overriden_candidate_tab_stop_element: &IInputElement?, is_reverse: bool, new_tab_stop: ref IInputElement?",
+      "answers": "bool"
+    },
+    {
+      "class": "Layoutable",
+      "slot": "apply_template",
+      "name": "ApplyTemplate",
+      "access": "public virtual",
+      "hook": "Core"
+    },
+    {
+      "class": "TextBlock",
+      "slot": "create_text_layout",
+      "name": "CreateTextLayout",
+      "given": "text: &text?",
+      "answers": "TextLayout"
+    },
+    {
+      "class": "TextBlock",
+      "slot": "render_text_layout",
+      "name": "RenderTextLayout",
+      "given": "context: &DrawingContext, origin: Point"
+    },
+    {
+      "class": "TextPresenter",
+      "slot": "create_text_layout",
+      "name": "CreateTextLayout",
+      "answers": "TextLayout"
+    },
+    {
+      "class": "TextPresenter",
+      "slot": "invalidate_text_layout",
+      "name": "InvalidateTextLayout"
     }
   ],
   "kept": {
@@ -2656,13 +2757,8 @@
   "leaves": [
     "is_ui_thread",
     "api_fingerprint",
-    "property_id",
     "retain",
-    "type_of",
-    "get_f64_or",
-    "get_bool_or",
-    "frame_reuse",
-    "registry_find_registered_direct"
+    "type_of"
   ],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": [
@@ -2699,10 +2795,22 @@
         "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool) quiet"
       }
     ],
+    "Avalonia.Rendering.Composition.Compositor": [
+      "members_handlers.rs",
+      {
+        "stops": "Give(List<Media.IGradientStop>, void*)",
+        "attach": "CompositionCustomVisualHandler.Attach(ulong)",
+        "message": "CompositionCustomVisualHandler.OnMessage(object?) logged",
+        "frame": "CompositionCustomVisualHandler.OnAnimationFrameUpdate() logged",
+        "bounds": "CompositionCustomVisualHandler.GetRenderBounds() to Rect logged",
+        "render": "CompositionCustomVisualHandler.OnRender(FerroImmediateDrawing*) logged",
+        "release": "GCHandle.Free()"
+      }
+    ],
     "Avalonia.Media.ImmediateDrawingContext": [
       "custom_draw.rs",
       {
-        "render": "Render(Rendering.SceneGraph.ICustomDrawOperation, FerroImmediateDrawing*)",
+        "render": "Render(object, FerroImmediateDrawing*)",
         "hit_test": "Rendering.SceneGraph.ICustomDrawOperation.HitTest(Point)",
         "dispose": "Rendering.SceneGraph.ICustomDrawOperation.Dispose() last"
       }
@@ -2745,7 +2853,15 @@
     "Avalonia.Media.Fonts.FontCollectionBase": [
       "managed_fonts.rs",
       {
-        "find": "Find(FontCollectionBase, int, FontCollectionKey*, string?, string?)"
+        "count": "get IFontCollection.Count()",
+        "family": "Family(IFontCollection, int) handle",
+        "glyphs": "IFontCollection.TryGetGlyphTypeface(string, FontStyle, FontWeight, FontStretch) out handle",
+        "nearest": "IFontCollection.TryGetNearestMatch(string, FontStyle, FontWeight, FontStretch) out handle",
+        "synthetic": "IFontCollection.TryCreateSyntheticGlyphTypeface(new GlyphTypeface, FontStyle, FontWeight, FontStretch) out handle",
+        "faces": "Faces(IFontCollection, string, void*)",
+        "matches": "IFontCollection.TryMatchCharacter(int, FontStyle, FontWeight, FontStretch, string?, CultureInfo?) out FerroTypeface",
+        "from_platform": "FontCollectionBase.TryMatchCharacterFromPlatform(int, FontCollectionKey, string?, CultureInfo?) out handle",
+        "dispose": "IDisposable.Dispose()"
       }
     ],
     "Avalonia.Controls.NativeResources": [
@@ -2846,9 +2962,9 @@
       "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
         "managed_markup.rs",
         {
-          "resolve": "Resolve(int, int) quiet",
-          "place": "Place(int, int*)",
-          "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
+          "resolve": "Resolve(nint, int) quiet",
+          "place": "Place(nint, int*)",
+          "invoke": "Invoke(nint, ValueForm*, int, ValueForm*) throws Write",
           "release": "GCHandle.Free()"
         }
       ]
@@ -2889,6 +3005,32 @@
           "UseOpacitySaveLayer": "bool",
           "UseStencilBuffers": "bool?"
         }
+      }
+    },
+    "Avalonia.Native": {
+      "Avalonia.AvaloniaNativePlatformOptions": {
+        "is": "ferroui_native::FerroNativePlatformOptions", "where": "all(target_os = \"macos\", feature = \"macos-native\")",
+        "fields": { "RenderingMode": "all ferroui_native::FerroNativeRenderingMode OpenGl Software Metal", "OverlayPopups": "bool", "AppSandboxEnabled": "bool" },
+        "without": { "AvaloniaNativeLibraryPath": "The part for macOS is in the library of FerroUI." }
+      },
+      "Avalonia.MacOSPlatformOptions": {
+        "is": "ferroui_native::MacOSPlatformOptions", "where": "all(target_os = \"macos\", feature = \"macos-native\")",
+        "fields": {
+          "ShowInDock": "bool", "DisableDefaultApplicationMenuItems": "bool", "DisableNativeMenus": "bool", "DisableSetProcessName": "bool",
+          "DisableAvaloniaAppDelegate": "bool as disable_ferro_app_delegate"
+        }
+      }
+    },
+    "Avalonia.X11": {
+      "Avalonia.X11PlatformOptions": {
+        "is": "ferroui_x11::X11PlatformOptions", "where": "all(target_os = \"linux\", feature = \"x11\")",
+        "fields": {
+          "RenderingMode": "all ferroui_x11::X11RenderingMode Software Glx Egl Vulkan", "OverlayPopups": "bool", "UseDBusMenu": "bool", "UseDBusFilePicker": "bool",
+          "EnableIme": "bool?", "EnableInputFocusProxy": "bool", "EnableSessionManagement": "bool unless true", "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread",
+          "GlProfiles": "versions", "GlxRendererBlacklist": "texts", "WmClass": "text?", "EnableMultiTouch": "bool?", "UseRetainedFramebuffer": "bool?",
+          "UseXShmFramebuffer": "bool?", "UsePartialPresentation": "bool?", "UseGLibMainLoop": "bool", "EnableDrawnDecorations": "bool?", "ForceDrawnDecorations": "bool"
+        },
+        "without": { "ExternalGLibMainLoopExceptionLogger": "What a handler of .NET throws goes to the dispatcher, whichever loop runs." }
       }
     },
     "Avalonia.Wayland": {
@@ -2970,6 +3112,23 @@
           "AllowedPlatformApis": "some ferroui_win32::PlatformApi DirectX9 DirectX11"
         }
       }
+    },
+    "Avalonia.Browser": {
+      "Avalonia.Browser.BrowserPlatformOptions": {
+        "is": "ferroui_browser::BrowserPlatformOptions",
+        "form": "record",
+        "where": "all(target_arch = \"wasm32\", feature = \"browser\")",
+        "fields": {
+          "RenderingMode": "all ferroui_browser::BrowserRenderingMode Software2D WebGL1 WebGL2 unless 3 2 1",
+          "RegisterAvaloniaServiceWorker": "bool as register_ferro_service_worker",
+          "AvaloniaServiceWorkerScope": "text? as ferro_service_worker_scope",
+          "PreferFileDialogPolyfill": "bool"
+        },
+        "without": {
+          "FrameworkAssetPathResolver": "The scripts of FerroUI are part of its library.",
+          "PreferManagedThreadDispatcher": "It has no effect in the official package either."
+        }
+      }
     }
   },
   "imports": {
@@ -2981,6 +3140,10 @@
       "ferro_avalonia_font_features",
       "ferro_avalonia_points",
       "ferro_avalonia_set_numbers"
+    ],
+    "bindings/avalonia/native/src/members_composition.rs": [
+      "ferro_avalonia_known_as",
+      "ferro_avalonia_known_peer"
     ],
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
@@ -3019,6 +3182,11 @@
       "ferro_avalonia_freed_count"
     ],
     "bindings/avalonia/native/src/managed_media.rs": [],
+    "bindings/avalonia/native/src/members_handlers.rs": [
+      "CompositionCalls",
+      "ferro_avalonia_composition_calls",
+      "ferro_avalonia_composition_stops"
+    ],
     "bindings/avalonia/native/src/custom_draw.rs": [
       "ferro_avalonia_canvas_render",
       "ferro_avalonia_custom_draw",
@@ -3137,7 +3305,8 @@
       "FerroSignalTable"
     ],
     "bindings/avalonia/native/src/managed_popups.rs": [
-      "ferro_avalonia_layer"
+      "ferro_avalonia_layer",
+      "PlacementForm"
     ],
     "src/FerroUI.CApi/area_types.rs": [
       "FerroBuffer"
@@ -3232,6 +3401,15 @@
   "control_answers": {
     "bindings/avalonia/native/src/managed_content.rs": {
       "ContentCalls": "Avalonia.Controls.Templates.NativeContent"
+    }
+  },
+  "lent": {
+    "PlacementForm": {
+      "class": "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement",
+      "calls": "CustomPopupPlacementCallback",
+      "gets": "Size PopupSize, Thickness Deflate, Visual Target",
+      "sets": "Rect AnchorRectangle, PopupAnchor Anchor, PopupGravity Gravity, PopupPositionerConstraintAdjustment ConstraintAdjustment, Point Offset",
+      "elements": "Visual"
     }
   },
   "not_plain": [
@@ -3338,15 +3516,15 @@
     ],
     "2": [
       "ILinearGradientBrush",
-      "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it), .. Turned(it)"
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it.GradientStops), .. Turned(it)"
     ],
     "3": [
       "IRadialGradientBrush",
-      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it), .. Turned(it)"
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it.GradientStops), .. Turned(it)"
     ],
     "4": [
       "IConicGradientBrush",
-      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it), .. Turned(it)"
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it.GradientStops), .. Turned(it)"
     ],
     "5": [
       "IImageBrush",
@@ -3373,8 +3551,8 @@
       "it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33"
     ],
     "Stops": [
-      "IGradientBrush",
-      "it.GradientStops.Count, .. it.GradientStops.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
+      "IReadOnlyList<IGradientStop>",
+      "it.Count, .. it.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
     ],
     "Turned": [
       "IBrush",
@@ -3759,7 +3937,8 @@
         "member i32",
         "values in_out f64"
       ],
-      "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`)."
+      "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`).",
+      "returns": "status"
     },
     {
       "name": "popup_event",
@@ -3931,6 +4110,7 @@
         "in": "FerroWindowings",
         "kind": "windowing",
         "as": {
+          "LinuxFramebuffer": "linux_framebuffer",
           "HeadlessVnc": "headless",
           "WinUI": "headless"
         },
@@ -4226,6 +4406,14 @@
       "object": "Action",
       "calls": "Invoke",
       "open": "Run"
+    },
+    {
+      "in": "FerroEvent",
+      "name": "OnEnded",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, status: i32, handle: FerroHandle)",
+      "object": "Action<int, ulong>",
+      "calls": "Invoke",
+      "open": "Ended"
     },
     {
       "in": "FerroEvent",

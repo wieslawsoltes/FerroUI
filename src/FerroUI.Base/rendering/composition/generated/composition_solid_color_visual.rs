@@ -6,6 +6,8 @@ use bitflags::bitflags;
 use crate::media::Color;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
@@ -120,15 +122,10 @@ impl CompositionSolidColorVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Color") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_solid_color_visual.set(self.changed_fields_of_composition_solid_color_visual.get() | CompositionSolidColorVisualChangedFields::COLOR_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionSolidColorVisualProps::id_of_color_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Color", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionSolidColorVisualProps::id_of_color_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_solid_color_visual.get().contains(CompositionSolidColorVisualChangedFields::COLOR_ANIMATED) {
                     self.changed_fields_of_composition_solid_color_visual.set(self.changed_fields_of_composition_solid_color_visual.get() & !CompositionSolidColorVisualChangedFields::COLOR);
@@ -151,10 +148,12 @@ impl CompositionSolidColorVisualProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Color" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionSolidColorVisualProps::id_of_color_property().base(), server);
-            self.changed_fields_of_composition_solid_color_visual.set(self.changed_fields_of_composition_solid_color_visual.get() | CompositionSolidColorVisualChangedFields::COLOR_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 1] = [
+            (ServerCompositionSolidColorVisualProps::id_of_color_property().base(), CompositionSolidColorVisualChangedFields::COLOR_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_solid_color_visual.set(self.changed_fields_of_composition_solid_color_visual.get() | CompositionSolidColorVisualChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -171,7 +170,7 @@ impl CompositionSolidColorVisualProps {
             writer.write(self.color.get());
         }
         if changed.contains(CompositionSolidColorVisualChangedFields::COLOR_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionSolidColorVisualProps::id_of_color_property().base()));
+            host.pending_animations().write(ServerCompositionSolidColorVisualProps::id_of_color_property().base(), writer);
         }
         self.changed_fields_of_composition_solid_color_visual.set(CompositionSolidColorVisualChangedFields::empty());
     }
@@ -218,7 +217,7 @@ impl ServerCompositionSolidColorVisualProps {
     }
 
     /// The composition property of `Color`.
-    pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
+    pub const fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
         server_property!(ServerCompositionSolidColorVisualProps.color: Cell<Color>, "Color" of "ServerCompositionSolidColorVisual", readable, animated)
     }
 
@@ -257,9 +256,9 @@ impl ServerCompositionSolidColorVisualProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Color" {
-            return Some(Self::id_of_color_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 1] = [
+            ServerCompositionSolidColorVisualProps::id_of_color_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

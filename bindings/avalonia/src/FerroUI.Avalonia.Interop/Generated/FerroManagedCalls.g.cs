@@ -69,6 +69,8 @@ public enum FerroHooks : uint
     Closing = 1 << 27,
     /// <summary>No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.</summary>
     Updating = 1 << 28,
+    /// <summary>The class overrides <c>MeasureCore</c> or <c>ArrangeCore</c>.</summary>
+    Core = 1 << 29,
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -106,6 +108,7 @@ public enum FerroInput
     Loaded,
     Unloaded,
     SizeChanged,
+    AccessKey,
 }
 
 /// <summary>What an event of the input carries.</summary>
@@ -236,7 +239,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ValueOf;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, int> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
-    public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
+    public delegate* unmanaged[Cdecl]<void*, int, double*, int> MemberWith;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
@@ -250,8 +253,6 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, void*, int> PageEvent;
-    public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
-    public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
     public delegate* unmanaged[Cdecl]<void*, int, byte> MemberIs;
     public delegate* unmanaged[Cdecl]<void*, int, void*, int> GivenBack;
@@ -264,8 +265,6 @@ public static unsafe partial class FerroElementBridge
     {
         var calls = new FerroManagedCallbacks
         {
-            Turn = &OnTurn,
-            Timer = &OnTimer,
             LetGo = &OnLetGo,
         };
         Elements(&calls);
@@ -276,20 +275,6 @@ public static unsafe partial class FerroElementBridge
     public static delegate*<FerroManagedCallbacks*, void> Elements;
 
     public static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnTurn(void* data, int priority)
-    {
-        try { FerroJobs.RunTurn(priority); return 0; }
-        catch (Exception e) { FerroJobs.Failed(e); return -1; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnTimer(void* data)
-    {
-        try { FerroJobs.Timer?.Invoke(); return 0; }
-        catch (Exception e) { FerroJobs.Failed(e); return -1; }
-    }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnLetGo(void* data)
@@ -634,8 +619,12 @@ unsafe partial class FerroNative
 
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
     /// entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread
-    /// only. <c>headless_options</c> are those of the platform without a screen, which reads them for as
-    /// long as it is in use (<c>members_headless.rs</c>), or 0.</summary>
+    /// only. <c>windowing</c> is one of <c>FERRO_WINDOWING_*</c>, plus 65536 times the number, and one, of
+    /// the one that is used where that cannot be started, as with Wayland where there is no compositor. What
+    /// cannot be started otherwise is the status, with the reason as its text. <c>headless_options</c> are
+    /// those of the platform without a screen, which reads them for as long as it is in use
+    /// (<c>members_headless.rs</c>), the output an application is shown on without a window system
+    /// (<c>members_framebuffer.rs</c>), or 0.</summary>
     public static void InitBackend(int windowing, int renderer, int theme, ulong headlessOptions) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, headlessOptions)); }
 
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread
@@ -683,16 +672,6 @@ unsafe partial class FerroBackendHost
         double x = 0, y = 0, w = 0, h = 0;
         FerroNative.Api->ElementBounds(handle, &x, &y, &w, &h); return (x, y, w, h);
     }
-}
-
-unsafe partial class FerroJobs
-{
-    /// <summary>Whether the platform can run a loop inside its own. UI thread only.</summary>
-    public static bool HasLoops => FerroImports.HasLoops();
-
-    /// <summary>Has FerroUI call .NET once after <c>milliseconds</c>, instead of what it was asked for
-    /// before; negative for never. UI thread only.</summary>
-    public static void SetTimer(long milliseconds) { FerroNative.Check(FerroImports.JobTimer(milliseconds)); }
 }
 
 unsafe partial class FerroSharedSignals

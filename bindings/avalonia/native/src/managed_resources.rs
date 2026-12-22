@@ -4,7 +4,7 @@
 //! An object of .NET in a dictionary is a [`ManagedResource`]: .NET gets the object back, and FerroUI sees what it is there, for which
 //! .NET is asked once, when FerroUI first uses the resource.
 
-use crate::managed::{leaf, managed_of, Addresses, ManagedItem};
+use crate::managed::{for_call, leaf, managed_of, Addresses, ManagedItem};
 use crate::managed_binding::{FollowedForm, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
@@ -48,6 +48,7 @@ pub struct KeyForm {
 /// handle of an object of FerroUI, 5 for the content of .NET that makes it (`kind` is 1 where all get the same), and 6 for a brush of one
 /// color that does not change, with the color and the opacity; 7 for an element or the application by its weak handle, and 8 for an item of a
 /// control, by the weak handle of that (`value`) and the place of the item (`second`). What .NET gave has its `object`, which .NET gets back.
+/// Of the other numbers, 9 and 10 are answers of converters, 11 and 12 values of properties of FerroUI, and 13 to 16 the forms of markup.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueForm {
@@ -125,7 +126,7 @@ pub unsafe extern "C" fn ferro_avalonia_resource_calls(calls: *const ResourceCal
 }
 
 fn data_of(object: &FerroObject) -> Option<(*mut c_void, ResourceCalls)> {
-    Some((managed_of(object)?.0, CALLS.with(Cell::get)?))
+    Some((managed_of(object)?.0, for_call(CALLS.with(Cell::get))?))
 }
 
 // ---- keys and values --------------------------------------------------------------------------------------------------
@@ -408,7 +409,7 @@ impl AnyValue for ManagedResource {
             let mut given = ValueForm::none();
             // SAFETY: .NET gave the function; both forms live through the call, and the text until the next one.
             let native = unsafe {
-                (CALLS.with(Cell::get)?.native)(&self.object.form(), &mut given);
+                (for_call(CALLS.with(Cell::get))?.native)(&self.object.form(), &mut given);
                 value_of(&given)
             };
             if let Some(theme) = native.as_ref().filter(|_| given.object.number != 0).and_then(|native| native.downcast_ref::<Ref<ControlTheme>>()) {
@@ -563,7 +564,7 @@ impl IDeferredContent for ManagedContent {
         let mut made = ValueForm::none();
         // SAFETY: .NET gave the function; both forms live through the call, and the text until the next one.
         unsafe {
-            (CALLS.with(Cell::get)?.build)(&self.0.form(), &mut made);
+            (for_call(CALLS.with(Cell::get))?.build)(&self.0.form(), &mut made);
             value_of(&made)
         }
     }
@@ -838,7 +839,7 @@ impl IResourceHost for ManagedOwner {
     }
 
     fn notify_hosted_resources_changed(&self, e: ResourcesChangedEventArgs) {
-        if let Some(calls) = CALLS.with(Cell::get) {
+        if let Some(calls) = for_call(CALLS.with(Cell::get)) {
             // SAFETY: .NET gave the function; the form lives through the call.
             unsafe { (calls.owner_told)(&self.object.form(), e.sequence_number) };
         }
@@ -882,13 +883,13 @@ pub(crate) fn provider_of(object: &FerroObject) -> Option<Rc<dyn IResourceProvid
     }
 }
 
-/// The owner of a provider, a style or a list of styles. UI thread only.
+/// The owner of a provider, a style or a list of styles. One that includes a document is asked by what the document has, which is loaded for
+/// that. UI thread only.
 ///
 /// # Safety
 /// `provider` is the address of one of them, and `owner` takes the owner.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_provider_owner(provider: *const FerroObject, owner: *mut ValueForm) {
-    let _leaf = leaf();
     // SAFETY: the caller's.
     let known = provider_of(unsafe { &*provider }).and_then(|provider| provider.owner());
     // SAFETY: the caller's.
@@ -1317,7 +1318,7 @@ fn adapt(property: &'static FerroProperty, own: Option<&'static FerroProperty>, 
         }
     }
     let (mut form, unset) = (ValueForm::none(), || Some(FerroProperty::unset_value()));
-    let Some(calls) = CALLS.with(Cell::get).filter(|_| write(&value, &mut form)) else { return unset() };
+    let Some(calls) = for_call(CALLS.with(Cell::get)).filter(|_| write(&value, &mut form)) else { return unset() };
     // SAFETY: .NET gave the function; the form lives through the call, and its text as long as the value.
     let answer = unsafe { (calls.adapt)(number_of_property(property), &mut form) };
     let known = value.as_ref().and_then(|value| managed_object(&**value));

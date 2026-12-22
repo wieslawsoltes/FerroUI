@@ -201,7 +201,7 @@ impl ServerCompositionContainerShapeProps {
     }
 
     /// The composition property of `Shapes`.
-    pub fn id_of_shapes_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_shapes_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerCompositionContainerShapeProps.shapes: OptionCell<Rc<dyn IServerObject>>, "Shapes" of "ServerCompositionContainerShape")
     }
 

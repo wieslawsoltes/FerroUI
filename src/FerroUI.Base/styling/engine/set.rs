@@ -81,17 +81,6 @@ impl Winner {
     pub fn data(&self) -> *const () {
         self.data
     }
-
-    /// The value as the value type of the property.
-    ///
-    /// # Safety
-    /// `T` is the value type of the property.
-    #[inline]
-    pub unsafe fn typed<T>(&self) -> &T {
-        // SAFETY: an entry is plain only when its value is of the value type of the property (`RuleEntry` is made so),
-        // and the box beside the pointer keeps the value.
-        unsafe { &*(self.data as *const T) }
-    }
 }
 
 /// What decides which rules of a set are on: the classes of the element and of its templated parent that the rules test,

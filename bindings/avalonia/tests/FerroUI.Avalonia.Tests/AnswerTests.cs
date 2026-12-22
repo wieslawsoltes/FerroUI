@@ -11,6 +11,7 @@ using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;
 using Avalonia.Media.Imaging;
@@ -176,6 +177,141 @@ internal static partial class Program
         Assert((button.Keys, clicks) == (1, 1), $"An access key comes to the member and clicks: {button.Keys}, {clicks}");
         window.KeyPress(Key.T, RawInputModifiers.Alt, PhysicalKey.T, "t");
         Assert(box.IsFocused && button.Keys == 1, "The access key of a label is for its target");
+        window.Close();
+    }
+
+    /// <summary>An element that measures and places itself: ten units inside of what it is given, and with a width of its own where it has one.</summary>
+    private sealed class PlacesItself : Border
+    {
+        public int Measured { get; private set; }
+        public double OwnWidth { get; init; } = double.NaN;
+        public bool Fails { get; init; }
+
+        protected override Size MeasureCore(Size availableSize)
+        {
+            Measured++;
+            if (Fails) throw new InvalidOperationException("An element that cannot be measured");
+            return base.MeasureCore(availableSize.Deflate(new Thickness(10))).Inflate(new Thickness(10));
+        }
+
+        protected override void ArrangeCore(Rect finalRect)
+        {
+            base.ArrangeCore(finalRect.Deflate(10));
+            if (!double.IsNaN(OwnWidth)) Bounds = Bounds.WithWidth(OwnWidth);
+        }
+    }
+
+    private sealed class CountingWindow : Window
+    {
+        public int Measured { get; private set; }
+        public int Arranged { get; private set; }
+        protected override Type StyleKeyOverride => typeof(Window);
+
+        protected override Size MeasureCore(Size availableSize)
+        {
+            Measured++;
+            return base.MeasureCore(availableSize);
+        }
+
+        protected override void ArrangeCore(Rect finalRect)
+        {
+            Arranged++;
+            base.ArrangeCore(finalRect);
+        }
+    }
+
+    /// <summary>An element that makes its child when its template is applied.</summary>
+    private sealed class MakesItsChild : Decorator
+    {
+        public int Applied;
+
+        public override void ApplyTemplate()
+        {
+            base.ApplyTemplate();
+            Applied++;
+            Child ??= new Border { Width = 30, Height = 20 };
+        }
+    }
+
+    /// <summary>The layout calls an override of <c>MeasureCore</c> and of <c>ArrangeCore</c>, and what the class of FerroUI does is behind <c>base</c>.</summary>
+    private static void TestLayoutCores()
+    {
+        var placed = new PlacesItself { Child = new Border { Width = 30, Height = 20 } };
+        placed.Measure(new Size(200, 100));
+        Assert(placed.DesiredSize == new Size(50, 40) && placed.Measured == 1, $"An element measures itself: {placed.DesiredSize}, {placed.Measured}");
+        placed.Measure(new Size(45, 100));
+        Assert(placed.DesiredSize == new Size(45, 40) && placed.Measured == 2, $"What its base says of other sizes is not said of it: {placed.DesiredSize}, {placed.Measured}");
+        placed.Arrange(new Rect(5, 5, 100, 60));
+        Assert(placed.Bounds == new Rect(15, 15, 80, 40), $"An element places itself: {placed.Bounds}");
+
+        var told = new List<Rect>();
+        var narrow = new PlacesItself { OwnWidth = 7, Child = new Border { Width = 30, Height = 20 } };
+        narrow.PropertyChanged += (_, e) => { if (e.Property == Visual.BoundsProperty) told.Add((Rect)e.NewValue!); };
+        narrow.Measure(new Size(200, 100));
+        narrow.Arrange(new Rect(0, 0, 100, 60));
+        Assert(narrow.Bounds == new Rect(10, 10, 7, 40), $"The bounds an element gives itself are its bounds: {narrow.Bounds}");
+        Assert(told.SequenceEqual([new Rect(10, 10, 80, 40), new Rect(10, 10, 7, 40)]), $"Both changes of the bounds are told: {string.Join(" ", told)}");
+        Refuses<InvalidOperationException>(() => new PlacesItself { Fails = true }.Measure(new Size(200, 100)), "What an override throws comes to who measures");
+
+        var makes = new MakesItsChild();
+        makes.Measure(new Size(200, 100));
+        Assert(makes.DesiredSize == new Size(30, 20) && makes.Applied == 1, $"An element makes its children before it is measured: {makes.DesiredSize}, {makes.Applied}");
+
+        var window = new CountingWindow { Width = 100, Height = 80, Content = new Button() };
+        window.Show();
+        window.UpdateLayout();
+        Assert(window is { Measured: > 0, Arranged: > 0 } && window.Bounds.Size == new Size(100, 80), $"A window too: {window.Measured}, {window.Arranged}, {window.Bounds}");
+        window.Close();
+    }
+
+    /// <summary>A button that says where the focus goes from it.</summary>
+    private sealed class Steers : Button
+    {
+        public InputElement? Next, Previous, First, Last;
+        public bool Takes;
+        public (IInputElement? Focused, IInputElement? Candidate, bool IsReverse) Asked, AskedAsCandidate;
+        protected override Type StyleKeyOverride => typeof(Button);
+
+        protected override InputElement? GetNextTabStopOverride() => Next ?? base.GetNextTabStopOverride();
+        protected override InputElement? GetPreviousTabStopOverride() => Previous ?? base.GetPreviousTabStopOverride();
+        protected override InputElement? GetFirstFocusableElementOverride() => First ?? base.GetFirstFocusableElementOverride();
+        protected override InputElement? GetLastFocusableElementOverride() => Last ?? base.GetLastFocusableElementOverride();
+
+        protected override bool ProcessTabStopOverride(IInputElement? focusedElement, IInputElement? candidateTabStopElement, bool isReverse, bool didCycleFocusAtRootVisual, ref IInputElement? newTabStop)
+        {
+            Asked = (focusedElement, candidateTabStopElement, isReverse);
+            var isTaken = base.ProcessTabStopOverride(focusedElement, candidateTabStopElement, isReverse, didCycleFocusAtRootVisual, ref newTabStop);
+            if (Takes) newTabStop = this;
+            return isTaken || Takes;
+        }
+
+        protected override bool ProcessCandidateTabStopOverride(IInputElement? focusedElement, IInputElement? candidateTabStopElement, IInputElement? overridenCandidateTabStopElement, bool isReverse, ref IInputElement? newTabStop)
+        {
+            AskedAsCandidate = (focusedElement, candidateTabStopElement, isReverse);
+            return base.ProcessCandidateTabStopOverride(focusedElement, candidateTabStopElement, overridenCandidateTabStopElement, isReverse, ref newTabStop);
+        }
+    }
+
+    /// <summary>The focus asks the members with which a class of an application steers it.</summary>
+    private static void TestTabStops()
+    {
+        var (first, second, third) = (new Steers(), new Steers(), new Button());
+        var window = new Window { Content = new StackPanel { Children = { first, second, third } } };
+        window.Show();
+        var focus = window.FocusManager!;
+        focus.Focus(first);
+        Assert(focus.FindNextElement(NavigationDirection.Next) == second, "The focus goes on where nobody says otherwise");
+        Assert(first.Asked == (first, second, false) && second.AskedAsCandidate == (first, second, false), "The element with the focus is asked, and the one that would get it");
+        first.Next = third;
+        Assert(focus.FindNextElement(NavigationDirection.Next) == third, "An element says which is the next");
+        first.Takes = true;
+        Assert(focus.FindNextElement(NavigationDirection.Next) is null, "An element keeps the focus");
+        focus.Focus(second);
+        Assert(focus.FindNextElement(NavigationDirection.Previous) == first && second.Asked == (second, first, true), "The focus goes back");
+        second.Previous = third;
+        Assert(focus.FindNextElement(NavigationDirection.Previous) == third, "An element says which is the previous");
+        (second.First, second.Last) = (third, first);
+        Assert(FocusManager.FindFirstFocusableElement(second) == third && FocusManager.FindLastFocusableElement(second) == first, "An element says which are the first and the last in it");
         window.Close();
     }
 }

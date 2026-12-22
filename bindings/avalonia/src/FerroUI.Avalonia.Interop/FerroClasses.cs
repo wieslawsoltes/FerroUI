@@ -39,8 +39,8 @@ public static unsafe class FerroClasses
         if (isOwn && FerroIds.TryGetType(type.Name, out long id) && id != 0)
         {
             nint found = (nint)FerroImports.Type(id);
-            // FerroUI would make an object of the class above it.
-            return found != 0 || !FerroNative.IsLinked ? found : throw new InvalidOperationException($"The program does not have the class '{type.FullName}' of FerroUI: it was not in use when the program was compiled.");
+            // A program that makes no object of the class does not have it: it is one there are none of.
+            return found == 0 && FerroNative.IsLinked && type.BaseType is { } above ? Derive(type, Of(above)) : found;
         }
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
@@ -105,8 +105,8 @@ public static unsafe class FerroClasses
                     if (first[i].Record->Data == null) first[i].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
                 FerroElements.Add(first, made);
             }
-            if (made != count) Array.Resize(ref _ready, made);
-            if (made == 0) throw new InvalidOperationException("FerroUI can not make the object of a class.");
+            if (made != count) Array.Resize(ref _ready, Math.Max(made, 0));
+            if (made < 0) FerroNative.Check(made);
             if (made < count) _most = made;
         }
     }
@@ -125,6 +125,14 @@ public static unsafe class FerroClasses
 
     /// <summary>The objects that are made and not asked for yet.</summary>
     public static int Ready => s_made.Values.Sum(static kind => kind.Ready);
+
+    /// <summary>The kind for the first object of a class. The compiler ahead of time kept the class for the entry that is read here.</summary>
+    private static Kind MadeOf(Type type, object first)
+    {
+        if (FerroNative.IsLinked && first is IFerroHolder { ClassEntry: { } entry } && !FerroClassMap.Has(entry))
+            throw new InvalidOperationException($"The program does not have the class '{type.FullName}' of FerroUI: it was not in use when the program was compiled.");
+        return MadeAs(type);
+    }
 
     /// <summary>The type the objects of a class are made as: one of .NET for each class, also of this package, so that FerroUI tells .NET what
     /// happens to them.</summary>
@@ -147,7 +155,7 @@ public static unsafe class FerroClasses
         var type = target.GetType();
         ref var recent = ref s_recent[(type.GetHashCode() >> 4) & 63];
         var kind = recent;
-        if (kind is null || kind.Of != type) recent = kind = s_made.GetOrAdd(type, MadeAs);
+        if (kind is null || kind.Of != type) recent = kind = s_made.GetOrAdd(type, MadeOf, target);
         return ref kind.Take(target);
     }
 }

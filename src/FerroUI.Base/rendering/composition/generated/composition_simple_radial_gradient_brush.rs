@@ -103,7 +103,7 @@ impl ServerCompositionSimpleRadialGradientBrushProps {
     }
 
     /// The composition property of `Center`.
-    pub fn id_of_center_property() -> &'static CompositionPropertyOf<RelativePoint> {
+    pub const fn id_of_center_property() -> &'static CompositionPropertyOf<RelativePoint> {
         server_property!(ServerCompositionSimpleRadialGradientBrushProps.center: Cell<RelativePoint>, "Center" of "ServerCompositionSimpleRadialGradientBrush", readable)
     }
 
@@ -134,7 +134,7 @@ impl ServerCompositionSimpleRadialGradientBrushProps {
     }
 
     /// The composition property of `GradientOrigin`.
-    pub fn id_of_gradient_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
+    pub const fn id_of_gradient_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
         server_property!(ServerCompositionSimpleRadialGradientBrushProps.gradient_origin: Cell<RelativePoint>, "GradientOrigin" of "ServerCompositionSimpleRadialGradientBrush", readable)
     }
 
@@ -165,7 +165,7 @@ impl ServerCompositionSimpleRadialGradientBrushProps {
     }
 
     /// The composition property of `RadiusX`.
-    pub fn id_of_radius_x_property() -> &'static CompositionPropertyOf<RelativeScalar> {
+    pub const fn id_of_radius_x_property() -> &'static CompositionPropertyOf<RelativeScalar> {
         server_property!(ServerCompositionSimpleRadialGradientBrushProps.radius_x: Cell<RelativeScalar>, "RadiusX" of "ServerCompositionSimpleRadialGradientBrush", readable)
     }
 
@@ -196,7 +196,7 @@ impl ServerCompositionSimpleRadialGradientBrushProps {
     }
 
     /// The composition property of `RadiusY`.
-    pub fn id_of_radius_y_property() -> &'static CompositionPropertyOf<RelativeScalar> {
+    pub const fn id_of_radius_y_property() -> &'static CompositionPropertyOf<RelativeScalar> {
         server_property!(ServerCompositionSimpleRadialGradientBrushProps.radius_y: Cell<RelativeScalar>, "RadiusY" of "ServerCompositionSimpleRadialGradientBrush", readable)
     }
 

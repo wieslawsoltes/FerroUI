@@ -5,7 +5,7 @@
 //! matches an element. A value is in the form of its property (`slots.rs`); an object is kept by the setter of .NET
 //! (`managed_object.rs`), and what a template builds by the setter too.
 
-use crate::managed::{leaf, managed_of, template_numbered};
+use crate::managed::{for_call, managed_of, template_numbered};
 use crate::managed_animations::StyleAnimation;
 use crate::managed_binding::{ManagedBinding, Reference};
 use crate::managed_content::templates_of;
@@ -75,7 +75,7 @@ pub(crate) fn connect(object: &FerroObject) {
     let Some(style) = object.downcast_ref::<StyleBase>() else { return };
     style.set_setters_source(Rc::new(|style| {
         let object: &FerroObject = style.upcast();
-        if let (Some((data, _)), Some(calls)) = (managed_of(object), CALLS.with(Cell::get)) {
+        if let (Some((data, _)), Some(calls)) = (managed_of(object), for_call(CALLS.with(Cell::get))) {
             // SAFETY: .NET gave the function and the data; the style lives through the call.
             if !unsafe { (calls.setters)(data, style) } {
                 style.clear_setters();
@@ -189,7 +189,7 @@ impl ITemplate for Template {
 
     fn build_for(&self, target: &StyledElement) -> BoxedValue {
         let mut built = [0u64; 4];
-        if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), CALLS.with(Cell::get)) {
+        if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), for_call(CALLS.with(Cell::get))) {
             // SAFETY: .NET gave the function and the data; the form and the room, which takes a value of every kind, live through the call.
             unsafe { (calls.build)(&self.template.form(), data, number_of(self.property), built.as_mut_ptr().cast()) };
         }
@@ -203,7 +203,7 @@ struct Applied(ManagedObject);
 
 impl SetterBase for Applied {
     fn instance(self: Rc<Self>, instance: &Rc<StyleInstance>, target: &StyledElement) -> SetterInstance {
-        if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), CALLS.with(Cell::get)) {
+        if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), for_call(CALLS.with(Cell::get))) {
             // SAFETY: .NET gave the function and the data; the form lives through the call.
             unsafe { (calls.apply)(&self.0.form(), data, instance.has_activator()) };
         }
@@ -297,7 +297,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_attach(style: *const FerroObject, 
 pub(crate) fn are_equal(one: &ManagedObject, other: &ManagedObject) -> bool {
     let (first, second) = (one.form(), other.form());
     // SAFETY: .NET gave the function; both forms live through the call.
-    one == other || first.number != 0 && second.number != 0 && CALLS.with(Cell::get).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
+    one == other || first.number != 0 && second.number != 0 && for_call(CALLS.with(Cell::get)).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
 }
 
 /// What a selector of .NET wants a property to be. Objects are equal as .NET says, which is asked only for two that differ.
@@ -312,7 +312,7 @@ struct Expected {
 impl PropertyTest for Expected {
     fn is_match(&self, element: &StyledElement) -> bool {
         if self.number != 0 {
-            let (Some((data, _)), Some(calls), Some(wanted)) = (managed_of(element.upcast()), CALLS.with(Cell::get), self.value.downcast_ref::<ManagedObject>()) else { return false };
+            let (Some((data, _)), Some(calls), Some(wanted)) = (managed_of(element.upcast()), for_call(CALLS.with(Cell::get)), self.value.downcast_ref::<ManagedObject>()) else { return false };
             let (none, wanted) = (Form::default(), wanted.form());
             // SAFETY: .NET gave the function and the data; both forms live through the call.
             return unsafe { (calls.equal)(&none, &wanted, data, self.number) };

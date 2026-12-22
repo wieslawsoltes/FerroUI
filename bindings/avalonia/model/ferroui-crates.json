@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12586,
-  "total_public_functions": 73072,
+  "total_public_types": 12591,
+  "total_public_functions": 72952,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -845,10 +845,10 @@
         "type-tables",
         "ui-profiling"
       ],
-      "rs_files": 1793,
-      "source_lines": 498236,
-      "public_type_count": 2504,
-      "public_fn_count": 5384,
+      "rs_files": 1795,
+      "source_lines": 494127,
+      "public_type_count": 2508,
+      "public_fn_count": 5256,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -941,9 +941,9 @@
         "vello"
       ],
       "rs_files": 105,
-      "source_lines": 34815,
+      "source_lines": 34838,
       "public_type_count": 102,
-      "public_fn_count": 488,
+      "public_fn_count": 490,
       "sample_types": [
         "BlobReadableStream",
         "BrowserAccessibility",
@@ -1253,9 +1253,9 @@
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30155,
+      "source_lines": 30272,
       "public_type_count": 56,
-      "public_fn_count": 959,
+      "public_fn_count": 960,
       "sample_types": [
         "Callback",
         "Fault",
@@ -1503,7 +1503,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 171700,
+      "source_lines": 171701,
       "public_type_count": 207,
       "public_fn_count": 11801,
       "sample_types": [
@@ -2126,9 +2126,9 @@
         "text-menu"
       ],
       "rs_files": 1246,
-      "source_lines": 445314,
+      "source_lines": 445333,
       "public_type_count": 1148,
-      "public_fn_count": 4960,
+      "public_fn_count": 4962,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -5262,7 +5262,7 @@
         "default"
       ],
       "rs_files": 10,
-      "source_lines": 2153,
+      "source_lines": 2156,
       "public_type_count": 10,
       "public_fn_count": 22,
       "sample_types": [
@@ -5830,9 +5830,9 @@
         "vulkan"
       ],
       "rs_files": 47,
-      "source_lines": 12070,
-      "public_type_count": 85,
-      "public_fn_count": 122,
+      "source_lines": 12140,
+      "public_type_count": 86,
+      "public_fn_count": 125,
       "sample_types": [
         "AutomaticRawEventGrouperDispatchQueue",
         "Context",
@@ -5895,11 +5895,11 @@
         "create_from_environment",
         "create_gl_render_target_of_primary_context",
         "crtc_id",
+        "current_size",
         "dawn_graphics",
         "dispatch",
         "dispatch_next",
-        "dispose",
-        "driver_name"
+        "dispose"
       ]
     },
     {
@@ -11723,5 +11723,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "05186e72f4f21895"
+  "catalog_fingerprint": "2fc56e41a0d612e9"
 }

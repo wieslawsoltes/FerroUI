@@ -56,7 +56,7 @@ impl BrowserWindowingPlatform {
     pub fn global_this() -> JsObject {
         match GLOBAL_THIS.with(|global_this| global_this.borrow().clone()) {
             Some(global_this) => global_this,
-            None => panic!("Browser backend wasn't initialized. GlobalThis is null."),
+            None => ferroui_base::refuse!(State, JsObject::UNDEFINED, "Browser backend wasn't initialized. GlobalThis is null."),
         }
     }
 

@@ -25,6 +25,9 @@ internal sealed class BindTable
     public Dictionary<string, string> Words { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes whose objects are the library's of this package, and those derived from them: only its own functions take one.</summary>
     public HashSet<string> Ours { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes of which FerroUI gives back the object .NET has, and those derived from them, which <c>owned</c> has too (<c>KNOWN_…</c> in the library). The first
+    /// one has what finds them.</summary>
+    public string[] Known { get; private init; } = [];
     /// <summary>Classes whose instances have a small struct of FerroUI in them.</summary>
     public HashSet<string> Inline { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Abstract classes FerroUI has the objects of, with the name of the class that asks them.</summary>
@@ -72,6 +75,10 @@ internal sealed class BindTable
     public HashSet<string> Idle { get; private init; } = [];
     /// <summary>Direct properties with a setter whose values FerroUI has: a property, or a class for all of its own.</summary>
     public HashSet<string> There { get; private init; } = [];
+    /// <summary>The classes only .NET makes objects of, and others have a property of: a program uses them where it makes one.</summary>
+    public HashSet<string> MadeByNet { get; private init; } = [];
+    /// <summary>The properties FerroUI writes objects of .NET to before anybody in .NET has asked for one, by their class.</summary>
+    public Dictionary<string, string> Written { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Functions that read what lies in memory and call nobody: .NET need not leave its own code for one.</summary>
     public HashSet<string> Leaves { get; private init; } = [];
     /// <summary>Functions of the C ABI that only give what is in one cell of the object, with the member of <c>FerroCells</c> that has its address.</summary>
@@ -210,6 +217,7 @@ internal sealed class BindTable
             Keeps = Read("keeps"),
             Kept = Read("kept"),
             Kernel = Names("kernel"),
+            Known = Names("known"),
             Leaves = [.. leaves.RootElement.GetProperty("leaves").EnumerateArray().Select(static f => f.GetString()!)],
             Listed = Read("listed"),
             Made = Read("made"),
@@ -238,6 +246,8 @@ internal sealed class BindTable
             TextParts = Read("text_parts"),
             Texts = Read("texts"),
             There = [.. Names("there")],
+            MadeByNet = [.. Names("made_by_net")],
+            Written = Read("written"),
             Through = Read("through"),
             Told = Read("told"),
             Trees = Read("trees"),

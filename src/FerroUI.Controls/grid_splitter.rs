@@ -441,8 +441,11 @@ impl GridSplitter {
         if let Some(cursor) = slot.with(|slot| slot.borrow().clone()) {
             return cursor;
         }
+        let before = ferroui_base::refusal::count();
         let cursor = Cursor::new(cursor_type);
-        slot.with(|slot| *slot.borrow_mut() = Some(cursor.clone()));
+        if !ferroui_base::refusal::since(before) {
+            slot.with(|slot| *slot.borrow_mut() = Some(cursor.clone()));
+        }
         cursor
     }
 

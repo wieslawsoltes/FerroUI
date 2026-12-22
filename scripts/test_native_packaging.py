@@ -15,12 +15,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
+import xml.etree.ElementTree
 import zipfile
 from pathlib import Path
 
@@ -284,6 +286,17 @@ class NativePackagingTests(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(res_push.returncode, 0, res_push.stderr)
+
+    def test_trimmed_program_keeps_what_the_loader_asks_for(self) -> None:
+        """What the loader of documents calls of the runtime by name is in the descriptor of a trimmed program, and nothing else is."""
+        native, asked = REPO_ROOT / "bindings/avalonia/native/src", set()
+        for name in ("managed_markup.rs", "markup_nodes.rs", "markup_types.rs"):
+            source = (native / name).read_text(encoding="utf-8")
+            asked |= {one for one in re.findall(r'\bask(?:_number)?\(\s*"([^"]+)",\s*"([^"]+)"', source) if one[0].startswith("System.")}
+            asked |= {("System.Type", one) for one in re.findall(r'\bparts?\("(\w+)"\)', source)}
+        document = xml.etree.ElementTree.parse(REPO_ROOT / "bindings/avalonia/packages/buildTransitive/FerroUI.Avalonia.Markup.xml")
+        kept = {(of.attrib["fullname"], one.attrib["name"]) for of in document.iter("type") for one in of.iter("method")}
+        self.assertEqual(sorted(asked), sorted(kept))
 
     def test_require_rids_fails_when_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

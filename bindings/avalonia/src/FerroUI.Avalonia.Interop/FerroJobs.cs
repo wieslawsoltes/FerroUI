@@ -14,10 +14,11 @@ public abstract unsafe partial class FerroJobs
     private (FerroRun How, CancellationToken Until) _run;
 
     /// <param name="platform">0 for that of FerroUI, which has the jobs of both sides. Else it is one of .NET, that says with 2 when there is time for jobs below input.</param>
-    protected FerroJobs(int platform)
+    /// <param name="before">Whose timers go on here, with the time each has left.</param>
+    protected FerroJobs(int platform, FerroJobs? before)
     {
         _isUiThread = platform == 0 && FerroNative.IsUiThread;
-        _places = FerroImports.JobsNew((void*)GCHandle.ToIntPtr(GCHandle.Alloc(this, GCHandleType.Weak)), (delegate* unmanaged[Cdecl]<void*, int, long, long>)Asked, platform);
+        _places = FerroImports.JobsNew((void*)GCHandle.ToIntPtr(GCHandle.Alloc(this, GCHandleType.Weak)), (delegate* unmanaged[Cdecl]<void*, int, long, long>)Asked, platform, before is null ? null : before._places.Jobs);
     }
 
     ~FerroJobs() { if (FerroImports.JobsFree(_places.Jobs) is not 0 and var handle) GCHandle.FromIntPtr(handle).Free(); }
@@ -64,8 +65,8 @@ public abstract unsafe partial class FerroJobs
     /// <summary>Has the platform call for the jobs that wait. Any thread.</summary>
     public void Wake() { FerroNative.Check(FerroImports.JobsWake(_places.Jobs)); GC.KeepAlive(this); }
 
-    /// <summary>Has a timer, or a new one for 0, wait some ticks (100 nanoseconds), or no more where they are negative: then it is 0. The thread of the dispatcher only.</summary>
-    public nint SetTimer(nint timer, int priority, long ticks) => timer == 0 && ticks < 0 ? 0 : (nint)FerroImports.JobsTimer(_places.Jobs, (void*)timer, priority, ticks);
+    /// <summary>Has the timer with a number tick each time after some ticks (100 nanoseconds) from now on, or no more where they are negative. Any thread.</summary>
+    protected void SetTimer(long timer, int priority, long ticks) { FerroNative.Check(FerroImports.JobsTimer(_places.Jobs, timer, priority, ticks)); GC.KeepAlive(this); }
 
     /// <summary>Runs the jobs of both sides down to a priority, a loop, or what the platform was asked for, until the token is canceled, and throws what a job of
     /// .NET threw. The thread of the dispatcher only.</summary>

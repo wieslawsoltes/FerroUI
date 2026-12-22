@@ -81,6 +81,10 @@ mod markup_nodes;
 mod markup_types;
 pub mod members;
 pub mod members_bitmaps;
+#[cfg(all(target_arch = "wasm32", feature = "browser"))]
+pub mod members_browser;
+pub mod members_composition;
+pub mod members_handlers;
 pub mod members_shaped;
 pub mod members_typefaces;
 mod managed_panels;
@@ -100,6 +104,8 @@ pub mod members_items;
 pub mod members_designer;
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]
 pub mod members_framebuffer;
+#[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+pub mod members_harfbuzz;
 #[cfg(feature = "headless")]
 pub mod members_headless;
 pub mod members_shown;
@@ -244,6 +250,7 @@ mod tests {
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
+        store::tests::a_member_of_an_enumeration_is_its_number();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
@@ -365,6 +372,19 @@ mod tests {
         .unwrap();
     }
 
+    /// The frame of a window is a bitmap .NET reads, writes and releases as every other.
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    fn a_frame_is_a_bitmap_of_net() {
+        use ferroui_base::media::imaging::WriteableBitmap;
+        use ferroui_capi_base::FerroBasePixelSize;
+        let frame = members_bitmaps::issue_writeable(WriteableBitmap::new(ferroui_base::PixelSize::new(6, 3), ferroui_base::Vector::new(96.0, 96.0), None, None));
+        let mut size = FerroBasePixelSize { width: 0, height: 0 };
+        // SAFETY: the pointer lives through the call.
+        assert_eq!(unsafe { members_bitmaps::ferro_avalonia_bitmap_pixel_size(frame, &mut size) }, ferroui_capi::FERRO_OK);
+        assert_eq!((size.width, size.height), (6, 3));
+        assert_eq!(ferroui_capi_base::ferro_opaque_release(frame), ferroui_capi::FERRO_OK);
+    }
+
     /// The object that shows a bitmap is the same each time, and goes with the bitmap.
     #[cfg(all(feature = "headless", feature = "skia"))]
     fn what_shows_a_bitmap_goes_with_it(bitmap: ferroui_capi::FerroHandle) {
@@ -375,6 +395,28 @@ mod tests {
         assert_eq!(ferroui_capi_base::ferro_opaque_release(bitmap), ferroui_capi::FERRO_OK);
         assert!(ferroui_capi::object_of(shown).is_none());
         assert_eq!(members_bitmaps::ferro_avalonia_bitmap_shown(bitmap), 0);
+    }
+
+    /// Changes a list of children as .NET does: those of `gone` leave it, and those of `came` are there from `at` on.
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    fn change_children(
+        above: ferroui_capi::FerroHandle,
+        which: i32,
+        at: i32,
+        gone: &[ferroui_capi::FerroHandle],
+        came: &[ferroui_capi::FerroHandle],
+    ) -> ferroui_capi::FerroStatus {
+        let objects = |handles: &[ferroui_capi::FerroHandle]| handles.iter().map(|handle| ferroui_capi::object_of(*handle).unwrap()).collect::<Vec<_>>();
+        let (above, gone, came) = (ferroui_capi::object_of(above).unwrap(), objects(gone), objects(came));
+        let [left, joined] = [&gone, &came].map(|objects| objects.iter().map(|object| object_at(object)).collect::<Vec<_>>());
+        // SAFETY: the elements live through the call.
+        unsafe { managed_trees::ferro_avalonia_tree_change(&*above, which, at, left.as_ptr(), left.len() as i32, joined.as_ptr(), joined.len() as i32) }
+    }
+
+    /// The address of an object, by which .NET names it.
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    fn object_at(object: &ferroui_base::FerroObject) -> *const std::ffi::c_void {
+        std::ptr::from_ref(object).cast()
     }
 
     /// A parent and its child are freed when .NET has released both, in either order.
@@ -392,14 +434,8 @@ mod tests {
                 let (parent, child) = (create(parent), create("Border"));
                 match way {
                     0 => assert_eq!((t.set_handle)(parent, child_property, child), ferroui_capi::FERRO_OK),
-                    1 => assert_eq!((t.panel_insert_child)(parent, -1, child), ferroui_capi::FERRO_OK),
-                    _ => {
-                        let [above, below] = [parent, child].map(|handle| ferroui_capi::object_of(handle).unwrap());
-                        let came = std::ptr::from_ref::<ferroui_base::FerroObject>(&below).cast::<std::ffi::c_void>();
-                        // SAFETY: both elements live through the call.
-                        let status = unsafe { managed_trees::ferro_avalonia_tree_change(&*above, managed_trees::VISUAL_CHILDREN, 0, std::ptr::null(), 0, &raw const came, 1) };
-                        assert_eq!(status, ferroui_capi::FERRO_OK);
-                    }
+                    1 => assert_eq!(change_children(parent, managed_trees::PANEL_CHILDREN, 0, &[], &[child]), ferroui_capi::FERRO_OK),
+                    _ => assert_eq!(change_children(parent, managed_trees::VISUAL_CHILDREN, 0, &[], &[child]), ferroui_capi::FERRO_OK),
                 }
                 let weak = [parent, child].map(|handle| ferroui_capi::object_of(handle).unwrap().downgrade());
                 let order = if parent_first { [parent, child] } else { [child, parent] };
@@ -461,10 +497,23 @@ mod tests {
         assert_ne!(b2, 0);
 
         // Panel insert, move, clear
-        assert_eq!((t.panel_insert_child)(panel, 0, b1), ferroui_capi::FERRO_OK);
-        assert_eq!((t.panel_insert_child)(panel, 1, b2), ferroui_capi::FERRO_OK);
-        assert_eq!((t.panel_move_child)(panel, 0, 1), ferroui_capi::FERRO_OK);
-        assert_eq!((t.panel_remove_range)(panel, 0, 2, b2, b1), ferroui_capi::FERRO_OK);
+        {
+            use managed_trees::PANEL_CHILDREN;
+            let above = ferroui_capi::object_of(panel).unwrap();
+            let is = |children: &[ferroui_capi::FerroHandle]| {
+                let wanted: Vec<_> = children.iter().map(|child| object_at(&ferroui_capi::object_of(*child).unwrap())).collect();
+                let there = above.downcast_ref::<ferroui_controls::Panel>().unwrap().children().snapshot();
+                there.iter().map(|child| object_at(ferroui_base::Upcast::upcast(&**child))).collect::<Vec<_>>() == wanted
+            };
+            assert_eq!(change_children(panel, PANEL_CHILDREN, 0, &[], &[b1]), ferroui_capi::FERRO_OK);
+            assert_eq!(change_children(panel, PANEL_CHILDREN, 1, &[], &[b2]), ferroui_capi::FERRO_OK);
+            assert!(is(&[b1, b2]));
+            // SAFETY: the panel lives through the call.
+            assert_eq!(unsafe { managed_trees::ferro_avalonia_tree_move(&*above, PANEL_CHILDREN, 0, 1, 1) }, ferroui_capi::FERRO_OK);
+            assert!(is(&[b2, b1]));
+            assert_eq!(change_children(panel, PANEL_CHILDREN, 0, &[b2, b1], &[]), ferroui_capi::FERRO_OK);
+            assert!(is(&[]));
+        }
 
         // Without a renderer there is no bitmap; nothing unwinds.
         assert_eq!(white_bitmap(), 0);
@@ -476,6 +525,7 @@ mod tests {
         assert_ne!(bitmap, 0);
         bitmaps_are_encoded_and_decoded(bitmap);
         what_shows_a_bitmap_goes_with_it(bitmap);
+        a_frame_is_a_bitmap_of_net();
 
         // v4: batch_release frees multiple handles + cleans transform cache in 1 call
         let to_free = [b2, b1, panel];
@@ -493,7 +543,9 @@ mod tests {
         static CUSTOM_RENDER_HITS: AtomicI64 = AtomicI64::new(0);
         static CUSTOM_DISPOSE_HITS: AtomicI64 = AtomicI64::new(0);
 
-        unsafe extern "C" fn custom_op_render(_: *mut std::ffi::c_void, sk_canvas: *mut std::ffi::c_void, _opacity: f64) {
+        unsafe extern "C" fn custom_op_render(_: *mut std::ffi::c_void, drawing: *mut immediate_drawing::FerroImmediateDrawing) {
+            let mut opacity = 0.0;
+            let sk_canvas = immediate_drawing::ferro_avalonia_immediate_lease(drawing, &mut opacity);
             if sk_canvas.is_null() {
                 return;
             }
@@ -519,6 +571,7 @@ mod tests {
             std::ptr::write_volatile(r.write_pos, 36);
             let flushed = ferroui_skia_capi::ferro_skia_ring_flush(sk_canvas);
             assert_eq!(flushed, 1);
+            immediate_drawing::ferro_avalonia_immediate_lease_end(drawing);
         }
 
         unsafe extern "C" fn custom_op_hit_test(_: *mut std::ffi::c_void, _: f64, _: f64) -> bool {
@@ -547,7 +600,9 @@ mod tests {
         assert_eq!((t.managed_attach)(ctrl, std::ptr::dangling_mut(), HOOK_RENDER), ferroui_capi::FERRO_OK);
         assert_ne!(ctrl, 0);
         assert_eq!((t.add_child)(win, ctrl), ferroui_capi::FERRO_OK);
-        assert_eq!((t.window_layout)(win, 120.0, 120.0), ferroui_capi::FERRO_OK);
+        assert_eq!((t.element_measure)(win, 120.0, 120.0), ferroui_capi::FERRO_OK);
+        assert_eq!((t.element_arrange)(win, 0.0, 0.0, 120.0, 120.0), ferroui_capi::FERRO_OK);
+        ferroui_base::threading::Dispatcher::ui_thread().run_jobs(None);
         assert_eq!((t.window_show)(win, 0, false), ferroui_capi::FERRO_OK);
 
         let top = ferroui_capi::object_of(win).and_then(|window| window.cast::<ferroui_controls::TopLevel>()).unwrap();

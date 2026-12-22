@@ -95,8 +95,8 @@ internal sealed partial class ShimEmitter
     {
         // The classes of the property system do their work in FerroUI: what their official code says goes for what they make only, and for a property
         // that is one of the base class for more callers.
-        // A bound one has a function for each member but those that call another one of the same name with more.
-        if (_plain.Body(m) is not { } body || IsBound(owner) && !body.StartsWith($"=> this.{m.Name}(", StringComparison.Ordinal) || IsAvaloniaObject(owner) && !Makers.Contains(m.Name) && !Shows(owner, m) && !IsAsked(owner) && !IsSaid(owner, m)) return null;
+        // A bound one has a function for each member but those that call another one of the same name with more. Members of a known one may call others too.
+        if (_plain.Body(m) is not { } body || IsBound(owner) && !Binder!.IsKnown(owner) && !body.StartsWith($"=> this.{m.Name}(", StringComparison.Ordinal) || IsAvaloniaObject(owner) && !Makers.Contains(m.Name) && !Shows(owner, m) && !IsAsked(owner) && !IsSaid(owner, m)) return null;
         PlainMembers++;
         return body;
     }
@@ -119,7 +119,7 @@ internal sealed partial class ShimEmitter
     public ShimEmitter(string asmName, FerroApiModel ferro, RuntimeKernelIndex kernel, PropertyFacts facts, BindTable table)
     {
         _table = table;
-        _plain = new PlainCode(FormatType, Esc, FormatLiteral, KeepsFields, IsMemberVisible, IsPresent, IsThere);
+        _plain = new PlainCode(FormatType, Esc, FormatLiteral, KeepsFields, IsMemberVisible, IsPresent, IsThere, Names);
         _facts = facts;
         _asmName = asmName;
         _ferro = ferro;
@@ -491,7 +491,7 @@ internal sealed partial class ShimEmitter
         // 2. Fields
         foreach (var f in hasFields ? declaredFields : declaredFields.OrderBy(f => f.Name, StringComparer.Ordinal).ToList())
         {
-            if (_kernel.ExplicitMembers.Contains($"{typeKey}::F:{f.Name}") || bound && !f.IsStatic) continue;
+            if (_kernel.ExplicitMembers.Contains($"{typeKey}::F:{f.Name}") || bound && !f.IsStatic && !(f.IsFamily && Binder!.IsKnown(t))) continue;
             if (Certainly(sb, f.IsAssembly && !IsInternal(t), () => EmitField(sb, t, f, mIndent, isReadOnlyStruct))) continue;
             foreach (var (name, _) in avaloniaPropFields.Where(pair => pair.Value == f).ToArray()) avaloniaPropFields.Remove(name);
             foreach (var (name, _) in routedEventFields.Where(pair => pair.Value == f).ToArray()) routedEventFields.Remove(name);
@@ -535,7 +535,7 @@ internal sealed partial class ShimEmitter
         // Ensure every non-static class without an accessible parameterless ctor has a protected internal parameterless ctor
         // so derived generated classes can always chain cleanly even when upstream used internal constructors. An element FerroUI makes gets its object by it.
         bool isMadeElement = t is { IsSealed: true, IsGenericType: false } && Binder?.FormOf(t).Form == Form.Element;
-        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !(Parts.Contains(typeKey) && _kernel.TypesWithCtorParamCounts.Any(one => one.StartsWith(typeKey + "::", StringComparison.Ordinal))) && (!inKernel || FirstParts(t).Length > 0 || isMadeElement) && !(owned && t.IsSealed && !isMadeElement) && t.BaseType?.FullName != "System.Exception" && !IsClosed(t.BaseType))
+        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !(Parts.Contains(typeKey) && _kernel.TypesWithCtorParamCounts.Any(one => one.StartsWith(typeKey + "::", StringComparison.Ordinal))) && (!inKernel || FirstParts(t).Length > 0 || isMadeElement) && !(owned && (t.IsSealed || Binder!.IsKnown(t)) && !isMadeElement) && t.BaseType?.FullName != "System.Exception" && !IsClosed(t.BaseType))
         {
             var baseCall = FormatBaseCtorCall(t.BaseType);
             sb.AppendLine($"{mIndent}{(t.IsSealed ? "" : "protected ")}internal {Esc(bareName)}(){baseCall} {{{FirstParts(t)} }}");
@@ -669,7 +669,7 @@ internal sealed partial class ShimEmitter
         {
             if (_facts.Unsaid.Contains($"{owner.FullName}.{f.Name}") || _facts.Unsaid.Contains(owner.FullName!) || f.IsInitOnly && owner.ContainsGenericParameters && !IsAvaloniaPropertyField(f.FieldType)) Guess(owner, f.Name);
             if (IsAvaloniaPropertyField(f.FieldType))
-                init = " = " + BuildAvaloniaPropertyInitializer(owner, f);
+                init = IsLate(owner, f.Name) ? "" : " = " + BuildAvaloniaPropertyInitializer(owner, f);
             else if (IsRoutedEventField(f.FieldType))
                 init = " = " + BuildRoutedEventInitializer(owner, f);
             else if (f.IsInitOnly)
@@ -684,14 +684,30 @@ internal sealed partial class ShimEmitter
         sb.AppendLine($"{indent}{string.Join(" ", mods)} {fType} {Esc(f.Name)}{init};");
     }
 
+    /// <summary>The default value of a property is a static member of its own class, or made by one. The static fields of the parts of a class are set in the
+    /// order of their files, which says nothing of what is needed first, so the static constructor makes such a property: it comes after all of them.</summary>
+    private bool IsLate(Type owner, string field)
+    {
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var name = $"{owner.FullName}.{field}";
+        if ((_facts.Properties.GetValueOrDefault(name)?.Default ?? _table.Defaults.GetValueOrDefault(name)) is not { } value) return false;
+        var of = $"global::{owner.FullName}.";
+        // A function without the name of a class is one this package has in the class (`defaults` of bind.json).
+        return value.StartsWith(of, StringComparison.Ordinal)
+            ? owner.GetMember(string.Concat(value.Skip(of.Length).TakeWhile(static c => char.IsLetterOrDigit(c) || c == '_')), all) is [not FieldInfo { IsLiteral: true } and not Type, ..]
+            : char.IsUpper(value[0]) && value.IndexOf('(') is > 0 and var end && value.AsSpan(0, end).IndexOfAny('.', ':') < 0;
+    }
+
     /// <summary>What the classes of this assembly do before their first object, as in the original: they give properties of others another default.</summary>
     public string? EmitStarts(Assembly assembly)
     {
         var defaults = _facts.Overrides.Values.SelectMany(static all => all).ToLookup(static one => one.Type);
-        var starts = defaults.Select(static of => of.Key).Where(type => !_kernel.LinkedTypes.Contains(type) && assembly.GetType(type) != null)
+        var late = _facts.Properties.Keys.Concat(_table.Defaults.Keys).Distinct().Select(static key => (Type: key[..key.LastIndexOf('.')], Field: key[(key.LastIndexOf('.') + 1)..]))
+            .Where(one => assembly.GetType(one.Type) is { } owner && IsLate(owner, one.Field)).ToLookup(static one => one.Type, static one => one.Field);
+        var starts = defaults.Select(static of => of.Key).Concat(late.Select(static of => of.Key)).Distinct().Where(type => !_kernel.LinkedTypes.Contains(type) && assembly.GetType(type) != null)
             .Order(StringComparer.Ordinal).Select(Start).ToArray();
         return starts.Length == 0 ? null : $$"""
-            // <auto-generated>FerroUI.Avalonia.Generator, from bindings/avalonia/model/avalonia-properties.json</auto-generated>
+            // <auto-generated>FerroUI.Avalonia.Generator, from bindings/avalonia/model/avalonia-properties.json and bindings/avalonia/bind.json</auto-generated>
             #nullable enable
 
             {{string.Join("\n\n", starts)}}
@@ -701,6 +717,7 @@ internal sealed partial class ShimEmitter
         string Start(string type)
         {
             var name = type[(type.LastIndexOf('.') + 1)..];
+            var made = late[type].Order(StringComparer.Ordinal).Select(field => $"{field} = {BuildAvaloniaPropertyInitializer(assembly.GetType(type)!, assembly.GetType(type)!.GetField(field, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)!)};");
             // A property the class declares for itself too has the default there; that comes before the first object with the static constructor.
             var says = defaults[type].Where(one => _facts.Properties.GetValueOrDefault($"{type}{one.Property[one.Property.LastIndexOf('.')..]}Property")?.From != one.Property + "Property")
                 .Select(one => $"global::{one.Property}Property.OverrideDefaultValue(typeof({name}), {one.Default});");
@@ -711,7 +728,7 @@ internal sealed partial class ShimEmitter
                     {
                         static {{name}}()
                         {
-                {{string.Concat(says.Select(static one => $"            {one}\n"))}}        }
+                {{string.Concat(made.Concat(says).Select(static one => $"            {one}\n"))}}        }
                     }
                 }
                 """;
@@ -1752,7 +1769,7 @@ internal sealed partial class ShimEmitter
                 if (!emittedExplicit.Add(expKey)) continue;
                 var pt = TypeOf(p);
                 var answer = own == null && idx.Length == 0 ? Answering(t, p) : null;
-                var (gets, sets) = answer is null ? (needGet ? own ?? OfPeer(t, p, p.PropertyType, []) ?? Unchanging(t, p.GetGetMethod(true)!) ?? OnlyFor(t, p.GetGetMethod(true)!) ?? (Initialized(t, p) is { } made ? $"=> {made};" : null) : null, needSet ? Unchanging(t, p.GetSetMethod(true)!) ?? OnlyFor(t, p.GetSetMethod(true)!) : null) : (null, null);
+                var (gets, sets) = answer is null ? (needGet ? own ?? OfPeer(t, p, p.PropertyType, []) ?? Shape(t, p.GetGetMethod(true)!) ?? OnlyFor(t, p.GetGetMethod(true)!) ?? (Initialized(t, p) is { } made ? $"=> {made};" : null) : null, needSet ? Shape(t, p.GetSetMethod(true)!) ?? OnlyFor(t, p.GetSetMethod(true)!) : null) : (null, null);
                 if (answer is null && (needGet && gets is null || needSet && sets is null)) Guess(t, $"{iface.Name}.{p.Name}");
                 var g = needGet ? $"get {gets ?? $"=> {(answer is null ? "default!" : Esc(p.Name))};"} " : "";
                 var s = needSet ? answer?.GetSetMethod() != null && answer.PropertyType == p.PropertyType ? $"set => {Esc(p.Name)} = value; " : $"set {sets ?? "{ }"} " : "";
@@ -1790,7 +1807,7 @@ internal sealed partial class ShimEmitter
     }
 
     private string Forward(Type owner, MethodInfo asked)
-        => Answering(owner, asked) is null ? Served(owner, asked) ?? OfPeer(owner, asked, asked.ReturnType, asked.GetParameters()) ?? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : Unchanging(owner, asked) ?? OnlyFor(owner, asked) ?? Unanswered(owner, asked))
+        => Answering(owner, asked) is null ? Served(owner, asked) ?? OfPeer(owner, asked, asked.ReturnType, asked.GetParameters()) ?? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : Shape(owner, asked) ?? OnlyFor(owner, asked) ?? Unanswered(owner, asked))
             : $"=> {Esc(asked.Name)}({string.Join(", ", asked.GetParameters().Select(p => (p.IsOut ? "out " : p.ParameterType.IsByRef ? "ref " : "") + Esc(p.Name!)))});";
 
     private string Unanswered(Type owner, MethodInfo asked)

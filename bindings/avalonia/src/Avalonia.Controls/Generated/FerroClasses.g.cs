@@ -38,7 +38,7 @@
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("77", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContentPage_), typeof(global::Avalonia.Controls.ContentPage))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("78", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContentPageAutomationPeer_), typeof(global::Avalonia.Automation.Peers.ContentPageAutomationPeer))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("79", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContentPresenter_), typeof(global::Avalonia.Controls.Presenters.ContentPresenter))]
-[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("80", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContextMenu_), typeof(global::Avalonia.Controls.ContextMenu))]
+[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("80", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContextMenu_), typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContextMenu_))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("81", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.Control_), typeof(global::Avalonia.Controls.Control))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("82", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ControlAutomationPeer_), typeof(global::Avalonia.Automation.Peers.ControlAutomationPeer))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("88", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.DataValidationErrors_), typeof(global::Avalonia.Controls.DataValidationErrors))]
@@ -226,6 +226,14 @@
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("538", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.WindowNotificationManager_), typeof(global::Avalonia.Controls.Notifications.WindowNotificationManager))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("539", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.WrapPanel_), typeof(global::Avalonia.Controls.WrapPanel))]
 
+namespace Avalonia.Controls
+{
+    partial class ContextMenu
+    {
+        internal override global::System.Type? ClassEntry => typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.ContextMenu_);
+    }
+}
+
 namespace FerroUI.Avalonia.Generated
 {
     internal static class Avalonia_Controls_Map
@@ -295,7 +303,7 @@ namespace FerroUI.Avalonia.Generated
         [Grid_] internal sealed class Grid_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_grid(); public override object? Make() => new global::Avalonia.Controls.Grid(); }
         [GridSplitter_] internal sealed class GridSplitter_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_grid_splitter(); ferro_avalonia_class_thumb(); } public override object? Make() => new global::Avalonia.Controls.GridSplitter(); }
         [GroupBox_] internal sealed class GroupBox_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_group_box(); public override object? Make() => new global::Avalonia.Controls.GroupBox(); }
-        [HeaderedContentControl_] internal sealed class HeaderedContentControl_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_headered_content_control(); public override object? Make() => new global::Avalonia.Controls.Primitives.HeaderedContentControl(); }
+        [HeaderedContentControl_] internal sealed class HeaderedContentControl_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_headered_content_control(); public override object? Make() => new global::Avalonia.Controls.Primitives.HeaderedContentControl(); public override void Place() { _ = global::Avalonia.Controls.Primitives.HeaderedContentControl.HeaderProperty.Slot; _ = global::Avalonia.Controls.Primitives.HeaderedContentControl.HeaderTemplateProperty.Slot; } }
         [HeaderedItemsControl_] internal sealed class HeaderedItemsControl_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_headered_items_control(); ferro_avalonia_class_items_control(); } public override object? Make() => new global::Avalonia.Controls.Primitives.HeaderedItemsControl(); }
         [HeaderedSelectingItemsControl_] internal sealed class HeaderedSelectingItemsControl_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_headered_selecting_items_control(); ferro_avalonia_class_items_control(); ferro_avalonia_class_selecting_items_control(); } public override object? Make() => new global::Avalonia.Controls.Primitives.HeaderedSelectingItemsControl(); }
         [HyperlinkButton_] internal sealed class HyperlinkButton_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_hyperlink_button(); public override object? Make() => new global::Avalonia.Controls.HyperlinkButton(); }
@@ -306,7 +314,7 @@ namespace FerroUI.Avalonia.Generated
         [InlineUIContainer_] internal sealed class InlineUIContainer_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_inline_ui_container(); public override object? Make() => new global::Avalonia.Controls.Documents.InlineUIContainer(); }
         [InputPaneAwareDecorator_] internal sealed class InputPaneAwareDecorator_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_input_pane_aware_decorator(); public override object? Make() => new global::Avalonia.Controls.InputPaneAwareDecorator(); }
         [Italic_] internal sealed class Italic_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_italic(); public override object? Make() => new global::Avalonia.Controls.Documents.Italic(); }
-        [ItemsControl_] internal sealed class ItemsControl_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_items_control(); ferro_avalonia_class_items_control(); } public override object? Make() => new global::Avalonia.Controls.ItemsControl(); }
+        [ItemsControl_] internal sealed class ItemsControl_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() { ferro_type_items_control(); ferro_avalonia_class_items_control(); } public override object? Make() => new global::Avalonia.Controls.ItemsControl(); public override void Place() { _ = global::Avalonia.Controls.ItemsControl.ItemTemplateProperty.Slot; _ = global::Avalonia.Controls.ItemsControl.ItemContainerThemeProperty.Slot; } }
         [ItemsControlAutomationPeer_] internal sealed class ItemsControlAutomationPeer_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_items_control_automation_peer(); }
         [ItemsPresenter_] internal sealed class ItemsPresenter_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_items_presenter(); public override object? Make() => new global::Avalonia.Controls.Presenters.ItemsPresenter(); }
         [Label_] internal sealed class Label_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_label(); public override object? Make() => new global::Avalonia.Controls.Label(); }

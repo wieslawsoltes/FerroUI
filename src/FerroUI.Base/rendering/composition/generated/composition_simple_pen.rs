@@ -119,7 +119,7 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `Brush`.
-    pub fn id_of_brush_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn IBrush>>> {
+    pub const fn id_of_brush_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn IBrush>>> {
         server_property!(ServerCompositionSimplePenProps.brush: OptionCell<ServerResourceRef<dyn IBrush>>, "Brush" of "ServerCompositionSimplePen")
     }
 
@@ -150,7 +150,7 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `DashStyle`.
-    pub fn id_of_dash_style_property() -> &'static CompositionPropertyOf<Option<Arc<ImmutableDashStyle>>> {
+    pub const fn id_of_dash_style_property() -> &'static CompositionPropertyOf<Option<Arc<ImmutableDashStyle>>> {
         server_property!(ServerCompositionSimplePenProps.dash_style: OptionCell<Arc<ImmutableDashStyle>>, "DashStyle" of "ServerCompositionSimplePen")
     }
 
@@ -181,7 +181,7 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `LineCap`.
-    pub fn id_of_line_cap_property() -> &'static CompositionPropertyOf<PenLineCap> {
+    pub const fn id_of_line_cap_property() -> &'static CompositionPropertyOf<PenLineCap> {
         server_property!(ServerCompositionSimplePenProps.line_cap: Cell<PenLineCap>, "LineCap" of "ServerCompositionSimplePen")
     }
 
@@ -212,7 +212,7 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `LineJoin`.
-    pub fn id_of_line_join_property() -> &'static CompositionPropertyOf<PenLineJoin> {
+    pub const fn id_of_line_join_property() -> &'static CompositionPropertyOf<PenLineJoin> {
         server_property!(ServerCompositionSimplePenProps.line_join: Cell<PenLineJoin>, "LineJoin" of "ServerCompositionSimplePen")
     }
 
@@ -243,7 +243,7 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `MiterLimit`.
-    pub fn id_of_miter_limit_property() -> &'static CompositionPropertyOf<f64> {
+    pub const fn id_of_miter_limit_property() -> &'static CompositionPropertyOf<f64> {
         server_property!(ServerCompositionSimplePenProps.miter_limit: Cell<f64>, "MiterLimit" of "ServerCompositionSimplePen", readable)
     }
 
@@ -274,7 +274,7 @@ impl ServerCompositionSimplePenProps {
     }
 
     /// The composition property of `Thickness`.
-    pub fn id_of_thickness_property() -> &'static CompositionPropertyOf<f64> {
+    pub const fn id_of_thickness_property() -> &'static CompositionPropertyOf<f64> {
         server_property!(ServerCompositionSimplePenProps.thickness: Cell<f64>, "Thickness" of "ServerCompositionSimplePen", readable)
     }
 

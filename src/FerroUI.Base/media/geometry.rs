@@ -130,7 +130,12 @@ impl Geometry {
     /// The platform-specific implementation of the geometry.
     pub fn platform_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
         if self.is_dirty.get() {
+            let before = crate::refusal::count();
             let mut geometry = self.create_defining_geometry();
+            // The next one who asks gets the one of the renderer there is by then.
+            if crate::refusal::since(before) {
+                return geometry;
+            }
             let transform = self.transform();
 
             if let (Some(defining), Some(transform)) = (&geometry, &transform) {

@@ -104,7 +104,7 @@ impl ServerCompositionSimpleBrushProps {
     }
 
     /// The composition property of `Opacity`.
-    pub fn id_of_opacity_property() -> &'static CompositionPropertyOf<f64> {
+    pub const fn id_of_opacity_property() -> &'static CompositionPropertyOf<f64> {
         server_property!(ServerCompositionSimpleBrushProps.opacity: Cell<f64>, "Opacity" of "ServerCompositionSimpleBrush", readable)
     }
 
@@ -135,7 +135,7 @@ impl ServerCompositionSimpleBrushProps {
     }
 
     /// The composition property of `TransformOrigin`.
-    pub fn id_of_transform_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
+    pub const fn id_of_transform_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
         server_property!(ServerCompositionSimpleBrushProps.transform_origin: Cell<RelativePoint>, "TransformOrigin" of "ServerCompositionSimpleBrush")
     }
 
@@ -166,7 +166,7 @@ impl ServerCompositionSimpleBrushProps {
     }
 
     /// The composition property of `Transform`.
-    pub fn id_of_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
+    pub const fn id_of_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
         server_property!(ServerCompositionSimpleBrushProps.transform: OptionCell<ServerResourceRef<dyn ITransform>>, "Transform" of "ServerCompositionSimpleBrush")
     }
 
@@ -197,7 +197,7 @@ impl ServerCompositionSimpleBrushProps {
     }
 
     /// The composition property of `RelativeTransform`.
-    pub fn id_of_relative_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
+    pub const fn id_of_relative_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
         server_property!(ServerCompositionSimpleBrushProps.relative_transform: OptionCell<ServerResourceRef<dyn ITransform>>, "RelativeTransform" of "ServerCompositionSimpleBrush")
     }
 

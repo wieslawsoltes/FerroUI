@@ -61234,6 +61234,18 @@
       "law": "FerroLean.Bindings.Avalonia.TakenObjects.kept_as_long_as_its_owner"
     },
     {
+      "id": "avalonia.known.new_object_is_told",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroKnown.cs",
+      "pattern": "nint weak = FerroImports\\.KnownAs\\(handle, 0\\);[\\s\\S]*?FerroImports\\.KnownAs\\(handle, GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(of, GCHandleType\\.Weak\\)\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.KnownObjects.one_object_for_one"
+    },
+    {
+      "id": "avalonia.kept.freed_by_its_owner",
+      "file": "bindings/avalonia/native/src/members_handlers.rs",
+      "pattern": "impl Drop for Own \\{\\s*fn drop\\(&mut self\\) \\{\\s*if self\\.kept != 0 \\{[\\s\\S]*?\\(self\\.calls\\.release\\)\\(self\\.kept\\(\\)\\)",
+      "law": "FerroLean.Bindings.Avalonia.KnownObjects.freed_as_often_as_given"
+    },
+    {
       "id": "avalonia.tree.mark_is_taken_once",
       "file": "bindings/avalonia/native/src/records.rs",
       "pattern": "self\\.has_left\\.swap\\(false, Ordering::Relaxed\\) \\{\\s*LEFT\\.fetch_sub\\(1, Ordering::Relaxed\\);",
@@ -61384,10 +61396,16 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.sources.last_value_is_repeated",
-      "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "if let Some\\(last\\) = last \\{\\s*observer\\.on_next\\(last\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "id": "avalonia.sources.an_entry_takes_its_values",
+      "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
+      "pattern": "let Some\\(source\\) = &self\\.source else \\{ return self\\.state\\.go_on\\(\\) \\};",
+      "law": "FerroLean.Bindings.Avalonia.GivenValues.same_answers"
+    },
+    {
+      "id": "avalonia.sources.nobody_is_told_while_it_rests",
+      "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
+      "pattern": "unused\\(self\\.value\\.replace\\(value\\.into_option\\(\\)\\)\\);\\s*if self\\.state\\.publishes\\(\\) \\{",
+      "law": "FerroLean.Bindings.Avalonia.GivenValues.same_told"
     },
     {
       "id": "avalonia.bindings.asked_for_with_a_number",
@@ -61428,7 +61446,7 @@
     {
       "id": "avalonia.markup.net_makes_objects",
       "file": "bindings/avalonia/native/src/managed_markup.rs",
-      "pattern": "pub invoke: unsafe extern \"C\" fn\\(i32, \\*const ManagedItem, i32, \\*mut ManagedItem\\) -> FerroStatus,",
+      "pattern": "pub invoke: unsafe extern \"C\" fn\\(isize, \\*const ValueForm, i32, \\*mut ValueForm\\) -> FerroStatus,",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {

@@ -6,9 +6,9 @@ use super::compact_store::{
 };
 use super::effective_value::cast_effective_value;
 use super::{
-    entry_ptr_eq, frame_ptr_eq, BindingSource, BoxedLocalValueBindingObserver, DirectBindingObserver,
-    DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType, ImmediateValueFrame,
-    IValueEntry, LocalValueBindingObserver, OwnPropertyBinding, ValueFrame,
+    entry_ptr_eq, frame_ptr_eq, BindingSource, BoxedBindingEntry, BoxedLocalValueBindingObserver, BoxedSource,
+    DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
+    ImmediateValueFrame, IValueEntry, LocalValueBindingObserver, OwnPropertyBinding, ValueFrame,
 };
 use crate::data::core::SinkRef;
 use crate::data::{BindingExpressionBase, BindingPriority, BindingValueType};
@@ -872,14 +872,27 @@ impl ValueStore {
             observer.start(source);
             observer
         } else {
-            let existing_priority = self.get_direct_priority(property);
-            let frame = self.get_or_create_immediate_value_frame(owner, property, priority);
-            let result = frame.add_boxed_binding(property, source);
-            if existing_priority.is_none_or(|p| priority <= p) {
-                result.start();
-            }
-            result
+            self.add_boxed_entry(owner, property, source, priority)
         }
+    }
+
+    /// Adds an entry for values with a priority other than that of local values. With a binding of another language it may have no
+    /// source: that gives it the values.
+    #[inline]
+    pub(crate) fn add_boxed_entry(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        source: impl Into<BoxedSource>,
+        priority: BindingPriority,
+    ) -> Rc<BoxedBindingEntry> {
+        let existing_priority = self.get_direct_priority(property);
+        let frame = self.get_or_create_immediate_value_frame(owner, property, priority);
+        let result = frame.add_boxed_binding(property, source.into());
+        if existing_priority.is_none_or(|p| priority <= p) {
+            result.start();
+        }
+        result
     }
 
     /// Has the local value of a property follow another property of the object ([`OwnPropertyBinding`]).

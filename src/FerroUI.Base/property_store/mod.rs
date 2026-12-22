@@ -8,6 +8,8 @@ mod compact_store;
 mod effective_value;
 mod follow_entry;
 mod frame_priority;
+#[cfg(all(test, feature = "language-binding"))]
+mod given_values_tests;
 mod hot_value;
 mod immediate_value_frame;
 mod local_value_binding_observer;
@@ -22,7 +24,7 @@ mod value_frame;
 mod value_store;
 
 pub(crate) use binding_entry::{BindingEntry, BindingSource};
-pub(crate) use boxed_binding_entry::BoxedBindingEntry;
+pub(crate) use boxed_binding_entry::{BoxedBindingEntry, BoxedSource};
 pub(crate) use boxed_local_value_binding_observer::BoxedLocalValueBindingObserver;
 pub(crate) use effective_value::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
 #[doc(hidden)]

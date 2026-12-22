@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 [assembly: TypeMapAssemblyTarget<FerroUI.Avalonia.Interop.FerroClassMap>("Avalonia.Base")]
 [assembly: TypeMapAssemblyTarget<FerroUI.Avalonia.Interop.FerroClassMap>("Avalonia.Controls")]
@@ -6,7 +8,8 @@ using System.Globalization;
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>A class of .NET that FerroUI has, in a program the library is linked into. It is an attribute of itself: a compiler ahead of time keeps the type of an
-/// entry of the map for what it is, not for the objects it has, and the attributes of a type it keeps are made with their code.</summary>
+/// entry of the map for what it is, not for the objects it has, and what a type it keeps has as an attribute is kept with its code. Nobody reads the attribute: that
+/// takes the half megabyte of code that reads attributes into a program. It has no fields, so that an object of it is one without its constructor.</summary>
 [AttributeUsage(AttributeTargets.Class)]
 public abstract class FerroClass : Attribute
 {
@@ -15,6 +18,9 @@ public abstract class FerroClass : Attribute
 
     /// <summary>The object of .NET for one FerroUI made; null for a class that has none of its own.</summary>
     public virtual object? Make() => null;
+
+    /// <summary>Gives the properties of the class their place that FerroUI writes objects of .NET to before anybody in .NET has asked for one.</summary>
+    public virtual void Place() { }
 }
 
 /// <summary>The classes of a program the library is linked into, by the numbers FerroUI has for them (<c>FerroClasses.g.cs</c>): a compiler that trims leaves those
@@ -26,17 +32,27 @@ public sealed class FerroClassMap
     private FerroClassMap() { }
 
     /// <summary>Has FerroUI know the classes. Before a theme is made: it has what it needs for these.</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "The class is an attribute of itself, which keeps its methods; it has no fields.")]
     internal static void Enter()
     {
         var map = TypeMapping.GetOrCreateExternalTypeMapping<FerroClassMap>();
         for (int number = 1; number < s_classes.Length; number++)
         {
             if (!map.TryGetValue(number.ToString(CultureInfo.InvariantCulture), out var type)) continue;
-            var known = s_classes[number] = (FerroClass)type.GetCustomAttributes(typeof(FerroClass), false)[0];
+            var known = s_classes[number] = (FerroClass)RuntimeHelpers.GetUninitializedObject(type);
             known.Enter();
         }
         FerroImports.ClassesEntered();
     }
+
+    /// <summary>Controls start: what FerroUI writes of the classes of the program has its place.</summary>
+    public static void Place()
+    {
+        foreach (var known in s_classes) known?.Place();
+    }
+
+    /// <summary>Whether the program has the class of an entry.</summary>
+    internal static bool Has(Type entry) => Array.Exists(s_classes, known => known?.GetType() == entry);
 
     /// <summary>What makes the object for one of the class with this number; null where the program does not have the class.</summary>
     public static Func<object?>? MakerOf(long number) => (ulong)number < (ulong)s_classes.Length && s_classes[number] is { } known ? known.Make : null;

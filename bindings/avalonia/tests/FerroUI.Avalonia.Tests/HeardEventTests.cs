@@ -111,6 +111,8 @@ internal static partial class Program
         noting.Noted.Clear();
         noting.Width = 150;
         noting.UpdateLayout();
+        // The platform resizes a window from the queue.
+        Dispatcher.UIThread.RunJobs();
         Assert(noting.Noted.Count > 0 && noting.Noted.Count % 2 == 0, $"a class and a handler each hear a new size: {string.Join(", ", noting.Noted)}");
         for (var i = 0; i < noting.Noted.Count; i += 2)
             Assert(noting.Noted[i].StartsWith("resized") && noting.Noted[i + 1] == "a handler", $"the class comes first: {string.Join(", ", noting.Noted)}");

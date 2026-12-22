@@ -1,7 +1,7 @@
 //! Commands of .NET. A property of FerroUI has the object itself (`slots::KEPT`): the control asks it whether it can run with the parameter it has, runs
 //! it, and hears its event for as long as it hears that of any command.
 
-use crate::managed::status_of;
+use crate::managed::{for_call, status_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::{write, ValueForm};
 use ferroui_base::input::ICommand;
@@ -62,14 +62,14 @@ pub(crate) struct ManagedCommand(pub(crate) ManagedObject);
 impl ManagedCommand {
     /// Has .NET do something with the command and a parameter.
     fn with<R>(&self, parameter: Option<&BoxedValue>, ask: impl FnOnce(&CommandCalls, &Form, &mut ValueForm) -> R) -> Option<R> {
-        let calls = CALLS.get()?;
+        let calls = for_call(CALLS.get())?;
         let mut given = ValueForm::none();
         write(&parameter.cloned(), &mut given);
         Some(ask(calls, &self.0.form(), &mut given))
     }
 
     fn hear(&self, number: i64, hears: bool) {
-        if let Some(calls) = CALLS.get() {
+        if let Some(calls) = for_call(CALLS.get()) {
             // SAFETY: .NET gave the function, and the form lives through the call.
             unsafe { (calls.hear)(&self.0.form(), number, hears) };
         }
