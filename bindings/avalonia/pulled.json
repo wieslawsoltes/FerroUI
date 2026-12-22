@@ -206,6 +206,7 @@
     "Avalonia.Controls/taken/Screens": "The screens of a platform an application or a test implements (`IScreenImpl`), as well as those of FerroUI.",
     "Avalonia.Controls/taken/IScreenImpl": "`ScreensBase`, from which a platform in .NET derives with a type of screen of its own.",
     "Avalonia.Controls/taken/Screen": "`PlatformScreen`, from which a platform in .NET derives; FerroUI's screens are values of it.",
+    "Avalonia.Controls/Platform/PlatformManager.cs": "Asks the platform an application registered in .NET, an object of its own.",
     "Avalonia.Controls/Platform/ScreenHelper.cs": "The search in the screens of `ScreensBase`, which are objects of .NET.",
     "Avalonia.Controls/taken/IInputPane": "The base class a platform in .NET derives from; it raises an event of .NET.",
     "Avalonia.Controls/taken/IInsetsManager": "The base class a platform in .NET derives from; it raises an event of .NET.",
@@ -279,7 +280,8 @@
     "Avalonia.Base/taken/MathUtilities": "Comparisons of two numbers with a tolerance, made in place: a call of FerroUI would take longer than one.",
     "Avalonia.Controls/taken/FuncTreeDataTemplate*": "A template that calls the functions an application gave it, for the content and for the items below.",
     "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferLifetime": "The lifetime an application of .NET sees: its events and the token that ends its loop are objects of .NET. FerroUI has the window.",
-    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatformExtensions": "Starts an application of .NET: its lifetime and its loop are those of .NET, the output is FerroUI's."
+    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatformExtensions": "Starts an application of .NET: its lifetime and its loop are those of .NET, the output is FerroUI's.",
+    "Avalonia.Remote.Protocol/taken/BsonTcpTransport": "A connection over a stream of .NET, as the one it makes."
   },
   "more": [
     {

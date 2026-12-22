@@ -15,6 +15,7 @@ use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
 use ferroui_base::{Point, Rect};
 use ferroui_capi::{FerroStatus, FERRO_INVALID_STATE, FERRO_OK};
 use crate::immediate_drawing::{self, FerroImmediateDrawing};
+use crate::managed::for_call;
 use crate::managed_media::guarded;
 #[cfg(feature = "skia")]
 use {
@@ -277,7 +278,7 @@ impl ICustomDrawOperation for ManagedOperation {
 /// stays the caller's where this fails.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_custom_draw(drawing: i64, operation: *mut c_void, x: f64, y: f64, width: f64, height: f64) -> FerroStatus {
-    let Some(calls) = CALLS.get().copied() else { return FERRO_INVALID_STATE };
+    let Some(calls) = for_call(CALLS.get()).copied() else { return FERRO_INVALID_STATE };
     crate::ring::settle();
     if context_of(drawing).is_none() {
         return FERRO_INVALID_STATE;

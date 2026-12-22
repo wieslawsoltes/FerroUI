@@ -77,6 +77,8 @@ internal sealed class BindTable
     public HashSet<string> There { get; private init; } = [];
     /// <summary>The classes only .NET makes objects of, and others have a property of: a program uses them where it makes one.</summary>
     public HashSet<string> MadeByNet { get; private init; } = [];
+    /// <summary>The properties FerroUI writes objects of .NET to before anybody in .NET has asked for one, by their class.</summary>
+    public Dictionary<string, string> Written { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Functions that read what lies in memory and call nobody: .NET need not leave its own code for one.</summary>
     public HashSet<string> Leaves { get; private init; } = [];
     /// <summary>Functions of the C ABI that only give what is in one cell of the object, with the member of <c>FerroCells</c> that has its address.</summary>
@@ -245,6 +247,7 @@ internal sealed class BindTable
             Texts = Read("texts"),
             There = [.. Names("there")],
             MadeByNet = [.. Names("made_by_net")],
+            Written = Read("written"),
             Through = Read("through"),
             Told = Read("told"),
             Trees = Read("trees"),

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using Avalonia.Media;
+using Avalonia.Media.Fonts;
 using Avalonia.Media.TextFormatting;
 
 namespace FerroUI.Avalonia.Tests;
@@ -119,5 +121,95 @@ internal static partial class Program
         line.Justify(new Spread(before + 50));
         Assert(Math.Abs(line.Width - before - 50) < 0.01 && Math.Abs(line.TextRuns[0] is ShapedTextRun run ? run.Size.Width - before - 50 : 1) < 0.01, $"A class spreads the glyphs, and the line is measured again: {before}, {line.Width}");
         Assert(line.GetDistanceFromCharacterHit(new CharacterHit(4, 1)) > before + 49, $"The places of the characters follow: {line.GetDistanceFromCharacterHit(new CharacterHit(4, 1))}");
+    }
+
+    /// <summary>Fonts an application finds itself, beside those of the collection.</summary>
+    private sealed class FoundFonts : FontCollectionBase
+    {
+        public readonly List<string> Asked = [];
+        public override Uri Key { get; } = new("fonts:Found");
+
+        public override bool TryGetGlyphTypeface(string familyName, FontStyle style, FontWeight weight, FontStretch stretch, [NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
+        {
+            Asked.Add($"{familyName} {(int)weight}");
+            return familyName == "Mine" ? (glyphTypeface = Typeface.Default.GlyphTypeface) != null : base.TryGetGlyphTypeface(familyName, style, weight, stretch, out glyphTypeface);
+        }
+
+        public override bool TryGetFamilyTypefaces(string familyName, [NotNullWhen(true)] out IReadOnlyList<Typeface>? familyTypefaces)
+        {
+            if (familyName != "Mine") return base.TryGetFamilyTypefaces(familyName, out familyTypefaces);
+            familyTypefaces = [new Typeface("fonts:Found#Mine"), new Typeface("fonts:Found#Mine", weight: FontWeight.Black)];
+            return true;
+        }
+
+        public override bool TryCreateSyntheticGlyphTypeface(GlyphTypeface glyphTypeface, FontStyle style, FontWeight weight, FontStretch stretch, [NotNullWhen(true)] out GlyphTypeface? syntheticGlyphTypeface)
+        {
+            Asked.Add($"synthetic {style}");
+            return base.TryCreateSyntheticGlyphTypeface(glyphTypeface, style, weight, stretch, out syntheticGlyphTypeface);
+        }
+    }
+
+    /// <summary>Fonts that have nothing of FerroUI.</summary>
+    private sealed class ForeignFonts : IFontCollection
+    {
+        public bool IsReleased;
+        public Uri Key { get; } = new("fonts:Foreign");
+        public int Count => 1;
+        public FontFamily this[int index] => new("fonts:Foreign#Other");
+        public bool TryGetGlyphTypeface(string familyName, FontStyle style, FontWeight weight, FontStretch stretch, [NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
+            => (glyphTypeface = familyName == "Other" ? Typeface.Default.GlyphTypeface : null) != null;
+        public bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch, string? familyName, CultureInfo? culture, out Typeface typeface)
+        {
+            typeface = new Typeface($"fonts:Foreign#{familyName}", fontStyle, FontWeight.Light);
+            return codepoint == 'x' && culture?.Name == "pl-PL";
+        }
+        public bool TryGetFamilyTypefaces(string familyName, [NotNullWhen(true)] out IReadOnlyList<Typeface>? familyTypefaces) => (familyTypefaces = null) != null;
+        public bool TryCreateSyntheticGlyphTypeface(GlyphTypeface glyphTypeface, FontStyle style, FontWeight weight, FontStretch stretch, [NotNullWhen(true)] out GlyphTypeface? syntheticGlyphTypeface) => (syntheticGlyphTypeface = null) != null;
+        public bool TryGetNearestMatch(string familyName, FontStyle style, FontWeight weight, FontStretch stretch, [NotNullWhen(true)] out GlyphTypeface? glyphTypeface) => TryGetGlyphTypeface(familyName, style, weight, stretch, out glyphTypeface);
+        public IEnumerator<FontFamily> GetEnumerator() { yield return this[0]; }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        public void Dispose() => IsReleased = true;
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference AddFound()
+    {
+        var fonts = new FoundFonts();
+        FontManager.Current.AddFontCollection(fonts);
+        return new WeakReference(fonts);
+    }
+
+    /// <summary>The font manager asks the collections of an application, one that derives from the base class and one that does not.</summary>
+    private static void TestCollectionsOfClasses()
+    {
+        var (manager, known) = (FontManager.Current, Typeface.Default.GlyphTypeface);
+        var kept = AddFound();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert(kept.Target is FoundFonts, "The font manager keeps a collection");
+        var fonts = (FoundFonts)kept.Target!;
+        Assert(manager.TryGetGlyphTypeface(new Typeface("fonts:Found#Mine", weight: FontWeight.Black), out var mine) && mine.FamilyName == known.FamilyName && fonts.Asked.SequenceEqual(["Mine 900"]), $"A class finds a typeface itself: {string.Join(", ", fonts.Asked)}");
+        Assert(new FontFamily("fonts:Found#Mine").FamilyTypefaces.Select(static one => one.Weight).SequenceEqual([FontWeight.Normal, FontWeight.Black]), "A class says which typefaces a family has");
+        Assert(!fonts.TryGetFamilyTypefaces("None", out var none) && none is null && new FontFamily("fonts:Found#None").FamilyTypefaces.Count == 0, "A family nobody knows has none");
+
+        Assert(fonts.TryAddGlyphTypeface(known) && fonts.TryGetFamilyTypefaces(known.FamilyName, out var added) && added.Count == 1, "What is added is found by the base class");
+        fonts.Asked.Clear();
+        Assert(fonts.TryGetGlyphTypeface(known.FamilyName, FontStyle.Italic, FontWeight.Normal, FontStretch.Normal, out _) && fonts.Asked.SequenceEqual([$"{known.FamilyName} 400", "synthetic Italic"]), $"A class makes a typeface from another one: {string.Join(", ", fonts.Asked)}");
+        manager.RemoveFontCollection(fonts.Key);
+        Assert(!manager.TryGetGlyphTypeface(new Typeface("fonts:Found#Mine", weight: FontWeight.Black), out _), "The typefaces go with their collection");
+
+        var foreign = new ForeignFonts();
+        manager.AddFontCollection(foreign);
+        Assert(manager.TryGetGlyphTypeface(new Typeface("fonts:Foreign#Other"), out var other) && other.FamilyName == known.FamilyName && !manager.TryGetGlyphTypeface(new Typeface("fonts:Foreign#None"), out _), "A collection without the base class finds typefaces");
+        Assert(manager.TryMatchCharacter('x', FontStyle.Normal, FontWeight.Bold, FontStretch.Normal, new FontFamily("fonts:Foreign#Other"), new CultureInfo("pl-PL"), out var match) && match.Weight == FontWeight.Light && match.FontFamily.Name == "Other", $"And one for a character: {match}");
+        manager.RemoveFontCollection(foreign.Key);
+        Assert(foreign.IsReleased, "A collection is released when it is taken away");
+        Assert(Refuses<ArgumentException>(() => manager.AddFontCollection(new WrongFonts())), "The key of a collection begins with fonts:");
+    }
+
+    private sealed class WrongFonts : FontCollectionBase
+    {
+        public override Uri Key { get; } = new("avares://Wrong/Fonts");
     }
 }

@@ -258,7 +258,7 @@ namespace Avalonia.Layout
             | (IsOfApplication((System.Func<Size, Size>)MeasureOverride) ? FerroHooks.Measure : 0)
             | (IsOfApplication((System.Func<Size, Size>)ArrangeOverride) ? FerroHooks.Arrange : 0)
             | (IsOfApplication((System.Action)OnMeasureInvalidated) ? FerroHooks.MeasureInvalidated : 0)
-            | (IsOfApplication((System.Func<global::Avalonia.Size, global::Avalonia.Size>)MeasureCore) || IsOfApplication((System.Action<global::Avalonia.Rect>)ArrangeCore) ? FerroHooks.Core : 0);
+            | (IsOfApplication((System.Func<global::Avalonia.Size, global::Avalonia.Size>)MeasureCore) || IsOfApplication((System.Action<global::Avalonia.Rect>)ArrangeCore) || IsOfApplication((System.Action)ApplyTemplate) ? FerroHooks.Core : 0);
 
         public event System.EventHandler<EffectiveViewportChangedEventArgs>? EffectiveViewportChanged
         {

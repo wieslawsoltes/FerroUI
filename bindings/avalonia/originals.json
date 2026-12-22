@@ -1336,6 +1336,11 @@
         "Helper": "Epoch",
         "ExpressionHelper": "GetName GetMemberExpression ExpressionNameVisitor"
       }
+    },
+    "Avalonia.Remote.Protocol/BsonTcpTransport.cs": {
+      "only": {
+        "BsonTcpTransport": "CreateTransport"
+      }
     }
   },
   "Avalonia.OpenGL": {
@@ -1410,7 +1415,9 @@
       "replace": {
         "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "var output = outputBackend switch { FbdevOutput one => one._ferro, DrmOutput one => one._ferro, _ => throw new NotSupportedException(\"FerroUI draws on the output itself: it has none of .NET.\") };\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", output);\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, inputBackend);",
         "private void EnsureTopLevel()": "private unsafe void EnsureTopLevel()",
-        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            if (inputBackend is not FerroUI.Avalonia.Interop.IFerroOwned input) throw new NotSupportedException(\"FerroUI reads the input itself: events of .NET do not get to its window.\");\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;"
+        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            // What an input of the application says goes to its devices; FerroUI reads one of the package itself.\n            var input = inputBackend as FerroUI.Avalonia.Interop.IFerroOwned ?? new Input.NullInput.NullInputBackend();\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;\n            if (ReferenceEquals(input, inputBackend)) return;\n            inputBackend.Initialize(this, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n            inputBackend.SetInputRoot(_topLevel.PresentationSource);",
+        "ISingleTopLevelApplicationLifetime\n": "ISingleTopLevelApplicationLifetime, IScreenInfoProvider\n",
+        "        public int ExitCode { get; private set; }": "        Size IScreenInfoProvider.ScaledSize => _fb.PixelSize.ToSize(_fb.Scaling);\n\n        public int ExitCode { get; private set; }"
       }
     }
   },
