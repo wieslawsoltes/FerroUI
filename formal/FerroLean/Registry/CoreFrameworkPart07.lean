@@ -4,6 +4,7 @@ namespace FerroLean.Registry.CoreFrameworkPart07
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleAsking.setters_are_asked_in_the_order_of_a_look" "coreFramework" "src/FerroUI.Base/property_store/style_part.rs" "L1131-L1152" "An element that goes by the edge asks its setters in the order of a look, so bindings of one source begin in the same order.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformPickers.default_pick_fails_closed" "Base/Pickers" "src/FerroUI.Base/platform/i_platform_picker_impl.rs" "L136-L175" "A platform that overrides no pick method shows no picker of any kind, never runs a completed, and the control opens its drawn flyout.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformPickers.picker_completed_at_most_once" "Base/Pickers" "src/FerroUI.Base/platform/i_platform_picker_impl.rs" "L136-L180" "The completed of a shown picker runs exactly once, with the picked value or None for a dismissal, and the picker is then closed.",
   LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.theme_step_inflationary_and_keeps_ambient" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Theme step inflationary and keeps ambient.",
