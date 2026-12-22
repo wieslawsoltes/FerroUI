@@ -14,7 +14,7 @@ use ferroui_base::reactive::Subscription;
 #[cfg(any(target_os = "ios", test))]
 use ferroui_base::{PixelPoint, PixelRect, Point, Rect, Ref};
 #[cfg(any(target_os = "ios", test))]
-use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer};
+use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, InteropAutomationPeer};
 #[cfg(any(target_os = "ios", test))]
 use ferroui_controls::automation::provider::{
     IInvokeProvider, IRangeValueProvider, IScrollProvider, ISelectionItemProvider, IToggleProvider, IValueProvider,
@@ -428,7 +428,8 @@ impl AutomationPeerWrapper {
         let mut children = Vec::new();
         let mut retained_children = HashSet::new();
         for child in self.peer.get_children().iter() {
-            if child.is_offscreen() {
+            // The peer of a native control answers almost no member: it is never wrapped.
+            if child.cast::<InteropAutomationPeer>().is_some() || child.is_offscreen() {
                 continue;
             }
 
