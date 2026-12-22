@@ -17,9 +17,6 @@ namespace Avalonia.Controls
             Items = new ItemCollection();
         }
 
-        [Content]
-        public ItemCollection Items { get; }
-
         protected override Control CreatePresenter()
         {
             return new MenuFlyoutPresenter

@@ -17,11 +17,11 @@ use crate::slots::{give, kind_beside, kind_of, move_direct, open, put, register_
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingOperations, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, Marks};
+use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, Hears, Marks};
 use ferroui_base::media::IBrush;
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::utilities::{DateTime, DateTimeOffset};
-use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
+use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
 use ferroui_controls::templates::IDataTemplate;
 use ferroui_controls::Page;
@@ -652,15 +652,21 @@ pub(crate) fn hearer(this: &FerroObject) -> Option<(u64, Marks)> {
 }
 
 /// [`hears`] for all objects of the class in the number [`hearer`] gave.
-pub(crate) fn hears_on(hearer: u64, property: &'static FerroProperty) -> bool {
+pub(crate) fn hears_on(hearer: u64, property: &'static FerroProperty) -> Hears {
     let class = hearer as u32;
-    class != NO_CLASS
-        && KNOWN.with(|known| {
-            let known = known.borrow();
-            known.get(property.id() as usize).is_some_and(|known| {
-                known.number != 0 && (known.own.is_some() || !known.answers.is_some_and(|answers| answers.is_unheard_by(class)))
-            })
-        })
+    let known = KNOWN.with(|known| known.borrow().get(property.id() as usize).cloned()).filter(|known| class != NO_CLASS && known.number != 0);
+    match known {
+        None => Hears::No,
+        Some(known) if !known.answers.is_some_and(|answers| answers.is_unheard_by(class)) => Hears::Yes,
+        // A style gives both their value.
+        Some(known) => known.own.map_or(Hears::No, |own| Hears::Unless(own, stands_for)),
+    }
+}
+
+/// Whether the property of FerroUI beside one of .NET needs nothing when that has `value`: [`has_same`] for an object without a value of its own for the
+/// two. `own` is what FerroUI's has, and none where .NET's has no value any more.
+fn stands_for(value: &dyn AnyValue, own: Option<&dyn AnyValue>) -> bool {
+    value.as_any().downcast_ref::<ManagedObject>().is_some_and(|object| own.is_none_or(|own| object.native().is_some_and(|native| own.value_eq(&*native))))
 }
 
 ferroui_base::ferro_thread_local! {

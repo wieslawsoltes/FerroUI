@@ -6,7 +6,7 @@ use super::super::{engine, ControlTheme, IStyle, Selectors, Setter, Style, Style
 use super::*;
 use crate::controls::{ResourceHostRef, ResourceKey};
 use crate::layout::Layoutable;
-use crate::{AnyValue, ObjectType, StaticType, TypeInfo};
+use crate::{AnyValue, ObjectType, TypeInfo};
 
 type Found = (Option<usize>, Vec<usize>, Vec<u32>, Option<usize>);
 
