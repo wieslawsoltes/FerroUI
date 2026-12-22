@@ -163,6 +163,7 @@ impl Canvas {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -172,7 +173,7 @@ impl Canvas {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the value of the `Left` attached property for a control.

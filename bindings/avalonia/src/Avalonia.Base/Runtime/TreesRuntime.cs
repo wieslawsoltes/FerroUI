@@ -133,6 +133,39 @@ namespace Avalonia
         }
     }
 
+    /// <summary>What the runtime takes of a list. The queries of <c>System.Linq</c> are generic code with an iterator each: a program compiled ahead that has none of its own
+    /// is 138 kB smaller without those of the runtime (docs/binary-size.md, 4.41).</summary>
+    internal static class Among
+    {
+        /// <summary>The items of a class, in a list of its own.</summary>
+        internal static List<T> Of<T>(IEnumerable? items) where T : class
+        {
+            List<T> found = [];
+            if (items != null) foreach (var item in items) if (item is T one) found.Add(one);
+            return found;
+        }
+
+        /// <summary>The handles of all items; null for no list.</summary>
+        internal static ulong[]? Handles(IList? items, Func<object, ulong> handleOf)
+        {
+            if (items is null) return null;
+            var handles = new ulong[items.Count];
+            for (int i = 0; i < handles.Length; i++) handles[i] = handleOf(items[i]!);
+            return handles;
+        }
+
+        /// <summary>Has each item added to a list.</summary>
+        internal static TList Into<TList, T>(TList list, IEnumerable<T> items, Action<TList, T> add) where TList : class
+        {
+            foreach (var item in items) add(list, item);
+            return list;
+        }
+
+        /// <summary>What a function makes of each item, without nulls; null for no list.</summary>
+        internal static object[]? Made<T>(IEnumerable<T>? items, Func<T, object?> made) where T : class
+            => items is null ? null : Into(new List<object>(), items, (list, item) => { if (made(item) is { } one) list.Add(one); }).ToArray();
+    }
+
     /// <summary>Ties a list of .NET to what is below an element of FerroUI. A change of the list is made there; one FerroUI makes is taken from there where the
     /// list <see cref="Follow">follows</see> it.</summary>
     internal sealed class ChildrenLink<T> where T : class
@@ -201,7 +234,7 @@ namespace Avalonia
             _told++;
             if (_isGiving) return;
             if (at < 0 || List.Count - removed + added != _owner.CountBelow(_which)) Read();
-            else Replace(at, removed, _owner.Below(_which, at, added).OfType<T>().ToList());
+            else Replace(at, removed, Among.Of<T>(_owner.Below(_which, at, added)));
         }
 
         private void Replace(int at, int removed, List<T> came)
@@ -223,7 +256,7 @@ namespace Avalonia
         /// <summary>Makes the list the one FerroUI has: what differs goes, from the first to the last, and comes again. What is no element is in the list only.</summary>
         private void Read()
         {
-            var now = _owner.Below(_which).OfType<T>().ToList();
+            var now = Among.Of<T>(_owner.Below(_which));
             for (int i = 0; i < List.Count; i++) if (List[i] is not AvaloniaObject) now.Insert(Math.Min(i, now.Count), List[i]);
             int least = Math.Min(List.Count, now.Count), at = 0, end = 0;
             while (at < least && ReferenceEquals(List[at], now[at])) at++;
@@ -253,7 +286,12 @@ namespace Avalonia
         }
 
         /// <summary>The place in FerroUI: what is no element is not there.</summary>
-        private int PlaceOf(int index) => typeof(Visual).IsAssignableFrom(typeof(T)) ? index : index - List.Take(index).Count(static one => one is not AvaloniaObject);
+        private int PlaceOf(int index)
+        {
+            int place = index;
+            if (!typeof(Visual).IsAssignableFrom(typeof(T))) for (int i = Math.Min(index, List.Count) - 1; i >= 0; i--) if (List[i] is not AvaloniaObject) place--;
+            return place;
+        }
     }
 
     public unsafe partial class StyledElement
@@ -261,12 +299,9 @@ namespace Avalonia
         private bool IsInLogicalTree => _address != 0 && FerroTrees.IsInLogicalTree(_address);
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
         internal virtual bool IsOfTemplate => _isOfFerro || TemplatedParent != null;
-        public bool IsInitialized => _address != 0 && FerroTrees.IsInitialized(_address);
         bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
 
-        public StyledElement? Parent => Unsafe.As<StyledElement>(Above(FerroTree.Parent));
         ILogical? ILogical.LogicalParent => Parent;
-        public AvaloniaObject? TemplatedParent { get => Above(FerroTree.TemplatedParent); internal set => PutBelow(FerroTree.TemplatedParent, value); }
 
         /// <summary>Gives the element a logical parent, or none.</summary>
         internal void SetLogicalParent(StyledElement? parent)
@@ -387,17 +422,6 @@ namespace Avalonia
 
     public partial class Visual
     {
-        internal Visual? VisualParent => Unsafe.As<Visual>(Above(FerroTree.VisualParent));
-        protected internal Visual? VisualRoot => Unsafe.As<Visual>(Above(FerroTree.VisualRoot));
-        public bool IsEffectivelyVisible => FerroTrees.IsEffectivelyVisible(Address);
-
-        /// <summary>Whether FerroUI draws the element from the right, as its parent does not or the other way round.</summary>
-        public bool HasMirrorTransform
-        {
-            get => FerroTrees.HasMirrorTransform(Address);
-            protected set => FerroAbi.Check(FerroAbi.ferro_visual_set_has_mirror_transform(FerroHandle, (byte)(value ? 1 : 0)));
-        }
-
         /// <summary>The direction of the element or of its parent is another one, which FerroUI draws it with.</summary>
         protected internal virtual unsafe void InvalidateMirrorTransform()
         {

@@ -69,7 +69,7 @@ impl EaseCurveCanvas {
     pub fn new() -> Ref<Self> {
         let initial = MotionEase::cubic_bezier(0.45, 0.0, 0.55, 1.0);
         let initial_samples = initial.sample_curve(96);
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             ease: RefCell::new(initial),
             cached_samples: RefCell::new(initial_samples),
@@ -87,7 +87,7 @@ impl EaseCurveCanvas {
     /// Compact non-interactive miniature thumbnail for the Inspector or preset tiles.
     pub fn mini(ease: MotionEase, accent_rgb: u32, width: f64, height: f64) -> Ref<Self> {
         let samples = ease.sample_curve(28);
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             ease: RefCell::new(ease),
             cached_samples: RefCell::new(samples),
@@ -468,7 +468,7 @@ impl EasePreviewStrip {
         for (i, slot) in vals.iter_mut().enumerate() {
             *slot = initial.eval(i as f64 / 14.0);
         }
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             cached_values: RefCell::new(vals),
             accent_rgb: Cell::new(0x7DE068),

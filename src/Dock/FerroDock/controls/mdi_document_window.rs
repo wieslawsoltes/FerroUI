@@ -264,6 +264,7 @@ ferro_properties! {impl MdiDocumentWindow{
 }}
 impl MdiDocumentWindow {
     /// Constructs the original field state for this or a derived native control.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -293,7 +294,7 @@ impl MdiDocumentWindow {
     }
     /// Creates the original native MDI document window.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn try_get_content_offset(&self) -> Option<Point> {
         if self.content_border.borrow().is_none() {

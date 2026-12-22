@@ -498,6 +498,7 @@ impl InputElementImpl for TabView {
 
 impl TabView {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let tab_items = ItemCollection::new();
         let tab_items_as_source = ItemsSource::new(Rc::new(ItemCollectionList(tab_items.view().clone())));
@@ -519,7 +520,7 @@ impl TabView {
     }
 
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         let weak = this.downgrade();
         this.loaded(move |_, _| {
             if let Some(this) = weak.upgrade() {

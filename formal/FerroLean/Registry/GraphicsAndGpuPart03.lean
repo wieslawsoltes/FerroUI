@@ -146,7 +146,11 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_external_objects_feature.rs" "L19-L42" "vulkan/graphite_vulkan_external_objects_feature.rs: Graphite Vulkan invariant verified.",
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_gpu_lifecycle_close_fail_closed" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_gpu.rs" "L20-L40" "vulkan/graphite_vulkan_gpu.rs: Graphite Vulkan invariant verified.",
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_mod_module_exports_contract" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/vulkan/mod.rs" "L1-L25" "vulkan/mod.rs: Graphite Vulkan invariant verified.",
-  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_scene3d_clamp_bounds_and_mono" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/vulkan/scene3d.rs" "L1-L40" "vulkan/scene3d.rs: Graphite Vulkan invariant verified."
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_scene3d_clamp_bounds_and_mono" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/vulkan/scene3d.rs" "L1-L40" "vulkan/scene3d.rs: Graphite Vulkan invariant verified.",
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.ContextAhead.a_context_is_that_of_the_device" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/metal/context_ahead.rs" "L61-L66" "A window takes a context that was made ahead only for its own device and queue.",
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.ContextAhead.it_stays_for_its_own_window" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/metal/context_ahead.rs" "L61-L66" "A window of another device leaves the context to the one it was made for.",
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkia.StartAhead.one_context_in_every_order" "graphicsAndGpu" "src/Skia/FerroUI.Skia/start_ahead.rs" "L15-L25" "One context is made for the first window, whether it asks before the thread that makes it is started, meanwhile or after that.",
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkia.StartAhead.made_without_a_promise_there_are_two" "graphicsAndGpu" "src/Skia/FerroUI.Skia/start_ahead.rs" "L15-L25" "Counterexample: a thread that makes a context nobody waits for makes a second one."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart03

@@ -170,7 +170,7 @@ impl AdornerLayer {
     /// Creates the layer (internal upstream: the layers are created by
     /// their [`VisualLayerManager`]).
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self { base: Canvas::construct(), tracking_helper: TransformTrackingHelper::new(false) })
+        instantiate!(Self { base: Canvas::construct(), tracking_helper: TransformTrackingHelper::new(false) })
     }
 
     pub fn get_adorned_element(adorner: &Visual) -> Option<Ref<Visual>> {

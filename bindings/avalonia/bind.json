@@ -1,6 +1,9 @@
 {
-  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call, with its whole name where it is one of the binding itself. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. kept: members that give one object as long as the element lives, and the place that has it. there: direct properties with a setter whose values FerroUI has, by the property or the class; those without one are found. leaves: functions that read what lies in memory and call nobody. internals: internal members and types that linked source needs. says: members of the classes of elements of which the official code says it all. converting: the converters FerroUI has, by their numbers in managed_convert.rs. containers: the classes of the items that are containers themselves, by the class of the control. defaults: defaults of properties that are objects nobody can read. kernel: functions the runtime itself calls. windowing: the methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon its name where that is another one. tests: test programs that see internals. keeps: classes that pass their members on to one object they keep, with its type. ranges: the least and the greatest number of a property, and what the refusal of another one says; without that the nearest is taken; valid is a value that says it itself, when has a condition for the value {0}, apart has flags that exclude each other, two by two. unset: what a property says as long as it has the default of its type. either: the properties of which an object can have one. refusals: what a text is that a class cannot read, where that is not an error of its format. compared: the values objects are compared by. served: the class of the runtime that does the work of an interface for the classes of the packages. tables: classes whose state the library of this package has, with the Rust file of the functions that are their members. backed: abstract classes and interfaces FerroUI has the objects of, and the name of the class that asks them. told: attached properties each value of which the platform of a window is told, by the class that has them: the name, the interface of the platform and its method. walks: static classes whose methods go through a tree, with the name of the tree. unchanging: lists that nobody changes by their interfaces of .NET, with the words of the error. valued: interfaces of plain values the runtime makes objects of, and the name of the record that has them. scopes: structs that call one member of their owner when they are made and another one when they end. services: the interfaces of the services of a window, and the name of the class that asks FerroUI for each member. sent: the struct of the library an object is given as, whose fields have the names of its properties. words: the words an object is given as; the name of a property among them is its value, none are the name of the class. first: what a class calls before it gives FerroUI a text to make one of its objects of. brought: what a property with values of a type is given to when it is registered, which brings what only those values need. made_by_net: classes of which FerroUI makes no object by itself, and that others have a property of: a program compiled ahead of time has them where it makes one. written: the properties of a class that FerroUI writes objects of .NET to before anybody in .NET has asked for one of them: they get their place when controls start, in a program that has the class. ours: classes whose objects are those of the library of this package, so that only its functions take one. known: classes, with those derived from them, of which FerroUI gives back the object .NET has for as long as there is one; the first has what finds them. turned: static classes whose methods turn a value into one of another package, with the Rust file that has a function for each.",
+  "about": "What the binder of FerroUI.DotNet cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call, with its whole name where it is one of the binding itself. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. kept: members that give one object as long as the element lives, and the place that has it. there: direct properties with a setter whose values FerroUI has, by the property or the class; those without one are found. leaves: functions that read what lies in memory and call nobody. internals: internal members and types that linked source needs. says: members of the classes of elements of which the official code says it all. converting: the converters FerroUI has, by their numbers in managed_convert.rs. containers: the classes of the items that are containers themselves, by the class of the control. defaults: defaults of properties that are objects nobody can read. kernel: functions the runtime itself calls. windowing: the methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon its name where that is another one. tests: test programs that see internals. keeps: classes that pass their members on to one object they keep, with its type. ranges: the least and the greatest number of a property, and what the refusal of another one says; without that the nearest is taken; valid is a value that says it itself, when has a condition for the value {0}, apart has flags that exclude each other, two by two. unset: what a property says as long as it has the default of its type. either: the properties of which an object can have one. refusals: what a text is that a class cannot read, where that is not an error of its format. compared: the values objects are compared by. served: the class of the runtime that does the work of an interface for the classes of the packages. tables: classes whose state the library of this package has, with the Rust file of the functions that are their members. backed: abstract classes and interfaces FerroUI has the objects of, and the name of the class that asks them. told: attached properties each value of which the platform of a window is told, by the class that has them: the name, the interface of the platform and its method. walks: static classes whose methods go through a tree, with the name of the tree. unchanging: lists that nobody changes by their interfaces of .NET, with the words of the error. valued: interfaces of plain values the runtime makes objects of, and the name of the record that has them. scopes: structs that call one member of their owner when they are made and another one when they end. services: the interfaces of the services of a window, and the name of the class that asks FerroUI for each member. sent: the struct of the library an object is given as, whose fields have the names of its properties. words: the words an object is given as; the name of a property among them is its value, none are the name of the class. first: what a class calls before it gives FerroUI a text to make one of its objects of. brought: what a property with values of a type is given to when it is registered, which brings what only those values need. made_by_net: classes of which FerroUI makes no object by itself, and that others have a property of: a program compiled ahead of time has them where it makes one. written: the properties of a class that FerroUI writes objects of .NET to before anybody in .NET has asked for one of them: they get their place when controls start, in a program that has the class. ours: classes whose objects are those of the library of this package, so that only its functions take one. known: classes, with those derived from them, of which FerroUI gives back the object .NET has for as long as there is one; the first has what finds them. turned: static classes whose methods turn a value into one of another package, with the Rust file that has a function for each.",
+  "about": "What the binder of FerroUI.DotNet cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call, with its whole name where it is one of the binding itself. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. kept: members that give one object as long as the element lives, and the place that has it. there: direct properties with a setter whose values FerroUI has, by the property or the class; those without one are found. leaves: functions that read what lies in memory and call nobody. internals: internal members and types that linked source needs. says: members of the classes of elements of which the official code says it all. placed: classes whose properties FerroUI has at places in the object, with the class of the runtime that reads them (places of bridge.json). needless: methods with nothing to do where all of these properties hold, or are what they are given. trees: properties that are what is above an element in a tree, by the name of that. converting: the converters FerroUI has, by their numbers in managed_convert.rs. containers: the classes of the items that are containers themselves, by the class of the control. defaults: defaults of properties that are objects nobody can read. kernel: functions the runtime itself calls. windowing: the methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon its name where that is another one. tests: test programs that see internals. keeps: classes that pass their members on to one object they keep, with its type. ranges: the least and the greatest number of a property, and what the refusal of another one says; without that the nearest is taken; valid is a value that says it itself, when has a condition for the value {0}, apart has flags that exclude each other, two by two. unset: what a property says as long as it has the default of its type. either: the properties of which an object can have one. refusals: what a text is that a class cannot read, where that is not an error of its format. compared: the values objects are compared by. served: the class of the runtime that does the work of an interface for the classes of the packages. tables: classes whose state the library of this package has, with the Rust file of the functions that are their members. backed: abstract classes and interfaces FerroUI has the objects of, and the name of the class that asks them. told: attached properties each value of which the platform of a window is told, by the class that has them: the name, the interface of the platform and its method. walks: static classes whose methods go through a tree, with the name of the tree. unchanging: lists that nobody changes by their interfaces of .NET, with the words of the error. valued: interfaces of plain values the runtime makes objects of, and the name of the record that has them. scopes: structs that call one member of their owner when they are made and another one when they end. services: the interfaces of the services of a window, and the name of the class that asks FerroUI for each member. sent: the struct of the library an object is given as, whose fields have the names of its properties. words: the words an object is given as; the name of a property among them is its value, none are the name of the class. first: what a class calls before it gives FerroUI a text to make one of its objects of. brought: what a property with values of a type is given to when it is registered, which brings what only those values need. made_by_net: classes of which FerroUI makes no object by itself, and that others have a property of: a program compiled ahead of time has them where it makes one. written: the properties of a class that FerroUI writes objects of .NET to before anybody in .NET has asked for one of them: they get their place when controls start, in a program that has the class. ours: classes whose objects are those of the library of this package, so that only its functions take one. known: classes, with those derived from them, of which FerroUI gives back the object .NET has for as long as there is one; the first has what finds them. turned: static classes whose methods turn a value into one of another package, with the Rust file that has a function for each.",
+  "about": "What the binder of FerroUI.DotNet cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call, with its whole name where it is one of the binding itself. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. kept: members that give one object as long as the element lives, and the place that has it. there: direct properties with a setter whose values FerroUI has, by the property or the class; those without one are found. leaves: functions that read what lies in memory and call nobody. internals: internal members and types that linked source needs. says: members of the classes of elements of which the official code says it all. converting: the converters FerroUI has, by their numbers in managed_convert.rs. containers: the classes of the items that are containers themselves, by the class of the control. defaults: defaults of properties that are objects nobody can read. kernel: functions the runtime itself calls. windowing: the methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon its name where that is another one. tests: test programs that see internals. keeps: classes that pass their members on to one object they keep, with its type. ranges: the least and the greatest number of a property, and what the refusal of another one says; without that the nearest is taken; valid is a value that says it itself, when has a condition for the value {0}, apart has flags that exclude each other, two by two. unset: what a property says as long as it has the default of its type. either: the properties of which an object can have one. refusals: what a text is that a class cannot read, where that is not an error of its format. compared: the values objects are compared by. served: the class of the runtime that does the work of an interface for the classes of the packages. tables: classes whose state the library of this package has, with the Rust file of the functions that are their members. backed: abstract classes and interfaces FerroUI has the objects of, and the name of the class that asks them. told: attached properties each value of which the platform of a window is told, by the class that has them: the name, the interface of the platform and its method. walks: static classes whose methods go through a tree, with the name of the tree. unchanging: lists that nobody changes by their interfaces of .NET, with the words of the error. valued: interfaces of plain values the runtime makes objects of, and the name of the record that has them. scopes: structs that call one member of their owner when they are made and another one when they end. services: the interfaces of the services of a window, and the name of the class that asks FerroUI for each member. sent: the struct of the library an object is given as, whose fields have the names of its properties. words: the words an object is given as; the name of a property among them is its value, none are the name of the class. first: what a class calls before it gives FerroUI a text to make one of its objects of. brought: what a property with values of a type is given to when it is registered, which brings what only those values need. made_by_net: classes of which FerroUI makes no object by itself, and that others have a property of: a program compiled ahead of time has them where it makes one. written: the properties of a class that FerroUI writes objects of .NET to before anybody in .NET has asked for one of them: they get their place when controls start, in a program that has the class. ours: classes whose objects are those of the library of this package, so that only its functions take one. known: classes, with those derived from them, of which FerroUI gives back the object .NET has for as long as there is one; the first has what finds them. beside: static classes with the names of what they keep beside objects of .NET, in a table for each that lets go of the object: `Set…` and `Get…` of a name, for a value or a template of one; what else they do with an object is given these values by their names. turned: static classes whose methods turn a value into one of another package, with the Rust file that has a function for each.",
   "members": {
+    "Avalonia.Controls.Notifications.WindowNotificationManager.new(TopLevel)": "install",
     "Avalonia.Skia.SkiaSharpExtensions.ToSKSamplingOptions(BitmapInterpolationMode,Boolean)": "to_sk_sampling_options_scaled",
     "Avalonia.Skia.SkiaSharpExtensions.ToSKPoint(Vector)": "vector_to_sk_point",
     "Avalonia.Skia.SkiaSharpExtensions.ToSKRect(LtrbRect)": "ltrb_to_sk_rect",
@@ -45,6 +48,10 @@
     "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
   "net": {
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Avalonia.Controls.ApplicationLifetimes.ISetupApplicationLifetime.AfterAppInit()": "{ FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init(FerroHandle)); if (global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.IPlatformLifetimeEventsImpl>() is { } platform) platform.ShutdownRequested += (_, e) => { byte isCancelled; FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(FerroHandle, (byte)(e.IsOSShutdown ? 1 : 0), &isCancelled)); e.Cancel = isCancelled != 0; }; }",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start()": "=> Start(Args ?? []);",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[])": "=> global::System.Environment.ExitCode = StartCore(args);",
+    "Avalonia.Controls.Notifications.WindowNotificationManager.Show(Object)": "{ if (content is global::Avalonia.Controls.Notifications.INotification notification) Show(notification); else Show(content, global::Avalonia.Controls.Notifications.NotificationType.Information); }",
     "Avalonia.Rendering.Composition.Compositor.TryGetRenderInterfaceFeature(Type)": "=> default;",
     "Avalonia.Rendering.Composition.ICompositionGpuInterop.ImportSemaphore(ICompositionImportableSharedGpuContextSemaphore)": "=> throw new global::System.NotSupportedException();",
     "Avalonia.Media.GlyphRun.TryCreateImmutableGlyphRunReference()": "{ var picture = global::FerroUI.Avalonia.Interop.FerroImports.GlyphRunPicture(FerroHandle); global::System.GC.KeepAlive(this); return picture == 0 ? null : new global::Avalonia.Media.ImmutableGlyphRunReference(picture); }",
@@ -95,6 +102,8 @@
     "Avalonia.OpenGL.Controls.OpenGlControlBase.GlVersion()": "=> _gl?.ContextInfo.Version ?? default;",
     "Avalonia.OpenGL.Controls.OpenGlControlBase.InvalidateVisual()": "=> RequestNextFrameRendering();",
     "Avalonia.Media.Imaging.Bitmap.Dispose()": "=> _ferro.Release();",
+    "Avalonia.Interactivity.EventRoute.Dispose()": "=> _ferro.Release();",
+    "Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive,RoutedEventArgs)": "{ global::System.ArgumentNullException.ThrowIfNull(source); global::System.ArgumentNullException.ThrowIfNull(e); e.Source = source; global::Avalonia.Input.InputElement.Raise(FerroHandle, e); global::System.GC.KeepAlive(this); }",
     "Avalonia.Media.Imaging.Bitmap.Save(Stream,Nullable`1)": "=> Save(stream, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);",
     "Avalonia.Media.Imaging.CroppedBitmap.Dispose()": "=> (Source as global::System.IDisposable)?.Dispose();",
     "Avalonia.Media.Imaging.RenderTargetBitmap.Dispose()": "=> base.Dispose();",
@@ -113,8 +122,12 @@
     "Avalonia.Controls.Primitives.TextSelectorLayer.Remove(Control)": "=> Children.Remove(control);",
     "Avalonia.Controls.Templates.TemplateExtensions.GetTemplateChildren(TemplatedControl)": "=> global::System.Linq.Enumerable.OfType<global::Avalonia.Controls.Control>(GetTemplateDescendants(control));",
     "Avalonia.Controls.ControlExtensions.Set(IPseudoClasses,String,IObservable`1)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); return trigger.Subscribe(new global::Avalonia.Reactive.AnonymousObserver<bool>(value => classes.Set(name, value))); }",
+    "Avalonia.LogicalTree.ControlLocator.Track(ILogical,Int32,Type)": "=> global::Avalonia.Data.Core.ExpressionNodes.ElementNode.Track<global::Avalonia.LogicalTree.ILogical>(relativeTo, global::FerroUI.Avalonia.Interop.FerroTree.Parent, ancestorType, ancestorLevel);",
+    "Avalonia.VisualTree.VisualLocator.Track(Visual,Int32,Type)": "=> global::Avalonia.Data.Core.ExpressionNodes.ElementNode.Track<global::Avalonia.Visual>(relativeTo, global::FerroUI.Avalonia.Interop.FerroTree.VisualParent, ancestorType, ancestorLevel);",
     "Avalonia.Controls.Utils.AncestorFinder.Create(StyledElement)": "=> global::Avalonia.Reactive.Observable.Select(Create(control, typeof(T)), static found => (T?)found);",
     "Avalonia.Controls.Utils.AncestorFinder.Create(StyledElement,Type)": "=> global::Avalonia.Reactive.Observable.Create<global::Avalonia.StyledElement?>(observer => { if (ancestorType.IsInterface) throw new global::System.NotSupportedException(\"An ancestor is found by its class.\"); ulong follows; global::System.Action<ulong, long> found = (_, at) => observer.OnNext((global::Avalonia.StyledElement?)global::Avalonia.AvaloniaObject.At((nint)at)); global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.AncestorFollow(control.FerroHandle, (void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(ancestorType), global::FerroUI.Avalonia.Interop.FerroEvent.Heard, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::System.Runtime.InteropServices.GCHandle.Alloc(found)), global::FerroUI.Avalonia.Interop.FerroEvent.Released, &follows)); return new global::FerroUI.Avalonia.Interop.FerroOwned(follows); });",
+    "Avalonia.Controls.CarouselPage.new()": "{ if (!IsOfTemplate) SetCurrentValue(PagesProperty, new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Page>()); }",
+    "Avalonia.Controls.TabbedPage.new()": "{ if (!IsOfTemplate) SetCurrentValue(PagesProperty, new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Page>()); }",
     "Avalonia.Controls.DefinitionList`1.new()": "{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }",
     "Avalonia.Controls.Mixins.PressedMixin.Attach()": "=> global::FerroUI.Avalonia.Interop.FerroClasses.Declare(static () => global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinPressed((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl)))));",
     "Avalonia.Controls.Mixins.SelectableMixin.Attach(AvaloniaProperty`1)": "{ global::System.ArgumentNullException.ThrowIfNull(isSelected); global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinSelectable((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl)), isSelected.Watched, isSelected.Number))); }",
@@ -123,6 +136,16 @@
     "Avalonia.Vector.op_Implicit(Vector2)": "=> new(v.X, v.Y);",
     "Avalonia.Vector3D.op_Implicit(Vector3)": "=> new(vector.X, vector.Y, vector.Z);",
     "Avalonia.Data.BindingValue`1.op_Implicit(Optional`1)": "=> optional.HasValue ? new(optional.Value) : Unset;",
+    "Avalonia.Platform.StandardAssetLoader.new(Assembly)": "=> _application = assembly ?? global::System.Reflection.Assembly.GetEntryAssembly();",
+    "Avalonia.Platform.StandardAssetLoader.SetDefaultAssembly(Assembly)": "=> _application = global::FerroUI.Avalonia.Interop.FerroBound.NotNull(assembly);",
+    "Avalonia.Platform.StandardAssetLoader.Exists(Uri,Uri)": "=> global::Avalonia.Platform.NativeAssets.Ask(uri, baseUri, _application, 0).Name != null;",
+    "Avalonia.Platform.StandardAssetLoader.Open(Uri,Uri)": "=> OpenAndGetAssembly(uri, baseUri).stream;",
+    "Avalonia.Platform.StandardAssetLoader.OpenAndGetAssembly(Uri,Uri)": "{ var (assembly, name, at, length) = global::Avalonia.Platform.NativeAssets.Ask(uri, baseUri, _application, 0); return name == null ? throw new global::System.IO.FileNotFoundException($\"The resource {uri} could not be found.\") : (at != 0 ? new global::Avalonia.Platform.NativeAssets.Asset(at, length, assembly!) : assembly!.GetManifestResourceStream(name)!, assembly!); }",
+    "Avalonia.Platform.StandardAssetLoader.GetAssembly(Uri,Uri)": "{ var (assembly, name, _, _) = global::Avalonia.Platform.NativeAssets.Ask(uri, baseUri, null, 1); return name == null ? null : assembly; }",
+    "Avalonia.Platform.StandardAssetLoader.GetAssets(Uri,Uri)": "=> global::System.Linq.Enumerable.Select(global::Avalonia.Platform.NativeAssets.Ask(uri, baseUri, _application, 2).Name?.Split('\\n') ?? [], static asset => new global::System.Uri(asset));",
+    "Avalonia.Platform.StandardAssetLoader.InvalidateAssemblyCache(String)": "=> global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.AssetsForget(name));",
+    "Avalonia.Platform.StandardAssetLoader.InvalidateAssemblyCache()": "=> global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.AssetsForget(null));",
+    "Avalonia.Platform.StandardAssetLoader.RegisterResUriParsers()": "=> AssetLoader.RegisterResUriParsers();",
     "Avalonia.Styling.ThemeVariant.op_Explicit(PlatformThemeVariant)": "=> themeVariant == global::Avalonia.Platform.PlatformThemeVariant.Dark ? Dark : Light;",
     "Avalonia.Styling.ThemeVariant.op_Explicit(ThemeVariant)": "{ for (; themeVariant is not null; themeVariant = themeVariant.InheritVariant) if (themeVariant == Dark || themeVariant == Light) return themeVariant == Dark ? global::Avalonia.Platform.PlatformThemeVariant.Dark : global::Avalonia.Platform.PlatformThemeVariant.Light; return null; }",
     "Avalonia.Styling.Selectors.Is(Selector)": "=> previous.Is(typeof(T));",
@@ -131,10 +154,6 @@
     "Avalonia.Styling.Selectors.PropertyEquals(Selector,AvaloniaProperty`1,Object)": "=> NativeStyles.PropertyEquals(previous, property, value);",
     "Avalonia.Styling.Selectors.PropertyEquals(Selector,AvaloniaProperty,Object)": "=> NativeStyles.PropertyEquals(previous, property, value);",
     "Avalonia.Media.FormattedText.Trimming()": "=> _ferro.Kept(7) as global::Avalonia.Media.TextTrimming ?? global::Avalonia.Media.TextTrimming.WordEllipsis;",
-    "Avalonia.Input.InputElement.IsEffectivelyEnabled()": "=> global::FerroUI.Avalonia.Interop.FerroTrees.IsEffectivelyEnabled(Address);",
-    "Avalonia.Input.InputElement.IsFocused()": "=> global::FerroUI.Avalonia.Interop.FerroTrees.IsFocused(Address);",
-    "Avalonia.Input.InputElement.IsKeyboardFocusWithin()": "=> global::FerroUI.Avalonia.Interop.FerroTrees.IsKeyboardFocusWithin(Address);",
-    "Avalonia.Input.InputElement.IsPointerOver()": "=> global::FerroUI.Avalonia.Interop.FerroTrees.IsPointerOver(Address);",
     "Avalonia.Controls.Primitives.SelectingItemsControl.UpdateSelection(Control,Boolean,Boolean,Boolean,Boolean,Boolean)": "=> UpdateSelection(IndexFromContainer(container), select, rangeModifier, toggleModifier, rightButton, fromFocus);",
     "Avalonia.Controls.Primitives.SelectingItemsControl.UpdateSelectionFromEventSource(Object,Boolean,Boolean,Boolean,Boolean,Boolean)": "{ var container = GetContainerFromEventSource(eventSource); if (container != null) UpdateSelection(container, select, rangeModifier, toggleModifier, rightButton, fromFocus); return container != null; }",
     "Avalonia.Controls.Primitives.SelectingItemsControl.GetContainerFromEventSource(Object)": "=> FerroObjects.Take<global::Avalonia.Controls.Control>(FerroImports.ContainerOf(FerroHandle, (eventSource as global::Avalonia.Visual)?.FerroHandle ?? 0));",
@@ -207,6 +226,7 @@
     "Avalonia.OpenGL.IGlContext.TryGetFeature(Type)": "=> null;"
   },
   "owned": [
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime",
     "Avalonia.Controls.FlatColorPalette",
     "Avalonia.Controls.FlatHalfColorPalette",
     "Avalonia.Controls.FluentColorPalette",
@@ -215,6 +235,7 @@
     "Avalonia.Controls.SixteenColorPalette",
     "Avalonia.Controls.Primitives.ColorHelper",
     "Avalonia.Input.Platform.KeyGestureFormatInfo",
+    "Avalonia.Interactivity.EventRoute",
     "Avalonia.Headless.AvaloniaHeadlessPlatform",
     "Avalonia.Headless.AvaloniaHeadlessPlatformOptions",
     "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpServer",
@@ -320,6 +341,7 @@
     "Avalonia.Styling.Selector": "KnownSelector",
     "Avalonia.Styling.StyleQuery": "KnownStyleQuery",
     "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer",
+    "Avalonia.Layout.ILayoutManager": "FerroLayoutManager",
     "Avalonia.Controls.Platform.INativeControlHostDestroyableControlHandle": "FerroControlHandle",
     "Avalonia.Controls.Platform.INativeMenuExporter": "FerroMenuExporter",
     "Avalonia.Platform.Storage.IStorageBookmarkFile": "FerroStorageFile",
@@ -348,6 +370,9 @@
   },
   "turned": {
     "Avalonia.Skia.SkiaSharpExtensions": "src/Skia/FerroUI.Skia.Core/skia_sharp_extensions.rs"
+  },
+  "beside": {
+    "Avalonia.Controls.Design": "PreviewWith DataContext"
   },
   "twins": {
     "Avalonia.Media.ISolidColorBrush": "Avalonia.Media.SolidColorBrush",
@@ -445,6 +470,7 @@
     "Avalonia.Media.RenderOptions"
   ],
   "handles": {
+    "Avalonia.Styling.IStyle": "({0} is null ? 0 : global::Avalonia.Controls.NativeResources.HandleOf({0}))",
     "System.Net.Sockets.NetworkStream": "(ulong){0}.Socket.Handle",
     "Avalonia.Headless.IHeadlessTouchPointer": "({0} as global::Avalonia.Headless.FerroTouchPointer ?? throw new global::System.ArgumentException(\"The touch pointer was not created by TouchBegin.\", \"touchPointer\")).FerroHandle",
     "Avalonia.Controls.FeedbackAction": "FerroBound.NotNull({0}).Key",
@@ -456,6 +482,7 @@
     "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf({0})",
     "System.IO.Stream": "global::Avalonia.Media.Imaging.Bitmap.ReadAll({0})",
     "Avalonia.Input.IPointer": "global::Avalonia.Input.Pointer.Own({0}).FerroHandle",
+    "Avalonia.Interactivity.RoutedEvent": "(ulong)FerroBound.NotNull({0}).Number",
     "Avalonia.Platform.Storage.IStorageFolder": "({0} is null ? null : global::Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath({0}))",
     "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevDeviceDescription[]": "string.Concat(global::System.Linq.Enumerable.Select({0}, static one => one is global::Avalonia.LinuxFramebuffer.Input.EvDev.EvDevTouchScreenDeviceDescription {{ CalibrationMatrix: var by }} ? global::System.FormattableString.Invariant($\"{{by.M11}} {{by.M12}} {{by.M13}} {{by.M21}} {{by.M22}} {{by.M23}} {{by.M31}} {{by.M32}} {{by.M33}} {{one.Path}}\\0\") : throw new global::System.ArgumentException(\"The device is of no known kind.\")))",
     "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions": "({0}?.Events is {{ }} events ? \"\\0\" + string.Join('\\0', events) : null)",
@@ -508,7 +535,8 @@
     "Avalonia.Markup.Xaml.Converters.FontFamilyTypeConverter": "Avalonia.Media.FontFamily"
   },
   "tables": {
-    "Avalonia.AvaloniaPropertyRegistry": "managed_registry.rs"
+    "Avalonia.AvaloniaPropertyRegistry": "managed_registry.rs",
+    "Avalonia.Interactivity.RoutedEventRegistry": "managed_routed.rs"
   },
   "calls": {
     "Avalonia.Base": [
@@ -528,7 +556,9 @@
       "ferro_visual_layer_manager_set_enable_popup_overlay_layer",
       "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
-      "ferro_control_automation_peer_create_peer_for_element"
+      "ferro_control_automation_peer_create_peer_for_element",
+      "ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init",
+      "ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown"
     ],
     "Avalonia.X11": [
       "ferro_avalonia_x_embed_plug_root",
@@ -590,6 +620,14 @@
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle",
     "Avalonia.Rendering.Composition.CompositionCustomVisualHandler": "CompositionCustomVisualHandler:Host"
   },
+  "viewed": {
+    "Avalonia.Controls.Panel": "IChildIndexProvider",
+    "Avalonia.Controls.Presenters.ItemsPresenter": "ILogicalScrollable|IScrollable",
+    "Avalonia.Controls.Presenters.ScrollContentPresenter": "IScrollAnchorProvider",
+    "Avalonia.Controls.Primitives.OverlayPopupHost": "IManagedPopupPositionerPopup",
+    "Avalonia.Controls.TreeView": "ICustomKeyboardNavigation",
+    "Avalonia.Controls.VirtualizingCarouselPanel": "ILogicalScrollable|IScrollable"
+  },
   "walks": {
     "Avalonia.VisualTree.VisualExtensions": "Visual",
     "Avalonia.LogicalTree.LogicalExtensions": "Logical"
@@ -620,7 +658,23 @@
     "Avalonia.Input.Raw.RawDragEvent": "timestamp=0",
     "Avalonia.Input.Raw.RawMouseWheelEventArgs": "type=Wheel"
   },
+  "needless": {
+    "Avalonia.Layout.Layoutable.Arrange(Rect)": "IsMeasureValid IsArrangeValid PreviousArrange=rect",
+    "Avalonia.Layout.Layoutable.InvalidateArrange()": "!IsArrangeValid",
+    "Avalonia.Layout.Layoutable.InvalidateMeasure()": "!IsMeasureValid",
+    "Avalonia.Layout.Layoutable.Measure(Size)": "IsMeasureValid PreviousMeasure=availableSize"
+  },
+  "placed": {
+    "Avalonia.Input.InputElement": "FerroTrees",
+    "Avalonia.Layout.Layoutable": "FerroLayout",
+    "Avalonia.StyledElement": "FerroTrees",
+    "Avalonia.Visual": "FerroTrees"
+  },
   "trees": {
+    "Avalonia.StyledElement.Parent": "Parent",
+    "Avalonia.StyledElement.TemplatedParent": "TemplatedParent",
+    "Avalonia.Visual.VisualParent": "VisualParent",
+    "Avalonia.Visual.VisualRoot": "VisualRoot",
     "Avalonia.Controls.ItemsControl.Presenter": "ItemsPresenter",
     "Avalonia.Controls.ItemsControl.ItemsPanelRoot": "ItemsPanel",
     "Avalonia.Controls.VirtualizingPanel.ItemsControl": "ItemsControl",
@@ -633,6 +687,8 @@
     "Avalonia.Input.Platform.PlatformHotkeyConfiguration": "Hotkeys Apple new given"
   },
   "says": [
+    "Avalonia.Controls.Notifications.WindowNotificationManager.Close",
+    "Avalonia.Controls.Notifications.WindowNotificationManager.Show",
     "Avalonia.Controls.Button.PerformClick",
     "Avalonia.Controls.ColumnDefinition.new",
     "Avalonia.Controls.ContextMenu.Open",
@@ -721,20 +777,34 @@
     "Avalonia.OpenGL.Egl.EglPlatformSurfaceRenderTargetBase": "FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.",
     "Avalonia.Media.Imaging.Bitmap.new(IBitmapImpl)": "FerroUI draws bitmaps of its own renderer: one of .NET has no pixels there.",
     "Avalonia.Media.TextFormatting.TextShaper.new(ITextShaperImpl)": "FerroUI shapes text itself: glyphs a shaper of .NET finds are none of its typefaces.",
-    "Avalonia.Rendering.Composition.CompositionPropertySet": "Nothing makes a set of properties: the animations take the values of their expressions themselves."
+    "Avalonia.Rendering.Composition.CompositionPropertySet": "Nothing makes a set of properties: the animations take the values of their expressions themselves.",
+    "Avalonia.Rendering.IPresentationSource.Renderer": "FerroUI renders itself.",
+    "Avalonia.Rendering.IPresentationSource.HitTester": "FerroUI finds what is at a place itself.",
+    "Avalonia.Input.IInputRoot.InputMethod": "FerroUI talks to the input method itself.",
+    "Avalonia.Input.IInputRoot.CursorElement": "FerroUI has the cursor of a window itself.",
+    "Avalonia.Input.IInputRoot.PointerOverElement": "FerroUI finds the element below a pointer itself.",
+    "Avalonia.Input.IInputRoot.PointerOverInvalidated": "FerroUI finds the element below a pointer itself."
   },
   "internals": [
+    "Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs.set_IsOSShutdown",
+    "Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs.get_IsOSShutdown",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore",
     "Avalonia.Animation.IClock",
     "Avalonia.Vulkan.UnmanagedInterop.VkResult",
     "Avalonia.AvaloniaPropertyRegistry.get_Properties",
     "Avalonia.IDirectPropertyAccessor",
     "Avalonia.IStyledPropertyAccessor",
     "Avalonia.Layout.ILayoutRoot",
+    "Avalonia.StyledElement.set_TemplatedParent",
+    "Avalonia.Layout.Layoutable.get_PreviousArrange",
+    "Avalonia.Layout.Layoutable.get_PreviousMeasure",
+    "Avalonia.Controls.TopLevel.get_LayoutManager",
     "Avalonia.Controls.IContentControl",
     "Avalonia.Controls.IHeadered",
     "Avalonia.Controls.Selection.ReadOnlySelectionListBase`1",
     "Avalonia.Controls.CalendarDateChangedEventArgs..ctor",
     "Avalonia.Controls.Button.PerformClick",
+    "Avalonia.Controls.Carousel.GetTransitionAxis",
     "Avalonia.Controls.SplitButton.InvokePrimary",
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation",
     "Avalonia.Input.Cursor.get_PlatformImpl",
@@ -798,6 +868,7 @@
     "Avalonia.Input.InputElement.GestureRecognizers": "Extra.GestureRecognizers",
     "Avalonia.Application.Styles": "_styles",
     "Avalonia.Controls.TopLevel.FocusManager": "field",
+    "Avalonia.Controls.TopLevel.LayoutManager": "field",
     "Avalonia.Controls.TopLevel.RendererDiagnostics": "field",
     "Avalonia.Controls.Primitives.PopupFlyoutBase.Popup": "field",
     "Avalonia.StyledElement.Name": "field",
@@ -816,7 +887,19 @@
     "Avalonia.OpenGL.IGlContext.GlInterface": "field"
   },
   "brought": {
-    "Avalonia.Animation.IPageTransition": "global::Avalonia.Animation.OwnTransitions.Bring"
+    "Avalonia.Animation.IPageTransition": "global::Avalonia.Animation.OwnTransitions.Bring",
+    "System.Globalization.NumberFormatInfo": "global::Avalonia.AvaloniaObject.BringNumberFormats",
+    "Avalonia.Data.Converters.IValueConverter": "global::Avalonia.AvaloniaObject.BringConverters",
+    "Avalonia.Collections.AvaloniaList`1[System.Double]": "global::Avalonia.Media.MediaParts.Bring",
+    "System.Collections.Generic.IList`1[Avalonia.Point]": "global::Avalonia.Media.MediaParts.Bring",
+    "System.Collections.Generic.IEnumerable`1[Avalonia.Media.Color]": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Points": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.DrawingCollection": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.GeometryCollection": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.GradientStops": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.PathFigures": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.PathSegments": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.Transforms": "global::Avalonia.Media.MediaParts.Bring"
   },
   "first": {
     "Avalonia.Media.FontFamily": "global::Avalonia.Media.Fonts.FontAssets.Start"
@@ -831,6 +914,7 @@
   "there": [
     "Avalonia.Application.Name",
     "Avalonia.StyledElement.Name",
+    "Avalonia.Visual.HasMirrorTransform",
     "Avalonia.Controls.MenuBase.IsOpen",
     "Avalonia.Controls.Primitives.FlyoutBase.Target",
     "Avalonia.Controls.ProgressBar+ProgressBarTemplateSettings",

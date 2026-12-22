@@ -196,6 +196,7 @@ ferro_properties! {
 
 impl CalendarItem {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -218,7 +219,7 @@ impl CalendarItem {
 
     /// Initializes a new instance of the [`CalendarItem`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The calendar this item displays a month or year of.

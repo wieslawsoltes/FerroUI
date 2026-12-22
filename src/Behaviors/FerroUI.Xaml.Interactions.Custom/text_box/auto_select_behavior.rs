@@ -37,12 +37,13 @@ ferroui_base::ferro_overrides! {
 
 impl AutoSelectBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementBehaviorOfT::construct(<TextBox as StaticType>::TYPE) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

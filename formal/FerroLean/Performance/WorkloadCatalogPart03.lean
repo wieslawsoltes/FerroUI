@@ -3,7 +3,7 @@ import FerroLean.Performance.WorkloadCatalogPart01
 /-!
   # FerroLean.Performance.WorkloadCatalogPart03
 
-  The grid of rows and cells (TreeDataGrid) of .NET on FerroUI.Avalonia and on the official packages: one source, its
+  The grid of rows and cells (TreeDataGrid) of .NET on FerroUI.DotNet and on the official packages: one source, its
   own benchmarks, compiled once. What is done is known from its C# code: the rows and cells that come into view are
   made, attached, measured and arranged; nothing is done for the others. Times are of 20 December 2026, 08:11 to 08:43
   (7f39be180 and its changes), so before records, writes without a call, and elements made in blocks.

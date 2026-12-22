@@ -146,6 +146,7 @@ ferroui_base::ferro_properties! { impl Span {
 
 impl Span {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Inline::construct(), inlines_invalidated: RefCell::new(None) }
     }
@@ -169,7 +170,7 @@ impl Span {
 
     /// Initializes a new instance of a `Span` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the inlines.

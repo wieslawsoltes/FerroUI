@@ -163,13 +163,14 @@ impl DataValidationErrors {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ContentControl::construct(), owner: RefCell::new(None) }
     }
 
     /// Initializes a new instance of the `DataValidationErrors` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The control whose errors are displayed.

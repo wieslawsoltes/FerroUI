@@ -32,12 +32,13 @@ ferroui_base::ferro_overrides! {
 
 impl DatePickerValidationBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: PropertyValidationBehavior::construct(<DatePicker as StaticType>::TYPE, TypeId::of::<Option<DateTimeOffset>>()) }
     }
 
     /// Initializes a new instance of the [`DatePickerValidationBehavior`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

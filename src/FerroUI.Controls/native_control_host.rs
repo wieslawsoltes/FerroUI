@@ -144,6 +144,7 @@ impl NativeControlHost {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -161,7 +162,7 @@ impl NativeControlHost {
 
     /// Creates a native control host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The handle of the native control, once it has been created

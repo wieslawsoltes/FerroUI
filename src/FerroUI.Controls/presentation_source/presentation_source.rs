@@ -342,10 +342,10 @@ impl IPresentationSource for PresentationSource {
     }
 
     fn point_to_screen(&self, point: Point) -> Option<PixelPoint> {
-        self.platform_impl().map(|platform_impl| platform_impl.point_to_screen(point))
+        PresentationSource::point_to_screen(self, point)
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Option<Point> {
-        self.platform_impl().map(|platform_impl| platform_impl.point_to_client(point))
+        PresentationSource::point_to_client(self, point)
     }
 }

@@ -136,6 +136,7 @@ impl PinnedDockControl {
             .detach();
     }
     /// Constructs all original fields for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -163,7 +164,7 @@ impl PinnedDockControl {
     }
     /// Creates the original pinned host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets PinnedDockAlignment.
     pub fn pinned_dock_alignment(&self) -> Alignment {

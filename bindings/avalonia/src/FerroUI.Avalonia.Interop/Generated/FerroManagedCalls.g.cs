@@ -61,7 +61,7 @@ public enum FerroHooks : uint
     Containers = 1 << 23,
     /// <summary>Somebody hears when a container has its item, gets another index or is cleared.</summary>
     Prepared = 1 << 24,
-    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c>: it hears its children from the first on.</summary>
+    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c> or <c>ChildrenChanged</c>: it hears its children from the first on.</summary>
     Children = 1 << 25,
     /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
     Defaults = 1 << 26,
@@ -203,9 +203,13 @@ public struct FerroInputEvent
     public FerroObjectForm Client;
     /// <summary>Whether a handler of .NET threw, which ends the route for .NET.</summary>
     public int Threw;
-    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
+    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key; 5: the way down is finished; 6: a handler added to a route. Where .NET raises the event, -1: its arguments are of another class than those of the event.</summary>
     public int Phase;
-    /// <summary>Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.</summary>
+    /// <summary>The delegate an application added to a route, by the handle that keeps it (phase 6).</summary>
+    public nint Handler;
+    /// <summary>What calls that delegate, by the handle that keeps it, null for none.</summary>
+    public nint Adapter;
+    /// <summary>Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign.</summary>
     public int Place;
 }
 
@@ -337,9 +341,9 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Tells an items control, a box that completes what is typed, or a selection of its own how
-    /// the items of .NET changed (<c>ItemsChange</c>), of which there are <c>count</c> now. UI thread
-    /// only.</summary>
+    /// <summary>Tells an items control, a box that completes what is typed, a page with several, or a
+    /// selection of its own how the items of .NET changed (<c>ItemsChange</c>), of which there are
+    /// <c>count</c> now. UI thread only.</summary>
     public static void ItemsChanged(ulong @object, int action, int newIndex, int newCount, int oldIndex, int oldCount, int count)
     {
         FerroElementBridge.Enter();
@@ -366,14 +370,24 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Shows a window, over <c>owner</c> unless that is <c>0</c>; a modal one takes the input of
-    /// its owner until it closes. The jobs that wait run later, as in the original: some are of the
-    /// application. A window of the headless platform is active and drawn at once, as nothing runs its jobs
-    /// but the application; one with an owner waits for them. UI thread only.</summary>
-    public static void ShowWindow(ulong window, ulong owner, bool isModal)
+    /// <summary>Shows a window, over <c>owner</c> unless that is <c>0</c>. The jobs that wait run later, as
+    /// in the original: some are of the application. A window of the headless platform is active and drawn
+    /// at once, as nothing runs its jobs but the application; one with an owner waits for them. UI thread
+    /// only.</summary>
+    public static void ShowWindow(ulong window, ulong owner)
     {
         FerroElementBridge.Enter();
-        int status = FerroNative.Api->WindowShow(window, owner, isModal ? (byte)1 : (byte)0);
+        int status = FerroNative.Api->WindowShow(window, owner);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
+    }
+
+    /// <summary>Shows a window as a dialog of <c>owner</c>, whose input it takes until it closes. The jobs
+    /// that wait run later. UI thread only.</summary>
+    public static void ShowDialog(ulong window, ulong owner)
+    {
+        FerroElementBridge.Enter();
+        int status = FerroNative.Api->WindowShowDialog(window, owner);
         FerroElementBridge.Leave();
         FerroNative.Check(status);
     }
@@ -717,7 +731,7 @@ public static unsafe class FerroLayout
 
 /// <summary>Where an element has what is above it, what is below it, and what holds for it and those above
 /// it, in bytes from its start: a binding reads the trees there, with no copy of them and no call for a step
-/// (docs/avalonia-shim-architecture.md, section 3.7). Only the thread of the interface may, as only that one
+/// (docs/dotnet-architecture.md, section 3.7). Only the thread of the interface may, as only that one
 /// changes them. What is above is a weak reference: the first word is 0 for none, else the address of the
 /// counts of the other object, the first of which is 0 where the object is gone; the object is <c>object</c>
 /// bytes after them. The list of what is below is made with the first child: the word is 0 until then, and

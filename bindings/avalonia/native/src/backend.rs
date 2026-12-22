@@ -1,6 +1,6 @@
 //! Multi-backend windowing & rendering router, desktop event loop, animation-frame
 //! scheduling, custom font loading, and direct native brush/transform/layout/bitmap/inline
-//! setters for `FerroUI.Avalonia`.
+//! setters for `FerroUI.DotNet`.
 
 use crate::managed::not_supported;
 use crate::offered::{Renderer, Theme, Wanted, Windowing, RENDERERS, THEMES, WINDOWING};
@@ -598,28 +598,39 @@ pub(crate) fn run_jobs() {
     ferroui_base::refusal::for_caller(None, || Dispatcher::ui_thread().run_jobs(None));
 }
 
-/// Shows a window, over `owner` unless that is `0`; a modal one takes the input of its owner until it closes. The jobs that wait
+/// What the platform without a screen does with a window that is shown (`offered.rs`): a program without that platform has none of it.
+pub(crate) static SHOWN: OnceLock<fn(&Window)> = OnceLock::new();
+
+/// Shows a window, over `owner` unless that is `0`. The jobs that wait
 /// run later, as in the original: some are of the application. A window of the headless platform is active and drawn at once, as
 /// nothing runs its jobs but the application; one with an owner waits for them. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHandle, is_modal: bool) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHandle) -> FerroStatus {
     let Some(win) = object_of(window).and_then(|object| object.cast::<Window>()) else {
         return FERRO_BAD_HANDLE;
     };
     let owner = object_of(owner).and_then(|object| object.cast::<Window>());
     crate::managed::status_of(|| {
         match &owner {
-            Some(owner) if is_modal => drop(win.show_dialog(owner)),
             Some(owner) => win.show_with_owner(owner),
-            None => WindowBaseImpl::show(&*win),
-        }
-        #[cfg(feature = "headless")]
-        if owner.is_none() && ferroui_headless::is_headless_window(&win) {
-            run_jobs();
-            // The jobs gave the compositor what is to draw; without a frame a hit test would wait for the next tick of the clock.
-            ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
+            None => {
+                WindowBaseImpl::show(&*win);
+                if let Some(shown) = SHOWN.get() {
+                    shown(&win);
+                }
+            }
         }
     })
+}
+
+/// Shows a window as a dialog of `owner`, whose input it takes until it closes. The jobs that wait run later. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_window_show_dialog(window: FerroHandle, owner: FerroHandle) -> FerroStatus {
+    let window_of = |handle| object_of(handle).and_then(|object| object.cast::<Window>());
+    let (Some(win), Some(owner)) = (window_of(window), window_of(owner)) else {
+        return FERRO_BAD_HANDLE;
+    };
+    crate::managed::status_of(|| drop(win.show_dialog(&owner)))
 }
 
 /// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle, which refuses a size that is not a number.

@@ -94,13 +94,14 @@ impl MaterialTextFieldLayout {
         ]);
         Panel::affects_parent_measure::<Self>(&[Self::slot_property().as_property()]);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn get_slot(child: &Control) -> MaterialTextFieldSlot {
         child.get_value(Self::slot_property())

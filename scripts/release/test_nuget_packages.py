@@ -29,17 +29,17 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
         self.assertEqual(len(all_ids), len(set(all_ids)), "Duplicate NuGet package IDs in README catalog")
         self.assertGreaterEqual(len(all_ids), 90)
         for required in (
-            "FerroUI.Avalonia",
-            "FerroUI.Avalonia.Desktop",
-            "FerroUI.Avalonia.Backends",
-            "FerroUI.Avalonia.Crates",
+            "FerroUI.DotNet",
+            "FerroUI.DotNet.Desktop",
+            "FerroUI.DotNet.Backends",
+            "FerroUI.DotNet.Crates",
             "FerroUI.SkiaSharp",
-            "FerroUI.Avalonia.Native",
-            "FerroUI.Avalonia.Native.Runtime",
-            "FerroUI.Avalonia.Native.linux-x64",
-            "FerroUI.Avalonia.Native.browser-wasm",
-            "FerroUI.Avalonia.Native.Headless",
-            "FerroUI.Avalonia.Native.Headless.linux-x64",
+            "FerroUI.DotNet.Native",
+            "FerroUI.DotNet.Native.Runtime",
+            "FerroUI.DotNet.Native.linux-x64",
+            "FerroUI.DotNet.Native.browser-wasm",
+            "FerroUI.DotNet.Native.Headless",
+            "FerroUI.DotNet.Native.Headless.linux-x64",
             "FerroUI.SkiaSharp.Native",
             "FerroUI.SkiaSharp.Native.osx-arm64",
         ):
@@ -49,9 +49,9 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
         matrix = npkg.load_matrix()
         table = npkg.render_table(matrix)
         self.assertIn("| Package | Description | Version | Downloads | Documentation |", table)
-        self.assertIn("https://img.shields.io/nuget/vpre/FerroUI.Avalonia.svg", table)
+        self.assertIn("https://img.shields.io/nuget/vpre/FerroUI.DotNet.svg", table)
         self.assertIn("https://img.shields.io/nuget/dt/FerroUI.SkiaSharp.svg", table)
-        self.assertIn("https://ferroui.com/docs/next/dotnet/skiasharp-shim/", table)
+        self.assertIn("/docs/skiasharp-shim-architecture.md", table)
 
     def test_set_versions_roundtrip_on_isolated_copies(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -69,7 +69,7 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
 
                 npkg.set_versions(None, None, None, "ferroui.9")
                 m = npkg.load_matrix()
-                self.assertEqual(m["avalonia_package_version"], "12.2.1-ferroui.9")
+                self.assertEqual(m["dotnet_package_version"], "12.2.1-ferroui.9")
                 self.assertEqual(m["skia_package_version"], "3.119.4-ferroui.9")
                 self.assertEqual(m["skia_v4_package_version"], "4.159.0-ferroui.9")
                 self.assertEqual(npkg.check_all(), [])
@@ -95,7 +95,7 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
                     "dependencies": {"net11.0": [{"id": "FerroUI.SkiaSharp.Native", "version": "3.119.4-ferroui.1"}]},
                 },
                 {
-                    "id": "FerroUI.Avalonia.Desktop",
+                    "id": "FerroUI.DotNet.Desktop",
                     "version": "12.2.1-ferroui.1",
                     "file": "desktop.nupkg",
                     "dependencies": {"net11.0": [{"id": "FerroUI.SkiaSharp", "version": "3.119.4-ferroui.1"}]},

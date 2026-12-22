@@ -79,6 +79,7 @@ ferroui_base::ferro_overrides! {
 
 impl ScreensChangedTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: AttachedToVisualTreeTriggerBase::construct(<Visual as StaticType>::TYPE),
@@ -88,7 +89,7 @@ impl ScreensChangedTrigger {
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the screens that are observed. This is a property of the object model. If

@@ -100,13 +100,14 @@ ferroui_base::ferro_properties! { impl SystemBackdropElement {
 
 impl SystemBackdropElement {
     /// Creates the class data of the element.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Control::construct(), element_backdrop: Default::default(), backdrop_brush: RefCell::new(None) }
     }
 
     /// Creates an element without a backdrop.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// `SystemBackdrop`: the backdrop the element draws.

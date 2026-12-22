@@ -42,7 +42,7 @@ internal static partial class Program
 
     private static int Main()
     {
-        Console.WriteLine($"FerroUI.Avalonia Integration & Runtime Test Suite (.NET {Environment.Version})");
+        Console.WriteLine($"FerroUI.DotNet Integration & Runtime Test Suite (.NET {Environment.Version})");
         Console.WriteLine("========================================================================");
 
         Run("01. Native C ABI & Capabilities", TestNativeCapabilities);
@@ -162,6 +162,11 @@ internal static partial class Program
         Run("121. The Arguments of an Event Go with Its Route", TestRoutesThatEnd);
         Run("122. What Is Above an Element or a Row", TestAncestors);
         Run("123. A Panel of an Application Hears Its Children", TestChildrenAreHeard);
+        Run("124. The Platform of an Application Says Where Its Window Is", TestPlaceOfAnApplication);
+        Run("125. The Pages an Application Gives a Page", TestPagesOfAPage);
+        Run("126. Events of the Parts of a Picker and a Calendar", TestEventsOfParts);
+        Run("127. Members a Class Has Through an Interface Only", TestMembersOfInterfaces);
+        Run("128. FerroUI Routes the Events of an Application", TestRoutesOfAnApplication);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -561,7 +566,7 @@ internal static partial class Program
     {
         var win = new Window
         {
-            Title = "FerroUI.Avalonia Headless Render Test",
+            Title = "FerroUI.DotNet Headless Render Test",
             Width = 640,
             Height = 400,
             Background = Brushes.SlateBlue,
@@ -576,7 +581,7 @@ internal static partial class Program
                     Spacing = 12,
                     Children =
                     {
-                        new TextBlock { Text = "FerroUI.Avalonia .NET 11", FontSize = 24, Foreground = Brushes.Navy },
+                        new TextBlock { Text = "FerroUI.DotNet .NET 11", FontSize = 24, Foreground = Brushes.Navy },
                         new Button { Content = "Interactive Button", Width = 200, Height = 40 },
                         new ProgressBar { Value = 65, Maximum = 100, Height = 12 },
                         new CheckBox { Content = "Zero-Copy Shared Memory", IsChecked = true },

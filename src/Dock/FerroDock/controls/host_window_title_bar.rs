@@ -42,6 +42,7 @@ impl TemplatedControlImpl for HostWindowTitleBar {
 }
 impl HostWindowTitleBar {
     /// Constructs original state for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -50,7 +51,7 @@ impl HostWindowTitleBar {
     }
     /// Creates the original title bar.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn background_control(&self) -> Option<Ref<Control>> {
         self.background_control.borrow().clone()

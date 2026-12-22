@@ -143,6 +143,7 @@ impl RibbonToolBar {
             .add_class_handler::<Self>(|t, _| t.resolve_commands())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -158,7 +159,7 @@ impl RibbonToolBar {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items(&self) -> RibbonControlItems {
         self.items.clone()
@@ -693,6 +694,7 @@ impl RibbonContextualToolBar {
             .add_class_handler::<Self>(|t, _| t.update())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -703,7 +705,7 @@ impl RibbonContextualToolBar {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items(&self) -> RibbonControlItems {
         self.items.clone()
@@ -945,6 +947,7 @@ ferro_class_info!(RibbonMenuBar{new:RibbonMenuBar::new,markup:{namespace:"FerroR
  methods:[fn FocusFirst()=>RibbonMenuBar::focus_first,fn OpenMenu(Option<String>)->bool =>|t:&RibbonMenuBar,h:Option<String>|t.open_menu(h.as_deref())]
 }});
 impl RibbonMenuBar {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -956,7 +959,7 @@ impl RibbonMenuBar {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items(&self) -> RibbonMenuBarItems {
         self.items.clone()

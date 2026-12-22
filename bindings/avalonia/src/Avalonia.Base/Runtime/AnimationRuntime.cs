@@ -18,7 +18,7 @@ namespace Avalonia.Animation
 
         bool IAnimator.Step(int property, double progress, nint old, nint next, nint result)
         {
-            var (values, of) = (NativeStyles.Values, (StyledProperty<T>)AvaloniaProperty.OfNumber(property));
+            var (values, of) = (KeptValues.All, (StyledProperty<T>)AvaloniaProperty.OfNumber(property));
             of.WriteGiven(values, Interpolate(progress, values.FromForm(of, (void*)old), values.FromForm(of, (void*)next)), (void*)result);
             return true;
         }

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The program of ../Official with the packages of the same names of FerroUI.Avalonia, and no others: the host reads the list of all of them
+  <!-- The program of ../Official with the packages of the same names of FerroUI.DotNet, and no others: the host reads the list of all of them
        before the program begins (run.sh <library> start). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

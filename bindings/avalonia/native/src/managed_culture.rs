@@ -15,19 +15,24 @@ const PARTS: char = '\u{1e}';
 /// The values in the order .NET writes them: `scripts/generate_avalonia_bridge.py` reads it from the two functions below.
 struct Values<'a>(Split<'a, char>);
 
+// There are fifty calls of these: the code is there once.
 impl<'a> Values<'a> {
+    #[inline(never)]
     fn text(&mut self) -> &'a str {
         self.0.next().unwrap_or_default()
     }
 
+    #[inline(never)]
     fn number(&mut self) -> i32 {
         self.text().parse().unwrap_or_default()
     }
 
+    #[inline(never)]
     fn numbers(&mut self) -> Vec<i32> {
         self.text().split(PARTS).filter_map(|part| part.parse().ok()).collect()
     }
 
+    #[inline(never)]
     fn names<const N: usize>(&mut self) -> [String; N] {
         let mut parts = self.text().split(PARTS);
         std::array::from_fn(|_| parts.next().unwrap_or_default().to_owned())
