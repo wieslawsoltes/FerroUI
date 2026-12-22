@@ -2393,12 +2393,6 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return Culture(__name, __length);
     }
 
-    /// <summary>How many pages the template of a <c>PipsPager</c> shows, from its settings: they are
-    /// numbered from 1. It reads, and calls nobody; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pips")]
-    [SuppressGCTransition]
-    public static partial int Pips(void* settings);
-
     /// <summary>The element named <c>name</c> (UTF-8) in the template of a control, where the template is
     /// one of FerroUI: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_part")]

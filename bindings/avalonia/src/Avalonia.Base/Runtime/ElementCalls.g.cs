@@ -148,7 +148,7 @@ namespace Avalonia
         /// <summary>What a box that completes the text asks or tells (<c>managed_search</c>), with the text it searches for, that of an item (-1 bytes for none) and numbers; a text it asks for is written as <c>item_text</c> does.</summary>
         internal virtual int ElementSearch(int what, ReadOnlySpan<byte> search, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) { return default; }
 
-        /// <summary>FerroUI changed the pages of a pager (1) or the screens (6).</summary>
+        /// <summary>FerroUI changed the pages of a pager, of which there are <c>what</c> now, or the screens (6).</summary>
         internal virtual void ElementMade(int what) { }
 
         /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>

@@ -2127,6 +2127,9 @@
     }
   },
   "called": {
+    "Avalonia.Controls.Control": {
+      "create_peer": "MakeAutomationPeer > Avalonia.Automation.Peers.AutomationPeer"
+    },
     "Avalonia.Controls.AutoCompleteBox": {
       "item_text": "FormatValue item:index > text",
       "search": {
@@ -3832,7 +3835,7 @@
       "args": [
         "what i32"
       ],
-      "doc": "FerroUI changed the pages of a pager (1) or the screens (6)."
+      "doc": "FerroUI changed the pages of a pager, of which there are `what` now, or the screens (6)."
     },
     {
       "name": "page_event",
