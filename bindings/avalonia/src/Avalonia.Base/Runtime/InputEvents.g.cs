@@ -7,59 +7,12 @@ namespace Avalonia.Input
 {
     public partial class InputElement
     {
-        /// <summary>The events of the input by their number in FerroUI.</summary>
-        private static RoutedEvent[] InputEvents() =>
-        [
-            GettingFocusEvent,
-            LosingFocusEvent,
-            GotFocusEvent,
-            LostFocusEvent,
-            KeyDownEvent,
-            KeyUpEvent,
-            TextInputEvent,
-            PointerEnteredEvent,
-            PointerExitedEvent,
-            PointerMovedEvent,
-            PointerPressedEvent,
-            PointerReleasedEvent,
-            PointerCaptureLostEvent,
-            PointerWheelChangedEvent,
-            TappedEvent,
-            RightTappedEvent,
-            DoubleTappedEvent,
-            HoldingEvent,
-            ContextRequestedEvent,
-            ContextCanceledEvent,
-        ];
+        // The events are there, and FerroUI finds them, once there is an element.
+        static InputElement() { }
 
-        /// <summary>Whether the class is one of an application that overrides a member of the input.</summary>
-        private bool OverridesInput() =>
-            IsOfApplication((System.Action<FocusChangingEventArgs>)OnGettingFocus) || IsOfApplication((System.Action<FocusChangingEventArgs>)OnLosingFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnGotFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnLostFocus) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyDown) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyUp) || IsOfApplication((System.Action<TextInputEventArgs>)OnTextInput) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerEntered) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerExited) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerMoved) || IsOfApplication((System.Action<PointerPressedEventArgs>)OnPointerPressed) || IsOfApplication((System.Action<PointerReleasedEventArgs>)OnPointerReleased) || IsOfApplication((System.Action<PointerCaptureLostEventArgs>)OnPointerCaptureLost) || IsOfApplication((System.Action<PointerWheelEventArgs>)OnPointerWheelChanged) || IsOfApplication((System.Action<TappedEventArgs>)OnTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnRightTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnDoubleTapped) || IsOfApplication((System.Action<HoldingRoutedEventArgs>)OnHolding);
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((System.Action<FocusChangingEventArgs>)OnGettingFocus) || IsOfApplication((System.Action<FocusChangingEventArgs>)OnLosingFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnGotFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnLostFocus) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyDown) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyUp) || IsOfApplication((System.Action<TextInputEventArgs>)OnTextInput) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerEntered) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerExited) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerMoved) || IsOfApplication((System.Action<PointerPressedEventArgs>)OnPointerPressed) || IsOfApplication((System.Action<PointerReleasedEventArgs>)OnPointerReleased) || IsOfApplication((System.Action<PointerCaptureLostEventArgs>)OnPointerCaptureLost) || IsOfApplication((System.Action<PointerWheelEventArgs>)OnPointerWheelChanged) || IsOfApplication((System.Action<TappedEventArgs>)OnTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnRightTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnDoubleTapped) || IsOfApplication((System.Action<HoldingRoutedEventArgs>)OnHolding) ? FerroHooks.Input : 0);
 
-        private static void AddOwnClassHandlers()
-        {
-            GettingFocusEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnGettingFocus(e));
-            LosingFocusEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnLosingFocus(e));
-            GotFocusEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnGotFocus(e));
-            LostFocusEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnLostFocus(e));
-            KeyDownEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnKeyDown(e));
-            KeyUpEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnKeyUp(e));
-            TextInputEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnTextInput(e));
-            PointerEnteredEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnPointerEntered(e));
-            PointerExitedEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnPointerExited(e));
-            PointerMovedEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnPointerMoved(e));
-            PointerPressedEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnPointerPressed(e));
-            PointerReleasedEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnPointerReleased(e));
-            PointerCaptureLostEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnPointerCaptureLost(e));
-            PointerWheelChangedEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnPointerWheelChanged(e));
-            TappedEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnTapped(e));
-            RightTappedEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnRightTapped(e));
-            DoubleTappedEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnDoubleTapped(e));
-            HoldingEvent.AddOwnClassHandler<InputElement>(static (x, e) => x.OnHolding(e));
-        }
-
-        /// <summary>Calls the member of an event, as an override of it expects.</summary>
-        private protected virtual void CallInputMember(FerroInput kind, RoutedEventArgs e)
+        internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
         {
             switch (kind)
             {
@@ -102,6 +55,96 @@ namespace Avalonia.Input
         protected virtual void OnRightTapped(TappedEventArgs e) => CallElementMember(FerroInput.RightTapped, e);
         protected virtual void OnDoubleTapped(TappedEventArgs e) => CallElementMember(FerroInput.DoubleTapped, e);
         protected virtual void OnHolding(HoldingRoutedEventArgs e) => CallElementMember(FerroInput.Holding, e);
+    }
+}
+
+namespace Avalonia
+{
+    public partial class Visual
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Action<DrawingContext>)Render) ? FerroHooks.Render : 0)
+            | (HearsInApplication ? FerroHooks.Bounds : 0)
+            | (IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTreeCore) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTreeCore) ? FerroHooks.Trees : 0)
+            | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0);
+
+        public event System.EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree
+        {
+            add
+            {
+                HearTrees();
+                Extra.AttachedToVisualTree += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.AttachedToVisualTree -= value;
+            }
+        }
+
+        public event System.EventHandler<VisualTreeAttachmentEventArgs>? DetachedFromVisualTree
+        {
+            add
+            {
+                HearTrees();
+                Extra.DetachedFromVisualTree += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.DetachedFromVisualTree -= value;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Layout
+{
+    public partial class Layoutable
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Func<Size, Size>)MeasureOverride) ? FerroHooks.Measure : 0)
+            | (IsOfApplication((System.Func<Size, Size>)ArrangeOverride) ? FerroHooks.Arrange : 0)
+            | (IsOfApplication((System.Action)OnMeasureInvalidated) ? FerroHooks.MeasureInvalidated : 0);
+
+        public event System.EventHandler<EffectiveViewportChangedEventArgs>? EffectiveViewportChanged
+        {
+            add
+            {
+                if (_extra?.EffectiveViewportChanged is null) FerroElementBridge.LayoutEvents(FerroHandle, 1, true);
+                Extra.EffectiveViewportChanged += value;
+            }
+            remove
+            {
+                if (_extra?.EffectiveViewportChanged is null) return;
+                _extra.EffectiveViewportChanged -= value;
+                if (_extra.EffectiveViewportChanged is null) FerroElementBridge.LayoutEvents(FerroHandle, 1, false);
+            }
+        }
+
+        public event System.EventHandler? LayoutUpdated
+        {
+            add
+            {
+                if (_extra?.LayoutUpdated is null) FerroElementBridge.LayoutEvents(FerroHandle, 2, true);
+                Extra.LayoutUpdated += value;
+            }
+            remove
+            {
+                if (_extra?.LayoutUpdated is null) return;
+                _extra.LayoutUpdated -= value;
+                if (_extra.LayoutUpdated is null) FerroElementBridge.LayoutEvents(FerroHandle, 2, false);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Input.GestureRecognizers
+{
+    public partial class GestureRecognizer
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Action<PointerPressedEventArgs>)PointerPressed) || IsOfApplication((System.Action<PointerEventArgs>)PointerMoved) || IsOfApplication((System.Action<PointerReleasedEventArgs>)PointerReleased) || IsOfApplication((System.Action<IPointer>)PointerCaptureLost) ? FerroHooks.Gestures : 0);
     }
 }
 

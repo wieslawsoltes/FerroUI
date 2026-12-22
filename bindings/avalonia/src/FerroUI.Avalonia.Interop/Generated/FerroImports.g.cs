@@ -7,9 +7,44 @@ using System.Runtime.InteropServices;
 
 namespace FerroUI.Avalonia.Interop;
 
+/// <summary>An event FerroUI has, for .NET.</summary>
+public unsafe struct FerroRoutedEvent
+{
+    public uint* Listeners;
+    public int Number;
+}
+
 /// <summary>The recognizer of a class of .NET.</summary>
 public unsafe struct ManagedRecognizer
 {
+}
+
+/// <summary><c>ferroui_base::Rect</c> as a C struct.</summary>
+public unsafe struct FerroBaseRect
+{
+    public double X;
+    public double Y;
+    public double Width;
+    public double Height;
+}
+
+/// <summary><c>ferroui_base::input::PointerPointProperties</c> as a C struct.</summary>
+public unsafe struct FerroBasePointerPointProperties
+{
+    public FerroBaseRect ContactRect;
+    public bool IsLeftButtonPressed;
+    public bool IsMiddleButtonPressed;
+    public bool IsRightButtonPressed;
+    public bool IsXButton1Pressed;
+    public bool IsXButton2Pressed;
+    public bool IsBarrelButtonPressed;
+    public bool IsEraser;
+    public bool IsInverted;
+    public float Twist;
+    public float Pressure;
+    public float XTilt;
+    public float YTilt;
+    public int PointerUpdateKind;
 }
 
 /// <summary>What .NET keeps of a bitmap.</summary>
@@ -169,6 +204,13 @@ public unsafe struct LayoutPlaces
     public uint Flags;
     public uint MeasureValid;
     public uint ArrangeValid;
+}
+
+/// <summary>An element a hit test found.</summary>
+public unsafe struct FerroHit
+{
+    public void* Element;
+    public int How;
 }
 
 /// <summary>A child for .NET: its object as <c>ferro_avalonia_data_at</c> gives it, and where it
@@ -472,24 +514,32 @@ public static unsafe partial class FerroImports
         fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
     }
 
-    /// <summary>Where FerroUI has the number of its own handlers of the event <c>name</c> of the class
-    /// <c>owner</c>, which stays there; null where it has no such event. .NET reads it before it raises the
-    /// event, and calls nobody where nobody listens. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_listeners")]
-    public static partial uint* EventListeners(byte* owner, long ownerLength, byte* name, long nameLength);
+    /// <summary>The event <c>name</c> of the class <c>owner</c>, asked for once, as what is there stays
+    /// there; null where FerroUI has no such event. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_of")]
+    public static partial FerroRoutedEvent* EventOf(byte* owner, long ownerLength, byte* name, long nameLength);
 
-    /// <summary>Where FerroUI has the number of its own handlers of the event <c>name</c> of the class
-    /// <c>owner</c>, which stays there; null where it has no such event. .NET reads it before it raises the
-    /// event, and calls nobody where nobody listens. UI thread only.</summary>
-    public static uint* EventListeners(ReadOnlySpan<byte> owner, ReadOnlySpan<byte> name)
+    /// <summary>The event <c>name</c> of the class <c>owner</c>, asked for once, as what is there stays
+    /// there; null where FerroUI has no such event. UI thread only.</summary>
+    public static FerroRoutedEvent* EventOf(ReadOnlySpan<byte> owner, ReadOnlySpan<byte> name)
     {
-        fixed (byte* __owner = &MemoryMarshal.GetReference(owner)) fixed (byte* __name = &MemoryMarshal.GetReference(name)) return EventListeners(__owner, owner.Length, __name, name.Length);
+        fixed (byte* __owner = &MemoryMarshal.GetReference(owner)) fixed (byte* __name = &MemoryMarshal.GetReference(name)) return EventOf(__owner, owner.Length, __name, name.Length);
     }
 
-    /// <summary>The state of the input of an element for an object .NET makes of it: 1 it has the focus, 2
-    /// an element in it has, 4 the pointer is over it, 8 it is disabled, 16 it is loaded. UI thread
-    /// only.</summary>
+    /// <summary>Has FerroUI tell .NET an event: with <c>how</c> 1 at the elements that say they hear it
+    /// (<c>ferro_avalonia_hears</c>), with 2 at every element of .NET, with 4 when its route is finished. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_listen")]
+    public static partial void Listen(int number, uint how);
+
+    /// <summary>Says whether an element has handlers of .NET for an event. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hears")]
+    public static partial int Hears(ulong element, int number, [MarshalAs(UnmanagedType.U1)] bool on);
+
+    /// <summary>The state of the input of an element: 1 it has the focus, 2 an element in it has, 4 the
+    /// pointer is over it, 8 it is disabled, 16 it is loaded. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_input_state")]
+    [SuppressGCTransition]
     public static partial int InputState(ulong element);
 
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
@@ -533,6 +583,11 @@ public static unsafe partial class FerroImports
     /// <summary>The recognizer that captured a pointer, <c>0</c> for none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_recognizer")]
     public static partial ulong PointerRecognizer(int pointer);
+
+    /// <summary>Draws an element again from now on when <c>now</c> changes, and no longer when <c>before</c>
+    /// does; 0 for a property without a value. The element is not kept alive. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draws_with")]
+    public static partial int DrawsWith(ulong element, ulong before, ulong now);
 
     /// <summary>Where the number of the objects FerroUI has let go is, those of all threads. .NET takes
     /// those off it that it has read.</summary>
@@ -927,13 +982,13 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_elements")]
     public static partial int WatchElements(ulong control);
 
-    /// <summary>Tells <c>found</c> the elements at the point <c>x</c>, <c>y</c> of <c>visual</c>, or those
-    /// <c>geometry</c> meets where it is not 0, the topmost first and with <c>first</c> only that: each is
-    /// the .NET object of the element, or of the nearest one around it for a part only FerroUI knows, and
-    /// how the geometry meets it (<c>IntersectionResult</c>). <c>filter</c> says whether an element counts;
-    /// one that does not takes what is in it along. UI thread only.</summary>
+    /// <summary>Finds the elements at the point <c>x</c>, <c>y</c> of <c>visual</c>, or those
+    /// <c>geometry</c> meets where it is not 0, the topmost first and with <c>first</c> only that, and
+    /// writes to <c>count</c> how many there are. They are there until the next test. <c>filter</c> says
+    /// with <c>state</c> whether an element counts; one that does not takes what is in it along. Without a
+    /// <c>state</c> all count. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
-    public static partial int HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, int> filter, delegate* unmanaged[Cdecl]<void*, void*, int, void> found);
+    public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, int> filter, int* count);
 
     /// <summary>Makes a model of its own for an object of .NET, <c>data</c>, which hears of it through
     /// <c>event</c>. A handle .NET releases with <c>ferro_opaque_release</c>. UI thread only.</summary>

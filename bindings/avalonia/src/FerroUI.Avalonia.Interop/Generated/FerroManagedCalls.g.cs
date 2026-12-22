@@ -137,8 +137,8 @@ public partial interface IFerroElement
     /// <summary>A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1).</summary>
     void ElementChildrenChanged(int which, int at, int removed, int added);
 
-    /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property, and old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory (<c>slots.rs</c>), else NULL.</summary>
-    void ElementPropertyChanged(int property, in FerroValue value, nint old);
+    /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property.</summary>
+    void ElementPropertyChanged(int property, in FerroValue value);
 
     /// <summary>A property of an object .NET made has another value (<c>store.rs</c>): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.</summary>
     void ElementValueChanged(int property, int priority, int flags, nint values);
@@ -203,13 +203,13 @@ public struct FerroInputEvent
 {
     /// <summary>Which event (<c>FerroInput</c>); from 64 on, 64 and the number of an event without arguments of its own.</summary>
     public int Kind;
-    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished.</summary>
+    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route.</summary>
     public int Phase;
     /// <summary>The same for all calls of one event; negative where .NET raised it.</summary>
     public long Sequence;
     /// <summary>The strategy of this part of the route.</summary>
     public int Route;
-    /// <summary>1: handled; 2: a change of the focus is cancelled. Both sides write it.</summary>
+    /// <summary>1: handled; 2: what the event announces is stopped; 4: the new focus is a handle .NET wrote. Both sides write it.</summary>
     public int Handled;
     /// <summary>The .NET object of the source, or of the nearest element around it.</summary>
     public nint Source;
@@ -227,25 +227,15 @@ public struct FerroInputEvent
     public int PointerType;
     /// <summary>Whether the pointer is the primary one.</summary>
     public int IsPrimary;
-    /// <summary>The buttons that are down, as <c>RawInputModifiers</c>.</summary>
-    public int Buttons;
-    /// <summary>The button that changed.</summary>
-    public int UpdateKind;
     /// <summary>The button a release began with.</summary>
     public int Button;
     /// <summary>The clicks, the method of a navigation or the state of a holding.</summary>
     public int Count;
     /// <summary>The modifier keys.</summary>
     public int Modifiers;
-    /// <summary>The pressure of a pen.</summary>
-    public double Pressure;
-    /// <summary>The twist of a pen.</summary>
-    public double Twist;
-    /// <summary>The tilt of a pen.</summary>
-    public double TiltX;
-    /// <summary>The tilt of a pen.</summary>
-    public double TiltY;
-    /// <summary>The area of a touch.</summary>
+    /// <summary>The buttons that are down, the button that changed, and the state of a pen or a touch.</summary>
+    public FerroBasePointerPointProperties Properties;
+    /// <summary>A rectangle, or the numbers of a pinch.</summary>
     public FerroRect Contact;
     /// <summary>The turn of the wheel.</summary>
     public double DeltaX;
@@ -259,15 +249,15 @@ public struct FerroInputEvent
     public int Device;
     /// <summary>The number of the data a drag carries.</summary>
     public long Transfer;
-    /// <summary>Whether the request of a context menu has a position.</summary>
+    /// <summary>Whether a pointer raised the event, which a request of a context menu may be without.</summary>
     public int HasPosition;
     /// <summary>The text, or the symbol of the key, as UTF-8; null where there is none.</summary>
     public nint Text;
     /// <summary>The bytes of the text.</summary>
     public long TextLength;
-    /// <summary>The .NET object that had the focus.</summary>
+    /// <summary>The .NET object that had the focus; its handle where .NET raises the event.</summary>
     public nint OldFocus;
-    /// <summary>The .NET object that gets the focus.</summary>
+    /// <summary>The .NET object that gets the focus, or is to be seen; its handle where .NET says it.</summary>
     public nint NewFocus;
 }
 
@@ -304,7 +294,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
-    public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void*, void> PropertyChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void> PropertyChanged;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
     public delegate* unmanaged[Cdecl]<void*, int*, int, int, int, void> SelectionChanged;
@@ -534,6 +524,13 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnInput(void* data, FerroInputEvent* input)
+    {
+        try { Of(data)?.ElementInput(ref *input); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnMember(void* data, int member)
     {
         try { Of(data)?.ElementMember(member); }
@@ -569,9 +566,9 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnPropertyChanged(void* data, int property, FerroValue* value, void* old)
+    private static void OnPropertyChanged(void* data, int property, FerroValue* value)
     {
-        try { Of(data)?.ElementPropertyChanged(property, in *value, (nint)old); }
+        try { Of(data)?.ElementPropertyChanged(property, in *value); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -808,9 +805,9 @@ public static unsafe partial class FerroElementBridge
     /// <summary>The .NET object a pointer is captured to, null for none. UI thread only.</summary>
     public static IFerroElement? PointerCaptured(int pointer) { return FerroElementBridge.Of(FerroNative.Api->PointerCaptured(pointer)); }
 
-    /// <summary>Has the gestures of the event being routed leave the pointer alone. UI thread
-    /// only.</summary>
-    public static void SkipGestures(long sequence) { FerroNative.Api->PointerSkipGestures(sequence); }
+    /// <summary>Whether the gestures leave a pointer alone until it is released; <c>skip</c> changes that,
+    /// but for -1. UI thread only.</summary>
+    public static bool SkipGestures(int pointer, int skip) { return FerroNative.Api->PointerSkipGestures(pointer, skip) != 0; }
 
     /// <summary>Forgets a pointer .NET made. UI thread only.</summary>
     public static void ReleasePointer(int pointer) { FerroNative.Api->PointerRelease(pointer); }
@@ -975,11 +972,6 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
-    /// <summary>Says which events have handlers on an element, as bits by their numbers; 0 for
-    /// <c>element</c>: those with handlers of a class, and in <c>finish</c> those whose end .NET waits for.
-    /// UI thread only.</summary>
-    public static void SetInputInterest(ulong element, int handlers, int finish) { FerroNative.Check(FerroNative.Api->InputInterest(element, (uint)handlers, (uint)finish)); }
-
     /// <summary>Focuses an element; 0: gives the focus back to the root. UI thread only.</summary>
     public static bool Focus(ulong element, int method, int modifiers)
     {
@@ -990,7 +982,7 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>An element the focus can be on, as its .NET object: 0, the one that has it; 1 and 2, the
     /// first and the last in <c>element</c>; 3 and more, the one the direction <c>what - 3</c> leads to from
-    /// it. UI thread only.</summary>
+    /// it; and with -1 the one the pointer is over where <c>element</c> is. UI thread only.</summary>
     public static IFerroElement? FindFocus(ulong element, int what)
     {
         FerroSharedRing.FlushIfPending();

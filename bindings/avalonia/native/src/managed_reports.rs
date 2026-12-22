@@ -6,7 +6,6 @@
 use crate::managed::Addresses;
 use crate::managed::callbacks;
 use crate::managed_input::data_of;
-use crate::slots::{give, kind_of, Room};
 use ferroui_base::media::ITransform;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
 use ferroui_capi::{
@@ -116,7 +115,7 @@ pub extern "C" fn ferro_avalonia_report_value(element: FerroHandle, id: i64, num
     let data = data_of(&object);
     if let (FERRO_OK, false, Some(calls)) = (status, data.is_null(), callbacks()) {
         // SAFETY: .NET gave the function and the data; the text lives until the next read.
-        unsafe { (calls.property_changed)(data, number, &value, std::ptr::null()) };
+        unsafe { (calls.property_changed)(data, number, &value) };
         if value.kind == FERRO_VALUE_HANDLE {
             // SAFETY: the kind names the member.
             ferro_release(unsafe { value.data.handle });
@@ -255,16 +254,8 @@ fn tell(id: i64, number: i32, e: &FerroPropertyChangedEventArgs<'_>) {
     if unsafe { read_value(handle, id, &mut value) } != FERRO_OK {
         return;
     }
-    // What .NET reads in memory it has no copy of: it is told the change as it was, the value before and the one after.
-    let mut room: Room = [0; 8];
-    let kind = kind_of(e.property());
-    let (before, after) = room.split_at_mut(4);
-    // SAFETY: each half has room for a value of every kind.
-    let known = e.old_value().is_some_and(|old| unsafe { give(e.property(), kind, old, before.as_mut_ptr().cast()) })
-        && unsafe { give(e.property(), kind, e.new_value(), after.as_mut_ptr().cast()) };
-    let old = if known { room.as_ptr().cast() } else { std::ptr::null() };
-    // SAFETY: as above; the text lives until the next read.
-    unsafe { (calls.property_changed)(data, number, &value, old) };
+    // SAFETY: .NET gave the function and the data; the text lives until the next read.
+    unsafe { (calls.property_changed)(data, number, &value) };
     if value.kind == FERRO_VALUE_HANDLE {
         // SAFETY: the kind names the member.
         ferro_release(unsafe { value.data.handle });

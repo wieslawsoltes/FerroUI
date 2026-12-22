@@ -18,7 +18,7 @@ namespace Avalonia.Controls
 
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
 
-        static Control() => RouteLoad();
+        static Control() { }
 
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | OverriddenLoad() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
 
@@ -140,27 +140,6 @@ namespace Avalonia.Controls
     {
         public void Open(Control? control) => FerroElementBridge.ShowFlyout(FerroHandle, control?.FerroHandle ?? 0, false);
         public override void Close() => FerroElementBridge.HideFlyout(FerroHandle, true);
-    }
-
-    public partial class Spinner
-    {
-        static Spinner()
-        {
-            RouteInput(FerroInput.Spin, SpinEvent);
-        }
-    }
-}
-
-namespace Avalonia.Controls.Primitives
-{
-    public partial class Thumb
-    {
-        static Thumb()
-        {
-            RouteInput(FerroInput.DragStarted, DragStartedEvent);
-            RouteInput(FerroInput.DragDelta, DragDeltaEvent);
-            RouteInput(FerroInput.DragCompleted, DragCompletedEvent);
-        }
     }
 }
 

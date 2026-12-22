@@ -186,15 +186,13 @@ pub struct FerroAvaloniaApiTable {
     pub scroll_info: unsafe extern "C" fn(FerroHandle, *mut f64) -> FerroStatus,
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
-    pub input_interest: extern "C" fn(FerroHandle, u32, u32) -> FerroStatus,
     pub input_raise: unsafe extern "C" fn(FerroHandle, *mut InputEvent, FerroHandle) -> FerroStatus,
     pub pointer_capture: extern "C" fn(i32, i32, bool, FerroHandle) -> FerroStatus,
     pub pointer_captured: extern "C" fn(i32) -> *mut c_void,
-    pub pointer_skip_gestures: extern "C" fn(i64),
+    pub pointer_skip_gestures: extern "C" fn(i32, i32) -> bool,
     pub pointer_release: extern "C" fn(i32),
     pub input_focus: extern "C" fn(FerroHandle, i32, i32) -> bool,
     pub focus_find: extern "C" fn(FerroHandle, i32) -> *mut c_void,
-    pub listen: unsafe extern "C" fn(*const u8, i64, *const u8, i64, i32, bool) -> FerroStatus,
     pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub command: extern "C" fn(FerroHandle, bool) -> FerroStatus,
     pub report_value: extern "C" fn(FerroHandle, i64, i32) -> FerroStatus,
@@ -205,7 +203,6 @@ pub struct FerroAvaloniaApiTable {
     pub headless_wheel: extern "C" fn(FerroHandle, f64, f64, f64, f64, u32) -> FerroStatus,
     pub headless_touch: extern "C" fn(FerroHandle, i32, i32, f64, f64, u32) -> FerroStatus,
     pub headless_key: unsafe extern "C" fn(FerroHandle, bool, i32, i32, u32, *const c_char, i64) -> FerroStatus,
-    pub point_from_root: unsafe extern "C" fn(FerroHandle, f64, f64, *mut f64) -> FerroStatus,
 }
 
 static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
@@ -307,7 +304,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     window_set_scaling: ferro_avalonia_window_set_scaling,
     scroll_info: ferro_avalonia_scroll_info,
     input_base: ferro_avalonia_input_base,
-    input_interest: ferro_avalonia_input_interest,
     input_raise: ferro_avalonia_input_raise,
     pointer_capture: ferro_avalonia_pointer_capture,
     pointer_captured: ferro_avalonia_pointer_captured,
@@ -315,7 +311,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     pointer_release: ferro_avalonia_pointer_release,
     input_focus: ferro_avalonia_focus,
     focus_find: ferro_avalonia_focus_find,
-    listen: ferro_avalonia_listen,
     member: ferro_avalonia_member,
     command: ferro_avalonia_command,
     report_value: ferro_avalonia_report_value,
@@ -326,7 +321,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     headless_wheel: ferro_avalonia_headless_wheel,
     headless_touch: ferro_avalonia_headless_touch,
     headless_key: ferro_avalonia_headless_key,
-    point_from_root: ferro_avalonia_point_from_root,
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the

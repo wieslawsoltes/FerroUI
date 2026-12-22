@@ -111,10 +111,8 @@ pub struct ManagedCallbacks {
     /// A list of the children of the element .NET follows is another one: at a place some went and then
     /// others came, or it is to be read again (-1).
     pub children_changed: unsafe extern "C" fn(*mut c_void, which: i32, at: i32, removed: i32, added: i32),
-    /// FerroUI gave a property another value (`reports`); the number is the one .NET gave the property, and
-    /// old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory
-    /// (`slots.rs`), else NULL.
-    pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const FerroValue, old: *const c_void),
+    /// FerroUI gave a property another value (`reports`); the number is the one .NET gave the property.
+    pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const FerroValue),
     /// A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the
     /// property, the flags say whether it is the effective value (1) and whether there is the value before
     /// (2), which values begins with; the new one is 32 bytes after it.
@@ -198,7 +196,7 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn tree(_: *mut c_void, _: i32, _: *const c_void, _: *const c_void, _: *const c_void) {}
         unsafe extern "C" fn children_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: i32) {}
-        unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const FerroValue, _: *const c_void) {}
+        unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const FerroValue) {}
         unsafe extern "C" fn value_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: *const c_void) {}
         unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
             false

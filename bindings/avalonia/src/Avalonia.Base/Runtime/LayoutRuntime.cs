@@ -1,162 +1,52 @@
 #nullable enable
+using Avalonia.VisualTree;
+
 namespace Avalonia.Layout
 {
-
-    public static partial class LayoutHelper
-    {
-        public static double LayoutEpsilon { get; } = 0.00000153;
-
-        internal static Size ApplyLayoutConstraints(MinMax minMax, Size constraints)
-            => new(
-                Math.Max(minMax.MinWidth, Math.Min(minMax.MaxWidth, constraints.Width)),
-                Math.Max(minMax.MinHeight, Math.Min(minMax.MaxHeight, constraints.Height)));
-    }
-
     /// <summary>
     /// The layout is the one of FerroUI: this class asks it to measure and to arrange, and reads what it found.
     /// A class that overrides <see cref="MeasureOverride"/> or <see cref="ArrangeOverride"/> is called by it
-    /// (<see cref="Visual.Hooks"/>), and the base implementations run the members of the FerroUI class.
+    /// (<see cref="FerroHooks"/>), and the base implementations run the members of the FerroUI class.
     /// </summary>
     public partial class Layoutable
     {
-        private EventHandler? _layoutUpdated { get => _extra?.LayoutUpdated; set => Extra.LayoutUpdated = value; }
-        private EventHandler<EffectiveViewportChangedEventArgs>? _effectiveViewportChanged { get => _extra?.EffectiveViewportChanged; set => Extra.EffectiveViewportChanged = value; }
+        private static Size SizeOf((double Width, double Height) size) => new(size.Width, size.Height);
 
-        public Layoutable() { }
-
-        internal Rect? PreviousArrange
-        {
-            get
-            {
-                var r = FerroLayout.PreviousArrange(Address);
-                return double.IsNaN(r.Width) ? null : new Rect(r.X, r.Y, r.Width, r.Height);
-            }
-        }
-
-        internal Size? PreviousMeasure => FerroLayout.PreviousMeasure(Address) is var (width, height) && !double.IsNaN(width) ? new Size(width, height) : null;
-
-        public Size DesiredSize
-        {
-            get
-            {
-                var (width, height) = FerroLayout.DesiredSize(Address);
-                return new Size(width, height);
-            }
-        }
-
+        public Size DesiredSize => SizeOf(FerroLayout.DesiredSize(Address));
+        internal Size? PreviousMeasure => FerroLayout.PreviousMeasure(Address) is var measured && double.IsNaN(measured.Width) ? null : SizeOf(measured);
+        internal Rect? PreviousArrange => FerroLayout.PreviousArrange(Address) is var arranged && double.IsNaN(arranged.Width) ? null : RectOf(arranged);
         public bool IsMeasureValid => FerroLayout.IsMeasureValid(Address);
         public bool IsArrangeValid => FerroLayout.IsArrangeValid(Address);
 
-        public event EventHandler? LayoutUpdated
-        {
-            add
-            {
-                if (_layoutUpdated == null) SetLayoutEvents(FerroElementBridge.SetLayoutUpdatedEvents, true);
-                _layoutUpdated += value;
-            }
-            remove
-            {
-                _layoutUpdated -= value;
-                if (_layoutUpdated == null) SetLayoutEvents(FerroElementBridge.SetLayoutUpdatedEvents, false);
-            }
-        }
+        internal override void ElementLayoutUpdated() => _extra?.LayoutUpdated?.Invoke(this, EventArgs.Empty);
+        internal override void ElementEffectiveViewportChanged(in FerroRect viewport) => _extra?.EffectiveViewportChanged?.Invoke(this, new EffectiveViewportChangedEventArgs(RectOf(viewport)));
 
-        public event EventHandler<EffectiveViewportChangedEventArgs>? EffectiveViewportChanged
-        {
-            add
-            {
-                if (_effectiveViewportChanged == null) SetLayoutEvents(FerroElementBridge.SetEffectiveViewportEvents, true);
-                _effectiveViewportChanged += value;
-            }
-            remove
-            {
-                _effectiveViewportChanged -= value;
-                if (_effectiveViewportChanged == null) SetLayoutEvents(FerroElementBridge.SetEffectiveViewportEvents, false);
-            }
-        }
-
-        private void SetLayoutEvents(Action<ulong, bool> set, bool on)
-        {
-            var h = FerroHandle;
-            if (h == 0 || !FerroNative.IsAvailable) return;
-            set(h, on);
-        }
-
-        internal override void ElementLayoutUpdated() => _layoutUpdated?.Invoke(this, EventArgs.Empty);
-
-        internal override void ElementEffectiveViewportChanged(in FerroRect viewport)
-            => _effectiveViewportChanged?.Invoke(this, new EffectiveViewportChangedEventArgs(new Rect(viewport.X, viewport.Y, viewport.Width, viewport.Height)));
-
-        internal ILayoutRoot? GetLayoutRoot()
-        {
-            if (VisualRoot is ILayoutRoot vr) return vr;
-            for (Visual? cur = this; cur != null; cur = cur.VisualParent)
-                if (cur is ILayoutRoot lr) return lr;
-            return null;
-        }
-
-        protected static void AffectsMeasure<T>(params AvaloniaProperty[] properties) where T : Layoutable
-        {
-            for (int i = 0; i < properties.Length; i++)
-                properties[i].Changed.AddClassHandler<T>(static (control, _) => control.InvalidateMeasure());
-        }
-
-        protected static void AffectsArrange<T>(params AvaloniaProperty[] properties) where T : Layoutable
-        {
-            for (int i = 0; i < properties.Length; i++)
-                properties[i].Changed.AddClassHandler<T>(static (control, _) => control.InvalidateArrange());
-        }
-
-        public virtual void ApplyTemplate() { }
+        internal ILayoutRoot? GetLayoutRoot() => VisualRoot as ILayoutRoot ?? this.FindAncestorOfType<ILayoutRoot>(includeSelf: true);
 
         public void UpdateLayout()
         {
-            var h = FerroHandle;
-            if (h == 0 || !FerroNative.IsAvailable) return;
             if (GetLayoutRoot() is { } root) root.LayoutManager.ExecuteLayoutPass();
-            else FerroElementBridge.UpdateLayout(h);
+            else FerroElementBridge.UpdateLayout(FerroHandle);
         }
 
-        public void InvalidateMeasure()
-        {
-            var h = FerroHandle;
-            FerroNative.Invalidate(h, 1);
-        }
-
-        public void InvalidateArrange()
-        {
-            var h = FerroHandle;
-            FerroNative.Invalidate(h, 2);
-        }
-
-        protected virtual void OnMeasureInvalidated() { }
-
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
-            | (IsOfApplication((Func<Size, Size>)MeasureOverride) ? FerroHooks.Measure : 0) | (IsOfApplication((Func<Size, Size>)ArrangeOverride) ? FerroHooks.Arrange : 0)
-            | (IsOfApplication((Action)OnMeasureInvalidated) ? FerroHooks.MeasureInvalidated : 0);
-
+        public void InvalidateMeasure() => FerroNative.Invalidate(FerroHandle, 1);
+        public void InvalidateArrange() => FerroNative.Invalidate(FerroHandle, 2);
         internal override void ElementMeasureInvalidated() => OnMeasureInvalidated();
 
-        protected override void OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs e) => base.OnAttachedToVisualTreeCore(e);
-        protected override void OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs e) => base.OnDetachedFromVisualTreeCore(e);
-        protected sealed override void OnVisualParentChanged(Visual oldParent, Visual newParent) => base.OnVisualParentChanged(oldParent, newParent);
+        protected sealed override void OnVisualParentChanged(Visual? oldParent, Visual? newParent) => base.OnVisualParentChanged(oldParent, newParent);
 
         public void Measure(Size availableSize)
         {
             if (double.IsNaN(availableSize.Width) || double.IsNaN(availableSize.Height))
                 throw new InvalidOperationException("Cannot call Measure using a size with NaN values.");
-            var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) FerroElementBridge.Measure(h, availableSize.Width, availableSize.Height);
+            FerroElementBridge.Measure(FerroHandle, availableSize.Width, availableSize.Height);
         }
 
         public void Arrange(Rect rect)
         {
-            if (!IsFinite(rect.X) || !IsFinite(rect.Y) || !IsFinite(rect.Width) || !IsFinite(rect.Height))
+            if (!double.IsFinite(rect.X + rect.Y + rect.Width + rect.Height))
                 throw new InvalidOperationException("Cannot call Arrange using a rect with NaN or Infinity values.");
-            var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) FerroElementBridge.Arrange(h, rect.X, rect.Y, rect.Width, rect.Height);
-
-            static bool IsFinite(double value) => double.IsFinite(value);
+            FerroElementBridge.Arrange(FerroHandle, rect.X, rect.Y, rect.Width, rect.Height);
         }
 
         protected virtual Size MeasureCore(Size availableSize)
@@ -167,22 +57,8 @@ namespace Avalonia.Layout
 
         protected virtual void ArrangeCore(Rect finalRect) => Arrange(finalRect);
 
-        protected virtual Size MeasureOverride(Size availableSize)
-        {
-            var h = FerroHandle;
-            if (h == 0 || !FerroNative.IsAvailable) return default;
-            var (width, height) = FerroElementBridge.BaseMeasure(h, availableSize.Width, availableSize.Height);
-            return new Size(width, height);
-        }
-
-        protected virtual Size ArrangeOverride(Size finalSize)
-        {
-            var h = FerroHandle;
-            if (h == 0 || !FerroNative.IsAvailable) return finalSize;
-            var (width, height) = FerroElementBridge.BaseArrange(h, finalSize.Width, finalSize.Height);
-            return new Size(width, height);
-        }
-
+        protected virtual Size MeasureOverride(Size availableSize) => SizeOf(FerroElementBridge.BaseMeasure(FerroHandle, availableSize.Width, availableSize.Height));
+        protected virtual Size ArrangeOverride(Size finalSize) => SizeOf(FerroElementBridge.BaseArrange(FerroHandle, finalSize.Width, finalSize.Height));
         internal override void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight) => (measuredWidth, measuredHeight) = MeasureOverride(new Size(width, height));
         internal override void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight) => (arrangedWidth, arrangedHeight) = ArrangeOverride(new Size(width, height));
     }
@@ -190,20 +66,19 @@ namespace Avalonia.Layout
     /// <summary>The layout manager of a root as .NET sees it: that of the FerroUI window the root is.</summary>
     internal sealed class FerroLayoutManager(Layoutable root, Func<Size>? size = null) : ILayoutManager
     {
-        private int _handlers;
         private EventHandler? _layoutUpdated;
 
         public event EventHandler? LayoutUpdated
         {
             add
             {
+                if (_layoutUpdated is null) root.LayoutUpdated += Raise;
                 _layoutUpdated += value;
-                if (_handlers++ == 0) root.LayoutUpdated += Raise;
             }
             remove
             {
                 _layoutUpdated -= value;
-                if (--_handlers == 0) root.LayoutUpdated -= Raise;
+                if (_layoutUpdated is null) root.LayoutUpdated -= Raise;
             }
         }
 
@@ -211,30 +86,22 @@ namespace Avalonia.Layout
 
         public void ExecuteInitialLayoutPass()
         {
-            var h = root.FerroHandle;
-            if (h == 0 || !FerroNative.IsAvailable) return;
             var constraint = size?.Invoke() ?? Size.Infinity;
             root.Measure(constraint);
-            var arranged = new Size(
+            root.Arrange(new Rect(
+                0, 0,
                 double.IsInfinity(constraint.Width) ? root.DesiredSize.Width : constraint.Width,
-                double.IsInfinity(constraint.Height) ? root.DesiredSize.Height : constraint.Height);
-            root.Arrange(new Rect(arranged));
-            FerroElementBridge.UpdateLayout(h);
+                double.IsInfinity(constraint.Height) ? root.DesiredSize.Height : constraint.Height));
+            ExecuteLayoutPass();
         }
 
-        public void ExecuteLayoutPass()
-        {
-            var h = root.FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) FerroElementBridge.UpdateLayout(h);
-        }
-
+        public void ExecuteLayoutPass() => FerroElementBridge.UpdateLayout(root.FerroHandle);
         public void InvalidateMeasure(Layoutable control) => control?.InvalidateMeasure();
         public void InvalidateArrange(Layoutable control) => control?.InvalidateArrange();
 
         /// <summary>FerroUI knows the listeners of an element by the handlers of its event.</summary>
         public void RegisterEffectiveViewportListener(Layoutable control) { }
         public void UnregisterEffectiveViewportListener(Layoutable control) { }
-
-        public void Dispose() => _layoutUpdated = null;
+        public void Dispose() { }
     }
 }

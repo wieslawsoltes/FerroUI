@@ -224,12 +224,6 @@ namespace Avalonia
 
     public partial class Visual
     {
-        private protected override FerroHooks OverriddenMembers()
-            => base.OverriddenMembers() | (IsOfApplication((Action<DrawingContext>)Render) ? FerroHooks.Render : 0) | (HearsInApplication ? FerroHooks.Bounds : 0)
-            | (IsOfApplication((Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTree) || IsOfApplication((Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTree)
-                || IsOfApplication((Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTreeCore) || IsOfApplication((Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTreeCore) ? FerroHooks.Trees : 0)
-            | (IsOfApplication((Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0);
-
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
@@ -254,71 +248,29 @@ namespace Avalonia
             Render(context);
         }
 
-        internal override void ElementBoundsChanged(in FerroRect before, in FerroRect after)
-            => RaisePropertyChanged(BoundsProperty, new Rect(before.X, before.Y, before.Width, before.Height), new Rect(after.X, after.Y, after.Width, after.Height));
+        internal static Rect RectOf(in FerroRect rect) => Unsafe.BitCast<FerroRect, Rect>(rect);
+        internal override void ElementBoundsChanged(in FerroRect before, in FerroRect after) => RaisePropertyChanged(BoundsProperty, RectOf(before), RectOf(after));
 
-        public Rect Bounds
-        {
-            get
-            {
-                var b = FerroLayout.Bounds(Address);
-                return new Rect(b.X, b.Y, b.Width, b.Height);
-            }
-            // The layout places an element: what an override of ArrangeCore sets is not kept.
-            protected set { }
-        }
+        /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
+        public Rect Bounds { get => RectOf(FerroLayout.Bounds(Address)); protected set { } }
 
         /// <summary>Draws the elements of a class again when a value of these properties changes, or a brush, a pen or a geometry that is
         /// the value of one.</summary>
         protected static void AffectsRender<T>(params AvaloniaProperty[] properties) where T : Visual
         {
+            static ulong HandleOf(object? value) => (value as AvaloniaObject)?.FerroHandle ?? 0;
             var observer = new Avalonia.Reactive.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(static e =>
             {
                 if (e.Sender is not T visual) return;
-                if (e.OldValue is AvaloniaObject or null && e.NewValue is AvaloniaObject or null) visual.DrawWith(e.OldValue as AvaloniaObject, e.NewValue as AvaloniaObject);
+                if (!e.Property.PropertyType.IsValueType && (HandleOf(e.OldValue), HandleOf(e.NewValue)) is var (before, now) && (before | now) != 0)
+                    FerroNative.Check(FerroImports.DrawsWith(visual.FerroHandle, before, now));
                 visual.InvalidateVisual();
             });
             foreach (var property in properties) property.Changed.Subscribe(observer);
         }
 
-        private List<DrawnValue>? _drawnWith { get => _extra?.DrawnWith; set => Extra.DrawnWith = value; }
+        public void InvalidateVisual() => FerroNative.Invalidate(FerroHandle, 0);
 
-        private void DrawWith(AvaloniaObject? before, AvaloniaObject? now)
-        {
-            if (before != null && _drawnWith?.FindIndex(one => ReferenceEquals(one.Value, before)) is >= 0 and var at)
-            {
-                _drawnWith[at].End();
-                _drawnWith.RemoveAt(at);
-            }
-            if (now != null) (_drawnWith ??= new(1)).Add(new DrawnValue(this, now));
-        }
-
-        /// <summary>A value an element draws with: a change of it draws the element again, which it does not keep alive.</summary>
-        internal sealed class DrawnValue
-        {
-            private readonly WeakReference<Visual> _visual;
-            internal AvaloniaObject Value { get; }
-
-            internal DrawnValue(Visual visual, AvaloniaObject value)
-            {
-                (_visual, Value) = (new(visual), value);
-                value.PropertyChanged += OnChanged;
-            }
-
-            internal void End() => Value.PropertyChanged -= OnChanged;
-
-            private void OnChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-            {
-                if (_visual.TryGetTarget(out var visual)) visual.InvalidateVisual();
-                else End();
-            }
-        }
-
-        public void InvalidateVisual()
-        {
-            var h = FerroHandle;
-            FerroNative.Invalidate(h, 0);
-        }
         internal override bool OverridesMemberFor(AvaloniaProperty property)
             => base.OverridesMemberFor(property) || property == FlowDirectionProperty && IsOfApplication((Action)InvalidateMirrorTransform);
 
@@ -326,94 +278,6 @@ namespace Avalonia
         {
             base.OnPropertyChanged(change);
             if (change.Property == FlowDirectionProperty) InvalidateMirrorTransform();
-        }
-    }
-}
-
-namespace Avalonia.Interactivity
-{
-
-    public partial class RoutedEvent
-    {
-        /// <summary>The handlers of the classes of this package, for their overrides.</summary>
-        private protected readonly Avalonia.Reactive.LightweightSubject<(object, RoutedEventArgs)> _own = new();
-        private bool _hasHandlers;
-
-        /// <summary>Whether raising the event reaches anybody.</summary>
-        internal bool IsHeard => _hasHandlers || HasRaisedSubscriptions || _routeFinished.HasObservers;
-        internal bool ReachesAnybody => IsHeard || IsHeardInFerro && _inputKind != NotRouted;
-        internal void AddsHandler() => _hasHandlers = true;
-        public bool HasRaisedSubscriptions => _raised.HasObservers || _own.HasObservers;
-
-        public IObservable<(object, RoutedEventArgs)> Raised
-        {
-            get
-            {
-                Listen(inClass: true);
-                return _raised;
-            }
-        }
-
-        public IObservable<RoutedEventArgs> RouteFinished
-        {
-            get
-            {
-                if (_inputKind is >= 0 and < PlainEvents) Avalonia.Input.InputElement.AddFinishInterest(_inputKind);
-                return _routeFinished;
-            }
-        }
-
-        internal void InvokeRaised(object sender, RoutedEventArgs e) => InvokeRaised(sender, e, withOwn: true);
-        private void InvokeRaised(object sender, RoutedEventArgs e, bool withOwn)
-        {
-            if (withOwn) _own.OnNext((sender, e));
-            _raised.OnNext((sender, e));
-        }
-    }
-
-    public partial class Interactive
-    {
-        /// <summary>The element above, or the owner of a tree of its own, as that of a popup.</summary>
-        internal virtual Interactive? InteractiveParent
-        {
-            get
-            {
-                for (var above = VisualParent; above != null; above = above.VisualParent) if (above is Interactive one) return one;
-                for (var above = Parent; above != null; above = above.Parent) if (above is Interactive one) return one;
-                return null;
-            }
-        }
-
-        /// <summary>An event FerroUI only tells about when asked.</summary>
-        private protected virtual void OnHandlerAdded(RoutedEvent routedEvent) { }
-
-        private void AddEventSubscription(RoutedEvent routedEvent, EventSubscription subscription)
-        {
-            AddSubscription(routedEvent, subscription);
-            routedEvent.AddsHandler();
-            OnHandlerAdded(routedEvent);
-            if (_eventHandlers![routedEvent].Count > 1) return;
-            routedEvent.Listen(inClass: false);
-            if (routedEvent.InputKind >= 0) UpdateInputInterest();
-        }
-
-        public void RemoveHandler(RoutedEvent routedEvent, Delegate handler)
-        {
-            RemoveSubscription(routedEvent, handler);
-            if (routedEvent.InputKind >= 0 && _eventHandlers?.GetValueOrDefault(routedEvent) is { Count: 0 }) UpdateInputInterest();
-        }
-
-        public void RaiseEvent(RoutedEventArgs e)
-        {
-            if (e?.RoutedEvent is { ReachesAnybody: false }) return;
-            // One FerroUI alone listens to has no number yet.
-            if (e?.RoutedEvent is { IsHeardInFerro: true } heard) heard.Listen(inClass: false);
-            if (e?.RoutedEvent is { } routed)
-            {
-                e.Source ??= this;
-                if (routed.InputKind >= 0 && RaiseInput(e) || !routed.IsHeard) return;
-            }
-            RaiseInNet(e!);
         }
     }
 }

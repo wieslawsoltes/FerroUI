@@ -1,7 +1,7 @@
 //! The gesture recognizers of .NET: a class of an application that derives from `GestureRecognizer` is one of FerroUI, whose four
 //! members call .NET. FerroUI has the collections and gives the pointers to the recognizer that captured them.
 
-use crate::managed::{callbacks, original, peer_data, status_of};
+use crate::managed::{callbacks, original, original_table, peer_data, status_of};
 use crate::managed_events::{self as events, InputEvent};
 use crate::managed_input::{active_args, deliver, empty_event, pointer_for, pointer_with, read_pointer};
 use ferroui_base::input::gesture_recognizers::{GestureRecognizer, GestureRecognizerImpl};
@@ -40,25 +40,25 @@ fn told(this: &GestureRecognizer, args: &dyn IRoutedEventArgs, kind: i32) -> boo
 
 fn pressed_slot(this: &GestureRecognizer, e: &PointerPressedEventArgs) {
     if !told(this, e, events::POINTER_PRESSED) {
-        (original(this).pointer_pressed)(this, e);
+        (original_table(this).pointer_pressed)(this, e);
     }
 }
 
 fn moved_slot(this: &GestureRecognizer, e: &PointerEventArgs) {
     if !told(this, e, events::POINTER_MOVED) {
-        (original(this).pointer_moved)(this, e);
+        (original_table(this).pointer_moved)(this, e);
     }
 }
 
 fn released_slot(this: &GestureRecognizer, e: &PointerReleasedEventArgs) {
     if !told(this, e, events::POINTER_RELEASED) {
-        (original(this).pointer_released)(this, e);
+        (original_table(this).pointer_released)(this, e);
     }
 }
 
 fn capture_lost_slot(this: &GestureRecognizer, pointer: &Rc<dyn IPointer>) {
     let (Some(data), Some(calls)) = (peer_data(this.upcast()), callbacks()) else {
-        return (original(this).pointer_capture_lost)(this, pointer);
+        return (original_table(this).pointer_capture_lost)(this, pointer);
     };
     let mut event = InputEvent { kind: events::POINTER_CAPTURE_LOST, phase: 3, ..empty_event() };
     read_pointer(&mut event, pointer);

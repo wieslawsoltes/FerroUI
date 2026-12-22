@@ -21,7 +21,6 @@ namespace Avalonia
         public Avalonia.Collections.AvaloniaList<Visual>? Visuals;
         public ChildrenLink<ILogical>? LogicalLink;
         public ChildrenLink<Visual>? VisualLink;
-        public List<Visual.DrawnValue>? DrawnWith;
         public GestureRecognizerCollection? GestureRecognizers;
         public List<KeyBinding>? KeyBindings;
         /// <summary>What the classes of the controls add (<c>ControlExtra</c>).</summary>

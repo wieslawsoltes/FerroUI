@@ -32,46 +32,37 @@ namespace Avalonia.Rendering
         Point? IPresentationSource.PointToClient(PixelPoint point) => root.PointToClient(point);
 
         public IEnumerable<Visual> HitTest(Point p, Visual root, Func<Visual, bool>? filter) => Test(root, p, null, isFirst: false, filter).ConvertAll(static hit => hit.VisualHit);
-
         public IEnumerable<GeometryHitTestResult> HitTest(Geometry geometry, Visual root, Func<Visual, bool> filter) => Test(root, default, geometry, isFirst: false, filter);
         public Visual? HitTestFirst(Point p, Visual root, Func<Visual, bool>? filter) => Test(root, p, null, isFirst: true, filter) is [var hit, ..] ? hit.VisualHit : null;
         public GeometryHitTestResult? HitTestFirst(Geometry geometry, Visual root, Func<Visual, bool>? filter) => Test(root, default, geometry, isFirst: true, filter) is [var hit, ..] ? hit : null;
 
-        private sealed class Hits(Func<Visual, bool>? filter)
-        {
-            public readonly Func<Visual, bool>? Filter = filter;
-            public readonly List<GeometryHitTestResult> Found = [];
-        }
-
         private static List<GeometryHitTestResult> Test(Visual visual, Point p, Geometry? geometry, bool isFirst, Func<Visual, bool>? filter)
         {
-            var hits = new Hits(filter);
-            FerroSharedRing.FlushIfPending();
-            var state = GCHandle.Alloc(hits);
-            try { FerroElementBridge.Call(() => FerroImports.HitTest(visual.FerroHandle, p.X, p.Y, geometry?.FerroHandle ?? 0, isFirst, (void*)GCHandle.ToIntPtr(state), &Counts, &OnFound)); }
-            finally { state.Free(); }
-            return hits.Found;
+            int count;
+            FerroHit* hits;
+            var state = filter is null ? default : GCHandle.Alloc(filter);
+            FerroElementBridge.Enter();
+            try { hits = FerroImports.HitTest(visual.FerroHandle, p.X, p.Y, geometry?.FerroHandle ?? 0, isFirst, (void*)GCHandle.ToIntPtr(state), &Counts, &count); }
+            finally
+            {
+                if (filter != null) state.Free();
+                FerroElementBridge.Leave();
+            }
+            var found = new List<GeometryHitTestResult>(count);
+            foreach (ref readonly var hit in new ReadOnlySpan<FerroHit>(hits, count))
+                if (FerroElementBridge.ElementOfData((nint)hit.Element) is Visual element) found.Add(new GeometryHitTestResult(element, (IntersectionResult)hit.How));
+            return found;
         }
-
-        private static Hits At(void* state) => (Hits)GCHandle.FromIntPtr((nint)state).Target!;
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int Counts(void* state, void* element)
         {
-            try { return At(state).Filter is not { } filter || FerroElementBridge.ElementOfData((nint)element) is not Visual visual || filter(visual) ? 1 : 0; }
+            try { return FerroElementBridge.ElementOfData((nint)element) is not Visual visual || ((Func<Visual, bool>)GCHandle.FromIntPtr((nint)state).Target!)(visual) ? 1 : 0; }
             catch (Exception e)
             {
                 FerroElementBridge.Failed(e);
                 return 0;
             }
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnFound(void* state, void* element, int how)
-        {
-            // The parts of an element that only FerroUI knows are the element.
-            var found = At(state).Found;
-            if (FerroElementBridge.ElementOfData((nint)element) is Visual visual && !(found.Count > 0 && found[^1].VisualHit == visual)) found.Add(new GeometryHitTestResult(visual, (IntersectionResult)how));
         }
     }
 }

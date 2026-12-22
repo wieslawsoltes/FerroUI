@@ -71,8 +71,6 @@ public readonly unsafe struct FerroValue
     public string Text() => Kind == FerroValueKind.Text ? System.Text.Encoding.UTF8.GetString(_text, (int)_length) : "";
 }
 
-public delegate void FerroInputEnd(ref FerroInputEvent input);
-
 /// <summary>The members of <c>ILogicalScrollable</c> FerroUI asks a control of .NET for (<c>managed_scroll.rs</c>).</summary>
 public enum FerroScrollMember
 {
@@ -160,20 +158,6 @@ public static unsafe partial class FerroElementBridge
         return length;
     }
 
-    /// <summary>What runs when the route of an event is finished.</summary>
-    public static FerroInputEnd? InputEnded { get; set; }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnInput(void* data, FerroInputEvent* input)
-    {
-        try
-        {
-            if (input->Phase == 2) InputEnded?.Invoke(ref *input);
-            else Of(data)?.ElementInput(ref *input);
-        }
-        catch (Exception e) { Failed(e); }
-    }
-
     /// <summary>Gives FerroUI what it calls of .NET, once: before the first object, so that each one tells its changes.</summary>
     internal static void Register()
     {
@@ -201,9 +185,6 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>The .NET object of an element, where it has one.</summary>
     public static IFerroElement? ElementOf(ulong handle) => handle != 0 ? OfHandle(handle) : null;
-
-    public static void SetEffectiveViewportEvents(ulong handle, bool on) => LayoutEvents(handle, 1, on);
-    public static void SetLayoutUpdatedEvents(ulong handle, bool on) => LayoutEvents(handle, 2, on);
 
     /// <summary>The number FerroUI knows a template by: one for each template object, as long as it lives.</summary>
     public sealed class Template
@@ -251,13 +232,6 @@ public static unsafe partial class FerroElementBridge
     /// <summary>The object of what <c>managed_trees.rs</c> gives for one; 1 stands for an element without.</summary>
     public static IFerroElement? ElementOfData(nint data) => data > 1 || data < 0 ? Of((void*)data) : null;
 
-    /// <summary>The events with handlers of a class, and those whose end .NET waits for.</summary>
-    public static void SetClassInputInterest(uint handlers, uint finish)
-    {
-        if (!s_registered) Register();
-        SetInputInterest(0, (int)handlers, (int)finish);
-    }
-
     /// <summary>Routes an event .NET raises. False: FerroUI has no such event.</summary>
     public static bool RaiseInput(ulong handle, ref FerroInputEvent input, string? text, ulong root)
     {
@@ -274,25 +248,6 @@ public static unsafe partial class FerroElementBridge
             }
         }
         finally { Leave(); }
-    }
-
-    /// <summary>Has FerroUI call .NET for an event without arguments of its own. False: it has no such event.</summary>
-    public static bool Listen(string owner, string name, int number, bool inClass)
-    {
-        FerroNative.EnsureUiInitialized();
-        if (!s_registered) Register();
-        var ownerText = System.Text.Encoding.UTF8.GetBytes(owner);
-        var nameText = System.Text.Encoding.UTF8.GetBytes(name);
-        fixed (byte* o = ownerText)
-        fixed (byte* n = nameText)
-            return FerroNative.Api->Listen(o, ownerText.Length, n, nameText.Length, number, inClass ? (byte)1 : (byte)0) >= 0;
-    }
-
-    public static (double X, double Y) PointFromRoot(ulong handle, double x, double y)
-    {
-        FerroSharedRing.FlushIfPending();
-        double* point = stackalloc double[2];
-        return FerroNative.Api->PointFromRoot(handle, x, y, point) >= 0 ? (point[0], point[1]) : (x, y);
     }
 
     /// <summary>Counts one more reference of a handle, for an object that releases it.</summary>

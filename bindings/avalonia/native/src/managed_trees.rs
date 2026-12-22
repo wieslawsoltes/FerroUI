@@ -6,6 +6,7 @@ use crate::managed::{class_of, managed_of, original_table, status_of};
 use crate::managed_calls::HOOK_ROOT;
 use crate::records::record_of;
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
+use ferroui_base::interactivity::Interactive;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, Upcast, Visual, VisualTreeAttachmentEventArgs};
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH};
@@ -22,6 +23,7 @@ const TEMPLATED_PARENT: i32 = 2;
 const INHERITANCE_PARENT: i32 = 3;
 const LOGICAL_ROOT: i32 = 4;
 const VISUAL_ROOT: i32 = 5;
+const INTERACTIVE_PARENT: i32 = 6;
 
 // The lists of what is below it.
 const LOGICAL_CHILDREN: i32 = 0;
@@ -76,7 +78,7 @@ pub(crate) fn make_root(object: &FerroObject) {
 }
 
 /// The root of the visual tree of an element: one of .NET in a window of FerroUI is the root of what is in it.
-fn visual_root(visual: &Visual) -> Option<Ref<Visual>> {
+pub(crate) fn visual_root(visual: &Visual) -> Option<Ref<Visual>> {
     if HAS_ROOTS.with(Cell::get) {
         let mut at = Some(visual.to_ref());
         while let Some(visual) = at {
@@ -108,6 +110,7 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
         LOGICAL_ROOT => element.attached_logical_root().map(Ref::upcast),
         VISUAL_PARENT => object.downcast_ref::<Visual>()?.visual_parent().map(Ref::upcast),
         VISUAL_ROOT => visual_root(object.downcast_ref::<Visual>()?).map(Ref::upcast),
+        INTERACTIVE_PARENT => object.downcast_ref::<Interactive>()?.interactive_parent().map(Ref::upcast),
         _ => None,
     }
 }
@@ -127,7 +130,7 @@ pub unsafe extern "C" fn ferro_avalonia_above(object: *const FerroObject, what: 
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let Some(found) = above(object, what) else { return 0 };
-    if matches!(what, PARENT | VISUAL_PARENT) && is_top(object) && !is_of_net(&found) {
+    if matches!(what, PARENT | VISUAL_PARENT | INTERACTIVE_PARENT) && is_top(object) && !is_of_net(&found) {
         return 0;
     }
     data_or_unknown(&found)

@@ -8,7 +8,7 @@ using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 namespace Avalonia
 {
     /// <summary>What an element has above it.</summary>
-    internal enum FerroTree { Parent, VisualParent, TemplatedParent, InheritanceParent, LogicalRoot, VisualRoot }
+    internal enum FerroTree { Parent, VisualParent, TemplatedParent, InheritanceParent, LogicalRoot, VisualRoot, InteractiveParent }
 
     /// <summary>The lists of what is below an element: the last are the children of a panel, which are in both others.</summary>
     internal enum FerroBelow { Logical, Visual, Panel }
@@ -407,17 +407,6 @@ namespace Avalonia
         {
             if (which == (int)FerroBelow.Visual) _extra?.VisualLink?.Told(at, removed, added);
             else base.ElementChildrenChanged(which, at, removed, added);
-        }
-
-        public event EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree
-        {
-            add { HearTrees(); Extra.AttachedToVisualTree += value; }
-            remove { if (_extra != null) _extra.AttachedToVisualTree -= value; }
-        }
-        public event EventHandler<VisualTreeAttachmentEventArgs>? DetachedFromVisualTree
-        {
-            add { HearTrees(); Extra.DetachedFromVisualTree += value; }
-            remove { if (_extra != null) _extra.DetachedFromVisualTree -= value; }
         }
 
         internal override void ElementTree(int what, nint one, nint other, nint source)

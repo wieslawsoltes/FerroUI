@@ -106,15 +106,13 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, double, int> WindowSetScaling;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double*, int> ScrollInfo;
     public delegate* unmanaged[Cdecl]<ulong, int, long, byte, byte> InputBase;
-    public delegate* unmanaged[Cdecl]<ulong, uint, uint, int> InputInterest;
     public delegate* unmanaged[Cdecl]<ulong, FerroInputEvent*, ulong, int> InputRaise;
     public delegate* unmanaged[Cdecl]<int, int, byte, ulong, int> PointerCapture;
     public delegate* unmanaged[Cdecl]<int, void*> PointerCaptured;
-    public delegate* unmanaged[Cdecl]<long, void> PointerSkipGestures;
+    public delegate* unmanaged[Cdecl]<int, int, byte> PointerSkipGestures;
     public delegate* unmanaged[Cdecl]<int, void> PointerRelease;
     public delegate* unmanaged[Cdecl]<ulong, int, int, byte> InputFocus;
     public delegate* unmanaged[Cdecl]<ulong, int, void*> FocusFind;
-    public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int, byte, int> Listen;
     public delegate* unmanaged[Cdecl]<ulong, int, int> Member;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> Command;
     public delegate* unmanaged[Cdecl]<ulong, long, int, int> ReportValue;
@@ -125,5 +123,4 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, int> HeadlessWheel;
     public delegate* unmanaged[Cdecl]<ulong, int, int, double, double, uint, int> HeadlessTouch;
     public delegate* unmanaged[Cdecl]<ulong, byte, int, int, uint, byte*, long, int> HeadlessKey;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> PointFromRoot;
 }
