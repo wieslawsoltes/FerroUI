@@ -7,59 +7,31 @@ namespace FerroUI.Abi.Avalonia_Controls_ColorPicker
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 14378485765010810415UL;
-        [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
-        private static readonly nint* s_table = FerroBound.Table(Fingerprint);
+        private static readonly nint* s_table = FerroBound.Table(17632147014231784320UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-        internal static int ferro_accent_color_converter_get_accent(global::Avalonia.Media.HsvColor hsv_color, int accent_step, void* @out) => IsLinked ? Linked.ferro_accent_color_converter_get_accent(hsv_color, accent_step, @out) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<global::Avalonia.Media.HsvColor, int, void*, int>)s_table[0])(hsv_color, accent_step, @out);
-        internal static int ferro_color_helper_get_relative_luminance(global::Avalonia.Media.Color color, double* @out) => IsLinked ? Linked.ferro_color_helper_get_relative_luminance(color, @out) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<global::Avalonia.Media.Color, double*, int>)s_table[200])(color, @out);
-        internal static int ferro_color_helper_to_display_name(global::Avalonia.Media.Color color, byte* buffer, long capacity, long* length) => IsLinked ? Linked.ferro_color_helper_to_display_name(color, buffer, capacity, length) : ((delegate* unmanaged[Cdecl]<global::Avalonia.Media.Color, byte*, long, long*, int>)s_table[201])(color, buffer, capacity, length);
-        internal static int ferro_color_helper_to_display_name_exists(byte* @out) => IsLinked ? Linked.ferro_color_helper_to_display_name_exists(@out) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*, int>)s_table[202])(@out);
-        internal static int ferro_color_spectrum_automation_peer_is_read_only(ulong @object, byte* @out) => IsLinked ? Linked.ferro_color_spectrum_automation_peer_is_read_only(@object, @out) : ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[262])(@object, @out);
-        internal static int ferro_color_spectrum_third_component(ulong @object, int* @out) => IsLinked ? Linked.ferro_color_spectrum_third_component(@object, @out) : ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[263])(@object, @out);
-        internal static int ferro_color_to_hex_converter_parse_hex_string(byte* hex_color, long hex_color_length, int alpha_position, void* @out, byte* present) => IsLinked ? Linked.ferro_color_to_hex_converter_parse_hex_string(hex_color, hex_color_length, alpha_position, @out, present) : ((delegate* unmanaged[Cdecl]<byte*, long, int, void*, byte*, int>)s_table[264])(hex_color, hex_color_length, alpha_position, @out, present);
-        internal static int ferro_color_to_hex_converter_to_hex_string(global::Avalonia.Media.Color color, int alpha_position, byte include_alpha, byte include_symbol, byte* buffer, long capacity, long* length) => IsLinked ? Linked.ferro_color_to_hex_converter_to_hex_string(color, alpha_position, include_alpha, include_symbol, buffer, capacity, length) : ((delegate* unmanaged[Cdecl]<global::Avalonia.Media.Color, int, byte, byte, byte*, long, long*, int>)s_table[265])(color, alpha_position, include_alpha, include_symbol, buffer, capacity, length);
-        internal static int ferro_flat_color_palette_init_color_chart(ulong @this) => IsLinked ? Linked.ferro_flat_color_palette_init_color_chart(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[354])(@this);
-        internal static int ferro_flat_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_flat_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[355])(@out);
-        internal static int ferro_flat_half_color_palette_init_color_chart(ulong @this) => IsLinked ? Linked.ferro_flat_half_color_palette_init_color_chart(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[356])(@this);
-        internal static int ferro_flat_half_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_flat_half_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[357])(@out);
-        internal static int ferro_fluent_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_fluent_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[367])(@out);
-        internal static int ferro_i_color_palette_color_count(ulong @this, int* @out) => IsLinked ? Linked.ferro_i_color_palette_color_count(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[594])(@this, @out);
-        internal static int ferro_i_color_palette_get_color(ulong @this, int color_index, int shade_index, void* @out) => IsLinked ? Linked.ferro_i_color_palette_get_color(@this, color_index, shade_index, @out) : ((delegate* unmanaged[Cdecl]<ulong, int, int, void*, int>)s_table[595])(@this, color_index, shade_index, @out);
-        internal static int ferro_i_color_palette_shade_count(ulong @this, int* @out) => IsLinked ? Linked.ferro_i_color_palette_shade_count(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[596])(@this, @out);
-        internal static int ferro_material_color_palette_init_color_chart(ulong @this) => IsLinked ? Linked.ferro_material_color_palette_init_color_chart(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[656])(@this);
-        internal static int ferro_material_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_material_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[657])(@out);
-        internal static int ferro_material_half_color_palette_init_color_chart(ulong @this) => IsLinked ? Linked.ferro_material_half_color_palette_init_color_chart(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[658])(@this);
-        internal static int ferro_material_half_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_material_half_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[659])(@out);
-        internal static int ferro_sixteen_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_sixteen_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[846])(@out);
-
-        private static class Linked
-        {
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_accent_color_converter_get_accent(global::Avalonia.Media.HsvColor hsv_color, int accent_step, void* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_color_helper_get_relative_luminance(global::Avalonia.Media.Color color, double* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_color_helper_to_display_name(global::Avalonia.Media.Color color, byte* buffer, long capacity, long* length);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_color_helper_to_display_name_exists(byte* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_color_spectrum_automation_peer_is_read_only(ulong @object, byte* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_color_spectrum_third_component(ulong @object, int* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_color_to_hex_converter_parse_hex_string(byte* hex_color, long hex_color_length, int alpha_position, void* @out, byte* present);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_color_to_hex_converter_to_hex_string(global::Avalonia.Media.Color color, int alpha_position, byte include_alpha, byte include_symbol, byte* buffer, long capacity, long* length);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_flat_color_palette_init_color_chart(ulong @this);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_flat_color_palette_new(ulong* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_flat_half_color_palette_init_color_chart(ulong @this);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_flat_half_color_palette_new(ulong* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_fluent_color_palette_new(ulong* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_i_color_palette_color_count(ulong @this, int* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_i_color_palette_get_color(ulong @this, int color_index, int shade_index, void* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_i_color_palette_shade_count(ulong @this, int* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_material_color_palette_init_color_chart(ulong @this);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_material_color_palette_new(ulong* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_material_half_color_palette_init_color_chart(ulong @this);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_material_half_color_palette_new(ulong* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_sixteen_color_palette_new(ulong* @out);
-        }
+        internal static int ferro_accent_color_converter_get_accent(global::Avalonia.Media.HsvColor hsv_color, int accent_step, void* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<global::Avalonia.Media.HsvColor, int, void*, int>)s_table[0])(hsv_color, accent_step, @out);
+        internal static int ferro_color_helper_get_relative_luminance(global::Avalonia.Media.Color color, double* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<global::Avalonia.Media.Color, double*, int>)s_table[205])(color, @out);
+        internal static int ferro_color_helper_to_display_name(global::Avalonia.Media.Color color, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<global::Avalonia.Media.Color, byte*, long, long*, int>)s_table[206])(color, buffer, capacity, length);
+        internal static int ferro_color_helper_to_display_name_exists(byte* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*, int>)s_table[207])(@out);
+        internal static int ferro_color_spectrum_third_component(ulong @object, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[267])(@object, @out);
+        internal static int ferro_color_to_hex_converter_parse_hex_string(byte* hex_color, long hex_color_length, int alpha_position, void* @out, byte* present) => ((delegate* unmanaged[Cdecl]<byte*, long, int, void*, byte*, int>)s_table[268])(hex_color, hex_color_length, alpha_position, @out, present);
+        internal static int ferro_color_to_hex_converter_to_hex_string(global::Avalonia.Media.Color color, int alpha_position, byte include_alpha, byte include_symbol, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<global::Avalonia.Media.Color, int, byte, byte, byte*, long, long*, int>)s_table[269])(color, alpha_position, include_alpha, include_symbol, buffer, capacity, length);
+        internal static int ferro_flat_color_palette_init_color_chart(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[367])(@this);
+        internal static int ferro_flat_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[368])(@out);
+        internal static int ferro_flat_half_color_palette_init_color_chart(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[369])(@this);
+        internal static int ferro_flat_half_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[370])(@out);
+        internal static int ferro_fluent_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[380])(@out);
+        internal static int ferro_i_color_palette_color_count(ulong @this, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[607])(@this, @out);
+        internal static int ferro_i_color_palette_get_color(ulong @this, int color_index, int shade_index, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, int, int, void*, int>)s_table[608])(@this, color_index, shade_index, @out);
+        internal static int ferro_i_color_palette_shade_count(ulong @this, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[609])(@this, @out);
+        internal static int ferro_material_color_palette_init_color_chart(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[678])(@this);
+        internal static int ferro_material_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[679])(@out);
+        internal static int ferro_material_half_color_palette_init_color_chart(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[680])(@this);
+        internal static int ferro_material_half_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[681])(@out);
+        internal static int ferro_sixteen_color_palette_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[884])(@out);
     }
 }

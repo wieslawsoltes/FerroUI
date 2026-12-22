@@ -281,10 +281,10 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{inner}private ref readonly {of} Measures {{ get {{ if (!_isMeasured) Measure(); return ref _measures; }} }}");
             sb.AppendLine($"{inner}private void Measure() {Binder!.Measure(t, of)}");
         }
-        foreach (var p in all.SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.Instance)).Where(p => p.GetMethod is { IsAbstract: true } && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
+        foreach (var p in all.SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)).Where(p => p.GetMethod is { IsAbstract: true } get && (get.IsPublic || _table.Internals.Contains($"{t.FullName}.{get.Name}")) && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
             if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
                 sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
-            else if (Bound(of => Binder.Getter(of, p)) is { } reads) sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads} }}");
+            else if (Bound(of => Binder.Getter(of, p)) is { } reads) sb.AppendLine($"{inner}{(p.GetMethod!.IsPublic ? overrides : "internal override")} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads} }}");
             else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
         foreach (var m in all.SelectMany(static of => of.GetMethods(BindingFlags.Public | BindingFlags.Instance)).Where(m => m.IsAbstract && !m.IsSpecialName && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
             if (Bound(of => Binder.Method(of, m)) is { } asks) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {asks}");
