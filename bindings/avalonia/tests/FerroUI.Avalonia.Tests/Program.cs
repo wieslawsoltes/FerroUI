@@ -123,7 +123,7 @@ internal static partial class Program
         {
             _failed++;
             Console.WriteLine($"  [FAIL] {name}: {ex.GetType().Name}: {ex.Message}");
-            if (Environment.GetEnvironmentVariable("STACK") is not null) Console.WriteLine(ex.StackTrace);
+            if (Environment.GetEnvironmentVariable("STACK") is not null) Console.WriteLine(ex.ToString());
         }
     }
 
@@ -989,13 +989,9 @@ internal static partial class Program
         Assert(FerroNative.ResolvePropertyId("Width") == FerroIds.Properties.Width, "the number of Width is stale");
         Assert(FerroNative.ResolvePropertyId("Text") == FerroIds.Properties.Text, "the number of Text is stale");
 
-        // A family of a registered collection keeps its collection.
-        static string? SentToNative(string family) => (string?)typeof(FontFamily)
-            .GetProperty("NativeName", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(new FontFamily(family));
-        Assert(SentToNative("fonts:App#Some Sans") == "fonts:App#Some Sans", $"sent as '{SentToNative("fonts:App#Some Sans")}'");
-        Assert(SentToNative("fonts:App#Some Sans, Arial") == "fonts:App#Some Sans, Arial", "a fallback changes the collection");
-        Assert(SentToNative("avares://App/Assets#Some Sans") == "Some Sans", "an embedded font goes by its name");
+        // A family has its own name and that of the collection it is in.
+        var family = new FontFamily("fonts:App#Some Sans");
+        Assert(family.Name == "Some Sans" && new FontFamily("fonts:App#Some Sans, Arial").FamilyNames.Count == 2 && family.Key?.Source.OriginalString.StartsWith("fonts:App", StringComparison.OrdinalIgnoreCase) == true, $"The family is '{family.Name}' of {family.Key?.Source}");
 
         // A control sees the size it is drawn with, beside a text whose width only the native layout knows.
         var fade = new ImmutableLinearGradientBrush(

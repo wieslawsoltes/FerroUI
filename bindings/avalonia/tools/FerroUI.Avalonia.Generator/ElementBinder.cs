@@ -73,6 +73,14 @@ internal static partial class ElementBinder
 
     private static readonly HashSet<string> NoneIdle = [];
 
+    /// <summary>The code of a package without elements FerroUI has: its direct properties have their accessors too.</summary>
+    public static string WithAccessors(string code)
+    {
+        var lines = code.Split('\n');
+        Direct(lines);
+        return string.Join('\n', lines);
+    }
+
     /// <summary>A direct property that can be set has its accessors: its value is kept, given to FerroUI and told.</summary>
     private static void Direct(string[] lines)
     {

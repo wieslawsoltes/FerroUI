@@ -56,7 +56,7 @@ namespace Avalonia
 
         object? IDirectPropertyAccessor.GetValue(AvaloniaObject instance)
         {
-            return Getter((TOwner)instance);
+            return InvokeGetter(instance);
         }
 
         void IDirectPropertyAccessor.SetValue(AvaloniaObject instance, object? value)

@@ -134,7 +134,7 @@ namespace Avalonia.Controls
         {
             foreach (var (type, build) in new (Type, Func<Panel?>)[]
             {
-                (typeof(ItemsControl), static () => new StackPanel()), (typeof(ListBox), static () => new VirtualizingStackPanel()), (typeof(ComboBox), static () => new VirtualizingStackPanel()),
+                (typeof(ListBox), static () => new VirtualizingStackPanel()), (typeof(ComboBox), static () => new VirtualizingStackPanel()),
                 (typeof(TabControl), static () => new WrapPanel()), (typeof(TabStrip), static () => new WrapPanel()), (typeof(Carousel), static () => new VirtualizingCarouselPanel()),
                 (typeof(Menu), static () => new StackPanel { Orientation = Orientation.Horizontal }),
             }) ItemsPanelProperty.OverrideDefaultValue(type, new Templates.FuncTemplate<Panel?>(build)!);

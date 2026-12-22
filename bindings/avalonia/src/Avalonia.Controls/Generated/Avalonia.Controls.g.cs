@@ -1470,7 +1470,6 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme> ItemContainerThemeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ItemsControl, global::Avalonia.Styling.ControlTheme>("ItemContainerTheme");
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.ItemsControl, int> ItemCountProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.ItemsControl, int>("ItemCount", static o => o.ItemCount, null);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> ItemTemplateProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ItemsControl, global::Avalonia.Controls.Templates.IDataTemplate>("ItemTemplate");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>> ItemsPanelProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ItemsControl, global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>>("ItemsPanel");
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.IEnumerable> ItemsSourceProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ItemsControl, global::System.Collections.IEnumerable>("ItemsSource");
         public ItemsControl() { }
         [global::Avalonia.Data.AssignBindingAttribute()]

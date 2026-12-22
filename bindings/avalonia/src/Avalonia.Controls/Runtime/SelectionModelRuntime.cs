@@ -229,7 +229,6 @@ namespace Avalonia.Controls.Primitives
 
         static SelectingItemsControl()
         {
-            SelectedItemProperty.OverrideMetadata<SelectingItemsControl>(new DirectPropertyMetadata<object>(enableDataValidation: true));
             foreach (var property in new AvaloniaProperty[] { SelectedIndexProperty, SelectedItemProperty, SelectedValueProperty }) property.KeepManaged();
         }
 
