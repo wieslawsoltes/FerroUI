@@ -61044,7 +61044,7 @@
     {
       "id": "avalonia.styles.given_last",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs",
-      "pattern": "NativeStyles\\.Check\\(FerroImports\\.StyleSetters\\(style, first, count\\)\\);[\\s\\S]{0,260}?_isGiven = true;",
+      "pattern": "if \\(FerroImports\\.StyleSetters\\(style, first, count\\) is not 0 and var status\\) FerroBound\\.ThrowOperation\\(status\\);[\\s\\S]{0,260}?_isGiven = true;",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.plain_styles_cost_net_nothing"
     },
     {
