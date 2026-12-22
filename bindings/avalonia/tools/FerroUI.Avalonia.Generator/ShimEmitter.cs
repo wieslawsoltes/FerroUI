@@ -2172,7 +2172,7 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>What applications see, and the internal members linked source needs (<c>internals</c> of the table).</summary>
-    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo { IsPrivate: true } made && IsNumber(made) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || m.IsAssembly && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
+    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo { IsPrivate: true } made && (IsNumber(made) || PropertyFacts.IsMaker(made)) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || m.IsAssembly && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
     private bool IsMemberVisible(FieldInfo f) => f.IsPublic && (!f.IsStatic || !IsInternal(f.DeclaringType!) || f.DeclaringType!.IsEnum || Named.Contains(f.Name)) || f.IsFamily || f.IsFamilyOrAssembly || f.IsAssembly && Named.Contains(f.Name);
 
     /// <summary>Whether a public member of an internal type is there: somebody names it, or a class above it or an interface asks for it.</summary>
