@@ -285,8 +285,14 @@ public unsafe partial struct FerroText
     /// <summary>The characters before what is left out, for a prefix.</summary>
     public int PrefixLength;
     public int MaxLines;
+    /// <summary>Whether a line comes before (1), and whether it ends its paragraph (2). For a <c>before</c>
+    /// of <c>0</c>: a line of FerroUI knows it.</summary>
+    public int BeforeEnds;
     public double MaxWidth;
     public double MaxHeight;
+    /// <summary>The line before, <c>0</c> for none or one of an application. One that was wrapped has the
+    /// rest of its characters, which the first line after it takes.</summary>
+    public ulong Before;
 }
 
 /// <summary>A character and where it is.</summary>
@@ -666,12 +672,14 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the setters of a style with <c>ferro_avalonia_style_setters</c>: whether it could. If
     /// not, the style has none and asks again at the next element.</summary>
     public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
-    /// <summary>Builds what the template of a setter makes for an element, which keeps it, as a value of the
-    /// property with a number of .NET.</summary>
+    /// <summary>Builds what the template of a setter makes for the element at an address, which keeps it, as
+    /// a value of the property with a number of .NET.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;
-    /// <summary>Gives an element the value of a setter whose property .NET keeps; the last argument says
-    /// whether the style has an activator.</summary>
+    /// <summary>Gives the element at an address the value of a setter whose property .NET keeps; the last
+    /// argument says whether the style has an activator.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
+    /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Known;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
     /// has a value equal to the second.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
@@ -681,7 +689,8 @@ public unsafe partial struct StyleCalls
 /// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 5 for what the
 /// property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c> made; the form
 /// of the object is there. <c>property</c> is null for 3. For an object <c>fourth</c> is 1 when <c>third</c>
-/// is the handle of what it is for FerroUI, whose property beside this one gets it too.</summary>
+/// is the handle of what it is for FerroUI, whose property beside this one gets it too, and 2 when it is
+/// that of a template.</summary>
 public unsafe partial struct SetterForm
 {
     public void* Property;
@@ -849,7 +858,8 @@ public unsafe partial struct PropertyForm
     /// <summary>The class that registers it, null for one that is no object of FerroUI, and where FerroUI
     /// has a property of the name.</summary>
     public void* Class;
-    /// <summary>The default, as a value of the type of <c>kind</c>: a direct property has none.</summary>
+    /// <summary>The default, as a value of the type of <c>kind</c>: a direct property has none, and for one
+    /// that needs it the answer is false where it is null.</summary>
     public void* Default;
     /// <summary>Where the same property of another class has its values, null for a property of its
     /// own.</summary>
@@ -1364,6 +1374,20 @@ public static unsafe partial class FerroImports
     public static nint GlAddress(ReadOnlySpan<byte> name)
     {
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlAddress(__name, name.Length);
+    }
+
+    /// <summary>The address of the function <c>name</c> of OpenGL in a context an application made for the
+    /// composition, which has to be current; 0 where the context has none, and in a library without OpenGL.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_context_address")]
+    public static partial nint GlContextAddress(ulong context, byte* name, int length);
+
+    /// <summary>The address of the function <c>name</c> of OpenGL in a context an application made for the
+    /// composition, which has to be current; 0 where the context has none, and in a library without OpenGL.
+    /// UI thread only.</summary>
+    public static nint GlContextAddress(ulong context, ReadOnlySpan<byte> name)
+    {
+        fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlContextAddress(context, __name, name.Length);
     }
 
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
@@ -2288,24 +2312,26 @@ public static unsafe partial class FerroImports
     public static partial int CanvasRender(void* canvas, ulong visual, double* clip, double dpiX, double dpiY);
 
     /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
-    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
-    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
-    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
-    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
-    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
-    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
-    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
+    /// cache <c>of</c> has from before or gets, or that goes on with the rest of the line <c>before</c>, and
+    /// 1: a layout of lines. - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3:
+    /// the runs that would have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the
+    /// text in the place of its own, which a class of .NET cut it to. - 5: the runs of the first characters
+    /// of the line <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6:
+    /// the first run, shaped. The text is its characters, their runs and the looks of those, whose cultures
+    /// and features are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller
+    /// owns, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_create")]
     public static partial ulong TextCreate(FerroText text, int what, ulong of, char* characters, long charactersCount, FerroTextRun* runs, long runsCount, FerroTextStyle* styles, long stylesCount, char* texts, long textsCount, ulong* decorations, long decorationsCount);
 
     /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
-    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
-    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
-    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
-    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
-    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
-    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
-    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
+    /// cache <c>of</c> has from before or gets, or that goes on with the rest of the line <c>before</c>, and
+    /// 1: a layout of lines. - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3:
+    /// the runs that would have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the
+    /// text in the place of its own, which a class of .NET cut it to. - 5: the runs of the first characters
+    /// of the line <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6:
+    /// the first run, shaped. The text is its characters, their runs and the looks of those, whose cultures
+    /// and features are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller
+    /// owns, or <c>0</c>. UI thread only.</summary>
     public static ulong TextCreate(FerroText text, int what, ulong of, ReadOnlySpan<char> characters, ReadOnlySpan<FerroTextRun> runs, ReadOnlySpan<FerroTextStyle> styles, ReadOnlySpan<char> texts, ReadOnlySpan<ulong> decorations)
     {
         fixed (char* __characters = &MemoryMarshal.GetReference(characters)) fixed (FerroTextRun* __runs = &MemoryMarshal.GetReference(runs)) fixed (FerroTextStyle* __styles = &MemoryMarshal.GetReference(styles)) fixed (char* __texts = &MemoryMarshal.GetReference(texts)) fixed (ulong* __decorations = &MemoryMarshal.GetReference(decorations)) return TextCreate(text, what, of, __characters, characters.Length, __runs, runs.Length, __styles, styles.Length, __texts, texts.Length, __decorations, decorations.Length);
@@ -2361,8 +2387,8 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>How a line ends: <c>-1</c> where the text does, else 1 for one that is split plus 2 for one
-    /// from the right. UI thread only.</summary>
+    /// <summary>How a line ends: <c>-1</c> where the text does, else 1 for one that is split, plus 2 for one
+    /// from the right, plus 4 where a run says the end. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_line_end")]
     public static partial int TextLineEnd(ulong text);
 
@@ -2506,6 +2532,22 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screen_of")]
     public static partial int ScreenOf(ulong window);
 
+    /// <summary>Whether windows are made as those of a designer (<c>PlatformManager.DesignerMode</c>). Never
+    /// fails. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_is_designer_mode")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool IsDesignerMode();
+
+    /// <summary>Has windows made as those of a designer from now on, or not any more. Never fails. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_is_designer_mode")]
+    public static partial void SetIsDesignerMode([MarshalAs(UnmanagedType.U1)] bool value);
+
+    /// <summary>Says that the application runs in a designer (<c>Design.IsDesignMode</c>). Never fails. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_is_design_mode")]
+    public static partial void SetIsDesignMode([MarshalAs(UnmanagedType.U1)] bool value);
+
     /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it does.
     /// Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport")]
@@ -2534,6 +2576,30 @@ public static unsafe partial class FerroImports
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport_run")]
     public static partial int HtmlTransportRun(ulong transport, [MarshalAs(UnmanagedType.U1)] bool isOn);
+
+    /// <summary>The connection of a previewer, which its platform is started with
+    /// (<c>FERRO_WINDOWING_PREVIEWER</c>). Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer")]
+    public static partial int Previewer(delegate* unmanaged[Cdecl]<void*, byte*, byte*, long, void> say, delegate* unmanaged[Cdecl]<void*, long, int, int, int, int, double, double, byte*, long, void> show, void* owner, ulong* @out);
+
+    /// <summary>Tells the window of a message from the designer, by its class (the 16 bytes of the
+    /// <c>Guid</c>) and its BSON. What says how the designer shows the window goes to the next ones as well.
+    /// Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_message")]
+    public static partial int PreviewerMessage(ulong previewer, byte* @class, long classLength, byte* document, long documentLength);
+
+    /// <summary>Tells the window of a message from the designer, by its class (the 16 bytes of the
+    /// <c>Guid</c>) and its BSON. What says how the designer shows the window goes to the next ones as well.
+    /// Any thread.</summary>
+    public static int PreviewerMessage(ulong previewer, ReadOnlySpan<byte> @class, ReadOnlySpan<byte> document)
+    {
+        fixed (byte* __class = &MemoryMarshal.GetReference(@class)) fixed (byte* __document = &MemoryMarshal.GetReference(document)) return PreviewerMessage(previewer, __class, @class.Length, __document, document.Length);
+    }
+
+    /// <summary>Gives the window of the document that is previewed its scaling, before the designer says
+    /// one. Nothing happens where there is none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_render_scaling")]
+    public static partial int PreviewerRenderScaling(double scaling);
 
     /// <summary>Has FerroUI draw the dialogs for files, in what <c>root</c> makes unless <c>owner</c> is
     /// null. With <c>has_volumes</c> the volumes are those .NET tells
@@ -3800,7 +3866,8 @@ public static unsafe partial class FerroImports
 
     /// <summary>The priority of the value of a property (<c>BindingPriority</c> and 1, 255 for none), and
     /// whether an animation gives it (256) and whether the property is set (512) and has a current value
-    /// over the one of the priority (1024). UI thread only.</summary>
+    /// over the one of the priority (1024). Where .NET gave it none, those of the property of FerroUI beside
+    /// it. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_state")]
     [SuppressGCTransition]
     public static partial int StoreState(void* @object, void* property);
@@ -3866,8 +3933,8 @@ public static unsafe partial class FerroImports
     /// <summary>Gives the property <c>name</c> of the class <c>owner</c> of .NET its place: the property of
     /// FerroUI of the name where its values have the form of .NET, else one that is registered here, beside
     /// that one. From now on .NET is told its changes by its number, for the classes the answers say hear
-    /// them. False for a direct property FerroUI has no values for, and where there are too many. UI thread
-    /// only.</summary>
+    /// them. False for a direct property FerroUI has no values for, for one that needs a default and has
+    /// none, and where there are too many. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool Property(byte* owner, int ownerLength, byte* name, int nameLength, PropertyForm* form, PropertyPlace* place);
@@ -3875,8 +3942,8 @@ public static unsafe partial class FerroImports
     /// <summary>Gives the property <c>name</c> of the class <c>owner</c> of .NET its place: the property of
     /// FerroUI of the name where its values have the form of .NET, else one that is registered here, beside
     /// that one. From now on .NET is told its changes by its number, for the classes the answers say hear
-    /// them. False for a direct property FerroUI has no values for, and where there are too many. UI thread
-    /// only.</summary>
+    /// them. False for a direct property FerroUI has no values for, for one that needs a default and has
+    /// none, and where there are too many. UI thread only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static bool Property(string? owner, string? name, PropertyForm* form, PropertyPlace* place)
     {
@@ -3960,7 +4027,8 @@ public static unsafe partial class FerroImports
     public static int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own) => SlotWriteBoth(@object, property, value, own, null);
 
     /// <summary>The value a property has, whatever gives it: 1 for the default of an inherited one, which is
-    /// that of the class of the object, else 0.</summary>
+    /// that of the class of the object, 2 where FerroUI gave the property beside it a value and .NET this
+    /// one none (<c>crate::store::is_beside</c>): .NET reads that one then. Else 0.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_read")]
     public static partial int SlotRead(void* @object, void* property, uint kind, void* @out);
 
