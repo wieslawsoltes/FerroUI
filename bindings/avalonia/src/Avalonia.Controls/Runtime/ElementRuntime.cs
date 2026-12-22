@@ -23,5 +23,4 @@ namespace Avalonia.Controls
             return part.FerroHandle;
         }
     }
-    }
 }
