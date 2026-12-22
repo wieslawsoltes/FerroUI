@@ -7,12 +7,14 @@
 //! it, since it keeps what is known of its imports; a context that is gone is one that is lost.
 
 use crate::managed::for_call;
+use crate::managed_media::give;
 use crate::members_interop::dma_buf_of;
 use crate::options;
 use crate::store;
 use ferroui_base::platform::PlatformGraphicsExternalImageProperties;
 use ferroui_capi::shim::{self, Fault, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED};
+use ferroui_capi_base::memory::FerroSlice;
 use ferroui_capi_base::{enums, opaque, FerroBasePlatformGraphicsDrmFormat};
 use ferroui_opengl::egl::{DmaBufImports, EglConfigInfo, EglConfigProbeCallback, EglCurrent, EglDisplayUtils, EglInterface};
 use ferroui_opengl::features::{ExternalObjectImportError, ExternalObjectImports, ImportedImage};
@@ -119,6 +121,77 @@ fn loader(table: Rc<Held>, find: unsafe extern "C" fn(*mut c_void, *const u8, i6
 fn egl_of(table: Rc<Held>) -> Outcome<EglInterface> {
     // SAFETY: the table of .NET has under each name the function of EGL of that name.
     unsafe { EglInterface::try_new(&loader(table, calls()?.find_egl)) }.map_err(|error| failed(&error))
+}
+
+// ---- texts of OpenGL ---------------------------------------------------------------------------------------------------
+
+/// Gives the names of the extensions of the context that is current, with a zero after each, by the functions of OpenGL .NET has found for it. The thread of
+/// the context.
+///
+/// # Safety
+/// Each of the first five is the function of OpenGL it is named after, of the context that is current; `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_gl_extensions(
+    get_integerv: isize,
+    get_floatv: isize,
+    get_string: isize,
+    get_stringi: isize,
+    get_error: isize,
+    out: *mut FerroSlice,
+) -> FerroStatus {
+    let mut names = Vec::new();
+    let status = shim::run(|| {
+        let find: GetProcAddress = Rc::new(move |name: &str| {
+            let found = match name {
+                "glGetIntegerv" => get_integerv,
+                "glGetFloatv" => get_floatv,
+                "glGetString" => get_string,
+                "glGetStringi" => get_stringi,
+                "glGetError" => get_error,
+                _ => 0,
+            };
+            found as *const c_void
+        });
+        // SAFETY: the caller's.
+        let functions = unsafe { GlBasicInfoInterface::try_new(&find) }.map_err(|error| shim::failed_as(FERRO_INVALID_ARGUMENT, &error))?;
+        for name in functions.get_extensions() {
+            names.extend_from_slice(name.as_bytes());
+            names.push(0);
+        }
+        Ok(())
+    });
+    if status < 0 {
+        return status;
+    }
+    // SAFETY: the caller's.
+    unsafe { give(names, out) }
+}
+
+/// Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed, and the name and the number of the error. Any thread.
+///
+/// # Safety
+/// `function` has `function_length` bytes of UTF-8, or is null; `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_gl_error(
+    function: *const c_char,
+    function_length: i64,
+    code: i32,
+    is_egl: bool,
+    out: *mut FerroSlice,
+) -> FerroStatus {
+    let mut message = String::new();
+    let status = shim::run(|| {
+        // SAFETY: the caller's.
+        let function = if function.is_null() { "" } else { unsafe { shim::text(function, function_length) }? };
+        let error = if is_egl { OpenGlError::get_formatted_egl_exception(function, code) } else { OpenGlError::get_formatted_exception_for_code(function, code) };
+        message = error.message().to_owned();
+        Ok(())
+    });
+    if status < 0 {
+        return status;
+    }
+    // SAFETY: the caller's.
+    unsafe { give(message.into_bytes(), out) }
 }
 
 // ---- a display ---------------------------------------------------------------------------------------------------------

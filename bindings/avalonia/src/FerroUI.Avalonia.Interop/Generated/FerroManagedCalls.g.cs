@@ -621,8 +621,7 @@ unsafe partial class FerroNative
     /// cannot be started otherwise is the status, with the reason as its text. <c>headless_options</c> are
     /// those of the platform without a screen, which reads them for as long as it is in use
     /// (<c>members_headless.rs</c>), the output an application is shown on without a window system
-    /// (<c>members_framebuffer.rs</c>), the connection of a previewer (<c>managed_previewer.rs</c>), or
-    /// 0.</summary>
+    /// (<c>members_framebuffer.rs</c>), a previewer (<c>managed_previewer.rs</c>), or 0.</summary>
     public static void InitBackend(int windowing, int renderer, int theme, ulong headlessOptions) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, headlessOptions)); }
 
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread

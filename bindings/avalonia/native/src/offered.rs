@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicPtr, Ordering};
 pub(crate) struct Wanted {
     /// Whether nothing is drawn: a platform without a screen has a renderer that does nothing then.
     pub is_not_drawn: bool,
-    /// The options of the platform without a screen, the output of the one of the frame buffer, or the connection of the previewer; 0 for none.
+    /// The options of the platform without a screen, the output of the one of the frame buffer, or a previewer; 0 for none.
     pub headless_options: FerroHandle,
 }
 

@@ -99,17 +99,9 @@ impl PreviewerWindowingPlatform {
 
     /// The window of the previewed document, if one was created
     /// (`s_lastWindow`).
+    #[cfg(feature = "previewer")]
     pub(crate) fn last_window() -> Option<Rc<PreviewerWindowImpl>> {
         LAST_WINDOW.with(|window| window.borrow().clone())
-    }
-
-    /// The scaling of the window of the previewed document, if there is one:
-    /// what a host that loads the document itself gives it before the client
-    /// says it.
-    pub fn set_render_scaling(value: f64) {
-        if let Some(window) = Self::last_window() {
-            window.set_render_scaling(value);
-        }
     }
 
     #[cfg(feature = "previewer")]
