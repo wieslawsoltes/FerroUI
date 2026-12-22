@@ -749,6 +749,9 @@
       "only": {
         "CommandBar": "PrimaryCommands SecondaryCommands _visiblePrimaryCommands _overflowItems VisiblePrimaryCommands OverflowItems new()"
       },
+      "omit": [
+        "RebuildCommandVisibilitySubscriptions"
+      ],
       "replace": {
         "            SizeChanged += CommandBar_SizeChanged;\n": ""
       }
