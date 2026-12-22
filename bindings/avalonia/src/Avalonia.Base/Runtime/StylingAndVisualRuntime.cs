@@ -134,7 +134,6 @@ namespace Avalonia
         internal virtual IStyleHost? GetStylingParentCore() => InheritanceParent as IStyleHost ?? Parent ?? (this as Visual)?.VisualParent as IStyleHost;
         public ThemeVariant ActualThemeVariant => NativeResources.VariantOf(this);
 
-        protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         private protected override void OnChangedForHearers(AvaloniaProperty property)
         {
             if (ReferenceEquals(property, DataContextProperty)) _extra?.DataContextChanged?.Invoke(this, EventArgs.Empty);

@@ -22,6 +22,7 @@ use crate::custom_draw::{
 use crate::managed::*;
 use crate::managed_events::InputEvent;
 use crate::managed_input::*;
+use crate::errors::ferro_avalonia_error_text;
 use crate::managed_popups::*;
 use crate::managed_reports::{ferro_avalonia_report, ferro_avalonia_report_value, ferro_avalonia_watch_classes};
 use crate::managed_scroll::ferro_avalonia_scroll_invalidated;
@@ -33,7 +34,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 18;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 19;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -46,7 +47,7 @@ pub struct FerroAvaloniaApiTable {
     pub init: extern "C" fn() -> FerroStatus,
     pub is_ui_thread: extern "C" fn() -> bool,
     pub api_fingerprint: extern "C" fn() -> i64,
-    pub last_error: extern "C" fn() -> *const c_char,
+    pub error_text: extern "C" fn(FerroStatus) -> *const c_char,
 
     // ID resolution
     pub property_id: unsafe extern "C" fn(*const c_char, i64) -> i64,
@@ -182,7 +183,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     init: ferro_init,
     is_ui_thread: ferro_is_ui_thread,
     api_fingerprint: ferro_api_fingerprint,
-    last_error: ferro_last_error,
+    error_text: ferro_avalonia_error_text,
     property_id: ferro_property_id,
     create: ferro_create,
     retain: ferro_retain,
