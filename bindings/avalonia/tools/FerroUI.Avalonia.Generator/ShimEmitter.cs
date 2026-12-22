@@ -818,7 +818,7 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? plain.Value.Body : WithParts(owner, plain.Value.Body))}");
             return;
         }
-        if (plain is null && !owner.IsAbstract && Absent(owner) is { } refused)
+        if (plain is null && !owner.IsAbstract && Absent(owner, c) is { } refused)
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {{ {refused}; }}");
             return;

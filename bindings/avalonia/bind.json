@@ -510,7 +510,9 @@
     "Avalonia.LinuxFramebuffer.Output.DrmResources": "FerroUI finds the card and its connectors itself.",
     "Avalonia.OpenGL.Egl.EglGlPlatformSurface": "FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.",
     "Avalonia.OpenGL.Egl.EglPlatformImageSurfaceRenderTargetBase": "FerroUI presents its windows itself: no renderer of .NET draws to an image of EGL.",
-    "Avalonia.OpenGL.Egl.EglPlatformSurfaceRenderTargetBase": "FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL."
+    "Avalonia.OpenGL.Egl.EglPlatformSurfaceRenderTargetBase": "FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.",
+    "Avalonia.Media.GlyphTypeface.new(IPlatformTypeface,FontSimulations)": "FerroUI draws with typefaces of its own: one of .NET has no glyphs there.",
+    "Avalonia.Media.Imaging.Bitmap.new(IBitmapImpl)": "FerroUI draws bitmaps of its own renderer: one of .NET has no pixels there."
   },
   "internals": [
     "Avalonia.Animation.IClock",
