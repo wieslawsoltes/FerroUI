@@ -70,7 +70,7 @@ namespace Avalonia.Media
         internal static uint Known(ISolidColorBrush solid)
         {
             uint argb = Argb(solid);
-            if (solid.GetType() == typeof(ImmutableSolidColorBrush) && SolidAt(argb) != solid) SolidAt(argb) = (ImmutableSolidColorBrush)solid;
+            if (solid.GetType() == typeof(ImmutableSolidColorBrush) && !ReferenceEquals(SolidAt(argb), solid)) SolidAt(argb) = (ImmutableSolidColorBrush)solid;
             return argb;
         }
 
