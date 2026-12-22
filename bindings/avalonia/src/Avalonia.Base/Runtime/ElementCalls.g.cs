@@ -44,6 +44,10 @@ namespace Avalonia
         internal virtual bool ElementRegisterPresenter(nint presenter) { return default; }
         bool IFerroElement.ElementRegisterPresenter(nint presenter) => ElementRegisterPresenter(presenter);
 
+        /// <summary>Makes the automation peer of a control whose class says which it has.</summary>
+        internal virtual ulong ElementCreatePeer() { return default; }
+        ulong IFerroElement.ElementCreatePeer() => ElementCreatePeer();
+
         /// <summary>Whether item <c>index</c> needs a container of its own, and the key it is recycled under (0: never).</summary>
         internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = default; return default; }
         bool IFerroElement.ElementNeedsContainer(int index, out long recycleKey) => ElementNeedsContainer(index, out recycleKey);
@@ -179,5 +183,9 @@ namespace Avalonia
         /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
         internal virtual int ElementPageEvent(nint what) { return default; }
         int IFerroElement.ElementPageEvent(nint what) => ElementPageEvent(what);
+
+        /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
+        internal virtual bool ElementMemberIs(int member) { return default; }
+        bool IFerroElement.ElementMemberIs(int member) => ElementMemberIs(member);
     }
 }

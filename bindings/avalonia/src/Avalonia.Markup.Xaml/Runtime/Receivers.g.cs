@@ -16,6 +16,8 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             var calls = new MarkupCalls { Resolve = &ResolveCalled, Place = &PlaceCalled, Invoke = &InvokeCalled, Release = &ReleaseCalled };
             FerroImports.MarkupHost(&calls);
         }
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int ResolveCalled(int p0, int p1)
         {
