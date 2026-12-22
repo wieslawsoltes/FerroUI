@@ -480,6 +480,11 @@ impl ObjectPropertyChangedObservable {
     }
 }
 
+/// The observable of what `read` gives for a property of an object.
+pub(crate) fn observable_of<T: PropertyValue>(target: &FerroObject, property: &'static FerroProperty, read: fn(&FerroObject) -> T) -> Rc<dyn IObservable<T>> {
+    PropertyObservable::create(target, property, read, |a, b| a == b, true)
+}
+
 /// An observable over the value of a property on an object.
 ///
 /// Listens to the object's change notifications while it has observers, and

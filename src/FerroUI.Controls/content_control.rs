@@ -7,7 +7,6 @@ use crate::templates::{
 };
 use crate::{Control, ControlImpl};
 use ferroui_base::collections::FerroList;
-use ferroui_base::data::TemplateBinding;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
@@ -185,9 +184,7 @@ impl ContentControl {
             let presenter = ContentPresenter::new();
             presenter.set_name(Some("PART_ContentPresenter".to_string()));
 
-            let bind = |property: &'static FerroProperty| {
-                presenter.bind_binding(property, &TemplateBinding::new(property));
-            };
+            let bind = |property: &'static FerroProperty| presenter.bind_to_templated_parent(property, property);
             bind(TemplatedControl::background_property().as_property());
             bind(TemplatedControl::background_sizing_property().as_property());
             bind(TemplatedControl::border_brush_property().as_property());

@@ -339,9 +339,15 @@ namespace Avalonia.Platform
     unsafe partial class DefaultPlatformSettings
     {
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnChangedCalled()
+        private static void OnChangedCalled(byte p0)
         {
-            try { OnChanged(); }
+            try { OnChanged(p0 != 0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void AskCalled(int p0, int p1, void* p2)
+        {
+            try { Ask(p0, p1, p2); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }

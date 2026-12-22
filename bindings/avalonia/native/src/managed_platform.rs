@@ -2,33 +2,41 @@
 
 use crate::managed_media::{give, guarded};
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::{KeyModifiers, PointerType};
-use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::input::{KeyGesture, KeyModifiers, PointerType};
+use ferroui_base::media::Color;
+use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, ThermalState};
+use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::utilities::HandlerList;
 use ferroui_base::{FerroLocator, LocatorExtensions, Size, Upcast};
 use ferroui_controls::platform::Screen;
 use ferroui_controls::TopLevel;
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
-use ferroui_capi_base::FerroSlice;
-use std::cell::RefCell;
+use ferroui_capi_base::{enums, FerroSlice};
+use std::cell::{Cell, RefCell};
+use std::ffi::c_void;
 use std::rc::Rc;
 use std::time::Duration;
 
 ferroui_base::ferro_thread_local! {
-    static WATCH: RefCell<Option<Rc<dyn IDisposable>>> = const { RefCell::new(None) };
+    static WATCH: RefCell<Option<[Rc<dyn IDisposable>; 2]>> = const { RefCell::new(None) };
+}
+
+/// The settings of the platform itself, which those of an application are built on.
+fn platform() -> Option<Rc<dyn IPlatformSettings>> {
+    let known = FerroLocator::current().get_service::<dyn IPlatformSettings>()?;
+    let own = OWN.with(|own| own.borrow().clone()).filter(|own| std::ptr::addr_eq(Rc::as_ptr(own), Rc::as_ptr(&known)));
+    Some(own.map_or(known, |own| own.platform.clone()))
 }
 
 /// The settings of the platform; where there is none, as on any thread but that of the user interface, those every platform has.
 fn settings() -> Rc<dyn IPlatformSettings> {
-    FerroLocator::current().get_service::<dyn IPlatformSettings>().unwrap_or_else(|| Rc::new(DefaultPlatformSettings::new()))
+    platform().unwrap_or_else(|| Rc::new(DefaultPlatformSettings::new()))
 }
 
 /// The key gestures of the platform, as the settings.
 fn hotkeys() -> Rc<PlatformHotkeyConfiguration> {
-    match FerroLocator::current().get_service::<dyn IPlatformSettings>() {
-        Some(platform) => platform.hotkey_configuration(),
-        None => Rc::default(),
-    }
+    let known = PLATFORM_KEYS.with(|known| known.borrow().clone());
+    known.or_else(|| platform().map(|platform| platform.hotkey_configuration())).unwrap_or_default()
 }
 
 /// The one window of an application that is shown in a frame buffer, with the input `input` is the handle of (`members_framebuffer.rs`). The
@@ -75,6 +83,10 @@ pub const FERRO_PLATFORM_DOUBLE_TAP_SIZE: i32 = 2;
 pub const FERRO_PLATFORM_DOUBLE_TAP_TIME: i32 = 3;
 /// How long a pointer is held for a press that is long (kind 32).
 pub const FERRO_PLATFORM_HOLD_TIME: i32 = 4;
+/// The language of the user, which is a text ([`ferro_avalonia_platform_language`]).
+pub const FERRO_PLATFORM_LANGUAGE: i32 = 5;
+/// The key gestures ([`ferro_avalonia_hotkeys`]).
+pub const FERRO_PLATFORM_HOTKEYS: i32 = 6;
 
 /// A setting of the platform (`FERRO_PLATFORM_*`) as numbers of [`crate::described`], for the kind of pointer `pointer` (0 a mouse, 1 a finger,
 /// 2 a pen) where it differs by it. Any thread. The list is the caller's (`ferro_slice_release`).
@@ -122,35 +134,10 @@ pub unsafe extern "C" fn ferro_avalonia_platform_language(out: *mut FerroSlice) 
     unsafe { give(guarded(String::new(), || settings().preferred_application_language()).into_bytes(), out) }
 }
 
-/// Key gestures as numbers: the modifiers of commands, of whole words and of a selection, then each list of gestures as their number and the
-/// key and the modifiers of each, in the order of the fields. `which` says of whom: the platform (0), those of Apple (1), those nobody
-/// changed (2), or those the modifiers `command`, `selection` and `words` make (3). The list is the caller's (`ferro_slice_release`).
-///
-/// # Safety
-/// `out` can be written.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_hotkeys(which: i32, command: i32, selection: i32, words: i32, out: *mut FerroSlice) -> FerroStatus {
-    let numbers = guarded(Vec::new(), || {
-        let modifiers = KeyModifiers::from_bits_truncate;
-        let keys = match which {
-            0 => hotkeys(),
-            1 => Rc::new(PlatformHotkeyConfiguration::apple()),
-            2 => Rc::default(),
-            _ => Rc::new(PlatformHotkeyConfiguration::with_modifiers(modifiers(command), modifiers(selection), modifiers(words))),
-        };
-        // Every field is named, so that a new one does not compile until it has its place here.
-        macro_rules! numbers {
-            ($($modifiers:ident)+; $($gestures:ident)+) => {{
-                let PlatformHotkeyConfiguration { $($modifiers,)+ $($gestures,)+ } = &*keys;
-                let mut numbers = vec![$($modifiers.bits()),+];
-                for gestures in [$($gestures),+] {
-                    numbers.push(gestures.len() as i32);
-                    numbers.extend(gestures.iter().flat_map(|gesture| [gesture.key() as i32, gesture.key_modifiers().bits()]));
-                }
-                numbers
-            }};
-        }
-        numbers!(
+/// Gives a macro the fields of the key gestures in the order .NET has them: first the modifiers, then the lists.
+macro_rules! with_hotkey_fields {
+    ($then:ident) => {
+        $then!(
             command_modifiers whole_word_text_action_modifiers selection_modifiers;
             copy cut paste undo redo select_all
             move_cursor_to_the_start_of_line move_cursor_to_the_end_of_line
@@ -159,25 +146,265 @@ pub unsafe extern "C" fn ferro_avalonia_hotkeys(which: i32, command: i32, select
             move_cursor_to_the_start_of_document_with_selection move_cursor_to_the_end_of_document_with_selection
             open_context_menu back page_up page_down page_right page_left
         )
+    };
+}
+
+/// The numbers of key gestures: the modifiers, then each list as how many it has and the key and the modifiers of each.
+fn numbers_of(keys: &PlatformHotkeyConfiguration) -> Vec<i32> {
+    // Every field is named, so that a new one does not compile until it has its place.
+    macro_rules! numbers {
+        ($($modifiers:ident)+; $($gestures:ident)+) => {{
+            let PlatformHotkeyConfiguration { $($modifiers,)+ $($gestures,)+ } = keys;
+            let mut numbers = vec![$($modifiers.bits()),+];
+            for gestures in [$($gestures),+] {
+                numbers.push(gestures.len() as i32);
+                numbers.extend(gestures.iter().flat_map(|gesture| [gesture.key() as i32, gesture.key_modifiers().bits()]));
+            }
+            numbers
+        }};
+    }
+    with_hotkey_fields!(numbers)
+}
+
+/// The key gestures [`numbers_of`] gives numbers for; none where a number is missing or is no key.
+fn hotkeys_of(numbers: &[i32]) -> Option<PlatformHotkeyConfiguration> {
+    let mut numbers = numbers.iter().copied();
+    let mut next = || numbers.next();
+    // The fields of a value are made in the order they are written in.
+    macro_rules! read {
+        ($($modifiers:ident)+; $($gestures:ident)+) => {
+            PlatformHotkeyConfiguration {
+                $($modifiers: KeyModifiers::from_bits_truncate(next()?),)+
+                $($gestures: (0..next()?).map(|_| Some(KeyGesture::new(enums::key_from(next()?).ok()?, KeyModifiers::from_bits_truncate(next()?)))).collect::<Option<Vec<_>>>()?,)+
+            }
+        };
+    }
+    Some(with_hotkey_fields!(read))
+}
+
+/// Key gestures as [`numbers_of`] writes them. `which` says of whom: the platform (0), those of Apple (1), those nobody
+/// changed (2), or those the modifiers `command`, `selection` and `words` make (3). The list is the caller's (`ferro_slice_release`).
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_hotkeys(which: i32, command: i32, selection: i32, words: i32, out: *mut FerroSlice) -> FerroStatus {
+    let numbers = guarded(Vec::new(), || {
+        let modifiers = KeyModifiers::from_bits_truncate;
+        numbers_of(&match which {
+            0 => hotkeys(),
+            1 => Rc::new(PlatformHotkeyConfiguration::apple()),
+            2 => Rc::default(),
+            _ => Rc::new(PlatformHotkeyConfiguration::with_modifiers(modifiers(command), modifiers(selection), modifiers(words))),
+        })
     });
     // SAFETY: the caller's.
     unsafe { give(numbers, out) }
 }
 
-/// Calls `changed` when the platform has other colors. UI thread only.
+/// Calls `changed` when the platform has other colors (`false`) or the user another language (`true`). UI thread only.
 ///
 /// # Safety
 /// `changed` can be called until the application ends.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_watch(changed: unsafe extern "C" fn()) -> FerroStatus {
-    let Some(platform) = FerroLocator::current().get_service::<dyn IPlatformSettings>() else {
+pub unsafe extern "C" fn ferro_avalonia_platform_watch(changed: unsafe extern "C" fn(bool)) -> FerroStatus {
+    let Some(platform) = platform() else {
         return crate::managed::not_supported("the platform tells no settings");
     };
     guarded(FERRO_INVALID_VALUE, || {
-        // SAFETY: as the caller says.
-        let watch = platform.color_values_changed(Rc::new(move |_| unsafe { changed() }));
+        // SAFETY of both: as the caller says.
+        let watch = [
+            platform.color_values_changed(Rc::new(move |_| unsafe { changed(false) })),
+            platform.preferred_application_language_changed(Rc::new(move || unsafe { changed(true) })),
+        ];
         WATCH.with(|known| known.borrow_mut().replace(watch));
         FERRO_OK
+    })
+}
+
+// ---- what an application says instead ----------------------------------------------------------------------------------
+
+/// What .NET says instead of the platform: a setting (`FERRO_PLATFORM_*`), the kind of pointer, and where it gives the bytes of its numbers, or of
+/// a text, with `ferro_avalonia_asset_give`. It gives nothing where the application has nothing of its own.
+type Ask = unsafe extern "C" fn(i32, i32, *mut c_void);
+
+ferroui_base::ferro_thread_local! {
+    static ASK: Cell<Option<Ask>> = const { Cell::new(None) };
+    /// The settings of the application, which are asked for in place of those of the platform.
+    static OWN: RefCell<Option<Rc<OwnSettings>>> = const { RefCell::new(None) };
+    /// The key gestures of the platform, since those of the application are asked for in place of them.
+    static PLATFORM_KEYS: RefCell<Option<Rc<PlatformHotkeyConfiguration>>> = const { RefCell::new(None) };
+    /// The key gestures of the application, with what they are made of.
+    static OWN_KEYS: RefCell<Option<(Vec<u8>, Rc<PlatformHotkeyConfiguration>)>> = const { RefCell::new(None) };
+}
+
+fn asked(setting: i32, pointer: PointerType) -> Option<Vec<u8>> {
+    let ask = ASK.with(Cell::get)?;
+    let mut said: Option<Vec<u8>> = None;
+    // SAFETY: .NET gave the function, and `said` lives through the call.
+    unsafe { ask(setting, enums::pointer_type_to(pointer), (&raw mut said).cast()) };
+    said
+}
+
+/// The numbers of a setting of the application.
+fn asked_numbers<const COUNT: usize>(setting: i32, pointer: PointerType) -> Option<[f64; COUNT]> {
+    let said = asked(setting, pointer).filter(|said| said.len() == COUNT * 8)?;
+    let mut numbers = [0.0; COUNT];
+    for (number, bytes) in numbers.iter_mut().zip(said.chunks_exact(8)) {
+        *number = f64::from_ne_bytes(bytes.try_into().unwrap_or_default());
+    }
+    Some(numbers)
+}
+
+/// The key gestures of the application, which can change its lists at any time: they are the same object as long as nothing of them is another.
+fn asked_hotkeys() -> Option<Rc<PlatformHotkeyConfiguration>> {
+    let said = asked(FERRO_PLATFORM_HOTKEYS, PointerType::Mouse)?;
+    OWN_KEYS.with(|known| {
+        let mut known = known.borrow_mut();
+        if !known.as_ref().is_some_and(|(numbers, _)| *numbers == said) {
+            let numbers: Vec<i32> = said.chunks_exact(4).map(|bytes| i32::from_ne_bytes(bytes.try_into().unwrap_or_default())).collect();
+            *known = hotkeys_of(&numbers).map(|keys| (said, Rc::new(keys)));
+        }
+        known.as_ref().map(|(_, keys)| keys.clone())
+    })
+}
+
+/// The settings of an application on those of the platform, which has what .NET does not know.
+struct OwnSettings {
+    platform: Rc<dyn IPlatformSettings>,
+    colors_changed: Rc<HandlerList<dyn Fn(&PlatformColorValues)>>,
+    language_changed: Rc<HandlerList<dyn Fn()>>,
+}
+
+/// Adds a handler, which goes with what this returns.
+fn heard<F: ?Sized + 'static>(handlers: &Rc<HandlerList<F>>, handler: Rc<F>) -> Rc<dyn IDisposable> {
+    let (handlers, token) = (handlers.clone(), handlers.add(handler));
+    Disposable::create(move || {
+        handlers.remove(token);
+    })
+}
+
+impl IPlatformSettings for OwnSettings {
+    fn get_tap_size(&self, type_: PointerType) -> Size {
+        asked_numbers(FERRO_PLATFORM_TAP_SIZE, type_).map_or_else(|| self.platform.get_tap_size(type_), |[width, height]| Size::new(width, height))
+    }
+
+    fn get_double_tap_size(&self, type_: PointerType) -> Size {
+        asked_numbers(FERRO_PLATFORM_DOUBLE_TAP_SIZE, type_)
+            .map_or_else(|| self.platform.get_double_tap_size(type_), |[width, height]| Size::new(width, height))
+    }
+
+    fn get_double_tap_time(&self, type_: PointerType) -> Duration {
+        asked_numbers(FERRO_PLATFORM_DOUBLE_TAP_TIME, type_)
+            .and_then(|[seconds]| Duration::try_from_secs_f64(seconds).ok())
+            .unwrap_or_else(|| self.platform.get_double_tap_time(type_))
+    }
+
+    fn hold_wait_duration(&self) -> Duration {
+        asked_numbers(FERRO_PLATFORM_HOLD_TIME, PointerType::Mouse)
+            .and_then(|[seconds]| Duration::try_from_secs_f64(seconds).ok())
+            .unwrap_or_else(|| self.platform.hold_wait_duration())
+    }
+
+    fn hotkey_configuration(&self) -> Rc<PlatformHotkeyConfiguration> {
+        asked_hotkeys().unwrap_or_else(|| self.platform.hotkey_configuration())
+    }
+
+    fn preferred_application_language(&self) -> String {
+        asked(FERRO_PLATFORM_LANGUAGE, PointerType::Mouse)
+            .and_then(|said| String::from_utf8(said).ok())
+            .unwrap_or_else(|| self.platform.preferred_application_language())
+    }
+
+    fn animations_enabled(&self) -> bool {
+        self.platform.animations_enabled()
+    }
+
+    fn transparency_enabled(&self) -> bool {
+        self.platform.transparency_enabled()
+    }
+
+    fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.platform.accessibility_settings_changed(handler)
+    }
+
+    fn get_color_values(&self) -> PlatformColorValues {
+        let platform = self.platform.get_color_values();
+        let Some([variant, contrast, accents @ ..]) = asked_numbers::<5>(FERRO_PLATFORM_COLORS, PointerType::Mouse) else {
+            return platform;
+        };
+        let [first, second, third] = accents.map(|color| Color::from_uint32(color as u32));
+        let shades = platform.accent_shades().filter(|_| platform.accent_color1() == first);
+        platform
+            .with_theme_variant(enums::platform_theme_variant_from(variant as i32).unwrap_or(platform.theme_variant()))
+            .with_contrast_preference(enums::color_contrast_preference_from(contrast as i32).unwrap_or(platform.contrast_preference()))
+            .with_accent_color1(first)
+            .with_accent_color2(second)
+            .with_accent_color3(third)
+            .with_accent_shades(shades)
+    }
+
+    fn color_values_changed(&self, handler: Rc<dyn Fn(&PlatformColorValues)>) -> Rc<dyn IDisposable> {
+        heard(&self.colors_changed, handler)
+    }
+
+    fn preferred_application_language_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        heard(&self.language_changed, handler)
+    }
+
+    fn energy_saver_enabled(&self) -> bool {
+        self.platform.energy_saver_enabled()
+    }
+
+    fn energy_saver_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.platform.energy_saver_changed(handler)
+    }
+
+    fn thermal_state(&self) -> ThermalState {
+        self.platform.thermal_state()
+    }
+
+    fn thermal_state_changed(&self, handler: Rc<dyn Fn(ThermalState)>) -> Rc<dyn IDisposable> {
+        self.platform.thermal_state_changed(handler)
+    }
+}
+
+/// Has FerroUI ask .NET from now on, in place of the platform there is: for the key gestures (`FERRO_PLATFORM_HOTKEYS`) or for the settings (any
+/// other number). A platform that starts later has its own again. UI thread only.
+///
+/// # Safety
+/// `ask` can be called until the application ends.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_platform_own(which: i32, ask: unsafe extern "C" fn(i32, i32, *mut c_void)) -> FerroStatus {
+    crate::managed::status_of(|| {
+        ASK.with(|known| known.set(Some(ask)));
+        let platform = platform();
+        if which == FERRO_PLATFORM_HOTKEYS {
+            let keys = platform.is_some().then(hotkeys);
+            PLATFORM_KEYS.with(|known| known.borrow_mut().clone_from(&keys));
+            FerroLocator::current_mutable().bind::<PlatformHotkeyConfiguration>().to_func(move || asked_hotkeys().or_else(|| keys.clone()));
+        } else {
+            let platform = platform.unwrap_or_else(|| Rc::new(DefaultPlatformSettings::new()));
+            let own = Rc::new(OwnSettings { platform, colors_changed: Rc::new(HandlerList::new()), language_changed: Rc::new(HandlerList::new()) });
+            OWN.with(|known| known.borrow_mut().replace(own.clone()));
+            FerroLocator::current_mutable().bind::<dyn IPlatformSettings>().to_constant(own);
+        }
+    })
+}
+
+/// The settings of the application have other colors, or another language (`is_language`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_platform_own_changed(is_language: bool) -> FerroStatus {
+    let Some(own) = OWN.with(|own| own.borrow().clone()) else {
+        return FERRO_OK;
+    };
+    crate::managed::status_of(|| {
+        if is_language {
+            own.language_changed.snapshot().iter().for_each(|(_, handler)| handler());
+        } else {
+            let colors = own.get_color_values();
+            own.colors_changed.snapshot().iter().for_each(|(_, handler)| handler(&colors));
+        }
     })
 }
 

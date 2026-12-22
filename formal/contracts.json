@@ -54578,7 +54578,7 @@
     {
       "id": "src.ferro_ui_base.value_store_reparent_clears_inherited_lookups",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
-      "pattern": "self\\.inheritance_ancestor\\.set\\(ancestor\\.map\\(Ref::downgrade\\)\\);\\s*if let Some\\(rare\\) = self\\.rare\\.get\\(\\) \\{\\s*rare\\.inherited_lookups\\.borrow_mut\\(\\)\\.clear\\(\\);",
+      "pattern": "self\\.inheritance_ancestor\\.set\\(ancestor\\.map\\(Ref::downgrade\\)\\);\\s*if let Some\\(known\\) = self\\.rare\\.get\\(\\)\\.and_then\\(\\|rare\\| rare\\.inherited_lookups\\.get\\(\\)\\) \\{\\s*drop\\(known\\.found\\.take\\(\\)\\);",
       "dotall": true,
       "law": "FerroLean.Performance.LayoutStyleMemoryInvariants.value_store_reparent_clears_inherited_lookups",
       "description": "ValueStore::on_inheritance_ancestor_changed clears inherited_lookups of every store that gets another ancestor, to release stale ancestor Rc refs."
@@ -63719,19 +63719,19 @@
     {
       "id": "src.ferro_ui_base.style_template_list_tells",
       "file": "src/FerroUI.Base/property_store/template_part.rs",
-      "pattern": "if value\\.value_eq\\(&\\*old\\) \\{\\s*self\\.put_template_value\\(index, &value\\);\\s*continue;",
+      "pattern": "if value\\.value_eq\\(&\\*old\\) \\{\\s*self\\.put_template_value\\(index, property, &value\\);\\s*continue;",
       "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.publishing_tells_what_the_items_tell"
     },
     {
       "id": "src.ferro_ui_base.style_template_list_values",
       "file": "src/FerroUI.Base/property_store/template_part.rs",
-      "pattern": "self\\.put_template_value\\(index, &value\\);\\s*self\\.tell_template_value\\(owner, property, &\\*old, &value\\);",
+      "pattern": "self\\.put_template_value\\(index, property, &value\\);\\s*self\\.tell_template_value\\(owner, property, &\\*old, &value\\);",
       "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.publishing_gives_what_the_items_have"
     },
     {
       "id": "src.ferro_ui_base.style_template_list_covered",
       "file": "src/FerroUI.Base/property_store/template_part.rs",
-      "pattern": "\\} else \\{\\s*self\\.put_template_value\\(index, &value\\);\\s*\\}\\s*\\}",
+      "pattern": "\\} else \\{\\s*self\\.put_template_value\\(index, property, &value\\);\\s*\\}\\s*\\}",
       "law": "FerroLean.Src.FerroUIBase.StyleTemplateList.a_covered_item_is_silent"
     },
     {
@@ -63761,7 +63761,7 @@
     {
       "id": "src.ferro_ui_base.style_turns_resource_look_up",
       "file": "src/FerroUI.Base/property_store/resource_entry.rs",
-      "pattern": "if resources \\{\\s*found = ResourceFound::default\\(\\);\\s*\\} else if found\\.host\\.is_some\\(\\) && found\\.theme_invariant \\{\\s*return;",
+      "pattern": "if !resources \\{\\s*found = ResourceFound \\{ host: self\\.host\\.get\\(\\), theme_invariant: self\\.is_theme_invariant\\.get\\(\\) \\};\\s*if found\\.host\\.is_some\\(\\) && found\\.theme_invariant \\{\\s*return;",
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.an_entry_looks_up_when_the_expression_does"
     },
     {
@@ -64405,6 +64405,30 @@
       "file": "src/FerroUI.Base/rendering/composition/server/server_draw_items.rs",
       "law": "FerroLean.Src.FerroUIBase.ItemScopes.the_scopes_of_a_list_are_those_of_its_tree",
       "pattern": "place_scopes\\(\\&items\\,\\ range\\.start\\,\\ range\\.end\\,\\ \\|index\\,\\ item\\,\\ scope\\|\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.template_shape_goes_on",
+      "file": "src/FerroUI.Base/property_store/template_shape.rs",
+      "law": "FerroLean.Src.FerroUIBase.TemplateShape.nobody_else_is_touched",
+      "pattern": "Some\\(known\\) if \\*known == item => return \\(None, true\\),[\\s\\S]*?debug_assert_eq!\\(items\\.len\\(\\), count,[^\\n]*\\n\\s*items\\.push\\(item\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.template_shape_goes_over",
+      "file": "src/FerroUI.Base/property_store/template_shape.rs",
+      "law": "FerroLean.Src.FerroUIBase.TemplateShape.the_item_comes_behind",
+      "pattern": "\\*common as usize == count && other\\.items\\.borrow\\(\\)\\[count\\] == item[\\s\\S]*?own\\.extend_from_slice\\(&items\\[\\.\\.count\\]\\);\\s*own\\.push\\(item\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.one_place_for_many",
+      "file": "src/FerroUI.Base/ferro_object.rs",
+      "law": "FerroLean.Src.FerroUIBase.FollowedRows.one_place_for_many",
+      "pattern": "for _ in 0\\.\\.self\\.times\\(e\\.property\\(\\)\\.id\\(\\)\\) \\{\\s*match self \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.inherited_near_and_kept",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "law": "FerroLean.Src.FerroUIBase.InheritedRecord.asked_is_a_walk",
+      "pattern": "for _ in 0\\.\\.NEAR_HOLDERS \\{[\\s\\S]*?store\\.get_or_promote_effective_value\\(&holder, property\\)\\.or_else\\(\\|\\| store\\.inherited_by_holder\\(&holder, property\\)\\)"
     }
   ]
 }

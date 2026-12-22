@@ -7,27 +7,34 @@
 //! share what they find (`styling::engine::found`), and only those with resources of their own in great numbers do this.
 
 use super::IValueEntry;
-use crate::controls::ResourcesChangedEventArgs;
+use crate::controls::{ResourcesChangedEventArgs, WeakResourceHost};
 use crate::data::core::ValueTypes;
 use crate::data::{BindingBase, BindingPriority, ResourceFound};
-use crate::{BoxedValue, FerroObject, FerroProperty, StyledElement, WeakRef};
+use crate::utilities::OptionCell;
+use crate::{BoxedValue, FerroProperty, StyledElement, UnsetValueType};
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The value a setter of a resource gives an element.
 pub(crate) struct ResourceEntry {
     property: &'static FerroProperty,
     binding: Rc<dyn BindingBase>,
-    priority: BindingPriority,
-    /// What the expression would have published: the resource converted for the property, or the unset value.
-    value: RefCell<Option<BoxedValue>>,
+    /// The resource converted for the property, or the default value of the property where it is not there.
+    value: OptionCell<BoxedValue>,
+    /// Where the resource was found, asked first when the theme variant changes, and whether it is the same for each.
+    host: OptionCell<WeakResourceHost>,
     /// The number of the last change of resources when the value was looked up.
     looked_up_at: Cell<i32>,
-    /// Where the resource was found, asked first when the theme variant changes.
-    found: RefCell<ResourceFound>,
-    owner: WeakRef<FerroObject>,
+    priority: BindingPriority,
+    is_theme_invariant: Cell<bool>,
+    /// The resource is not there: the expression of the original publishes the unset value.
+    is_unset: Cell<bool>,
 }
+
+// An element without a language binding has one for each setter of its theme that names a resource (docs/porting/desktop-performance.md, section 9.119).
+#[cfg(target_pointer_width = "64")]
+const _: () = assert!(std::mem::size_of::<ResourceEntry>() <= 80);
 
 impl ResourceEntry {
     /// The entry of `binding` at `element`, `None` where the binding does not resolve its resource itself.
@@ -40,15 +47,30 @@ impl ResourceEntry {
         let looked_up_at = ResourcesChangedEventArgs::last_sequence_number();
         let mut found = ResourceFound::default();
         let value = (**binding).resolve_resource(element, property, &mut found)?;
-        Some(Rc::new(Self {
+        let made = Self {
             property,
             binding: binding.clone(),
-            priority,
-            value: RefCell::new(value),
+            value: OptionCell::new(),
+            host: OptionCell::new(),
             looked_up_at: Cell::new(looked_up_at),
-            found: RefCell::new(found),
-            owner: element.to_weak(),
-        }))
+            priority,
+            is_theme_invariant: Cell::new(false),
+            is_unset: Cell::new(false),
+        };
+        made.set_found(found);
+        made.set_value(element, value);
+        Some(Rc::new(made))
+    }
+
+    fn set_found(&self, found: ResourceFound) {
+        self.is_theme_invariant.set(found.theme_invariant);
+        self.host.set(found.host);
+    }
+
+    fn set_value(&self, element: &StyledElement, value: Option<BoxedValue>) {
+        let is_unset = value.as_ref().is_some_and(|value| value.is::<UnsetValueType>());
+        self.is_unset.set(is_unset);
+        self.value.set(if is_unset { Some(self.property.routes().route_get_default_value(element.get_type())) } else { value });
     }
 
     /// The number of the last change of resources when the value was looked up.
@@ -61,24 +83,28 @@ impl ResourceEntry {
     /// where the resource was found, and a resource that is the same for every theme variant there is not looked up for
     /// another one.
     pub(crate) fn look_up(self: &Rc<Self>, element: &StyledElement, resources: bool) {
-        let mut found = self.found.borrow().clone();
-        if resources {
-            found = ResourceFound::default();
-        } else if found.host.is_some() && found.theme_invariant {
-            return;
+        let mut found = ResourceFound::default();
+        if !resources {
+            found = ResourceFound { host: self.host.get(), theme_invariant: self.is_theme_invariant.get() };
+            if found.host.is_some() && found.theme_invariant {
+                return;
+            }
         }
         self.looked_up_at.set(ResourcesChangedEventArgs::last_sequence_number());
         let value = (*self.binding).resolve_resource(element, self.property, &mut found);
-        *self.found.borrow_mut() = found;
+        self.set_found(found);
         let Some(value) = value else { return };
-        let is_same = ValueTypes::identity_equals(value.as_ref(), self.value.borrow().as_ref());
+        let is_same = if value.as_ref().is_some_and(|value| value.is::<UnsetValueType>()) {
+            self.is_unset.get()
+        } else {
+            !self.is_unset.get() && ValueTypes::identity_equals(value.as_ref(), self.value.get().as_ref())
+        };
         if is_same {
             return;
         }
-        *self.value.borrow_mut() = value;
-        let Some(owner) = self.owner.upgrade() else { return };
+        self.set_value(element, value);
         let entry: Rc<dyn IValueEntry> = self.clone();
-        owner.values().on_entry_changed(&owner, self.property, &entry, self.priority, true, false);
+        element.values().on_entry_changed(element, self.property, &entry, self.priority, true, false);
     }
 }
 
@@ -97,12 +123,7 @@ impl IValueEntry for ResourceEntry {
 
     /// As the expression gives it: the default value of the property where the resource is not there.
     fn get_value_boxed(&self) -> Option<BoxedValue> {
-        let value = self.value.borrow().clone();
-        if value.as_ref().is_some_and(|v| v.is::<crate::UnsetValueType>()) {
-            let owner = self.owner.upgrade()?;
-            return Some(self.property.routes().route_get_default_value(owner.get_type()));
-        }
-        value
+        self.value.get()
     }
 
     fn unsubscribe(&self) {}

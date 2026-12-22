@@ -138,8 +138,8 @@ pub(crate) struct StyleSet {
     /// change of them leads is the same for every element in a state ([`StyleState::turn`]).
     #[cfg(feature = "language-binding")]
     pub goes_by_own: bool,
-    /// The classes of the element alone decide which rules are on, and an element keeps nothing beside its state: no entries of its own, no
-    /// animations, and nobody who tells it of a rule.
+    /// The classes of the element alone decide which rules are on, and nothing runs at an element beside its values: no animations, and nobody who
+    /// tells it of a rule. Entries of its own it makes when it is asked for them.
     #[cfg(feature = "language-binding")]
     pub is_plain: bool,
     told_order: Option<Box<[u32]>>,
@@ -177,6 +177,8 @@ pub(crate) struct StyleState {
     ids: Box<[u32]>,
     winners: Box<[Winner]>,
     edges: RefCell<Vec<(u64, bool, Rc<Edge>)>>,
+    /// The properties that have their value from an entry an element makes for itself: so many entries it makes, nearly always.
+    pub own_givers: u32,
     /// Where an element went from here that got other classes: those of them the rules ask for, the state, and what changes by it, none where
     /// it is this one. The states are of the same set.
     #[cfg(feature = "language-binding")]
@@ -344,7 +346,7 @@ impl StyleSet {
         let animated = rules.iter().any(|rule| rule.animations.is_some());
         Rc::new(Self {
             #[cfg(feature = "language-binding")]
-            is_plain: parent == 0 && high.is_empty() && open.is_empty() && own_entries.is_empty() && !animated,
+            is_plain: parent == 0 && high.is_empty() && open.is_empty() && !animated,
             #[cfg(feature = "language-binding")]
             goes_by_own: own != 0 && parent == 0 && high.is_empty() && open.is_empty() && uncertain.is_empty() && !animated,
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
@@ -414,6 +416,15 @@ impl StyleSet {
     /// Whether the elements have the property in an effective value.
     pub fn is_kept(&self, id: u32) -> bool {
         self.kept.binary_search(&id).is_ok()
+    }
+
+    /// [`layout`](Self::layout), held.
+    pub fn layout_rc(self: &Rc<Self>) -> Rc<Self> {
+        #[cfg(feature = "language-binding")]
+        if let Some(Found::Shared(base, ..)) = &self.found {
+            return base.clone();
+        }
+        self.clone()
     }
 
     /// The place of an entry among those the element makes for itself.
@@ -492,7 +503,7 @@ impl StyleSet {
             return NonNull::from(&**state);
         }
         let mut winners: Vec<Winner> = Vec::new();
-        let mut bits = 0;
+        let (mut bits, mut own_givers) = (0, 0);
         let mut index = 0;
         while index < self.by_property.len() {
             let id = self.by_property[index].0;
@@ -500,6 +511,7 @@ impl StyleSet {
             index += group.len();
             let Some((_, rule, place)) = group.iter().rev().find(|(_, rule, _)| is_on(&on, *rule as usize)) else { continue };
             if self.is_kept(id) {
+                own_givers += u32::from(self.own_entry(*rule, *place).is_some());
                 continue;
             }
             #[cfg(feature = "language-binding")]
@@ -537,6 +549,7 @@ impl StyleSet {
             ids: winners.iter().map(|winner| winner.property.id()).collect(),
             winners: winners.into(),
             edges: RefCell::default(),
+            own_givers,
             #[cfg(feature = "language-binding")]
             turns: RefCell::default(),
             #[cfg(feature = "language-binding")]

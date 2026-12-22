@@ -1032,7 +1032,7 @@ def csharp_with_values(members: list) -> list:
             continue
         if "values" in m and m["values"][0].endswith("[]"):
             # The values of a list lie in the form FerroUI has them in.
-            taken = [m["first"]] * ("first" in m) + [f"FerroAbi.FerroBase{m['values'][0][:-2]}.List(given[{2 * at}], given[{2 * at + 1}])" for at in range(len(m["values"]) - 1)]
+            taken = [m["first"]] * ("first" in m) + [f"global::FerroUI.Abi.Avalonia_Controls.FerroAbi.FerroBase{m['values'][0][:-2]}.List(given[{2 * at}], given[{2 * at + 1}])" for at in range(len(m["values"]) - 1)]
             out.append(f"                case {i}: {{ var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, nint>(values); {handlers_of(m)}?.Invoke(this, new {m['args']}({', '.join(taken)})); break; }}")
             continue
         kind = "global::Avalonia." + KIND_TYPES[m["changes"] if "changes" in m else m["values"][0]]
