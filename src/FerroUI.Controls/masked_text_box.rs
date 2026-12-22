@@ -32,6 +32,7 @@ impl FerroObjectImpl for MaskedTextBox {
     fn constructed(this: &Self) {
         // The static constructor runs before the instance constructors.
         Self::parent_constructed(this);
+        this.coerce_value(Self::culture_property().as_property());
     }
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -350,7 +351,10 @@ ferroui_base::ferro_properties! { impl MaskedTextBox {
     ferro_property!(
         /// Defines the `Culture` property.
         pub fn culture_property() -> StyledProperty<Option<CultureInfo>> {
-            FerroProperty::register::<MaskedTextBox, _>("Culture", Some(CultureInfo::current_formatting()))
+            FerroProperty::register_with::<MaskedTextBox, _>(
+                "Culture",
+                StyledPropertyOptions::new(None).coerce(|_, value| value.or_else(|| Some(CultureInfo::current_formatting()))),
+            )
         }
     );
 

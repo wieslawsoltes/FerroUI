@@ -119,6 +119,7 @@
     "Avalonia.Platform.PlatformColorValues.new()": "{ AccentColor1 = new(255, 0, 120, 215); }",
     "Avalonia.Utilities.SpanHelpers.TryParseEnum(ReadOnlySpan`1,Boolean,TEnum&)": "=> global::System.Enum.TryParse(span, ignoreCase, out value);",
     "Avalonia.Controls.TreeView.SelectionChanged(EventHandler`1)": "{ add => AddHandler(global::Avalonia.Controls.Primitives.SelectingItemsControl.SelectionChangedEvent, value); remove => RemoveHandler(global::Avalonia.Controls.Primitives.SelectingItemsControl.SelectionChangedEvent, value); }",
+    "Avalonia.Controls.MaskedTextBox.new()": "{ SetCurrentValue(CultureProperty, global::System.Globalization.CultureInfo.CurrentCulture); }",
     "Avalonia.Controls.MaskedTextBox.new(MaskedTextProvider)": "{ global::System.ArgumentNullException.ThrowIfNull(maskedTextProvider); AsciiOnly = maskedTextProvider.AsciiOnly; Culture = maskedTextProvider.Culture; Mask = maskedTextProvider.Mask; PasswordChar = maskedTextProvider.PasswordChar; PromptChar = maskedTextProvider.PromptChar; }",
     "Avalonia.Controls.MaskedTextBox.MaskProvider()": "{ if (Mask is not { Length: > 0 } mask) return null; var made = new global::System.ComponentModel.MaskedTextProvider(mask, Culture, true, PromptChar, PasswordChar, AsciiOnly) { ResetOnPrompt = ResetOnPrompt, ResetOnSpace = ResetOnSpace }; if (Text is { } text) made.Set(text); return made; }",
     "Avalonia.Controls.NativeMenu.Add(NativeMenuItemBase)": "=> Items.Add(item);",

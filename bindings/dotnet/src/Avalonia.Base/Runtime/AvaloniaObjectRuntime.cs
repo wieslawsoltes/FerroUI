@@ -511,6 +511,7 @@ namespace Avalonia
             char letter => letter == 0 ? "" : letter.ToString(),
             IFerroWords own when OwnAssemblies.Contains(own.GetType()) => own.Words,
             TextTrimming => value.ToString(),
+            CultureInfo culture => culture.Name,
             IEnumerable<FontFeature> features => string.Join(",", features),
             // The same in every culture, as FerroUI reads it with its own.
             DateTime or DateTimeOffset => ((IFormattable)value).ToString("o", CultureInfo.InvariantCulture),

@@ -26,13 +26,13 @@ use ferroui_base::interactivity::{
     IRoutedEventArgs, Interactive, InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies,
 };
 use ferroui_base::layout::{HorizontalAlignment, Layoutable, LayoutableImpl, LayoutableImplExt, VerticalAlignment};
-use ferroui_base::media::text_formatting::unicode::GraphemeEnumerator;
+use ferroui_base::media::text_formatting::unicode::{GraphemeEnumerator, TextSegmentation};
 use ferroui_base::media::text_formatting::{
     GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, LogicalDirection, TextEndOfLine,
     TextLayout, TextParagraphProperties, TextRun, TextRunProperties,
 };
 use ferroui_base::media::{
-    BaselineAlignment, CharacterHit, FlowDirection, IBrush, TextAlignment, TextWrapping, Typeface,
+    BaselineAlignment, FlowDirection, IBrush, TextAlignment, TextWrapping, Typeface,
 };
 use ferroui_base::platform::IPlatformSettings;
 use ferroui_base::reactive::{IDisposable, Subscription};
@@ -643,23 +643,7 @@ impl InputElementImpl for TextBox {
                         }
 
                         if !this.delete_selection() {
-                            let character_hit = presenter.get_next_character_hit(LogicalDirection::Backward);
-
-                            let mut backspace_position =
-                                character_hit.first_character_index() + character_hit.trailing_length();
-
-                            let text_layout = presenter.text_layout();
-
-                            let line_index = text_layout.get_line_index_from_character_index(caret_index, true);
-
-                            let backspace_character_hit = text_layout.text_lines()[line_index as usize]
-                                .get_backspace_caret_character_hit(CharacterHit::new(caret_index));
-
-                            if backspace_character_hit.first_character_index() > backspace_position
-                                && backspace_character_hit.first_character_index() < caret_index
-                            {
-                                backspace_position = backspace_character_hit.first_character_index();
-                            }
+                            let backspace_position = TextSegmentation::backspace_start(caret_index.max(0) as usize, &text) as i32;
 
                             if caret_index != backspace_position {
                                 let start = backspace_position.min(caret_index);

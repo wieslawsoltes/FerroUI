@@ -17,7 +17,7 @@ use ferroui_base::media::{
     text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, FontVariationSettings, GlyphRun, IBrush, ITransform,
     MediaCollection, Points, TextTrimming,
 };
-use ferroui_base::utilities::SpanStringTokenizer;
+use ferroui_base::utilities::{CultureInfo, SpanStringTokenizer};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, shim,
@@ -108,6 +108,11 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     return object.set_value(property, Some(text_of(units())));
                 } else if let Some(property) = property.as_styled::<String>() {
                     return object.set_value(property, text_of(units()));
+                } else if let Some(property) = property.as_styled::<char>() {
+                    // No letter is one without a text: a box shows its text again.
+                    return object.set_value(property, text_of(units()).chars().next().unwrap_or('\0'));
+                } else if let Some(property) = property.as_styled::<Option<CultureInfo>>() {
+                    return object.set_value(property, Some(CultureInfo::get_culture_info(&text_of(units()))));
                 }
             }
             (8, Some(property)) => {

@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use crate::media::text_formatting::bidi_reorderer::BidiReorderer;
 use crate::media::text_formatting::indexed_text_run::IndexedTextRun;
-use crate::media::text_formatting::unicode::{Codepoint, CodepointEnumerator};
+use crate::media::text_formatting::unicode::{CodepointEnumerator, TextSegmentation};
 use crate::media::text_formatting::{
     DrawableTextRun, FontFamilyLineMetrics, ITextDrawingSink, JustificationProperties, LogicalDirection, ShapedTextRun, TextBounds,
     TextCollapsingProperties, TextLine, TextLineBreak, TextLineMetrics, TextLineMetricsMode, TextParagraphProperties, TextRun,
@@ -483,31 +483,7 @@ impl TextLineImpl {
                     let characters = glyph_run.characters();
                     let characters = characters.span();
 
-                    let mut length = 0i32;
-
-                    loop {
-                        let (codepoint, count) = Codepoint::read_at(characters, length as usize);
-
-                        if codepoint == Codepoint::REPLACEMENT_CODEPOINT {
-                            break;
-                        }
-
-                        let mut count = count as i32;
-
-                        if codepoint.value() == 0x0D {
-                            let (next_codepoint, lf_count) = Codepoint::read_at(characters, (length + count) as usize);
-
-                            if next_codepoint.value() == 0x0A {
-                                count += lf_count as i32;
-                            }
-                        }
-
-                        if length + count >= run_offset {
-                            break;
-                        }
-
-                        length += count;
-                    }
+                    let length = TextSegmentation::backspace_start(run_offset as usize, characters) as i32;
 
                     previous_character_hit = CharacterHit::new(character_index - run_offset + length);
                 } else {
