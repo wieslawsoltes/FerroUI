@@ -24,7 +24,7 @@ namespace Avalonia.Media
         internal long Drawing => drawing;
 
         /// <summary>Draws a line or a layout of lines without anything an application draws itself.</summary>
-        internal void DrawText(FerroOwned text, Point origin) => Record(FerroDraw.DrawText, text.ForRecord(Kept), default, default, origin.X, origin.Y);
+        internal void DrawLines(FerroOwned text, Point origin) => Record(FerroDraw.DrawText, text.ForRecord(Kept), default, default, origin.X, origin.Y);
 
         /// <summary>FerroUI has the operation until it disposes it (<c>custom_draw.rs</c>).</summary>
         public override void Custom(ICustomDrawOperation custom)
@@ -135,7 +135,6 @@ namespace Avalonia.Media
     {
         private readonly FerroOwned _picture = new(picture);
         public ulong FerroHandle => _picture.Handle;
-        IRef<IGlyphRunImpl>? IImmutableGlyphRunReference.GlyphRun => null;
         public void Dispose() => _picture.Release();
     }
 }

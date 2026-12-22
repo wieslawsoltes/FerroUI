@@ -68,7 +68,7 @@ namespace Avalonia.Media.TextFormatting
         internal static void Draw(DrawingContext context, FerroOwned text, Point origin, List<DrawableTextRun> drawn)
         {
             var to = (FerroDrawingContext)context;
-            if (drawn.Count == 0) to.DrawText(text, origin);
+            if (drawn.Count == 0) to.DrawLines(text, origin);
             else foreach (var place in FerroImports.TextDraw<Place>(to.Drawing, text.Handle, origin.X, origin.Y)) drawn[(int)place.Number].Draw(context, place.At);
         }
     }
