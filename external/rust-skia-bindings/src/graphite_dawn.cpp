@@ -3,6 +3,7 @@
 #ifdef SK_DAWN
 
 #include <atomic>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <unordered_set>
@@ -858,6 +859,28 @@ extern "C" void C_Dawn_NativeSurfaceUnconfigure(void* wgpuSurface) {
     surface.Unconfigure();
 #else
     (void)wgpuSurface;
+#endif
+}
+
+extern "C" bool C_Dawn_NativeQueueWaitIdle(void* wgpuInstance, void* wgpuQueue) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuInstance || !wgpuQueue) {
+        return false;
+    }
+    wgpu::Instance instance(static_cast<WGPUInstance>(wgpuInstance));
+    wgpu::Queue queue(static_cast<WGPUQueue>(wgpuQueue));
+    wgpu::Future future = queue.OnSubmittedWorkDone(
+        wgpu::CallbackMode::WaitAnyOnly,
+        [](wgpu::QueueWorkDoneStatus, wgpu::StringView) {});
+    wgpu::FutureWaitInfo waitInfo{};
+    waitInfo.future = future;
+    const wgpu::WaitStatus status =
+        instance.WaitAny(1, &waitInfo, std::numeric_limits<uint64_t>::max());
+    return status == wgpu::WaitStatus::Success && waitInfo.completed;
+#else
+    (void)wgpuInstance;
+    (void)wgpuQueue;
+    return false;
 #endif
 }
 

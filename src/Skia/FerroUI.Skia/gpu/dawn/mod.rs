@@ -14,9 +14,9 @@ mod graphite_dawn_gpu;
 #[cfg(feature = "graphite-dawn")]
 pub use graphite_dawn::{
     context_async_read_pixels, device_tick, graphite_backend_texture, instance_process_events,
-    instance_wait_any, release_object, set_native_procs, AsyncReadPixelsResult,
-    GraphiteDawnContext, OBJECT_ADAPTER, OBJECT_BUFFER, OBJECT_DEVICE, OBJECT_INSTANCE,
-    OBJECT_QUEUE, OBJECT_SURFACE, OBJECT_TEXTURE, OBJECT_TEXTURE_VIEW,
+    instance_wait_any, native_queue_wait_idle, release_object, set_native_procs,
+    AsyncReadPixelsResult, GraphiteDawnContext, OBJECT_ADAPTER, OBJECT_BUFFER, OBJECT_DEVICE,
+    OBJECT_INSTANCE, OBJECT_QUEUE, OBJECT_SURFACE, OBJECT_TEXTURE, OBJECT_TEXTURE_VIEW,
 };
 #[cfg(all(feature = "graphite-dawn", not(target_os = "emscripten")))]
 pub use graphite_dawn::{

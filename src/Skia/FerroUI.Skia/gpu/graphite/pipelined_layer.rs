@@ -395,9 +395,14 @@ impl LayerTexture {
         }
     }
 
-    /// Whether the GPU's work keeps the texture alive by itself (Metal): a
-    /// Vulkan or Dawn image is destroyed when the value goes, so the layer lets
-    /// the context keep it until the GPU has finished with it.
+    /// Whether the GPU's work keeps the texture alive by itself (Metal and Dawn):
+    /// - Metal retains `id<MTLTexture>` inside submitted command buffers via ARC.
+    /// - Dawn's `DawnOffscreenTexture` drops only its reference via `wgpuTextureRelease` (never
+    ///   calling `wgpuTextureDestroy`), so Dawn's command buffers and views retain the underlying
+    ///   `TextureBase` until GPU execution finishes, avoiding blocking retirement stalls in
+    ///   `flush_now`.
+    /// - Raw Vulkan images are destroyed immediately on drop, so the context keeps them until the
+    ///   GPU finishes.
     fn is_held_by_the_gpu(&self) -> bool {
         match &self.0 {
             #[cfg(target_vendor = "apple")]
@@ -405,7 +410,7 @@ impl LayerTexture {
             #[cfg(feature = "graphite-vulkan")]
             LayerTextureKind::Vulkan { .. } => false,
             #[cfg(feature = "graphite-dawn")]
-            LayerTextureKind::Dawn { .. } => false,
+            LayerTextureKind::Dawn { .. } => true,
         }
     }
 }

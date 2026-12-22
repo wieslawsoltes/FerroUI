@@ -35,6 +35,7 @@ struct SharedDawnContextEntry {
     context: std::sync::Weak<crate::gpu::graphite::SharedContext>,
     device_handle: usize,
     instance_handle: usize,
+    queue_handle: usize,
 }
 
 #[cfg(not(target_os = "emscripten"))]
@@ -54,14 +55,15 @@ fn register_shared_dawn_context(
         context: Arc::downgrade(context),
         device_handle: dawn.device_handle() as usize,
         instance_handle: dawn.instance_handle() as usize,
+        queue_handle: dawn.queue_handle() as usize,
     });
 }
 
-/// Waits until every active yielding native Graphite Dawn context has finished all submitted GPU
-/// commands on its device queue (`Context::submit(SyncToCpu::kYes)` + Dawn event tick).
+/// Waits until every active yielding native Graphite Dawn queue has finished all previously
+/// submitted GPU commands (`wgpuQueueOnSubmittedWorkDone` + `wgpuInstanceWaitAny`).
 ///
-/// Mirrors `VelloWgpuDevice::wait_for_shared_device` for `OffscreenDawnSurface` under
-/// `OffscreenDawnPresentation::Drawn` / `Kept`.
+/// Mirrors `OffscreenMetalSurface::wait_for_device()` by fencing directly on `WGPUQueue` without
+/// locking Skia's `SharedContext` or submitting newly inserted pipelined band recordings.
 #[cfg(not(target_os = "emscripten"))]
 pub fn wait_for_shared_dawn_device() {
     let live: Vec<(Arc<crate::gpu::graphite::SharedContext>, usize, usize)> = {
@@ -75,18 +77,18 @@ pub fn wait_for_shared_dawn_device() {
                 entry
                     .context
                     .upgrade()
-                    .map(|ctx| (ctx, entry.device_handle, entry.instance_handle))
+                    .map(|ctx| (ctx, entry.instance_handle, entry.queue_handle))
             })
             .collect()
     };
-    for (shared, device_handle, instance_handle) in live {
-        let mut context = shared.lock();
-        if !context.is_device_lost() {
-            let _ = context.submit_and_wait();
-        }
-        drop(context);
-        super::device_tick(device_handle as *mut std::ffi::c_void);
-        super::instance_process_events(instance_handle as *mut std::ffi::c_void);
+    for (_keep_alive, instance_handle, queue_handle) in live {
+        // `_keep_alive` retains `SharedContext` (and Skia's `DawnSharedContext` refs to
+        // `WGPUInstance` / `WGPUQueue`) for the duration of the wait without taking the context
+        // mutex, so pipelined band threads can record and insert concurrently.
+        let _ = super::native_queue_wait_idle(
+            instance_handle as *mut std::ffi::c_void,
+            queue_handle as *mut std::ffi::c_void,
+        );
     }
 }
 
