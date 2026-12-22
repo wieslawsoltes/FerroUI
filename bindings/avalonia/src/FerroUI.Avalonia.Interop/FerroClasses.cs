@@ -71,7 +71,7 @@ public static unsafe class FerroClasses
     /// and all that needs a lock is done for them at once.</summary>
     private sealed class Kind(Type of, nint type, int number)
     {
-        private FerroMade[] _ready = [];
+        private FerroMade[] _ready = new FerroMade[0];
         /// <summary>FerroUI makes one at a time of a class whose objects do something when they are made.</summary>
         private int _next, _asked, _most = 64;
 

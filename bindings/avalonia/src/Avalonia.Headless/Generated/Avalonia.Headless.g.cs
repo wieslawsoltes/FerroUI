@@ -11,7 +11,7 @@ namespace Avalonia.Headless
 {
     public static unsafe partial class AvaloniaHeadlessPlatform
     {
-        public static void ForceRenderTimerTick(int count = 1) { }
+        public static void ForceRenderTimerTick(int count = 1) { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_force_render_timer_tick(count)); }
     }
     public static unsafe partial class AvaloniaHeadlessPlatformExtensions
     {

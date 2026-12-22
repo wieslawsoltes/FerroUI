@@ -392,6 +392,42 @@
     "InputElement": [
       "ferroui_base::input",
       "Avalonia.Input"
+    ],
+    "Page": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "MenuBase": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "Menu": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "MenuFlyoutPresenter": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "NumericUpDown": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "Track": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
+    ],
+    "SelectingMultiPage": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "CarouselPage": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "TabbedPage": [
+      "ferroui_controls",
+      "Avalonia.Controls"
     ]
   },
   "members": [
@@ -835,12 +871,6 @@
       "call": "sealed override"
     },
     {
-      "class": "ContextMenu",
-      "slot": "close",
-      "name": "Close",
-      "call": "override"
-    },
-    {
       "class": "OpenGlControlBase",
       "slot": "on_open_gl_init",
       "name": "OnOpenGlInit",
@@ -959,6 +989,130 @@
       "name": "BypassFlowDirectionPolicies",
       "asks": "bool",
       "hook": "Mirror"
+    },
+    {
+      "class": "MenuBase",
+      "slot": "open",
+      "name": "Open",
+      "access": "public abstract",
+      "overrides": [
+        "Menu",
+        "MenuFlyoutPresenter"
+      ]
+    },
+    {
+      "class": "MenuBase",
+      "slot": "close",
+      "name": "Close",
+      "access": "public abstract",
+      "overrides": [
+        "ContextMenu",
+        "Menu",
+        "MenuFlyoutPresenter"
+      ]
+    },
+    {
+      "class": "WindowBase",
+      "slot": "show",
+      "name": "Show",
+      "call": "virtual"
+    },
+    {
+      "class": "WindowBase",
+      "slot": "hide",
+      "name": "Hide",
+      "call": "virtual"
+    },
+    {
+      "class": "Page",
+      "slot": "update_active_page",
+      "name": "UpdateActivePage"
+    },
+    {
+      "class": "Page",
+      "slot": "update_content_safe_area_padding",
+      "name": "UpdateContentSafeAreaPadding"
+    },
+    {
+      "class": "Page",
+      "slot": "on_system_back_button_pressed",
+      "name": "OnSystemBackButtonPressed",
+      "answers": "bool"
+    },
+    {
+      "class": "MultiPage",
+      "slot": "update_active_page_with",
+      "name": "UpdateActivePage",
+      "given": "navigation_type: NavigationType"
+    },
+    {
+      "class": "Track",
+      "slot": "value_from_point",
+      "name": "ValueFromPoint",
+      "access": "public",
+      "given": "point: Point",
+      "answers": "f64"
+    },
+    {
+      "class": "Track",
+      "slot": "value_from_distance",
+      "name": "ValueFromDistance",
+      "access": "public",
+      "given": "horizontal: f64, vertical: f64",
+      "answers": "f64"
+    },
+    {
+      "class": "Expander",
+      "slot": "on_coerce_is_expanded",
+      "name": "OnCoerceIsExpanded",
+      "given": "value: bool",
+      "answers": "bool"
+    },
+    {
+      "class": "SplitView",
+      "slot": "on_coerce_is_pane_open",
+      "name": "OnCoerceIsPaneOpen",
+      "given": "value: bool",
+      "answers": "bool"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_increment",
+      "name": "OnCoerceIncrement",
+      "given": "base_value: Decimal",
+      "answers": "Decimal"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_maximum",
+      "name": "OnCoerceMaximum",
+      "given": "base_value: Decimal",
+      "answers": "Decimal"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_minimum",
+      "name": "OnCoerceMinimum",
+      "given": "base_value: Decimal",
+      "answers": "Decimal"
+    },
+    {
+      "class": "NumericUpDown",
+      "slot": "on_coerce_value",
+      "name": "OnCoerceValue",
+      "given": "base_value: Option<Decimal>",
+      "answers": "Option<Decimal>"
+    },
+    {
+      "class": "SelectingMultiPage",
+      "slot": "apply_selected_index",
+      "name": "ApplySelectedIndex",
+      "access": "protected abstract",
+      "given": "index: i32",
+      "overrides": [
+        "CarouselPage",
+        "TabbedPage"
+      ]
     }
   ],
   "kept": {

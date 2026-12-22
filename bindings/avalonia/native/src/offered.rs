@@ -8,7 +8,7 @@
 use crate::backend::*;
 use ferroui_base::{StaticType, TypeInfo};
 use ferroui_capi::{FerroHandle, FerroStatus};
-use ferroui_controls::AppBuilder;
+use ferroui_controls::{AppBuilder, Application};
 use ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -147,6 +147,17 @@ kinds! {
     theme: Theme in THEMES;
 }
 
+/// The windows of macOS. An application of .NET has its name after they are set up, as from its markup: the system shows each it is given.
+#[cfg(all(target_os = "macos", feature = "macos-native"))]
+fn macos_native(builder: AppBuilder, _: &Wanted) -> Result<AppBuilder, FerroStatus> {
+    let builder = ferroui_native::FerroNativePlatformExtensions::use_ferro_native(&builder);
+    Ok(builder.after_setup(|_| {
+        if let Some(application) = Application::current() {
+            application.property_changed_for(Application::name_property().id(), |_| ferroui_native::FerroNativePlatform::update_application_name()).detach();
+        }
+    }))
+}
+
 offers! {
     /// The platform without a screen.
     #[cfg(feature = "headless")]
@@ -173,7 +184,7 @@ offers! {
     #[cfg(all(target_os = "macos", feature = "macos-native"))]
     ferro_avalonia_offer_windowing_macos_native: system = Windowing {
         number: FERRO_WINDOWING_MACOS_NATIVE,
-        used_by: |builder, _| Ok(ferroui_native::FerroNativePlatformExtensions::use_ferro_native(&builder)),
+        used_by: macos_native,
     };
     /// The views of Android.
     #[cfg(all(target_os = "android", feature = "android"))]

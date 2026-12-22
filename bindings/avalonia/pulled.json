@@ -173,6 +173,7 @@
     "Avalonia.Controls/Platform/ScreenHelper.cs": "The search in the screens of `ScreensBase`, which are objects of .NET.",
     "Avalonia.Controls/taken/IInputPane": "The base class a platform in .NET derives from; it raises an event of .NET.",
     "Avalonia.Controls/taken/IInsetsManager": "The base class a platform in .NET derives from; it raises an event of .NET.",
+    "Avalonia.Controls/taken/OffscreenTopLevelImpl": "The base class of a platform in .NET without a window: the application derives from it, and it tells the top level of a size it is given.",
     "Avalonia.Controls/taken/IPlatformFeedback": "The interface and its base class a platform in .NET implements.",
     "Avalonia.Controls/taken/MountedDriveInfo": "The equality of a value applications compare.",
     "Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs": "The popup of a platform in .NET (`ITopLevelImpl`) and its function that moves it; FerroUI places its own.",

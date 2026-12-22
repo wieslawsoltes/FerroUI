@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1069] = [
+static TABLE: [Bound; 1070] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -51,6 +51,10 @@ static TABLE: [Bound; 1069] = [
     Bound(crate::members::ferro_avalonia_exponential_ease_in_ease as *const ()),
     Bound(crate::members::ferro_avalonia_exponential_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_exponential_ease_out_ease as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(absent::ferro_avalonia_ferro_headless_platform_force_render_timer_tick as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_force_render_timer_tick as *const ()),
     #[cfg(not(feature = "headless"))]
     Bound(absent::ferro_avalonia_ferro_headless_platform_options_fps as *const ()),
     #[cfg(feature = "headless")]
@@ -1540,6 +1544,8 @@ mod absent {
         #[cfg(not(feature = "color-picker"))]
         ferro_accent_color_converter_get_accent,
         #[cfg(not(feature = "headless"))]
+        ferro_avalonia_ferro_headless_platform_force_render_timer_tick,
+        #[cfg(not(feature = "headless"))]
         ferro_avalonia_ferro_headless_platform_options_fps,
         #[cfg(not(feature = "headless"))]
         ferro_avalonia_ferro_headless_platform_options_frame_buffer_format,
@@ -1837,7 +1843,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 8912430286310494147;
+pub const FINGERPRINT: u64 = 2810134459474161986;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

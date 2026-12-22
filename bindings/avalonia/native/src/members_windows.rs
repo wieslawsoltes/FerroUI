@@ -3,13 +3,14 @@
 //! closed has none, and hears nothing.
 
 use crate::managed_input::with_press;
-use ferroui_base::input::PointerPressedEventArgs;
+use ferroui_base::input::{InputElement, PointerPressedEventArgs};
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_capi_base::{FerroBasePixelPoint, FerroBaseSize};
 use ferroui_capi_controls::enums;
 use ferroui_controls::platform::{ITopLevelImpl, IWindowBaseImpl, IWindowImpl};
-use ferroui_controls::{TopLevel, Window, WindowBase};
+use ferroui_controls::embedding::{EmbeddableControlRoot, EmbeddableControlRootImplExt};
+use ferroui_controls::{FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
 use std::ffi::c_char;
 use std::rc::Rc;
 
@@ -226,6 +227,80 @@ pub extern "C" fn ferro_avalonia_window_handle_drawn_decorations_request_changed
 pub extern "C" fn ferro_avalonia_window_handle_allowed_window_actions_changed(object: FerroHandle, actions: i32) -> FerroStatus {
     told(of_window(object, |platform| platform.allowed_window_actions_changed()), |changed| {
         changed(enums::platform_allowed_window_actions_from(actions)?);
+        Ok(())
+    })
+}
+
+/// Sorts windows by where they are above each other, the topmost one last: `windows` has their handles in that order afterwards. UI thread only.
+///
+/// # Safety
+/// `windows` has `windows_count` handles that can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_window_sort_windows_by_z_order(windows: *mut FerroHandle, windows_count: i64) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let handles = unsafe { shim::slice_mut(windows, windows_count) }?;
+        let given = handles.iter().map(|&handle| Ok((shim::object::<Window>(handle)?, handle))).collect::<Outcome<Vec<_>>>()?;
+        let mut sorted = given.iter().map(|(window, _)| window.clone()).collect::<Vec<_>>();
+        Window::sort_windows_by_z_order(&mut sorted);
+        for (place, window) in handles.iter_mut().zip(&sorted) {
+            if let Some((_, handle)) = given.iter().find(|(known, _)| known == window) {
+                *place = *handle;
+            }
+        }
+        Ok(())
+    })
+}
+
+/// Has the frames of a root in the window of another program drawn. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_embeddable_control_root_start_rendering(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::object::<TopLevel>(object)?.start_rendering();
+        Ok(())
+    })
+}
+
+/// Has the frames of a root in the window of another program not drawn any more. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_embeddable_control_root_stop_rendering(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::object::<TopLevel>(object)?.stop_rendering();
+        Ok(())
+    })
+}
+
+/// Closes a root in the window of another program, and lets go of what the platform has of it. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_embeddable_control_root_dispose(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::object::<EmbeddableControlRoot>(object)?.dispose();
+        Ok(())
+    })
+}
+
+/// Has the platform give the feedback of an element for an action, by the name of the action, and says whether it did; none for a name that is no
+/// action. UI thread only.
+///
+/// # Safety
+/// `feedback_action` is a text of `feedback_action_length` bytes, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_platform_feedback_extensions_perform_feedback(
+    this: FerroHandle,
+    feedback_action: *const c_char,
+    feedback_action_length: i64,
+    out: *mut bool,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (out, name) = unsafe { (shim::out(out)?, shim::text(feedback_action, feedback_action_length)?) };
+        let action = match name {
+            "Click" => Some(FeedbackAction::click()),
+            "Hold" => Some(FeedbackAction::hold()),
+            _ => None,
+        };
+        let element = shim::object::<InputElement>(this)?;
+        out.set(action.is_some_and(|action| element.perform_feedback(action)));
         Ok(())
     })
 }

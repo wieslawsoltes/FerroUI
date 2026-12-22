@@ -56,9 +56,6 @@ namespace Avalonia
             _stylesRemoved?.Invoke(styles);
         }
 
-        private string? _name;
-        public string? Name { get => _name; set => SetAndRaise(NameProperty, ref _name, value); }
-
         public object? TryGetFeature(Type featureType)
         {
             if (featureType == typeof(IPlatformSettings))

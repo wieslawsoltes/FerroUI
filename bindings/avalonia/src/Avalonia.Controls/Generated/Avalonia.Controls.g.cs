@@ -30,6 +30,7 @@ namespace Avalonia
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ThemeVariant?> RequestedThemeVariantProperty = global::Avalonia.Styling.ThemeVariant.RequestedThemeVariantProperty.AddOwner<global::Avalonia.Application>();
         public global::Avalonia.Controls.ApplicationLifetimes.IApplicationLifetime? ApplicationLifetime { get; set; }
         public object? DataContext { get => GetValue(DataContextProperty); set => SetValue(DataContextProperty, value); }
+        public string? Name { get => TryGetDirectStoreValue<string?>(NameProperty, out var __value) ? __value : "Avalonia Application"; set => SetAndRaise(NameProperty, ref Kept<string?>(NameProperty, "Avalonia Application"), value); }
         unsafe public global::Avalonia.Styling.Styles Styles { get { if (_styles is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_application_styles(__object0, &__result)); return _styles = FerroObjects.Take<global::Avalonia.Styling.Styles>(__result)!; } }
         public virtual void Initialize() { }
         public virtual void OnFrameworkInitializationCompleted() { }

@@ -697,7 +697,7 @@
         "return AvaloniaLocator.Current.GetService<IPlatformSettings>();": "return DefaultPlatformSettings.Current;"
       },
       "only": {
-        "Application": "new _resources _styles _dataTemplates PlatformSettings TryGetFeature(Type) Current DataTemplates IDataTemplateHost.IsDataTemplatesInitialized IStyleHost.IsStylesInitialized IStyleHost.StylingParent _stylesAdded _stylesRemoved IGlobalStyles.GlobalStylesAdded IGlobalStyles.GlobalStylesRemoved IStyleHost.StylesAdded(IReadOnlyList<IStyle>) IStyleHost.StylesRemoved(IReadOnlyList<IStyle>) RequestedThemeVariant _name Name"
+        "Application": "_resources _styles _dataTemplates PlatformSettings TryGetFeature(Type) Current DataTemplates IDataTemplateHost.IsDataTemplatesInitialized IStyleHost.IsStylesInitialized IStyleHost.StylingParent _stylesAdded _stylesRemoved IGlobalStyles.GlobalStylesAdded IGlobalStyles.GlobalStylesRemoved IStyleHost.StylesAdded(IReadOnlyList<IStyle>) IStyleHost.StylesRemoved(IReadOnlyList<IStyle>) RequestedThemeVariant"
       }
     },
     "Avalonia.Controls/AutoCompleteBox/AutoCompleteBox.cs": {
@@ -778,6 +778,11 @@
     "Avalonia.Controls/Documents/Span.cs": {
       "only": {
         "Span": "new() IAddChild<Inline>.AddChild(Inline) IAddChild<Control>.AddChild(Control) IAddChild<string>.AddChild(string)"
+      }
+    },
+    "Avalonia.Controls/Embedding/Offscreen/OffscreenTopLevelImpl.cs": {
+      "only": {
+        "OffscreenTopLevelImplBase": "new() InputRoot IsDisposed Dispose _scaling _clientSize Compositor DesktopScaling ClientSize RenderScaling AcrylicCompensationLevels SetInputRoot"
       }
     },
     "Avalonia.Controls/Flyouts/Flyout.cs": {

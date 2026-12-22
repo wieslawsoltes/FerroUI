@@ -693,8 +693,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else if (Nullable(t) != null && p.Type != "FerroHandle") return Fail("nullable in " + p.Type);
         if (p.Type == "const char*")
         {
-            // What stands for an object is a text here, as the path of a folder.
-            if (t.IsInterface && table.Handles.TryGetValue(t.FullName ?? "", out var says)) { t = typeof(string); e = string.Format(System.Globalization.CultureInfo.InvariantCulture, says, e); }
+            // What stands for an object is a text here, as the path of a folder or the name of an action.
+            if (t.Namespace?.StartsWith("Avalonia", StringComparison.Ordinal) == true && table.Handles.TryGetValue(t.FullName ?? "", out var says)) { t = typeof(string); e = string.Format(System.Globalization.CultureInfo.InvariantCulture, says, e); }
             else if (t.FullName == "System.Uri") { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.OriginalString" : $"FerroBound.NotNull({e}).OriginalString"; }
             else if (t.FullName == "System.Net.IPAddress") { t = typeof(string); e += ".ToString()"; }
             else if (TextsOf(t) != null) { t = typeof(string); e = $"FerroBound.Joined({e})"; }
