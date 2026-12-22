@@ -21,17 +21,19 @@ namespace Avalonia.Controls
         }
 
         /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>
-        private static InputArguments? Of(Type type, string? name = null) =>
-            name == "PastingFromClipboard" ? OfPastingFromClipboardEventArgs() :
-            type == typeof(SpinEventArgs) ? OfSpinEventArgs() :
-            type == typeof(TextChangedEventArgs) ? OfTextChangedEventArgs() :
-            type == typeof(TextChangingEventArgs) ? OfTextChangingEventArgs() :
-            type == typeof(RequestBringIntoViewEventArgs) ? OfRequestBringIntoViewEventArgs() :
-            type == typeof(DrawerClosingEventArgs) ? OfDrawerClosingEventArgs() :
-            type == typeof(SizeChangedEventArgs) ? OfSizeChangedEventArgs() :
-            type == typeof(TransitionCompletedEventArgs) ? OfTransitionCompletedEventArgs() :
-            type == typeof(RefreshRequestedEventArgs) ? OfRefreshRequestedEventArgs() :
-            null;
+        private static InputArguments? Of(Type type, string? name = null)
+        {
+            if (name == "PastingFromClipboard") return OfPastingFromClipboardEventArgs();
+            if (type == typeof(SpinEventArgs)) return OfSpinEventArgs();
+            if (type == typeof(TextChangedEventArgs)) return OfTextChangedEventArgs();
+            if (type == typeof(TextChangingEventArgs)) return OfTextChangingEventArgs();
+            if (type == typeof(RequestBringIntoViewEventArgs)) return OfRequestBringIntoViewEventArgs();
+            if (type == typeof(DrawerClosingEventArgs)) return OfDrawerClosingEventArgs();
+            if (type == typeof(SizeChangedEventArgs)) return OfSizeChangedEventArgs();
+            if (type == typeof(TransitionCompletedEventArgs)) return OfTransitionCompletedEventArgs();
+            if (type == typeof(RefreshRequestedEventArgs)) return OfRefreshRequestedEventArgs();
+            return null;
+        }
 
         private static InputArguments OfSpinEventArgs() => new(
             static (routedEvent, source, in input) => new SpinEventArgs((SpinDirection)input.Count, input.Button != 0),

@@ -1403,10 +1403,11 @@ def csharp_arguments(table: dict, package: str) -> str:
         out += [f"namespace {package}", "{", "    internal static unsafe class InputArgumentsOfControls", "    {", "        [ModuleInitializer]", "        internal static void Register()", "        {",
                 "            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;", "            InputArguments.Others += Of;", "        }", ""]
     out += ["        /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>",
-            f"        {'internal' if is_base else 'private'} static InputArguments? Of(Type type, string? name = null) =>",
-            *([f"            name is {' or '.join(above)} ? Others?.Invoke(type, name) :"] if is_base and above else []),
-            *(f"            {f'name == "{entry["of"]}"' if "of" in entry else f'type == typeof({name})'} ? Of{name}() :" for name, entry in sorted(own.items(), key=lambda one: "of" not in one[1])),
-            f"            {'Others?.Invoke(type, name)' if is_base else 'null'};"]
+            f"        {'internal' if is_base else 'private'} static InputArguments? Of(Type type, string? name = null)", "        {",
+            *([f"            if (name is {' or '.join(above)}) return Others?.Invoke(type, name);"] if is_base and above else []),
+            # A statement for each: the compiler ahead of time leaves out what is after a comparison with a type the program does not have.
+            *(f"            if ({f'name == "{entry["of"]}"' if "of" in entry else f'type == typeof({name})'}) return Of{name}();" for name, entry in sorted(own.items(), key=lambda one: "of" not in one[1])),
+            f"            return {'Others?.Invoke(type, name)' if is_base else 'null'};", "        }"]
     for name, entry in own.items():
         given = entry.get("new", [])
         make = entry.get("make") or (f"input.HasPosition == 0 ? new {name}() : new {name}({made('last')})" if given == ["last?"] else f"new {name}({', '.join(made(part) for part in given)})")
