@@ -180,6 +180,13 @@ fn signalBool(value) = {
     signal
 }
 
+// signalHandle(value: int) -> int
+fn signalHandle(value) = {
+    let signal = ferro_signal_new(kind: toInt32(4))
+    let _ = ferro_signal_set_handle(slot: signal, value: value)
+    signal
+}
+
 // Writes a signal; the bound properties follow at the next apply.
 // signalSetText(signal: int, text: string) -> Unit
 fn signalSetText(signal, text) = {
@@ -201,6 +208,55 @@ fn signalSetBool(signal, value) = {
     let _ = ferro_signal_set_bool(slot: signal, value: value)
 }
 
+// signalSetHandle(signal: int, value: int) -> Unit
+fn signalSetHandle(signal, value) = {
+    let _ = ferro_signal_set_handle(slot: signal, value: value)
+}
+
+// Writes a text signal only when `text` differs from its current value, avoiding unnecessary
+// dirty marks and downstream layout/render invalidation. Returns `true` when written.
+// signalSetTextIfChanged(signal: int, text: string) -> bool
+fn signalSetTextIfChanged(signal, text) = match signalReadText(signal: signal) == text {
+    true => false
+    false => {
+        signalSetText(signal: signal, text: text)
+        true
+    }
+}
+
+// Writes a number signal only when `value` differs from its current value. Returns `true` when
+// written.
+// signalSetNumberIfChanged(signal: int, value: float) -> bool
+fn signalSetNumberIfChanged(signal, value) = match signalReadNumber(signal: signal) == value {
+    true => false
+    false => {
+        signalSetNumber(signal: signal, value: value)
+        true
+    }
+}
+
+// Writes an integer signal only when `value` differs from its current value. Returns `true` when
+// written.
+// signalSetIntegerIfChanged(signal: int, value: int) -> bool
+fn signalSetIntegerIfChanged(signal, value) = match signalReadInteger(signal: signal) == value {
+    true => false
+    false => {
+        signalSetInteger(signal: signal, value: value)
+        true
+    }
+}
+
+// Writes a boolean signal only when `value` differs from its current value. Returns `true` when
+// written.
+// signalSetBoolIfChanged(signal: int, value: bool) -> bool
+fn signalSetBoolIfChanged(signal, value) = match signalReadBool(signal: signal) == value {
+    true => false
+    false => {
+        signalSetBool(signal: signal, value: value)
+        true
+    }
+}
+
 // Reads a signal: what the language wrote, or what the library wrote into a watched one.
 // signalReadText(signal: int) -> string
 fn signalReadText(signal) = "${ferro_signal_get_cstr(slot: signal)}"
@@ -218,6 +274,10 @@ fn signalReadBool(signal) = ferro_signal_get_bool(slot: signal)
 // signalVersion(signal: int) -> int
 fn signalVersion(signal) = ferro_signal_version(slot: signal)
 
+// Frees a signal slot and drops any bindings targeting it.
+// signalFree(signal: int) -> int
+fn signalFree(signal) = toInt(ferro_signal_free(slot: signal))
+
 // Binds `property` of `object` to `signal` and returns `object`, for the pipe.
 // signalBind(object: int, property: int, signal: int) -> int
 fn signalBind(object, property, signal) = {
@@ -225,12 +285,30 @@ fn signalBind(object, property, signal) = {
     object
 }
 
+// Binds `property` of `object` to `signal` and returns the positive binding ID for `signalUnbind`.
+// signalBindId(object: int, property: int, signal: int) -> int
+fn signalBindId(object, property, signal) = ferro_signal_bind(slot: signal, object: object, property: property)
+
 // Watches `property` of `object` into `signal` and returns `object`, for the pipe.
 // signalWatch(object: int, property: int, signal: int) -> int
 fn signalWatch(object, property, signal) = {
     let _ = ferro_signal_watch(slot: signal, object: object, property: property)
     object
 }
+
+// Watches `property` of `object` into `signal` and returns the positive binding ID for
+// `signalUnbind`.
+// signalWatchId(object: int, property: int, signal: int) -> int
+fn signalWatchId(object, property, signal) = ferro_signal_watch(slot: signal, object: object, property: property)
+
+// Removes a signal binding or watch created by `signalBindId` or `signalWatchId`.
+// signalUnbind(binding: int) -> int
+fn signalUnbind(binding) = toInt(ferro_signal_unbind(binding: binding))
+
+// Returns `true` if the library wrote a new value into a watched signal since the last call,
+// clearing its changed flag.
+// signalTakeChanged(signal: int) -> bool
+fn signalTakeChanged(signal) = ferro_signal_take_changed(slot: signal)
 
 // Applies the written signals now (outside a dispatch: a timer of the application).
 // signalsApply() -> int
@@ -283,6 +361,18 @@ fn numberProperty(classId, name, defaultValue, flags) =
 fn textProperty(classId, name, defaultValue, flags) =
     ferro_property_register(owner: classId, name: name, length: -1, kind: toInt32(5), defaultNumber: 0.0,
         defaultText: defaultValue, flags: flags)
+
+// Registers an integer property of a control class: its ID.
+// integerProperty(classId: int, name: string, defaultValue: int, flags: int) -> int
+fn integerProperty(classId, name, defaultValue, flags) =
+    ferro_property_register(owner: classId, name: name, length: -1, kind: toInt32(1),
+        defaultNumber: toFloat(defaultValue), defaultText: "", flags: flags)
+
+// Registers a boolean property of a control class: its ID.
+// boolProperty(classId: int, name: string, defaultValue: bool, flags: int) -> int
+fn boolProperty(classId, name, defaultValue, flags) =
+    ferro_property_register(owner: classId, name: name, length: -1, kind: toInt32(3),
+        defaultNumber: if defaultValue { 1.0 } else { 0.0 }, defaultText: "", flags: flags)
 
 // The size a measure or arrange callback gives back.
 // layoutResult(width: float, height: float) -> int32
