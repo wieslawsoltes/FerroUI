@@ -177,7 +177,7 @@ internal static partial class Program
             inner.Dispose();
             outer.Dispose();
             Expect(context.TryGetFeature(typeof(Operation)) is null, "a feature nobody has");
-            if (context.TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) is not ISkiaSharpApiLeaseFeature feature) return;
+            if (context.TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) is not ISkiaSharpApiLeaseFeature feature) { seen.Add("nobody lends the canvas"); return; }
             context.FillRectangle(red, new Rect(20, 20, 20, 20));
             using (var lease = feature.Lease())
             {

@@ -429,13 +429,13 @@ def asked_call(returned: str, method: str, *types: str) -> str:
 def csharp_asked(asked: dict) -> list:
     """The members of an interface FerroUI asks an object of .NET for (`asked`), by the numbers the Rust side has for them: what is read has its
     type, `set` one that is written, `flags` some that are one answer, `at` an entry of a list, `raise` a method that raises an event, `hears` the event
-    itself, `is` a method that answers yes or no, `do` one that answers nothing, `element` one that gives an element, `index` one that gives an index
+    itself as long as the first value says so, `is` a method that answers yes or no, `do` one that answers nothing, `element` one that gives an element, `index` one that gives an index
     (one more than it is), `each` one that gives several elements and `change` one that is told the change of the items. Another object than the element
     is asked `of` a member of it, and with `numbers` for two of them."""
     out = []
     for full, ask in asked.items():
         space, name = full.rsplit(".", 1)
-        numbers, member = ask.get("numbers"), ask["member"]
+        numbers, member, heard = ask.get("numbers"), ask["member"], []
         head = f"int {member}(int member, int first, int last)" if numbers else f"long {member}(int member, System.Span<double> values, Visual? target)"
         out += [f"namespace {space}", "{", f"    public partial class {name}", "    {",
                 f"        internal override {head}", "        {",
@@ -453,7 +453,8 @@ def csharp_asked(asked: dict) -> list:
             elif kind == "raise":
                 line = f"asked.{words[0]}(System.EventArgs.Empty); return 1;"
             elif kind == "hears":
-                line = f"asked.{words[0]} += (_, _) => FerroElementBridge.{words[1]}(FerroHandle); return 1;"
+                line = f"if (values[0] != 0) asked.{words[0]} += Told{words[0]}; else asked.{words[0]} -= Told{words[0]}; return 1;"
+                heard += ["", f"        private void Told{words[0]}(object? sender, System.EventArgs e) => FerroElementBridge.{words[1]}(FerroHandle);"]
             elif kind == "bool":
                 line = f"return asked.{words[0]} ? 1 : 0;"
             elif kind == "each":
@@ -465,7 +466,7 @@ def csharp_asked(asked: dict) -> list:
             else:
                 line = f"return {asked_call(kind, *words)};"
             out.append(f"                case {number}: {line}")
-        out += ["                default: return 0;", "            }", "        }", "    }", "}", ""]
+        out += ["                default: return 0;", "            }", "        }", *heard, "    }", "}", ""]
     return out
 
 

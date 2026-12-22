@@ -26,6 +26,8 @@ pub struct ItemsSourceView {
     pre_collection_changed: HandlerList<ItemsChangedHandler>,
     post_collection_changed: HandlerList<ItemsChangedHandler>,
     listening: Cell<bool>,
+    /// How many changes of the items are told now: one a handler makes comes on top.
+    collection_changing_count: Cell<u32>,
 }
 
 /// A view is a reference: two views are equal when they are the same view.
@@ -57,6 +59,7 @@ impl ItemsSourceView {
             pre_collection_changed: HandlerList::new(),
             post_collection_changed: HandlerList::new(),
             listening: Cell::new(false),
+            collection_changing_count: Cell::new(0),
         })
     }
 
@@ -218,9 +221,14 @@ impl ItemsSourceView {
     }
 
     pub(crate) fn raise_collection_changed(&self, e: &ItemsChangedEventArgs<'_>) {
-        Self::invoke(&self.pre_collection_changed, e);
-        Self::invoke(&self.collection_changed, e);
-        Self::invoke(&self.post_collection_changed, e);
+        self.pre_changed(e);
+        self.changed(e);
+        self.post_changed(e);
+    }
+
+    /// Whether a change of the items is told now: not everybody knows of it yet.
+    pub(crate) fn is_collection_changing(&self) -> bool {
+        self.collection_changing_count.get() > 0
     }
 
     pub(crate) fn set_source(&self, source: ItemsSource) {
@@ -321,6 +329,7 @@ impl crate::IKeyIndexMapping for ItemsSourceView {
 
 impl ICollectionChangedListener for ItemsSourceView {
     fn pre_changed(&self, e: &ItemsChangedEventArgs<'_>) {
+        self.collection_changing_count.set(self.collection_changing_count.get() + 1);
         Self::invoke(&self.pre_collection_changed, e);
     }
 
@@ -330,6 +339,8 @@ impl ICollectionChangedListener for ItemsSourceView {
 
     fn post_changed(&self, e: &ItemsChangedEventArgs<'_>) {
         Self::invoke(&self.post_collection_changed, e);
+        // Who listens since a change began hears only the end of it.
+        self.collection_changing_count.set(self.collection_changing_count.get().saturating_sub(1));
     }
 }
 

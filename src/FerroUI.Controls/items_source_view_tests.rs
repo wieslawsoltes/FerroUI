@@ -291,3 +291,24 @@ fn typed_list_changes_box_items_on_demand() {
         ]
     );
 }
+
+#[test]
+fn is_collection_changing_stays_true_after_a_change_a_handler_makes() {
+    use std::cell::Cell;
+
+    let source = Rc::new(FerroList::from_items(["foo".to_string()]));
+    let target = ItemsSourceView::new(source.clone().into());
+    let seen = Rc::new(Cell::new(None));
+    let (view, list, told, entered) = (target.clone(), source.clone(), seen.clone(), Cell::new(false));
+    target.add_collection_changed(Rc::new(move |_: &ItemsChangedEventArgs<'_>| {
+        if !entered.replace(true) {
+            list.add("baz".to_string());
+            told.set(Some(view.is_collection_changing()));
+        }
+    }));
+
+    source.add("bar".to_string());
+
+    assert_eq!(Some(true), seen.get());
+    assert!(!target.is_collection_changing());
+}

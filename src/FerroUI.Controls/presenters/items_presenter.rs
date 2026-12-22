@@ -287,8 +287,9 @@ impl ItemsPresenter {
             return;
         };
 
-        // Try to execute synchronously when no layout pass is running.
-        if !layout_manager.is_in_layout_pass() && self.try_scroll_into_view_now(index) {
+        // Try to execute synchronously when no layout pass is running and the items are not being changed.
+        let is_changing = self.items_control().is_some_and(|control| control.items_view().is_collection_changing());
+        if !layout_manager.is_in_layout_pass() && !is_changing && self.try_scroll_into_view_now(index) {
             self.pending_scroll_into_view_index.set(-1);
             return;
         }
