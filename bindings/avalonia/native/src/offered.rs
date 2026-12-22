@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicPtr, Ordering};
 pub(crate) struct Wanted {
     /// Whether nothing is drawn: a platform without a screen has a renderer that does nothing then.
     pub is_not_drawn: bool,
-    /// The options of the platform without a screen, or the output of the one of the frame buffer; 0 for none.
+    /// The options of the platform without a screen, the output of the one of the frame buffer, or the connection of the previewer; 0 for none.
     pub headless_options: FerroHandle,
 }
 
@@ -212,6 +212,12 @@ offers! {
     ferro_avalonia_offer_windowing_linux_framebuffer: system = Windowing {
         number: FERRO_WINDOWING_LINUX_FRAMEBUFFER,
         used_by: linux_framebuffer,
+    };
+    /// The window of the previewer.
+    #[cfg(feature = "designer-support")]
+    ferro_avalonia_offer_windowing_previewer: system = Windowing {
+        number: FERRO_WINDOWING_PREVIEWER,
+        used_by: |builder, wanted| crate::managed_previewer::used_by(builder, wanted.headless_options).map_err(|fault| ferroui_capi::shim::run(|| Err(fault))),
     };
     /// Skia, on the GPU where there is one, with HarfBuzz.
     #[cfg(feature = "skia")]

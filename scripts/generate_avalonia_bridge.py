@@ -2216,11 +2216,11 @@ def csharp_offers(table: dict) -> list:
 
 
 def csharp_backends(table: dict) -> str:
-    """A method of the builder of an application for each platform and each renderer FerroUI has."""
+    """A method of the builder of an application for each platform and each renderer FerroUI has, but for those an application does not choose (`no_backend`)."""
     out = [*GENERATED, "using Avalonia;", "using FerroUI.Avalonia.Interop;", "", "namespace FerroUI.Avalonia.Backends;", "", "public static partial class FerroBackendAppBuilderExtensions", "{"]
     for entry in table["enums"]:
         if "backend" in entry:
-            out += [f"    public static AppBuilder UseFerro{name}(this AppBuilder builder) => builder.{entry['backend']}({entry['offers']['in']}.{name}, \"FerroUI.{name}\");" for _, name, _ in constants(entry) if name != "Auto"]
+            out += [f"    public static AppBuilder UseFerro{name}(this AppBuilder builder) => builder.{entry['backend']}({entry['offers']['in']}.{name}, \"FerroUI.{name}\");" for _, name, _ in constants(entry) if name not in ("Auto", *entry.get("no_backend", []))]
     # What it runs on, which the host is asked for.
     known = {entry["name"] for entry in table["enums"]}
     asked = next(entry["calls"] for entry in table["parts"] if entry["in"] == "FerroBackendHost")
@@ -2657,20 +2657,32 @@ def csharp_lists(table: dict) -> str:
 READ = {"object key": "NativeResources.ReadKey({0})!", "ThemeVariant?": "ThemeVariant.Of({0})", "FontCollectionKey": "*(FontCollectionKey*){0}"}
 
 
-def received(rust: str, at: int, wanted: str) -> tuple:
-    """What a receiver gives a method for a parameter it gets: a pattern that has to match first, or nothing, and the argument."""
+def member(name: str, rust: str, at: int, casts: dict) -> str:
+    """What gives a member of an object the parameter of its name: bytes with the length behind them, a number, or the type `casts` has for it."""
+    given = f"new ReadOnlySpan<byte>(p{at}, (int)p{at + 1}).ToArray()" if rust == "*const u8" else f"({casts[pascal(name)]})p{at}" if pascal(name) in casts else f"p{at}"
+    return f"{pascal(name)} = {given}"
+
+
+def received(rust: str, at: int, wanted: str, rest: list = ()) -> tuple:
+    """What a receiver gives a method for a parameter it gets: a pattern that has to match first, or nothing, and the argument. A `message` of the remote
+    protocol is its class and its BSON, and `new Type { Member: Type }` an object with the members that all parameters from here on, `rest`, are named for."""
     given = f"p{at}"
     if wanted.rstrip("?") == "string":
         text = f"Encoding.UTF8.GetString({given}, (int)p{at + 1})"
         return None, f"{given} == null ? null : {text}" if wanted.endswith("?") else text
     if wanted == "CultureInfo?":
         return None, f"{given} == null ? null : new System.Globalization.CultureInfo(Encoding.UTF8.GetString({given}, (int)p{at + 1}))"
+    if wanted == "message":
+        return None, f"Metsys.Bson.Deserializer.Deserialize(new ReadOnlySpan<byte>(p{at + 1}, (int)p{at + 2}).ToArray(), global::Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport.s_classes.GetByGuid(*(Guid*){given}))"
     if wanted == "bool":
         return None, f"{given} != 0"
     if wanted == "Point":
         return None, f"new Point({given}, p{at + 1})"
     if wanted in READ:
         return None, READ[wanted].format(given)
+    if made := re.fullmatch(r"new ([\w.]+) \{(.*)\}", wanted):
+        casts = dict(re.findall(r"(\w+): ([\w.]+)", made[2]))
+        return None, f"new {made[1]} {{ {', '.join(member(name, kind, at + i, casts) for i, (name, kind) in enumerate(rest) if name != 'length')} }}"
     if wanted.startswith("new "):
         return None, f"{wanted}({given})"
     if wanted == "int?":
@@ -2722,7 +2734,7 @@ PACKAGE_USINGS = [f"using {space};" for space in ("System", "System.Runtime.Comp
 
 def starter(name: str, declared: tuple, method: str, owner: str) -> list:
     """The call of a function of FerroUI that takes a function of .NET, and with it the object it is called for: that lives from then on, as FerroUI
-    may call it until the process ends. What the function makes is the result."""
+    may call it until the process ends. What the function makes is the result. Of several functions it takes, all call that method."""
     doc, arguments, _ = declared
     known = [tuple(map(str.strip, argument.split(":", 1))) for argument in arguments.split(",") if argument.strip()]
     taken, given, makes = [], [], False
@@ -2789,7 +2801,8 @@ def csharp_receivers(receivers: dict, before: list) -> str:
         out += ["", f"namespace {space}", "{", f"    unsafe partial class {name}", "    {", *table]
         for known, text in methods.items():
             found = re.search(rf'\b{known}(?::| =)\s*(?:Option<)?(?:unsafe )?extern "C" fn\((.*?)\)(?: -> (\w+))?', source, re.S)
-            rust = [re.sub(r"^\s*\w+: ", "", argument).strip() for argument in found[1].split(",") if argument.strip()]
+            named = [re.match(r"\s*(?:(\w+): )?(.*\S)", argument, re.S).groups() for argument in found[1].split(",") if argument.strip()]
+            rust = [kind for _, kind in named]
             if event := re.fullmatch(r"([\w.]+)\.([\w|]+) \+= (\w+)", text):
                 out += heard_event(event[1], event[2].split("|"), event[3])
                 continue
@@ -2800,10 +2813,10 @@ def csharp_receivers(receivers: dict, before: list) -> str:
             finds = text.endswith(" finds")
             at, patterns, arguments = (1, [], []) if own == "GCHandle" else (1, [received(rust[0], 0, own)[0]], []) if own else (0, [], [])
             for kind in filter(None, re.split(r", (?![^<]*>)", wanted)):
-                pattern, argument = received(rust[at], at, kind)
+                pattern, argument = received(rust[at], at, kind, named[at:])
                 patterns += [pattern] if pattern else []
                 arguments.append(argument)
-                at += 2 if kind.rstrip("?") in ("string", "Point", "CultureInfo") else 1
+                at += len(rust) - at if kind.endswith("}") else 3 if kind == "message" else 2 if kind.rstrip("?") in ("string", "Point", "CultureInfo") else 1
             assert at == len(rust) - bool(written or finds or found_as not in (None, "handle")), f"{owner}.{method} takes {at} of {len(rust)} parameters"
             call = f"{'GCHandle.FromIntPtr((nint)p0).' if own == 'GCHandle' else 'o0.' if own else ''}{method}" + (f" = *{arguments[0]}" if is_read == "set " else "" if is_read else f"({', '.join(arguments)})") + (" ? (byte)1 : (byte)0" if answers else "")
             call = f"{call}?.FerroHandle ?? 0" if text.endswith(" handle") else f"FerroImports.{gives}({call})" if gives else call
@@ -2825,7 +2838,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
                     f"            try {{ {call} }}", f"            {thrown}", *(["            finally { GCHandle.FromIntPtr((nint)p0).Free(); }"] if is_last else []), "        }"]
             started = re.compile(rf'pub (?:unsafe )?extern "C" fn ferro_avalonia_(\w+)\([^)]*: {known}, owner: \*mut c_void')
             for start in started.findall(source):
-                out += starter(start, rust_functions()["ferro_avalonia_" + start], method, re.split(r", (?![^<]*>)", wanted)[0])
+                out += starter(start, rust_functions()["ferro_avalonia_" + start], method, own or re.split(r", (?![^<]*>)", wanted)[0])
         out += ["    }", "}"]
     return "\n".join([
         "// <auto-generated/>",

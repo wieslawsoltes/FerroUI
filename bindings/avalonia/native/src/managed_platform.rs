@@ -8,8 +8,8 @@ use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings, Platfor
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{FerroLocator, LocatorExtensions, Size, Upcast};
-use ferroui_controls::platform::Screen;
-use ferroui_controls::TopLevel;
+use ferroui_controls::platform::{PlatformManager, Screen};
+use ferroui_controls::{Design, TopLevel};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
 use ferroui_capi_base::{enums, FerroSlice};
 use std::cell::{Cell, RefCell};
@@ -481,4 +481,22 @@ pub extern "C" fn ferro_avalonia_screen_of(window: FerroHandle) -> i32 {
         screens.all().iter().position(|screen| Rc::ptr_eq(screen, &shown))
     });
     place.map_or(-1, |place| place as i32)
+}
+
+/// Whether windows are made as those of a designer (`PlatformManager.DesignerMode`). Never fails. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_is_designer_mode() -> bool {
+    PlatformManager::is_designer_mode()
+}
+
+/// Has windows made as those of a designer from now on, or not any more. Never fails. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_set_is_designer_mode(value: bool) {
+    PlatformManager::set_is_designer_mode(value);
+}
+
+/// Says that the application runs in a designer (`Design.IsDesignMode`). Never fails. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_set_is_design_mode(value: bool) {
+    Design::set_is_design_mode(value);
 }
