@@ -2596,7 +2596,7 @@ def csharp_peers() -> str:
            "using System.Runtime.CompilerServices;", "using Avalonia.Automation.Provider;", "using Avalonia.Controls;", "", "namespace Avalonia.Automation.Peers", "{",
            "    /// <summary>What FerroUI and .NET ask each other for of a peer.</summary>", "    internal enum PeerMember", "    {",
            *(f"        {name} = {number}," for name, number in named), "    }", "",
-           "    /// <summary>The classes FerroUI makes a peer of, by their numbers. A class of the package names its own.</summary>", "    internal enum PeerKind", "    {",
+           "    /// <summary>The classes of peers that are only bases, by their numbers. The others have a function of their own.</summary>", "    internal enum PeerKind", "    {",
            "        AutomationPeer = 0,", "        UnrealizedElementAutomationPeer = 1,", *(f"        {name} = {number}," for number, name, _ in kinds), "    }", "",
            "    unsafe partial class AutomationPeer", "    {", "        /// <summary>A value of a type that both sides have, or null.</summary>",
            f"        private static object? AnyOf(in PeerValue value) => value.Kind switch {{ {', '.join(f'{number} => {reads.format('value')}' for number, _, reads, _ in values)}, _ => null }};", "",
@@ -2611,8 +2611,8 @@ def csharp_peers() -> str:
         if at == 0:
             out += ["        /// <summary>The patterns by their numbers.</summary>", f"        private static readonly Type[] s_patterns = [{', '.join(f'typeof({name})' for _, name, _ in patterns)}];", "",
                     "        /// <summary>The properties whose changes cross, by their numbers.</summary>", "        private static readonly AutomationProperty[] s_properties =", "        [",
-                    *(f"            {name}," for name in properties), "        ];", "", "        /// <summary>The number of the class of FerroUI an object of the class has.</summary>",
-                    "        private protected virtual PeerKind Kind => PeerKind.AutomationPeer;", "",
+                    *(f"            {name}," for name in properties), "        ];", "", "        /// <summary>Makes the peer of FerroUI an object of the class has.</summary>",
+                    "        private protected virtual int New(ulong owner, ulong* made) => FerroImports.PeerNew((int)PeerKind.AutomationPeer, owner, made);", "",
                     "        /// <summary>Whether a class has members of its own FerroUI has to ask for: one of an application, or one of the package FerroUI has no peer of.</summary>",
                     "        private protected virtual bool IsOfApplication => true;", "", "        /// <summary>Calls the member FerroUI asks for. False: the class has none with the number.</summary>"]
         out += [f"        private protected {'virtual' if at == 0 else 'override'} bool Answer(int member, PeerValue* value)", "        {", "            switch ((PeerMember)member)", "            {"]
