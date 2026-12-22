@@ -61630,6 +61630,12 @@
       "law": "FerroLean.Src.FerroUIBase.CompactSlotSteps.take_lane_is_sound"
     },
     {
+      "id": "avalonia.values.given_presence_stays",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "fn given_presence\\(&self\\) -> u64 \\{\\s*self\\.style_presence\\(\\) \\| if self\\.has_template_part\\(\\) \\{ self\\.template_presence\\(\\) \\} else \\{ 0 \\}\\s*\\}",
+      "law": "FerroLean.Src.FerroUIBase.CompactSlotSteps.what_is_given_stays_seen"
+    },
+    {
       "id": "avalonia.values.promotion_calls_nobody",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "let mut slot = self\\.take_inline_slot_at\\(idx\\);\\s*let vtable = vtable_for\\(slot\\.vtable_idx\\)\\.expect\\(\"inline slot has a valid vtable\"\\);\\s*(?://[^\\n]*\\n\\s*)*let effective = unsafe \\{ \\(vtable\\.promote\\)\\(&mut slot, owner, property\\) \\};\\s*(?://[^\\n]*\\n\\s*)*self\\.insert_rare_effective_value\\(owner, property, effective\\.clone\\(\\), false\\);",
