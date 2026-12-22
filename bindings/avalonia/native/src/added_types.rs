@@ -2,32 +2,39 @@
 
 use ferroui_base::{StaticType, TypeInfo};
 
-/// The class of a crate that is a feature of the library, by its number: the class above it where the feature is not on.
-pub(crate) fn added_type(id: i64) -> Option<&'static TypeInfo> {
+/// How many classes there are that the crates of these features have: their numbers are those from -1 down.
+pub(crate) const COUNT: i64 = 6;
+
+/// The class with this number of the feature `opengl`.
+#[cfg(feature = "opengl")]
+pub(crate) fn opengl(id: i64) -> Option<&'static TypeInfo> {
     Some(match id {
-        #[cfg(feature = "opengl")]
         -1 => ferroui_opengl::controls::OpenGlControlBase::TYPE,
-        #[cfg(not(feature = "opengl"))]
-        -1 => ferroui_controls::Control::TYPE,
-        #[cfg(feature = "color-picker")]
+        _ => return None,
+    })
+}
+
+/// The class with this number of the feature `color-picker`.
+#[cfg(feature = "color-picker")]
+pub(crate) fn color_picker(id: i64) -> Option<&'static TypeInfo> {
+    Some(match id {
         -2 => ferroui_controls_color_picker::ColorView::TYPE,
-        #[cfg(not(feature = "color-picker"))]
-        -2 => ferroui_controls::primitives::TemplatedControl::TYPE,
-        #[cfg(feature = "color-picker")]
         -3 => ferroui_controls_color_picker::ColorPicker::TYPE,
-        #[cfg(not(feature = "color-picker"))]
-        -3 => ferroui_controls::primitives::TemplatedControl::TYPE,
-        #[cfg(feature = "color-picker")]
         -4 => ferroui_controls_color_picker::primitives::ColorPreviewer::TYPE,
-        #[cfg(not(feature = "color-picker"))]
-        -4 => ferroui_controls::primitives::TemplatedControl::TYPE,
-        #[cfg(feature = "color-picker")]
         -5 => ferroui_controls_color_picker::primitives::ColorSlider::TYPE,
-        #[cfg(not(feature = "color-picker"))]
-        -5 => ferroui_controls::Slider::TYPE,
-        #[cfg(feature = "color-picker")]
         -6 => ferroui_controls_color_picker::primitives::ColorSpectrum::TYPE,
-        #[cfg(not(feature = "color-picker"))]
+        _ => return None,
+    })
+}
+
+/// The class above the one with this number, which stands for it where its crate is not there.
+pub(crate) fn above(id: i64) -> Option<&'static TypeInfo> {
+    Some(match id {
+        -1 => ferroui_controls::Control::TYPE,
+        -2 => ferroui_controls::primitives::TemplatedControl::TYPE,
+        -3 => ferroui_controls::primitives::TemplatedControl::TYPE,
+        -4 => ferroui_controls::primitives::TemplatedControl::TYPE,
+        -5 => ferroui_controls::Slider::TYPE,
         -6 => ferroui_controls::primitives::TemplatedControl::TYPE,
         _ => return None,
     })
