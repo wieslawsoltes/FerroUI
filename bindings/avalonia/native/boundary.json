@@ -241,6 +241,7 @@
       "ferro_avalonia_skia_options", "ferro_avalonia_vulkan_options", "ferro_avalonia_wayland_platform_options",
       "ferro_avalonia_win32_platform_options"
     ],
+    "takes a function of the other side, in which nothing but null can be wrong": ["ferro_avalonia_top_level_hit_tester"],
     "answers a call of the library, with the place that call gave": [
       "ferro_avalonia_immediate_flush", "ferro_avalonia_immediate_lease", "ferro_avalonia_immediate_lease_end", "ferro_avalonia_immediate_lends",
       "ferro_avalonia_transition_start"
