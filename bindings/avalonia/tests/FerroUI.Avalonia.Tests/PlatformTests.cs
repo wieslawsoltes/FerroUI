@@ -71,7 +71,7 @@ internal static partial class Program
         public readonly OwnInsets Insets = new();
         public readonly List<string?> Cursors = new();
         public override IPlatformRenderSurface[] Surfaces => [];
-        public override IMouseDevice MouseDevice { get; } = new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true));
+        public override IMouseDevice MouseDevice { get; } = new MouseDevice(new global::Avalonia.Input.Pointer(global::Avalonia.Input.Pointer.GetNextFreeId(), PointerType.Mouse, true));
         public override void SetCursor(ICursorImpl? cursor) => Cursors.Add((cursor as OwnCursor)?.Name);
         public PixelPoint Place { get; init; }
         public override PixelPoint PointToScreen(Point point) => PixelPoint.FromPoint(point, 1) + Place;
@@ -80,7 +80,7 @@ internal static partial class Program
         public void Move(ulong at, Point point) => Input!(new RawPointerEventArgs(MouseDevice, at, InputRoot!, RawPointerEventType.Move, point, RawInputModifiers.None));
     }
 
-    private sealed class ToldWindow(string name, List<string> told) : Window
+    private sealed class OwnedWindow(string name, List<string> told) : Window
     {
         protected override Type StyleKeyOverride => typeof(Window);
         public override void Show() { told.Add($"show {name}"); base.Show(); }
@@ -239,7 +239,7 @@ internal static partial class Program
     private static void TestShownByFerro()
     {
         var told = new List<string>();
-        var (owner, child) = (new ToldWindow("owner", told) { Width = 200, Height = 200 }, new ToldWindow("child", told) { Width = 100, Height = 100 });
+        var (owner, child) = (new OwnedWindow("owner", told) { Width = 200, Height = 200 }, new OwnedWindow("child", told) { Width = 100, Height = 100 });
         var flyout = new ToldFlyout();
         var button = new Button { Name = "button", Width = 100, Height = 40, Flyout = flyout };
         owner.Content = button;
@@ -300,7 +300,8 @@ internal static partial class Program
         decorated.Closed += (_, _) => isClosed = true;
         decorated.Show();
         Dispatcher.UIThread.RunJobs();
-        Assert(decorations.Built is [{ } close] && close.IsAttachedToVisualTree(), $"The window draws the decorations of its theme, got {decorations.Built.Count}");
+        Assert(decorations.Built.Count == 1 && decorations.Built[0].IsAttachedToVisualTree(), $"The window draws the decorations of its theme, got {decorations.Built.Count}");
+        var close = decorations.Built[0];
         close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert(isClosed, "The button with the name of the part closes the window");
     }

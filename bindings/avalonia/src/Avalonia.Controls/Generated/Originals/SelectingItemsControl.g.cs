@@ -302,8 +302,7 @@ namespace Avalonia.Controls.Primitives
 
         private void RaiseSelectionChanged(IReadOnlyList<object?> removedItems, IReadOnlyList<object?> addedItems)
         {
-            var route = BuildEventRoute(SelectionChangedEvent);
-            if (route.HasHandlers)
+            if (SelectionChangedEvent.ReachesAnybody)
             {
                 RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, removedItems as IList ?? removedItems.ToArray(), addedItems as IList ?? addedItems.ToArray()));
             }

@@ -23,7 +23,7 @@ use ferroui_controls::{
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::OnceLock;
 
 // Windowing backend identifiers
@@ -39,7 +39,7 @@ pub const FERRO_WINDOWING_BROWSER: i32 = 8;
 pub const FERRO_WINDOWING_LINUX_FRAMEBUFFER: i32 = 9;
 pub const FERRO_WINDOWING_HEADLESS_VNC: i32 = 10;
 pub const FERRO_WINDOWING_WINUI: i32 = 11;
-/// The window of a previewer, whose frames go to the designer over the connection of .NET (`managed_previewer.rs`).
+/// The window of a previewer, whose frames go to the designer over its connection (`managed_previewer.rs`).
 pub const FERRO_WINDOWING_PREVIEWER: i32 = 12;
 /// From this bit on `windowing` of [`ferro_avalonia_init_backend`] has the number, and one, of the window system that is used where the first one
 /// cannot be started; 0 for none.
@@ -100,12 +100,6 @@ pub const FERRO_CAP_BROWSER: u64 = 1 << 28;
 static ACTIVE_WINDOWING: AtomicI32 = AtomicI32::new(FERRO_WINDOWING_AUTO);
 static ACTIVE_RENDERER: AtomicI32 = AtomicI32::new(FERRO_RENDERER_AUTO);
 static ACTIVE_THEME: AtomicI32 = AtomicI32::new(FERRO_THEME_NONE);
-static RUNNING: AtomicBool = AtomicBool::new(false);
-
-/// Whether a thread is the UI thread and has its platform (any thread).
-pub(crate) fn is_running() -> bool {
-    RUNNING.load(Ordering::Acquire)
-}
 
 /// Animation-frame callback signature invoked by FerroUI's native compositor tick.
 pub type FerroAnimFrameFn = Option<unsafe extern "C" fn(token: i64, ticks: i64)>;
@@ -399,7 +393,7 @@ pub(crate) fn system_of(windowing: i32) -> Option<&'static Windowing> {
 /// Wayland where there is no compositor. What cannot be started otherwise is the status, with the reason as its text.
 ///
 /// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), the output
-/// an application is shown on without a window system (`members_framebuffer.rs`), the connection of a previewer (`managed_previewer.rs`), or 0.
+/// an application is shown on without a window system (`members_framebuffer.rs`), a previewer (`managed_previewer.rs`), or 0.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_init_backend(
     windowing: i32,
@@ -480,7 +474,6 @@ pub extern "C" fn ferro_avalonia_init_backend(
     }
 
     INITIALIZED.with(|c| c.set(true));
-    RUNNING.store(true, Ordering::Release);
     FERRO_OK
 }
 

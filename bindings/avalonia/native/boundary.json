@@ -183,8 +183,21 @@
         "ferro_avalonia_control_i_logical_scrollable_get_control_in_direction", "ferro_avalonia_cubic_ease_in_out_ease",
         "ferro_avalonia_design_create_preview_with_control", "ferro_avalonia_design_set_is_design_mode", "ferro_avalonia_elastic_ease_in_out_ease",
         "ferro_avalonia_exponential_ease_in_ease", "ferro_avalonia_exponential_ease_in_out_ease", "ferro_avalonia_exponential_ease_out_ease",
-        "ferro_avalonia_handler_attach", "ferro_avalonia_handler_base", "ferro_avalonia_handler_detach", "ferro_avalonia_handler_give",
-        "ferro_avalonia_handler_new", "ferro_avalonia_inline_collection_text", "ferro_avalonia_member_template",
+        "ferro_avalonia_ferro_dialogs_internal_view_model_base_property_changed",
+        "ferro_avalonia_ferro_dialogs_internal_view_model_base_raise_property_changed", "ferro_avalonia_handler_attach",
+        "ferro_avalonia_handler_base", "ferro_avalonia_handler_detach", "ferro_avalonia_handler_give", "ferro_avalonia_handler_new",
+        "ferro_avalonia_inline_collection_text", "ferro_avalonia_managed_file_chooser_filter_view_model_new",
+        "ferro_avalonia_managed_file_chooser_filter_view_model_new_with_index", "ferro_avalonia_managed_file_chooser_item_view_model_modified",
+        "ferro_avalonia_managed_file_chooser_item_view_model_set_modified",
+        "ferro_avalonia_managed_file_chooser_view_model_can_ok", "ferro_avalonia_managed_file_chooser_view_model_cancel_requested",
+        "ferro_avalonia_managed_file_chooser_view_model_complete_requested", "ferro_avalonia_managed_file_chooser_view_model_filters",
+        "ferro_avalonia_managed_file_chooser_view_model_filters_changed", "ferro_avalonia_managed_file_chooser_view_model_items",
+        "ferro_avalonia_managed_file_chooser_view_model_items_changed",
+        "ferro_avalonia_managed_file_chooser_view_model_overwrite_prompt", "ferro_avalonia_managed_file_chooser_view_model_quick_links",
+        "ferro_avalonia_managed_file_chooser_view_model_quick_links_changed", "ferro_avalonia_managed_file_chooser_view_model_selected_items",
+        "ferro_avalonia_managed_file_chooser_view_model_selected_items_changed", "ferro_avalonia_managed_file_chooser_view_model_set_filters",
+        "ferro_avalonia_managed_file_chooser_view_model_set_items", "ferro_avalonia_managed_file_chooser_view_model_set_quick_links",
+        "ferro_avalonia_managed_file_chooser_view_model_set_selected_items", "ferro_avalonia_member_template",
         "ferro_avalonia_menu_base_interaction_handler", "ferro_avalonia_name_find", "ferro_avalonia_own_object", "ferro_avalonia_part",
         "ferro_avalonia_peer_base", "ferro_avalonia_peer_list", "ferro_avalonia_peer_new", "ferro_avalonia_peer_owner", "ferro_avalonia_peer_raise",
         "ferro_avalonia_peer_refuses", "ferro_avalonia_peer_text", "ferro_avalonia_prepare_container", "ferro_avalonia_presenter_register",
@@ -398,12 +411,16 @@
   },
   "left": {
     "takes a path, an address or the name of a file, or something reached by one": [
-      "ferro_avalonia_asset_find", "ferro_avalonia_asset_give", "ferro_avalonia_assets", "ferro_avalonia_assets_forget", "ferro_avalonia_document", "ferro_avalonia_i_storage_folder_create_file",
-      "ferro_avalonia_i_storage_folder_create_folder", "ferro_avalonia_i_storage_folder_get_file", "ferro_avalonia_i_storage_folder_get_folder",
-      "ferro_avalonia_i_storage_folder_get_items", "ferro_avalonia_i_storage_item_delete", "ferro_avalonia_i_storage_item_get_basic_properties",
-      "ferro_avalonia_i_storage_item_get_parent", "ferro_avalonia_i_storage_item_move", "ferro_avalonia_i_storage_item_name",
-      "ferro_avalonia_i_storage_item_path", "ferro_avalonia_i_storage_item_save_bookmark", "ferro_avalonia_managed_dialogs",
-      "ferro_avalonia_mounted_volumes", "ferro_avalonia_storage_find", "ferro_avalonia_storage_full_name", "ferro_avalonia_storage_is_folder"
+      "ferro_avalonia_asset_find", "ferro_avalonia_asset_give", "ferro_avalonia_assets", "ferro_avalonia_assets_forget", "ferro_avalonia_document",
+      "ferro_avalonia_i_storage_folder_create_file", "ferro_avalonia_i_storage_folder_create_folder", "ferro_avalonia_i_storage_folder_get_file",
+      "ferro_avalonia_i_storage_folder_get_folder", "ferro_avalonia_i_storage_folder_get_items", "ferro_avalonia_i_storage_item_delete",
+      "ferro_avalonia_i_storage_item_get_basic_properties", "ferro_avalonia_i_storage_item_get_parent", "ferro_avalonia_i_storage_item_move",
+      "ferro_avalonia_i_storage_item_name", "ferro_avalonia_i_storage_item_path", "ferro_avalonia_i_storage_item_save_bookmark",
+      "ferro_avalonia_managed_dialogs", "ferro_avalonia_managed_file_chooser_item_view_model_new_of",
+      "ferro_avalonia_managed_file_chooser_view_model_navigate_folder", "ferro_avalonia_managed_file_chooser_view_model_new",
+      "ferro_avalonia_managed_file_chooser_view_model_new_open_file", "ferro_avalonia_managed_file_chooser_view_model_new_open_folder",
+      "ferro_avalonia_managed_file_chooser_view_model_new_save_file", "ferro_avalonia_mounted_volumes", "ferro_avalonia_storage_find",
+      "ferro_avalonia_storage_full_name", "ferro_avalonia_storage_is_folder"
     ],
     "serves or asks an address": [
       "ferro_avalonia_html_transport", "ferro_avalonia_html_transport_frame", "ferro_avalonia_html_transport_run",
@@ -529,7 +546,8 @@
     ],
     "is for a display and the contexts an application makes with EGL, and for what a context of its own imports, in a library with OpenGL": [
       "ferro_avalonia_egl_configured", "ferro_avalonia_egl_context", "ferro_avalonia_egl_display", "ferro_avalonia_egl_make_current",
-      "ferro_avalonia_egl_restore", "ferro_avalonia_gl_calls", "ferro_avalonia_i_gl_context_external_objects_feature_device_luid",
+      "ferro_avalonia_egl_restore", "ferro_avalonia_gl_calls", "ferro_avalonia_gl_error", "ferro_avalonia_gl_extensions",
+      "ferro_avalonia_i_gl_context_external_objects_feature_device_luid",
       "ferro_avalonia_i_gl_context_external_objects_feature_device_uuid",
       "ferro_avalonia_i_gl_context_external_objects_feature_get_supported_formats_for_external_memory_type",
       "ferro_avalonia_i_gl_context_external_objects_feature_get_synchronization_capabilities",
@@ -547,7 +565,8 @@
       "ferro_avalonia_i_gl_external_semaphore_wait_semaphore", "ferro_avalonia_i_gl_external_semaphore_wait_timeline_semaphore"
     ],
     "starts the platform of the previewer, or says that a designer runs the program": [
-      "ferro_avalonia_is_designer_mode", "ferro_avalonia_previewer", "ferro_avalonia_previewer_message", "ferro_avalonia_previewer_render_scaling",
+      "ferro_avalonia_is_designer_mode", "ferro_avalonia_previewed_window", "ferro_avalonia_previewer", "ferro_avalonia_previewer_answer",
+      "ferro_avalonia_previewer_calls", "ferro_avalonia_previewer_has_windows", "ferro_avalonia_previewer_program", "ferro_avalonia_previewer_start",
       "ferro_avalonia_set_is_design_mode", "ferro_avalonia_set_is_designer_mode"
     ]
   },

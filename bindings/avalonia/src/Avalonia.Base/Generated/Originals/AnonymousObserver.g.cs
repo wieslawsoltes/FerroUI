@@ -6,35 +6,9 @@ using System.Threading.Tasks;
 using static Avalonia.Reactive.AnonymousObserverNonGenericHelper;
 
 namespace Avalonia.Reactive;
-public partial class AnonymousObserver<T> : IObserver<T>
+public partial class AnonymousObserver<T>
 {
     private readonly Action<T> _onNext;
-    private readonly Action<Exception> _onError;
-    private readonly Action _onCompleted;
-    public AnonymousObserver(TaskCompletionSource<T> tcs)
-    {
-        if (tcs is null)
-        {
-            throw new ArgumentNullException(nameof(tcs));
-        }
-
-        _onNext = tcs.SetResult;
-        _onError = tcs.SetException;
-        _onCompleted = NoOpCompleted;
-    }
-
-    public void OnCompleted()
-    {
-        _onCompleted.Invoke();
-    }
-
-    public void OnError(Exception error)
-    {
-        _onError.Invoke(error);
-    }
-
-    public void OnNext(T value)
-    {
-        _onNext.Invoke(value);
-    }
+    private readonly Action<Exception>? _onError;
+    private readonly Action? _onCompleted;
 }

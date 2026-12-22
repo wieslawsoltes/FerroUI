@@ -191,13 +191,14 @@
     "Avalonia.Remote.Protocol/DefaultMessageTypeResolver.cs": "The classes of messages in the assemblies of the application, found by reflection.",
     "Avalonia.Remote.Protocol/taken/BsonStreamTransport": "A connection over a stream of .NET an application hands in; the bytes of the messages are written and read by FerroUI.",
     "Avalonia.Remote.Protocol/taken/DesignMessages": "What an exception of .NET says of itself.",
+    "Avalonia.DesignerSupport/taken/RemoteDesignerEntryPoint": "Loads the application by reflection, starts its builder, and says of a document what its exception says; what a designer says and gets is FerroUI's.",
+    "Avalonia.DesignerSupport/taken/DesignWindowLoader": "Has the XAML loader of .NET read a document with the assembly of the application and what that says by reflection.",
     "Avalonia.DesignerSupport/taken/HtmlTransport": "A connection of .NET that is handed on by one: the handlers of both are functions of the application.",
     "Avalonia.Remote.Protocol/taken/MetsysBson": "The names of members in the expression trees an application configures its classes of messages with.",
     "Avalonia.Headless/taken/HeadlessUnitTestSession": "A thread of .NET that runs the asynchronous tests it is handed, with their synchronisation context and their results as tasks.",
     "Avalonia.Markup.Xaml/taken/WindowDrawnDecorationsTemplate": "A template of .NET builds its content through the delegate the compiler of its markup made.",
     "Avalonia.OpenGL/Egl/*.cs": "The surfaces, images and graphics an application makes of its own display, each a number of EGL with the object that locks the display.",
     "Avalonia.OpenGL/taken/Egl*": "Applications derive from the display and the context, give them functions and lock them on any thread: these are the locks and what the application gave. FerroUI makes the display, chooses the configuration, makes the context and has it current.",
-    "Avalonia.OpenGL/taken/OpenGlException": "The exception .NET throws, with the name the enumeration of .NET has for the number that the functions of the application gave.",
     "Avalonia.OpenGL/taken/*": "Reads the texts and the extensions of a context of the application through its own functions, on the thread that context is current on.",
     "Avalonia.Vulkan/taken/*": "Asks the device and the factories that the application implements in .NET, and locks that device on any thread.",
     "Avalonia.Wayland/taken/WaylandPlatformOptions": "The name of the program is that of its .NET assembly.",
@@ -238,7 +239,8 @@
     "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatform": "The method that starts an application with the lifetime of FerroUI: the main loop of .NET, the token that ends it, and an input of the application, which has its events for objects of .NET.",
     "Avalonia.Browser/taken/BrowserAppBuilder": "Starts an application of .NET with its lifetime, as a task of .NET; the view and what it is shown with are FerroUI's.",
     "Avalonia.Browser/taken/JSObjectControlHandle": "An object of the page is a value of the runtime of .NET, which lets go of it.",
-    "Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs": "The lifetime an application of .NET sees in a page: it hands on the view the application gave, which is one of .NET."
+    "Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs": "The lifetime an application of .NET sees in a page: it hands on the view the application gave, which is one of .NET.",
+    "Avalonia.OpenGL/OpenGlException.cs": "The exception .NET throws, with the name the enumeration of .NET has for the number that the functions of the application gave."
   },
   "more": [
     {

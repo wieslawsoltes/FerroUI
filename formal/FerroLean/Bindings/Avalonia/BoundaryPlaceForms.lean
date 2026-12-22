@@ -16,7 +16,9 @@ import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.JobsByPriority
 import FerroLean.Bindings.Avalonia.JoinedTurns
 import FerroLean.Bindings.Avalonia.KnownObjects
+import FerroLean.Bindings.Avalonia.KnownPlaces
 import FerroLean.Bindings.Avalonia.ListsFollowed
+import FerroLean.Bindings.Avalonia.ListsLooked
 import FerroLean.Bindings.Avalonia.MenuHandlers
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.OneTreeLaws
@@ -50,6 +52,8 @@ import FerroLean.Src.FerroUIBase.StyleHandlerEquality
 import FerroLean.Src.FerroUIBase.StyleSets
 import FerroLean.Src.FerroUIBase.StyleSharing
 import FerroLean.Src.FerroUIBase.StyleSharingDeviation
+import FerroLean.Src.FerroUIOpenGL.EglSwitch
+import FerroLean.Src.FerroUIOpenGL.ImportedObjects
 
 /-!
   # FerroLean.Bindings.Avalonia.BoundaryPlaceForms

@@ -76,7 +76,6 @@ pub(crate) fn default_value(property: &'static FerroProperty, class: &'static Ty
 mod tests {
     use super::*;
     use crate::layout::{HorizontalAlignment, Layoutable};
-    use crate::StaticType;
     use std::rc::Rc;
 
     #[test]

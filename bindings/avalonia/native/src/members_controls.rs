@@ -15,6 +15,7 @@ use ferroui_controls::primitives::ILogicalScrollable;
 use ferroui_controls::utils::AncestorFinder;
 use ferroui_controls::{
     Application, Carousel, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader,
+    TrayIcon,
 };
 use std::ffi::{c_char, c_void};
 use ferroui_controls::documents::Inline;

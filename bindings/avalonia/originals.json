@@ -1305,11 +1305,6 @@
         "EglInterface": "new(string) new() Load() Load(string)"
       }
     },
-    "Avalonia.OpenGL/GlBasicInfoInterface.cs": {
-      "only": {
-        "GlBasicInfoInterface": "GetExtensions"
-      }
-    },
     "Avalonia.OpenGL/GlInterface.cs": {
       "only": {
         "GlInterface": "_getProcAddress Version Vendor Renderer ContextInfo GlContextInfo new GetProcAddress ClearDepth ShaderSourceString CompileShaderAndGetError LinkProgramAndGetError FromNativeUtf8GetProcAddress"
@@ -1319,6 +1314,9 @@
       }
     },
     "Avalonia.OpenGL/OpenGlException.cs": {
+      "only": {
+        "OpenGlException": "ErrorCode new(string?,int?)"
+      },
       "replace": {
         "private OpenGlException(string? message, int errorCode)": "internal OpenGlException(string? message, int? errorCode)"
       }
@@ -1394,21 +1392,25 @@
     },
     "Avalonia.DesignerSupport/DesignWindowLoader.cs": {
       "replace": {
-        "offscreenImpl.RenderScaling = renderScaling;": "offscreenImpl.RenderScaling = renderScaling;\n                else FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerRenderScaling(renderScaling));"
+        "if (window.PlatformImpl is OffscreenTopLevelImplBase offscreenImpl)…Design.ApplyDesignModeProperties(window, control);": "Design.ApplyDesignModeProperties(window, control);",
+        "if (!window.IsSet(Window.SizeToContentProperty))…window.SizeToContent |= SizeToContent.Height;\n                    }\n                }": "FerroUI.Avalonia.Interop.FerroCalls.PreviewedWindow(window.FerroHandle, renderScaling);"
       }
     },
     "Avalonia.DesignerSupport/Remote/RemoteDesignerEntryPoint.cs": {
+      "only": {
+        "RemoteDesignerEntryPoint": "s_previewer s_lastRenderScaling s_currentWindow Die Log Main OnTransportMessage"
+      },
       "replace": {
-        "private static ClientSupportedPixelFormatsMessage s_supportedPixelFormats;…private static ClientRenderInfoMessage s_renderInfoMessage;": "private static FerroUI.Avalonia.Interop.FerroOwned s_previewer;",
-        "builder.UseWindowingSubsystem(() => PreviewerWindowingPlatform.Initialize(transport));": "builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.Previewer, \"\", s_previewer = Previewer(transport));",
-        "builder.UseWindowingSubsystem(() =>…PreviewerWindowingPlatform.Initialize(transport));": "builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.Previewer, \"\", s_previewer = Previewer(transport));",
-        "builder.UseWindowingSubsystem(GetInitializer(\"Avalonia.Win32\"), \"Win32\");": "builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.Win32, \"Win32\");",
-        "\n            private static Action GetInitializer(string assemblyName) => () =>…init!.Invoke(null, null);\n            };\n": "",
+        "private static IAvaloniaRemoteTransportConnection s_transport;": "private static FerroUI.Avalonia.Interop.FerroOwned s_previewer;",
+        "var args = ParseCommandLineArgs(cmdline);…var asm = Assembly.LoadFrom(System.IO.Path.GetFullPath(args.AppPath));": "s_previewer = new(FerroUI.Avalonia.Interop.FerroImports.Previewer(string.Join(\"\\0\", cmdline) + (cmdline.Length > 0 ? \"\\0\" : \"\")));\n            if (s_previewer.Handle == 0) throw Die(null);\n            var appPath = System.Text.Encoding.UTF8.GetString(FerroUI.Avalonia.Interop.FerroImports.PreviewerProgram<byte>(s_previewer.Handle));\n            var asm = Assembly.LoadFrom(System.IO.Path.GetFullPath(appPath));",
+        "Assembly {args.AppPath} doesn't": "Assembly {appPath} doesn't",
         "Design.IsDesignMode = true;": "FerroUI.Avalonia.Interop.FerroImports.SetIsDesignMode(true);",
-        "transport.OnMessage += OnTransportMessage;": "if (s_previewer != null) transport.OnMessage += static (_, message) => { if (message is not UpdateXamlMessage) FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerMessage(s_previewer.Handle, HtmlWebSocketTransport.s_classes.GetGuid(message.GetType()).ToByteArray(), Metsys.Bson.Serializer.Serialize(message))); };\n            transport.OnMessage += OnTransportMessage;",
-        "private static void RebuildPreFlight()…private static Window s_currentWindow;": "private static Window s_currentWindow;",
-        "if (arg is ClientSupportedPixelFormatsMessage formats)…if (arg is UpdateXamlMessage xaml)": "if (arg is UpdateXamlMessage xaml)",
-        "s_currentWindow.PlatformImpl?.Handle?.Handle.ToString()": "s_currentWindow.TryGetPlatformHandle()?.Handle.ToString()"
+        "var initializer =(IAppInitializer)…transport.Send(new StartDesignerSessionMessage {SessionId = args.SessionId});": "appBuilder.UseStandardRuntimePlatformSubsystem().UseFerroWindowing(FerroUI.Avalonia.Interop.FerroImports.PreviewerHasWindows(s_previewer.Handle) ? FerroUI.Avalonia.Interop.FerroWindowings.Win32 : FerroUI.Avalonia.Interop.FerroWindowings.Previewer, \"\", s_previewer).SetupWithoutStarting();\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerStart(s_previewer.Handle));",
+        "OnTransportMessage(IAvaloniaRemoteTransportConnection transport, object obj) =>…if (arg is UpdateXamlMessage xaml)\n            {": "OnTransportMessage(string xaml, string assemblyPath, string xamlFileProjectPath)\n        {",
+        "xaml.Xaml, xaml.AssemblyPath, xaml.XamlFileProjectPath": "xaml, assemblyPath, xamlFileProjectPath",
+        "s_transport.Send(new UpdateXamlResultMessage(){Handle = s_currentWindow.PlatformImpl?.Handle?.Handle.ToString()});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerAnswer(s_previewer.Handle, s_currentWindow.TryGetPlatformHandle()?.Handle.ToString(), null, null, null, -1, -1));",
+        "s_transport.Send(new UpdateXamlResultMessage…Exception = new ExceptionDetails(e),\n                    });": "var details = new ExceptionDetails(e);\n                    FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerAnswer(s_previewer.Handle, null, e.ToString(), details.ExceptionType, details.Message, details.LineNumber ?? -1, details.LinePosition ?? -1));",
+        "            }\n        }, obj);": "        }"
       }
     }
   },

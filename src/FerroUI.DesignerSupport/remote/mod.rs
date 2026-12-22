@@ -2,8 +2,10 @@
 //! (`FerroUI.DesignerSupport.Remote`).
 
 #[cfg(feature = "previewer-platform")]
+mod command_line_args;
+#[cfg(feature = "previewer-platform")]
 pub(crate) mod detachable_transport_connection;
-#[cfg(feature = "previewer")]
+#[cfg(feature = "previewer-platform")]
 pub(crate) mod file_watcher_transport;
 #[cfg(feature = "previewer")]
 mod hosted_animation;
@@ -34,14 +36,20 @@ mod remote_rendering_tests;
 #[cfg(all(test, feature = "previewer"))]
 pub(crate) mod test_connection;
 
-#[cfg(feature = "previewer")]
+#[cfg(feature = "previewer-platform")]
+pub use command_line_args::{methods, CommandLineArgs, UsageError};
+/// For a host with a previewer of its own (the .NET binding).
+#[cfg(feature = "previewer-platform")]
+#[doc(hidden)]
+pub use command_line_args::{usage, TransportError};
+#[cfg(feature = "previewer-platform")]
 pub(crate) use previewer_window_impl::PreviewerWindowImpl;
 /// For a host with a previewer of its own (the .NET binding).
 #[cfg(feature = "previewer-platform")]
 #[doc(hidden)]
 pub use previewer_windowing_platform::PreviewerWindowingPlatform;
 #[cfg(feature = "previewer")]
-pub use remote_designer_entry_point::{methods, CommandLineArgs, RemoteDesignerEntryPoint, UsageError};
+pub use remote_designer_entry_point::RemoteDesignerEntryPoint;
 
 /// `Guid.NewGuid()`: a random identifier of version four, from the random
 /// generator of the system.

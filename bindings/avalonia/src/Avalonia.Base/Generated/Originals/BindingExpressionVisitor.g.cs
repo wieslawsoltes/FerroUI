@@ -147,29 +147,9 @@ internal partial class BindingExpressionVisitor<TIn>(LambdaExpression expression
         throw new ExpressionParseException(0, $"Invalid expression type in binding expression: {node.NodeType}.");
     }
 
-    protected override CatchBlock VisitCatchBlock(CatchBlock node)
-    {
-        throw new ExpressionParseException(0, "Catch blocks are not allowed in binding expressions.");
-    }
-
     protected override Expression VisitConditional(ConditionalExpression node)
     {
         throw new ExpressionParseException(0, $"Invalid expression type in binding expression: {node.NodeType}.");
-    }
-
-    protected override Expression VisitDynamic(DynamicExpression node)
-    {
-        throw new ExpressionParseException(0, "Dynamic expressions are not allowed in binding expressions.");
-    }
-
-    protected override ElementInit VisitElementInit(ElementInit node)
-    {
-        throw new ExpressionParseException(0, "Element init expressions are not valid in a binding expression.");
-    }
-
-    protected override Expression VisitGoto(GotoExpression node)
-    {
-        throw new ExpressionParseException(0, "Goto expressions are not supported in binding expressions.");
     }
 
     protected override Expression VisitInvocation(InvocationExpression node)
@@ -190,11 +170,6 @@ internal partial class BindingExpressionVisitor<TIn>(LambdaExpression expression
     protected override Expression VisitLoop(LoopExpression node)
     {
         throw new ExpressionParseException(0, $"Invalid expression type in binding expression: {node.NodeType}.");
-    }
-
-    protected override MemberAssignment VisitMemberAssignment(MemberAssignment node)
-    {
-        throw new ExpressionParseException(0, "Member assignments not supported in binding expressions.");
     }
 
     protected override Expression VisitSwitch(SwitchExpression node)

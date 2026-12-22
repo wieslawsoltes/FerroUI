@@ -33,7 +33,7 @@ def placesOf : Area → Places
         ``SecondHalves.without_the_order_the_older_value_is_heard_last, ``SecondHalves.an_unmarked_change_undoes_the_correction,
         ``CellsInPlace.what_was_put_is_read, ``CellsInPlace.others_stay, ``CellsInPlace.a_remembered_box_is_old, ``CellsInPlace.a_member_of_two_cells_has_no_place]
       costs := [``OperationLaws.read_costs_no_call, ``OperationLaws.unheard_change_never_crosses, ``AnswerRecords.a_write_makes_no_callback]
-      contracts := ["told_back", "write_is_a_call", "read_in_place", "filter_then_compare", "number_below_unused", "last_slot_fills_the_gap", "promotion_calls_nobody",
+      contracts := ["told_back", "write_is_a_call", "given_presence_stays", "read_in_place", "filter_then_compare", "number_below_unused", "last_slot_fills_the_gap", "promotion_calls_nobody",
         "new_slot_is_asked_for", "borrowed_value_is_not_written",
         "seen_by_the_same_holder", "default_is_of_the_class", "inherited_is_not_given", "same_value_from_another_giver", "waits_after_the_last_listener", "told_before_the_next",
         "both_before_the_event", "marked_as_given", "told_before_a_correction", "nobody_else_follows", "first_element_waits", "outer_writes_tell_first", "member_only_reads_its_cell", "box_is_read_each_time",
@@ -147,12 +147,17 @@ def placesOf : Area → Places
       contracts := ["context_lives_for_the_call", "an_object_goes_at_once"] }
   | .media => {
       code := [native "managed_media" "ferro_avalonia_set_parts", base "Media" "NativeMedia", native "members_composition" "ferro_avalonia_known_as",
-        interop "FerroKnown" "FerroKnown", native "members_handlers" "Own", native "members_interop" "planes", native "members_opengl" "Frame"]
+        interop "FerroKnown" "FerroKnown", native "members_handlers" "Own", native "members_interop" "planes", native "members_opengl" "Frame", native "members_egl" "while_current", native "members_egl" "ferro_avalonia_egl_restore",
+        native "known" "known_as"]
       tests := ["TestPrimitivesAndBrushes", "TestMediaTransformsAndBitmaps", "TestVisualsOfComposition", "TestHandlersOfComposition"]
       laws := [``KnownObjects.one_object_for_one, ``KnownObjects.one_that_is_not_told_has_a_second, ``KnownObjects.freed_as_often_as_given,
-        ``KnownObjects.one_that_fails_may_forget, ``PicturesOfCards.every_plane_has_its_number, ``PicturesOfCards.a_short_list_is_refused, ``PicturesOfCards.told_once_as_it_ended,
-        ``FramesOfTextures.a_frame_has_its_texture_and_context, ``FramesOfTextures.without_the_hold_it_is_drawn_into_nothing, ``FramesOfTextures.nothing_holds_itself]
-      contracts := ["parts_by_handle", "new_object_is_told", "freed_by_its_owner", "every_plane_has_its_number", "a_frame_has_its_texture"] }
+        ``KnownObjects.one_that_fails_may_forget, ``KnownPlaces.found_for_the_object_that_is_there, ``KnownPlaces.without_the_hold_it_is_of_another_one,
+        ``PicturesOfCards.every_plane_has_its_number, ``PicturesOfCards.a_short_list_is_refused, ``PicturesOfCards.told_once_as_it_ended,
+        ``FramesOfTextures.a_frame_has_its_texture_and_context, ``FramesOfTextures.without_the_hold_it_is_drawn_into_nothing, ``FramesOfTextures.nothing_holds_itself,
+        ``FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once, ``FerroLean.Src.FerroUIOpenGL.ImportedObjects.nothing_is_left,
+        ``FerroLean.Src.FerroUIOpenGL.EglSwitch.ended_it_is_as_before]
+      contracts := ["parts_by_handle", "new_object_is_told", "freed_by_its_owner", "every_plane_has_its_number", "a_frame_has_its_texture", "an_import_ends_once", "what_was_current_is_again",
+        "a_known_place_is_held"] }
   | .pixels => {
       code := [native "members_bitmaps" "ferro_avalonia_bitmap_copy_pixels", native "members_bitmaps" "ferro_avalonia_writeable_bitmap_lock"]
       tests := ["TestHeadlessCaptureAndInput", "TestMediaTransformsAndBitmaps"], contracts := ["locked_in_place"] }
@@ -176,20 +181,21 @@ def placesOf : Area → Places
   | .peers => {
       code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make", native "beside" "ferro_avalonia_type_beside",
         base "AvaloniaObject" "CreateNativeFerroHandle", native "managed_automation" "PeerCalls", native "managed_automation" "ferro_avalonia_peer_base",
-        native "managed_automation" "tell_changes", controls "AutomationPeers" "FerroHandle"]
+        native "managed_automation" "tell_changes", controls "AutomationPeers" "FerroHandle", native "managed_collected" "ferro_avalonia_elements_looked"]
       tests := ["TestBuiltPartsLive", "TestPeersAndWalks"]
       laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,
         ``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,
         ``Islands.islands_keep_what_the_official_packages_keep, ``Islands.every_tree_has_its_islands, ``Islands.smaller_islands_lose_objects,
         ``Islands.a_reference_must_not_join, ``Islands.names_by_record_survive_a_move,
         ``FinalizerOwner.an_owner_that_asks_outlives_its_object, ``FinalizerOwner.an_owner_ends_with_the_next_collection, ``FinalizerOwner.a_look_gives_back_what_its_collection_took,
+        ``ListsLooked.nobody_is_lost, ``ListsLooked.given_back_once, ``ListsLooked.without_what_came_meanwhile_one_is_lost,
         ``PeerTables.a_number_is_one_member, ``PeerTables.a_table_written_twice_answers_for_another, ``PeerTables.an_override_reaches_the_platform,
         ``PeerTables.what_is_not_overridden_is_of_ferroui, ``PeerTables.a_peer_without_an_object_is_of_ferroui, ``PeerTables.the_table_of_the_object_never_ends,
         ``PeerTables.a_change_is_heard_once, ``PeerTables.without_the_mark_twice_with_one_that_stays_never, ``PeerTables.an_object_is_told_once,
         ``PeerTables.a_second_subscription_tells_twice, ``ValuesByPlace.an_object_has_its_own_class]
       costs := [``OperationLaws.kept_memory_of_elements, ``OperationLaws.collector_work_for_elements]
       contracts := ["found_by_number", "goes_with_the_last_handle", "release_asks_for_its_record", "weak_handle", "finalizer", "look", "a_base_is_of_the_class", "a_change_of_net_is_marked", "one_place_for_who_is_told",
-        "a_number_for_one_class"] }
+        "a_number_for_one_class", "a_list_is_taken_whole", "what_came_meanwhile_stays"] }
   | .startUp => {
       code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound", native "members_lifetime" "ended", native "members_lifetime" "hear_said"]
       tests := ["TestNativeCapabilities"], laws := [``EndedTexts.all_texts_come], contracts := ["fingerprint", "a_zero_after_each_argument", "arguments_end_with_a_zero"] }

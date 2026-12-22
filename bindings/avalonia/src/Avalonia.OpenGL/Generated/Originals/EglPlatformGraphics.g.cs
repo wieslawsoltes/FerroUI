@@ -13,7 +13,6 @@ namespace Avalonia.OpenGL.Egl
         internal EglDisplay Display => _display;
 
         public IPlatformGraphicsContext CreateContext() => _display.CreateContext(null);
-        public IPlatformGraphicsContext GetSharedContext() => throw new NotSupportedException();
         public EglPlatformGraphics(EglDisplay display)
         {
             _display = display;

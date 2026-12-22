@@ -7,9 +7,9 @@ namespace Avalonia.Controls
     {
         static AutoCompleteBox()
         {
-            TextFilterProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.AutoCompleteBox, global::Avalonia.Controls.AutoCompleteFilterPredicate<string>>("TextFilter", defaultValue: FilterOf(global::Avalonia.Controls.AutoCompleteFilterMode.StartsWith));
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(AutoCompleteBox), true);
-            global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.OverrideDefaultValue(typeof(AutoCompleteBox), default(global::System.Boolean));
+            TextFilterProperty = (global::Avalonia.StyledProperty<global::Avalonia.Controls.AutoCompleteFilterPredicate<string>>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Controls.AutoCompleteFilterPredicate<string>>), typeof(global::Avalonia.Controls.AutoCompleteBox), "TextFilter", 0x8001200Du, value: (global::Avalonia.Controls.AutoCompleteFilterPredicate<string>)(FilterOf(global::Avalonia.Controls.AutoCompleteFilterMode.StartsWith)));
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(AutoCompleteBox), 0x80000000u, (bool)(true));
+            global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.HasIn(typeof(AutoCompleteBox), 0x80000000u, (bool)(default(global::System.Boolean)));
         }
     }
 }
@@ -20,8 +20,8 @@ namespace Avalonia.Controls
     {
         static Button()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(Button), true);
-            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.OverrideDefaultValue(typeof(Button), global::Avalonia.Controls.FeedbackType.Auto);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(Button), 0x80000000u, (bool)(true));
+            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.HasIn(typeof(Button), 0x80000000u, (global::Avalonia.Controls.FeedbackType)(global::Avalonia.Controls.FeedbackType.Auto));
         }
     }
 }
@@ -32,8 +32,8 @@ namespace Avalonia.Controls
     {
         static CalendarDatePicker()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(CalendarDatePicker), true);
-            global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.OverrideDefaultValue(typeof(CalendarDatePicker), default(global::System.Boolean));
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(CalendarDatePicker), 0x80000000u, (bool)(true));
+            global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.HasIn(typeof(CalendarDatePicker), 0x80000000u, (bool)(default(global::System.Boolean)));
         }
     }
 }
@@ -44,8 +44,8 @@ namespace Avalonia.Controls
     {
         static Carousel()
         {
-            global::Avalonia.Controls.Primitives.SelectingItemsControl.SelectionModeProperty.OverrideDefaultValue(typeof(Carousel), global::Avalonia.Controls.SelectionMode.AlwaysSelected);
-            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.OverrideDefaultValue(typeof(Carousel), new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel()));
+            global::Avalonia.Controls.Primitives.SelectingItemsControl.SelectionModeProperty.HasIn(typeof(Carousel), 0x80000000u, (global::Avalonia.Controls.SelectionMode)(global::Avalonia.Controls.SelectionMode.AlwaysSelected));
+            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.HasIn(typeof(Carousel), 0x80000000u, (global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>)(new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel())));
         }
     }
 }
@@ -56,7 +56,7 @@ namespace Avalonia.Controls
     {
         static CarouselPage()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(CarouselPage), true);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(CarouselPage), 0x80000000u, (bool)(true));
         }
     }
 }
@@ -67,7 +67,7 @@ namespace Avalonia.Controls
     {
         static CheckBox()
         {
-            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue(typeof(CheckBox), global::Avalonia.Automation.Peers.AutomationControlType.CheckBox);
+            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.HasIn(typeof(CheckBox), 0x80000000u, (global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>)(global::Avalonia.Automation.Peers.AutomationControlType.CheckBox));
         }
     }
 }
@@ -78,10 +78,10 @@ namespace Avalonia.Controls
     {
         static ComboBox()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(ComboBox), true);
-            global::Avalonia.Controls.Primitives.SelectingItemsControl.IsTextSearchEnabledProperty.OverrideDefaultValue(typeof(ComboBox), true);
-            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.OverrideDefaultValue(typeof(ComboBox), new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel()));
-            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.OverrideDefaultValue(typeof(ComboBox), global::Avalonia.Controls.FeedbackType.Auto);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(ComboBox), 0x80000000u, (bool)(true));
+            global::Avalonia.Controls.Primitives.SelectingItemsControl.IsTextSearchEnabledProperty.HasIn(typeof(ComboBox), 0x80000000u, (bool)(true));
+            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.HasIn(typeof(ComboBox), 0x80000000u, (global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>)(new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel())));
+            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.HasIn(typeof(ComboBox), 0x80000000u, (global::Avalonia.Controls.FeedbackType)(global::Avalonia.Controls.FeedbackType.Auto));
         }
     }
 }
@@ -92,7 +92,7 @@ namespace Avalonia.Controls
     {
         static ComboBoxItem()
         {
-            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue(typeof(ComboBoxItem), global::Avalonia.Automation.Peers.AutomationControlType.ComboBoxItem);
+            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.HasIn(typeof(ComboBoxItem), 0x80000000u, (global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>)(global::Avalonia.Automation.Peers.AutomationControlType.ComboBoxItem));
         }
     }
 }
@@ -103,8 +103,8 @@ namespace Avalonia.Controls
     {
         static ContextMenu()
         {
-            global::Avalonia.Automation.AutomationProperties.AccessibilityViewProperty.OverrideDefaultValue(typeof(ContextMenu), global::Avalonia.Automation.AccessibilityView.Control);
-            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue(typeof(ContextMenu), global::Avalonia.Automation.Peers.AutomationControlType.Menu);
+            global::Avalonia.Automation.AutomationProperties.AccessibilityViewProperty.HasIn(typeof(ContextMenu), 0x80000000u, (global::Avalonia.Automation.AccessibilityView)(global::Avalonia.Automation.AccessibilityView.Control));
+            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.HasIn(typeof(ContextMenu), 0x80000000u, (global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>)(global::Avalonia.Automation.Peers.AutomationControlType.Menu));
         }
     }
 }
@@ -115,7 +115,7 @@ namespace Avalonia.Controls
     {
         static DatePickerPresenter()
         {
-            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.OverrideDefaultValue(typeof(DatePickerPresenter), global::Avalonia.Input.KeyboardNavigationMode.Cycle);
+            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.HasIn(typeof(DatePickerPresenter), 0x80000000u, (global::Avalonia.Input.KeyboardNavigationMode)(global::Avalonia.Input.KeyboardNavigationMode.Cycle));
         }
     }
 }
@@ -126,7 +126,7 @@ namespace Avalonia.Controls.Documents
     {
         static Bold()
         {
-            global::Avalonia.Controls.Documents.TextElement.FontWeightProperty.OverrideDefaultValue(typeof(Bold), global::Avalonia.Media.FontWeight.Bold);
+            global::Avalonia.Controls.Documents.TextElement.FontWeightProperty.HasIn(typeof(Bold), 0x80000000u, (global::Avalonia.Media.FontWeight)(global::Avalonia.Media.FontWeight.Bold));
         }
     }
 }
@@ -137,7 +137,7 @@ namespace Avalonia.Controls.Documents
     {
         static Italic()
         {
-            global::Avalonia.Controls.Documents.TextElement.FontStyleProperty.OverrideDefaultValue(typeof(Italic), global::Avalonia.Media.FontStyle.Italic);
+            global::Avalonia.Controls.Documents.TextElement.FontStyleProperty.HasIn(typeof(Italic), 0x80000000u, (global::Avalonia.Media.FontStyle)(global::Avalonia.Media.FontStyle.Italic));
         }
     }
 }
@@ -148,7 +148,7 @@ namespace Avalonia.Controls
     {
         static Image()
         {
-            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue(typeof(Image), global::Avalonia.Automation.Peers.AutomationControlType.Image);
+            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.HasIn(typeof(Image), 0x80000000u, (global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>)(global::Avalonia.Automation.Peers.AutomationControlType.Image));
         }
     }
 }
@@ -159,7 +159,7 @@ namespace Avalonia.Controls
     {
         static Label()
         {
-            global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.OverrideDefaultValue(typeof(Label), default(global::System.Boolean));
+            global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.HasIn(typeof(Label), 0x80000000u, (bool)(default(global::System.Boolean)));
         }
     }
 }
@@ -170,7 +170,7 @@ namespace Avalonia.Controls
     {
         static LayoutTransformControl()
         {
-            global::Avalonia.Visual.ClipToBoundsProperty.OverrideDefaultValue(typeof(LayoutTransformControl), true);
+            global::Avalonia.Visual.ClipToBoundsProperty.HasIn(typeof(LayoutTransformControl), 0x80000000u, (bool)(true));
         }
     }
 }
@@ -181,8 +181,8 @@ namespace Avalonia.Controls
     {
         static ListBox()
         {
-            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.OverrideDefaultValue(typeof(ListBox), global::Avalonia.Input.KeyboardNavigationMode.Once);
-            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.OverrideDefaultValue(typeof(ListBox), new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel()));
+            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.HasIn(typeof(ListBox), 0x80000000u, (global::Avalonia.Input.KeyboardNavigationMode)(global::Avalonia.Input.KeyboardNavigationMode.Once));
+            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.HasIn(typeof(ListBox), 0x80000000u, (global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>)(new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel())));
         }
     }
 }
@@ -193,9 +193,9 @@ namespace Avalonia.Controls
     {
         static ListBoxItem()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(ListBoxItem), true);
-            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.OverrideDefaultValue(typeof(ListBoxItem), global::Avalonia.Controls.FeedbackType.Auto);
-            global::Avalonia.Automation.AutomationProperties.IsOffscreenBehaviorProperty.OverrideDefaultValue(typeof(ListBoxItem), global::Avalonia.Automation.IsOffscreenBehavior.FromClip);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(ListBoxItem), 0x80000000u, (bool)(true));
+            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.HasIn(typeof(ListBoxItem), 0x80000000u, (global::Avalonia.Controls.FeedbackType)(global::Avalonia.Controls.FeedbackType.Auto));
+            global::Avalonia.Automation.AutomationProperties.IsOffscreenBehaviorProperty.HasIn(typeof(ListBoxItem), 0x80000000u, (global::Avalonia.Automation.IsOffscreenBehavior)(global::Avalonia.Automation.IsOffscreenBehavior.FromClip));
         }
     }
 }
@@ -206,10 +206,10 @@ namespace Avalonia.Controls
     {
         static Menu()
         {
-            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.OverrideDefaultValue(typeof(Menu), global::Avalonia.Input.KeyboardNavigationMode.Once);
-            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.OverrideDefaultValue(typeof(Menu), new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal }));
-            global::Avalonia.Automation.AutomationProperties.AccessibilityViewProperty.OverrideDefaultValue(typeof(Menu), global::Avalonia.Automation.AccessibilityView.Control);
-            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue(typeof(Menu), global::Avalonia.Automation.Peers.AutomationControlType.Menu);
+            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.HasIn(typeof(Menu), 0x80000000u, (global::Avalonia.Input.KeyboardNavigationMode)(global::Avalonia.Input.KeyboardNavigationMode.Once));
+            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.HasIn(typeof(Menu), 0x80000000u, (global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>)(new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal })));
+            global::Avalonia.Automation.AutomationProperties.AccessibilityViewProperty.HasIn(typeof(Menu), 0x80000000u, (global::Avalonia.Automation.AccessibilityView)(global::Avalonia.Automation.AccessibilityView.Control));
+            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.HasIn(typeof(Menu), 0x80000000u, (global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>)(global::Avalonia.Automation.Peers.AutomationControlType.Menu));
         }
     }
 }
@@ -220,10 +220,10 @@ namespace Avalonia.Controls
     {
         static MenuItem()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(MenuItem), true);
-            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.OverrideDefaultValue(typeof(MenuItem), new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel()));
-            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.OverrideDefaultValue(typeof(MenuItem), global::Avalonia.Controls.FeedbackType.Auto);
-            global::Avalonia.Automation.AutomationProperties.IsOffscreenBehaviorProperty.OverrideDefaultValue(typeof(MenuItem), global::Avalonia.Automation.IsOffscreenBehavior.FromClip);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(MenuItem), 0x80000000u, (bool)(true));
+            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.HasIn(typeof(MenuItem), 0x80000000u, (global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>)(new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel())));
+            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.HasIn(typeof(MenuItem), 0x80000000u, (global::Avalonia.Controls.FeedbackType)(global::Avalonia.Controls.FeedbackType.Auto));
+            global::Avalonia.Automation.AutomationProperties.IsOffscreenBehaviorProperty.HasIn(typeof(MenuItem), 0x80000000u, (global::Avalonia.Automation.IsOffscreenBehavior)(global::Avalonia.Automation.IsOffscreenBehavior.FromClip));
         }
     }
 }
@@ -234,9 +234,9 @@ namespace Avalonia.Controls
     {
         static NumericUpDown()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(NumericUpDown), true);
-            global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.OverrideDefaultValue(typeof(NumericUpDown), default(global::System.Boolean));
-            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.OverrideDefaultValue(typeof(NumericUpDown), global::Avalonia.Input.KeyboardNavigationMode.Local);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(NumericUpDown), 0x80000000u, (bool)(true));
+            global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.HasIn(typeof(NumericUpDown), 0x80000000u, (bool)(default(global::System.Boolean)));
+            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.HasIn(typeof(NumericUpDown), 0x80000000u, (global::Avalonia.Input.KeyboardNavigationMode)(global::Avalonia.Input.KeyboardNavigationMode.Local));
         }
     }
 }
@@ -247,7 +247,7 @@ namespace Avalonia.Controls
     {
         static PageNavigationHost()
         {
-            global::Avalonia.Controls.TopLevel.AutoSafeAreaPaddingProperty.OverrideDefaultValue(typeof(PageNavigationHost), default(global::System.Boolean));
+            global::Avalonia.Controls.TopLevel.AutoSafeAreaPaddingProperty.HasIn(typeof(PageNavigationHost), 0x80000000u, (bool)(default(global::System.Boolean)));
         }
     }
 }
@@ -258,7 +258,7 @@ namespace Avalonia.Controls.Presenters
     {
         static ScrollContentPresenter()
         {
-            global::Avalonia.Visual.ClipToBoundsProperty.OverrideDefaultValue(typeof(ScrollContentPresenter), true);
+            global::Avalonia.Visual.ClipToBoundsProperty.HasIn(typeof(ScrollContentPresenter), 0x80000000u, (bool)(true));
         }
     }
 }
@@ -279,8 +279,8 @@ namespace Avalonia.Controls.Primitives
     {
         static DateTimePickerPanel()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(DateTimePickerPanel), true);
-            global::Avalonia.Controls.Border.BackgroundProperty.OverrideDefaultValue(typeof(DateTimePickerPanel), new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0x00FFFFFFu));
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(DateTimePickerPanel), 0x80000000u, (bool)(true));
+            global::Avalonia.Controls.Border.BackgroundProperty.HasIn(typeof(DateTimePickerPanel), 0x80000000u, (global::Avalonia.Media.IBrush)(new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0x00FFFFFFu)));
         }
     }
 }
@@ -291,7 +291,7 @@ namespace Avalonia.Controls.Primitives
     {
         static OverlayPopupHost()
         {
-            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.OverrideDefaultValue(typeof(OverlayPopupHost), global::Avalonia.Input.KeyboardNavigationMode.Cycle);
+            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.HasIn(typeof(OverlayPopupHost), 0x80000000u, (global::Avalonia.Input.KeyboardNavigationMode)(global::Avalonia.Input.KeyboardNavigationMode.Cycle));
         }
     }
 }
@@ -302,7 +302,7 @@ namespace Avalonia.Controls.Primitives
     {
         static PopupRoot()
         {
-            global::Avalonia.Controls.Border.BackgroundProperty.OverrideDefaultValue(typeof(PopupRoot), new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu));
+            global::Avalonia.Controls.Border.BackgroundProperty.HasIn(typeof(PopupRoot), 0x80000000u, (global::Avalonia.Media.IBrush)(new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu)));
         }
     }
 }
@@ -313,8 +313,8 @@ namespace Avalonia.Controls.Primitives
     {
         static TabStrip()
         {
-            global::Avalonia.Controls.Primitives.SelectingItemsControl.SelectionModeProperty.OverrideDefaultValue(typeof(TabStrip), global::Avalonia.Controls.SelectionMode.AlwaysSelected);
-            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.OverrideDefaultValue(typeof(TabStrip), new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal }));
+            global::Avalonia.Controls.Primitives.SelectingItemsControl.SelectionModeProperty.HasIn(typeof(TabStrip), 0x80000000u, (global::Avalonia.Controls.SelectionMode)(global::Avalonia.Controls.SelectionMode.AlwaysSelected));
+            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.HasIn(typeof(TabStrip), 0x80000000u, (global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>)(new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal })));
         }
     }
 }
@@ -325,7 +325,7 @@ namespace Avalonia.Controls.Primitives
     {
         static TemplatedControl()
         {
-            global::Avalonia.Visual.ClipToBoundsProperty.OverrideDefaultValue(typeof(TemplatedControl), true);
+            global::Avalonia.Visual.ClipToBoundsProperty.HasIn(typeof(TemplatedControl), 0x80000000u, (bool)(true));
         }
     }
 }
@@ -336,7 +336,7 @@ namespace Avalonia.Controls
     {
         static RelativePanel()
         {
-            global::Avalonia.Visual.ClipToBoundsProperty.OverrideDefaultValue(typeof(RelativePanel), true);
+            global::Avalonia.Visual.ClipToBoundsProperty.HasIn(typeof(RelativePanel), 0x80000000u, (bool)(true));
         }
     }
 }
@@ -347,7 +347,7 @@ namespace Avalonia.Controls
     {
         static SelectableTextBlock()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(SelectableTextBlock), true);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(SelectableTextBlock), 0x80000000u, (bool)(true));
         }
     }
 }
@@ -358,7 +358,7 @@ namespace Avalonia.Controls.Shapes
     {
         static Arc()
         {
-            global::Avalonia.Controls.Shapes.Shape.StrokeThicknessProperty.OverrideDefaultValue(typeof(Arc), 1d);
+            global::Avalonia.Controls.Shapes.Shape.StrokeThicknessProperty.HasIn(typeof(Arc), 0x80000000u, (double)(1d));
         }
     }
 }
@@ -369,7 +369,7 @@ namespace Avalonia.Controls.Shapes
     {
         static Line()
         {
-            global::Avalonia.Controls.Shapes.Shape.StrokeThicknessProperty.OverrideDefaultValue(typeof(Line), 1d);
+            global::Avalonia.Controls.Shapes.Shape.StrokeThicknessProperty.HasIn(typeof(Line), 0x80000000u, (double)(1d));
         }
     }
 }
@@ -380,7 +380,7 @@ namespace Avalonia.Controls.Shapes
     {
         static Polyline()
         {
-            global::Avalonia.Controls.Shapes.Shape.StrokeThicknessProperty.OverrideDefaultValue(typeof(Polyline), 1d);
+            global::Avalonia.Controls.Shapes.Shape.StrokeThicknessProperty.HasIn(typeof(Polyline), 0x80000000u, (double)(1d));
         }
     }
 }
@@ -391,7 +391,7 @@ namespace Avalonia.Controls.Shapes
     {
         static Sector()
         {
-            global::Avalonia.Controls.Shapes.Shape.StrokeThicknessProperty.OverrideDefaultValue(typeof(Sector), 1d);
+            global::Avalonia.Controls.Shapes.Shape.StrokeThicknessProperty.HasIn(typeof(Sector), 0x80000000u, (double)(1d));
         }
     }
 }
@@ -402,8 +402,8 @@ namespace Avalonia.Controls
     {
         static Slider()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(Slider), true);
-            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue(typeof(Slider), global::Avalonia.Automation.Peers.AutomationControlType.Slider);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(Slider), 0x80000000u, (bool)(true));
+            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.HasIn(typeof(Slider), 0x80000000u, (global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>)(global::Avalonia.Automation.Peers.AutomationControlType.Slider));
         }
     }
 }
@@ -414,9 +414,9 @@ namespace Avalonia.Controls
     {
         static TabControl()
         {
-            global::Avalonia.Controls.Primitives.SelectingItemsControl.SelectionModeProperty.OverrideDefaultValue(typeof(TabControl), global::Avalonia.Controls.SelectionMode.AlwaysSelected);
-            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.OverrideDefaultValue(typeof(TabControl), new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel()));
-            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue(typeof(TabControl), global::Avalonia.Automation.Peers.AutomationControlType.Tab);
+            global::Avalonia.Controls.Primitives.SelectingItemsControl.SelectionModeProperty.HasIn(typeof(TabControl), 0x80000000u, (global::Avalonia.Controls.SelectionMode)(global::Avalonia.Controls.SelectionMode.AlwaysSelected));
+            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.HasIn(typeof(TabControl), 0x80000000u, (global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>)(new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel())));
+            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.HasIn(typeof(TabControl), 0x80000000u, (global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>)(global::Avalonia.Automation.Peers.AutomationControlType.Tab));
         }
     }
 }
@@ -427,9 +427,9 @@ namespace Avalonia.Controls
     {
         static TabItem()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(TabItem), true);
-            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue(typeof(TabItem), global::Avalonia.Automation.Peers.AutomationControlType.TabItem);
-            global::Avalonia.Automation.AutomationProperties.IsOffscreenBehaviorProperty.OverrideDefaultValue(typeof(TabItem), global::Avalonia.Automation.IsOffscreenBehavior.FromClip);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(TabItem), 0x80000000u, (bool)(true));
+            global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.HasIn(typeof(TabItem), 0x80000000u, (global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>)(global::Avalonia.Automation.Peers.AutomationControlType.TabItem));
+            global::Avalonia.Automation.AutomationProperties.IsOffscreenBehaviorProperty.HasIn(typeof(TabItem), 0x80000000u, (global::Avalonia.Automation.IsOffscreenBehavior)(global::Avalonia.Automation.IsOffscreenBehavior.FromClip));
         }
     }
 }
@@ -440,7 +440,7 @@ namespace Avalonia.Controls
     {
         static TabbedPage()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(TabbedPage), true);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(TabbedPage), 0x80000000u, (bool)(true));
         }
     }
 }
@@ -461,7 +461,7 @@ namespace Avalonia.Controls
     {
         static TextBlock()
         {
-            global::Avalonia.Visual.ClipToBoundsProperty.OverrideDefaultValue(typeof(TextBlock), true);
+            global::Avalonia.Visual.ClipToBoundsProperty.HasIn(typeof(TextBlock), 0x80000000u, (bool)(true));
         }
     }
 }
@@ -472,8 +472,8 @@ namespace Avalonia.Controls
     {
         static TextBox()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(TextBox), true);
-            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.OverrideDefaultValue(typeof(TextBox), global::Avalonia.Controls.FeedbackType.Auto);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(TextBox), 0x80000000u, (bool)(true));
+            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.HasIn(typeof(TextBox), 0x80000000u, (global::Avalonia.Controls.FeedbackType)(global::Avalonia.Controls.FeedbackType.Auto));
         }
     }
 }
@@ -484,7 +484,7 @@ namespace Avalonia.Controls
     {
         static TimePickerPresenter()
         {
-            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.OverrideDefaultValue(typeof(TimePickerPresenter), global::Avalonia.Input.KeyboardNavigationMode.Cycle);
+            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.HasIn(typeof(TimePickerPresenter), 0x80000000u, (global::Avalonia.Input.KeyboardNavigationMode)(global::Avalonia.Input.KeyboardNavigationMode.Cycle));
         }
     }
 }
@@ -495,8 +495,8 @@ namespace Avalonia.Controls
     {
         static TopLevel()
         {
-            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.OverrideDefaultValue(typeof(TopLevel), global::Avalonia.Input.KeyboardNavigationMode.Cycle);
-            global::Avalonia.Styling.Container.SizingProperty.OverrideDefaultValue(typeof(TopLevel), global::Avalonia.Styling.ContainerSizing.WidthAndHeight);
+            global::Avalonia.Input.KeyboardNavigation.TabNavigationProperty.HasIn(typeof(TopLevel), 0x80000000u, (global::Avalonia.Input.KeyboardNavigationMode)(global::Avalonia.Input.KeyboardNavigationMode.Cycle));
+            global::Avalonia.Styling.Container.SizingProperty.HasIn(typeof(TopLevel), 0x80000000u, (global::Avalonia.Styling.ContainerSizing)(global::Avalonia.Styling.ContainerSizing.WidthAndHeight));
         }
     }
 }
@@ -507,10 +507,10 @@ namespace Avalonia.Controls
     {
         static TreeViewItem()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(TreeViewItem), true);
-            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.OverrideDefaultValue(typeof(TreeViewItem), new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel()));
-            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.OverrideDefaultValue(typeof(TreeViewItem), global::Avalonia.Controls.FeedbackType.Auto);
-            global::Avalonia.Automation.AutomationProperties.IsOffscreenBehaviorProperty.OverrideDefaultValue(typeof(TreeViewItem), global::Avalonia.Automation.IsOffscreenBehavior.FromClip);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(TreeViewItem), 0x80000000u, (bool)(true));
+            global::Avalonia.Controls.ItemsControl.ItemsPanelProperty.HasIn(typeof(TreeViewItem), 0x80000000u, (global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>)(new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel())));
+            global::Avalonia.Controls.PlatformFeedback.FeedbackTypeProperty.HasIn(typeof(TreeViewItem), 0x80000000u, (global::Avalonia.Controls.FeedbackType)(global::Avalonia.Controls.FeedbackType.Auto));
+            global::Avalonia.Automation.AutomationProperties.IsOffscreenBehaviorProperty.HasIn(typeof(TreeViewItem), 0x80000000u, (global::Avalonia.Automation.IsOffscreenBehavior)(global::Avalonia.Automation.IsOffscreenBehavior.FromClip));
         }
     }
 }
@@ -521,7 +521,7 @@ namespace Avalonia.Controls
     {
         static Viewbox()
         {
-            global::Avalonia.Visual.ClipToBoundsProperty.OverrideDefaultValue(typeof(Viewbox), true);
+            global::Avalonia.Visual.ClipToBoundsProperty.HasIn(typeof(Viewbox), 0x80000000u, (bool)(true));
         }
     }
 }
@@ -532,7 +532,7 @@ namespace Avalonia.Controls
     {
         static Window()
         {
-            global::Avalonia.Controls.Border.BackgroundProperty.OverrideDefaultValue(typeof(Window), new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu));
+            global::Avalonia.Controls.Border.BackgroundProperty.HasIn(typeof(Window), 0x80000000u, (global::Avalonia.Media.IBrush)(new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu)));
         }
     }
 }
@@ -543,7 +543,7 @@ namespace Avalonia.Controls
     {
         static WindowBase()
         {
-            global::Avalonia.Visual.IsVisibleProperty.OverrideDefaultValue(typeof(WindowBase), default(global::System.Boolean));
+            global::Avalonia.Visual.IsVisibleProperty.HasIn(typeof(WindowBase), 0x80000000u, (bool)(default(global::System.Boolean)));
         }
     }
 }

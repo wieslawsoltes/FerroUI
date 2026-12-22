@@ -31,6 +31,19 @@ fn main() {
         );
     }
 
+    // The binding of another language draws images that are no textures: the provider of the recorder
+    // (`graphite/image_provider.rs`), for which every Graphite of every platform has the same class.
+    if env::var_os("CARGO_FEATURE_LANGUAGE_BINDING").is_some() {
+        println!("cargo:rerun-if-changed=graphite/image_provider.cpp");
+        cc::Build::new()
+            .cpp(true)
+            .std("c++17")
+            .file("graphite/image_provider.cpp")
+            .flag_if_supported("-fvisibility=hidden")
+            .flag_if_supported("-fvisibility-inlines-hidden")
+            .compile("ferroui_image_provider");
+    }
+
     if !is_apple {
         return;
     }

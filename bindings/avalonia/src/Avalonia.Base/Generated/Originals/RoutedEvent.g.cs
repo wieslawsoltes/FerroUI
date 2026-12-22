@@ -8,8 +8,8 @@ namespace Avalonia.Interactivity
 {
     public partial class RoutedEvent
     {
-        private readonly LightweightSubject<(object, RoutedEventArgs)> _raised = new();
-        private readonly LightweightSubject<RoutedEventArgs> _routeFinished = new();
+        private event Action<(object, RoutedEventArgs)>? _raised;
+        private event Action<RoutedEventArgs>? _routeFinished;
         public RoutedEvent(string name, RoutingStrategies routingStrategies, Type eventArgsType, Type ownerType)
         {
             name = name ?? throw new ArgumentNullException(nameof(name));
@@ -30,47 +30,18 @@ namespace Avalonia.Interactivity
         public string Name { get; }
         public Type OwnerType { get; }
         public RoutingStrategies RoutingStrategies { get; }
-        public bool HasRaisedSubscriptions => _raised.HasObservers;
-        public IObservable<(object, RoutedEventArgs)> Raised => Listen(2)._raised;
-        public IObservable<RoutedEventArgs> RouteFinished => Listen(4)._routeFinished;
-
-        public IDisposable AddClassHandler(Type targetType, EventHandler<RoutedEventArgs> handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
-        {
-            return Raised.Subscribe(args =>
-            {
-                (object sender, RoutedEventArgs e) = args;
-                if (targetType.IsInstanceOfType(sender) && (e.Route == RoutingStrategies.Direct || (e.Route & routes) != 0) && (!e.Handled || handledEventsToo))
-                {
-                    handler(sender, e);
-                }
-            });
-        }
+        public bool HasRaisedSubscriptions => _raised != null;
+        public IObservable<(object, RoutedEventArgs)> Raised => Observable.Of<(object, RoutedEventArgs)>(one => Listen(2)._raised += one, one => _raised -= one);
+        public IObservable<RoutedEventArgs> RouteFinished => Observable.Of<RoutedEventArgs>(one => Listen(4)._routeFinished += one, one => _routeFinished -= one);
 
         internal void InvokeRaised(object sender, RoutedEventArgs e)
         {
-            _raised.OnNext((sender, e));
+            _raised?.Invoke((sender, e));
         }
 
         internal void InvokeRouteFinished(RoutedEventArgs e)
         {
-            _routeFinished.OnNext(e);
-        }
-    }
-
-    public partial class RoutedEvent<TEventArgs> : RoutedEvent where TEventArgs : RoutedEventArgs
-    {
-        public IDisposable AddClassHandler<TTarget>(Action<TTarget, TEventArgs> handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
-            where TTarget : Interactive
-        {
-            void Adapter(object? sender, RoutedEventArgs e)
-            {
-                if (sender is TTarget target && e is TEventArgs args)
-                {
-                    handler(target, args);
-                }
-            }
-
-            return AddClassHandler(typeof(TTarget), Adapter, routes, handledEventsToo);
+            _routeFinished?.Invoke(e);
         }
     }
 }

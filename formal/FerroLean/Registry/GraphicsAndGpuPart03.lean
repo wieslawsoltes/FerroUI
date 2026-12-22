@@ -150,7 +150,14 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.ContextAhead.a_context_is_that_of_the_device" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/metal/context_ahead.rs" "L61-L66" "A window takes a context that was made ahead only for its own device and queue.",
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.ContextAhead.it_stays_for_its_own_window" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/metal/context_ahead.rs" "L61-L66" "A window of another device leaves the context to the one it was made for.",
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkia.StartAhead.one_context_in_every_order" "graphicsAndGpu" "src/Skia/FerroUI.Skia/start_ahead.rs" "L15-L25" "One context is made for the first window, whether it asks before the thread that makes it is started, meanwhile or after that.",
-  LawEntry.mk "FerroLean.Src.Skia.FerroUISkia.StartAhead.made_without_a_promise_there_are_two" "graphicsAndGpu" "src/Skia/FerroUI.Skia/start_ahead.rs" "L15-L25" "Counterexample: a thread that makes a context nobody waits for makes a second one."
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkia.StartAhead.made_without_a_promise_there_are_two" "graphicsAndGpu" "src/Skia/FerroUI.Skia/start_ahead.rs" "L15-L25" "Counterexample: a thread that makes a context nobody waits for makes a second one.",
+  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.EglSwitch.refused_changes_nothing" "graphicsAndGpu" "src/FerroUI.OpenGL/egl/egl_current.rs" "L41-L53" "A switch to a context that EGL refuses leaves the thread as it was.",
+  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.EglSwitch.ended_it_is_as_before" "graphicsAndGpu" "src/FerroUI.OpenGL/egl/egl_current.rs" "L56-L59" "After the end of a switch the thread has what was current before it, or nothing.",
+  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.EglSwitch.left_alone_nothing_is_current" "graphicsAndGpu" "src/FerroUI.OpenGL/egl/egl_current.rs" "L41-L53" "Counterexample: a refused switch that does not restore leaves the thread without a context.",
+  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.ImportedObjects.a_failure_leaves_nothing" "graphicsAndGpu" "src/FerroUI.OpenGL/features/external_object_imports.rs" "L221-L277" "An import that fails leaves neither a texture nor its memory, and the texture that was bound is bound.",
+  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once" "graphicsAndGpu" "src/FerroUI.OpenGL/features/external_object_imports.rs" "L592-L631" "An imported image ends once, however often it is disposed of.",
+  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.ImportedObjects.of_a_lost_context_the_image_of_the_display_ends" "graphicsAndGpu" "src/FerroUI.OpenGL/features/external_object_imports.rs" "L517-L521" "The image of a display is destroyed also where the context of its texture is lost.",
+  LawEntry.mk "FerroLean.Src.FerroUIOpenGL.ImportedObjects.nothing_is_left" "graphicsAndGpu" "src/FerroUI.OpenGL/features/external_objects_open_gl_extension_feature.rs" "L70-L77" "An image that was imported and disposed of leaves no texture and no memory."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart03

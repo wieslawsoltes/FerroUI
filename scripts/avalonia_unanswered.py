@@ -7,7 +7,8 @@ packages does something. Each of them is bound to FerroUI, or has a reason why n
     python3 scripts/avalonia_unanswered.py --check     fails for a member without a reason, and for a reason that has no member any more
 
 `--only <text>` takes the members with the text in their names. Read are the generated files of each assembly (`Generated/<assembly>.g.cs`), its handwritten ones (`Runtime`)
-and the upstream source under `third_party/Avalonia/src`; nothing is built. The members are named by their type, their name and the names of their parameters.
+and the upstream source under `third_party/Avalonia/src`; nothing is built. SkiaSharp (`bindings/skia/src/SkiaSharp`) is read in the same way, but its official source is not there: every
+member that gives nothing counts, whatever the official one does, and a place is only named when nothing in the whole package reads a member with its name. The members are named by their type, their name and the names of their parameters.
 
 What a line says after the name:
 
@@ -39,6 +40,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SHIM = ROOT / "bindings" / "avalonia"
 UPSTREAM = ROOT / "third_party" / "Avalonia" / "src"
 RECORD = SHIM / "unanswered.json"
+# The assembly without an official source to compare with.
+SKIA = ROOT / "bindings" / "skia" / "src" / "SkiaSharp"
 # The words a pattern of the record can begin with.
 KINDS = ("base ", "uncalled ", "refused ")
 
@@ -307,11 +310,12 @@ def official(types, name, member):
     return [one for one in same if one.parameters == member.parameters] or [one for one in same if len(one.parameters) == len(member.parameters)]
 
 
-def verdict(member, others, text, above=None):
-    """Why a member answers nothing, and an example of what the official one does; None when it answers. `above` finds the member an override calls."""
+def verdict(member, others, text, above=None, alone=False):
+    """Why a member answers nothing, and an example of what the official one does; None when it answers. `above` finds the member an override calls, and `alone`
+    says that there is no official source."""
     def differs(does):
         """The official members of which one does something; it is not in the source where a tool of the build writes it."""
-        return "it is written by a tool of its build" if not others else next((one for one in map(does, others) if one), None)
+        return "its source is not here" if alone else "it is written by a tool of its build" if not others else next((one for one in map(does, others) if one), None)
 
     def bodies(one):
         return [does for does in ([one.does] if isinstance(one.does, str) else (one.does or {}).values()) if does and does != ";"]
@@ -337,7 +341,7 @@ def verdict(member, others, text, above=None):
     if member.form in ("method", "new"):
         if member.does is None or not is_nothing(member.does) or is_chain(member):
             return None
-        if member.form == "new" and not member.parameters and not others:
+        if member.form == "new" and not member.parameters and not others and not alone:
             return None
         found = differs(lambda other: other.does if other.does and not is_nothing(other.does) else other.start if is_chain(other) else None)
         return found and ("nothing", found)
@@ -364,7 +368,7 @@ def verdict(member, others, text, above=None):
 def unanswered():
     """The members that answer nothing, by assembly: the name, what is missing, and what the official one does."""
     types = read(sorted(UPSTREAM.rglob("*.cs")))
-    folders = [folder for folder in sorted((SHIM / "src").iterdir()) if folder.name.startswith("Avalonia") and (folder / "Generated" / f"{folder.name}.g.cs").is_file()]
+    folders = [folder for folder in sorted((SHIM / "src").iterdir()) if folder.name.startswith("Avalonia") and (folder / "Generated" / f"{folder.name}.g.cs").is_file()] + [SKIA]
     parts = {folder.name: read(path for path in folder.rglob("*.cs") if not {"bin", "obj"} & set(path.parts)) for folder in folders}
     # The constructor of the base class makes the object of FerroUI, which sets itself up.
     bases = {one.name.rsplit(".", 1)[-1]: one.bases for all_parts in parts.values() for one in all_parts.values() if one.form == "class" and one.bases}
@@ -390,12 +394,14 @@ def unanswered():
             name = bases[name][0]
         return name == "AvaloniaObject"
 
+    skia = called("\n".join(plain(path.read_text(encoding="utf-8-sig", errors="replace")) for path in sorted(SKIA.rglob("*.cs")) if not {"bin", "obj"} & set(path.parts)))
     here = called("\n".join(plain(path.read_text(encoding="utf-8-sig", errors="replace")) for folder in folders for path in sorted(folder.rglob("*.cs")) if not {"bin", "obj"} & set(path.parts)))
     there = called("\n".join(plain(path.read_text(encoding="utf-8-sig", errors="replace")) for path in sorted(UPSTREAM.rglob("*.cs"))))
     found = {}
     for folder in folders:
+        known = {} if folder == SKIA else types
         for name, one in parts[folder.name].items():
-            if not all("public" in words or "protected" in words and "private" not in words for words in one.words):
+            if folder == SKIA or not all("public" in words or "protected" in words and "private" not in words for words in one.words):
                 continue
             for member in one.members:
                 if is_open(one, member) and member.words & {"public", "protected"} and "private" not in member.words and member.name in there and member.name not in here:
@@ -411,9 +417,11 @@ def unanswered():
                 if not member.words & {"public", "protected"} or "private" in member.words or member.form == "new" and not member.parameters and is_object(member.name):
                     continue
                 # What only FerroUI.DotNet has is no member an application misses.
-                if is_written and not official(types, one.name, member):
+                if is_written and folder != SKIA and not official(known, one.name, member):
                     continue
-                if why := verdict(member, official(types, one.name, member), parts[folder.name][one.name].text, lambda member, of=one.name.rsplit(".", 1)[-1]: above(of, member)):
+                if why := verdict(member, official(known, one.name, member), parts[folder.name][one.name].text, lambda member, of=one.name.rsplit(".", 1)[-1]: above(of, member), folder == SKIA):
+                    if folder == SKIA and why[0] == "kept" and member.name in skia:
+                        continue
                     shown = f"{one.name}.{'new' if member.form == 'new' else member.name}" + (f"({', '.join(member.parameters)})" if member.form in ("method", "new") or member.parameters else "")
                     found.setdefault(folder.name, {})[shown] = why
     return found

@@ -926,7 +926,7 @@ fn a_change_is_told_to_the_classes_that_react_as_to_all_of_them() {
 /// A change that a handler passes on to another object is told to all classes of that one.
 #[test]
 fn a_change_that_is_passed_on_goes_to_every_class() {
-    count_questions();
+    let _ = count_questions();
     let element = instantiate(Highest { base: Passing { base: Lowest { base: Layoutable::construct() } } });
     let other = instantiate(Lowest { base: Layoutable::construct() });
     let to: &FerroObject = (**other).upcast();

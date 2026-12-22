@@ -286,7 +286,11 @@
     "Avalonia.X11.Interop.GtkInteropHelper.RunOnGlibThread(Func`1)": "{ var task = new global::System.Threading.Tasks.TaskCompletionSource<object>(); var done = task.Task.ContinueWith(there => there.Exception is { InnerException: var none } ? throw new global::System.ComponentModel.Win32Exception(none.Message) : cb(), global::System.Threading.CancellationToken.None, global::System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, global::System.Threading.Tasks.TaskScheduler.Default); FerroAbi.Check(FerroAbi.ferro_avalonia_gtk_interop_helper_run_on_glib_thread(global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(task, static _ => null), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); return done; }",
     "Avalonia.LinuxFramebuffer.Output.DrmCard.GetResources(Boolean)": "=> new(Fd, connectorsForceProbe);",
     "Avalonia.OpenGL.IGlContext.GlInterface()": "{ using (EnsureCurrent()) return new global::Avalonia.OpenGL.GlInterface(Version, name => global::FerroUI.Avalonia.Interop.FerroImports.GlContextAddress(FerroHandle, global::System.Text.Encoding.UTF8.GetBytes(name))); }",
-    "Avalonia.OpenGL.IGlContext.TryGetFeature(Type)": "=> null;"
+    "Avalonia.OpenGL.IGlContext.TryGetFeature(Type)": "=> null;",
+    "Avalonia.OpenGL.GlBasicInfoInterface.GetExtensions()": "=> [.. global::System.Text.Encoding.UTF8.GetString(global::FerroUI.Avalonia.Interop.FerroImports.GlExtensions<byte>((nint)_addr_GetIntegerv, (nint)_addr_GetFloatv, (nint)_addr_GetStringNative, (nint)_addr_GetStringiNative, (nint)_addr_GetError)).Split('\\0')[..^1]];",
+    "Avalonia.OpenGL.OpenGlException.GetFormattedException(String,GlInterface)": "=> GetFormattedException(funcName, gl.GetError());",
+    "Avalonia.OpenGL.OpenGlException.GetFormattedException(String,Int32)": "=> new(global::System.Text.Encoding.UTF8.GetString(global::FerroUI.Avalonia.Interop.FerroImports.GlError<byte>(funcName, errorCode, false)), errorCode);",
+    "Avalonia.OpenGL.OpenGlException.GetFormattedEglException(String,Int32)": "=> new(global::System.Text.Encoding.UTF8.GetString(global::FerroUI.Avalonia.Interop.FerroImports.GlError<byte>(funcName, errorCode, true)), errorCode);"
   },
   "owned": [
     "Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase",

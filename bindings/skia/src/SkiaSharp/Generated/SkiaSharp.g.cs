@@ -17,10 +17,8 @@ namespace SkiaSharp
     }
     public partial class GRBackendRenderTarget : global::SkiaSharp.SKObject
     {
-        public GRBackendRenderTarget(int width, int height, global::SkiaSharp.GRVkImageInfo vkImageInfo) { throw new global::System.NotSupportedException("GRBackendRenderTarget.new is not supported by FerroUI.SkiaSharp yet."); }
         public GRBackendRenderTarget(int width, int height, global::SkiaSharp.GRD3DTextureResourceInfo d3dTextureInfo) { throw new global::System.NotSupportedException("GRBackendRenderTarget.new is not supported by FerroUI.SkiaSharp yet."); }
         public GRBackendRenderTarget(int width, int height, global::SkiaSharp.GRMtlTextureInfo mtlInfo) { throw new global::System.NotSupportedException("GRBackendRenderTarget.new is not supported by FerroUI.SkiaSharp yet."); }
-        public GRBackendRenderTarget(int width, int height, int sampleCount, global::SkiaSharp.GRVkImageInfo vkImageInfo) { throw new global::System.NotSupportedException("GRBackendRenderTarget.new is not supported by FerroUI.SkiaSharp yet."); }
         protected override void Dispose(bool disposing) { base.Dispose(disposing); }
     }
     [global::System.Flags]
@@ -31,7 +29,6 @@ namespace SkiaSharp
     }
     public partial class GRBackendTexture : global::SkiaSharp.SKObject
     {
-        public GRBackendTexture(int width, int height, global::SkiaSharp.GRVkImageInfo vkInfo) { throw new global::System.NotSupportedException("GRBackendTexture.new is not supported by FerroUI.SkiaSharp yet."); }
         public GRBackendTexture(int width, int height, global::SkiaSharp.GRD3DTextureResourceInfo d3dTextureInfo) { throw new global::System.NotSupportedException("GRBackendTexture.new is not supported by FerroUI.SkiaSharp yet."); }
         public GRBackendTexture(int width, int height, bool mipmapped, global::SkiaSharp.GRMtlTextureInfo mtlInfo) { throw new global::System.NotSupportedException("GRBackendTexture.new is not supported by FerroUI.SkiaSharp yet."); }
         protected override void Dispose(bool disposing) { base.Dispose(disposing); }
@@ -49,8 +46,6 @@ namespace SkiaSharp
         public static global::SkiaSharp.GRContext CreateDirect3D(global::SkiaSharp.GRD3DBackendContext backendContext, global::SkiaSharp.GRContextOptions options) { throw new global::System.NotSupportedException("GRContext.CreateDirect3D is not supported by FerroUI.SkiaSharp yet."); }
         public static global::SkiaSharp.GRContext CreateMetal(global::SkiaSharp.GRMtlBackendContext backendContext) { throw new global::System.NotSupportedException("GRContext.CreateMetal is not supported by FerroUI.SkiaSharp yet."); }
         public static global::SkiaSharp.GRContext CreateMetal(global::SkiaSharp.GRMtlBackendContext backendContext, global::SkiaSharp.GRContextOptions options) { throw new global::System.NotSupportedException("GRContext.CreateMetal is not supported by FerroUI.SkiaSharp yet."); }
-        public static global::SkiaSharp.GRContext CreateVulkan(global::SkiaSharp.GRVkBackendContext backendContext) { throw new global::System.NotSupportedException("GRContext.CreateVulkan is not supported by FerroUI.SkiaSharp yet."); }
-        public static global::SkiaSharp.GRContext CreateVulkan(global::SkiaSharp.GRVkBackendContext backendContext, global::SkiaSharp.GRContextOptions options) { throw new global::System.NotSupportedException("GRContext.CreateVulkan is not supported by FerroUI.SkiaSharp yet."); }
         protected override void Dispose(bool disposing) { base.Dispose(disposing); }
         public void DumpMemoryStatistics(global::SkiaSharp.SKTraceMemoryDump dump) { throw new global::System.NotSupportedException("GRContext.DumpMemoryStatistics is not supported by FerroUI.SkiaSharp yet."); }
         public int GetMaxSurfaceSampleCount(global::SkiaSharp.SKColorType colorType) { unsafe { var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.GrContextGetMaxSurfaceSampleCount((void*)this._handle, (int)colorType); global::System.GC.KeepAlive(this); return ret; } }
@@ -72,7 +67,7 @@ namespace SkiaSharp
         public nint Device { get; set; }
         public bool ProtectedContext { get; set; }
         public nint Queue { get; set; }
-        public void Dispose() { Dispose(true); global::System.GC.SuppressFinalize(this); }
+        public void Dispose() { }
         protected virtual void Dispose(bool disposing) { }
     }
     public partial class GRD3DTextureResourceInfo : global::System.IDisposable
@@ -85,7 +80,7 @@ namespace SkiaSharp
         public uint ResourceState { get; set; }
         public uint SampleCount { get; set; }
         public uint SampleQualityPattern { get; set; }
-        public void Dispose() { Dispose(true); global::System.GC.SuppressFinalize(this); }
+        public void Dispose() { }
         protected virtual void Dispose(bool disposing) { }
     }
     [global::System.Flags]
@@ -200,12 +195,8 @@ namespace SkiaSharp
     }
     public partial class GRVkExtensions : global::SkiaSharp.SKObject
     {
-        public GRVkExtensions() { throw new global::System.NotSupportedException("GRVkExtensions.new is not supported by FerroUI.SkiaSharp yet."); }
-        public static global::SkiaSharp.GRVkExtensions Create(global::SkiaSharp.GRVkGetProcedureAddressDelegate getProc, nint vkInstance, nint vkPhysicalDevice, string[] instanceExtensions, string[] deviceExtensions) { throw new global::System.NotSupportedException("GRVkExtensions.Create is not supported by FerroUI.SkiaSharp yet."); }
         protected override void DisposeNative() { base.DisposeNative(); }
-        public void HasExtension(string extension, int minVersion) { throw new global::System.NotSupportedException("GRVkExtensions.HasExtension is not supported by FerroUI.SkiaSharp yet."); }
-        public void Initialize(global::SkiaSharp.GRVkGetProcedureAddressDelegate getProc, nint vkInstance, nint vkPhysicalDevice) { throw new global::System.NotSupportedException("GRVkExtensions.Initialize is not supported by FerroUI.SkiaSharp yet."); }
-        public void Initialize(global::SkiaSharp.GRVkGetProcedureAddressDelegate getProc, nint vkInstance, nint vkPhysicalDevice, string[] instanceExtensions, string[] deviceExtensions) { throw new global::System.NotSupportedException("GRVkExtensions.Initialize is not supported by FerroUI.SkiaSharp yet."); }
+        public void HasExtension(string extension, int minVersion) { }
     }
     public delegate nint GRVkGetProcedureAddressDelegate(string name, nint instance, nint device);
     public partial struct GRVkImageInfo : global::System.IEquatable<global::SkiaSharp.GRVkImageInfo>
@@ -266,7 +257,6 @@ namespace SkiaSharp
         public global::SkiaSharp.SKColorSpace ColorSpace { get { unsafe { var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.BitmapColorSpace(this.NativeRead()); global::System.GC.KeepAlive(this); return ret == null ? null : new global::SkiaSharp.SKColorSpace((nint)ret, true); } } }
         public bool DrawsNothing { get { unsafe { bool ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.BitmapDrawsNothing(this.NativeRead()) != 0; global::System.GC.KeepAlive(this); return ret; } } }
         public bool IsImmutable { get { unsafe { bool ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.BitmapIsImmutable(this.NativeRead()) != 0; global::System.GC.KeepAlive(this); return ret; } } }
-        public global::SkiaSharp.SKColor[] Pixels { get; set; }
         public static global::SkiaSharp.SKBitmap Decode(global::SkiaSharp.SKCodec codec) { unsafe { if (codec == null) throw new global::System.ArgumentNullException(nameof(codec)); var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.BitmapDecode((void*)codec._handle, null); global::System.GC.KeepAlive(codec); return ret == null ? null : new global::SkiaSharp.SKBitmap((nint)ret, true); } }
         public static global::SkiaSharp.SKBitmap Decode(global::SkiaSharp.SKStream stream) { if (stream == null) throw new global::System.ArgumentNullException(nameof(stream)); using var streamMade = stream.GetData(); if (streamMade == null) return default; return Decode(streamMade); }
         public static global::SkiaSharp.SKBitmap Decode(global::SkiaSharp.SKCodec codec, global::SkiaSharp.SKImageInfo bitmapInfo) { unsafe { if (codec == null) throw new global::System.ArgumentNullException(nameof(codec)); var value1 = bitmapInfo.ToNative(); var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.BitmapDecode((void*)codec._handle, (void*)&value1); global::System.GC.KeepAlive(codec); global::System.GC.KeepAlive(bitmapInfo.ColorSpace); return ret == null ? null : new global::SkiaSharp.SKBitmap((nint)ret, true); } }
@@ -1097,6 +1087,10 @@ namespace SkiaSharp
     }
     public partial class SKGraphiteContext : global::SkiaSharp.SKObject
     {
+        public long CurrentBudgetedBytes { get { unsafe { var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.GraphiteContextCurrentBudgetedBytes((void*)this._handle); global::System.GC.KeepAlive(this); return ret; } } }
+        public int MaxTextureSize { get { unsafe { var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.GraphiteContextMaxTextureSize((void*)this._handle); global::System.GC.KeepAlive(this); return ret; } } }
+        public bool SupportsProtectedContent { get { unsafe { bool ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.GraphiteContextSupportsProtectedContent((void*)this._handle) != 0; global::System.GC.KeepAlive(this); return ret; } } }
+        public void FreeGpuResources() { unsafe { global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.FlushCurrentIfNativeRefs(); global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.GraphiteContextFreeGpuResources((void*)this._handle); global::System.GC.KeepAlive(this); } }
     }
     public partial struct SKGraphiteContextOptions : global::System.IEquatable<global::SkiaSharp.SKGraphiteContextOptions>
     {
@@ -1131,6 +1125,8 @@ namespace SkiaSharp
     }
     public partial class SKGraphiteRecorder : global::SkiaSharp.SKObject
     {
+        public int MaxTextureSize { get { unsafe { var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.GraphiteRecorderMaxTextureSize((void*)this._handle); global::System.GC.KeepAlive(this); return ret; } } }
+        public void DeleteBackendTexture(global::SkiaSharp.SKGraphiteBackendTexture backendTexture) { unsafe { global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.FlushCurrentIfNativeRefs(); if (backendTexture == null) throw new global::System.ArgumentNullException(nameof(backendTexture)); global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.GraphiteRecorderDeleteBackendTexture((void*)this._handle, (void*)backendTexture._handle); global::System.GC.KeepAlive(this); global::System.GC.KeepAlive(backendTexture); } }
     }
     public partial class SKGraphiteRecording : global::SkiaSharp.SKObject
     {
@@ -1453,9 +1449,6 @@ namespace SkiaSharp
     }
     public partial class SKPaint : global::SkiaSharp.SKObject
     {
-        public global::SkiaSharp.SKPaintHinting HintingLevel { get; set; }
-        public bool IsAutohinted { get; set; }
-        public bool IsEmbeddedBitmapText { get; set; }
         public long BreakText(string text, float maxWidth) { unsafe { var font1 = GetOrCreateCachedFont(); if (text == null) throw new global::System.ArgumentNullException(nameof(text)); fixed (char* p2 = text) { var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.FontBreakText(font1.EnsureNativeSynced(), (byte*)p2, (nuint)text.Length * 2, 1, maxWidth, null, this.EnsureNativePaintSynced()); global::System.GC.KeepAlive(font1); global::System.GC.KeepAlive(this); return (long)(ret / 2); } } }
         public long BreakText(global::System.ReadOnlySpan<char> text, float maxWidth) { unsafe { var font1 = GetOrCreateCachedFont(); fixed (char* p2 = text) { var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.FontBreakText(font1.EnsureNativeSynced(), (byte*)p2, (nuint)text.Length * 2, 1, maxWidth, null, this.EnsureNativePaintSynced()); global::System.GC.KeepAlive(font1); global::System.GC.KeepAlive(this); return (long)(ret / 2); } } }
         public long BreakText(byte[] text, float maxWidth) { unsafe { var font1 = GetOrCreateCachedFont(); if (text == null) throw new global::System.ArgumentNullException(nameof(text)); fixed (byte* p2 = text) { var ret = global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.FontBreakText(font1.EnsureNativeSynced(), p2, (nuint)text.Length, (int)TextEncoding, maxWidth, null, this.EnsureNativePaintSynced()); global::System.GC.KeepAlive(font1); global::System.GC.KeepAlive(this); return (long)ret; } } }

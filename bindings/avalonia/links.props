@@ -113,9 +113,6 @@
     <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
     <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.DesignerSupport'">
-    <Linked Include="Avalonia.DesignerSupport/Remote/FileWatcherTransport.cs" />
-  </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Dialogs'">
     <Linked Include="Avalonia.Dialogs/Internal/ChildFitter.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs" />

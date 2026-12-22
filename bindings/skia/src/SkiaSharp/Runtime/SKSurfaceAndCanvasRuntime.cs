@@ -285,7 +285,20 @@ namespace SkiaSharp
             return prev;
         }
         public int SaveLayer(in SKCanvasSaveLayerRec rec)
-            => rec.Bounds.HasValue ? SaveLayer(rec.Bounds.Value, rec.Paint) : SaveLayer(rec.Paint);
+        {
+            if (rec.Backdrop is null && rec.Flags == SKCanvasSaveLayerRecFlags.None)
+                return rec.Bounds.HasValue ? SaveLayer(rec.Bounds.Value, rec.Paint) : SaveLayer(rec.Paint);
+            if (_handle == IntPtr.Zero) return 0;
+            Flush();
+            int prev = _saveCount > 0 ? _saveCount : _minSaveCount;
+            var bounds = rec.Bounds.GetValueOrDefault();
+            FerroSkiaMembers.CanvasSaveLayer((void*)_handle, rec.Bounds.HasValue ? &bounds : null,
+                rec.Paint is null ? null : rec.Paint.EnsureNativePaintSynced(), rec.Backdrop is null ? null : (void*)rec.Backdrop._handle, (uint)rec.Flags);
+            _saveCount = prev + 1;
+            GC.KeepAlive(rec.Paint);
+            GC.KeepAlive(rec.Backdrop);
+            return prev;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Restore()
@@ -1655,7 +1668,7 @@ namespace SkiaSharp
         public SKImage? ToTextureImage(SKGraphiteRecorder recorder, bool mipmapped)
         {
             if (_handle == IntPtr.Zero || recorder is null || recorder._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
-            void* h = FerroSkiaNative.Api->GraphiteImageTextureFromImage((void*)recorder._handle, (void*)_handle, null);
+            void* h = FerroSkiaMembers.GraphiteRecorderTextureOfImage((void*)recorder._handle, (void*)_handle, mipmapped ? (byte)1 : (byte)0);
             return h != null ? new SKImage((nint)h, true) : null;
         }
 
@@ -1985,6 +1998,31 @@ namespace SkiaSharp
             if (_handle == IntPtr.Zero) return SKColors.Empty;
             FlushAttachedCanvas();
             return new SKColor(FerroSkiaNative.Api->BitmapGetPixel((void*)_handle, x, y));
+        }
+        public SKColor[] Pixels
+        {
+            get
+            {
+                var colors = new SKColor[checked(Width * Height)];
+                fixed (SKColor* p = colors)
+                    FerroSkiaMembers.BitmapGetPixelColors(NativeRead(), (uint*)p, (nuint)colors.Length);
+                GC.KeepAlive(this);
+                return colors;
+            }
+            set
+            {
+                if (value is null) throw new ArgumentNullException(nameof(value));
+                if (value.Length != Width * Height)
+                    throw new ArgumentException($"The number of pixels must equal Width x Height, or {Width * Height}.", nameof(value));
+                FerroSkiaRing.FlushCurrentIfNativeRefs();
+                using var pixels = PeekPixels();
+                fixed (SKColor* p = value)
+                {
+                    using var colors = new SKPixmap(new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Unpremul), (nint)p);
+                    colors.ReadPixels(pixels);
+                }
+                NotifyPixelsChanged();
+            }
         }
         public void SetPixel(int x, int y, SKColor color)
         {
