@@ -318,6 +318,28 @@ public unsafe partial struct FerroTextPart
     public int Look;
 }
 
+/// <summary>What an application says instead of the platform. Each function writes its answer, or gives its
+/// bytes with <c>ferro_avalonia_asset_give</c>, and returns whether it did: the application may have nothing
+/// of its own.</summary>
+public unsafe partial struct PlatformAsks
+{
+    /// <summary>The theme, the contrast and the three accent colors (kind 30 of
+    /// <c>crate::described</c>).</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> Colors;
+    /// <summary>How far a pointer of a kind (0 a mouse, 1 a finger, 2 a pen) may move in a tap.</summary>
+    public delegate* unmanaged[Cdecl]<int, double*, byte> TapSize;
+    /// <summary>How far apart the taps of a double tap may be.</summary>
+    public delegate* unmanaged[Cdecl]<int, double*, byte> DoubleTapSize;
+    /// <summary>How long after a tap another one makes a double tap, in ticks of 100 nanoseconds.</summary>
+    public delegate* unmanaged[Cdecl]<int, long*, byte> DoubleTapTime;
+    /// <summary>How long a pointer is held for a press that is long, in ticks of 100 nanoseconds.</summary>
+    public delegate* unmanaged[Cdecl]<long*, byte> HoldTime;
+    /// <summary>The language of the user, a text.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> Language;
+    /// <summary>The key gestures, as <c>numbers_of</c> writes them.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> Hotkeys;
+}
+
 /// <summary>A screen, with all in pixels.</summary>
 public unsafe partial struct FerroScreenRow
 {
@@ -2514,11 +2536,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_watch")]
     public static partial int PlatformWatch(delegate* unmanaged[Cdecl]<byte, void> changed);
 
-    /// <summary>Has FerroUI ask .NET from now on, in place of the platform there is: for the key gestures
-    /// (<c>FERRO_PLATFORM_HOTKEYS</c>) or for the settings (any other number). A platform that starts later
-    /// has its own again. UI thread only.</summary>
+    /// <summary>Sets what is asked of .NET for the settings of an application. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_asks")]
+    public static partial void PlatformAsks(PlatformAsks* calls);
+
+    /// <summary>Has FerroUI ask .NET (<c>PlatformAsks</c>) from now on, in place of the platform there is:
+    /// for the key gestures or for the settings. A platform that starts later has its own again. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_own")]
-    public static partial int PlatformOwn(int which, delegate* unmanaged[Cdecl]<int, int, void*, void> ask);
+    public static partial int PlatformOwn([MarshalAs(UnmanagedType.U1)] bool isKeys);
 
     /// <summary>The settings of the application have other colors, or another language (<c>is_language</c>).
     /// UI thread only.</summary>

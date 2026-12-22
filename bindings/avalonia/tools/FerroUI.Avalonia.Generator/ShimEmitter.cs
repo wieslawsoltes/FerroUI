@@ -1261,7 +1261,8 @@ internal sealed partial class ShimEmitter
         if (isInterface || isAbstractMember)
         {
             var accs = new List<string>();
-            string Does(MethodInfo accessor, string word) => isInterface && !accessor.IsAbstract ? $"{word} {DefaultOf(owner, accessor)}" : word + ";";
+            var refuses = isInterface ? Absent(owner, p.Name) : null;
+            string Does(MethodInfo accessor, string word) => refuses != null ? $"{word} => {refuses};" : isInterface && !accessor.IsAbstract ? $"{word} {DefaultOf(owner, accessor)}" : word + ";";
             if (gVis) accs.Add(AccessorPrefix(getter!, propVis) + Does(getter!, "get"));
             if (sVis) accs.Add(AccessorPrefix(setter!, propVis) + Does(setter!, isInitOnly ? "init" : "set"));
             sb.AppendLine($"{indent}{header} {{ {string.Join(" ", accs)} }}");
@@ -1571,7 +1572,7 @@ internal sealed partial class ShimEmitter
             if (isInterface && !m.IsAbstract)
                 sb.AppendLine($"{indent}{sig} {DefaultOf(owner, m)}");
             else
-                sb.AppendLine($"{indent}{sig};");
+                sb.AppendLine($"{indent}{sig}{(isInterface && Absent(owner, m.Name) is { } refuses ? " => " + refuses : "")};");
             return;
         }
 
