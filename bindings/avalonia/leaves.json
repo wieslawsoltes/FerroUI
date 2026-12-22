@@ -90,6 +90,8 @@
   "ferro_avalonia_glyph_typeface_code_page_coverage",
   "ferro_avalonia_key_spline_get_spline_progress",
   "ferro_avalonia_key_spline_is_valid",
+  "ferro_avalonia_known_as",
+  "ferro_avalonia_known_peer",
   "ferro_avalonia_managed_data",
   "ferro_avalonia_owner_of",
   "ferro_avalonia_pointer_id",

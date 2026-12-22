@@ -180,7 +180,7 @@ fn keeper_of(presenter: &FerroObject) -> *mut c_void {
 
 /// Has a function of .NET say where a popup goes: it stays where it is without one.
 pub(crate) fn place(function: &ManagedObject, form: &mut PlacementForm) {
-    if let Some(calls) = CALLS.with(Cell::get) {
+    if let Some(calls) = for_call(CALLS.with(Cell::get)) {
         // SAFETY: .NET gave the function, and both live through the call.
         unsafe { (calls.place)(&function.form(), form) };
     }

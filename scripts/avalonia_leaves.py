@@ -69,7 +69,7 @@ LOOKED_AT = frozenset("""
     language_binding::put_member_over may_have_resources resource_answers_version selected_index anchor_index single_select ranges_enabled is_selected
     node binding::selected selection_mode IndexRange::get_at IndexRange::from_index binding::model_of as_internal_selection_model commit_select
     commit_deselect base_on_items_added ItemsView::window MarkupType::registered_types ferroui_skia_capi::ferro_skia_api_table class_parts::with_list
-    shim::run shim::out opaque::get_rc code_page_coverage is_primary IEasing::ease SpringEasing::with_values KeySplineSolver::new get_spline_progress
+    shim::run shim::out opaque::get_rc composition_type_name type_name code_page_coverage is_primary IEasing::ease SpringEasing::with_values KeySplineSolver::new get_spline_progress
     WeakRef::upgrade Form::default thread::check thread::guard
     handles::status handles::get handles::retain Error::new error::status_or_value ids::intern_type""".split())
 # And of the binding what holds a lock for one look into a table or one entry, where nobody is called and nobody waits, and what writes the form of a value it

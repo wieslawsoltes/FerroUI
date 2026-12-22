@@ -20,6 +20,7 @@ public static partial class FerroBackendAppBuilderExtensions
     public static AppBuilder UseFerroLinuxFramebuffer(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.LinuxFramebuffer, "FerroUI.LinuxFramebuffer");
     public static AppBuilder UseFerroHeadlessVnc(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.HeadlessVnc, "FerroUI.HeadlessVnc");
     public static AppBuilder UseFerroWinUI(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.WinUI, "FerroUI.WinUI");
+    public static AppBuilder UseFerroOrShift(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.OrShift, "FerroUI.OrShift");
     public static AppBuilder UseFerroSkia(this AppBuilder builder) => builder.UseFerroRendering(FerroRenderers.Skia, "FerroUI.Skia");
     public static AppBuilder UseFerroVelloCpu(this AppBuilder builder) => builder.UseFerroRendering(FerroRenderers.VelloCpu, "FerroUI.VelloCpu");
     public static AppBuilder UseFerroVelloHybrid(this AppBuilder builder) => builder.UseFerroRendering(FerroRenderers.VelloHybrid, "FerroUI.VelloHybrid");
