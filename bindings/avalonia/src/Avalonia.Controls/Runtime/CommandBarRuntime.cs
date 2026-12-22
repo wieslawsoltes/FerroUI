@@ -13,7 +13,7 @@ namespace Avalonia.Controls
         {
             VisiblePrimaryCommands = new ReadOnlyObservableCollection<ICommandBarElement>(_visible);
             OverflowItems = new ReadOnlyObservableCollection<ICommandBarElement>(_overflow);
-            if (FerroHandle is not 0 and var handle && FerroNative.IsAvailable) FerroImports.WatchElements(EnsureElement(handle));
+            if (FerroHandle is not 0 and var handle && FerroNative.IsAvailable) FerroImports.WatchElements(handle);
             SetCurrentValue(PrimaryCommandsProperty, new ObservableCollection<ICommandBarElement>());
             SetCurrentValue(SecondaryCommandsProperty, new ObservableCollection<ICommandBarElement>());
         }
@@ -53,17 +53,11 @@ namespace Avalonia.Controls
             int removed = sent.Count - start - end;
             var added = commands?.Skip(start).Take(length - start - end).ToArray() ?? [];
             if (removed == 0 && added.Length == 0) return;
-            var gone = sent.GetRange(start, removed);
             sent.RemoveRange(start, removed);
             sent.InsertRange(start, added);
             if (FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
-            foreach (var command in added)
-                if (command is Control { Parent: null } control) AdoptLogicalChild(control);
-            var handles = Array.ConvertAll(added, static command => command is Visual { FerroHandle: not 0 and var own } visual ? visual.EnsureElement(own) : 0);
+            var handles = Array.ConvertAll(added, static command => command is Visual { FerroHandle: not 0 and var own } visual ? own : 0);
             fixed (ulong* elements = handles) FerroImports.ChangeElements(handle, list, start, removed, elements, handles.Length);
-            foreach (var command in added) (command as Visual)?.WatchAttachment();
-            foreach (var command in gone)
-                if (command is Control control && !_sent[0].Contains(command) && !_sent[1].Contains(command)) ReleaseLogicalChild(control);
         }
 
         internal override void ElementMade(int what)
@@ -79,7 +73,7 @@ namespace Avalonia.Controls
             var handles = ElementsOf(list);
             int count = handles.Length;
             // Of those FerroUI has made itself, the line between the commands and the secondary ones.
-            var found = Array.ConvertAll(handles, static handle => Existing<Control>(handle, static () => new CommandBarSeparator()) as ICommandBarElement);
+            var found = Array.ConvertAll(handles, static handle => FerroObjects.Take<Control>(handle) as ICommandBarElement);
             for (int i = 0; i < count; i++)
             {
                 if (found[i] is not { } command || i < commands.Count && ReferenceEquals(commands[i], command)) continue;

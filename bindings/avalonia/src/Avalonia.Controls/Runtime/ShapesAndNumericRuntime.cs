@@ -47,6 +47,8 @@ namespace Avalonia.Controls.Shapes
             else if (FerroHandle != 0 && VisualRoot != null && FerroNative.IsAvailable) Path.DataProperty.SyncTo(this, CreateDefiningGeometry());
         }
 
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOwnShape ? 0 : FerroHooks.Trees);
+
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);

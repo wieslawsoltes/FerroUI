@@ -6,16 +6,6 @@ namespace Avalonia.Controls.Primitives
         protected internal ScrollEventArgs() { }
     }
 
-    /// <summary>FerroUI places the thumb and the two buttons.</summary>
-    public partial class Track
-    {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == ThumbProperty || change.Property == DecreaseButtonProperty || change.Property == IncreaseButtonProperty) ChangeChild(change.OldValue, change.NewValue);
-        }
-    }
-
     /// <summary>FerroUI shows a flyout; what an application writes of one, it shows through a <see cref="Popup"/>.</summary>
     public abstract partial class FlyoutBase
     {
@@ -43,7 +33,7 @@ namespace Avalonia.Controls.Primitives
         private Popup? _popup;
 
         /// <summary>The popup FerroUI opens for the flyout.</summary>
-        public Popup Popup => _popup ??= Popup.Of(FerroImports.FlyoutPopup(FerroHandle));
+        public Popup Popup => _popup ??= FerroObjects.Take<Popup>(FerroImports.FlyoutPopup(FerroHandle))!;
 
         /// <summary>The classes and the theme a flyout has for its presenter.</summary>
         private protected void DressPresenter(Classes? classes, Styling.ControlTheme? theme)
@@ -81,7 +71,7 @@ namespace Avalonia.Controls.Primitives
             if (placementTarget.TemplatedParent is { } parent && this is Flyout { Content: StyledElement { TemplatedParent: null } content }) content.TemplatedParent = parent;
             Popup.SetPopupParent(placementTarget);
             Popup.Child ??= CreatePresenter();
-            FerroElementBridge.ShowFlyout(FerroHandle, placementTarget.EnsureElement(), showAtPointer);
+            FerroElementBridge.ShowFlyout(FerroHandle, placementTarget.FerroHandle, showAtPointer);
             return IsOpen;
         }
 

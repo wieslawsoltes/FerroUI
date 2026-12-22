@@ -6,7 +6,7 @@ namespace Avalonia.Controls.Presenters
     {
         static ItemsPresenter() => ItemsPanelProperty.OverrideDefaultValue<ItemsPresenter>(new Avalonia.Controls.Templates.FuncTemplate<Panel>(static () => new StackPanel()));
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Template;
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Template | FerroHooks.Places;
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
@@ -17,14 +17,7 @@ namespace Avalonia.Controls.Presenters
         /// <summary>FerroUI has made the panel.</summary>
         internal override void ElementTemplateApplied()
         {
-            using (new AdoptionScope(this))
-            {
-                if (VisualChildren.Count > 0) VisualChildren.Clear();
-                if (Panel is not { } panel) return;
-                if (panel is VirtualizingPanel virtualizing && TemplatedParent is ItemsControl owner) virtualizing.Attach(owner);
-                panel.TemplatedParent = TemplatedParent;
-                VisualChildren.Add(panel);
-            }
+            if (Panel is VirtualizingPanel panel && TemplatedParent is ItemsControl owner) panel.Attach(owner);
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

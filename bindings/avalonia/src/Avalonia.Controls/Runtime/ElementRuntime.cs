@@ -9,7 +9,6 @@ namespace Avalonia.Controls
         private sealed class ControlExtra
         {
             public CommandLink? Command;
-            public ToolTip? ToolTip;
             public Dictionary<int, PartTemplate?>? PartTemplates;
             public Templates.DataTemplates? DataTemplates;
         }
@@ -28,32 +27,27 @@ namespace Avalonia.Controls
             base.OnOwnPropertyChanged(change);
             if (change.Property == BoundsProperty) OnBoundsChanged(change);
             if (_command != null || change.Property.PropertyType == typeof(ICommand)) OnCommandChanged(change);
-            if (change.Property == ToolTip.TipProperty) WatchToolTip();
             if (change.Property == FocusAdornerProperty) SetPartTemplate(3, FocusAdorner, 1);
         }
 
-        private static bool s_areToolTipsWatched;
-        private ToolTip? _toolTip { get => OfControl?.ToolTip; set => MakeOfControl().ToolTip = value; }
+        /// <summary>What there is to build for this control waits for its place in the tree.</summary>
+        private protected bool IsWaitingForTree { get; private set; }
 
-        private void WatchToolTip()
+        internal void WaitForTree()
         {
-            if (FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
-            EnsureElement(handle);
-            if (s_areToolTipsWatched) return;
-            s_areToolTipsWatched = true;
-            FerroImports.WatchToolTips();
+            if (IsWaitingForTree) return;
+            IsWaitingForTree = true;
+            AttachedToLogicalTree += OnCameIntoTree;
         }
 
-        internal override void ElementMade(int what)
+        private void OnCameIntoTree(object? sender, LogicalTreeAttachmentEventArgs e)
         {
-            base.ElementMade(what);
-            // The tip is open: the styles of .NET are for it too.
-            if (what != 3 || Existing(FerroImports.ToolTip(FerroHandle), static () => new ToolTip(), hasLook: false) is not { } tip || ReferenceEquals(tip, _toolTip) || tip.Parent != null) return;
-            _toolTip = tip;
-            AdoptLogicalChild(tip);
-            tip.WatchContent();
-            tip.ApplyStyling();
+            AttachedToLogicalTree -= OnCameIntoTree;
+            IsWaitingForTree = false;
+            BuildWaiting();
         }
+
+        private protected virtual void BuildWaiting() { }
 
         /// <summary>The command of a control that has one: FerroUI runs it, and asks whether it can run.</summary>
         private void OnCommandChanged(AvaloniaPropertyChangedEventArgs change)
@@ -63,7 +57,7 @@ namespace Avalonia.Controls
             {
                 _command?.Dispose();
                 _command = change.NewValue is ICommand command ? new CommandLink(this, command) : null;
-                FerroElementBridge.SetCommand(EnsureElement(), _command != null);
+                FerroElementBridge.SetCommand(FerroHandle, _command != null);
             }
             else if (change.Property.Name == nameof(ICommandSource.CommandParameter))
             {
@@ -122,7 +116,7 @@ namespace Avalonia.Controls
         {
             var part = template is null ? null : new PartTemplate(template, most);
             (_partTemplates ??= [])[kind] = part;
-            FerroElementBridge.SetPartTemplate(EnsureElement(), kind, part);
+            FerroElementBridge.SetPartTemplate(FerroHandle, kind, part);
         }
 
         private sealed class PartTemplate(ITemplate<Control> template, int most) : ITemplate<Control>
@@ -144,7 +138,7 @@ namespace Avalonia.Controls
     /// <summary>FerroUI opens the menu where it belongs; <see cref="Open(Control)"/> does it from code.</summary>
     public partial class ContextMenu
     {
-        public void Open(Control? control) => FerroElementBridge.ShowFlyout(EnsureElement(), control?.EnsureElement() ?? 0, false);
+        public void Open(Control? control) => FerroElementBridge.ShowFlyout(FerroHandle, control?.FerroHandle ?? 0, false);
         public override void Close() => FerroElementBridge.HideFlyout(FerroHandle, true);
     }
 

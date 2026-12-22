@@ -33,6 +33,12 @@ pub const HOOK_GESTURES: u32 = 1 << 11;
 pub const HOOK_DATA_CONTEXT: u32 = 1 << 12;
 /// The class overrides `OnLoaded` or `OnUnloaded`.
 pub const HOOK_LOAD: u32 = 1 << 13;
+/// Somebody hears when the element comes into a tree, leaves it or is initialized.
+pub const HOOK_TREES: u32 = 1 << 14;
+/// Somebody hears the properties that say what is above the element.
+pub const HOOK_PLACES: u32 = 1 << 15;
+/// The element is the root of the trees below it.
+pub const HOOK_ROOT: u32 = 1 << 16;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -96,8 +102,15 @@ pub struct ManagedCallbacks {
     /// A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels
     /// it.
     pub popup_event: unsafe extern "C" fn(*mut c_void, what: i32) -> bool,
-    /// An element whose place only FerroUI knows came into the tree of `root`, or left it.
-    pub attached: unsafe extern "C" fn(*mut c_void, root: FerroHandle, is_attached: bool),
+    /// What happened to an element in a tree (`HOOK_TREES`, `HOOK_PLACES`), with the addresses of up to
+    /// three others: it came into the logical tree (0) or left it (1), with the root, the parent and the
+    /// element that was put there; it came into the visual tree (2) or left it (3), with the root and the
+    /// element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or
+    /// templated parent (7), with the one before and the new one.
+    pub tree: unsafe extern "C" fn(*mut c_void, what: i32, one: *const c_void, other: *const c_void, source: *const c_void),
+    /// A list of the children of the element .NET follows is another one: at a place some went and then
+    /// others came, or it is to be read again (-1).
+    pub children_changed: unsafe extern "C" fn(*mut c_void, which: i32, at: i32, removed: i32, added: i32),
     /// FerroUI gave a property another value (`reports`); the number is the one .NET gave the property, and
     /// old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory
     /// (`slots.rs`), else NULL.
@@ -119,13 +132,9 @@ pub struct ManagedCallbacks {
     /// What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none)
     /// and numbers; a text it asks for is written as `item_text` does.
     pub search: unsafe extern "C" fn(*mut c_void, what: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
-    /// FerroUI changed the children of a panel it fills itself (0) the values a template reads of the
-    /// control (1) a list it fills of elements that are no children (4) what an element shows (5) or the
-    /// screens (6).
+    /// FerroUI changed the values a template reads of the control (1), its content (2), a list it fills of
+    /// elements that are no children (4) or the screens (6).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
-    /// Attaches the object at the end of `path`, the handles of elements below the object, the nearest
-    /// first.
-    pub find_element: unsafe extern "C" fn(*mut c_void, path: *const FerroHandle, length: i32),
 }
 
 #[cfg(test)]
@@ -187,7 +196,8 @@ impl ManagedCallbacks {
         unsafe extern "C" fn popup_event(_: *mut c_void, _: i32) -> bool {
             false
         }
-        unsafe extern "C" fn attached(_: *mut c_void, _: FerroHandle, _: bool) {}
+        unsafe extern "C" fn tree(_: *mut c_void, _: i32, _: *const c_void, _: *const c_void, _: *const c_void) {}
+        unsafe extern "C" fn children_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: i32) {}
         unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const FerroValue, _: *const c_void) {}
         unsafe extern "C" fn value_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: *const c_void) {}
         unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
@@ -200,7 +210,6 @@ impl ManagedCallbacks {
             0
         }
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
-        unsafe extern "C" fn find_element(_: *mut c_void, _: *const FerroHandle, _: i32) {}
         Self {
             measure,
             arrange,
@@ -230,7 +239,8 @@ impl ManagedCallbacks {
             member,
             command,
             popup_event,
-            attached,
+            tree,
+            children_changed,
             property_changed,
             value_changed,
             coerce,
@@ -239,7 +249,6 @@ impl ManagedCallbacks {
             class_changed,
             search,
             made,
-            find_element,
         }
     }
 }

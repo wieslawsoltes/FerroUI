@@ -623,6 +623,8 @@ def csharp_imports(table: dict) -> str:
             returned = imported(found[5] or "c_void")
             functions += [""] + documentation(found[1], "    ")
             functions.append(f'    [LibraryImport(FerroNative.LibraryName, EntryPoint = "{found[2]}")]')
+            if found[3] in table["leaves"]:
+                functions.append("    [SuppressGCTransition]")
             if returned == "bool":
                 functions.append("    [return: MarshalAs(UnmanagedType.U1)]")
             functions.append(f"    public static partial {returned} {pascal(found[3])}({', '.join(arguments)});")

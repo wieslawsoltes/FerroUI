@@ -65,6 +65,7 @@ public static unsafe partial class FerroNative
 {
     public const string LibraryName = "ferroui_avalonia";
     public const int FerroOk = 0;
+    private const int Panicked = -15;
     public const int FerroBufferTooSmall = -14;
     /// <summary>A handler of .NET threw below a write (<c>FERRO_AVALONIA_THROWN</c>).</summary>
     private const int Thrown = -100;
@@ -392,6 +393,9 @@ public static unsafe partial class FerroNative
         if (status == Thrown) { FerroElementBridge.ThrowPending(); return; }
         var ptr = Volatile.Read(ref _apiPtr);
         var msg = ptr != 0 ? Marshal.PtrToStringUTF8((IntPtr)((FerroAvaloniaApiTableNative*)ptr)->LastError()) : null;
+        // FerroUI refuses what an object cannot do now with a panic.
+        const string Refused = "the framework panicked: ";
+        if (status == Panicked && msg?.StartsWith(Refused, StringComparison.Ordinal) == true) throw new InvalidOperationException(msg[Refused.Length..]);
         throw new FerroInteropException(status, $"{msg ?? "FerroUI C ABI error"} [status {status}]");
     }
 

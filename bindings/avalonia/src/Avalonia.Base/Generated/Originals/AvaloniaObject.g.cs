@@ -19,7 +19,6 @@ namespace Avalonia
 {
     public partial class AvaloniaObject
     {
-        private AvaloniaObject? _inheritanceParent;
         private EventHandler<AvaloniaPropertyChangedEventArgs>? _propertyChanged;
         public object? this[AvaloniaProperty property]
         {

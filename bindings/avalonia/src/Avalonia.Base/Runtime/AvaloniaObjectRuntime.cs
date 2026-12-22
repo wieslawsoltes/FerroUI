@@ -104,14 +104,11 @@ namespace Avalonia
             InitializeNativeHandle();
         }
 
-        /// <summary>The element left the tree, or came back: one that left may wait for the collector.</summary>
-        private protected void SetLeftTree(bool left) => FerroElements.SetLeft(_record, left);
-
         /// <summary>Somebody asks for the changes of the bounds: FerroUI tells them only then.</summary>
         private protected virtual void OnBoundsRequested() { }
 
-        /// <summary>Somebody asks for the changes of a value FerroUI gives the element.</summary>
-        private protected virtual void OnReportRequested() { }
+        /// <summary>Somebody asks for the changes of what is above the element.</summary>
+        private protected virtual void OnPlacesRequested() { }
 
         /// <summary>Gets the underlying native FerroUI C ABI handle, lazily creating it if needed.</summary>
         public ulong FerroHandle
@@ -141,7 +138,7 @@ namespace Avalonia
         /// <summary>FerroUI made the element, and gives it its look.</summary>
         private protected bool _isOfFerro;
         /// <summary>FerroUI made the element: it may have given it values.</summary>
-        private bool _isMadeInFerro;
+        private protected bool _isMadeInFerro;
 
         /// <summary>The object of something FerroUI has made itself: the one it has, or one <paramref name="make"/> makes. Takes <paramref name="handle"/> over.
         /// With <paramref name="hasLook"/> FerroUI gives it its look too, else the styles of .NET do.</summary>
@@ -160,7 +157,6 @@ namespace Avalonia
                 var made = make();
                 _ = made.FerroHandle;
                 (made._isOfFerro, made._isMadeInFerro) = (hasLook, true);
-                (made as Visual)?.EnsureElement();
                 return made;
             }
             finally
@@ -224,23 +220,12 @@ namespace Avalonia
 
         protected internal AvaloniaObject? InheritanceParent
         {
-            get => _inheritanceParent;
+            get => Above(FerroTree.InheritanceParent);
             set
             {
-                if (ReferenceEquals(_inheritanceParent, value)) return;
                 if (_address != 0) FerroNative.Check(FerroSlots.Inherit(_address, value?._address ?? 0));
-                TakeInheritanceParent(value);
             }
         }
-
-        /// <summary>The object inherits from another one: FerroUI knows that already, or finds it by itself.</summary>
-        private protected void TakeInheritanceParent(AvaloniaObject? value)
-        {
-            _inheritanceParent = value;
-            OnInheritanceParentChanged();
-        }
-
-        protected virtual void OnInheritanceParentChanged() { }
 
         public event EventHandler<AvaloniaPropertyChangedEventArgs>? PropertyChanged
         {
@@ -253,7 +238,11 @@ namespace Avalonia
             remove { if (value is null || _rare?.Remove(value) is not true) _propertyChanged -= value; }
         }
 
-        private void HearAll() => Hear(ulong.MaxValue, uint.MaxValue);
+        private void HearAll()
+        {
+            Hear(ulong.MaxValue, uint.MaxValue);
+            OnPlacesRequested();
+        }
 
         /// <summary>Somebody listens to the properties with these marks: their changes are told, one by one.</summary>
         private void Hear(ulong properties, uint high)
@@ -288,7 +277,7 @@ namespace Avalonia
         internal void HearChangesOf(AvaloniaProperty? property)
         {
             if (property is null) return;
-            if (property.ReportedBy is not null) OnReportRequested();
+            if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty) OnPlacesRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
             // Who sets a direct property tells its change itself.
             if (!property.IsDirect) Hear(property);
@@ -602,8 +591,8 @@ namespace Avalonia
             FerroFreed.Take();
             return true;
         }
-        /// <summary>The element that is the value of a property is another one. False where a class does nothing with that by itself.</summary>
-        private protected virtual bool ChildChanged(object? before, object? now) => false;
+        /// <summary>The element that is the value of a property is another one: FerroUI has it in its trees, and here somebody has its object.</summary>
+        private protected virtual void ElementValueChanged(object? before, object? now) { }
         /// <summary>A child was set, and FerroUI has done with it what it does. It tells the change before.</summary>
         private protected virtual void OnElementWritten() { }
 
@@ -664,8 +653,11 @@ namespace Avalonia
             }
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync && !isGiven) SyncPropertyToFerro(property, old, value);
-            if (property.IsElement && isEffective && ChildChanged(old, value) && !HearsAll && _record != 0
-                && !FerroChanges.IsHeard(_record, property.Slot.Id) && !property.IsHeardBesidesItsOwn(this, FerroChanges.ClassOf(_record))) return;
+            if (property.IsElement && isEffective)
+            {
+                ElementValueChanged(old, value);
+                if (!IsHeard(property)) return;
+            }
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority, isEffective);
             if (isEffective) RaiseChanged(property, args);
             else OnPropertyChangedCore(args);
@@ -803,7 +795,7 @@ namespace Avalonia
 
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
         {
-            if (!IsHeard(property)) { property.TellSelectors(_address); ShowWhereFerroPutsIt(property, newValue); return; }
+            if (!IsHeard(property)) { property.TellSelectors(_address); return; }
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValue), new BindingValue<T>(newValue), BindingPriority.LocalValue);
             RaiseChanged(property, args);
         }
@@ -829,13 +821,6 @@ namespace Avalonia
             _rare?.Tell(property, args);
             _propertyChanged?.Invoke(this, args);
             _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));
-            if (property.HoldsElement) ShowWhereFerroPutsIt(property, args.NewValue);
-        }
-
-        /// <summary>An element the control did not take as its child is shown where FerroUI puts it.</summary>
-        private static void ShowWhereFerroPutsIt<T>(AvaloniaProperty property, T value)
-        {
-            if (property.HoldsElement && value is Visual { VisualParent: null } element) element.WatchAttachment();
         }
 
         /// <summary>Whether a virtual member is one an application wrote. The delegate names it, also where the names of members are not kept (Native AOT).</summary>

@@ -91,9 +91,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> BaseArrange;
     public delegate* unmanaged[Cdecl]<ulong, int> ApplyTemplate;
     public delegate* unmanaged[Cdecl]<ulong, int, byte, int> LayoutEvents;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int, int> VisualInsert;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int> VisualRemove;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int> LogicalSetParent;
     public delegate* unmanaged[Cdecl]<void*, long> TemplateCreate;
     public delegate* unmanaged[Cdecl]<long, void> TemplateRelease;
     public delegate* unmanaged[Cdecl]<ulong, int, long, int> SetTemplate;
@@ -124,7 +121,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, int> WatchClasses;
     public delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> FlyoutShow;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> FlyoutHide;
-    public delegate* unmanaged[Cdecl]<ulong, int> WatchAttachment;
     public delegate* unmanaged[Cdecl]<ulong, long, int, byte, int> Report;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, int> HeadlessWheel;
     public delegate* unmanaged[Cdecl]<ulong, int, int, double, double, uint, int> HeadlessTouch;

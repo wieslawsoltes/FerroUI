@@ -39,6 +39,12 @@ public enum FerroHooks : uint
     DataContext = 1 << 12,
     /// <summary>The class overrides <c>OnLoaded</c> or <c>OnUnloaded</c>.</summary>
     Load = 1 << 13,
+    /// <summary>Somebody hears when the element comes into a tree, leaves it or is initialized.</summary>
+    Trees = 1 << 14,
+    /// <summary>Somebody hears the properties that say what is above the element.</summary>
+    Places = 1 << 15,
+    /// <summary>The element is the root of the trees below it.</summary>
+    Root = 1 << 16,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -125,8 +131,11 @@ public partial interface IFerroElement
     /// <summary>A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it.</summary>
     bool ElementPopupEvent(int what);
 
-    /// <summary>An element whose place only FerroUI knows came into the tree of <c>root</c>, or left it.</summary>
-    void ElementAttached(ulong root, bool isAttached);
+    /// <summary>What happened to an element in a tree (<c>HOOK_TREES</c>, <c>HOOK_PLACES</c>), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), with the one before and the new one.</summary>
+    void ElementTree(int what, nint one, nint other, nint source);
+
+    /// <summary>A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1).</summary>
+    void ElementChildrenChanged(int which, int at, int removed, int added);
 
     /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property, and old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory (<c>slots.rs</c>), else NULL.</summary>
     void ElementPropertyChanged(int property, in FerroValue value, nint old);
@@ -149,11 +158,8 @@ public partial interface IFerroElement
     /// <summary>What a box that completes the text asks or tells (<c>managed_search</c>), with a text (-1 bytes for none) and numbers; a text it asks for is written as <c>item_text</c> does.</summary>
     int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply);
 
-    /// <summary>FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) a list it fills of elements that are no children (4) what an element shows (5) or the screens (6).</summary>
+    /// <summary>FerroUI changed the values a template reads of the control (1), its content (2), a list it fills of elements that are no children (4) or the screens (6).</summary>
     void ElementMade(int what);
-
-    /// <summary>Attaches the object at the end of <c>path</c>, the handles of elements below the object, the nearest first.</summary>
-    void ElementFindElement(ReadOnlySpan<ulong> path);
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -296,7 +302,8 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
     public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
-    public delegate* unmanaged[Cdecl]<void*, ulong, byte, void> Attached;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
+    public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
     public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void*, void> PropertyChanged;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
@@ -305,7 +312,6 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
-    public delegate* unmanaged[Cdecl]<void*, ulong*, int, void> FindElement;
 }
 
 public static unsafe partial class FerroElementBridge
@@ -340,7 +346,8 @@ public static unsafe partial class FerroElementBridge
         Member = &OnMember,
         Command = &OnCommand,
         PopupEvent = &OnPopupEvent,
-        Attached = &OnAttached,
+        Tree = &OnTree,
+        ChildrenChanged = &OnChildrenChanged,
         PropertyChanged = &OnPropertyChanged,
         ValueChanged = &OnValueChanged,
         Coerce = &OnCoerce,
@@ -349,7 +356,6 @@ public static unsafe partial class FerroElementBridge
         ClassChanged = &OnClassChanged,
         Search = &OnSearch,
         Made = &OnMade,
-        FindElement = &OnFindElement,
     };
 
     private static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;
@@ -549,9 +555,16 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnAttached(void* data, ulong root, byte isAttached)
+    private static void OnTree(void* data, int what, void* one, void* other, void* source)
     {
-        try { Of(data)?.ElementAttached(root, isAttached != 0); }
+        try { Of(data)?.ElementTree(what, (nint)one, (nint)other, (nint)source); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnChildrenChanged(void* data, int which, int at, int removed, int added)
+    {
+        try { Of(data)?.ElementChildrenChanged(which, at, removed, added); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -611,13 +624,6 @@ public static unsafe partial class FerroElementBridge
         catch (Exception e) { Failed(e); }
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnFindElement(void* data, ulong* path, int length)
-    {
-        try { Of(data)?.ElementFindElement(new ReadOnlySpan<ulong>(path, Math.Max(length, 0))); }
-        catch (Exception e) { Failed(e); }
-    }
-
     /// <summary>Runs native <c>Layoutable::measure(Size::new(width, height))</c> on any <c>Layoutable</c>
     /// handle. UI thread only.</summary>
     public static void Measure(ulong handle, double width, double height)
@@ -662,34 +668,6 @@ public static unsafe partial class FerroElementBridge
     {
         Enter();
         try { FerroNative.Check(FerroNative.Api->LayoutEvents(handle, @event, on ? (byte)1 : (byte)0)); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Puts <c>child</c> into the visual children of <c>parent</c> at <c>index</c> (at the end
-    /// where it is past it), as <c>VisualChildren.Insert</c> of a control of an application does. A child
-    /// that is there already stays. UI thread only.</summary>
-    public static void InsertVisualChild(ulong parent, ulong child, int index)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->VisualInsert(parent, child, index)); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Takes <c>child</c> out of the visual children of <c>parent</c>; one that is not there is no
-    /// error. UI thread only.</summary>
-    public static void RemoveVisualChild(ulong parent, ulong child)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->VisualRemove(parent, child)); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Makes <c>parent</c> the logical parent of <c>child</c> (0: none), where it inherits its
-    /// values and finds its styles and resources. UI thread only.</summary>
-    public static void SetLogicalParent(ulong child, ulong parent)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->LogicalSetParent(child, parent)); }
         finally { Leave(); }
     }
 
@@ -853,16 +831,6 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
-    /// <summary>Tells .NET when an element comes into a tree and when it leaves it, now too where it is in
-    /// one. For an element whose place only FerroUI knows, as the content of a flyout. Once for an element;
-    /// UI thread only.</summary>
-    public static void WatchAttachment(ulong element)
-    {
-        Enter();
-        try { FerroNative.Api->WatchAttachment(element); }
-        finally { Leave(); }
-    }
-
     /// <summary>Tells .NET the value of a property it just wrote: FerroUI may keep another one, and where
     /// that is the one it had, nothing changed. UI thread only.</summary>
     public static void ReportValue(ulong element, long id, int number)
@@ -872,8 +840,8 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
-    /// <summary>Tells .NET the pseudo classes of an element, those it has and from now on each change. Once
-    /// for an element. UI thread only.</summary>
+    /// <summary>Tells .NET the classes an element has, and from now on each change of its pseudo classes.
+    /// Once for an element. UI thread only.</summary>
     public static void WatchClasses(ulong element)
     {
         Enter();

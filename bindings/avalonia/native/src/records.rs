@@ -36,7 +36,7 @@ pub struct Record {
     /// FerroUI tells .NET what happens to the element.
     pub(crate) is_known: Cell<bool>,
     /// The element left the tree, and may wait for the collector of .NET, which writes this.
-    has_left: Cell<bool>,
+    pub(crate) has_left: Cell<bool>,
     /// The number .NET gives the class of its object.
     class: Cell<u16>,
     /// The upper marks of those of `heard`.

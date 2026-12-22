@@ -10,6 +10,7 @@
 //! (zero TLS lookup on reads, comparisons, borrows, or in-place updates).
 
 use super::effective_value::{box_stored, cast_effective_value, with_values, EffectiveValueDyn};
+use super::IValueEntry;
 use crate::data::BindingPriority;
 use crate::ferro_property::value_equals;
 use crate::utilities::rest_after_burst;
@@ -644,8 +645,30 @@ pub(crate) struct PropertyVTable {
         &mut InlinePropertySlot,
         &FerroObject,
         &'static FerroProperty,
-        Option<&dyn EffectiveValueDyn>,
+        Under<'_>,
     ),
+}
+
+/// What an object has for a property without the value of an inline slot.
+pub(crate) enum Under<'a> {
+    Default,
+    Inherited(&'a dyn EffectiveValueDyn),
+    /// The value a plain setter of a style gives it.
+    Style(Rc<dyn IValueEntry>, BindingPriority),
+}
+
+impl Under<'_> {
+    /// Writes the value into `out`, as the store keeps it: its priority.
+    #[inline(never)]
+    fn write(&self, owner: &FerroObject, property: &'static FerroProperty, out: &mut dyn Any) -> BindingPriority {
+        if let Self::Style(entry, priority) = self {
+            entry.try_get_value(out);
+            return *priority;
+        }
+        let ok = property.styled_codec().default_storage_value(owner, out);
+        debug_assert!(ok, "styled codec default_storage_value matched storage type");
+        BindingPriority::Unset
+    }
 }
 
 struct SlotOps<S>(std::marker::PhantomData<S>);
@@ -684,16 +707,15 @@ impl<S: StyledValue> SlotOps<S> {
         slot: &mut InlinePropertySlot,
         owner: &FerroObject,
         property: &'static FerroProperty,
-        inherited: Option<&dyn EffectiveValueDyn>,
+        under: Under<'_>,
     ) {
         let Some(old_value) = (unsafe { take_slot_value::<S>(slot) }) else { return };
-        let (new_value, priority) = match inherited {
-            Some(i) => (cast_effective_value::<S>(i).value(), BindingPriority::Inherited),
-            None => {
+        let (new_value, priority) = match under {
+            Under::Inherited(i) => (cast_effective_value::<S>(i).value(), BindingPriority::Inherited),
+            under => {
                 let mut out: Option<S> = None;
-                let ok = property.styled_codec().default_storage_value(owner, &mut out);
-                debug_assert!(ok, "styled codec default_storage_value matched storage type");
-                (out.expect("styled codec populated default storage value"), BindingPriority::Unset)
+                let priority = under.write(owner, property, &mut out);
+                (out.expect("a value as the store keeps it"), priority)
             }
         };
         if !value_equals(&new_value, &old_value) {

@@ -104,7 +104,7 @@ namespace Avalonia.Controls.Selection
         internal SelectionModel(SelectingItemsControl control)
         {
             _isOfControl = true;
-            _model = new FerroModel(this, control.EnsureElement());
+            _model = new FerroModel(this, control.FerroHandle);
             SetSource(control.ItemsView);
         }
 
@@ -132,7 +132,7 @@ namespace Avalonia.Controls.Selection
         {
             if (Source is { } own && !ReferenceEquals(ItemsView!.Source, control.ItemsView.Source)) throw new ArgumentException("The supplied ISelectionModel already has an assigned Source but this collection is different to the Items on the control.");
             _isOfControl = true;
-            _model.GiveTo(control.EnsureElement());
+            _model.GiveTo(control.FerroHandle);
             SetSource(control.ItemsView.Source);
         }
 
@@ -391,7 +391,7 @@ namespace Avalonia.Controls.Primitives
         private (bool Is, object? Value) _wantedItem, _wantedValue;
         private bool _wantsItems;
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.DataContext;
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.DataContext | FerroHooks.Trees;
 
         private (bool Items, (bool Is, object? Value) Item, (bool Is, object? Value) Value) TakeWanted()
         {
@@ -427,7 +427,7 @@ namespace Avalonia.Controls.Primitives
 
         private void BeginUpdate()
         {
-            if (_updates++ == 0) FerroElementBridge.Call(() => FerroImports.SelectingUpdate(EnsureElement(), true));
+            if (_updates++ == 0) FerroElementBridge.Call(() => FerroImports.SelectingUpdate(FerroHandle, true));
         }
 
         public override void EndInit()

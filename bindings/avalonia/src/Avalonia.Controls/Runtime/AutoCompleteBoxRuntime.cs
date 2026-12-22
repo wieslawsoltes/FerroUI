@@ -119,8 +119,8 @@ namespace Avalonia.Controls
             var item = LeavingItems.At(_itemsView, index);
             if (ItemTemplate?.Build(item) is not { } built) return 0;
             built.DataContext = item;
-            AdoptLogicalChild(built);
-            return built.EnsureElement();
+            Keep(built);
+            return built.FerroHandle;
         }
 
         internal override int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply)

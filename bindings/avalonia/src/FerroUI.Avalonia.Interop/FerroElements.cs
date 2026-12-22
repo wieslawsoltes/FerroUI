@@ -89,7 +89,8 @@ public static unsafe class FerroElements
             s_old.AddAll(grown);
         }
         NativeMemory.Free(grown.First);
-        if (left != 0) Tell(-left);
+        if (left != 0) Interlocked.Add(ref *s_left, -left);
+        Weigh();
     }
 
     // What an element takes in FerroUI, about. The collector sees only the small object of .NET in front of it, and would let many wait that nobody
@@ -97,23 +98,17 @@ public static unsafe class FerroElements
     // there are more, as the collector itself decides it by what it sees.
     private const int ElementSize = 4096, Least = 1024;
     private static readonly Lock s_telling = new();
-    private static int s_waiting, s_told;
+    private static readonly int* s_left = FerroImports.Left();
+    private static int s_told;
 
-    /// <summary>An element left the tree, or came back.</summary>
-    public static void SetLeft(nint record, bool left)
+    /// <summary>Tells the collector how many elements are in no tree any more, which FerroUI counts, where that is many more or many fewer than it knows.</summary>
+    public static void Weigh()
     {
-        if (record == 0 || ((FerroRecord*)record)->HasLeft == left) return;
-        ((FerroRecord*)record)->HasLeft = left;
-        Tell(left ? 1 : -1);
-    }
-
-    private static void Tell(int count)
-    {
-        int others = Math.Abs(Interlocked.Add(ref s_waiting, count) - Volatile.Read(ref s_told));
+        int others = Math.Abs(Volatile.Read(ref *s_left) - Volatile.Read(ref s_told));
         if (others < Least || others < FerroWeak.InUse / 8) return;
         lock (s_telling)
         {
-            int more = Volatile.Read(ref s_waiting) - s_told;
+            int more = Volatile.Read(ref *s_left) - s_told;
             s_told += more;
             if (more > 0) GC.AddMemoryPressure((long)more * ElementSize);
             else if (more < 0) GC.RemoveMemoryPressure(-(long)more * ElementSize);

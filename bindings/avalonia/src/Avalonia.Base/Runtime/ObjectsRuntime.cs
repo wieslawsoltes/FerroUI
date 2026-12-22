@@ -11,29 +11,42 @@ namespace Avalonia
         /// <summary>Adds what makes the objects of an assembly, by the numbers of their classes (<c>FerroClasses.g.cs</c>).</summary>
         internal static event Action<Dictionary<long, Func<AvaloniaObject>>>? Filling;
 
+        /// <summary>What makes the object of a class of FerroUI: for one .NET does not have, that of the nearest class above it.</summary>
+        private static Func<AvaloniaObject>? MakerOf(long type)
+        {
+            if (s_classes is null) Filling?.Invoke(s_classes = []);
+            Func<AvaloniaObject>? make = null;
+            for (long at = type; at != 0 && !s_classes.TryGetValue(at, out make); at = FerroImports.BaseType(at)) { }
+            if (make != null) s_classes[type] = make;
+            return make;
+        }
+
         /// <summary>The object of a handle, whose reference it takes over. One FerroUI made itself gets an object of its class, or null
-        /// where .NET has none.</summary>
+        /// where that is no <typeparamref name="T"/>.</summary>
         public static T? Take<T>(ulong handle) where T : AvaloniaObject
         {
             if (handle == 0) return null;
-            if (s_classes is null) Filling?.Invoke(s_classes = []);
-            if (FerroElementBridge.ElementOf(handle) is not T && !s_classes.ContainsKey(FerroNative.Api->TypeOf(handle)))
+            if (FerroElementBridge.ElementOf(handle) is { } known)
+            {
+                FerroElementBridge.Release(handle);
+                return known as T;
+            }
+            if (MakerOf(FerroNative.Api->TypeOf(handle)) is not { } make)
             {
                 FerroElementBridge.Release(handle);
                 return null;
             }
-            bool isNew = FerroElementBridge.ElementOf(handle) is not T;
-            T? taken;
+            AvaloniaObject? taken;
             t_isTaking = true;
             System.Threading.Interlocked.Increment(ref s_taking);
-            try { taken = AvaloniaObject.Existing(handle, () => (T)s_classes[FerroNative.Api->TypeOf(handle)]()); }
+            try { taken = AvaloniaObject.Existing(handle, make); }
             finally
             {
                 t_isTaking = false;
                 System.Threading.Interlocked.Decrement(ref s_taking);
             }
-            if (isNew) taken?.Taken();
-            return taken;
+            taken?.Taken();
+            return taken as T;
         }
 
         /// <summary>An object is being made for one FerroUI has: its values are there already, and FerroUI does with it what it did.</summary>

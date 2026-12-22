@@ -451,6 +451,9 @@ pub struct PropertyChangedObservable {
     /// The handlers by their tokens, the class each is for and what it does, 0 where that is not known.
     #[cfg(feature = "language-binding")]
     effects: RefCell<Vec<(u64, Option<&'static TypeIdentity>, u8)>>,
+    /// What a change has an effect on for the objects of a class, `None` where somebody hears it: kept as the routes are.
+    #[cfg(feature = "language-binding")]
+    settled: RefCell<smallvec::SmallVec<[(&'static crate::TypeInfo, Option<u8>); 4]>>,
 }
 
 /// Whether a change of an inherited property that reaches an object from an ancestor is heard
@@ -769,6 +772,8 @@ impl PropertyChangedObservable {
             hearing: inherits.then(|| Box::new(Hearing::new())),
             #[cfg(feature = "language-binding")]
             effects: RefCell::new(Vec::new()),
+            #[cfg(feature = "language-binding")]
+            settled: RefCell::new(smallvec::SmallVec::new()),
         }
     }
 
@@ -804,6 +809,7 @@ impl PropertyChangedObservable {
         #[cfg(feature = "language-binding")]
         {
             self.effects.borrow_mut().push((token, target, 0));
+            self.settled.borrow_mut().clear();
             crate::language_binding::advance_hearing();
         }
         Subscription::new(Disposable::create(move || {
@@ -813,6 +819,7 @@ impl PropertyChangedObservable {
             #[cfg(feature = "language-binding")]
             {
                 self.effects.borrow_mut().retain(|(candidate, _, _)| *candidate != token);
+                self.settled.borrow_mut().clear();
                 crate::language_binding::advance_hearing();
             }
             if let Some(hearing) = &self.hearing {
@@ -869,6 +876,7 @@ impl PropertyChangedObservable {
         #[cfg(feature = "language-binding")]
         if let Some(last) = self.effects.borrow_mut().last_mut() {
             last.2 = effect;
+            self.settled.borrow_mut().clear();
         }
         #[cfg(not(feature = "language-binding"))]
         let _ = effect;
@@ -888,6 +896,27 @@ impl PropertyChangedObservable {
             }
         }
         Some(effects)
+    }
+
+    /// What a change of `property`, whose observers these are, has an effect on for the objects of a class
+    /// (`language_binding::effects_on`), kept until a handler comes or goes.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn effects_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
+        let known = self.settled.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, effects)| *effects);
+        known.unwrap_or_else(|| self.find_effects_on(class, property, is_own))
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[cold]
+    fn find_effects_on(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
+        let effects = crate::language_binding::find_effects(class, property, is_own);
+        let mut settled = self.settled.borrow_mut();
+        if settled.len() >= 32 {
+            settled.clear();
+        }
+        settled.push((class, effects));
+        effects
     }
 
     /// Subscribes a handler that is only invoked for the objects of class `TTarget` (or of

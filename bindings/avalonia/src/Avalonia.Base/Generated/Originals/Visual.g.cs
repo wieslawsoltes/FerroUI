@@ -23,24 +23,6 @@ namespace Avalonia
 {
     public partial class Visual
     {
-        private Visual? _visualParent;
-        private bool _hasMirrorTransform;
-        public bool HasMirrorTransform
-        {
-            get
-            {
-                return _hasMirrorTransform;
-            }
-
-            protected set
-            {
-                SetAndRaise(HasMirrorTransformProperty, ref _hasMirrorTransform, value);
-            }
-        }
-
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("AvaloniaProperty", "AVP1032", Justification = "GetVisualParent extension method is supposed to be used instead.")]
-        internal Visual? VisualParent => _visualParent;
-
         public static FlowDirection GetFlowDirection(Visual visual)
         {
             return visual.GetValue(FlowDirectionProperty);

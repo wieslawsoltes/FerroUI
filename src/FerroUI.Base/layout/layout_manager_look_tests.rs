@@ -22,8 +22,10 @@ fn written_in_a_layout(write: fn(&Layoutable)) -> Ref<Layoutable> {
     let manager = source.manager();
     manager.execute_initial_layout_pass();
     assert!(element.is_measure_valid() && element.is_arrange_valid());
-    set_hooks(Hooks {
+    set_hooks(&Hooks {
         watch: |_, _| {},
+        is_own: |_| false,
+        hears: |_, _| true,
         look: || {
             // The first look is the one before the pass.
             LOOKS.set(LOOKS.get() + 1);

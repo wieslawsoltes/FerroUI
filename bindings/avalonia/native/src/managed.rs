@@ -155,7 +155,7 @@ fn managed(object: &FerroObject) -> Option<(Peer, ManagedCallbacks)> {
 
 /// The table the class of the object gave it, behind a patched one or its own.
 #[inline]
-fn original_table<T: ObjectType + Upcast<FerroObject>>(this: &T) -> &'static T::VTable {
+pub(crate) fn original_table<T: ObjectType + Upcast<FerroObject>>(this: &T) -> &'static T::VTable {
     let table = FerroObject::vtable_of::<T>(this) as *const T::VTable;
     // SAFETY: only an object this module attached a table to reaches this function (the slots below and
     // the calls of `base.`, which check it); its table follows a `PatchedHead`.
@@ -469,6 +469,18 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
                     (*(table as *mut StyledTable)).on_data_context_end_update = data_context_end_slot;
                 }
             }
+            if object.is::<Visual>() {
+                crate::managed_trees::patch_visual(table);
+            }
+        }
+        if hooks & HOOK_PLACES != 0 {
+            (*(table as *mut FerroObjectVTable)).on_property_changed_core = crate::managed_trees::placed_slot;
+        }
+        if hooks & HOOK_TREES != 0 {
+            crate::managed_trees::patch(table, object);
+        }
+        if hooks & HOOK_ROOT != 0 {
+            crate::managed_trees::patch_root(table, object);
         }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {
             (*(table as *mut VisualTable)).render = render_slot;
@@ -741,6 +753,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 if hooks & HOOK_ITEMS != 0 {
                     crate::managed_selection::listen(object);
                 }
+                if hooks & HOOK_ROOT != 0 {
+                    crate::managed_trees::make_root(object);
+                }
                 if connects {
                     connect(&object.to_ref());
                 }
@@ -817,6 +832,9 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     record.hooks.set(hooks);
     record.is_known.set(true);
     crate::managed_scroll::attach(&object, data, hooks);
+    if hooks & HOOK_ROOT != 0 && before.is_none_or(|peer| peer.hooks & HOOK_ROOT == 0) {
+        crate::managed_trees::make_root(&object);
+    }
     if hooks & HOOK_ITEMS != 0 {
         crate::managed_selection::listen(&object);
     }
@@ -1030,78 +1048,6 @@ pub extern "C" fn ferro_avalonia_layout_events(handle: FerroHandle, event: i32, 
 }
 
 // ---- the trees ----------------------------------------------------------------------------------
-
-/// Puts `child` into the visual children of `parent` at `index` (at the end where it is past it), as
-/// `VisualChildren.Insert` of a control of an application does. A child that is there already stays.
-/// UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_visual_insert(parent: FerroHandle, child: FerroHandle, index: i32) -> FerroStatus {
-    let (Some(parent), Some(child)) = (object_of(parent), object_of(child)) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let (Some(parent), Some(child)) = (parent.cast::<Visual>(), child.cast::<Visual>()) else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    status_of(|| {
-        if let Some(before) = child.visual_parent() {
-            if before.ptr_eq(&parent) {
-                return;
-            }
-            before.visual_children().remove(&child);
-        }
-        let children = parent.visual_children();
-        let index = usize::try_from(index).unwrap_or(usize::MAX).min(children.count());
-        children.insert(index, child);
-    })
-}
-
-/// Takes `child` out of the visual children of `parent`; one that is not there is no error.
-/// UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_visual_remove(parent: FerroHandle, child: FerroHandle) -> FerroStatus {
-    let (Some(parent), Some(child)) = (object_of(parent), object_of(child)) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let (Some(parent), Some(child)) = (parent.cast::<Visual>(), child.cast::<Visual>()) else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    status_of(|| {
-        if child.visual_parent().is_some_and(|before| before.ptr_eq(&parent)) {
-            parent.visual_children().remove(&child);
-        }
-    })
-}
-
-/// Makes `parent` the logical parent of `child` (0: none), where it inherits its values and finds its
-/// styles and resources. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_logical_set_parent(child: FerroHandle, parent: FerroHandle) -> FerroStatus {
-    let Some(child) = object_of(child).and_then(|object| object.cast::<StyledElement>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let parent = if parent == 0 {
-        None
-    } else {
-        match object_of(parent).and_then(|object| object.cast::<StyledElement>()) {
-            Some(parent) => Some(parent),
-            None => return FERRO_BAD_HANDLE,
-        }
-    };
-    status_of(|| {
-        let before = child.parent();
-        if before.as_ref().map(|r| address_of(root(r))) == parent.as_ref().map(|r| address_of(root(r))) {
-            return;
-        }
-        if let Some(before) = before {
-            if !before.logical_children().remove(&child) {
-                child.set_parent(None::<Ref<StyledElement>>);
-            }
-        }
-        if let Some(parent) = parent {
-            parent.logical_children().add(child);
-        }
-    })
-}
 
 // ---- the templates ------------------------------------------------------------------------------
 

@@ -2,7 +2,7 @@ use super::compact_store::{
     bloom_bit, can_store_in_compact_slot, clone_soa_value, fits_inline_payload, free_soa_arena_pod_slots,
     inline_property_by_id, meta_borrow_count, meta_inherits, meta_is_in_arena, meta_needs_drop, meta_vtable_idx,
     meta_with_borrow_count, notify_inline_value_changed, read_soa_pod, replace_soa_value, soa_arena_ptr,
-    soa_value_equals, vtable_for, write_soa_value, InlinePropertySlot, INLINE_SLOTS, META_BORROW_MAX,
+    soa_value_equals, vtable_for, write_soa_value, InlinePropertySlot, Under, INLINE_SLOTS, META_BORROW_MAX,
 };
 use super::effective_value::cast_effective_value;
 use super::{
@@ -1131,6 +1131,11 @@ impl ValueStore {
                 self.clear_inline_slot_direct(owner, property, idx);
                 return;
             }
+            if let Some((entry, priority)) = self.style_under_local(property) {
+                self.advance_value_generation();
+                self.end_inline_slot(owner, property, idx, Under::Style(entry, priority));
+                return;
+            }
             if let Some(effective) = self.promote_inline_slot(owner, property) {
                 effective.set_is_overriden_current_value(false);
                 self.reevaluate_effective_value(owner, property, Some(effective), None, true);
@@ -1165,6 +1170,11 @@ impl ValueStore {
                 self.clear_inline_slot_direct(owner, property, idx);
                 return;
             }
+            if let Some((entry, priority)) = self.style_under_local(property) {
+                self.advance_value_generation();
+                self.end_inline_slot(owner, property, idx, Under::Style(entry, priority));
+                return;
+            }
             if let Some(effective) = self.promote_inline_slot(owner, property) {
                 effective.set_is_overriden_current_value(false);
                 self.reevaluate_effective_value(owner, property, Some(effective), None, true);
@@ -1181,14 +1191,25 @@ impl ValueStore {
 
     fn clear_inline_slot_direct(&self, owner: &FerroObject, property: &'static FerroProperty, idx: usize) {
         self.advance_value_generation();
-        let mut slot = self.take_inline_slot_at(idx);
-        if property.inherits() {
-            self.on_inherited_value_removed(owner, property);
+        if !property.inherits() {
+            return self.end_inline_slot(owner, property, idx, Under::Default);
         }
-        let inherited = if property.inherits() { self.try_get_inherited_value(property) } else { None };
+        let mut slot = self.take_inline_slot_at(idx);
+        self.on_inherited_value_removed(owner, property);
+        let inherited = self.try_get_inherited_value(property);
+        Self::raise_slot_ended(&mut slot, owner, property, inherited.as_deref().map_or(Under::Default, Under::Inherited));
+    }
+
+    /// Takes the value of a slot away, and tells the change to what is under it.
+    fn end_inline_slot(&self, owner: &FerroObject, property: &'static FerroProperty, idx: usize, under: Under<'_>) {
+        let mut slot = self.take_inline_slot_at(idx);
+        Self::raise_slot_ended(&mut slot, owner, property, under);
+    }
+
+    fn raise_slot_ended(slot: &mut InlinePropertySlot, owner: &FerroObject, property: &'static FerroProperty, under: Under<'_>) {
         if let Some(vtable) = vtable_for(slot.vtable_idx) {
             // SAFETY: `vtable` matches the value stored in `slot`.
-            unsafe { (vtable.raise_unset)(&mut slot, owner, property, inherited.as_deref()) };
+            unsafe { (vtable.raise_unset)(slot, owner, property, under) };
         }
     }
 

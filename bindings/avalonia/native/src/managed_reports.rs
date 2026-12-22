@@ -125,7 +125,7 @@ pub extern "C" fn ferro_avalonia_report_value(element: FerroHandle, id: i64, num
     status
 }
 
-/// Tells .NET the pseudo classes of an element, those it has and from now on each change. Once for an
+/// Tells .NET the classes an element has, and from now on each change of its pseudo classes. Once for an
 /// element. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_watch_classes(element: FerroHandle) -> FerroStatus {
@@ -137,7 +137,7 @@ pub extern "C" fn ferro_avalonia_watch_classes(element: FerroHandle) -> FerroSta
     };
     let classes = styled.classes();
     for name in classes.snapshot().iter() {
-        tell_class(&object, name, true);
+        give_class(&object, name, true);
     }
     let weak = object.downgrade();
     classes.add_collection_changed(Rc::new(move |e| {
@@ -154,10 +154,14 @@ pub extern "C" fn ferro_avalonia_watch_classes(element: FerroHandle) -> FerroSta
     FERRO_OK
 }
 
+/// Tells .NET a change of the pseudo classes: the others are changed there.
 fn tell_class(object: &FerroObject, name: &str, has: bool) {
-    if !name.starts_with(':') {
-        return;
+    if name.starts_with(':') {
+        give_class(object, name, has);
     }
+}
+
+fn give_class(object: &FerroObject, name: &str, has: bool) {
     let data = data_of(object);
     if let Some(calls) = callbacks().filter(|_| !data.is_null()) {
         // SAFETY: .NET gave the function and the data; the name lives through the call.

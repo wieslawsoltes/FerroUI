@@ -56,10 +56,6 @@ namespace Avalonia.Controls
                 case 11:
                     using (Adopting(CurrentPageProperty)) SetCurrentValue(CurrentPageProperty, other);
                     break;
-                case 12 or 13 when GCHandle.FromIntPtr((nint)e.Page).Target is StyledElement child:
-                    if (e.What == 13) ReleaseLogicalChild(child);
-                    else if (child.Parent != this) AdoptLogicalChild(child);
-                    break;
             }
             return 0;
         }
@@ -142,8 +138,7 @@ namespace Avalonia.Controls
             // A transition an application wrote is known to FerroUI by a weak handle only.
             var state = GCHandle.Alloc((this, result, transition));
             fixed (byte* first = text)
-                FerroNative.Check(FerroImports.PageGo(FerroHandle, (int)way, page?.EnsureElement() ?? 0, before?.EnsureElement() ?? 0, animates, first, text.Length, form.Number, form.Serial, (void*)GCHandle.ToIntPtr(state), &OnDone));
-            page?.WatchAttachment();
+                FerroNative.Check(FerroImports.PageGo(FerroHandle, (int)way, page?.FerroHandle ?? 0, before?.FerroHandle ?? 0, animates, first, text.Length, form.Number, form.Serial, (void*)GCHandle.ToIntPtr(state), &OnDone));
             return result.Task;
         }
 

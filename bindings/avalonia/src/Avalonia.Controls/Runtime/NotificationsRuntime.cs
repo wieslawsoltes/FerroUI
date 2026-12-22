@@ -30,15 +30,12 @@ namespace Avalonia.Controls.Notifications
         }
 
         /// <summary>The panel of the cards, in a template of .NET or of FerroUI.</summary>
-        private unsafe Panel? Items
+        private Panel? Items
         {
             get
             {
                 if (_items != null || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return _items;
-                var name = "PART_Items"u8;
-                fixed (byte* text = name) _items = Existing(FerroImports.Part(handle, text, name.Length), static () => new Panel());
-                if (_items != null) ShowOwn(_items);
-                return _items;
+                return _items = FerroObjects.Take<Panel>(FerroImports.Part(handle, "PART_Items"u8));
             }
         }
 

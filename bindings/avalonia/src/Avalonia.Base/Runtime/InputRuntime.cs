@@ -122,7 +122,7 @@ namespace Avalonia.Interactivity
             uint interest = 0;
             foreach (var (routedEvent, handlers) in _eventHandlers!)
                 if (routedEvent.InputKind >= 0 && handlers.Count > 0) interest |= 1u << Math.Min(routedEvent.InputKind, 31);
-            FerroElementBridge.SetInputInterest(EnsureElement(handle), (int)interest, 0);
+            FerroElementBridge.SetInputInterest(handle, (int)interest, 0);
         }
 
         /// <summary>Has FerroUI route an event of the input. False: .NET routes it.</summary>
@@ -155,14 +155,11 @@ namespace Avalonia.Input
             routedEvent.InputKind = (int)kind;
         }
 
-        // FerroUI keeps these. An element it was not told of, as one outside a tree, gets no changes: its state is asked for.
-        public bool IsEffectivelyEnabled => StateOf(IsEffectivelyEnabledProperty, _isEffectivelyEnabled);
-        public bool IsFocused => StateOf(IsFocusedProperty, _isFocused);
-        public bool IsKeyboardFocusWithin => StateOf(IsKeyboardFocusWithinProperty, _isKeyboardFocusWithin);
-        public bool IsPointerOver => StateOf(IsPointerOverProperty, _isPointerOver);
-
-        private bool StateOf(AvaloniaProperty property, bool told)
-            => IsElementKnown || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable ? told : FerroElementBridge.GetBool(handle, property.FerroPropertyId, told);
+        // FerroUI keeps these, and tells their changes.
+        public bool IsEffectivelyEnabled => _isEffectivelyEnabled;
+        public bool IsFocused => _isFocused;
+        public bool IsKeyboardFocusWithin => _isKeyboardFocusWithin;
+        public bool IsPointerOver => _isPointerOver;
 
         private protected override void OnElementKnown(ulong handle)
             => _isEffectivelyEnabled = FerroElementBridge.GetBool(handle, IsEffectivelyEnabledProperty.FerroPropertyId, true);
@@ -204,7 +201,7 @@ namespace Avalonia.Input
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (OverridesInput() ? FerroHooks.Input : 0);
 
         public bool Focus(NavigationMethod method = NavigationMethod.Unspecified, KeyModifiers keyModifiers = KeyModifiers.None)
-            => FerroElementBridge.Focus(EnsureElement(), (int)method, (int)keyModifiers);
+            => FerroElementBridge.Focus(FerroHandle, (int)method, (int)keyModifiers);
 
         private protected override void OnTaken()
         {
@@ -332,7 +329,7 @@ namespace Avalonia.Input
 
         private static RoutedEventArgs Raised(long sequence) => s_raised![(int)(-sequence - 1)]!;
 
-        private protected override bool RaiseInput(RoutedEventArgs e) => FerroHandle is not 0 and var handle && Raise(EnsureElement(handle), e);
+        private protected override bool RaiseInput(RoutedEventArgs e) => FerroHandle is not 0 and var handle && Raise(handle, e);
 
         /// <summary>Has FerroUI route an event from an element, or give it to a recognizer of gestures.</summary>
         internal static bool Raise(ulong handle, RoutedEventArgs e)
@@ -458,7 +455,7 @@ namespace Avalonia.Input
         private InputElement? Root => _root ?? ContentRoot as InputElement;
 
         private static IInputElement? Find(IInputElement? element, int what)
-            => what == 0 || element is InputElement ? FerroElementBridge.FindFocus((element as InputElement)?.EnsureElement() ?? 0, what) as IInputElement : null;
+            => what == 0 || element is InputElement ? FerroElementBridge.FindFocus((element as InputElement)?.FerroHandle ?? 0, what) as IInputElement : null;
 
         public IInputElement? GetFocusedElement() => Find(null, 0);
 
@@ -709,7 +706,7 @@ namespace Avalonia.Input
             _foreign = null;
             if (control is InputElement or null)
             {
-                FerroElementBridge.CapturePointer(Id, (int)Type, IsPrimary, (control as InputElement)?.EnsureElement() ?? 0);
+                FerroElementBridge.CapturePointer(Id, (int)Type, IsPrimary, (control as InputElement)?.FerroHandle ?? 0);
                 if (_isOwn && control is null) FerroElementBridge.ReleasePointer(Id);
             }
             else _foreign = control;

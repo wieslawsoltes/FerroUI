@@ -10,6 +10,8 @@ namespace Avalonia.Controls
         public static readonly StyledProperty<IDataTemplate?> SelectionBoxItemTemplateProperty = AvaloniaProperty.Register<ComboBox, IDataTemplate?>(
             nameof(SelectionBoxItemTemplate), defaultBindingMode: BindingMode.TwoWay, coerce: static (box, template) => template ?? (box as ComboBox)?.EffectiveItemTemplate);
 
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Trees;
+
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
@@ -27,17 +29,11 @@ namespace Avalonia.Controls
                 FerroNative.Check(FerroImports.BoxTemplated(FerroHandle, SelectionBoxItemTemplate is { } template && template != EffectiveItemTemplate));
                 ShowInBox(SelectedItem);
             }
-            else if (change.Property == IsDropDownOpenProperty) FollowDirection();
+            else if (change.Property == IsDropDownOpenProperty || change.Property == FlowDirectionProperty) FollowDirection();
         }
 
         internal override ulong ElementBuildItem(int index)
             => index >= -1 ? base.ElementBuildItem(index) : BuildItem(SelectionBoxItemTemplate, -2 - index);
-
-        protected internal override void InvalidateMirrorTransform()
-        {
-            base.InvalidateMirrorTransform();
-            FollowDirection();
-        }
 
         /// <summary>The picture of a control has the direction of where the control is.</summary>
         private void FollowDirection()

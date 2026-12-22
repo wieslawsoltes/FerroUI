@@ -2,6 +2,7 @@ use super::*;
 use crate::animation::{Animatable, Transitions};
 use crate::property_store::StoreLayout;
 use crate::Ref;
+use std::rc::Rc;
 
 fn element() -> Ref<Layoutable> {
     Layoutable::new()
@@ -32,7 +33,7 @@ fn a_handler_of_the_property_is_heard_until_it_is_gone() {
 #[test]
 fn a_listener_of_the_object_is_told() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(Hooks { watch: |_, bits| TOLD.set(bits), look: || {} });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true });
     let element = element();
     let id = Layoutable::width_property().as_property().id();
     let guard = element.property_changed_for(id, |_| {});
@@ -43,6 +44,36 @@ fn a_listener_of_the_object_is_told() {
     assert_eq!(TOLD.get(), Marks::of(id));
     let _all = element.property_changed(|_| {});
     assert_eq!(TOLD.get(), Marks::ALL);
+}
+
+#[test]
+fn a_change_nobody_hears_has_its_effects_without_being_raised() {
+    crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
+    let element = element();
+    let raised = Rc::new(Cell::new(0));
+    let set = |value: f64| {
+        element.measure(crate::Size::new(100.0, 100.0));
+        element.set_value(Layoutable::min_width_property(), value);
+        assert!(!element.is_measure_valid(), "the effect is there either way");
+    };
+    // Without a binding every change is raised.
+    set(1.0);
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false } });
+    set(2.0);
+    assert_eq!(ASKED.get(), 1);
+    // Whoever listens is told, and the binding is not asked for what is raised anyway.
+    let told = raised.clone();
+    let one = element.property_changed_for(Layoutable::min_width_property().as_property().id(), move |_| told.set(told.get() + 1));
+    set(3.0);
+    assert_eq!((raised.get(), ASKED.get()), (1, 1));
+    drop(one);
+    let told = raised.clone();
+    let all = Layoutable::min_width_property().as_property().changed().add_class_handler::<Layoutable>(move |_, _| told.set(told.get() + 1));
+    set(4.0);
+    assert_eq!((raised.get(), ASKED.get()), (2, 1));
+    drop(all);
+    set(5.0);
+    assert_eq!((raised.get(), ASKED.get()), (2, 2), "what the class knew is asked again when a handler goes");
 }
 
 #[test]

@@ -73,15 +73,41 @@ pub struct Hooks {
     pub watch: fn(&FerroObject, Marks),
     /// Something is about to look at what changes have an effect on.
     pub look: fn(),
+    /// Whether a class is one of the binding, which answers for it with `hears`. The answer for a class never changes.
+    pub is_own: fn(&TypeInfo) -> bool,
+    /// Whether the binding has to be told a change of a property of an object, which nobody else hears. It is asked once for
+    /// each change, before anything is done about it.
+    pub hears: fn(&FerroObject, &'static FerroProperty) -> bool,
 }
 
 crate::ferro_thread_local! {
-    static HOOKS: Cell<Option<Hooks>> = const { Cell::new(None) };
+    static HOOKS: Cell<Option<&'static Hooks>> = const { Cell::new(None) };
 }
 
 /// Sets the functions of the binding of this thread.
-pub fn set_hooks(hooks: Hooks) {
+pub fn set_hooks(hooks: &'static Hooks) {
     HOOKS.with(|slot| slot.set(Some(hooks)));
+}
+
+/// Does what a change of the value of a property has an effect on, where that is all there is to it: neither a class of the object
+/// nor a handler of the property does anything else, and nobody listens to the object. Whether that was so. If not, the change
+/// has to be raised.
+///
+/// Most changes a style makes are of this kind. A change that is raised goes through each class of the object and through the handlers
+/// of the property, each of which looks at the property to find that the change does not concern it. What they would find is the
+/// same for all objects of a class, so the property keeps it.
+#[inline]
+pub(crate) fn settle(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    let Some(hooks) = HOOKS.with(Cell::get) else { return false };
+    let Some(effects) = property.changed().effects_on_class(object.get_type(), property, hooks.is_own) else { return false };
+    if object.is_listened_to(property) || starts_transitions(object) || (hooks.hears)(object, property) {
+        return false;
+    }
+    crate::perf_count!(PropertyChangesSettled);
+    if effects != 0 {
+        apply_effects(object, effects);
+    }
+    true
 }
 
 /// Tells the binding that an object hears more than before.
@@ -137,12 +163,17 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
 }
 
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
+    find_effects(object.get_type(), plain, is_own)
+}
+
+/// [`effects_on`] for the objects of a class, whatever the values are.
+pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
     if plain.is_direct() || plain.inherits() || plain.notifying().is_some() {
         return None;
     }
-    let class = object.get_type();
     let effects = plain.changed().effects_on(class)?;
-    let mut layer = Some(class);
+    // No class of FerroUI knows a property of the binding ([`concerns_classes`]).
+    let mut layer = (!plain.is_foreign()).then_some(class);
     while let Some(current) = layer {
         match current.change_handler_layer() {
             ChangeHandlerLayer::Absent => {}

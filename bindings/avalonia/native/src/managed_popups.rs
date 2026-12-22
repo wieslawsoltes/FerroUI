@@ -2,12 +2,11 @@
 //! them; .NET is told when, and when an element of its own comes into a tree of FerroUI or leaves it.
 
 use crate::managed::{callbacks, peer_data, status_of};
-use crate::managed_input::data_of;
 use ferroui_base::utilities::CancelEventArgs;
-use ferroui_base::{FerroObject, Ref, StyledElement, Visual};
-use ferroui_capi::{ferro_release, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH};
-use ferroui_controls::primitives::{AdornerLayer, FlyoutBase, OverlayLayer, OverlayPopupHost, Popup, PopupFlyoutBase, TextSelectorLayer};
-use ferroui_controls::{ContextMenu, Control, TopLevel};
+use ferroui_base::{FerroObject, Ref, Visual};
+use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH};
+use ferroui_controls::primitives::{AdornerLayer, FlyoutBase, OverlayLayer, PopupFlyoutBase, TextSelectorLayer};
+use ferroui_controls::{ContextMenu, Control};
 
 const OPENING: i32 = 0;
 const OPENED: i32 = 1;
@@ -101,33 +100,6 @@ pub extern "C" fn ferro_avalonia_flyout_hide(flyout: FerroHandle, can_cancel: bo
     status_of(|| flyout.hide())
 }
 
-/// The element a context menu or a tool tip that is open belongs to, whose data, resources and styles it has: its handle,
-/// or `0`. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_popup_owner(element: FerroHandle) -> FerroHandle {
-    object_of(element)
-        .and_then(|object| object.cast::<StyledElement>())
-        .and_then(|element| element.parent())
-        .filter(|parent| parent.is::<Popup>())
-        .and_then(|popup| popup.parent())
-        .and_then(|owner| handle_of(owner.upcast()))
-        .unwrap_or_default()
-}
-
-/// The element of the window that shows a popup over its own content, which `element` is in: its handle, or `0` where it is in
-/// none. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_popup_host(element: FerroHandle) -> FerroHandle {
-    let mut current = object_of(element).and_then(|object| object.cast::<Visual>()).and_then(|visual| visual.visual_parent());
-    while let Some(visual) = current {
-        if visual.is::<OverlayPopupHost>() {
-            return handle_of(visual.upcast()).unwrap_or_default();
-        }
-        current = visual.visual_parent();
-    }
-    0
-}
-
 /// The layer over the content around `element`: `kind` 0 of adorners, 1 of overlays, 2 of text handles. Its handle, or `0`.
 /// UI thread only.
 #[no_mangle]
@@ -141,37 +113,4 @@ pub extern "C" fn ferro_avalonia_layer(element: FerroHandle, kind: i32) -> Ferro
         _ => TextSelectorLayer::get_text_selector_layer(&visual).map(|layer| layer.upcast()),
     };
     layer.and_then(handle_of).unwrap_or_default()
-}
-
-/// Tells .NET when an element comes into a tree and when it leaves it, now too where it is in one. For an
-/// element whose place only FerroUI knows, as the content of a flyout. Once for an element; UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_watch_attachment(element: FerroHandle) -> FerroStatus {
-    let Some(object) = object_of(element) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(visual) = object.downcast_ref::<Visual>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let weak = object.downgrade();
-    visual.attached_to_visual_tree(move |_| if let Some(object) = weak.upgrade() { tell_attached(&object, true) }).detach();
-    let weak = object.downgrade();
-    visual.detached_from_visual_tree(move |_| if let Some(object) = weak.upgrade() { tell_attached(&object, false) }).detach();
-    if visual.is_attached_to_visual_tree() {
-        tell_attached(&object, true);
-    }
-    ferroui_capi::FERRO_OK
-}
-
-fn tell_attached(object: &Ref<FerroObject>, attached: bool) {
-    let data = data_of(object);
-    let Some(calls) = callbacks().filter(|_| !data.is_null()) else {
-        return;
-    };
-    let root = object.downcast_ref::<Visual>().and_then(|visual| TopLevel::get_top_level(Some(visual))).and_then(|root| handle_of(root.upcast()));
-    // SAFETY: .NET gave the function and the data.
-    unsafe { (calls.attached)(data, root.unwrap_or_default(), attached) };
-    if let Some(root) = root {
-        ferro_release(root);
-    }
 }

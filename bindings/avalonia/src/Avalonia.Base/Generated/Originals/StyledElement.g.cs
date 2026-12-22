@@ -25,8 +25,6 @@ namespace Avalonia
     {
         private string? _name;
         private Classes? _classes;
-        private ILogicalRoot? _logicalRoot;
-        private AvaloniaObject? _templatedParent;
         public object? DataContext
         {
             get

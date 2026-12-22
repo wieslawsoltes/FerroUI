@@ -116,9 +116,13 @@ namespace Avalonia
         internal virtual bool ElementPopupEvent(int what) { return default; }
         bool IFerroElement.ElementPopupEvent(int what) => ElementPopupEvent(what);
 
-        /// <summary>An element whose place only FerroUI knows came into the tree of <c>root</c>, or left it.</summary>
-        internal virtual void ElementAttached(ulong root, bool isAttached) { }
-        void IFerroElement.ElementAttached(ulong root, bool isAttached) => ElementAttached(root, isAttached);
+        /// <summary>What happened to an element in a tree (<c>HOOK_TREES</c>, <c>HOOK_PLACES</c>), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), with the one before and the new one.</summary>
+        internal virtual void ElementTree(int what, nint one, nint other, nint source) { }
+        void IFerroElement.ElementTree(int what, nint one, nint other, nint source) => ElementTree(what, one, other, source);
+
+        /// <summary>A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1).</summary>
+        internal virtual void ElementChildrenChanged(int which, int at, int removed, int added) { }
+        void IFerroElement.ElementChildrenChanged(int which, int at, int removed, int added) => ElementChildrenChanged(which, at, removed, added);
 
         /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property, and old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory (<c>slots.rs</c>), else NULL.</summary>
         internal virtual void ElementPropertyChanged(int property, in FerroValue value, nint old) => AvaloniaProperty.Reported(property).Adopt(this, in value, old);
@@ -148,12 +152,8 @@ namespace Avalonia
         internal virtual int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) { return default; }
         int IFerroElement.ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) => ElementSearch(what, text, numbers, reply);
 
-        /// <summary>FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) a list it fills of elements that are no children (4) what an element shows (5) or the screens (6).</summary>
+        /// <summary>FerroUI changed the values a template reads of the control (1), its content (2), a list it fills of elements that are no children (4) or the screens (6).</summary>
         internal virtual void ElementMade(int what) { }
         void IFerroElement.ElementMade(int what) => ElementMade(what);
-
-        /// <summary>Attaches the object at the end of <c>path</c>, the handles of elements below the object, the nearest first.</summary>
-        internal virtual void ElementFindElement(ReadOnlySpan<ulong> path) { }
-        void IFerroElement.ElementFindElement(ReadOnlySpan<ulong> path) => ElementFindElement(path);
     }
 }

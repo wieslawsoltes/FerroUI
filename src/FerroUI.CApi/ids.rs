@@ -383,6 +383,11 @@ pub fn type_of(id: i64) -> Option<&'static TypeInfo> {
     type_info(id).ok()
 }
 
+/// The number of the class the class with a number derives from, 0 for none. UI thread only.
+pub fn base_type_of(id: i64) -> i64 {
+    type_of(id).and_then(TypeInfo::base_type).and_then(intern_type).unwrap_or_default()
+}
+
 /// The registered or attached property `name` of the class `owner` (`Canvas`, `Left`). UI thread only.
 pub fn property_named(owner: &str, name: &str) -> Option<&'static FerroProperty> {
     match find_property(find_type(owner).ok()?, &format!("{owner}.{name}"))? {

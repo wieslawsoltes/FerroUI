@@ -1432,11 +1432,22 @@ impl FerroObject {
     ) {
         // Before anybody hears of it: who does may read what an object inherits.
         #[cfg(feature = "language-binding")]
-        if is_effective_value && property.inherits() {
-            crate::property_store::inherited_value_changes();
+        if is_effective_value {
+            if property.inherits() {
+                crate::property_store::inherited_value_changes();
+            } else if crate::language_binding::settle(self, property) {
+                return;
+            }
         }
         let e = FerroPropertyChangedEventArgs::new(self, property, old_value, new_value, priority, is_effective_value);
         self.notify_property_changed(&e);
+    }
+
+    /// Whether somebody listens to the changes of `property` on the object itself.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn is_listened_to(&self, property: &FerroProperty) -> bool {
+        self.property_changed.hears_property(property.id())
     }
 
     /// Whether a change of the inherited `property` that reaches this object from an ancestor

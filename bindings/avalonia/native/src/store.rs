@@ -303,14 +303,29 @@ pub(crate) fn written(object: &FerroObject, property: &FerroProperty, untold: bo
 
 /// Whether a change is that of a write .NET is not told of. The write hears of it so, whichever it is.
 fn is_untold(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
+    note_written(this, change.property(), change.is_effective_value_change())
+}
+
+fn note_written(this: &FerroObject, changed: &FerroProperty, is_effective: bool) -> bool {
     WRITTEN.with(|written| {
         let (object, property, untold, has_changed) = written.get();
-        let is = std::ptr::eq(object, this) && property == change.property().id();
-        if is && change.is_effective_value_change() && !has_changed {
+        let is = std::ptr::eq(object, this) && property == changed.id();
+        if is && is_effective && !has_changed {
             written.set((object, property, untold, true));
         }
         is && untold
     })
+}
+
+/// Whether .NET has to be told a change of the value of a property that nobody in FerroUI hears: FerroUI asks this instead of raising the
+/// change ([`ferroui_base::language_binding::Hooks::hears`]).
+pub(crate) fn hears(this: &FerroObject, property: &'static FerroProperty) -> bool {
+    let (number, own, is_unheard) = hearing(this, property);
+    if number != 0 && (own.is_some() || !is_unheard) {
+        return true;
+    }
+    note_written(this, property, true);
+    false
 }
 
 ferroui_base::ferro_thread_local! {

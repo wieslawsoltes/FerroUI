@@ -61,7 +61,7 @@ pub extern "C" fn ferro_avalonia_hearing_version() -> *const u32 {
 
 /// Has FerroUI tell this thread of listeners and before it looks at a layout.
 pub(crate) fn listen() {
-    set_hooks(Hooks { watch, look: take });
+    set_hooks(&Hooks { watch, look: take, is_own: crate::managed::is_managed, hears: crate::store::hears });
 }
 
 /// An object hears more than it did.

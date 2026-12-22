@@ -231,12 +231,17 @@ impl Classes {
     /// Removes a style class from the collection.
     pub fn remove(&self, name: &str) -> bool {
         Self::panic_if_pseudoclass(name, "removed");
-        if self.0.items.remove(&name.to_string()) {
+        self.take(name)
+    }
+
+    /// Removes the first class of a name without making a `String` of it: whether there was one.
+    fn take(&self, name: &str) -> bool {
+        let index = self.0.items.snapshot().iter().position(|c| c == name);
+        if let Some(index) = index {
+            self.0.items.remove_at(index);
             self.notify_of(name, false);
-            true
-        } else {
-            false
         }
+        index.is_some()
     }
 
     /// Removes style classes from the collection.
@@ -417,16 +422,7 @@ impl IPseudoClasses for Classes {
     }
 
     fn remove_pseudo(&self, name: &str) -> bool {
-        // `FerroList::remove` of the name (the first equal item), without
-        // making a `String` of it for every call.
-        let index = self.0.items.snapshot().iter().position(|c| c == name);
-        if let Some(index) = index {
-            self.0.items.remove_at(index);
-            self.notify_of(name, false);
-            true
-        } else {
-            false
-        }
+        self.take(name)
     }
 
     fn contains(&self, name: &str) -> bool {

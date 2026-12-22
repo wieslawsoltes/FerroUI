@@ -41,8 +41,7 @@ namespace Avalonia.Input
         private static IInputElement? Hovered(InputElement? at)
         {
             if (at is not { IsPointerOver: true }) return null;
-            for (int i = 0; i < at.VisualCount; i++)
-                if (at.VisualAt(i) is InputElement { IsPointerOver: true } inner) return Hovered(inner);
+            foreach (var child in at.Below(FerroBelow.Visual)) if (child is InputElement { IsPointerOver: true } inner) return Hovered(inner);
             return at;
         }
     }

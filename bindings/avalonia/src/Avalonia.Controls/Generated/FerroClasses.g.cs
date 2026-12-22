@@ -88,6 +88,7 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollContentPresenter] = static () => new global::Avalonia.Controls.Presenters.ScrollContentPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextPresenter] = static () => new global::Avalonia.Controls.Presenters.TextPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.AccessText] = static () => new global::Avalonia.Controls.Primitives.AccessText();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.AdornerLayer] = static () => new global::Avalonia.Controls.Primitives.AdornerLayer();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarButton] = static () => new global::Avalonia.Controls.Primitives.CalendarButton();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarDayButton] = static () => new global::Avalonia.Controls.Primitives.CalendarDayButton();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarItem] = static () => new global::Avalonia.Controls.Primitives.CalendarItem();
@@ -95,7 +96,10 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedContentControl] = static () => new global::Avalonia.Controls.Primitives.HeaderedContentControl();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedItemsControl] = static () => new global::Avalonia.Controls.Primitives.HeaderedItemsControl();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedSelectingItemsControl] = static () => new global::Avalonia.Controls.Primitives.HeaderedSelectingItemsControl();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayLayer] = static () => new global::Avalonia.Controls.Primitives.OverlayLayer();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayPopupHost] = static () => new global::Avalonia.Controls.Primitives.OverlayPopupHost();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Popup] = static () => new global::Avalonia.Controls.Primitives.Popup();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PopupRoot] = static () => new global::Avalonia.Controls.Primitives.PopupRoot();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollBar] = static () => new global::Avalonia.Controls.Primitives.ScrollBar();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SelectingItemsControl] = static () => new global::Avalonia.Controls.Primitives.SelectingItemsControl();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabStrip] = static () => new global::Avalonia.Controls.Primitives.TabStrip();

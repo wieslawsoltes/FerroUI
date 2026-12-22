@@ -22,7 +22,7 @@ namespace Avalonia.Controls
             ShowSelected();
         }
 
-        private protected override void RegisterPresenter(ContentPresenter presenter) => RegisterContentPresenter(presenter);
+        internal override bool RegisterPresenter(ContentPresenter presenter) => RegisterContentPresenter(presenter);
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {

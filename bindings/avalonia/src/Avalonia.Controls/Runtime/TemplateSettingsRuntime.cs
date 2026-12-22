@@ -12,7 +12,7 @@ namespace Avalonia.Controls.Primitives
             if (settings is { } known) return known;
             settings = make();
             if (FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return settings;
-            FerroImports.WatchTemplateSettings(EnsureElement(handle));
+            FerroImports.WatchTemplateSettings(handle);
             TakeSettings();
             return settings;
         }
@@ -41,12 +41,8 @@ namespace Avalonia.Controls.Primitives
         private protected override void OnOwnTemplateApplied(TemplateAppliedEventArgs e)
         {
             base.OnOwnTemplateApplied(e);
-            foreach (var name in new[] { "PART_MonthView", "PART_YearView" })
-                if (e.NameScope.Find(name) is Panel part)
-                {
-                    part.WatchFilling();
-                    if (name == "PART_MonthView") SetTitles(part);
-                }
+            foreach (var name in new[] { "PART_MonthView", "PART_YearView" }) if (e.NameScope.Find(name) is Panel part) part.IsFilledByFerro = true;
+            if (e.NameScope.Find("PART_MonthView") is Panel month) SetTitles(month);
             (e.NameScope.Find("PART_HeaderButton") as ContentControl)?.WatchContent();
         }
 
@@ -76,7 +72,7 @@ namespace Avalonia.Controls.Primitives
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            WatchFilling();
+            IsFilledByFerro = true;
         }
     }
 }

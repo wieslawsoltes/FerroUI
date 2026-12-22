@@ -1394,6 +1394,17 @@ impl ValueStore {
         all
     }
 
+    /// What gives `property` its value once the local value in a slot is gone, where that is a plain setter of the state and nothing
+    /// has to be looked at: the element has the value then as if the local one had never been there. No answer for a property that
+    /// inherits, whose holders are counted, while the styles of the element change, and where a frame gives the property too.
+    #[inline(never)]
+    pub(super) fn style_under_local(&self, property: &'static FerroProperty) -> Option<(Rc<dyn IValueEntry>, crate::data::BindingPriority)> {
+        if property.inherits() || self.styling_count() != 0 || self.flag(FLAG_STYLE_GOING) || self.has_frames() && self.frames_give(property) {
+            return None;
+        }
+        self.with_style_winner(property.id(), |winner| (winner.entry.clone(), winner.priority))
+    }
+
     /// The entry the shared state of the element gives `property`, where no effective value of the element holds it.
     pub(crate) fn state_winner_entry(&self, property: &FerroProperty) -> Option<Rc<dyn IValueEntry>> {
         self.with_style_winner(property.id(), |winner| winner.entry.clone())

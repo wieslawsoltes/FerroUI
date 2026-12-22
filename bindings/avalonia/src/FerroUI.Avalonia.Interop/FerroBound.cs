@@ -28,14 +28,14 @@ public static unsafe partial class FerroBound
     public static void ThrowFormat(int status)
     {
         try { FerroNative.Check(status); }
-        catch (FerroInteropException e) { throw new FormatException(e.Message); }
+        catch (Exception e) when (e is FerroInteropException or InvalidOperationException) { throw new FormatException(e.Message); }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ThrowArgument(int status)
     {
         try { FerroNative.Check(status); }
-        catch (FerroInteropException e) { throw new ArgumentException(e.Message); }
+        catch (Exception e) when (e is FerroInteropException or InvalidOperationException) { throw new ArgumentException(e.Message); }
     }
 
     /// <summary>What an object refuses to do in the state it is in.</summary>
@@ -43,7 +43,7 @@ public static unsafe partial class FerroBound
     public static void ThrowOperation(int status)
     {
         try { FerroNative.Check(status); }
-        catch (FerroInteropException e) { throw new InvalidOperationException(e.Message); }
+        catch (Exception e) when (e is FerroInteropException or InvalidOperationException) { throw new InvalidOperationException(e.Message); }
     }
 
     [ThreadStatic] private static CultureInfo? s_culture;

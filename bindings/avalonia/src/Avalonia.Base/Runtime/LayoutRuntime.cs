@@ -79,7 +79,6 @@ namespace Avalonia.Layout
         {
             var h = FerroHandle;
             if (h == 0 || !FerroNative.IsAvailable) return;
-            EnsureElement(h);
             set(h, on);
         }
 

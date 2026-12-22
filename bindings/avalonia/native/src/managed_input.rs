@@ -69,31 +69,18 @@ ferroui_base::ferro_thread_local! {
 
 // ---- the objects --------------------------------------------------------------------------------
 
-/// The .NET object of an element, or of the nearest element around it that .NET made. Only .NET holds
-/// handles, so an element with a handle has an object; one FerroUI was not told of yet is found from the
-/// nearest element around it that it knows.
+/// The .NET object of an element, or of the nearest element around it that has one.
 pub(crate) fn data_of(object: &FerroObject) -> *mut c_void {
     if let Some(data) = peer_data(object) {
         return data;
     }
-    let mut path: Vec<FerroHandle> = known_handle(object).into_iter().collect();
     let mut current = parent_of(object);
     let mut below: Option<usize> = None;
     while let Some(element) = current {
         let root: &FerroObject = (*element).upcast();
         if let Some(data) = peer_data(root) {
-            let Some(calls) = callbacks().filter(|_| !path.is_empty()) else {
-                return data;
-            };
-            let Some(wanted) = path.first().copied() else {
-                return data;
-            };
-            path.reverse();
-            // SAFETY: .NET gave the function and the data; the path lives through the call.
-            unsafe { (calls.find_element)(data, path.as_ptr(), path.len() as i32) };
-            return object_of(wanted).and_then(|object| peer_data(&object)).unwrap_or(data);
+            return data;
         }
-        path.extend(known_handle(root));
         // The host of a window is its visual parent and its logical child.
         current = parent_of(root).filter(|parent| below != Some(address_of((**parent).upcast())));
         below = Some(address_of(root));

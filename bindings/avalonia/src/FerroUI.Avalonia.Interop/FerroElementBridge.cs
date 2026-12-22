@@ -248,7 +248,8 @@ public static unsafe partial class FerroElementBridge
 
     // ---- the input ----
 
-    public static IFerroElement? ElementOfData(nint data) => Of((void*)data);
+    /// <summary>The object of what <c>managed_trees.rs</c> gives for one; 1 stands for an element without.</summary>
+    public static IFerroElement? ElementOfData(nint data) => data > 1 || data < 0 ? Of((void*)data) : null;
 
     /// <summary>The events with handlers of a class, and those whose end .NET waits for.</summary>
     public static void SetClassInputInterest(uint handlers, uint finish)

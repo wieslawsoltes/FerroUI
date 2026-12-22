@@ -263,11 +263,10 @@ namespace Avalonia.UnitTests
                 FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
                 FerroElementBridge.ShowWindow(_host);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
-                FerroElementBridge.AddChild(_canvas, EnsureElement());
+                FerroElementBridge.AddChild(_canvas, FerroHandle);
                 if (MockGlobalClock.IsUsed) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
                 FerroElementBridge.UpdateLayout(_host);
             }
-            AttachAsVisualRoot();
         }
 
         ~TestRoot()
@@ -281,10 +280,14 @@ namespace Avalonia.UnitTests
         private readonly ulong _host, _canvas;
 
         /// <summary>A root in another one is its child, and no longer in a window of its own.</summary>
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        public new Control? Child
         {
-            base.OnPropertyChanged(change);
-            if (change.Property == ParentProperty && change.NewValue != null && _canvas != 0) FerroElementBridge.RemoveChild(_canvas, FerroHandle);
+            get => base.Child;
+            set
+            {
+                if (value is TestRoot { _canvas: not 0 } root) FerroElementBridge.RemoveChild(root._canvas, root.FerroHandle);
+                base.Child = value;
+            }
         }
 
         private double _layoutScaling = 1.0;

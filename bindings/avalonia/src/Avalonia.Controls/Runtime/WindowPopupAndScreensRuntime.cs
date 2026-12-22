@@ -58,7 +58,7 @@ namespace Avalonia.Controls
                 if (_isWatched) return;
                 _isWatched = true;
                 if (_impl != null) _impl.Changed += RaiseChanged;
-                else if (_owner != null) FerroNative.Check(FerroImports.WatchScreens(_owner.EnsureElement()));
+                else if (_owner != null) FerroNative.Check(FerroImports.WatchScreens(_owner.FerroHandle));
             }
             remove => _changed -= value;
         }
@@ -115,7 +115,7 @@ namespace Avalonia.Controls.Primitives
     /// <summary>The layers over the content of a window, which FerroUI makes: those of its tree hold them.</summary>
     public partial class AdornerLayer
     {
-        public static AdornerLayer? GetAdornerLayer(Visual visual) => Of(visual, 0, static () => new AdornerLayer());
+        public static AdornerLayer? GetAdornerLayer(Visual visual) => Of<AdornerLayer>(visual, 0);
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -123,12 +123,10 @@ namespace Avalonia.Controls.Primitives
             if (change.Property == DefaultFocusAdornerProperty) SetPartTemplate(4, DefaultFocusAdorner, 1);
         }
 
-        internal static T? Of<T>(Visual visual, int kind, Func<T> make) where T : Visual
+        internal static T? Of<T>(Visual visual, int kind) where T : Visual
         {
             ArgumentNullException.ThrowIfNull(visual);
-            var layer = Existing(FerroImports.Layer(visual.FerroHandle, kind), make, hasLook: false);
-            if (layer != null) (visual.VisualRoot as Visual ?? visual).ShowOwn(layer);
-            return layer;
+            return FerroObjects.Take<T>(FerroImports.Layer(visual.FerroHandle, kind));
         }
     }
 
@@ -140,23 +138,17 @@ namespace Avalonia.Controls.Primitives
 
     public partial class OverlayLayer
     {
-        public static OverlayLayer? GetOverlayLayer(Visual visual) => AdornerLayer.Of(visual, 1, static () => new OverlayLayer());
+        public static OverlayLayer? GetOverlayLayer(Visual visual) => AdornerLayer.Of<OverlayLayer>(visual, 1);
     }
 
     public partial class TextSelectorLayer
     {
-        public static TextSelectorLayer? GetTextSelectorLayer(Visual visual) => AdornerLayer.Of(visual, 2, static () => new TextSelectorLayer());
+        public static TextSelectorLayer? GetTextSelectorLayer(Visual visual) => AdornerLayer.Of<TextSelectorLayer>(visual, 2);
     }
 
     /// <summary>FerroUI opens, places and closes the popup.</summary>
     public partial class Popup
     {
-        static Popup()
-        {
-            Visual.RootOf = static handle => Existing(FerroElementBridge.Retain(handle), static () => new PopupRoot());
-            Visual.HostOf = static handle => Existing(handle, static () => new OverlayPopupHost());
-        }
-
         private protected override unsafe void OnTaken()
         {
             base.OnTaken();
@@ -165,15 +157,12 @@ namespace Avalonia.Controls.Primitives
             using (Adopting(ChildProperty)) SetCurrentValue(ChildProperty, FerroObjects.Take<Control>(child));
         }
 
-        /// <summary>The popup FerroUI has made for a flyout.</summary>
-        internal static Popup Of(ulong handle) => Existing(handle, static () => new Popup())!;
-
         /// <summary>The element whose data, resources and styles what is in the popup has.</summary>
         internal void SetPopupParent(Control? parent)
         {
             if (ReferenceEquals(Parent, parent)) return;
-            SetLogicalParent(null, isKnown: true);
-            if (parent != null) SetLogicalParent(parent, isKnown: true);
+            SetLogicalParent(null);
+            if (parent != null) SetLogicalParent(parent);
         }
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -187,12 +176,6 @@ namespace Avalonia.Controls.Primitives
                 else opened?.Remove(this);
                 if (isOpen) Opened?.Invoke(this, EventArgs.Empty);
                 else Closed?.Invoke(this, EventArgs.Empty);
-            }
-            else if (change.Property == ChildProperty)
-            {
-                // What is in a popup is in the tree of its window, not under the popup.
-                if (change.OldValue is Control before) ReleaseLogicalChild(before);
-                if (change.NewValue is Control { Parent: null } after) AdoptLogicalChild(after);
             }
         }
     }

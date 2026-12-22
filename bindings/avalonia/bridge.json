@@ -14,7 +14,10 @@
     ["Signals", "FerroUI raises events of the class that have no arguments (`signal` in `members`)."],
     ["Gestures", "The class overrides a member of a gesture recognizer."],
     ["DataContext", "The class overrides `OnDataContextBeginUpdate` or `OnDataContextEndUpdate`."],
-    ["Load", "The class overrides `OnLoaded` or `OnUnloaded`."]
+    ["Load", "The class overrides `OnLoaded` or `OnUnloaded`."],
+    ["Trees", "Somebody hears when the element comes into a tree, leaves it or is initialized."],
+    ["Places", "Somebody hears the properties that say what is above the element."],
+    ["Root", "The element is the root of the trees below it."]
   ],
   "classes": {
     "Control": ["ferroui_controls", "Avalonia.Controls"],
@@ -271,7 +274,8 @@
     "is_ui_thread", "api_fingerprint", "property_id", "retain", "type_of", "get_f64_or", "get_bool_or",
     "frame_reuse", "capabilities", "active_windowing", "active_renderer",
     "active_theme", "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
-    "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info"
+    "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info",
+    "above", "data_at", "owner_of", "tree_state", "tree_children"
   ],
   "imports": {
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
@@ -295,6 +299,7 @@
     "bindings/avalonia/native/src/managed_search.rs": [],
     "bindings/avalonia/native/src/managed_culture.rs": [],
     "bindings/avalonia/native/src/managed_made.rs": [],
+    "bindings/avalonia/native/src/managed_trees.rs": [],
     "bindings/avalonia/native/src/managed_pages.rs": [],
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_binding.rs": [],
@@ -310,7 +315,7 @@
     "src/FerroUI.CApi/transfer.rs": ["ferro_data_new", "ferro_data_add_text", "ferro_data_add_bytes", "ferro_data_add_file", "ferro_data_format_count", "ferro_data_format", "ferro_data_format_kind", "ferro_data_bytes", "ferro_data_file_count", "ferro_data_file", "ferro_data_release", "ferro_clipboard_get_text", "ferro_clipboard_get_bytes", "ferro_clipboard_get_files", "ferro_clipboard_get_formats", "ferro_clipboard_set", "ferro_clipboard_clear"],
     "bindings/avalonia/native/src/store.rs": ["ferro_avalonia_thrown", "ferro_avalonia_store_pair"],
     "bindings/avalonia/native/src/slots.rs": ["Counterpart", "ferro_avalonia_slot_write_both", "ferro_avalonia_counterpart_kind", "ferro_avalonia_inherited_versions"],
-    "bindings/avalonia/native/src/managed_popups.rs": ["ferro_avalonia_flyout_popup", "ferro_avalonia_popup_owner", "ferro_avalonia_popup_host", "ferro_avalonia_layer"],
+    "bindings/avalonia/native/src/managed_popups.rs": ["ferro_avalonia_flyout_popup", "ferro_avalonia_layer"],
     "src/FerroUI.CApi/area_types.rs": ["FerroBuffer"],
     "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]
   },
@@ -343,7 +348,8 @@
     {"name": "member", "args": ["member i32"], "doc": "Calls the member a class overrides, by its number in `members`."},
     {"name": "command", "args": ["execute bool"], "returns": "bool", "doc": "Whether the command of the object can run, or runs it."},
     {"name": "popup_event", "args": ["what i32"], "returns": "bool", "doc": "A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it."},
-    {"name": "attached", "args": ["root handle", "is_attached bool"], "doc": "An element whose place only FerroUI knows came into the tree of `root`, or left it."},
+    {"name": "tree", "args": ["what i32", "one memory", "other memory", "source memory"], "doc": "What happened to an element in a tree (`HOOK_TREES`, `HOOK_PLACES`), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), with the one before and the new one."},
+    {"name": "children_changed", "args": ["which i32", "at i32", "removed i32", "added i32"], "doc": "A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1)."},
     {"name": "property_changed", "args": ["property i32", "value value", "old memory"], "doc": "FerroUI gave a property another value (`reports`); the number is the one .NET gave the property, and old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory (`slots.rs`), else NULL.", "does": "AvaloniaProperty.Reported(property).Adopt(this, in value, old)"},
     {"name": "value_changed", "args": ["property i32", "priority i32", "flags i32", "values memory"], "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.", "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"},
     {"name": "coerce", "args": ["property i32", "value memory"], "returns": "bool", "doc": "What .NET coerces a value of a property to: whether it replaced the value.", "does": "AvaloniaProperty.OfNumber(property).Coerce(this, value)"},
@@ -351,8 +357,7 @@
     {"name": "tree_selection_changed", "args": ["owners objects(controls)", "controls i32", "places ints((added + removed) * 2)", "added i32", "removed i32"], "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index."},
     {"name": "class_changed", "args": ["name utf8(length)", "length i32", "has bool"], "doc": "A pseudo class of an element whose classes are watched."},
     {"name": "search", "args": ["what i32", "text utf8(length)", "length i32", "numbers ints(count)", "count i32", "reply out u8(capacity)", "capacity i32"], "returns": "i32", "doc": "What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does."},
-    {"name": "made", "args": ["what i32"], "doc": "FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) a list it fills of elements that are no children (4) what an element shows (5) or the screens (6)."},
-    {"name": "find_element", "args": ["path handles(length)", "length i32"], "doc": "Attaches the object at the end of `path`, the handles of elements below the object, the nearest first."}
+    {"name": "made", "args": ["what i32"], "doc": "FerroUI changed the values a template reads of the control (1), its content (2), a list it fills of elements that are no children (4) or the screens (6)."}
   ],
   "wrappers": [
     ["Measure", "element_measure"],
@@ -360,9 +365,6 @@
     ["UpdateLayout", "element_update_layout"],
     ["ApplyTemplate", "apply_template"],
     ["LayoutEvents", "layout_events"],
-    ["InsertVisualChild", "visual_insert"],
-    ["RemoveVisualChild", "visual_remove"],
-    ["SetLogicalParent", "logical_set_parent"],
     ["ItemsChanged", "items_changed"],
     ["CloseWindow", "window_close", "ignore"],
     ["ScrollInvalidated", "scroll_invalidated", "ignore"],
@@ -383,7 +385,6 @@
     ["ReleasePointer", "pointer_release", "plain"],
     ["ShowFlyout", "flyout_show"],
     ["HideFlyout", "flyout_hide", "ignore"],
-    ["WatchAttachment", "watch_attachment", "ignore"],
     ["ReportValue", "report_value", "ignore"],
     ["WatchClasses", "watch_classes", "ignore"],
     ["AddChild", "add_child"],

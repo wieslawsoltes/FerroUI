@@ -29,7 +29,11 @@ namespace Avalonia.Controls.Primitives
             if (template == null)
             {
                 if (((ILogical)container).IsAttachedToLogicalTree) template = Avalonia.Controls.Presenters.ContentPresenter.FindDataTemplate(container, item);
-                else _waiting = parent;
+                else
+                {
+                    _waiting = parent;
+                    container.WaitForTree();
+                }
             }
             if (template is Avalonia.Controls.Templates.ITreeDataTemplate tree && tree.Match(item)) _binding = tree.BindChildren(container, itemsSource, item);
         }
@@ -48,15 +52,14 @@ namespace Avalonia.Controls.Primitives
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == HeaderProperty) FollowHeader(change);
             if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
         }
 
         private void BuildHeader() => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
 
-        private protected override void OnOwnAttachedToLogicalTree()
+        private protected override void BuildWaiting()
         {
-            base.OnOwnAttachedToLogicalTree();
+            base.BuildWaiting();
             BuildHeader();
             _treeItems.Attached(this, Header, HeaderTemplate, ItemsSourceProperty);
         }
@@ -71,15 +74,14 @@ namespace Avalonia.Controls.Primitives
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == HeaderProperty) FollowHeader(change);
             if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
         }
 
         private void BuildHeader() => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
 
-        private protected override void OnOwnAttachedToLogicalTree()
+        private protected override void BuildWaiting()
         {
-            base.OnOwnAttachedToLogicalTree();
+            base.BuildWaiting();
             BuildHeader();
         }
     }
@@ -92,22 +94,21 @@ namespace Avalonia.Controls.Primitives
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == HeaderProperty) FollowHeader(change);
             if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
         }
 
         private void BuildHeader() => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
 
-        private protected override void OnOwnAttachedToLogicalTree()
+        private protected override void BuildWaiting()
         {
-            base.OnOwnAttachedToLogicalTree();
+            base.BuildWaiting();
             BuildHeader();
             _treeItems.Attached(this, Header, HeaderTemplate, ItemsSourceProperty);
         }
 
         internal void PrepareItemContainer(ItemsControl parent) => _treeItems.Prepare(this, parent, Header, HeaderTemplate, ItemsSourceProperty);
 
-        private protected override void RegisterPresenter(Avalonia.Controls.Presenters.ContentPresenter presenter) => RegisterContentPresenter(presenter);
+        internal override bool RegisterPresenter(Avalonia.Controls.Presenters.ContentPresenter presenter) => RegisterContentPresenter(presenter);
     }
 }
 

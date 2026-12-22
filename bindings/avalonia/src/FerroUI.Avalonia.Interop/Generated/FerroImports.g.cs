@@ -171,6 +171,14 @@ public unsafe struct LayoutPlaces
     public uint ArrangeValid;
 }
 
+/// <summary>A child for .NET: its object as <c>ferro_avalonia_data_at</c> gives it, and where it
+/// is.</summary>
+public unsafe struct TreeChild
+{
+    public nint Data;
+    public void* Place;
+}
+
 /// <summary>What happens to a page of .NET. <c>what</c>: 0 it is shown, 1 it is about to be left (the answer
 /// tells whether it stays), 2 it was left, 3 its navigation is another (<c>kind</c> 1) or none, 11
 /// <c>page</c> is its current one, 12 the element <c>page</c> is a logical child now, 13 not any more; for a
@@ -1060,39 +1068,6 @@ public static unsafe partial class FerroImports
         fixed (byte* __text = &MemoryMarshal.GetReference(text)) return SetCulture(__text, text.Length);
     }
 
-    /// <summary>Writes the children of a panel as handles, each with one more reference, and their classes
-    /// (1 a day, 2 a month or a year of a calendar, 3 an item of a list, 0 another one). Returns how many
-    /// there are; without room for them nothing is written. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_made_children")]
-    public static partial int MadeChildren(ulong panel, ulong* handles, int* classes, int capacity);
-
-    /// <summary>Writes what an element shows as handles, each with one more reference, and returns how many
-    /// there are; without room for them nothing is written. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_visual_children")]
-    public static partial int VisualChildren(ulong visual, ulong* handles, int capacity);
-
-    /// <summary>Writes what an element shows as handles, each with one more reference, and returns how many
-    /// there are; without room for them nothing is written. UI thread only.</summary>
-    public static int VisualChildren(ulong visual, Span<ulong> handles)
-    {
-        fixed (ulong* __handles = &MemoryMarshal.GetReference(handles)) return VisualChildren(visual, __handles, handles.Length);
-    }
-
-    /// <summary>The .NET object of the control an element is in the template of, 0 where it has none. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_template_owner")]
-    public static partial nint TemplateOwner(ulong element);
-
-    /// <summary>Has FerroUI tell .NET when an element shows others (<c>made</c>, 5). Once for an element; UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_visuals")]
-    public static partial int WatchVisuals(ulong visual);
-
-    /// <summary>Has FerroUI tell .NET when the children of a panel change (<c>made</c>, 0). Once for a
-    /// panel; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_children")]
-    public static partial int WatchChildren(ulong panel);
-
     /// <summary>Writes the values a template reads of a control (<c>TemplateSettings</c>), and returns how
     /// many there are; without room for them nothing is written. Of a <c>SplitView</c>: the width and the
     /// height of the closed pane, then the length of the column and of the row of the pane, each with its
@@ -1123,21 +1098,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_content")]
     public static partial int WatchContent(ulong control);
 
-    /// <summary>Gives the names of the classes an element has in FerroUI to <c>write</c>, one on each line.
-    /// UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_classes")]
-    public static partial int Classes(ulong element, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
-
-    /// <summary>Has FerroUI tell .NET when the tool tip of a control opens (<c>made</c>, 3). Once; UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_tool_tips")]
-    public static partial int WatchToolTips();
-
-    /// <summary>The tool tip of a control that FerroUI made when it opened: its handle, or <c>0</c>. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tool_tip")]
-    public static partial ulong ToolTip(ulong control);
-
     /// <summary>The element named <c>name</c> (UTF-8) in the template of a control, where the template is
     /// one of FerroUI: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_part")]
@@ -1149,6 +1109,87 @@ public static unsafe partial class FerroImports
     {
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return Part(control, __name, name.Length);
     }
+
+    /// <summary>Where .NET reads how many elements wait for its collector.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_left")]
+    public static partial int* Left();
+
+    /// <summary>The .NET object of what an element has above it: 0 where there is nothing, 1 where .NET has
+    /// no object for it. Of a root of .NET nothing is above but what .NET put it into. It reads, and calls
+    /// nobody; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_above")]
+    [SuppressGCTransition]
+    public static partial nint Above(void* @object, int what);
+
+    /// <summary>The handle of what an element has above it, with one more reference. 0 for none; UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_above_handle")]
+    public static partial ulong AboveHandle(void* @object, int what);
+
+    /// <summary>The .NET object of the element .NET made that is the nearest around one FerroUI made: that
+    /// one keeps what .NET has for the other. 0 for none. It reads, and calls nobody; UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_owner_of")]
+    [SuppressGCTransition]
+    public static partial nint OwnerOf(void* @object);
+
+    /// <summary>The .NET object of the object at an address, 1 without one; 0 for none. It reads, and calls
+    /// nobody.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_at")]
+    [SuppressGCTransition]
+    public static partial nint DataAt(void* @object);
+
+    /// <summary>The handle of the object at an address, with one more reference. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_handle_at")]
+    public static partial ulong HandleAt(void* @object);
+
+    /// <summary>Whether an element is in a logical tree (1), in a visual tree (2), is initialized (4), and
+    /// is drawn mirrored (8). It reads, and calls nobody; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_state")]
+    [SuppressGCTransition]
+    public static partial int TreeState(void* @object);
+
+    /// <summary>Writes <c>room</c> children of an element from <c>from</c> on, of the list <c>which</c> (0
+    /// logical, 1 visual, 2 those of a panel), and returns how many the list has. It reads, and calls
+    /// nobody; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_children")]
+    [SuppressGCTransition]
+    public static partial int TreeChildren(void* @object, int which, int from, TreeChild* children, int room);
+
+    /// <summary>Has FerroUI tell .NET the changes of a list of the children of an element
+    /// (<c>children_changed</c>). Once for a list; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_watch")]
+    public static partial int TreeWatch(void* @object, int which);
+
+    /// <summary>Changes a list of the children of an element as .NET changed its own: at <c>at</c> the
+    /// <c>gone</c> go, and then the <c>came</c> come. Where the list has others at that place, those that go
+    /// are looked for. A visual child leaves where it was. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_change")]
+    public static partial int TreeChange(void* @object, int which, int at, void** gone, int goneCount, void** came, int cameCount);
+
+    /// <summary>Moves <c>count</c> children of a list of an element. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_move")]
+    public static partial int TreeMove(void* @object, int which, int from, int count, int to);
+
+    /// <summary>Gives an element the parent <c>what</c> says, 0 the logical one and 2 the control whose
+    /// template it is of, or none with null. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_parent")]
+    public static partial int TreeParent(void* @object, int what, void* parent);
+
+    /// <summary>Sets whether an element is drawn mirrored, by its flow direction and that of its parent. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_mirror")]
+    public static partial int Mirror(void* @object);
+
+    /// <summary>The number of the class the class with the number <c>class</c> derives from, 0 for none. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_base_type")]
+    public static partial long BaseType(long @class);
+
+    /// <summary>Tells an element that it came into the logical tree of <c>root</c>, or left it, as a parent
+    /// does whose child it is without being in its list. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_notify")]
+    public static partial int TreeNotify(void* @object, [MarshalAs(UnmanagedType.U1)] bool isAttached, void* root, void* parent);
 
     /// <summary>Sets what runs the transitions applications write: <c>start</c> gets the weak handle of one,
     /// the .NET objects of the elements that go and come, 1 for forwards, and the number .NET answers with
@@ -1686,16 +1727,6 @@ public static unsafe partial class FerroImports
     /// <summary>The popup of a flyout: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_flyout_popup")]
     public static partial ulong FlyoutPopup(ulong flyout);
-
-    /// <summary>The element a context menu or a tool tip that is open belongs to, whose data, resources and
-    /// styles it has: its handle, or <c>0</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_popup_owner")]
-    public static partial ulong PopupOwner(ulong element);
-
-    /// <summary>The element of the window that shows a popup over its own content, which <c>element</c> is
-    /// in: its handle, or <c>0</c> where it is in none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_popup_host")]
-    public static partial ulong PopupHost(ulong element);
 
     /// <summary>The layer over the content around <c>element</c>: <c>kind</c> 0 of adorners, 1 of overlays,
     /// 2 of text handles. Its handle, or <c>0</c>. UI thread only.</summary>
