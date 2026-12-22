@@ -761,8 +761,7 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
     }
 }
 
-/// The value a property has, whatever gives it: 0 for one without a priority (the default one, or a current value over it), 1 for
-/// one it inherits, 2 for one of its own.
+/// The value a property has, whatever gives it: 1 for the default of an inherited one, which is that of the class of the object, else 0.
 ///
 /// # Safety
 /// As [`ferro_avalonia_slot_write`]; `out` has room for the value.
@@ -770,13 +769,15 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
 pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, property: *const FerroProperty, kind: u32, out: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    let mut given = false;
+    let (mut given, mut is_default) = (false, false);
     let status = call(|| {
         // SAFETY: the caller's.
         given = unsafe { read(object, property, kind, out) };
+        is_default = property.inherits() && ferroui_base::language_binding::has_default(object, property);
     });
     match (status, given) {
         (FERRO_OK, false) => FERRO_INVALID_ARGUMENT,
+        (FERRO_OK, true) => i32::from(is_default),
         (status, _) => status,
     }
 }

@@ -40,6 +40,18 @@ The rest of the 25 are between 0.7 and 0.95x.
 
 ## What limits whole applications
 
+The same application, compiled for both sets of packages, on 22 December 2026 (Apple M3 Pro, a display of 60 Hz,
+the second start of one round of 14 seconds; the first start in brackets):
+
+| Scene | Frames a second | Official packages | Factor | First frame | Official packages | Factor |
+|---|---:|---:|---|---:|---:|---|
+| Many animated elements | 57.8 (52.3) | 9.5 (8.3) | 6.1x faster | 0.53 s (1.70 s) | 0.93 s (2.73 s) | 1.7x faster |
+| A wall of 352,000 elements | 48.6 (43.2) | 11.1 (8.8) | 4.4x faster | 2.66 s (3.93 s) | 8.95 s (10.45 s) | 3.4x faster |
+| A page of pictures, text and a chat | 56.4 (51.1) | 5.1 (4.5) | 11.1x faster | 0.83 s (2.08 s) | 2.51 s (4.28 s) | 3.0x faster |
+
+A frame takes 26, 15 and 16 ms of processor time over all threads, with the official packages 193, 128 and 296 ms.
+It is one round, so single figures may move by a few percent.
+
 From the measurements of [performance-map.md](performance-map.md), taken before the present packages:
 
 - **A large window in .NET** (100,000 elements, without drawing) appears in 335 ms, with the official
@@ -48,13 +60,13 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
   collector still takes a part of it, see below.
 - **The first window of a theme**: 0.92 to 0.94x of the original's style engine. Making its rules takes
   about 15%.
-- **A page of pictures, text and a chat**: the thread that draws sets the time, 30 ms a frame in .NET
-  and 23 in Rust, against 16 for the display. Nothing on the side of .NET shortens such a frame.
+- **A page of pictures, text and a chat**: the thread that draws set the time, 30 ms a frame in .NET
+  and 23 in Rust. With the present packages the page runs at 56 of 60 frames a second, as above.
 
 ## Order of work
 
-1. **The way of a binding inside FerroUI.** Setting the text of a text block takes 72 ns; the update of a
-   binding that does it takes 351 to 395 ns, about a quarter of it in .NET before FerroUI is called.
+1. **The way of a binding inside FerroUI.** Done for numbers and texts of a binding in one direction (below).
+   What is left of a text is setting it: a string and an object for each, about 145 of 253 ns.
 2. **Values that are read stay in shared memory**: the selection of a list, inherited values, the variant
    of an element. A read is then no call, as a value of the element itself is none now.
 3. **Setting and clearing single values**: a clear and a set that is heard, without a call each.
@@ -85,6 +97,9 @@ can choose `ConcurrentGarbageCollection` for itself; the packages do not.
 | A string for a text goes to FerroUI once, with its characters: one call instead of two, no call back, 96 bytes instead of 176 | a binding to a text, updated | 627 ns | 520 ns | 1.2x faster (0.32x of the official packages) |
 | That text is moved into the property once, not copied and compared before | a binding to a text, updated | 520 ns | 351 ns | 1.5x faster |
 | It is asked for each element whether FerroUI changes its text itself: one text box in a program had taken the short way from every text block | a binding to a text, updated, where the other controls are used too | 641 ns | 395 ns | 1.6x faster (0.42x of the official packages) |
+| A property is heard by two exact marks, so that the listener of the data context does not make `Width` heard, and what a binding gives has its slot in the object: .NET writes it there | a binding to a number, updated | 234 ns | 65 to 92 ns | 2.6 to 3.6x faster (1.3 to 1.9x of the official packages) |
+| All that inherit from the same object read a value together, until one of two versions changes | read a value that is inherited | 19 ns | 5.8 ns | 3.3x faster (the same as the official packages) |
+| A text goes past the expression of its binding to both properties with one call | a binding to a text, updated | 370 ns | 253 ns | 1.5x faster (0.66x of the official packages) |
 
 A text had been kept twice, as the object of .NET and as the text of FerroUI, with a call back to .NET
 between the two. That was taken for half of the time of an update; without it an update takes a sixth

@@ -12,39 +12,6 @@ using Avalonia.Styling;
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
-    public partial class StaticResourceExtension
-    {
-        public StaticResourceExtension() { }
-        public StaticResourceExtension(object resourceKey) { ResourceKey = resourceKey; }
-        public object? ResourceKey { get; set; }
-
-        public object? ProvideValue(IServiceProvider serviceProvider)
-        {
-            if (ResourceKey is not { } key) throw new ArgumentException("StaticResourceExtension.ResourceKey must be set.");
-            var stack = serviceProvider.GetService<IAvaloniaXamlIlParentStackProvider>();
-            var place = serviceProvider.GetService<IProvideValueTarget>();
-            var target = place?.TargetObject;
-            var property = place?.TargetProperty is PropertyInfo member ? new ReflectionClrPropertyInfo(member) : place?.TargetProperty as IPropertyInfo;
-            var type = target is Setter { Property: { } set } ? set.PropertyType : property?.PropertyType;
-            var theme = (target as IThemeVariantHost)?.ActualThemeVariant ?? GetDictionaryVariant(stack);
-            if (stack != null)
-                foreach (var parent in stack.Parents)
-                    if (parent is IResourceNode node && node.TryGetResource(key, theme, out var found)) return ColorToBrushConverter.Convert(found, type);
-            if (target is not Control control || property == null) throw new KeyNotFoundException($"Static resource '{key}' not found.");
-            // An element without a place yet finds it when it gets one.
-            DelayedBinding.Add(control, property, element => ColorToBrushConverter.Convert(element.FindResource(key), type));
-            return AvaloniaProperty.UnsetValue;
-        }
-
-        /// <summary>The theme of the dictionary that markup is in.</summary>
-        internal static ThemeVariant? GetDictionaryVariant(IAvaloniaXamlIlParentStackProvider? stack)
-        {
-            if (stack != null)
-                foreach (var parent in stack.Parents)
-                    if (parent is IThemeVariantProvider { Key: { } key }) return key;
-            return null;
-        }
-    }
 
     public sealed partial class DynamicResourceExtension
     {

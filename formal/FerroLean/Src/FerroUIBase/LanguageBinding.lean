@@ -96,7 +96,7 @@ theorem a_class_that_reacts_gives_no_answer (plain : Bool) (classes : List Nat) 
   have := all c here
   simp [does, foreign_] at this
 
-/-- `listened_properties`: the bits of the properties somebody was added for, all of them for a listener of every one. -/
+/-- `Marks::low` of `listened_properties`: the bits of the properties somebody was added for, all of them for a listener of every one. -/
 def listened : List (Option Nat) → BitVec 64
   | [] => 0#64
   | none :: rest => BitVec.allOnes 64 ||| listened rest
@@ -121,5 +121,25 @@ theorem a_listener_has_its_bit (listeners : List (Option Nat)) (id : Nat) (here 
           subst same
           simp [small]
         · exact Or.inr (ih (Or.inr later))
+
+/-- `Marks::have`: the mark of the lower part of the number is set, and the one of the upper part; a listener of every property has all. -/
+def marked (listeners : List (Option Nat)) (p : Nat) : Prop :=
+  (none ∈ listeners ∨ ∃ q, some q ∈ listeners ∧ q % 64 = p % 64) ∧
+  (none ∈ listeners ∨ ∃ q, some q ∈ listeners ∧ q / 64 % 32 = p / 64 % 32)
+
+/-- What somebody hears is never written without a call. -/
+theorem what_is_heard_is_marked (listeners : List (Option Nat)) (p : Nat) (here : none ∈ listeners ∨ some p ∈ listeners) :
+    marked listeners p := by
+  rcases here with all | one
+  · exact ⟨.inl all, .inl all⟩
+  · exact ⟨.inr ⟨p, one, rfl⟩, .inr ⟨p, one, rfl⟩⟩
+
+/-- The listener of one property makes no other one heard. -/
+theorem one_listener_marks_one (p q : Nat) (hp : p < 2048) (hq : q < 2048) : marked [some q] p ↔ p = q := by
+  simp only [marked, List.mem_singleton, reduceCtorEq, false_or, Option.some.injEq, exists_eq_left]
+  omega
+
+/-- With the lower part alone it did: 64 numbers further is another property with the same mark. -/
+theorem the_lower_part_is_shared (q : Nat) : (q + 64) % 64 = q % 64 ∧ q + 64 ≠ q := by omega
 
 end FerroLean.Src.FerroUIBase.LanguageBinding

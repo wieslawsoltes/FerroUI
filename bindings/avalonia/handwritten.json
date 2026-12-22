@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 21955,
+    "lines": 21901,
     "imports": 34,
     "unsafe": 148
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 10967,
+      "lines": 10964,
       "imports": 0,
       "unsafe": 90
     },
@@ -16,7 +16,7 @@
       "unsafe": 0
     },
     "Avalonia.Controls": {
-      "lines": 5169,
+      "lines": 5157,
       "imports": 0,
       "unsafe": 24
     },
@@ -51,12 +51,12 @@
       "unsafe": 1
     },
     "Avalonia.Markup": {
-      "lines": 10,
+      "lines": 4,
       "imports": 0,
       "unsafe": 0
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 769,
+      "lines": 736,
       "imports": 0,
       "unsafe": 2
     },

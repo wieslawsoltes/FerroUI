@@ -1012,7 +1012,8 @@ namespace Avalonia
 
     public partial class StyledProperty<TValue>
     {
-        internal override bool WriteShared(AvaloniaObject owner, object? value) => !HasObjects && value is TValue typed && _validate?.Invoke(typed) != false && owner.WritesShared(this, typed);
+        internal override bool WriteShared(AvaloniaObject owner, object? value) => value is TValue typed && _validate?.Invoke(typed) != false
+            && (HasObjects ? OwnKind == 3 && value is string && owner.WritesBoth(this, typed) : owner.WritesShared(this, typed));
         internal override unsafe void WriteForm(AvaloniaObject owner, object? value, void* room)
         {
             var allowed = Allowed(owner, value is TValue typed ? typed : default!);

@@ -387,11 +387,6 @@ namespace Avalonia.Styling
 
 namespace Avalonia.Input
 {
-    public partial class FocusChangedEventArgs
-    {
-        public FocusChangedEventArgs(RoutedEvent routedEvent) : base(routedEvent) { }
-        protected internal FocusChangedEventArgs() { }
-    }
 
     public partial class InputElement
     {

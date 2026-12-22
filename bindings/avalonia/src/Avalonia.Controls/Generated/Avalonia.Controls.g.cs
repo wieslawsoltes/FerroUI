@@ -3423,12 +3423,6 @@ namespace Avalonia.Controls
         protected override void OnItemsChanged(global::System.Collections.Generic.IReadOnlyList<object> items, global::System.Collections.Specialized.NotifyCollectionChangedEventArgs e) { base.OnItemsChanged(items, e); }
         protected override void OnItemsControlChanged(global::Avalonia.Controls.ItemsControl oldValue) { base.OnItemsControlChanged(oldValue); }
     }
-    public static unsafe partial class WaylandProperties
-    {
-        public static readonly global::Avalonia.AttachedProperty<string> AppIdProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("AppId", typeof(global::Avalonia.Controls.WaylandProperties));
-        public static string GetAppId(global::Avalonia.Controls.Window obj) => obj.GetValue(AppIdProperty);
-        public static void SetAppId(global::Avalonia.Controls.Window obj, string value) => obj.SetValue(AppIdProperty, value);
-    }
     public static unsafe partial class Win32Properties
     {
         public delegate global::System.ValueTuple<uint, uint> CustomWindowStylesCallback(uint style, uint exStyle);

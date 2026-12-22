@@ -105,6 +105,7 @@
     <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItemExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/FocusChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/IAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/IAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/IDataTransfer.cs" />
@@ -442,6 +443,7 @@
     <Linked Include="Avalonia.Controls/Platform/IWindowImpl.cs" />
     <Linked Include="Avalonia.Controls/Platform/Screen.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
+    <Linked Include="Avalonia.Controls/Platform/WaylandProperties.cs" />
     <Linked Include="Avalonia.Controls/Presenters/TableViewCellsPresenter.cs" />
     <Linked Include="Avalonia.Controls/Presenters/TableViewColumnHeadersPresenter.cs" />
     <Linked Include="Avalonia.Controls/Presenters/TableViewLayoutHelper.cs" />
@@ -531,6 +533,7 @@
     <Linked Include="Linux/Avalonia.LinuxFramebuffer/Output/FbDevOutputOptions.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup'">
+    <Linked Include="Markup/Avalonia.Markup/Data/Binding.cs" />
     <Linked Include="Markup/Avalonia.Markup/Markup/Data/DelayedBinding.cs" />
   </ItemGroup>
 
@@ -557,6 +560,7 @@
     <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/ReflectionBindingExtension.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/RelativeSourceExtension.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/ResolveByNameExtension.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/StaticResourceExtension.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Parsers/PropertyParser.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/RuntimeXamlLoaderConfiguration.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/RuntimeXamlLoaderDocument.cs" />

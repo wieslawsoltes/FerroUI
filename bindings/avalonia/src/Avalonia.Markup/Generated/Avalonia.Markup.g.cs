@@ -6,8 +6,5 @@
 
 namespace Avalonia.Data
 {
-    public partial class Binding : global::Avalonia.Data.ReflectionBinding
-    {
-    }
 }
 

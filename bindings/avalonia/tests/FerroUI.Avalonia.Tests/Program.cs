@@ -98,6 +98,7 @@ internal static partial class Program
         Run("50. A Child Is One Value on Both Sides", TestAChildIsOneValue);
         Run("51. Resources: Keys, Variants, Owners & What Follows Them", TestResources);
         Run("52. The Short Way of a Binding Does What the Long One Does", TestDirectBindings);
+        Run("53. Inherited Values Are Those of the Parents, or the Default of the Class", TestInheritedValues);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -352,7 +353,7 @@ internal static partial class Program
 
         // TwoWay binding
         var input = new TextBox { DataContext = vm };
-        input.Bind(TextBox.TextProperty, new Binding(nameof(TestVm.Title), BindingMode.TwoWay));
+        input.Bind(TextBox.TextProperty, new Binding(nameof(TestVm.Title)) { Mode = BindingMode.TwoWay });
         input.Text = "Edited Back";
         Assert(vm.Title == "Edited Back", $"TwoWay binding failed, vm.Title='{vm.Title}'");
 

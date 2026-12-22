@@ -8,6 +8,7 @@ import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
+import FerroLean.Bindings.Avalonia.SeenValues
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.StyleSharing
@@ -54,17 +55,19 @@ private def interop (file name : String) : CodePlace := ⟨"bindings/avalonia/sr
 def placesOf : Area → Places
   | .values => {
       code := [⟨"src/FerroUI.Base/property_store/value_store.rs", "StoreLayout"⟩, native "slots" "ferro_avalonia_slot_write",
-        native "store" "tell", interop "FerroSlots" "Find", interop "FerroChanges" "Put",
+        native "store" "tell", interop "FerroSlots" "Find", interop "FerroSlots" "Inherited", interop "FerroChanges" "Put",
         ⟨"src/FerroUI.Base/language_binding.rs", "effects_on"⟩, base "AvaloniaObject" "ValueChanged"]
-      tests := ["TestPropertySystem", "TestQuietWrites", "TestAuthenticDefaultsAndInheritance", "TestRefusedValues"]
+      tests := ["TestPropertySystem", "TestQuietWrites", "TestAuthenticDefaultsAndInheritance", "TestInheritedValues", "TestRefusedValues"]
       laws := [``SlotReading.every_read_agrees, ``SlotReading.exact_flag_is_right_and_calls_less, ``SlotReading.slots_may_be_compared_first,
         ``SlotReading.current_value_has_no_slot, ``SlotReading.clearing_an_unseen_property_changes_nothing,
         ``DirectWrite.put_is_the_write_of_the_store, ``DirectWrite.what_is_put_is_read, ``DirectWrite.frames_above_have_to_be_asked,
+        ``SeenValues.what_was_seen_is_read, ``SeenValues.a_default_is_not_for_others, ``FerroLean.Src.FerroUIBase.LanguageBinding.one_listener_marks_one,
         ``FerroLean.Src.FerroUIBase.LanguageBinding.an_answer_has_the_effect_of_every_handler, ``FerroLean.Src.FerroUIBase.LanguageBinding.a_listener_has_its_bit,
         ``FerroLean.Src.FerroUIBase.CompactSlotWrites.every_store_is_sound]
       costs := [``OperationLaws.read_costs_no_call, ``OperationLaws.unheard_change_never_crosses]
       contracts := ["told_back", "write_is_a_call", "read_in_place", "filter_then_compare", "number_below_unused", "last_slot_fills_the_gap", "promotion_calls_nobody",
-        "new_slot_is_asked_for", "borrowed_value_is_not_written"] }
+        "new_slot_is_asked_for", "borrowed_value_is_not_written",
+        "seen_by_the_same_holder", "default_is_of_the_class"] }
   | .objectValues => {
       code := [native "managed_object" "ManagedObject", native "managed_object" "Freed", interop "FerroHeld" "FerroHeld",
         interop "FerroHeld" "FerroFreed", interop "FerroWeak" "FerroWeak", base "AvaloniaProperty" "NeedsSync", base "AvaloniaObject" "Give",

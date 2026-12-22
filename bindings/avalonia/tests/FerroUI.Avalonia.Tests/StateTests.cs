@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
@@ -279,6 +280,61 @@ internal static partial class Program
         many[3].Width = 77;
         Assert(many[3].Width == 77, "An element takes values after its window closed");
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private class LevelPanel : Panel
+    {
+        public static readonly StyledProperty<double> LevelProperty = AvaloniaProperty.Register<LevelPanel, double>("Level", 1, inherits: true);
+        public static readonly StyledProperty<string?> MarkProperty = AvaloniaProperty.Register<LevelPanel, string?>("Mark", "one", inherits: true);
+    }
+
+    private sealed class OtherLevelPanel : LevelPanel
+    {
+        static OtherLevelPanel()
+        {
+            LevelProperty.OverrideDefaultValue<OtherLevelPanel>(2);
+            MarkProperty.OverrideDefaultValue<OtherLevelPanel>("two");
+        }
+    }
+
+    /// <summary>Objects that inherit from the same one read a value together: each reads what a walk over its parents finds, and the default of
+    /// its own class where that finds none, after values are set and cleared and elements moved at random.</summary>
+    private static void TestInheritedValues()
+    {
+        var random = new Random(20261222);
+        var panels = Enumerable.Range(0, 24).Select(static i => i % 3 == 0 ? new OtherLevelPanel() : new LevelPanel()).ToArray();
+        var levels = new Dictionary<LevelPanel, double>();
+        var marks = new Dictionary<LevelPanel, string?>();
+        for (int step = 0; step < 6000; step++)
+        {
+            int at = random.Next(panels.Length);
+            var panel = panels[at];
+            switch (random.Next(7))
+            {
+                case 0: panel.SetValue(LevelPanel.LevelProperty, levels[panel] = random.Next(5)); break;
+                case 1: panel.SetValue(LevelPanel.MarkProperty, marks[panel] = random.Next(4) is > 0 and var mark ? $"mark {mark}" : null); break;
+                case 2: panel.ClearValue(LevelPanel.LevelProperty); levels.Remove(panel); break;
+                case 3: panel.ClearValue(LevelPanel.MarkProperty); marks.Remove(panel); break;
+                default:
+                    (panel.Parent as Panel)?.Children.Remove(panel);
+                    // Parents have lower numbers, so that no element is its own ancestor.
+                    if (at > 0 && random.Next(3) > 0) panels[random.Next(at)].Children.Add(panel);
+                    break;
+            }
+            foreach (var each in panels)
+            {
+                var (level, mark) = (Of(each, levels, each is OtherLevelPanel ? 2 : 1), Of(each, marks, each is OtherLevelPanel ? "two" : "one"));
+                Assert(each.GetValue(LevelPanel.LevelProperty) == level, $"Step {step}: a number, got {each.GetValue(LevelPanel.LevelProperty)} for {level}");
+                Assert(each.GetValue(LevelPanel.MarkProperty) == mark, $"Step {step}: a text, got {each.GetValue(LevelPanel.MarkProperty)} for {mark}");
+            }
+        }
+
+        static T Of<T>(LevelPanel panel, Dictionary<LevelPanel, T> values, T other)
+        {
+            for (var at = panel; at != null; at = at.Parent as LevelPanel)
+                if (values.TryGetValue(at, out var value)) return value;
+            return other;
+        }
     }
 
     private sealed class Seen(List<double> values) : IObserver<double>

@@ -6,6 +6,7 @@
 //! A binding writes the values of those into the slots ([`StoreLayout`](crate::property_store::StoreLayout)) and gives the effects
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
+use crate::data::BindingPriority;
 use crate::layout::Layoutable;
 use crate::type_system::ChangeHandlerLayer;
 use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
@@ -174,6 +175,11 @@ pub fn is_validated<T: StyledValue>(property: &'static StyledProperty<T>) -> boo
 /// The meta word of a slot that holds a value of `property`, whose values fit into a word.
 pub fn slot_meta<T: StyledValue>(property: &'static StyledProperty<T>) -> Option<u16> {
     crate::property_store::word_meta::<T::Storage>(property.as_property())
+}
+
+/// Whether an object has the default value of a property, which is that of its class: it has none of its own and inherits none.
+pub fn has_default(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    object.values().get_priority(property) == BindingPriority::Unset
 }
 
 /// Does what changes with `effects` have an effect on.

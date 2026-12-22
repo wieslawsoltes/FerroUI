@@ -125,7 +125,7 @@ public static unsafe partial class FerroSlots
         ulong version = s_versions[0] + s_versions[1];
         if (seen[0] != holder[0] || seen[1] != holder[1] || seen[2] != version)
         {
-            seen[3] = Read(target, property.Address, property.Kind, seen + 4) >= 0 ? 1UL : 0;
+            seen[3] = Read(target, property.Address, property.Kind, seen + 4) == 0 ? 1UL : 0;
             // Reading may look something up; what it changes is another version.
             (seen[0], seen[1], seen[2]) = (holder[0], holder[1], s_versions[0] + s_versions[1]);
         }

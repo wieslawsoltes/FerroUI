@@ -21,9 +21,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     public sealed partial class DynamicResourceExtension : global::Avalonia.Data.BindingBase
     {
     }
-    public partial class StaticResourceExtension
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings

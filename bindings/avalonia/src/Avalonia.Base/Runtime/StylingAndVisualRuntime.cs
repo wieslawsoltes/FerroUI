@@ -1115,18 +1115,18 @@ namespace Avalonia.Interactivity
             }
         }
 
-        internal void InvokeRaised(object sender, RoutedEventArgs e) => _raised.OnNext((sender, e));
+        internal void InvokeRaised(object sender, RoutedEventArgs e) => InvokeClassHandlers((Interactive)sender, e, e.Route);
 
         /// <summary>The handlers of the classes of <paramref name="target"/>, before its own.</summary>
         internal void InvokeClassHandlers(Interactive target, RoutedEventArgs e, RoutingStrategies phase, bool withOwn = true)
         {
             foreach (var handler in _classHandlers)
             {
-                if ((handler.Routes & phase) == 0 || handler.IsOwn && !withOwn || e.Handled && !handler.HandledToo || !handler.TargetType.IsInstanceOfType(target)) continue;
+                if (phase != RoutingStrategies.Direct && (handler.Routes & phase) == 0 || handler.IsOwn && !withOwn || e.Handled && !handler.HandledToo || !handler.TargetType.IsInstanceOfType(target)) continue;
                 if (handler.Adapter != null) handler.Adapter(handler.Handler, target, e);
                 else InvokeHandler(handler.Handler, target, e);
             }
-            if (HasRaisedSubscriptions) InvokeRaised(target, e);
+            if (HasRaisedSubscriptions) _raised.OnNext((target, e));
         }
         internal void InvokeRouteFinished(RoutedEventArgs e) => _routeFinished.OnNext(e);
 

@@ -973,13 +973,6 @@ namespace Avalonia.Input
         public global::System.Nullable<global::Avalonia.Input.XYFocusNavigationStrategy> NavigationStrategyOverride { get; init; }
         public global::Avalonia.Input.InputElement SearchRoot { get; init; }
     }
-    public partial class FocusChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
-    {
-        public global::Avalonia.Input.KeyModifiers KeyModifiers { get; init; }
-        public global::Avalonia.Input.NavigationMethod NavigationMethod { get; init; }
-        public global::Avalonia.Input.IInputElement NewFocusedElement { get; init; }
-        public global::Avalonia.Input.IInputElement OldFocusedElement { get; init; }
-    }
     public partial class FocusChangingEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
     {
         public FocusChangingEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent) : base(routedEvent) { }

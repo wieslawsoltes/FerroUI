@@ -18,18 +18,6 @@ namespace Avalonia.Controls
         bool Avalonia.Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
     }
 
-    public static partial class WaylandProperties
-    {
-        static WaylandProperties()
-        {
-            AppIdProperty.Changed.AddClassHandler<Window>((w, e) =>
-            {
-                var appId = e.GetNewValue<string?>();
-                w.PlatformImpl?.TryGetFeature<IWaylandOptionsToplevelImplFeature>()?.SetAppId(appId!);
-            });
-        }
-    }
-
     /// <summary>FerroUI makes room for the input pane.</summary>
     public partial class InputPaneAwareDecorator
     {
