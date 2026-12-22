@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace FerroUI.Avalonia.Generator;
 
@@ -67,6 +69,14 @@ internal sealed class BindTable
     public HashSet<string> Leaves { get; private init; } = [];
     /// <summary>Members that give one object as long as the element lives, and where it keeps it.</summary>
     public Dictionary<string, string> Kept { get; private init; } = [];
+    /// <summary>Classes whose members are the numbers of an enumeration of FerroUI, by the class (<see cref="ShimEmitter.Numbered"/>).</summary>
+    public Dictionary<string, string> Numbered { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Lists nobody changes by their interfaces of .NET, with the words of the error.</summary>
+    public Dictionary<string, string> Unchanging { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Structs that are a scope of their owner, with the two members they call of it.</summary>
+    public Dictionary<string, string> Scopes { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The names of the numbers of each enumeration of FerroUI (<c>FerroShared.g.cs</c>).</summary>
+    public Dictionary<string, HashSet<string>> Numbers { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Internal members and declarations (an interface, an enum, a class that keeps what it is given) that linked source needs.</summary>
     public HashSet<string> Internals { get; private init; } = [];
 
@@ -149,6 +159,8 @@ internal sealed class BindTable
         JsonElement Table(string name) { unread.Remove(name); return doc.RootElement.GetProperty(name); }
         Dictionary<string, string> Read(string name) => Texts(Table(name));
         string[] Names(string name) => Table(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
+        var shared = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroShared.g.cs")));
+        var numbers = shared.GetCompilationUnitRoot().DescendantNodes().OfType<EnumDeclarationSyntax>().ToDictionary(static e => e.Identifier.Text, static e => e.Members.Select(static m => m.Identifier.Text).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
         // One on a line: branches add to it at the same time.
         var table = new BindTable
         {
@@ -181,6 +193,8 @@ internal sealed class BindTable
             Measured = Read("measured"),
             Members = Read("members"),
             Net = Read("net"),
+            Numbered = Read("numbered"),
+            Numbers = numbers,
             Owned = [.. Names("owned")],
             Parts = Read("parts"),
             Ranges = Read("ranges"),
@@ -188,6 +202,7 @@ internal sealed class BindTable
             Refusals = Read("refusals"),
             Refused = [.. Names("refused")],
             Says = [.. Names("says")],
+            Scopes = Read("scopes"),
             Served = Read("served"),
             Tables = Read("tables"),
             Taken = Read("taken"),
@@ -199,6 +214,7 @@ internal sealed class BindTable
             Through = Read("through"),
             Told = Read("told"),
             Twins = Read("twins"),
+            Unchanging = Read("unchanging"),
             Views = Read("views"),
             Walks = Read("walks"),
             Fed = Read("fed"),

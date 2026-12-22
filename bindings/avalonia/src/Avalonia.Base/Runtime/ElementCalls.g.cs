@@ -96,6 +96,10 @@ namespace Avalonia
         internal virtual void ElementClosed() { }
         void IFerroElement.ElementClosed() => ElementClosed();
 
+        /// <summary>A member of a panel of an application that makes the containers it shows (<c>managed_panels</c>), with the number it takes and the element.</summary>
+        internal virtual long ElementPanel(int member, Span<double> values, Visual? target) { return default; }
+        long IFerroElement.ElementPanel(int member, Span<double> values, IFerroElement? target) => ElementPanel(member, values, target as Visual);
+
         /// <summary>A member of <c>ILogicalScrollable</c> (<c>managed_scroll</c>), with the four values it takes and returns.</summary>
         internal virtual long ElementScroll(int member, Span<double> values, Visual? target) { return default; }
         long IFerroElement.ElementScroll(int member, Span<double> values, IFerroElement? target) => ElementScroll(member, values, target as Visual);
@@ -107,10 +111,6 @@ namespace Avalonia
         /// <summary>The element item <c>index</c> is, 0 where it is none.</summary>
         internal virtual ulong ElementItemControl(int index) { return default; }
         ulong IFerroElement.ElementItemControl(int index) => ElementItemControl(index);
-
-        /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
-        internal virtual ulong ElementBuildItem(int index) { return default; }
-        ulong IFerroElement.ElementBuildItem(int index) => ElementBuildItem(index);
 
         /// <summary>What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.</summary>
         internal virtual ulong ElementValueOf(int property) => GetValue(AvaloniaProperty.OfNumber(property)) switch { AvaloniaObject known => known.FerroHandle, true => 1, _ => 0 };
@@ -156,11 +156,15 @@ namespace Avalonia
         internal virtual bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
         bool IFerroElement.ElementCoerce(int property, nint value) => ElementCoerce(property, value);
 
-        /// <summary>Something happened to the selection of an items control (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
+        /// <summary>Something happened to a selection (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
         internal virtual void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) { }
         void IFerroElement.ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) => ElementSelectionChanged(what, joined, joinedRanges, left, leftRanges, flags);
 
-        /// <summary>Asks the model an application gave a control something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
+        /// <summary>Asks a class that overrides a member what to do by an event (<c>by_event</c>) that came to an element.</summary>
+        internal virtual bool ElementByEvent(int what, nint of, ref FerroInputEvent told) => Input.InputElement.Route(this, ref told, (FerroByEvent)what, At(of) as Visual);
+        bool IFerroElement.ElementByEvent(int what, nint of, ref FerroInputEvent told) => ElementByEvent(what, of, ref told);
+
+        /// <summary>Asks a model of .NET something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
         internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
         int IFerroElement.ElementSelectionCall(int what, int first, int last) => ElementSelectionCall(what, first, last);
 

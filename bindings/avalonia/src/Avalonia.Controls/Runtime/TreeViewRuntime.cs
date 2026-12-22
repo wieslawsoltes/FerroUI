@@ -59,32 +59,10 @@ namespace Avalonia.Controls
         /// <summary>An item may be its own container, also one FerroUI has not shown yet.</summary>
         private TreeViewItem? ContainerOf(object? item) => item as TreeViewItem ?? (item is null ? null : TreeContainerFromItem(item) as TreeViewItem);
 
-        internal override void ElementContainerPrepared(nint place, int index)
+        protected internal override void ContainerForItemPreparedOverride(Control container, object? item, int index)
         {
-            base.ElementContainerPrepared(place, index);
-            Select(At(place), ItemAt(index));
-        }
-
-        internal void Select(AvaloniaObject? container, object? item)
-        {
-            if (container is TreeViewItem shown && SelectedItems.Contains(item)) shown.IsSelected = true;
-        }
-    }
-
-    public partial class TreeViewItem
-    {
-        private TreeView EnsureTreeView() => this.FindLogicalAncestorOfType<TreeView>() ?? throw new InvalidOperationException("The TreeViewItem is not part of a TreeView.");
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == IsExpandedProperty) RaiseEvent(new RoutedEventArgs(change.GetNewValue<bool>() ? ExpandedEvent : CollapsedEvent, this));
-        }
-
-        internal override void ElementContainerPrepared(nint place, int index)
-        {
-            base.ElementContainerPrepared(place, index);
-            this.FindLogicalAncestorOfType<TreeView>()?.Select(At(place), ItemAt(index));
+            base.ContainerForItemPreparedOverride(container, item, index);
+            if (SelectedItems.Contains(item)) container.SetCurrentValue(SelectingItemsControl.IsSelectedProperty, true);
         }
     }
 }

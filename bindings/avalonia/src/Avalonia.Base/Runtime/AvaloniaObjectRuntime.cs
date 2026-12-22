@@ -35,7 +35,7 @@ namespace Avalonia
             if (_record == 0)
             {
                 _weak = FerroWeak.For(this);
-                FerroElements.Add(WeakHandle, handle, 0);
+                FerroElements.Add(WeakHandle, handle);
                 _address = (nint)FerroImports.ObjectAddress(handle);
             }
             OnNativeObjectCreated(handle);
@@ -200,7 +200,7 @@ namespace Avalonia
         }
 
         /// <summary>Whether a virtual member is one an application wrote. The delegate names it, also where the names of members are not kept (Native AOT).</summary>
-        private protected static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
+        internal static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
 
         /// <summary>The same for a property, which no delegate names: one whose name is not kept counts as written by the application.</summary>
         private protected bool IsOfApplication(string property)
@@ -225,6 +225,9 @@ namespace Avalonia
 
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, WeakHandle);
+
+        /// <summary>The item at a place, for a control with items: FerroUI knows them by that.</summary>
+        internal virtual object? ItemAt(int place) => null;
 
         /// <summary>A value in the form it crosses in as one of .NET: an object lies here, or with the one that gave it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

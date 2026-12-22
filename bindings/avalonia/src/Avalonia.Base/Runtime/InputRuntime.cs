@@ -159,8 +159,9 @@ namespace Avalonia.Input
         private static readonly List<RoutedEventArgs> s_routed = new(4);
         private static long s_raised;
 
-        /// <summary>An event FerroUI routes is at <paramref name="target"/>: at its handlers, at the member its class overrides, or at the end.</summary>
-        internal static void Route(AvaloniaObject target, ref FerroInputEvent input)
+        /// <summary>An event FerroUI routes is at <paramref name="target"/>: at its handlers, at the member its class overrides, or at the end; or FerroUI asks
+        /// what a class that overrides a member does by it with the element <paramref name="of"/>.</summary>
+        internal static bool Route(AvaloniaObject target, ref FerroInputEvent input, FerroByEvent what = default, Visual? of = null)
         {
             var routedEvent = RoutedEvent.OfNumber(input.Kind);
             int at = s_routed.Count - 1;
@@ -178,7 +179,9 @@ namespace Avalonia.Input
             routedEvent.Arguments.Take?.Invoke(e, in input);
             bool isEnd = input.Phase >= 2;
             if (isEnd) s_routed.RemoveRange(at, s_routed.Count - at);
-            if (input.Phase == 2) routedEvent.InvokeRouteFinished(e);
+            bool answer = of != null && ((InputElement)target).ByEvent(what, of, e);
+            if (of != null) { }
+            else if (input.Phase == 2) routedEvent.InvokeRouteFinished(e);
             else if (input.Phase != 0) target.CallInputMember((FerroInput)input.Kind, e);
             else
             {
@@ -188,6 +191,7 @@ namespace Avalonia.Input
             input.Handled = e.Handled ? 1 : 0;
             routedEvent.Arguments.Give?.Invoke(e, ref input);
             if (isEnd && e.Sequence > 0) e.Sequence = 0;
+            return answer;
         }
 
         /// <summary>Has FerroUI route an event from an element, or give it to a recognizer of gestures. False: only .NET has the event.</summary>
@@ -216,6 +220,22 @@ namespace Avalonia.Input
                 if (s_routed.Count > count) s_routed.RemoveRange(count, s_routed.Count - count);
                 e.Sequence = before;
             }
+        }
+
+        /// <summary>What a class of an application does by an event.</summary>
+        internal virtual bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => false;
+
+        /// <summary>What FerroUI does by an event, of a route or made by an application, with an element: as the class of <paramref name="control"/>.</summary>
+        internal static unsafe bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what)
+        {
+            var routedEvent = e.RoutedEvent ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
+            var input = new FerroInputEvent { Kind = routedEvent.Number, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
+            Visual? root = null;
+            string? text = null;
+            if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref text, ref root)) return false;
+            bool answer = FerroCalls.ByEvent(control?.FerroHandle ?? 0, of.FerroHandle, &input, root?.FerroHandle ?? 0, (int)what);
+            e.Handled = (input.Handled & 1) != 0;
+            return answer;
         }
 
         /// <summary><c>base.On…(e)</c> of an override: the member of the FerroUI class.</summary>
@@ -363,12 +383,12 @@ namespace Avalonia
 
     public abstract unsafe partial class DirectPropertyBase<TValue>
     {
-        /// <summary>FerroUI has another value: the one before is there, as a text or as an object with -1 where its type has no other form.</summary>
+        /// <summary>FerroUI has another value: the one before is there, as a text, as an object with -1, or by its place with 1 where its type has no other form.</summary>
         internal override void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
         {
             var at = (nint*)values;
             var old = (flags & 2) == 0 ? default! : typeof(TValue).IsValueType ? Unsafe.ReadUnaligned<TValue>(at)
-                : (TValue)(at[1] < 0 ? FerroElementBridge.ElementOfData(at[0]) : (object)Encoding.UTF8.GetString((byte*)at[0], (int)at[1]))!;
+                : (TValue)(at[2] != 0 ? NativeResources.ObjectAt((FerroObjectForm*)at) : at[1] < 0 ? FerroElementBridge.ObjectOf((void*)at[0]) : Encoding.UTF8.GetString((byte*)at[0], (int)at[1]))!;
             target.RaisePropertyChanged(this, old, target.GetValue(this), BindingPriority.LocalValue, true);
         }
     }

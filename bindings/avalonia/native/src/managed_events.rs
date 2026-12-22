@@ -9,7 +9,7 @@ use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, WindowBase, SizeChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
@@ -490,6 +490,8 @@ pub(crate) fn plain_event(owner: &str, name: &str) -> Option<RoutedEvent> {
         ("TextBox", "TextChanged") => TextBox::text_changed_event().as_routed_event(),
         ("TextBox", "TextChanging") => TextBox::text_changing_event().as_routed_event(),
         ("ToolTip", "ToolTipOpening") => ToolTip::tool_tip_opening_event().as_routed_event(),
+        ("TreeViewItem", "Collapsed") => TreeViewItem::collapsed_event().as_routed_event(),
+        ("TreeViewItem", "Expanded") => TreeViewItem::expanded_event().as_routed_event(),
         _ => return None,
     })
 }

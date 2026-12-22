@@ -22,7 +22,7 @@ use ferroui_base::EnumMembers;
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
-use ferroui_controls::{Control, GridLength, GridUnitType, SelectionMode};
+use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel, SelectionMode};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::{c_char, c_void};
@@ -1034,10 +1034,12 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     unsafe { crate::values::give_counterpart(object, own, given) }
 }
 
-/// The objects and the templates .NET gives in another way: an item is a number of FerroUI, the parameter of a command and a tag stay in
-/// .NET, and the data context goes to what is below an element by itself.
-const GIVEN_OTHERWISE: [&str; 8] =
-    ["DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag"];
+/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, the
+/// parameter of a command and a tag stay in .NET, and the data context goes to what is below an element by itself.
+const GIVEN_OTHERWISE: [&str; 9] = [
+    "DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "PageTemplate", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
+    "ValueMemberBinding",
+];
 
 /// Which of the values of [`ferro_avalonia_slot_write_both`] a property of FerroUI takes ([`PropertyPlace::own_kind`]).
 pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
@@ -1048,11 +1050,12 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
         3
     } else if GIVEN_OTHERWISE.contains(&property.name()) {
         0
-    } else if of == TypeId::of::<Option<BoxedValue>>() {
+    } else if of == TypeId::of::<Option<BoxedValue>>() || of == TypeId::of::<Option<AssignedBinding>>() {
         8
     } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>()
         || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>()
         || of == TypeId::of::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>()
+        || of == TypeId::of::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>()
     {
         9
     } else {
