@@ -144,7 +144,12 @@ namespace Avalonia
             if (_rare is { } rare) foreach (ref var one in rare.Hearers.All) one.Value -= handler;
         }
 
-        private protected void Hear(AvaloniaProperty property) => Hear(1UL << (int)property.Slot.Id, 1U << (int)(property.Slot.Id >> 6));
+        private protected void Hear(AvaloniaProperty property)
+        {
+            Hear(1UL << (int)property.Slot.Id, 1U << (int)(property.Slot.Id >> 6));
+            // A theme of FerroUI gives only the one beside it a value.
+            if (property.Place.Paired != 0) Hear(1UL << (int)property.Place.OwnId, 1U << (int)(property.Place.OwnId >> 6));
+        }
 
         /// <summary>Somebody listens to the properties with these marks: FerroUI tells .NET no others. From any thread.</summary>
         private void Hear(ulong properties, uint high)
@@ -207,6 +212,9 @@ namespace Avalonia
 
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, WeakHandle);
+
+        /// <summary>The object for a template of FerroUI, by its handle and its place.</summary>
+        internal virtual object? TemplateOf(ulong handle, ulong place) => null;
 
         /// <summary>The item at a place, for a control with items: FerroUI knows them by that.</summary>
         internal virtual object? ItemAt(int place) => null;
@@ -369,6 +377,13 @@ namespace Avalonia
         private bool IsForHearers(AvaloniaProperty property, bool isUntoldObject)
             => (FerroRecord*)_record is var record && record != null && !HearsAll && !(isUntoldObject && (property.IsElement || property.Inherits || property.NeedsSync))
                 && !AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class));
+
+        /// <summary>A property shows a value FerroUI has beside it now, or showed one before: a theme of FerroUI gave it (<c>shown.rs</c>).</summary>
+        internal void Shown<T>(StyledProperty<T> property, BindingPriority priority, int flags, ulong* values)
+        {
+            if ((flags & (4 | 256)) == 0 && property.NeedsSync) SyncPropertyToFerro(property, default(T)!, FromForm(property, values + 4));
+            if (IsHeard(property)) RaisePropertyChanged(new ShownChange<T>(this, property, priority, flags, values), new PropertyChangedEventArgs(property.Name));
+        }
 
         /// <summary>The element that is the value of a property is another one: FerroUI has it in its trees, and here somebody has its object.</summary>
         private protected virtual void ElementValueChanged(object? before, object? now) { }

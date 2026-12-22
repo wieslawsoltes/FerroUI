@@ -49,8 +49,10 @@ namespace Avalonia
         private protected override void RequestHooks(FerroHooks hooks)
         {
             var record = (FerroRecord*)NativeRecord;
-            if (this is not Visual) hooks &= ~FerroHooks.Bounds;
-            if (FerroHandle != 0 && (record == null || !record->IsKnown || ((uint)hooks & ~record->Hooks) != 0)) FerroElementBridge.Attach(FerroHandle, Weak, hooks);
+            // Mostly FerroUI tells all of it already, and nobody looks what the element is.
+            uint more = record != null && record->IsKnown ? (uint)hooks & ~record->Hooks : uint.MaxValue;
+            if (more != 0 && this is not Visual) (hooks, more) = (hooks & ~FerroHooks.Bounds, more & ~(uint)FerroHooks.Bounds);
+            if (more != 0 && FerroHandle != 0) FerroElementBridge.Attach(FerroHandle, Weak, hooks);
         }
 
         /// <summary>The classes; the pseudo classes among them are those of FerroUI, told from the first time somebody asks.</summary>

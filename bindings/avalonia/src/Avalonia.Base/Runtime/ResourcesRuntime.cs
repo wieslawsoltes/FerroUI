@@ -90,8 +90,11 @@ namespace Avalonia.Controls
         {
             ValueForm form = default;
             FerroNative.Check(FerroImports.OwnObject(target.FerroHandle, property, &form));
-            return Read(&form);
+            return Of(target, &form);
         }
+
+        /// <summary>A value FerroUI has for a property of an object.</summary>
+        internal static object? Of(AvaloniaObject target, ValueForm* form) => form->What == 12 && form->Kind == 6 ? target.TemplateOf(form->Value, form->Second) : Read(form);
 
         internal static object? Read(ValueForm* form) => form->What switch
         {
@@ -103,7 +106,7 @@ namespace Avalonia.Controls
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
             8 => (FerroElementBridge.ObjectOf((void*)form->Value) as AvaloniaObject)?.ItemAt((int)form->Second),
             11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),
-            12 => form->Kind switch { 1 => new Input.Cursor(form->Value), 2 => new BoxShadows(form->Value), 3 => new FontVariationSettings(form->Value), _ => new GlyphRun(form->Value) },
+            12 => form->Kind switch { 1 => new Input.Cursor(form->Value), 2 => new BoxShadows(form->Value), 3 => new FontVariationSettings(form->Value), 5 => new FontFamily(form->Value), _ => new GlyphRun(form->Value) },
             _ => null,
         };
 
