@@ -4,8 +4,7 @@
 //! An object of .NET in a dictionary is a [`ManagedResource`]: .NET gets the object back, and FerroUI sees what it is there, for which
 //! .NET is asked once, when FerroUI first uses the resource.
 
-use crate::managed::Addresses;
-use crate::managed::managed_of;
+use crate::managed::{managed_of, Addresses, ManagedItem};
 use crate::managed_binding::{FollowedForm, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
@@ -47,8 +46,8 @@ pub struct KeyForm {
 
 /// A resource. `what` is 0 for null, 1 for a value of the type of `kind` at `value`, 2 for an object only .NET knows, 3 for a text, 4 for a
 /// handle of an object of FerroUI, 5 for the content of .NET that makes it (`kind` is 1 where all get the same), and 6 for a brush of one
-/// color that does not change, with the color and the opacity, and 7 for an element or the application by its weak handle. What .NET gave has its
-/// `object`, which .NET gets back.
+/// color that does not change, with the color and the opacity; 7 for an element or the application by its weak handle, and 8 for an item of a
+/// control, by the weak handle of that (`value`) and the place of the item (`second`). What .NET gave has its `object`, which .NET gets back.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueForm {
@@ -546,6 +545,11 @@ pub(crate) fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
     let place: *mut c_void = std::ptr::addr_of_mut!(out.value).cast();
     if let Some(object) = managed_object(&**value) {
         (out.what, out.object) = (2, object.form());
+        return true;
+    }
+    if let Some(item) = value.downcast_ref::<ManagedItem>() {
+        let Some(place) = item.place_now() else { return false };
+        (out.what, out.value, out.second) = (8, item.owner_data() as u64, i64::from(place) as u64);
         return true;
     }
     let kind = kind_of_value(&**value);

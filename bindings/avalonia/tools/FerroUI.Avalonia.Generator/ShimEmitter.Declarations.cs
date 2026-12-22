@@ -274,7 +274,7 @@ internal sealed partial class ShimEmitter
 
     /// <summary>Whether a type is written as a record: the compiler makes its members then. Those that are written by hand decide it for the rest.</summary>
     private bool IsRecordHere(Type t)
-        => IsRecord(t) && (!_kernel.DeclaredTypes.Contains(GetTypeKey(t)) || _kernel.Records.Contains(GetTypeKey(t)))
+        => _kernel.Records.Contains(GetTypeKey(t)) || IsRecord(t) && Scope(t) != null || IsRecord(t) && !_kernel.DeclaredTypes.Contains(GetTypeKey(t))
             && t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(static f => f.IsPublic || f.Name.StartsWith('<'));
 
     /// <summary>A function of a library.</summary>

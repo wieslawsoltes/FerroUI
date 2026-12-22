@@ -14,7 +14,7 @@ use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, 
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{Control, Grid, ItemsControl, Panel, TextBlock, TopLevel};
+use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -46,6 +46,7 @@ pub(crate) const OVERFLOW_COMMANDS: i32 = 9;
 pub(crate) const OPENED_POPUPS: i32 = 10;
 pub(crate) const PAGES: i32 = 11;
 pub(crate) const MODAL_PAGES: i32 = 12;
+const TABLE_COLUMNS: i32 = 13;
 
 // What happens to it (`tree` in `bridge.json`).
 const ATTACHED: i32 = 0;
@@ -245,8 +246,8 @@ fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
 
 /// Writes `room` children of an element from `from` on, of the list `which` (0 logical, 1 visual, 2 those of a panel, 3 the columns and 4
 /// the rows of a grid, 5 the inlines of a text block or of a span, 8 the commands a command bar shows and 9 those in its overflow, 10 the
-/// popups that are open in a window, 11 the pages of a navigation page and 12 those over all), and returns how many the list has. It reads,
-/// and calls nobody; UI thread only.
+/// popups that are open in a window, 11 the pages of a navigation page and 12 those over all, 13 the columns of a table view), and returns how many
+/// the list has. It reads, and calls nobody; UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object; `children` has room for `room`.
@@ -271,6 +272,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
         COLUMNS => give(object.downcast_ref::<Grid>().map(|grid| grid.column_definitions().snapshot()), from, children, room),
         ROWS => give(object.downcast_ref::<Grid>().map(|grid| grid.row_definitions().snapshot()), from, children, room),
         INLINES => give(inlines_of(object).map(|inlines| inlines.snapshot()), from, children, room),
+        TABLE_COLUMNS => give(object.downcast_ref::<TableView>().map(|table| table.columns().snapshot()), from, children, room),
         _ => give(crate::managed_lists::elements_of(object, which), from, children, room),
     }
 }
@@ -422,7 +424,7 @@ fn leave_host(child: &FerroObject) {
 
 /// Changes a list of the children of an element as .NET changed its own: at `at` the `gone` go, and then the `came` come. Where the list
 /// has others at that place, those that go are looked for. A visual child leaves where it was. One that is no child of such a list, or is
-/// the element itself or above it, is an error before anything changes. The commands of a command bar (6, and 7 the secondary ones) are
+/// the element itself or above it, is an error before anything changes. At `i32::MAX` a logical child that is one already stays where it is. The commands of a command bar (6, and 7 the secondary ones) are
 /// those that come, whatever was there. UI thread only.
 ///
 /// # Safety
@@ -482,6 +484,9 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
     let object = unsafe { (*object).to_ref() };
     let (gone, came) = (all(gone, gone_count), all(came, came_count));
     let changed = match which {
+        // One that is added without a place is there once.
+        // SAFETY: the caller's.
+        LOGICAL_CHILDREN if at == i32::MAX && came.iter().all(|child| parent_in(unsafe { &**child }, false).is_some_and(|parent| parent == object)) => Ok(FERRO_OK),
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().ok_or(FERRO_TYPE_MISMATCH).and_then(|element| change_of(&object, element.logical_children(), at, gone, came)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().ok_or(FERRO_TYPE_MISMATCH).and_then(|visual| {
             let coming = coming::<Visual>(&object, came)?;
@@ -497,6 +502,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         COLUMNS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.column_definitions(), at, gone, came)),
         ROWS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.row_definitions(), at, gone, came)),
         INLINES => inlines_of(&object).ok_or(FERRO_TYPE_MISMATCH).and_then(|inlines| change_of(&object, &inlines, at, gone, came)),
+        TABLE_COLUMNS => object.downcast_ref::<TableView>().ok_or(FERRO_TYPE_MISMATCH).and_then(|table| change_of(&object, &table.columns(), at, gone, came)),
         // SAFETY: the caller's.
         PRIMARY_COMMANDS | SECONDARY_COMMANDS => unsafe { crate::managed_lists::give_commands(&object, which, came) },
         _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| {
@@ -540,6 +546,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, wh
         COLUMNS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.column_definitions().move_range(from, count, to)),
         ROWS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.row_definitions().move_range(from, count, to)),
         INLINES => inlines_of(&object).into_iter().for_each(|inlines| inlines.move_range(from, count, to)),
+        TABLE_COLUMNS => object.downcast_ref::<TableView>().into_iter().for_each(|table| table.columns().move_range(from, count, to)),
         _ => object.downcast_ref::<Panel>().into_iter().for_each(|panel| panel.children().move_range(from, count, to)),
     })
 }
