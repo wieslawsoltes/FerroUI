@@ -49,5 +49,6 @@ import FerroLean.Bindings.Avalonia.ValuesByPlace
 import FerroLean.Bindings.Avalonia.TreesInPlace
 import FerroLean.Bindings.Avalonia.ValuesGivenBack
 import FerroLean.Bindings.Avalonia.JoinedTurns
+import FerroLean.Bindings.Avalonia.TurnsWait
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.WaitingTexts

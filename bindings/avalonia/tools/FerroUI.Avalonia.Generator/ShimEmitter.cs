@@ -1013,7 +1013,7 @@ internal sealed partial class ShimEmitter
 
     /// <summary>Whether a property only holds its value.</summary>
     private bool IsPlain(Type owner, PropertyInfo property)
-        => owner.GetField($"<{property.Name}>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) != null || KeepsFields(owner) && _plain.IsKept(property);
+        => owner.GetField($"<{property.Name}>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) != null && _plain.IsRead(property) || KeepsFields(owner) && _plain.IsKept(property);
 
     /// <summary>Whether the properties of a class have their values in its fields: not where FerroUI is asked for them.</summary>
     private bool KeepsFields(Type owner) => !IsBound(owner) && !IsAsked(owner) && !IsAvaloniaObject(owner);
