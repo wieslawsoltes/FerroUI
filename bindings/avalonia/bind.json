@@ -612,9 +612,6 @@
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "Wayland",
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "Wayland"
     },
-    "Avalonia.Skia": {
-      "Avalonia.SkiaApplicationExtensions.UseSkia": "renderer Skia"
-    },
     "Avalonia.Win32": {
       "Avalonia.Win32ApplicationExtensions.UseWin32": "Win32"
     },
