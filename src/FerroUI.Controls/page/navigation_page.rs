@@ -31,7 +31,8 @@ use ferroui_base::{
 };
 use ferroui_system::task::{JoinError, JoinHandle};
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 const EDGE_GESTURE_WIDTH: f64 = 20.0;

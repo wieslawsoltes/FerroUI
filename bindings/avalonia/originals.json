@@ -1157,6 +1157,11 @@
       "only": {
         "VirtualizingPanel": "EnsureItemsControl ThrowNotAttached"
       }
+    },
+    "Avalonia.Controls/Platform/PlatformManager.cs": {
+      "replace": {
+        "static bool s_designerMode;": "static bool s_designerMode { get => FerroUI.Avalonia.Interop.FerroImports.IsDesignerMode(); set => FerroUI.Avalonia.Interop.FerroImports.SetIsDesignerMode(value); }"
+      }
     }
   },
   "Avalonia.Skia": {
@@ -1485,6 +1490,25 @@
         "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
         "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
         "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
+      }
+    },
+    "Avalonia.DesignerSupport/DesignWindowLoader.cs": {
+      "replace": {
+        "offscreenImpl.RenderScaling = renderScaling;": "offscreenImpl.RenderScaling = renderScaling;\n                else FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerRenderScaling(renderScaling));"
+      }
+    },
+    "Avalonia.DesignerSupport/Remote/RemoteDesignerEntryPoint.cs": {
+      "replace": {
+        "private static ClientSupportedPixelFormatsMessage s_supportedPixelFormats;…private static ClientRenderInfoMessage s_renderInfoMessage;": "private static FerroUI.Avalonia.Interop.FerroOwned s_previewer;",
+        "builder.UseWindowingSubsystem(() => PreviewerWindowingPlatform.Initialize(transport));": "builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.Previewer, \"\", s_previewer = Previewer(transport));",
+        "builder.UseWindowingSubsystem(() =>…PreviewerWindowingPlatform.Initialize(transport));": "builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.Previewer, \"\", s_previewer = Previewer(transport));",
+        "builder.UseWindowingSubsystem(GetInitializer(\"Avalonia.Win32\"), \"Win32\");": "builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.Win32, \"Win32\");",
+        "\n            private static Action GetInitializer(string assemblyName) => () =>…init!.Invoke(null, null);\n            };\n": "",
+        "Design.IsDesignMode = true;": "FerroUI.Avalonia.Interop.FerroImports.SetIsDesignMode(true);",
+        "transport.OnMessage += OnTransportMessage;": "if (s_previewer != null) transport.OnMessage += static (_, message) => { if (message is not UpdateXamlMessage) FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerMessage(s_previewer.Handle, HtmlWebSocketTransport.s_classes.GetGuid(message.GetType()).ToByteArray(), Metsys.Bson.Serializer.Serialize(message))); };\n            transport.OnMessage += OnTransportMessage;",
+        "private static void RebuildPreFlight()…private static Window s_currentWindow;": "private static Window s_currentWindow;",
+        "if (arg is ClientSupportedPixelFormatsMessage formats)…if (arg is UpdateXamlMessage xaml)": "if (arg is UpdateXamlMessage xaml)",
+        "s_currentWindow.PlatformImpl?.Handle?.Handle.ToString()": "s_currentWindow.TryGetPlatformHandle()?.Handle.ToString()"
       }
     }
   },

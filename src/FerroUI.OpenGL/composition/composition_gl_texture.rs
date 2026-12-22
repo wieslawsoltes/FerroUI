@@ -4,7 +4,7 @@ use super::{CompositionGlTextureInfo, ICompositionGlContext, ICompositionGlTextu
 use crate::gl_consts::GL_TEXTURE_2D;
 use crate::{
     ICompositionImportableOpenGlSharedTexture, IGlContextExternalObjectsFeature, IGlExportableExternalImageTexture,
-    IOpenGlTextureSharingRenderInterfaceContextFeature,
+    IOpenGlTextureSharingRenderInterfaceContextFeature, OpenGlError,
 };
 use ferroui_base::platform::{KnownPlatformGraphicsExternalImageHandleTypes, PlatformGraphicsExternalImageFormat};
 use ferroui_base::reactive::IDisposable;
@@ -30,9 +30,6 @@ enum TextureKind {
 }
 
 /// An OpenGL texture that is presented to a drawing surface of the compositor.
-// The failures the original catches around the calls into the OpenGL context (a lost
-// context while a draw is discarded or the resources are freed) are panics of those calls
-// here, and are not caught.
 pub(crate) struct CompositionGlTexture {
     this: Weak<CompositionGlTexture>,
     /// The owner holds its textures; a texture holds its owner weakly.
@@ -78,44 +75,43 @@ impl CompositionGlTexture {
     /// The sharing feature is asked for the texture inside the compositor lock; the texture
     /// it answers with is shared between the threads by its contract.
     ///
-    /// # Panics
-    /// Panics if `sharing_feature` is not the texture sharing feature of a compositor that
-    /// is alive (the interop only keeps one that is, with its compositor).
+    /// Fails if the context is lost, or the compositor has none that shares its textures any
+    /// more.
     pub(crate) fn new_shared(
         owner: &Rc<CompositionGlContext>,
         sharing_feature: &RenderInterfaceFeature,
         interop: Rc<dyn ICompositionGpuInterop>,
         surface: CompositionDrawingSurface,
         size: PixelSize,
-    ) -> Rc<CompositionGlTexture> {
+    ) -> Result<Rc<CompositionGlTexture>, OpenGlError> {
         let gl_context = owner.gl_context();
-        let texture = sharing_feature
-            .with::<dyn IOpenGlTextureSharingRenderInterfaceContextFeature, _>(|feature| {
-                feature.create_shared_texture_for_composition(&gl_context, size)
-            })
-            .expect("the texture sharing feature of the compositor of the context");
-        Self::new(owner, interop, surface, size, TextureKind::Shared(texture))
+        // The feature has the context current, which is what can fail.
+        let current = gl_context.try_ensure_current()?;
+        let texture = sharing_feature.with::<dyn IOpenGlTextureSharingRenderInterfaceContextFeature, _>(|feature| {
+            feature.create_shared_texture_for_composition(&gl_context, size)
+        });
+        current.dispose();
+        let texture =
+            texture.ok_or_else(|| OpenGlError::new("The compositor has no context that shares its textures any more"))?;
+        Ok(Self::new(owner, interop, surface, size, TextureKind::Shared(texture)))
     }
 
     /// `new ExternalImageCompositionGlTexture(owner, externalObjects, interop, surface, size)`.
     ///
-    /// # Panics
-    /// Panics if the image cannot be created (the exception of the original).
+    /// Fails if the image cannot be created (the exception of the original).
     pub(crate) fn new_external_image(
         owner: &Rc<CompositionGlContext>,
         external_objects: &Rc<dyn IGlContextExternalObjectsFeature>,
         interop: Rc<dyn ICompositionGpuInterop>,
         surface: CompositionDrawingSurface,
         size: PixelSize,
-    ) -> Rc<CompositionGlTexture> {
-        let texture = external_objects
-            .create_image(
-                KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE,
-                size,
-                PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm,
-            )
-            .unwrap_or_else(|error| panic!("{error}"));
-        Self::new(owner, interop, surface, size, TextureKind::ExternalImage(texture))
+    ) -> Result<Rc<CompositionGlTexture>, OpenGlError> {
+        let texture = external_objects.create_image(
+            KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE,
+            size,
+            PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm,
+        )?;
+        Ok(Self::new(owner, interop, surface, size, TextureKind::ExternalImage(texture)))
     }
 
     fn owner(&self) -> Rc<CompositionGlContext> {
@@ -132,7 +128,10 @@ impl CompositionGlTexture {
             // `finally`: the session ends whatever the calls into the context do.
             let _end_session = ClearOnDrop(&self.active_lease);
             let gl_context = self.owner().gl_context();
-            let current = gl_context.ensure_current();
+            let current = match gl_context.try_ensure_current() {
+                Ok(current) => current,
+                Err(error) => ferroui_base::refuse!(State, return ServerJobTask::from_exception(Arc::new(error)), "{error}"),
+            };
             gl_context.gl_interface().flush();
             self.present_gl_core();
             current.dispose();
@@ -158,10 +157,11 @@ impl CompositionGlTexture {
         let owner = self.owner();
         owner.compositor().dispatcher().verify_access();
         let ended = self.active_lease.borrow_mut().take();
-        let gl_context = owner.gl_context();
-        let current = gl_context.ensure_current();
-        self.discard_draw_core();
-        current.dispose();
+        // The context is likely lost where it cannot be made current: nothing to unwind.
+        if let Ok(current) = owner.gl_context().try_ensure_current() {
+            self.discard_draw_core();
+            current.dispose();
+        }
         // The lease that is being disposed is released only now: it may be the last
         // reference to itself.
         drop(ended);
@@ -249,43 +249,39 @@ impl ICompositionGlTexture for CompositionGlTexture {
             && self.last_present.borrow().as_ref().map_or(true, |task| task.is_completed_successfully())
     }
 
-    /// # Panics
-    /// Panics if the texture is disposed, if its context is no longer valid for interop, if
+    /// Fails if the texture is disposed, if its context is no longer valid for interop, if
     /// the previous drawing session is still active or if the previous presentation has
     /// failed or has not completed (the exceptions of the original).
-    fn begin_draw(&self) -> Rc<dyn ICompositionGlTextureLease> {
+    fn try_begin_draw(&self) -> Result<Rc<dyn ICompositionGlTextureLease>, OpenGlError> {
+        // A disposed texture may have outlived its context.
+        if self.disposed.get() {
+            return Err(OpenGlError::new("Cannot access a disposed object. Object name: 'ICompositionGlTexture'."));
+        }
         let owner = self.owner();
         owner.compositor().dispatcher().verify_access();
-        if self.disposed.get() {
-            panic!("Cannot access a disposed object. Object name: 'ICompositionGlTexture'.");
-        }
         if !owner.is_valid_for_interop() {
-            panic!("The owning context is no longer valid for interop with the compositor");
+            return Err(OpenGlError::new("The owning context is no longer valid for interop with the compositor"));
         }
         if self.active_lease.borrow().is_some() {
-            panic!("The previous drawing session is still active");
+            return Err(OpenGlError::new("The previous drawing session is still active"));
         }
         let last_present = self.last_present.borrow().clone();
         if let Some(last_present) = last_present.filter(|task| !task.is_completed_successfully()) {
-            panic!(
-                "{}",
-                if last_present.is_completed() {
-                    "The previous presentation has failed"
-                } else {
-                    "The previous presentation hasn't been completed yet"
-                }
-            );
+            return Err(OpenGlError::new(if last_present.is_completed() {
+                "The previous presentation has failed"
+            } else {
+                "The previous presentation hasn't been completed yet"
+            }));
         }
 
-        let gl_context = owner.gl_context();
-        let current = gl_context.ensure_current();
+        let current = owner.gl_context().try_ensure_current()?;
         self.begin_draw_core();
         current.dispose();
 
         let this = self.this.upgrade().expect("a texture that is called is alive");
         let lease = Rc::new(TextureLease { texture: RefCell::new(Some(this)) });
         *self.active_lease.borrow_mut() = Some(lease.clone());
-        lease
+        Ok(lease)
     }
 
     fn dispose_async(&self) -> JoinHandle<()> {
@@ -323,6 +319,9 @@ impl ICompositionGlTexture for CompositionGlTexture {
     }
 }
 
+/// What a lease says that was disposed or presented.
+const ENDED: &str = "Cannot access a disposed object. Object name: 'ICompositionGlTextureLease'.";
+
 struct TextureLease {
     texture: RefCell<Option<Rc<CompositionGlTexture>>>,
 }
@@ -333,7 +332,7 @@ impl ICompositionGlTextureLease for TextureLease {
     fn texture_info(&self) -> CompositionGlTextureInfo {
         let texture = self.texture.borrow().clone();
         let Some(texture) = texture else {
-            panic!("Cannot access a disposed object. Object name: 'ICompositionGlTextureLease'.");
+            ferroui_base::refuse!(State, return CompositionGlTextureInfo::new(0, 0, 0, PixelSize::EMPTY), "{ENDED}");
         };
         texture.owner().compositor().dispatcher().verify_access();
         texture.get_texture_info()
@@ -344,7 +343,7 @@ impl ICompositionGlTextureLease for TextureLease {
     fn present_async(&self) -> ServerJobTask<()> {
         let texture = self.texture.borrow().clone();
         let Some(texture) = texture else {
-            panic!("Cannot access a disposed object. Object name: 'ICompositionGlTextureLease'.");
+            ferroui_base::refuse!(State, return ServerJobTask::from_exception(Arc::new(OpenGlError::new(ENDED))), "{ENDED}");
         };
         texture.owner().compositor().dispatcher().verify_access();
         *self.texture.borrow_mut() = None;

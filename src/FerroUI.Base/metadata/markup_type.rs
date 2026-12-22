@@ -733,11 +733,17 @@ impl<'a> MarkupArguments<'a> {
         Ok(Self { arguments, next: 0 })
     }
 
-    /// The next argument, as a `T`.
-    pub fn next<T: Clone + 'static>(&mut self) -> Result<T, MarkupInvokeError> {
+    /// The next argument and its place.
+    #[inline(never)]
+    fn take(&mut self) -> (usize, &'a MarkupValue) {
         let index = self.next;
         self.next += 1;
-        let value = &self.arguments[index];
+        (index, &self.arguments[index])
+    }
+
+    /// The next argument, as a `T`.
+    pub fn next<T: Clone + 'static>(&mut self) -> Result<T, MarkupInvokeError> {
+        let (index, value) = self.take();
         from_markup_value::<T>(value).ok_or_else(|| Self::argument_error(index, crate::type_names::type_name::<T>(), value))
     }
 
@@ -745,9 +751,7 @@ impl<'a> MarkupArguments<'a> {
     /// and diagnostics as an owned argument. The declaration-time receiver
     /// probe limits this to carriers whose clone only shares ownership.
     pub(super) fn shared_receiver<T: Clone + 'static>(&mut self) -> Result<std::borrow::Cow<'a, T>, MarkupInvokeError> {
-        let index = self.next;
-        self.next += 1;
-        let value = &self.arguments[index];
+        let (index, value) = self.take();
         if let Some(exact) = value.as_ref().and_then(|value| value.downcast_ref::<T>()) {
             return Ok(std::borrow::Cow::Borrowed(exact));
         }

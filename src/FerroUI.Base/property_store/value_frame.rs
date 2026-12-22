@@ -4,7 +4,8 @@ use crate::utilities::OptionCell;
 use crate::{FerroObject, FerroProperty, Ref, WeakRef};
 use smallvec::SmallVec;
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// Entries that the frames of many objects have in common: the plain setters of a style. They give the same value

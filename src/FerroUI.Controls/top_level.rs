@@ -45,7 +45,8 @@ use ferroui_base::{
     StyledPropertyOptions, Visual, VisualImpl,
 };
 use std::any::Any;
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 

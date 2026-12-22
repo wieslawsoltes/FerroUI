@@ -86,16 +86,23 @@ impl OpenGlControlBaseResources {
     /// Starts a frame of `size`: the context is made current and the framebuffer is bound
     /// to the texture of the frame. Disposing the result presents the frame and restores
     /// the context. A framebuffer that cannot be configured is the error (the exception of
-    /// the original); the frame is discarded and the context restored before it is returned.
+    /// the original), as is a context that is lost; the frame is discarded and the context
+    /// restored before it is returned.
     pub(crate) fn begin_draw(&self, size: PixelSize) -> Result<Rc<dyn IDisposable>, OpenGlError> {
         let context = self.context();
-        let restore_context = context.ensure_current();
+        let restore_context = context.try_ensure_current()?;
 
         let gl = context.gl_interface();
         gl.bind_framebuffer(GL_FRAMEBUFFER, self.fbo.get());
         self.update_depth_renderbuffer(size);
 
-        let (lease, texture) = self.swapchain.begin_draw(size);
+        let (lease, texture) = match self.swapchain.begin_draw(size) {
+            Ok(frame) => frame,
+            Err(error) => {
+                restore_context.dispose();
+                return Err(error);
+            }
+        };
         gl.framebuffer_texture_2d(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, texture.target, texture.texture_id, 0);
 
         let status = gl.check_framebuffer_status(GL_FRAMEBUFFER);

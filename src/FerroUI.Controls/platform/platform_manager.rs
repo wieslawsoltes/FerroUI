@@ -40,6 +40,20 @@ impl PlatformManager {
         Disposable::create(|| DESIGNER_MODE.set(false))
     }
 
+    /// Whether the designer mode is entered. For a binding of another
+    /// language.
+    #[doc(hidden)]
+    pub fn is_designer_mode() -> bool {
+        DESIGNER_MODE.get()
+    }
+
+    /// Enters or leaves the designer mode. For a binding of another
+    /// language, whose disposables are its own.
+    #[doc(hidden)]
+    pub fn set_is_designer_mode(value: bool) {
+        DESIGNER_MODE.set(value);
+    }
+
     pub fn set_designer_scaling_factor(_factor: f64) {}
 
     /// Creates a tray icon, if a windowing platform is registered and it

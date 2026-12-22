@@ -24,14 +24,18 @@ path = "lib.rs"
 default = ["previewer"]
 # The previewer and the loader of the previewed window. Without it the crate is the connection of the
 # `html` method alone (`remote::html_transport`): the page and its server, which need nothing of the
-# framework. A host that has a previewer of its own, as the .NET binding, links no more than that.
+# framework.
 previewer = [
-    "dep:ferroui-base", "dep:ferroui-controls", "dep:ferroui-designer-animation", "dep:ferroui-designer-core",
+    "previewer-platform", "ferroui-base/full-themes", "dep:ferroui-designer-animation", "dep:ferroui-designer-core",
     "dep:ferroui-inspect", "dep:ferroui-markup-xaml", "dep:ferroui-win32", "dep:serde_json", "dep:xamlx",
 ]
+# The windowing platform of the previewer alone: its window, whose frames go over the connection. For
+# a host that has a previewer of its own, as the .NET binding, which links no more than that and the
+# page.
+previewer-platform = ["dep:ferroui-base", "dep:ferroui-controls"]
 
 [dependencies]
-ferroui-base = { workspace = true, features = ["full-themes"], optional = true }
+ferroui-base = { workspace = true, optional = true }
 ferroui-controls = { workspace = true, optional = true }
 ferroui-designer-animation = { workspace = true, features = ["native-preview"], optional = true }
 ferroui-designer-core = { workspace = true, optional = true }
