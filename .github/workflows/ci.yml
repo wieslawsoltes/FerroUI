@@ -254,7 +254,7 @@ jobs:
           python3 bindings/avalonia/tools/hears.py
           python3 scripts/avalonia_leaves.py --check
           python3 scripts/generate_lean4_bindings.py --check
-      - name: The C# of FerroUI.Avalonia that is written by hand only becomes less
+      - name: The C# of FerroUI.DotNet that is written by hand only becomes less
         run: |
           python3 scripts/avalonia_handwritten.py --check
           python3 -m unittest scripts/test_avalonia_handwritten.py scripts/test_avalonia_pulled.py scripts/test_avalonia_unanswered.py scripts/test_avalonia_leaves.py

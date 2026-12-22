@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Links the library of FerroUI.Avalonia with the exports its C# calls, and no other.
+"""Links the library of FerroUI.DotNet with the exports its C# calls, and no other.
 
 rustc exports every function of the C ABI from a `cdylib`, so that the linker keeps all of them and
 what they reach: some 18,000, of which the packages call about a thousand. This is the linker of

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What keeps the library of FerroUI.Avalonia (`ferroui_avalonia`) from growing back (docs/binary-size.md, section 3.8).
+"""What keeps the library of FerroUI.DotNet (`ferroui_avalonia`) from growing back (docs/binary-size.md, section 3.8).
 
     python3 scripts/avalonia_size_gate.py features          # no build: what each set of features brings
     python3 scripts/avalonia_size_gate.py sizes <stage>     # the libraries of a stage of native_build.py against the recorded sizes
@@ -92,7 +92,7 @@ def judge_size(name: str, size: int, recorded: int) -> str:
 def libraries(stage: Path) -> dict:
     """The sizes of the shared libraries of a stage, by platform and flavor."""
     found = {}
-    for path in sorted((stage / "avalonia").glob(f"*/*/{MANIFEST}")):
+    for path in sorted((stage / "dotnet").glob(f"*/*/{MANIFEST}")):
         manifest = json.loads(path.read_text(encoding="utf-8"))
         for file in manifest["files"]:
             if file["role"] == "shared":

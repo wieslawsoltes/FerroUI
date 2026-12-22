@@ -37,7 +37,7 @@ internal sealed class App : Application
         Styles.Add(new global::Avalonia.Themes.Fluent.FluentTheme());
         var pages = new[] { new Border { Background = Brushes.Red }, new Border { Background = Brushes.Blue } };
         var carousel = new Carousel { PageTransition = new CrossFade(TimeSpan.FromMilliseconds(60)), Items = { pages[0], pages[1] } };
-        var window = new Window { Width = 240, Height = 160, Title = "FerroUI.Avalonia", Content = carousel };
+        var window = new Window { Width = 240, Height = 160, Title = "FerroUI.DotNet", Content = carousel };
         var lifetime = (IClassicDesktopStyleApplicationLifetime)ApplicationLifetime!;
         lifetime.MainWindow = window;
         lifetime.Exit += (_, _) => See("shut down");
@@ -106,7 +106,7 @@ internal sealed class Resting : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime)
         {
             var view = new StackPanel { Children = { new TextBlock { Text = "Nothing happens here." }, new Button { Content = "A button" }, new CheckBox { Content = "A box" } } };
-            lifetime.MainWindow = new Window { Width = 320, Height = 200, Title = "FerroUI.Avalonia at rest", ShowActivated = false, Content = view };
+            lifetime.MainWindow = new Window { Width = 320, Height = 200, Title = "FerroUI.DotNet at rest", ShowActivated = false, Content = view };
             lifetime.MainWindow.Opened += static (_, _) => s_opened.Set();
         }
         base.OnFrameworkInitializationCompleted();

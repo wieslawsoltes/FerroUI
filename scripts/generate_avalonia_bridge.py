@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The calls between FerroUI and the .NET objects of `FerroUI.Avalonia`, written on both sides from one
+"""The calls between FerroUI and the .NET objects of `FerroUI.DotNet`, written on both sides from one
 table (`bindings/avalonia/bridge.json`): the struct of function pointers, its empty form for the tests and
 the hooks in Rust (`managed_calls.rs`); the same struct, the receivers and the interface of an element in
 C# (`FerroManagedCalls.g.cs`); and the events of the input: what they carry, the slots that call an

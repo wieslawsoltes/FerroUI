@@ -1,7 +1,7 @@
 <Project>
   <!-- What exists in .NET only is upstream source, compiled unchanged: the files of third_party/Avalonia/src that each project links.
        Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
-       (docs/avalonia-shim-architecture.md, section 4.5). -->
+       (docs/dotnet-architecture.md, section 4.5). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
     <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyMetadata.cs" />

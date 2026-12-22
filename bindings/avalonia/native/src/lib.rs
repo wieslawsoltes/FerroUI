@@ -1,4 +1,4 @@
-//! Shared-memory C ABI runtime bridge for `FerroUI.Avalonia` (.NET 11).
+//! Shared-memory C ABI runtime bridge for `FerroUI.DotNet` (.NET 11).
 //!
 //! Re-exports the universal `ferroui-capi` symbols via a versioned function-pointer
 //! table (`ferro_avalonia_api_table`) and adds:

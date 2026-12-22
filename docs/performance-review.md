@@ -2,7 +2,7 @@
 
 Where time goes from a call of .NET through the C ABI into the engine, layout and drawing, what is
 slower than it should be, and the order in which it is changed. The comparison was measured on
-22 December 2026 on an Apple M3 Pro, FerroUI.Avalonia against the official packages 12.2.2. The steps
+22 December 2026 on an Apple M3 Pro, FerroUI.DotNet against the official packages 12.2.2. The steps
 that led here are under [Done](#done), each with its own figures.
 
 How to repeat it: `bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> compare`
@@ -10,7 +10,7 @@ runs the same program on both sets of packages in turns and adds the calls and t
 operation. A factor says how many times as fast something is: 2x takes half the time, 0.5x twice the
 time. What limits whole applications is in [performance-map.md](performance-map.md), the style
 engine alone in [style-engine.md](style-engine.md), how the two sides share their state in
-[avalonia-shim-architecture.md](avalonia-shim-architecture.md).
+[dotnet-architecture.md](dotnet-architecture.md).
 
 ## Result
 
@@ -128,7 +128,7 @@ setting up takes is open.
 **The start against the same application in Rust**, from the start of the program to the first frame, without the
 tools of the comparison, the median of several second starts:
 
-| Scene | FerroUI.Avalonia | FerroUI in Rust | Factor |
+| Scene | FerroUI.DotNet | FerroUI in Rust | Factor |
 |---|---:|---:|---|
 | Many animated elements | 0.29 s | 0.24 s | 0.8x |
 | A wall of 352,000 elements | 1.09 s | 0.78 s | 0.7x |
@@ -136,7 +136,7 @@ tools of the comparison, the median of several second starts:
 
 Styles, layout and drawing take the same time in both. What .NET adds is the making of the elements: a second
 object for each, and the memory it takes from the collector. When this was measured .NET also kept the trees a
-second time. It does not any more ([the trees are FerroUI's](avalonia-shim-architecture.md#36-the-trees-are-ferrouis)),
+second time. It does not any more ([the trees are FerroUI's](dotnet-architecture.md#36-the-trees-are-ferrouis)),
 and these times have not been taken again since. On the page the thread that draws sets the frame rate, in .NET as
 in Rust.
 
@@ -156,7 +156,7 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 1. **What takes as long as before**: a brush, a text by a binding, a class that turns values on or off, a window
    that is shown and closed. Each of them makes one call or tells a change that nobody hears.
 2. **Making an element**: the object of .NET, its weak handle and its record. Fewer fields are the way
-   ([the thin object](avalonia-shim-architecture.md#35-the-thin-object)).
+   ([the thin object](dotnet-architecture.md#35-the-thin-object)).
 3. **Calls of the input**: a pointer over a button makes 9 calls and a click 16, most of them for values
    FerroUI has beside the event already.
 4. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.

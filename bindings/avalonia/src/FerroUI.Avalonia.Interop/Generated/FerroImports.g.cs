@@ -1105,7 +1105,7 @@ public unsafe partial struct FerroReleased
 
 /// <summary>Where an element has what is above it, what is below it, and what holds for it and those above
 /// it, in bytes from its start: a binding reads the trees there, with no copy of them and no call for a step
-/// (docs/avalonia-shim-architecture.md, section 3.7). Only the thread of the interface may, as only that one
+/// (docs/dotnet-architecture.md, section 3.7). Only the thread of the interface may, as only that one
 /// changes them. What is above is a weak reference: the first word is 0 for none, else the address of the
 /// counts of the other object, the first of which is 0 where the object is gone; the object is <c>object</c>
 /// bytes after them. The list of what is below is made with the first child: the word is 0 until then, and

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The exports of the library of FerroUI.Avalonia: python3 scripts/test_avalonia_linker.py
+"""The exports of the library of FerroUI.DotNet: python3 scripts/test_avalonia_linker.py
 
 For each system whose standard library is installed, rustc links a small library with `avalonia_linker.py`, so the lists of exports and the
 response files are those rustc writes. A script stands in for the linker of the system and keeps the list it is given.

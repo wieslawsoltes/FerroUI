@@ -1,5 +1,5 @@
 //! What everything below a holder of inherited values inherits, with who hears of it: a record that the holder keeps, found once for all that come below
-//! it or leave it (docs/avalonia-shim-architecture.md, section 3.7; the laws: `formal/FerroLean/Src/FerroUIBase/InheritedRecord.lean`).
+//! it or leave it (docs/dotnet-architecture.md, section 3.7; the laws: `formal/FerroLean/Src/FerroUIBase/InheritedRecord.lean`).
 //!
 //! An object that begins to inherit from a holder, where it inherited from nobody, inherits another value of each property the holder has or inherits
 //! itself, and one that leaves it loses them all. Which these are is the same for every such object, and whether one is heard is the same for all objects of

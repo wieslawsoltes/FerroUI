@@ -1,6 +1,6 @@
-# Build configuration of FerroUI.Avalonia
+# Build configuration of FerroUI.DotNet
 
-How to build an application on the FerroUI.Avalonia packages so that it is small, starts fast, or both, and how to build the
+How to build an application on the FerroUI.DotNet packages so that it is small, starts fast, or both, and how to build the
 native library yourself. The first part is for somebody who builds an application, the second for somebody who builds the library.
 
 Every number here is measured and says of what. **Not measured yet** marks a number that is missing, **not built yet** a mechanism
@@ -30,8 +30,8 @@ A build for debugging (`dotnet run`) needs none of this.
   <PublishReadyToRun>true</PublishReadyToRun>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="FerroUI.Avalonia.Desktop" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Desktop" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
 </ItemGroup>
 ```
 
@@ -57,14 +57,14 @@ An application that uses SkiaSharp as well gets a second native library with Ski
   <SelfContained>true</SelfContained>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="FerroUI.Avalonia" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Native.Vello.linux-x64" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Native.Vello.linux-x64" Version="12.2.1-ferroui.1" />
 </ItemGroup>
 ```
 
 - The flavor decides more than anything else on the native side: [2.3](#23-features-and-flavors) has the bytes of each.
-- `FerroUI.Avalonia.Fonts.Inter` is six font files, 1.88 MB. An application with the fonts of the system or its own needs neither the package nor
+- `FerroUI.DotNet.Fonts.Inter` is six font files, 1.88 MB. An application with the fonts of the system or its own needs neither the package nor
   `WithInterFont()`.
 - `PublishTrimmed` drops managed code. That the native side follows what is left is **not built yet**; see
   [Trimming the native side](#trimming-the-native-side).
@@ -85,12 +85,12 @@ The assemblies have machine code beside their own, and start 1.7 times faster (1
 
 `PublishAot` compiles the whole application ahead of time, without assemblies beside it. The comparison application of
 [performance-review.md](performance-review.md) is published this way and runs. One fault is open: an override of `OnPropertyChanged` is
-not found there, and a class with a second member of that name throws ([boundary map](avalonia-boundary-map.md)). An application that
+not found there, and a class with a second member of that name throws ([boundary map](dotnet-boundary-map.md)). An application that
 overrides it stays with `PublishReadyToRun` until that is fixed.
 
 What the comparison application ships with `PublishAot`, `osx-arm64`, 20 December 2026, all files of the folder:
 
-| File | FerroUI.Avalonia | Official packages |
+| File | FerroUI.DotNet | Official packages |
 |---|---:|---:|
 | The application | 9.92 MB | 18.68 MB |
 | The library of the framework | 63.22 MB (`dist-unwind`, full flavor) | 1.53 MB |
@@ -104,9 +104,9 @@ What the comparison application ships with `PublishAot`, `osx-arm64`, 20 Decembe
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.Avalonia.Headless" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Native" Version="12.2.1-ferroui.1" ExcludeAssets="all" />
-  <PackageReference Include="FerroUI.Avalonia.Native.Headless.linux-x64" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Headless" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Native" Version="12.2.1-ferroui.1" ExcludeAssets="all" />
+  <PackageReference Include="FerroUI.DotNet.Native.Headless.linux-x64" Version="12.2.1-ferroui.1" />
 </ItemGroup>
 ```
 
@@ -117,9 +117,9 @@ as there is no GPU to draw with.
 
 | Platform | Package | What it links |
 |---|---|---|
-| iOS | `FerroUI.Avalonia.iOS` | a static library: the linker of the application drops what nothing reaches |
-| Android | `FerroUI.Avalonia.Android` | a shared library for each ABI; `RuntimeIdentifiers` decides which |
-| Browser | `FerroUI.Avalonia.Browser` | a static library, linked by Emscripten into the module of the application |
+| iOS | `FerroUI.DotNet.iOS` | a static library: the linker of the application drops what nothing reaches |
+| Android | `FerroUI.DotNet.Android` | a shared library for each ABI; `RuntimeIdentifiers` decides which |
+| Browser | `FerroUI.DotNet.Browser` | a static library, linked by Emscripten into the module of the application |
 
 For Android ship one ABI for each package (`android-arm64` for devices); both in one package double its native part.
 
@@ -154,10 +154,10 @@ The loader is 2.9 MB of the native library in a program that has the library lin
 
 A machine needs what [development-environment.md](development-environment.md) lists for macOS, Linux, Windows and WSL. What the
 packages have, which platform gets which flavor, and how they are packed is in
-[avalonia-native-packaging.md](avalonia-native-packaging.md).
+[dotnet-native-packaging.md](dotnet-native-packaging.md).
 
 ```bash
-python3 scripts/native_build.py build --rid host --crate avalonia --flavor full --out stage
+python3 scripts/native_build.py build --rid host --crate dotnet --flavor full --out stage
 python3 scripts/native_build.py verify --stage stage
 ```
 
@@ -214,7 +214,7 @@ type, a handle of an object that is gone, a call from another thread, an operati
 text, and .NET throws the exception that belongs to it (`InvalidOperationException`, `ArgumentException`, `NotSupportedException`). An
 exception of .NET in a handler, an override, a converter, a template or a job does not pass through FerroUI: it is kept, FerroUI finishes its
 work, and the call that was around the code throws it again with its own stack trace. What nobody called for goes to
-`Dispatcher.UnhandledException`. None of this needs unwinding ([3.9 of the architecture](avalonia-shim-architecture.md)).
+`Dispatcher.UnhandledException`. None of this needs unwinding ([3.9 of the architecture](dotnet-architecture.md)).
 
 **What is left is a fault of FerroUI itself**, a broken rule between its own parts:
 

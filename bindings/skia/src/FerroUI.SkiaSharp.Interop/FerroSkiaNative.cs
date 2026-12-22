@@ -659,7 +659,7 @@ public unsafe struct FerroSkiaApiTableNative
 /// <summary>
 /// Resolves and caches the process-wide `FerroSkiaApiTableNative*`.
 /// Prefers the unified `ferro_skia_api_table` exported by `libferroui_avalonia.so`
-/// when FerroUI.Avalonia is present in-process so Avalonia + SkiaSharp share ONE
+/// when FerroUI.DotNet is present in-process so Avalonia + SkiaSharp share ONE
 /// single Skia C++ build and live `skia_safe::Canvas*` pointers; falls back to
 /// standalone `libferroui_skia_capi.so` when used without Avalonia.
 /// </summary>
@@ -774,7 +774,7 @@ public static unsafe class FerroSkiaNative
                 var rid = CurrentPortableRid;
                 throw new DllNotFoundException(
                     $"Unable to load FerroUI Skia C ABI v3 (libferroui_avalonia or libferroui_skia_capi) for RID '{rid}'. " +
-                    $"Install NuGet package 'FerroUI.SkiaSharp.Native.{rid}' (or umbrella 'FerroUI.SkiaSharp.Native' / 'FerroUI.Avalonia.Native.{rid}') " +
+                    $"Install NuGet package 'FerroUI.SkiaSharp.Native.{rid}' (or umbrella 'FerroUI.SkiaSharp.Native' / 'FerroUI.DotNet.Native.{rid}') " +
                     $"or set FERROUI_SKIA_LIBRARY.");
             }
             return (FerroSkiaApiTableNative*)p;
@@ -811,7 +811,7 @@ public static unsafe class FerroSkiaNative
                     BindApiTable((IntPtr)ferro_skia_api_table(), "__Internal");
                     return;
                 }
-                // FerroUI.Avalonia in this process says where the table of its Skia is.
+                // FerroUI.DotNet in this process says where the table of its Skia is.
                 if (AppContext.GetData("FerroUI.SkiaApiTable") is nint shared && BindApiTable(shared, "unified:libferroui_avalonia")) return;
 
                 var ext = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
@@ -867,7 +867,7 @@ public static unsafe class FerroSkiaNative
         }
     }
 
-    /// <summary>Whether the library of FerroUI.Avalonia is linked into the program (`FerroUI.Avalonia.Deploy.targets`): what compiles
+    /// <summary>Whether the library of FerroUI.DotNet is linked into the program (`FerroUI.DotNet.Deploy.targets`): what compiles
     /// the program ahead of time puts the value in place of this.</summary>
     [System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition("FerroUI.Avalonia.IsLinked")]
     private static bool IsLinked => false;

@@ -8,8 +8,8 @@ architecture and measurements from:
 - **Shared-memory C ABI and .NET shim architecture (#2380):** single-store memory sharing,
   selective area compilation (`FERROUI_CAPI_FUNCTIONS`), `_by_value` small structs, thread-agnostic
   opaque values, batched command rings, thin host objects, and zero-allocation hot paths
-  ([docs/avalonia-shim-architecture.md](avalonia-shim-architecture.md),
-  [docs/avalonia-boundary-map.md](avalonia-boundary-map.md),
+  ([docs/dotnet-architecture.md](dotnet-architecture.md),
+  [docs/dotnet-boundary-map.md](dotnet-boundary-map.md),
   [docs/performance-map.md](performance-map.md)).
 - **Full-surface pay-for-use binding architecture (#2442):** 100% C ABI and model-format-2 surface
   coverage paired with 4-layer compiler and linker dead-code elimination, per-area modularization,
@@ -257,7 +257,7 @@ both trimmed and full-linked binaries.
 ### 4.1 The Four Transport Tiers (Choose the Fastest Path)
 
 Follow the hierarchy established in [docs/bindings-design.md](bindings-design.md) §2.1 and
-[docs/avalonia-shim-architecture.md](avalonia-shim-architecture.md) §2.2:
+[docs/dotnet-architecture.md](dotnet-architecture.md) §2.2:
 
 | Tier | Mechanism | Typical Cost | When to Use |
 | --- | --- | --- | --- |

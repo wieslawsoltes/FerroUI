@@ -9,15 +9,15 @@
     </PropertyGroup>
     <ItemGroup>
       <_FerroPrunedNative Include="@(NativeCopyLocalItems)"
-                          Condition="($([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.Avalonia.Native.')) or $([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(NativeCopyLocalItems.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(NativeCopyLocalItems.RuntimeIdentifier);'))" />
+                          Condition="($([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.DotNet.Native.')) or $([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(NativeCopyLocalItems.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(NativeCopyLocalItems.RuntimeIdentifier);'))" />
       <NativeCopyLocalItems Remove="@(_FerroPrunedNative)" />
 
       <_FerroPrunedRuntimeTargets Include="@(RuntimeTargetsCopyLocalItems)"
-                                  Condition="($([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.Avalonia.Native.')) or $([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
+                                  Condition="($([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.DotNet.Native.')) or $([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
       <RuntimeTargetsCopyLocalItems Remove="@(_FerroPrunedRuntimeTargets)" />
 
       <_FerroPrunedCopyLocal Include="@(ReferenceCopyLocalPaths)"
-                             Condition="($([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.Avalonia.Native.')) or $([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(ReferenceCopyLocalPaths.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(ReferenceCopyLocalPaths.RuntimeIdentifier);'))" />
+                             Condition="($([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.DotNet.Native.')) or $([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(ReferenceCopyLocalPaths.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(ReferenceCopyLocalPaths.RuntimeIdentifier);'))" />
       <ReferenceCopyLocalPaths Remove="@(_FerroPrunedCopyLocal)" />
     </ItemGroup>
   </Target>
@@ -69,7 +69,7 @@
     <ItemGroup Condition="'$(PublishTrimmed)' == 'true' and '$(PublishAot)' != 'true' and '$(FerroUILoadsMarkup)' != 'false'">
       <TrimmerRootAssembly Include="@(ReferencePath->'%(Filename)')" Condition="$([System.String]::Copy('%(ReferencePath.Filename)').StartsWith('Avalonia.'))" />
       <TrimmerRootAssembly Include="@(IntermediateAssembly->'%(Filename)')" />
-      <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)FerroUI.Avalonia.Markup.xml" />
+      <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)FerroUI.DotNet.Markup.xml" />
     </ItemGroup>
   </Target>
   <!-- A trimmed program has the automation peers of .NET where an assembly beside these packages names one: FerroUI has those of its classes by itself, and asks .NET
@@ -90,7 +90,7 @@
     </ItemGroup>
   </Target>
   <Target Name="FerroUIWarnOfMarkup" BeforeTargets="PrepareForPublish" Condition="'$(PublishAot)' == 'true' and '@(_FerroDiscoveredXaml)' != ''">
-    <Warning Text="@(_FerroDiscoveredXaml->Count()) documents of $(MSBuildProjectName) have no compiled form, and a program compiled ahead of time cannot load them (docs/avalonia-build-configuration.md)." />
+    <Warning Text="@(_FerroDiscoveredXaml->Count()) documents of $(MSBuildProjectName) have no compiled form, and a program compiled ahead of time cannot load them (docs/dotnet-build-configuration.md)." />
   </Target>
 
   <!-- An application compiled ahead of time has the library in it when the package brings its archive (.a, on Windows .lib), or `FerroUIStaticLibrary`
@@ -118,7 +118,7 @@
       <TypeMapEntryAssembly>FerroUI.Avalonia.Interop</TypeMapEntryAssembly>
     </PropertyGroup>
     <Warning Condition="'$(FerroUIIsLinked)' == 'true' and '$(TypeMapEntryAssembly)' != 'FerroUI.Avalonia.Interop'"
-             Text="TypeMapEntryAssembly is $(TypeMapEntryAssembly): it has to name the assemblies of FerroUI.Avalonia, or the application has none of their classes (docs/avalonia-build-configuration.md)." />
+             Text="TypeMapEntryAssembly is $(TypeMapEntryAssembly): it has to name the assemblies of FerroUI.DotNet, or the application has none of their classes (docs/dotnet-build-configuration.md)." />
     <ItemGroup Condition="'$(FerroUIIsLinked)' == 'true'">
       <RuntimeHostConfigurationOption Include="FerroUI.Avalonia.IsLinked" Value="true" Trim="true" />
       <DirectPInvoke Include="ferroui_avalonia" />

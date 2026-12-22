@@ -1,4 +1,4 @@
-# FerroUI.Avalonia: the Map of the Boundary
+# FerroUI.DotNet: the Map of the Boundary
 
 Every place where the C ABI and .NET meet: who has the state, its form, how it crosses, what it costs, how long it lives, and where the code and the proofs are.
 
@@ -6,7 +6,7 @@ Every place where the C ABI and .NET meet: who has the state, its form, how it c
 
 1. Change the model: the boundary in `BoundaryMap.lean`, its code in `BoundaryPlaces.lean`, its cost in `OperationCosts.lean`, its lifetime in `Lifetimes.lean`.
 2. In `formal/`, write what is made from it: `lake exe export_conformance --avalonia ..`
-3. Run `python3 formal/tools/verify.py`. It fails when a rule of [the architecture](avalonia-shim-architecture.md#21-mandatory-rules-for-every-change) is broken without being named, when a file, function or test that is linked here is gone, when a line the model relies on has changed, and when this page is not the one the model writes.
+3. Run `python3 formal/tools/verify.py`. It fails when a rule of [the architecture](dotnet-architecture.md#21-mandatory-rules-for-every-change) is broken without being named, when a file, function or test that is linked here is gone, when a line the model relies on has changed, and when this page is not the one the model writes.
 
 Contents: [the whole](#the-whole), [who owns what](#who-owns-what), [a frame](#a-frame), [four stories](#four-stories), [index](#index), [boundaries](#boundaries), [lifetimes](#lifetimes), [costs](#costs), [what to do next](#what-to-do-next).
 

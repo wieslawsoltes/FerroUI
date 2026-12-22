@@ -13,7 +13,7 @@ public sealed class FerroInteropException(int status, string message) : Exceptio
 /// <summary>The library of FerroUI: where it is, the thread it has, and what its calls answer.</summary>
 public static unsafe partial class FerroNative
 {
-    /// <summary>The switch that is on in a program the library is linked into (<c>FerroUI.Avalonia.Deploy.targets</c>).</summary>
+    /// <summary>The switch that is on in a program the library is linked into (<c>FerroUI.DotNet.Deploy.targets</c>).</summary>
     public const string LinkedSwitch = "FerroUI.Avalonia.IsLinked";
 
     /// <summary>Whether the library is linked into the program.</summary>

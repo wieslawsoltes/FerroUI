@@ -739,7 +739,7 @@ pub unsafe extern "C" fn ferro_avalonia_report(text: *const u8, length: i64) {
     // SAFETY: the caller's.
     let text = unsafe { self::text(text.cast(), length as i32) };
     // Nobody hears of an error that cannot be written.
-    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("FerroUI.Avalonia: a callback failed: {text}\n"));
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("FerroUI.DotNet: a callback failed: {text}\n"));
 }
 
 pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
