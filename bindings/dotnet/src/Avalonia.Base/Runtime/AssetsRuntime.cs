@@ -1,6 +1,7 @@
 #nullable enable
 // The assets of .NET in a program that uses them: what reads them is made when somebody asks for it, and a compiler ahead of time leaves it out where nobody does.
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
@@ -48,18 +49,18 @@ namespace Avalonia.Platform
         internal static (Assembly? Assembly, string? Name, nint At, long Length) Ask(Uri uri, Uri? baseUri, Assembly? application, int what)
         {
             (Assembly?, string?, nint, long) answer = (application, null, 0, 0);
-            FerroNative.Check(FerroImports.AssetFind(TextOf(uri), TextOf(baseUri), &answer, what));
+            FerroNative.Check(FerroImports.AssetFind(TextOf(uri), TextOf(baseUri), Unsafe.AsPointer(ref answer), what));
             return answer;
         }
 
         private static string? TextOf(Uri? uri) => uri is { IsAbsoluteUri: true } ? uri.AbsoluteUri : uri?.OriginalString;
 
-        private static void Found(Assembly? assembly, void* answer, string name, nint at, long length) => *((Assembly?, string?, nint, long)*)answer = (assembly, name, at, length);
+        private static void Found(Assembly? assembly, void* answer, string name, nint at, long length) => Unsafe.AsRef<(Assembly?, string?, nint, long)>(answer) = (assembly, name, at, length);
 
         /// <summary>An assembly by the name of its module, which needs no culture, or the one of the question.</summary>
         private static void Find(string name, void* answer, void* into)
         {
-            var assembly = name == "" ? *(Assembly?*)answer : Array.Find(AppDomain.CurrentDomain.GetAssemblies(), one => one.ManifestModule.ScopeName is var module &&
+            var assembly = name == "" ? Unsafe.AsRef<Assembly?>(answer) : Array.Find(AppDomain.CurrentDomain.GetAssemblies(), one => one.ManifestModule.ScopeName is var module &&
                 module.StartsWith(name, StringComparison.OrdinalIgnoreCase) && module[name.Length..].ToLowerInvariant() is "" or ".dll" or ".exe") ?? Assembly.Load(Uri.UnescapeDataString(name));
             if (assembly == null) return;
             var assets = assembly.GetManifestResourceStream("!AvaloniaResources") as UnmanagedMemoryStream;

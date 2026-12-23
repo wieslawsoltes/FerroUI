@@ -25,6 +25,20 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         return _images[assembly.Location] = (image, image.GetMetadataReader());
     }
 
+    /// <summary>The annotations of the constraints of a type parameter, in their order: reflection has none of a constraint. No value where it has the one that holds around it.</summary>
+    internal byte?[] AnnotationsOfConstraints(Type parameter)
+    {
+        var reader = Open(parameter.Module.Assembly).Reader;
+        var of = reader.GetGenericParameter((GenericParameterHandle)MetadataTokens.EntityHandle(parameter.MetadataToken));
+        return of.GetConstraints().Select(one => reader.GetGenericParameterConstraint(one).GetCustomAttributes().Select(reader.GetCustomAttribute).Where(a => NameOf(a.Constructor) == "NullableAttribute")
+            .Select(a => reader.GetBlobBytes(a.Value) is var value && value.Length > 5 ? (byte?)value[6] : value[2]).FirstOrDefault()).ToArray();
+
+        // The value begins after two bytes: one annotation, or the number of them and each. The attribute is in the assembly itself.
+        string? NameOf(EntityHandle constructor) => constructor.Kind == HandleKind.MethodDefinition
+            ? reader.GetString(reader.GetTypeDefinition(reader.GetMethodDefinition((MethodDefinitionHandle)constructor).GetDeclaringType()).Name)
+            : reader.GetMemberReference((MemberReferenceHandle)constructor).Parent is { Kind: HandleKind.TypeReference } parent ? reader.GetString(reader.GetTypeReference((TypeReferenceHandle)parent).Name) : null;
+    }
+
     private sealed class NotPlain : Exception;
     private sealed record Value(string Text, Type? Type, bool IsThis = false, bool IsAtom = true, object? Constant = null)
     {

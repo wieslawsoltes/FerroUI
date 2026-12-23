@@ -2044,10 +2044,12 @@ internal sealed partial class ShimEmitter
             else if ((spa & GenericParameterAttributes.ReferenceTypeConstraint) != 0) cl.Add(annotation == 2 ? "class?" : "class");
             else if (annotation == 1 && gp.GetGenericParameterConstraints().Length == 0) cl.Add("notnull");
 
-            foreach (var c in gp.GetGenericParameterConstraints())
+            var constrained = gp.GetGenericParameterConstraints();
+            var annotations = constrained.Length == 0 ? [] : _plain.AnnotationsOfConstraints(gp);
+            foreach (var (c, own) in constrained.Zip(annotations))
             {
                 if (c.FullName == "System.ValueType" && isStruct) continue;
-                cl.Add(FormatType(c));
+                cl.Add(FormatType(c) + ((own ?? NullablesOf([], (MemberInfo?)gp.DeclaringMethod ?? gp.DeclaringType).Next()) == 2 ? "?" : ""));
             }
             if ((spa & GenericParameterAttributes.DefaultConstructorConstraint) != 0 && !isStruct)
                 cl.Add("new()");

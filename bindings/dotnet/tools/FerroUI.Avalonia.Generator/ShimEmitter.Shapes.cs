@@ -47,9 +47,9 @@ internal sealed partial class ShimEmitter
     {
         static string First(string name) => name[..Math.Max(0, name.AsSpan().LastIndexOfAnyInRange('A', 'Z'))];
         var own = t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-        var lists = c.GetParameters().Select(p => (Property: p.IsOptional && IsRow(p.ParameterType)
-            && own.Where(o => o.SetMethod is null && o.PropertyType == p.ParameterType && string.Equals(First(o.Name), First(p.Name!), StringComparison.OrdinalIgnoreCase)).ToArray() is [var one] ? one : null, Given: p)).ToArray();
-        return lists.Length > 1 && Array.TrueForAll(lists, static one => one.Property != null) ? lists! : null;
+        var lists = c.GetParameters().Select(p => (Property: (p.IsOptional && IsRow(p.ParameterType)
+            && own.Where(o => o.SetMethod is null && o.PropertyType == p.ParameterType && string.Equals(First(o.Name), First(p.Name!), StringComparison.OrdinalIgnoreCase)).ToArray() is [var one] ? one : null)!, Given: p)).ToArray();
+        return lists.Length > 1 && Array.TrueForAll(lists, static one => one.Property != null) ? lists : null;
     }
 
     /// <summary>What the constructor of such a type does, and the fields it has for that.</summary>

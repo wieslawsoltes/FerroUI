@@ -2460,7 +2460,7 @@ namespace Avalonia.Controls
     {
          bool IsSelected { get; set; }
     }
-    public partial interface ITemplate<TControl> : global::Avalonia.Styling.ITemplate where TControl : global::Avalonia.Controls.Control
+    public partial interface ITemplate<TControl> : global::Avalonia.Styling.ITemplate where TControl : global::Avalonia.Controls.Control?
     {
          TControl Build();
     }
@@ -7308,7 +7308,7 @@ namespace Avalonia.Controls.Templates
     public static unsafe partial class FuncTemplateNameScopeExtensions
     {
     }
-    public partial class FuncTemplate<TControl> : global::Avalonia.Controls.ITemplate<TControl>, global::Avalonia.Styling.ITemplate where TControl : global::Avalonia.Controls.Control
+    public partial class FuncTemplate<TControl> : global::Avalonia.Controls.ITemplate<TControl>, global::Avalonia.Styling.ITemplate where TControl : global::Avalonia.Controls.Control?
     {
         internal readonly global::System.Func<TControl> _func;
         public FuncTemplate(global::System.Func<TControl> func) { this._func = func ?? throw new global::System.ArgumentNullException("func"); }
@@ -7316,7 +7316,7 @@ namespace Avalonia.Controls.Templates
         public TControl Build() => this._func.Invoke();
         object? global::Avalonia.Styling.ITemplate.Build() => Build();
     }
-    public partial class FuncTemplate<TParam, TControl> : global::Avalonia.Controls.Templates.ITemplate<TParam, TControl> where TControl : global::Avalonia.Controls.Control
+    public partial class FuncTemplate<TParam, TControl> : global::Avalonia.Controls.Templates.ITemplate<TParam, TControl> where TControl : global::Avalonia.Controls.Control?
     {
         internal readonly global::System.Func<TParam, global::Avalonia.Controls.INameScope, TControl> _func;
         public FuncTemplate(global::System.Func<TParam, global::Avalonia.Controls.INameScope, TControl> func) { this._func = func ?? throw new global::System.ArgumentNullException("func"); }
