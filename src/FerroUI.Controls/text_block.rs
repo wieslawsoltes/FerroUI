@@ -312,11 +312,9 @@ impl LayoutableImpl for TextBlock {
         }
         // A zero constraint is laid out apart (`keeps_text_layout_for`).
         const LEAST: f64 = 1e-6;
-        let width = if this.text_wrapping() == TextWrapping::NoWrap
-            && Rc::ptr_eq(&this.text_trimming(), &<dyn TextTrimming>::none())
-        {
+        let width = if text_layout.has_whole_lines() {
             (LEAST, f64::INFINITY)
-        } else if this.is_unwrapped_and_untrimmed(&text_layout) {
+        } else if Self::is_unwrapped_and_untrimmed(&text_layout) {
             // Any width its lines fit (section 9.27).
             (text_layout.width_including_trailing_whitespace().max(LEAST), f64::INFINITY)
         } else {
@@ -1241,6 +1239,11 @@ impl TextBlock {
             self.measure_embedded_controls(self.get_max_size_from_constraint());
         }
 
+        // The text block itself changes no text while it makes the layout of its text, so it reads the
+        // text where it is; what a derived class or an inline does is not known.
+        if std::ptr::eq(self.get_type(), <TextBlock as ferroui_base::StaticType>::TYPE) && !self.has_complex_content() {
+            return self.with_value(Self::text_property(), |text| self.create_text_layout(text.as_deref()));
+        }
         let text = self.text();
         self.create_text_layout(text.as_deref())
     }
@@ -1882,13 +1885,12 @@ impl TextBlock {
         };
 
         let left = self.layout_text_alignment.get() == TextAlignment::Left;
-        let whole_lines = left
-            && self.text_wrapping() == TextWrapping::NoWrap
-            && Rc::ptr_eq(&self.text_trimming(), &<dyn TextTrimming>::none());
+        // The layout says what it was made with: a change of the properties lets it go.
+        let whole_lines = left && text_layout.has_whole_lines();
         // Inlines without a control among them are laid out as a text is (section 9.27).
         !self.has_embedded_controls()
             && Self::holds_layout_for(&text_layout, self.constraint.get(), constraint, left, whole_lines, || {
-                self.is_unwrapped_and_untrimmed(&text_layout)
+                Self::is_unwrapped_and_untrimmed(&text_layout)
             })
     }
 
@@ -1996,8 +1998,8 @@ impl TextBlock {
     /// Whether the layout is of text that does not wrap and no line of it was trimmed: it has
     /// the same lines at any width they fit (a line is trimmed only when it does not fit, or
     /// when lines after it are left out, which the width does not decide without wrapping).
-    fn is_unwrapped_and_untrimmed(&self, text_layout: &TextLayout) -> bool {
-        self.text_wrapping() == TextWrapping::NoWrap && !text_layout.has_collapsed_lines()
+    fn is_unwrapped_and_untrimmed(text_layout: &TextLayout) -> bool {
+        text_layout.is_unwrapped() && !text_layout.has_collapsed_lines()
     }
 
     fn measure_embedded_controls(&self, constraint: Size) -> bool {

@@ -1355,6 +1355,18 @@ impl TextLayout {
         }
     }
 
+    /// Whether the text does not wrap.
+    #[doc(hidden)]
+    pub fn is_unwrapped(&self) -> bool {
+        self.paragraph_properties.text_wrapping() == TextWrapping::NoWrap
+    }
+
+    /// Whether each line is a whole paragraph at any width: the text neither wraps nor is trimmed.
+    #[doc(hidden)]
+    pub fn has_whole_lines(&self) -> bool {
+        self.is_unwrapped() && self.is_trimming_none()
+    }
+
     /// `_textTrimming == TextTrimming.None`.
     fn is_trimming_none(&self) -> bool {
         Rc::ptr_eq(&self.text_trimming, &<dyn TextTrimming>::none())
