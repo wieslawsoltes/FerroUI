@@ -316,6 +316,29 @@ fn a_weaker_value_does_not_stop_the_resource_of_the_rule_over_it() {
     });
 }
 
+/// The source of a rule that went off before it gave a value goes on: its first value is that of the property, and with the next one the property is looked
+/// at, for which the rule gives nothing.
+#[test]
+fn a_source_whose_rule_is_off_gives_the_property_one_value() {
+    in_each_engine(|of| {
+        let source = LightweightSubject::<BoxedValue>::new();
+        let selector = Selectors::of_type::<Class1>().class("one");
+        of.root.styles().add(Style::with_setters(selector, [Setter::new_binding(plain().as_property(), Rc::new(source.clone()))]));
+        of.part.classes().add("one");
+        of.attach();
+        of.part.classes().remove("one");
+        of.is(plain(), 3, Unset, &[]);
+        source.on_next(Rc::new(100));
+        of.is(plain(), 100, StyleTrigger, &["DiffPlain 3 to 100 StyleTrigger"]);
+        source.on_next(Rc::new(101));
+        of.is(plain(), 3, Unset, &["DiffPlain 100 to 3 Unset"]);
+        of.part.classes().add("one");
+        source.on_next(Rc::new(102));
+        source.on_next(Rc::new(103));
+        of.is(plain(), 103, StyleTrigger, &["DiffPlain 3 to 102 StyleTrigger", "DiffPlain 102 to 103 StyleTrigger"]);
+    });
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]

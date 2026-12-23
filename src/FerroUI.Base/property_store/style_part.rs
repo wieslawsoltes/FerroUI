@@ -504,7 +504,7 @@ impl ValueStore {
     }
 
     /// Whether a style of the element has a frame of its own.
-    fn has_style_frames(&self) -> bool {
+    pub(super) fn has_style_frames(&self) -> bool {
         self.has_frames()
             && self.rare.get().is_some_and(|rare| {
                 rare.frames.borrow().iter().any(|frame| !frame.as_any().is::<ImmediateValueFrame>())

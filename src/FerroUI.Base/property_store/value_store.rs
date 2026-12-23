@@ -2216,7 +2216,8 @@ impl ValueStore {
     }
 
     /// A value that a source gives, where the property has none. Nobody asks whether the frame is on: a source that
-    /// began while it was goes on until another value takes its place, and looks decide from then on.
+    /// began while it was goes on until another value takes its place, and looks decide from then on. The next value of
+    /// the source is not written in place therefore, where the frame may be off.
     fn add_value_of_source(
         &self,
         owner: &FerroObject,
@@ -2229,7 +2230,7 @@ impl ValueStore {
         }
         let effective = self.create_and_add_effective_value(owner, property);
         effective.set_and_raise(owner, entry, priority);
-        if self.has_style() && !self.is_given_by_a_look(property, entry) {
+        if (self.has_style() || self.has_style_frames()) && !self.is_given_by_a_look(property, entry) {
             effective.came_without_a_look();
         }
     }
