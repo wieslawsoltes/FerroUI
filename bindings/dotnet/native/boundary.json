@@ -6,7 +6,7 @@
       "functions": [
         "ferro_avalonia_answers", "ferro_avalonia_changes", "ferro_avalonia_changes_take", "ferro_avalonia_changes_wait",
         "ferro_avalonia_classes_set", "ferro_avalonia_convert", "ferro_avalonia_describe", "ferro_avalonia_direct_changed",
-        "ferro_avalonia_direct_property", "ferro_avalonia_effect_parse", "ferro_avalonia_error_is_range", "ferro_avalonia_error_text",
+        "ferro_avalonia_direct_property", "ferro_avalonia_effect_parse", "ferro_avalonia_error_kind", "ferro_avalonia_error_text",
         "ferro_avalonia_follow", "ferro_avalonia_font_features", "ferro_avalonia_hearing_version", "ferro_avalonia_inherited_version", "ferro_avalonia_log_text",
         "ferro_avalonia_object_address", "ferro_avalonia_points", "ferro_avalonia_property", "ferro_avalonia_property_coerce",
         "ferro_avalonia_property_default", "ferro_avalonia_property_number", "ferro_avalonia_quiet", "ferro_avalonia_record_blocks",

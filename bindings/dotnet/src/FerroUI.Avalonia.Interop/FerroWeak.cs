@@ -15,10 +15,4 @@ public static unsafe class FerroWeak
 }
 
 /// <summary>Gives handles back from any thread: finalizers run on another than the one of FerroUI.</summary>
-public static class FerroHandleRegistry
-{
-    /// <summary>Releases a handle on its thread. <paramref name="peer"/> is the weak handle FerroUI knows the object of .NET by: another object
-    /// gets it once FerroUI has forgotten this one.</summary>
-    public static void ScheduleRelease(ulong handle, nint peer = 0) => FerroImports.ReleaseLater(handle, peer);
-    public static void DrainPendingReleases() => FerroImports.ReleaseNow();
-}
+public static partial class FerroHandleRegistry;
