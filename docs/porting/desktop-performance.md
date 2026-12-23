@@ -9853,7 +9853,9 @@ The list is a sequence of what the children of the visual show, one child after 
   finding them never costs more than two walks over the children.
 - **The whole list** is made where the notes do not say enough: a composition visual comes, leaves, or is needed; the children have the order of a Z index; more than half
   of the children are noted. A child that is listed by itself is looked at with its neighbours, about two visuals for one, so from there on the notes would save nothing. Both ways
-  give the same list.
+  give the same list. A child that comes and then draws is noted for both, so of those a quarter of the children is the most.
+- **A long panel that showed nothing** has no list, as it had nothing to put in one. It gets an empty one with the first note. Without it the first child of 3,000 that
+  shows something had all of them looked at.
 - **One notice instead of two.** The renderer was told of a change of the visual children by the visual that changed, and once more by the collection of the logical children.
   The order and the number of what is shown are those of the visual children. They say so themselves (`IRenderer::children_reordered`), and the second notice is gone.
 
