@@ -195,6 +195,51 @@ crate::ferro_class_info!(StyledElement {
     ],
 });
 
+crate::ferro_thread_local! {
+    /// The place of the styles of an element among those who listen to it ([`StyledElement::place_styles_before`]).
+    static STYLES_HEAR_RESOURCES: Rc<dyn Fn(&ResourcesChangedEventArgs)> = Rc::new(|_| {});
+    static STYLES_HEAR_THEME: Rc<dyn Fn()> = Rc::new(|| {});
+}
+
+fn styles_hear_resources() -> Rc<dyn Fn(&ResourcesChangedEventArgs)> {
+    STYLES_HEAR_RESOURCES.with(Rc::clone)
+}
+
+fn styles_hear_theme() -> Rc<dyn Fn()> {
+    STYLES_HEAR_THEME.with(Rc::clone)
+}
+
+/// The token of the place that the styles have in a list.
+fn place_in<F: ?Sized>(handlers: &HandlerList<F>, place: &Rc<F>) -> Option<u64> {
+    handlers.snapshot().iter().find(|(_, handler)| Rc::ptr_eq(handler, place)).map(|(token, _)| *token)
+}
+
+/// Tells who listens to an element, and its styles at their place: behind all, where nobody began to listen after them.
+#[inline(always)]
+fn tell_with_styles<F: ?Sized>(handlers: &HandlerList<F>, place: fn() -> Rc<F>, tell_styles: impl Fn(), tell: impl Fn(&F)) {
+    if handlers.is_empty() {
+        return tell_styles();
+    }
+    tell_among(handlers, &place(), &tell_styles, &tell);
+}
+
+#[inline(never)]
+fn tell_among<F: ?Sized>(handlers: &HandlerList<F>, place: &Rc<F>, tell_styles: &dyn Fn(), tell: &dyn Fn(&F)) {
+    let mut are_told = false;
+    // Who begins to listen while the others are told is not told of this change.
+    for (_, handler) in handlers.snapshot().iter() {
+        if Rc::ptr_eq(handler, place) {
+            are_told = true;
+            tell_styles();
+        } else {
+            tell(handler);
+        }
+    }
+    if !are_told {
+        tell_styles();
+    }
+}
+
 crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
     // The handler leaves where the property is not one it named (`reacts_to`); the theme
     // variant it only passes on to the listeners of the element, and to the store where a
@@ -236,12 +281,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
         if change.is_for(HANDLER, Self::theme_property().as_property()) {
             this.on_control_theme_changed();
         } else if change.is_for(HANDLER, ThemeVariant::actual_theme_variant_property().as_property()) {
-            this.values().style_resources_changed(this, None);
-            if !this.actual_theme_variant_changed.is_empty() {
-                for (_, handler) in this.actual_theme_variant_changed.snapshot().iter() {
-                    handler();
-                }
-            }
+            let of_styles = || this.values().style_resources_changed(this, None);
+            tell_with_styles(&this.actual_theme_variant_changed, styles_hear_theme, of_styles, |handler| handler());
         }
     }
 } }
@@ -533,8 +574,7 @@ impl StyledElement {
     }
 
     fn subscribe_resources_changed(&self, handler: Rc<dyn Fn(&ResourcesChangedEventArgs)>) -> Rc<dyn IDisposable> {
-        self.hear_resources();
-        let token = self.resources_changed.add(handler);
+        let token = self.add_resources_changed_handler(handler);
         let weak = self.to_ref().downgrade();
         Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -549,7 +589,7 @@ impl StyledElement {
     }
 
     fn subscribe_actual_theme_variant_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        let token = self.actual_theme_variant_changed.add(handler);
+        let token = self.add_actual_theme_variant_changed_handler(handler);
         let weak = self.to_ref().downgrade();
         Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -565,6 +605,7 @@ impl StyledElement {
     #[doc(hidden)]
     pub fn add_resources_changed_handler(&self, handler: Rc<dyn Fn(&ResourcesChangedEventArgs)>) -> u64 {
         self.hear_resources();
+        self.place_styles_before(&self.resources_changed, styles_hear_resources);
         self.resources_changed.add(handler)
     }
 
@@ -578,6 +619,7 @@ impl StyledElement {
     /// [`add_resources_changed_handler`](Self::add_resources_changed_handler).
     #[doc(hidden)]
     pub fn add_actual_theme_variant_changed_handler(&self, handler: Rc<dyn Fn()>) -> u64 {
+        self.place_styles_before(&self.actual_theme_variant_changed, styles_hear_theme);
         self.actual_theme_variant_changed.add(handler)
     }
 
@@ -588,11 +630,31 @@ impl StyledElement {
         self.actual_theme_variant_changed.remove(token)
     }
 
+    /// Somebody begins to listen to the element. Its styles look up their resources without a handler, and hear of a change behind all who listened before
+    /// them, as the expressions of setters would. Where they look some up already, a handler that does nothing keeps their place before the new one.
+    fn place_styles_before<F: ?Sized>(&self, handlers: &HandlerList<F>, place: fn() -> Rc<F>) {
+        if self.values().naming_rules() != 0 && place_in(handlers, &place()).is_none() {
+            handlers.add(place());
+        }
+    }
+
+    /// The styles of the element look up their resources anew, behind all who listen by now.
+    pub(crate) fn styles_begin_anew(&self) {
+        if let Some(place) = place_in(&self.resources_changed, &styles_hear_resources()) {
+            self.resources_changed.remove(place);
+        }
+        if let Some(place) = place_in(&self.actual_theme_variant_changed, &styles_hear_theme()) {
+            self.actual_theme_variant_changed.remove(place);
+        }
+    }
+
     /// How many handlers follow the resources and the theme variant of the element, for the tests of what
     /// subscribes to them.
     #[doc(hidden)]
     pub fn resource_handler_counts(&self) -> (usize, usize) {
-        (self.resources_changed.len(), self.actual_theme_variant_changed.len())
+        let of_resources = usize::from(place_in(&self.resources_changed, &styles_hear_resources()).is_some());
+        let of_theme = usize::from(place_in(&self.actual_theme_variant_changed, &styles_hear_theme()).is_some());
+        (self.resources_changed.len() - of_resources, self.actual_theme_variant_changed.len() - of_theme)
     }
 
     // --- properties -------------------------------------------------------
@@ -1980,12 +2042,8 @@ impl StyledElement {
 
         self.last_resources_changed_event_args.set(e);
 
-        self.values().style_resources_changed(self, Some(&e));
-        if !self.resources_changed.is_empty() {
-            for (_, handler) in self.resources_changed.snapshot().iter() {
-                handler(&e);
-            }
-        }
+        let of_styles = || self.values().style_resources_changed(self, Some(&e));
+        tell_with_styles(&self.resources_changed, styles_hear_resources, of_styles, |handler| handler(&e));
 
         if propagate {
             self.notify_child_resources_changed(e);
