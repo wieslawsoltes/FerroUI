@@ -11,6 +11,12 @@
 src/FerroUI.TextMate/tests/fixtures/pinned-grammars/*.tmLanguage.json -text
 src/FerroUI.TextMate/tests/fixtures/pinned-grammars/*.ng.json -text
 
+# A call of FerroUI.DotNet is a place in a table, and the number that says which table it is stands apart from
+# the places: lines of two versions of these files together fit neither. Git takes a version as a whole, and
+# leaves a file both sides changed to the generator (scripts/check_dotnet_boundary.py --check).
+bindings/dotnet/src/*/Generated/FerroAbi.g.cs -merge
+bindings/dotnet/native/src/bound.rs -merge
+
 # The PDFium patch applies to PDFium's LF files with git apply: its bytes stay as committed in every
 # checkout (`* text=auto` would give it CRLF on Windows).
 external/pdfium/patches/*.patch -text

@@ -3484,8 +3484,12 @@ mod absent {
     }
 }
 
-/// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 6899287873599220114;
+/// A number for the names of the functions in their order: a function at another place gives another one.
+const ORDER: u64 = 14696803063631190418;
+/// A number for what they take.
+const TAKES: u64 = 5335468038049428110;
+/// The number the assemblies of .NET were generated with, too: it differs when the functions, their order, or what they take, do.
+pub const FINGERPRINT: u64 = ORDER ^ TAKES;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

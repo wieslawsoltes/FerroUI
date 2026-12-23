@@ -705,6 +705,12 @@ mod tests {
     }
 
     #[test]
+    fn the_functions_are_given_to_code_that_was_generated_with_them() {
+        assert!(!bound::ferro_avalonia_bound(bound::FINGERPRINT).is_null());
+        assert!(bound::ferro_avalonia_bound(bound::FINGERPRINT ^ 1).is_null());
+    }
+
+    #[test]
     fn capabilities_report_shared_memory_and_backends() {
         let caps = ferro_avalonia_capabilities();
         assert_ne!(caps & FERRO_CAP_SHARED_SIGNALS, 0);

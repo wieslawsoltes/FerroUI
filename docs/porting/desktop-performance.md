@@ -9248,7 +9248,7 @@ What is observable is what section 9.42 says for an element that draws: the comp
 visual for it until it is asked for. The scenes `wall`, `moves`, `recolor` and `grow` of the frame
 benchmarks and the start `tiles` have tiles that clip.
 
-Measured with the sections around it: the table of section 9.132.
+Measured with the sections around it: the table of section 9.147.
 
 ### 9.116 The paints of solid draws stay where they are
 
@@ -9270,7 +9270,7 @@ the paint as they left it.
 No call of Skia is added; the values and their order are the same. Tests: those of section 9.31 and
 `kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_option_changes`.
 
-Measured with the sections around it: the table of section 9.132.
+Measured with the sections around it: the table of section 9.147.
 
 ### 9.117 The bounds and the transform of a drawing item
 
@@ -9306,7 +9306,7 @@ corners), `a_moved_transform_is_the_product_with_the_translation`, and the asser
   thread the recorder for them, by estimate a tenth of its time, and would be a second recorder beside
   the one of Skia, with its own rules for clips and order.
 
-Measured with the sections around it: the table of section 9.132.
+Measured with the sections around it: the table of section 9.147.
 
 ### 9.118 What a clip that waits costs
 
@@ -9342,7 +9342,7 @@ Tests: `clip_shaders_that_wait_for_a_draw_they_change_give_the_pixels_of_those_s
 scenes), `a_clip_shader_keeps_the_pixels_that_are_one_further_in`, `a_held_clip_is_small`, and those of
 section 9.114.
 
-Measured with the sections around it: the table of section 9.132.
+Measured with the sections around it: the table of section 9.147.
 
 ### 9.119 The elements of a layout share the way to the root
 
@@ -9378,6 +9378,10 @@ change, also from within the layout and with elements that go to another window,
 call with those of a manager that does not share. It holds for any choice of the elements that stay on
 the way. `elements_leave_only_the_way_that_another_one_can_take` counts the elements put on it and the
 steps of a chain that gets another size.
+
+The scene for the last rule is `deep`, where each of the 48 numbers that change in a frame sits in twelve boxes of its own: the way was put on them and taken off
+again for nothing. The table in section 9.147 is from before that rule. Its other scenes, where many elements beside each other are laid out, changed in other ways as
+well, so it does not say what the shared way gives there.
 
 ### 9.120 The values, the styles and the resources of an element take less memory
 
@@ -9522,7 +9526,7 @@ eight who ask one has it), `start_times.rs` (what goes on inside itself counts o
 `start_ahead.rs::nothing_is_begun_without_a_screen`, `DesktopTest ends` (a program that sets the
 application up and ends while the threads are at work).
 
-Measured with the sections around it: the table of section 9.132.
+Measured with the sections around it: the table of section 9.147.
 
 ### 9.122 An object is written to where it stays
 
@@ -9730,7 +9734,7 @@ range, the map of the places of the items (section 9.47), and the search for wha
 - **The render thread asks blocks of 64 ranges before ranges.** For the one list that is still long, a panel with thousands of children.
 
 `composition_work_of_a_change_is_the_list_of_its_part_of_the_window`, `what_is_far_outside_the_clip_is_not_drawn_below_a_long_list` and
-`a_list_of_more_items_than_a_block_draws_what_changed` check the three; the numbers are in section 9.132.
+`a_list_of_more_items_than_a_block_draws_what_changed` check the three; the numbers are in section 9.147.
 
 ### 9.130 An item is placed in the clip around it
 
@@ -9968,6 +9972,10 @@ background, tab stops or features, and it fits. A ligature, a mark, a character 
 `a_line_in_one_piece_answers_as_the_line_of_the_formatter` lays out 3,000 random texts both ways and compares every answer, before and after the line is made;
 `a_plain_text_is_recorded_as_the_glyph_run_of_its_line` compares the recordings, and `a_plain_text_shaped_into_a_list_has_the_glyphs_of_its_buffer` the shaper.
 
+This section and the four after it were counted together, with the other changes of the table in section 9.147. The scene for them is `text`, where the texts of a window
+change in every frame: from main to now the UI thread went from 26.1 to 16.6 million instructions a frame, the show of the window from 48.9 to 35.9 million, and the
+memory from 108 to 95.0 MB. The wrapped text of `paragraph` takes the general way and gained least, from 12.5 to 12.0 million.
+
 ### 9.141 The glyph run of a short text is one block
 
 The glyph run Skia draws was made of a run, a list of its glyph indices, a list of their positions, and a lock around a cache of text blobs; on macOS a lock
@@ -9981,6 +9989,8 @@ by the cache, which most runs never use, and rises by the room for 16 glyphs tha
 `a_glyph_run_draws_the_same_from_two_threads_with_other_options_and_many_glyphs` draws one run from two threads, with two text options in turn, with fewer and with more
 glyphs than it has room for.
 
+The numbers are with those of section 9.140.
+
 ### 9.142 A service every text asks for is looked up once
 
 A text asked the locator for the font manager, the formatter, the shaper and the render interface each time it was laid out and drawn. Each lookup goes from the current resolver
@@ -9991,6 +10001,8 @@ if it is a constant: a factory, and a resolver that does not know (`get_constant
 table itself now, not in a closure that returns it, which every other lookup has too.
 
 `a_frequent_service_follows_registrations_scopes_and_resolvers` compares it with a lookup after each of these changes.
+
+The numbers are with those of section 9.140.
 
 ### 9.143 A changed text is laid out in the place of the last one
 
@@ -10004,6 +10016,8 @@ tree keeps nothing, and the list of a long text is given back when a short one f
 
 The random comparison of section 9.140 writes each layout over the one before it.
 
+The numbers are with those of section 9.140.
+
 ### 9.144 A text block asks its layout whether it holds
 
 A text block that is measured with another width asked the store for its wrapping and its trimming, and so did the answer how long a measure holds. Both are inherited, so each
@@ -10014,6 +10028,8 @@ laid out too. A text block reads its text where it is when it lays it out; it wa
 can change the text in the meantime.
 
 `a_layout_is_kept_by_what_it_was_made_with` has a derived text block that wraps while its `TextWrapping` says that it does not: it kept the layout of the first width before.
+
+The numbers are with those of section 9.140.
 
 ### 9.145 A list is told as the runs it is made of
 
@@ -10060,6 +10076,54 @@ back that did not help or is no longer needed.
 This lowers the time of a frame, not its instructions: the shapes across the row where two bands meet are drawn by both, one line of 200 tiles in `moves`.
 `the_rows_a_late_frame_changes_are_drawn_by_more_than_one_band` counts what each band draws: 4,000 tiles in one band before, 2,000 and 2,200 in two after.
 `the_rows_of_late_frames_are_drawn_in_bands_of_their_own_and_show_the_same` compares the bytes on Metal.
+
+### 9.147 The numbers of the sections above
+
+All scenes, main at `23c0c29a3d` against `7ba18f0732`, the state with the sections 9.119 to 9.145. Both are counted by the same test programs, built with the
+profile `dist`, on one machine: 240 frames of each scene. The threads and the start are in million instructions, a thread for one frame (the render thread of
+`cards` for one picture), the start for all of it up to the first frame; the memory is in MB. The factor is main divided by now: above 1 is less than main.
+
+| Scene | UI, main | now | factor | render, main | now | factor | start, main | now | factor | MB, main | now | factor |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `cards` | 8.94 | 7.11 | 1.26x | 305 | 298 | 1.02x | 449 | 360 | 1.25x | 183 | 146 | 1.26x |
+| `deep` | 1.05 | 0.927 | 1.14x | 6.72 | 6.43 | 1.05x | 491 | 416 | 1.18x | 190 | 161 | 1.18x |
+| `grow` | 0.102 | 0.085 | 1.19x | 9.97 | 8.86 | 1.13x | 1,898 | 1,481 | 1.28x | 465 | 342 | 1.36x |
+| `items` | 11.1 | 8.72 | 1.27x | 136 | 116 | 1.18x | 107 | 80.7 | 1.33x | 172 | 89.9 | 1.91x |
+| `lines` | 15.1 | 14.4 | 1.05x | 176 | 168 | 1.05x | 25.3 | 22.6 | 1.12x | 81.6 | 77.7 | 1.05x |
+| `list` | 0.118 | 0.095 | 1.24x | 21.9 | 21.9 | 1.00x | 33.3 | 21.9 | 1.52x | 79.5 | 76.1 | 1.04x |
+| `moves` | 3.54 | 2.55 | 1.39x | 350 | 346 | 1.01x | 536 | 415 | 1.29x | 184 | 147 | 1.25x |
+| `paragraph` | 12.5 | 12.0 | 1.05x | 45.5 | 45.4 | 1.00x | 72.3 | 68.7 | 1.05x | 84.4 | 82.5 | 1.02x |
+| `pile` | 0.051 | 0.040 | 1.28x | 5.50 | 5.11 | 1.08x | 850 | 661 | 1.29x | 246 | 191 | 1.29x |
+| `recolor` | 0.990 | 0.835 | 1.18x | 19.1 | 17.5 | 1.09x | 1,892 | 1,476 | 1.28x | 469 | 345 | 1.36x |
+| `reorder` | 12.8 | 1.87 | 6.82x | 13.8 | 6.02 | 2.30x | 778 | 606 | 1.28x | 235 | 183 | 1.28x |
+| `rows` | 59.1 | 26.6 | 2.22x | 1,359 | 1,319 | 1.03x | 1,913 | 1,519 | 1.26x | 475 | 343 | 1.38x |
+| `text` | 26.1 | 16.6 | 1.57x | 89.6 | 88.4 | 1.01x | 82.8 | 62.0 | 1.33x | 108 | 95.0 | 1.14x |
+| `theme_switch` | 10.9 | 9.19 | 1.18x | 27.6 | 27.0 | 1.02x | 161 | 129 | 1.24x | 91.2 | 84.2 | 1.08x |
+| `transforms` | 0.111 | 0.105 | 1.05x | 178 | 178 | 1.00x | 34.2 | 27.7 | 1.23x | 93.8 | 89.0 | 1.05x |
+| `wall` | 0.098 | 0.081 | 1.21x | 8.05 | 6.63 | 1.22x | 2,631 | 2,053 | 1.28x | 616 | 434 | 1.42x |
+| `wall+clock` | 0.094 | 0.073 | 1.29x | 4.79 | 3.32 | 1.44x | 2,632 | 2,054 | 1.28x | 616 | 434 | 1.42x |
+| `wall+pointer` | 0.123 | 0.085 | 1.44x | 8.05 | 6.60 | 1.22x | 2,631 | 2,054 | 1.28x | 618 | 434 | 1.42x |
+| `width` | 0.232 | 0.202 | 1.15x | 1.26 | 1.26 | 1.00x | 37.8 | 30.8 | 1.23x | 81.0 | 76.9 | 1.05x |
+| `gauntlet/16` | 56.4 | 47.5 | 1.19x | 374 | 366 | 1.02x |  |  |  | 190 | 159 | 1.20x |
+| `patchwork/17` | 33.6 | 22.5 | 1.50x | 597 | 585 | 1.02x |  |  |  | 516 | 373 | 1.38x |
+| `wall/20` | 0.090 | 0.078 | 1.16x | 3.67 | 3.65 | 1.00x |  |  |  | 1,627 | 1,101 | 1.48x |
+| `wall/20+pointer` | 0.234 | 0.089 | 2.62x | 3.67 | 3.65 | 1.01x |  |  |  | 1,634 | 1,101 | 1.48x |
+| `startup/controls` |  |  |  |  |  |  | 2,272 | 1,765 | 1.29x |  |  |  |
+| `startup/tiles` |  |  |  |  |  |  | 17,144 | 14,082 | 1.22x |  |  |  |
+
+**What is above main or above the state before.** The sums do not show it. Setting the content of `startup/tiles` takes 265 million instructions against 214 of
+main; the whole start of that scene is below main. The first frame of `startup/controls` takes 257.5 million: 337.3 on main, but 251.2 in the state these sections
+began with (`c2e27a8fa7`). Building the elements of a scene, a part of its start, takes up to 1.5 % more than in that state in most scenes, and no more than main in any.
+
+**`cards`.** Main drew 210 of its 240 frames there, the state now all 240. The line of the UI thread is for each frame that was asked for, which favours main; the one
+of the render thread is for each picture.
+
+**What is not in it.** The scenes are drawn into memory, without a window: the table says nothing of the bands or of Metal, and section 9.146 came after the count. So
+did the last rule of section 9.119, how far down the shared way goes. There is no number for either here.
+
+**The numbers are of all changes together.** They were made side by side and counted on one branch, so what a single section gave cannot be read here, except
+where its text says so. Two counts of one build were apart by up to 2,500 instructions a frame on the UI thread, 0.6 % on the render thread, 1.3 % for a start and
+1.7 % for the memory: a factor closer to 1 than that says nothing. How long a thread waits, instructions do not show.
 
 ### 9.148 A frame is drawn where it changed
 
