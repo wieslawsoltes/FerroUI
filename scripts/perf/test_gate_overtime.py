@@ -263,10 +263,18 @@ class CountTests(unittest.TestCase):
         )
         self.assertFalse(rows["frames/wall render_instructions"].regressed)
 
-    def test_a_time_alone_is_a_remark(self) -> None:
+    def test_a_time_alone_is_a_remark_until_it_is_confirmed(self) -> None:
         rows = self.rows(self.side("base", {"ui_ms_per_frame": 1.0}), self.side("candidate", {"ui_ms_per_frame": 1.2, "wall_p99_ms": 9.0}))
         self.assertEqual("slower (time alone)", rows["frames/wall ui_ms_per_frame"].verdict)
         self.assertFalse(rows["frames/wall ui_ms_per_frame"].regressed)
+        self.assertTrue(rows["frames/wall ui_ms_per_frame"].is_over, "one round says nothing, and more are asked for")
+        times = lambda name, *rounds: self.side(name, *({"ui_ms_per_frame": time} for time in rounds))
+        rows = self.rows(times("base", 1.0, 1.02, 0.99, 1.0, 1.01), times("candidate", 1.2, 1.21, 1.19, 1.2, 1.22))
+        self.assertEqual("REGRESSED (time)", rows["frames/wall ui_ms_per_frame"].verdict)
+        # Ten per cent and less are a remark, however steady.
+        rows = self.rows(times("base", *[1.0] * 5), times("candidate", *[1.09] * 5))
+        self.assertEqual("slower (time alone)", rows["frames/wall ui_ms_per_frame"].verdict)
+        self.assertFalse(rows["frames/wall ui_ms_per_frame"].is_over)
         # Where nothing is counted the time is all there is.
         uncounted = lambda name, time: self.side(name, {"ui_ms_per_frame": time, "instructions_per_frame": None})
         rows = self.rows(uncounted("base", 1.0), uncounted("candidate", 1.2))
@@ -381,6 +389,63 @@ class RecordedTests(unittest.TestCase):
         self.assertEqual({"gauntlet/16 footprint_growth_mb", "gauntlet/16 late_growth_mb"}, self.reported(main, branch))
         self.assertEqual(set(), self.reported(main, main[2:] + main[:2]))
 
+    def test_the_memory_after_the_frames_of_the_gauntlet(self) -> None:
+        main = of_a_scene("gauntlet/16", frames_mb=[190.4, 190.5, 189.6, 190.5, 189.8, 190.2, 189.9, 190.6, 190.5])
+        branch = of_a_scene("gauntlet/16", frames_mb=[197.9, 197.2, 197.4, 197.3, 199.6, 197.3, 197.3, 197.2, 197.3])
+        self.assertEqual({"gauntlet/16 frames_mb"}, self.reported(main, branch))
+        # A scene of main whose memory has two sizes.
+        two = [84.8, 85.0, 88.1, 88.2, 84.4, 85.0, 84.5, 87.1, 87.7]
+        for turn in range(len(two)):
+            self.assertEqual(set(), self.reported(of_a_scene("frames/paragraph", frames_mb=two), of_a_scene("frames/paragraph", frames_mb=two[turn:] + two[:turn])), turn)
+        small, large = [84.4, 85.0, 84.5, 84.8, 85.0], [88.1, 88.2, 87.1, 87.7, 85.0]
+        self.assertEqual(set(), self.reported(of_a_scene("frames/paragraph", frames_mb=small), of_a_scene("frames/paragraph", frames_mb=large)))
+
+    # What a frame of main took on a busy and on a quiet machine, round after round.
+    RENDER_MS = [32.932, 33.181, 34.603, 37.316, 32.554, 32.423, 64.919, 33.859, 34.137, 34.302, 33.009, 32.279, 32.292, 32.405, 32.51, 32.733]
+    UI_MS = [0.367, 0.384, 0.416, 0.378, 0.382, 0.37, 0.387, 0.406, 0.385, 0.504, 0.383, 0.389, 0.362, 0.358, 0.363, 0.37]
+    DRIFT = [1.026, 0.992, 1.249, 1.054, 1.0, 1.068, 1.007, 1.01, 1.083, 0.494, 1.026, 1.001, 1.069, 1.041, 1.038, 1.068]
+
+    @staticmethod
+    def timed(ui: list[float], render: list[float], held: float = 0.0, drift: list[float] | None = None) -> list[str]:
+        """The rounds of a scene whose instructions are the same in each of them, with `held` milliseconds a frame in which the render thread
+        waits: for a lock that another thread holds, or for a device."""
+        count = len(ui)
+        timeline: dict[str, list[object]] = {} if drift is None else {
+            "wall_p50_ms": [8.0] * count, "wall_p95_ms": [9.0] * count, "early_mean_ms": [8.0] * count, "late_mean_ms": [8.0 * ratio for ratio in drift],
+            "drift_ratio": list(drift), "timeline_ms": [[[8.0, 9.0]] * 4] * count,
+        }
+        return of_a_scene(
+            "gauntlet/16", ui_ms_per_frame=ui, render_ms_per_frame=[time + held for time in render], wall_ms_per_frame=[time + held for time in render],
+            ui_instructions_per_frame=[56_400_000] * count, render_instructions_per_frame=[373_500_000] * count, **timeline,
+        )
+
+    def test_a_lock_that_is_held_on_the_render_thread(self) -> None:
+        both = {"gauntlet/16 render_ms_per_frame", "gauntlet/16 wall_ms_per_frame"}
+        quiet = self.timed(self.UI_MS[11:], self.RENDER_MS[11:])
+        judge, rounds = self.judge(quiet, self.timed(self.UI_MS[11:], self.RENDER_MS[11:], held=5.0))
+        rows = {row.key: row for row in judge.rows()}
+        self.assertEqual(gate.CONFIRM_ROUNDS, rounds)
+        self.assertEqual(both, {key for key, row in rows.items() if row.regressed})
+        self.assertEqual({"REGRESSED (time)"}, {rows[key].verdict for key in both})
+        self.assertFalse(any(row.regressed for key, row in rows.items() if "instructions" in key))
+        # On a busy machine, whose rounds lie further apart, a wait has to be longer to be told from it.
+        busy = self.timed(self.UI_MS[:5], self.RENDER_MS[:5])
+        self.assertEqual(set(), self.reported(busy, self.timed(self.UI_MS[:5], self.RENDER_MS[:5], held=4.0)))
+        self.assertEqual(both, self.reported(busy, self.timed(self.UI_MS[:5], self.RENDER_MS[:5], held=8.0)))
+
+    def test_the_times_of_main_against_itself(self) -> None:
+        main = self.timed(self.UI_MS, self.RENDER_MS, drift=self.DRIFT)
+        self.assertIn("gauntlet/16 drift_ratio", {row.key for row in self.judge(main, main)[0].rows()})
+        for turn in range(1, len(main)):
+            self.assertEqual(set(), self.reported(main, main[turn:] + main[:turn]), turn)
+
+    def test_a_scene_that_becomes_slower_while_it_runs(self) -> None:
+        steady = self.timed(self.UI_MS[11:], self.RENDER_MS[11:], drift=self.DRIFT[11:])
+        slower = self.timed(self.UI_MS[11:], self.RENDER_MS[11:], drift=[1.5, 1.52, 1.48, 1.51, 1.55])
+        self.assertEqual({"gauntlet/16 drift_ratio"}, self.reported(steady, slower))
+        # One round of it is a round, and not the scene.
+        self.assertEqual(set(), self.reported(steady, self.timed(self.UI_MS[11:], self.RENDER_MS[11:], drift=[1.5, 1.04, 1.03, 1.04, 1.06])))
+
     def test_the_pointer_over_a_wall(self) -> None:
         def wall(bench: str, still: int, moved: int) -> list[str]:
             return of_a_scene(bench, ui_instructions_per_frame=[still]) + of_a_scene(bench + "+pointer", ui_instructions_per_frame=[moved])
@@ -435,7 +500,8 @@ class RecordedTests(unittest.TestCase):
         same = of_a_scene("frames/wall", ui_instructions_per_frame=[100_000] * 9, ui_ms_per_frame=[0.1] * 9, instructions_per_frame=[4_000_000] * 9)
         slow = of_a_scene("frames/wall", ui_instructions_per_frame=[100_000] * 9, ui_ms_per_frame=[0.9] * 9, instructions_per_frame=[4_000_000] * 9)
         more = of_a_scene("frames/wall", ui_instructions_per_frame=[120_000] * 9, ui_ms_per_frame=[0.1] * 9, instructions_per_frame=[4_020_000] * 9)
-        self.assertEqual(3, self.judge(same, slow)[1], "a time alone is not worth another round")
+        self.assertEqual(3, self.judge(same, same)[1], "what is the same is not worth another round")
+        self.assertEqual(gate.CONFIRM_ROUNDS, self.judge(same, slow)[1])
         self.assertEqual(gate.CONFIRM_ROUNDS, self.judge(same, more)[1])
 
 
