@@ -5,6 +5,116 @@ use crate::Ref;
 
 type Element = Ref<InputElement>;
 
+/// The children of an element a walk went into, and the one of them it is at (their number for none of them).
+struct Level {
+    parent: Element,
+    children: Vec<Element>,
+    at: usize,
+}
+
+/// A walk through the elements of a group, forwards or backwards. It keeps the children of the elements on the way
+/// down to where it is, so that a step to the next sibling does not read all children of the parent once more to
+/// find its place among them: a walk over a panel would cost the square of the number of its children.
+#[derive(Default)]
+pub(crate) struct TreeWalk {
+    levels: Vec<Level>,
+}
+
+impl TreeWalk {
+    /// The children `e` is one of. They are read when the walk did not come down through them: at its start, and
+    /// after a focus scope went straight to the element that has its focus.
+    fn level_of(&mut self, e: &Element) -> Option<&mut Level> {
+        let parent = TabNavigation::get_parent(e)?;
+        match self.levels.iter().rposition(|level| level.parent == parent) {
+            Some(found) => self.levels.truncate(found + 1),
+            None => {
+                let children = FocusHelpers::get_input_element_children(&parent);
+                self.levels.push(Level { parent, children, at: 0 });
+            }
+        }
+        let level = self.levels.last_mut()?;
+        if level.children.get(level.at) != Some(e) {
+            level.at = level.children.iter().position(|child| child == e).unwrap_or(level.children.len());
+        }
+        Some(level)
+    }
+
+    /// Goes to the child of `e` that `find` gives the place of, or to the element that has the focus of the scope `e`.
+    fn child(&mut self, e: &Element, find: fn(&[Element]) -> Option<usize>) -> Option<Element> {
+        if let Some(focused_element) = TabNavigation::focused_element(e) {
+            return Some(focused_element);
+        }
+        if !TabNavigation::is_visible_and_enabled(e) {
+            return None;
+        }
+        let children = FocusHelpers::get_input_element_children(e);
+        let at = find(&children)?;
+        let child = children[at].clone();
+        self.levels.push(Level { parent: e.clone(), children, at });
+        Some(child)
+    }
+
+    /// The first visible child of `e`.
+    fn first_child(&mut self, e: &Element) -> Option<Element> {
+        self.child(e, |children| children.iter().position(|child| TabNavigation::is_visible_and_enabled(child)))
+    }
+
+    /// The last visible child of `e`.
+    fn last_child(&mut self, e: &Element) -> Option<Element> {
+        self.child(e, |children| children.iter().rposition(|child| TabNavigation::is_visible_and_enabled(child)))
+    }
+
+    /// The last element inside `container`, or the first group on the way down to it.
+    fn last_in_tree(&mut self, container: &Element) -> Element {
+        let mut result = container.clone();
+        while let Some(last) = self.last_child(&result) {
+            result = last;
+            if TabNavigation::is_group(&result) {
+                break;
+            }
+        }
+        result
+    }
+
+    /// The element after `e` in the tree below `container`. What is inside a group is not visited.
+    pub(crate) fn next(&mut self, e: &Element, container: &Element) -> Option<Element> {
+        if e == container || !TabNavigation::is_group(e) {
+            let first = self.first_child(e);
+            if first.is_some() || e == container {
+                return first;
+            }
+        }
+
+        let mut current = e.clone();
+        loop {
+            if let Some(level) = self.level_of(&current) {
+                if let Some(sibling) = level.children.get(level.at + 1) {
+                    level.at += 1;
+                    return Some(sibling.clone());
+                }
+            }
+            current = TabNavigation::get_parent(&current).filter(|parent| parent != container)?;
+        }
+    }
+
+    /// The element before `e` in the tree below `container`, or the parent of `e` when nothing is before it.
+    pub(crate) fn previous(&mut self, e: &Element, container: &Element) -> Option<Element> {
+        if e == container {
+            return None;
+        }
+
+        let level = self.level_of(e)?;
+        match level.children[..level.at].iter().rposition(|child| TabNavigation::is_visible_and_enabled(child)) {
+            Some(before) => {
+                level.at = before;
+                let sibling = level.children[before].clone();
+                Some(if TabNavigation::is_group(&sibling) { sibling } else { self.last_in_tree(&sibling) })
+            }
+            None => Some(level.parent.clone()),
+        }
+    }
+}
+
 /// The implementation for default tab navigation.
 pub(crate) struct TabNavigation;
 
@@ -48,8 +158,10 @@ impl TabNavigation {
         let mut current_tabbing_type = tabbing_type;
 
         // Search down inside the container
+        let mut walk = TreeWalk::default();
         loop {
-            next_tab_element = Self::get_next_tab_in_group(next_tab_element.as_ref(), container, current_tabbing_type);
+            next_tab_element =
+                Self::get_next_tab_in_group(&mut walk, next_tab_element.as_ref(), container, current_tabbing_type);
             let Some(next) = &next_tab_element else { break };
 
             // Avoid the endless loop here for Cycle groups
@@ -84,7 +196,7 @@ impl TabNavigation {
     }
 
     pub fn get_next_tab_outside(e: &Element) -> Option<Element> {
-        let last = Self::get_last_in_tree(e);
+        let last = TreeWalk::default().last_in_tree(e);
         Self::get_next_tab(&last, false)
     }
 
@@ -109,7 +221,7 @@ impl TabNavigation {
                 // we want to go to the first item (not last) within the
                 // container
                 if tabbing_type == KeyboardNavigationMode::Once {
-                    return match Self::get_next_tab_in_group(None, container, tabbing_type) {
+                    return match Self::get_first_tab_in_group(container) {
                         None => {
                             if Self::is_tab_stop(container) {
                                 return Some(container.clone());
@@ -145,8 +257,10 @@ impl TabNavigation {
         let mut next_tab_element = e.cloned();
 
         // Look for element with the same TabIndex before the current element
+        let mut walk = TreeWalk::default();
         loop {
-            next_tab_element = Self::get_prev_tab_in_group(next_tab_element.as_ref(), container, tabbing_type);
+            next_tab_element =
+                Self::get_prev_tab_in_group(&mut walk, next_tab_element.as_ref(), container, tabbing_type);
             let Some(next) = &next_tab_element else { break };
 
             if next == container && tabbing_type == KeyboardNavigationMode::Local {
@@ -190,7 +304,7 @@ impl TabNavigation {
     }
 
     pub fn get_prev_tab_outside(e: &Element) -> Option<Element> {
-        let first = Self::get_first_child(e)?;
+        let first = TreeWalk::default().first_child(e)?;
         Self::get_prev_tab(Some(&first), None, false)
     }
 
@@ -218,54 +332,13 @@ impl TabNavigation {
         None
     }
 
-    fn get_first_child(e: &Element) -> Option<Element> {
-        // If the element has a FocusedElement it should be its first child
-        if let Some(focused_element) = Self::focused_element(e) {
-            return Some(focused_element);
-        }
-
-        // Return the first visible element.
-        if Self::is_visible_and_enabled(e) {
-            for ie in FocusHelpers::get_input_element_children(e) {
-                if Self::is_visible_and_enabled(&ie) {
-                    return Some(ie);
-                }
-                if let Some(first_child) = Self::get_first_child(&ie) {
-                    return Some(first_child);
-                }
-            }
-        }
-
-        None
-    }
-
-    fn get_last_child(e: &Element) -> Option<Element> {
-        // If the element has a FocusedElement it should be its last child
-        if let Some(focused_element) = Self::focused_element(e) {
-            return Some(focused_element);
-        }
-
-        // Return the last visible element.
-        if Self::is_visible_and_enabled(e) {
-            for ie in FocusHelpers::get_input_element_children(e).into_iter().rev() {
-                if Self::is_visible_and_enabled(&ie) {
-                    return Some(ie);
-                }
-                if let Some(last_child) = Self::get_last_child(&ie) {
-                    return Some(last_child);
-                }
-            }
-        }
-
-        None
-    }
-
     pub(crate) fn get_first_tab_in_group(container: &Element) -> Option<Element> {
         let mut first_tab_element: Option<Element> = None;
         let mut min_index_first_tab = i32::MIN;
 
+        let mut walk = TreeWalk::default();
         let mut curr_element = container.clone();
-        while let Some(next) = Self::get_next_in_tree(&curr_element, container) {
+        while let Some(next) = walk.next(&curr_element, container) {
             curr_element = next;
             if Self::is_tab_stop_or_group(&curr_element) {
                 let curr_priority = KeyboardNavigation::get_tab_index(&curr_element);
@@ -280,26 +353,11 @@ impl TabNavigation {
         first_tab_element
     }
 
-    fn get_last_in_tree(container: &Element) -> Element {
-        let mut result;
-        let mut c = Some(container.clone());
-
-        loop {
-            result = c.clone().expect("set before each iteration");
-            c = Self::get_last_child(&result);
-            match &c {
-                Some(next) if !Self::is_group(next) => {}
-                _ => break,
-            }
-        }
-
-        c.unwrap_or(result)
-    }
-
     fn get_last_tab_in_group(container: &Element) -> Option<Element> {
         let mut last_tab_element: Option<Element> = None;
         let mut max_index_first_tab = i32::MAX;
-        let mut curr_element = Some(Self::get_last_in_tree(container));
+        let mut walk = TreeWalk::default();
+        let mut curr_element = Some(walk.last_in_tree(container));
 
         while let Some(curr) = curr_element {
             if curr == *container {
@@ -315,49 +373,14 @@ impl TabNavigation {
                 }
             }
 
-            curr_element = Self::get_previous_in_tree(&curr, container);
+            curr_element = walk.previous(&curr, container);
         }
 
         last_tab_element
     }
 
-    fn get_next_in_tree(e: &Element, container: &Element) -> Option<Element> {
-        let mut result = None;
-
-        if e == container || !Self::is_group(e) {
-            result = Self::get_first_child(e);
-        }
-
-        if result.is_some() || e == container {
-            return result;
-        }
-
-        let mut parent = Some(e.clone());
-
-        while let Some(current) = parent {
-            if let Some(sibling) = Self::get_next_sibling(&current) {
-                return Some(sibling);
-            }
-
-            parent = Self::get_parent(&current);
-            if parent.as_ref() == Some(container) {
-                break;
-            }
-        }
-
-        None
-    }
-
-    fn get_next_sibling(e: &Element) -> Option<Element> {
-        let parent = Self::get_parent(e)?;
-        let children = FocusHelpers::get_input_element_children(&parent);
-
-        // go till itself, then search ahead
-        let index = children.iter().position(|child| child == e).unwrap_or(children.len());
-        children.into_iter().nth(index + 1)
-    }
-
     fn get_next_tab_in_group(
+        walk: &mut TreeWalk,
         e: Option<&Element>,
         container: &Element,
         tabbing_type: KeyboardNavigationMode,
@@ -377,15 +400,15 @@ impl TabNavigation {
             return None;
         }
 
-        Self::get_next_tab_with_same_index(e, container)
+        Self::get_next_tab_with_same_index(walk, e, container)
             .or_else(|| Self::get_next_tab_with_next_index(e, container, tabbing_type))
     }
 
-    fn get_next_tab_with_same_index(e: &Element, container: &Element) -> Option<Element> {
+    fn get_next_tab_with_same_index(walk: &mut TreeWalk, e: &Element, container: &Element) -> Option<Element> {
         let element_tab_priority = KeyboardNavigation::get_tab_index(e);
         let mut curr_element = e.clone();
 
-        while let Some(next) = Self::get_next_in_tree(&curr_element, container) {
+        while let Some(next) = walk.next(&curr_element, container) {
             curr_element = next;
             if Self::is_tab_stop_or_group(&curr_element)
                 && KeyboardNavigation::get_tab_index(&curr_element) == element_tab_priority
@@ -409,8 +432,9 @@ impl TabNavigation {
         let mut min_index = i32::MIN;
         let element_tab_priority = KeyboardNavigation::get_tab_index(e);
 
+        let mut walk = TreeWalk::default();
         let mut curr_element = container.clone();
-        while let Some(next) = Self::get_next_in_tree(&curr_element, container) {
+        while let Some(next) = walk.next(&curr_element, container) {
             curr_element = next;
             if Self::is_tab_stop_or_group(&curr_element) {
                 let curr_priority = KeyboardNavigation::get_tab_index(&curr_element);
@@ -436,6 +460,7 @@ impl TabNavigation {
     }
 
     fn get_prev_tab_in_group(
+        walk: &mut TreeWalk,
         e: Option<&Element>,
         container: &Element,
         tabbing_type: KeyboardNavigationMode,
@@ -456,13 +481,13 @@ impl TabNavigation {
             return None;
         }
 
-        Self::get_prev_tab_with_same_index(e, container)
+        Self::get_prev_tab_with_same_index(walk, e, container)
             .or_else(|| Self::get_prev_tab_with_prev_index(e, container, tabbing_type))
     }
 
-    fn get_prev_tab_with_same_index(e: &Element, container: &Element) -> Option<Element> {
+    fn get_prev_tab_with_same_index(walk: &mut TreeWalk, e: &Element, container: &Element) -> Option<Element> {
         let element_tab_priority = KeyboardNavigation::get_tab_index(e);
-        let mut curr_element = Self::get_previous_in_tree(e, container);
+        let mut curr_element = walk.previous(e, container);
 
         while let Some(curr) = curr_element {
             if Self::is_tab_stop_or_group(&curr)
@@ -472,7 +497,7 @@ impl TabNavigation {
                 return Some(curr);
             }
 
-            curr_element = Self::get_previous_in_tree(&curr, container);
+            curr_element = walk.previous(&curr, container);
         }
 
         None
@@ -489,7 +514,8 @@ impl TabNavigation {
         let element_tab_priority = KeyboardNavigation::get_tab_index(e);
         let mut max_index_first_tab = i32::MAX;
         let mut max_index = i32::MAX;
-        let mut curr_element = Some(Self::get_last_in_tree(container));
+        let mut walk = TreeWalk::default();
+        let mut curr_element = Some(walk.last_in_tree(container));
 
         while let Some(curr) = curr_element {
             if Self::is_tab_stop_or_group(&curr) && curr != *container {
@@ -506,7 +532,7 @@ impl TabNavigation {
                 }
             }
 
-            curr_element = Self::get_previous_in_tree(&curr, container);
+            curr_element = walk.previous(&curr, container);
         }
 
         // Cycle groups: if not found - return first element
@@ -515,39 +541,6 @@ impl TabNavigation {
         }
 
         next_tab_element
-    }
-
-    fn get_previous_in_tree(e: &Element, container: &Element) -> Option<Element> {
-        if e == container {
-            return None;
-        }
-
-        match Self::get_previous_sibling(e) {
-            Some(result) => {
-                if Self::is_group(&result) {
-                    Some(result)
-                } else {
-                    Some(Self::get_last_in_tree(&result))
-                }
-            }
-            None => Self::get_parent(e),
-        }
-    }
-
-    fn get_previous_sibling(e: &Element) -> Option<Element> {
-        let parent = Self::get_parent(e)?;
-        let mut prev = None;
-
-        for child in FocusHelpers::get_input_element_children(&parent) {
-            if child == *e {
-                break;
-            }
-            if Self::is_visible_and_enabled(&child) {
-                prev = Some(child);
-            }
-        }
-
-        prev
     }
 
     fn get_active_element(e: &Element) -> Option<Element> {
