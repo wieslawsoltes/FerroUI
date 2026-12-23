@@ -537,6 +537,24 @@ fn a_source_that_a_handler_changes_does_not_come_before_the_rule_that_is_told_ne
     });
 }
 
+/// The expression of a template that a rule ended is not begun when a weaker rule goes: it would go on with what it found, also out of the tree.
+#[test]
+fn a_weaker_rule_that_goes_does_not_begin_the_resource_of_a_template() {
+    in_each_engine(|of| {
+        resource(&of.root.resources(), "second", 1000);
+        of.style_of(None, plain(), "first");
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.follows(plain(), "second");
+        of.attach();
+        of.is(plain(), 1000, Template, &["DiffPlain 3 to 1000 Template"]);
+        of.part.classes().add("one");
+        of.root.styles().remove_at(0);
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 1000 to 10 StyleTrigger"]);
+        of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
+        of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+    });
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]

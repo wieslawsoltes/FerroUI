@@ -1436,9 +1436,11 @@ impl ValueStore {
         // The place of each active frame among the rules, once for the edge, the strongest first.
         let placed: SmallVec<[(&ValueFrameBase, Place); 4]> =
             frames.iter().rev().filter(|frame| frame.is_active()).map(|frame| (frame.base(), Self::place_of_frame(frame.base(), rules))).collect();
-        // Of two frames at one place the stronger comes first, and of a frame the entries as they are.
-        let of_frame = |property: &FerroProperty, asks: bool| {
-            placed.iter().enumerate().find_map(|(at, (frame, place))| {
+        // Of two frames at one place the stronger comes first, and of a frame the entries as they are. One behind the rule that gives the value is not
+        // asked: asking an entry begins its expression, which goes on then with what it finds now.
+        let of_frame = |property: &FerroProperty, asks: bool, before: Option<Place>| {
+            let mut placed = placed.iter().enumerate().take_while(|(_, (_, place))| before.is_none_or(|before| *place < before));
+            placed.find_map(|(at, (frame, place))| {
                 let (index, entry) = frame.entry_place(property)?;
                 (!asks || entry.has_value()).then_some((*place, at, index))
             })
@@ -1446,8 +1448,8 @@ impl ValueStore {
         let key = |change: &engine::Change| -> (Place, usize, usize) {
             let id = change.property.id();
             let rule = to.and_then(|to| to.on_for(id).next().map(|(rule, place)| (Place::of(to, rule, place), 0, 0)));
-            let frame = of_frame(change.property, true);
-            rule.into_iter().chain(frame).min().unwrap_or((Place::Lost(u32::MAX - id), 0, 0))
+            let frame = of_frame(change.property, true, rule.map(|(place, ..)| place));
+            frame.or(rule).unwrap_or((Place::Lost(u32::MAX - id), 0, 0))
         };
         // Most edges are in that order already: the keys are kept inline and checked as they are made.
         let rest = &edge.changes[edge.all_from..];
@@ -1464,7 +1466,7 @@ impl ValueStore {
         }
         order.iter().zip(&mut places[edge.all_from..]).for_each(|(index, place)| *place = keys[*index as usize].0);
         let changes_before = |at: Option<(Place, usize, usize)>| edge.all_from + order.partition_point(|index| Some(keys[*index as usize]) < at);
-        let before: Before = unasked.iter().map(|(_, property)| changes_before(of_frame(*property, false))).collect();
+        let before: Before = unasked.iter().map(|(_, property)| changes_before(of_frame(*property, false, None))).collect();
         if is_sorted {
             return (None, places, before);
         }
@@ -1664,7 +1666,8 @@ impl ValueStore {
         }
     }
 
-    /// What the frames of the element that a look at all came to before `place` give a property, the strongest first.
+    /// What the frames of the element that a look at all came to before `place` give a property, the strongest first: an animation, and what gives the value
+    /// under it. A look asks none behind that one.
     fn given_by_frames(&self, state: &StateRef, place: Place, property: &FerroProperty) -> SmallVec<[(Rc<dyn IValueEntry>, BindingPriority); 2]> {
         let mut given = SmallVec::new();
         let rules = &state.set().rules;
@@ -1676,12 +1679,16 @@ impl ValueStore {
         if let Some(rare) = self.rare.get().filter(|_| self.has_frames()) {
             for frame in rare.frames.borrow().iter().rev().filter(|frame| frame.is_active()) {
                 let at = frame.base().frame_priority();
-                if rule.is_none_or(|rule| at < rule.rank || at == rule.rank && frame.base().is_after_styles()) {
-                    given.extend(frame.base().entry_place(property).map(|(_, entry)| (entry, frame.base().priority())));
+                if rule.is_some_and(|rule| at > rule.rank || at == rule.rank && !frame.base().is_after_styles()) {
+                    continue;
+                }
+                let Some((_, entry)) = frame.base().entry_place(property).filter(|(_, entry)| entry.has_value()) else { continue };
+                given.push((entry, frame.base().priority()));
+                if frame.base().priority() > BindingPriority::Animation {
+                    break;
                 }
             }
         }
-        given.retain(|(entry, _)| entry.has_value());
         given
     }
 
