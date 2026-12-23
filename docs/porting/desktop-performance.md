@@ -572,9 +572,9 @@ together:
 | Tier | For | Run | About |
 |---|---|---|---|
 | 0 | docs, scripts, CI, a change whose runtime code is byte-equal (a build-time decision that only removes unreached code: compare the generated files or the executables) | no gate; the size run | 0 |
-| 1 | a narrow change, a part of a stack | `--quick` (2 rounds, up to 5 for what is over its tolerance; 120 frames a scene) with `--frames-filter` (scene names or prefixes ending in `*`; a filter that names no scene stops the gate) and a `--framework-filter` of the classes it can move | 15 to 20 minutes |
+| 1 | a narrow change, a part of a stack | `--quick` (2 rounds, up to 7 for what is over its tolerance; 120 frames a scene) with `--frames-filter` (scene names or prefixes ending in `*`; a filter that names no scene stops the gate) and a `--framework-filter` of the classes it can move | 15 to 20 minutes |
 | 2 | the stacks that are ready, merged into one temporary branch; a change of a hot path everywhere (the property store, layout, rendering) | `--batch`: every scene in 3 rounds, every class in 1 round | about 25 minutes |
-| 3 | a release | every scene and class in 3 timed rounds (`--profile dist --rounds 3 --max-rounds 4`) with `window` and `tdg`, on every platform (section 8.3) | hours |
+| 3 | a release | `--release`: every suite in 5 timed rounds with the profile `dist`, up to 10 for what is over its tolerance, on every platform (section 8.3) | hours |
 
 Tiers 1 and 2 build with `release`, for short builds and symbols to sample. Tier 3 measures `dist`, the build that ships: fat LTO in one code generation unit can inline differently, so a line can move there that did not move in `release`. Its first run in a target folder builds native Skia there, and a device build keeps `release`.
 
@@ -585,7 +585,7 @@ the stacks are merged. When a batch fails, the failing lines are measured on eac
 **The batch gate.** Every scene runs in 3 rounds and every class in 1. A micro-benchmark line that
 takes more instructions is measured again alone, up to 5 rounds, so that a benchmark whose count
 differs from one process to the next does not stop the gate; if it still takes more it fails. A
-time that moved with the same instructions is a remark, here as in every other gate. The first round of the
+time that moved with the same instructions is a warning, here as in every gate but that of a release. The first round of the
 base's micro-benchmarks is kept under `<scratch>/base-cache`, by commit and compiler, and the next
 batch on the same base does not measure it again (`--no-base-cache` measures it; a base that runs
 the candidate's copy of the benchmarks never reuses it).
@@ -598,10 +598,24 @@ compares the medians of the rounds. The side that runs first changes with the ro
 candidate in the first, candidate then base in the second): what a run leaves behind, the caches
 of the system and the heat of the machine, is then not always the start of the same side. What
 is over its tolerance is measured again, alternately and only its scenes and classes, until each
-side has 5 rounds of it (`CONFIRM_ROUNDS`; `--max-rounds`, default 9, is the end in any case), and
+side has 5 rounds of it (`CONFIRM_ROUNDS`), and
 fails when the rounds of the two sides lie apart: the lower quartile of the candidate above the
 upper quartile of the base. One round in which the system took memory back, or drew three frames
-more, then neither fails the gate nor hides a loss.
+more, then neither fails the gate nor hides a loss. `--max-rounds` (9, or as many as the last 5 rounds
+need) is the end of it. It is never less than `--rounds` and 5 more: with fewer a time could not be
+confirmed, and no gate could fail on one. A line that is over its tolerance and has not had its rounds
+is `NOT MEASURED (too few rounds)`, and the gate fails.
+
+**A scene the base does not have** is held against its first count. `--keep-first-counts` writes what
+such a scene counts (the instructions of each thread, the pictures, the memory, the work given to the
+device) to `tests/FerroUI.FrameBenchmarks/first-counts.json`, with the commit it was counted at and
+what counted it: the profile, the backend, the number of frames, the system and the compiler. A `--quick`
+gate is therefore never held against the count of a full one. From then on the gate compares
+the scene with that count, by the same tolerances as with a base, and prints the commit beside it. A
+count that is there is never replaced. When a scene itself changes, its lines are taken out of the
+file by hand, so that the change shows in the review. Times are not kept, since they are those of a
+machine in an hour: the drift and the spikes of such a scene are held against their limits, in the
+same 5 rounds. The last line of the gate names how many numbers have neither a base nor a first count.
 
 Counts decide first: the instructions of each thread and of each part of a start, the frames that
 were drawn, and the memory. What no count sees is a loss all the same: work of the GPU, a lock that
@@ -665,9 +679,8 @@ What it measures:
 - **The frame gate** (`samples/GauntletBenchmark/tests/frame_gate.rs`): the gauntlet at tier 16,
   the still wall at tier 20, and the patchwork at tier 17 in a headless window of 1280 x 820
   points at a scaling of 2, as the desktop program opens them, rendered through the compositor
-  into a raster Skia framebuffer or a Metal offscreen surface (`GATE_SURFACE=metal` / `--surface
-  metal`) in the render-thread mode of the desktop (`Compositor::with_render_thread`), with no
-  pointer device. The screens drive their own frames through the top level's animation frame
+  into each of the surfaces below (`--surface`, `GATE_SURFACE`) in the render-thread mode of the
+  desktop (`Compositor::with_render_thread`), with no pointer device. The screens drive their own frames through the top level's animation frame
   callback, which advances the frame index once a frame, so nothing depends on wall time; 60
   frames of warm-up, then 240 measured (`--warmup`, `--frames`). Per scenario: the UI thread's
   busy time a frame (animation callback, layout, recording, commit), the render thread's time a
@@ -686,10 +699,56 @@ What it measures:
   cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1
   ```
 
-  When the base has no frame gate (a commit before it), the candidate's `samples/GauntletBenchmark`
-  is copied into the base worktree, and added to its workspace members when needed, so both sides
-  run the same benchmark code; the output says so. `--copy-gate` does the same when the base has
-  a gate of its own.
+  When the frame gate, the frame benchmarks or the operations of the base are not those of the
+  candidate, the candidate's are copied into the base worktree, and added to its workspace members
+  when needed, so both sides run the same benchmark code; the output says so. Each scene runs in a
+  process of its own.
+- **What the window is drawn into** (`--surface`; of the suites `gauntlet` and `frames`). On a Mac
+  with Skia the default is `record`, the surfaces of the first five rows with the scenes named
+  there; elsewhere it is `raster`. A name measures that surface alone, with every scene. In the
+  table of the gate the surface stands before the scene (`[metal] gauntlet/16`), and two surfaces
+  are never compared with each other.
+
+  | `--surface` | What it is | Scenes in `record` |
+  | --- | --- | --- |
+  | `none` | Draws nothing: the walk of the tree, its batches and its bounds, up to the call that would draw. The backend itself is not in it | all |
+  | `metal` | A Metal texture not on screen, drawn as the window of the platform is, on the render thread. Each frame waits until the device has drawn it | all |
+  | `metal-bands` | The same, every frame drawn in 3 bands on threads of their own | `rows`, `moves`, `cards`, `patchwork/17`, `gauntlet/16` |
+  | `metal-paced` | The same at the pace of a display of 60 Hz: only the frames that come late are compared | those five |
+  | `raster` | A framebuffer in memory | `text`, `patchwork/17` |
+  | `vulkan`, `dawn` | A surface not on screen of those two | only when named |
+
+  A framebuffer is drawn by the rasterizer of Skia, which no window on a GPU runs, and it is most
+  of what the render thread counts there: a loss of the framework is then a quarter of its size
+  and stays under the limit. So the framebuffer is not what decides.
+
+  How the frames are drawn is fixed wherever something is counted. A window chooses by the clock
+  whether a frame is drawn on the render thread or in bands, and in how many of them; two runs of
+  one program would then do different work. Two bands are what the framework starts from and moves
+  away from by the clock, any other number is kept: hence three. Only at the pace of a display does
+  the clock choose.
+
+  Judged are, in this order, the instructions of a frame on every thread of the process
+  (`instructions`, without what the benchmark does itself), and then its parts: the UI thread
+  (`ui_instructions`), the render thread (`render_instructions`), the threads of the bands
+  (`bands_instructions`) and all the others (`rest_instructions`). Work that moves to another thread
+  shows in two parts and not in the whole.
+
+  Of the device the line has how long it drew a frame (`device_ms_per_frame`: the time in which it ran
+  at least one command buffer of the process, by the clock of Metal), and the command buffers and
+  render passes it was given (`device_commits`, `device_passes`), which are counts. On Vulkan and Dawn
+  the wait of the render thread stands for the time (`device_wait_ms_per_frame`). The render thread
+  is timed without that wait.
+
+  A loss of the device, of the wall time or of the frames that come late is in no count of
+  instructions, and it fails the gate all the same. Such a number is held against how far main lies
+  from itself (`SCATTER` in `gate.py`, whose numbers are provisional: assumed, and not measured yet),
+  and is `ok` only within that. What is over it after the first
+  rounds, or cannot be told, is measured again on both sides in turns, five times, and those five
+  rounds decide by their median: over it is `REGRESSED (device)`, `(time)` or `(late frames)`. When
+  the rounds of one side lie further apart than main does from itself, the line is
+  `NOT MEASURED (busy machine)`. That is no pass: the gate ends with status 1 and has to run again on
+  a quiet machine.
 - **The frame benchmarks** (`tests/FerroUI.FrameBenchmarks`, suite `frames`): FerroUI's own
   regression scenes, kept apart from the ports of other frameworks' benchmarks (the gauntlet
   follows the comparison's benchmark and is synced with it). Each scene does one kind of per-frame work
@@ -843,8 +902,12 @@ more than 5 %. The verdicts of a benchmark with the count:
   (`styling_subsystem::SelectorMatch.none`, measured by the gate at +10.7 % for a change that
   touched no styling code, retired 0.95 % fewer instructions).
 
-The first two fail the gate, the third is a remark. A frame scene has a fourth, `REGRESSED (time)`,
-which fails it: the instructions are the same and five rounds confirm the time. A benchmark that took less time with the
+The first two fail the gate. The third is a warning, and its number stands in the last line of the gate.
+Before a release (`--release`) it fails as well, as `REGRESSED (time)`, when the time is more than
+10 % over the base (`RELEASE_TIME_TOLERANCE`) in every single round, of 5 or more: a lock or a memory
+cache that misses shows in no count, and what comes back in every round of the build that ships is
+what its users get. A frame scene has `REGRESSED (time)`,
+which fails every gate: the instructions are the same and five rounds confirm the time. A benchmark that took less time with the
 instructions of the base is `faster (time alone)`: a quieter round, or memory and code that lie better, and not
 less work.
 
