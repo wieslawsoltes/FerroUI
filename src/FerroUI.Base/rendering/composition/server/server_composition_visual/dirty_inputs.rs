@@ -92,12 +92,34 @@ const READBACK_DIRTY_MASK: F =
     COMBINED_TRANSFORM_FIELDS_MASK.union(F::ROOT).union(F::VISIBLE).union(F::VISIBLE_ANIMATED);
 
 impl ServerCompositionVisual {
+    /// Whether another size of the visual is seen in its clip and its transform alone, which
+    /// are compared with what they were (not from upstream, which draws a visual again for
+    /// each new size; docs/porting/desktop-performance.md, section 9.131).
+    fn is_drawn_the_same_at_any_size(&self) -> bool {
+        !self.content.draws_by_size()
+            && self.opacity_mask_brush().is_none()
+            && self.effect().is_none()
+            && self.backdrop_effect().is_none()
+            && self.composition_clip().is_none()
+            && self.adorned_visual().is_none()
+            && self.parent_for_transform().is_none()
+    }
+
     pub(super) fn on_fields_deserialized_core(&self, changed: F) {
-        if changed.intersects(COMPOSITION_FIELDS_MASK) {
+        const SIZE: F = F::SIZE.union(F::SIZE_ANIMATED);
+        // What may be drawn in another way.
+        let drawn = if changed.intersects(SIZE) && self.is_drawn_the_same_at_any_size() {
+            changed.difference(SIZE)
+        } else {
+            changed
+        };
+        if drawn.intersects(COMPOSITION_FIELDS_MASK) {
             self.trigger_composition_fields_dirty();
         }
-        if changed.intersects(COMBINED_TRANSFORM_FIELDS_MASK) {
+        if drawn.intersects(COMBINED_TRANSFORM_FIELDS_MASK) {
             self.trigger_combined_transform_dirty();
+        } else if changed.intersects(COMBINED_TRANSFORM_FIELDS_MASK) {
+            self.trigger_combined_transform_dirty_by_size();
         }
         if changed.intersects(CLIP_SIZE_DIRTY_MASK) {
             self.trigger_clip_size_dirty();
@@ -112,7 +134,7 @@ impl ServerCompositionVisual {
             self.invalidate_kept_surface();
         }
 
-        if changed.intersects(OWN_BOUNDS_UPDATE_FIELDS_MASK) {
+        if drawn.intersects(OWN_BOUNDS_UPDATE_FIELDS_MASK) {
             self.own_bounds_dirty.set(true);
             self.enqueue_own_properties_recompute();
         }
@@ -140,11 +162,13 @@ impl ServerCompositionVisual {
         // The WinUI size adjustment changes the size as `Size` does.
         let size = is(P::id_of_size_property().base()) || is(P::id_of_relative_size_adjustment_property().base());
 
-        if clip_to_bounds || is(P::id_of_opacity_property().base()) || size {
+        let size_is_drawn = size && !self.is_drawn_the_same_at_any_size();
+
+        if clip_to_bounds || is(P::id_of_opacity_property().base()) || size_is_drawn {
             self.trigger_composition_fields_dirty();
         }
 
-        if size
+        if size_is_drawn
             || is(P::id_of_anchor_point_property().base())
             || is(P::id_of_center_point_property().base())
             || is(P::id_of_adorned_visual_property().base())
@@ -158,6 +182,8 @@ impl ServerCompositionVisual {
             || is(P::id_of_relative_offset_adjustment_property().base())
         {
             self.trigger_combined_transform_dirty();
+        } else if size {
+            self.trigger_combined_transform_dirty_by_size();
         }
 
         if clip_to_bounds || size {
@@ -187,8 +213,18 @@ impl ServerCompositionVisual {
 
     pub(crate) fn trigger_combined_transform_dirty(&self) {
         self.combined_transform_dirty.set(true);
+        self.transform_dirty_by_size.set(false);
         self.enqueue_own_properties_recompute();
         self.enqueue_for_readback_update();
+    }
+
+    /// [`trigger_combined_transform_dirty`](Self::trigger_combined_transform_dirty) for a new
+    /// size alone.
+    fn trigger_combined_transform_dirty_by_size(&self) {
+        let was_dirty = self.combined_transform_dirty.get();
+        let by_size = !was_dirty || self.transform_dirty_by_size.get();
+        self.trigger_combined_transform_dirty();
+        self.transform_dirty_by_size.set(by_size);
     }
 
     pub(crate) fn trigger_clip_size_dirty(&self) {

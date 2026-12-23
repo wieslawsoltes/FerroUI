@@ -505,6 +505,24 @@ def presented_frames(record: dict) -> float:
     return float(frames) / float(rendered)
 
 
+# How many more frames of a hundred the candidate may draw, and by which factor: a run of the same
+# code draws one more or less.
+PICTURES = " pictures"
+PICTURES_FACTOR = 1.0
+PICTURES_FLOOR = 2.0
+
+
+def pictures(record: dict) -> float | None:
+    """The frames drawn of a hundred of the clock. The times above are those of a frame that was
+    drawn, so a scene that draws frames in which nothing changed looks faster in them: this is
+    the line that says so. None for a scene in which every frame is another picture
+    (`every_frame`), where a frame more is one less left out."""
+    frames, rendered = record.get("frames"), record.get("rendered")
+    if not frames or not isinstance(rendered, (int, float)) or record.get("every_frame"):
+        return None
+    return min(100.0, 100.0 * float(rendered) / float(frames))
+
+
 def parse_gate(output: str) -> list[tuple[Metric, float]]:
     """The metrics of the `GATE {...}` and `SIZES {...}` lines of the frame gate."""
     found = []
@@ -525,6 +543,9 @@ def parse_gate(output: str) -> list[tuple[Metric, float]]:
                 metric = Metric(f"{bench} {name}", "ms", factor, FRAME_FLOOR_MS)
                 scale = presented if name in PRESENTED_FRAME_TIMES else 1.0
                 found.append((metric, float(record[name]) * scale))
+        drawn = pictures(record)
+        if drawn is not None:
+            found.append((Metric(f"{bench}{PICTURES}", "count", PICTURES_FACTOR, PICTURES_FLOOR), drawn))
         for name, (factor, floor) in OVERTIME_FACTORS.items():
             if name in record:
                 metric = Metric(f"{bench} {name}", "ms", factor, floor)
@@ -1821,6 +1842,9 @@ def compare(base: Side, candidate: Side, tolerance: float) -> list[Row]:
     keys = list(dict.fromkeys([*candidate.metrics, *base.metrics, *sorted(candidate.failed | base.failed)]))
     for key in keys:
         metric = candidate.metrics.get(key) or base.metrics.get(key)
+        if key.endswith(PICTURES) and key not in candidate.metrics and key not in candidate.failed:
+            # The candidate says that every frame of the scene is another picture.
+            continue
         b = statistics.median(base.values[key]) if key in base.values else None
         c = statistics.median(candidate.values[key]) if key in candidate.values else None
         unit = metric.unit if metric else "ns"

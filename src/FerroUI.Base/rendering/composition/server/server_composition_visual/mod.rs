@@ -79,6 +79,13 @@ pub trait IServerVisualContent: 'static {
 
     fn size_changed(&self, _visual: &ServerCompositionVisual) {}
 
+    /// Whether what the content draws may be another drawing when the size of the visual is
+    /// another one (not from upstream; docs/porting/desktop-performance.md, section 9.131).
+    /// A content that says no is not drawn again for a new size alone.
+    fn draws_by_size(&self) -> bool {
+        true
+    }
+
     fn on_attached_to_root(&self, _visual: &ServerCompositionVisual, _target: &Rc<ServerCompositionTarget>) {}
 
     fn on_detached_from_root(&self, _visual: &ServerCompositionVisual, _target: &Rc<ServerCompositionTarget>) {}
@@ -165,6 +172,9 @@ pub struct ServerCompositionVisual {
 
     // Dirty flags, handled by RecomputeOwnProperties
     combined_transform_dirty: Cell<bool>,
+    /// The transform is computed again for a new size alone: the visual is drawn again only
+    /// when it is another one (section 9.131).
+    transform_dirty_by_size: Cell<bool>,
     clip_size_dirty: Cell<bool>,
     own_bounds_dirty: Cell<bool>,
     composition_fields_dirty: Cell<bool>,
@@ -245,6 +255,7 @@ impl ServerCompositionVisual {
                 disposed: Cell::new(false),
                 att_helper: act::AttHelper::default(),
                 combined_transform_dirty: Cell::new(false),
+                transform_dirty_by_size: Cell::new(false),
                 clip_size_dirty: Cell::new(false),
                 own_bounds_dirty: Cell::new(false),
                 composition_fields_dirty: Cell::new(false),
@@ -749,6 +760,10 @@ impl IServerObject for ServerCompositionVisual {
 pub struct ServerCompositionContainerVisual;
 
 impl IServerVisualContent for ServerCompositionContainerVisual {
+    fn draws_by_size(&self) -> bool {
+        false
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

@@ -169,5 +169,33 @@ class OverTimeGateTests(unittest.TestCase):
         self.assertAlmostEqual(metrics["gauntlet/16 render_ms_per_frame"], 4.2)
 
 
+class PicturesTests(unittest.TestCase):
+    """The times of the gate are those of a frame that was drawn: a scene that draws frames in which nothing changed has a line of its own."""
+
+    @staticmethod
+    def side(name: str, bench: str, rendered: int, **fields: object) -> gate.Side:
+        side = gate.Side(name, Path("."), Path("."), name)
+        line = {"bench": bench, "frames": 240, "rendered": rendered, "ui_ms_per_frame": 0.01 * rendered / 12, **fields}
+        gate.record(side, gate.parse_gate("GATE " + json.dumps(line)))
+        return side
+
+    def rows(self, base: gate.Side, candidate: gate.Side) -> dict[str, gate.Row]:
+        return {row.key: row for row in gate.compare(base, candidate, 0.05)}
+
+    def test_more_pictures_of_the_same_scene_are_a_regression(self) -> None:
+        rows = self.rows(self.side("base", "frames/width", 12), self.side("candidate", "frames/width", 240))
+        self.assertFalse(rows["frames/width ui_ms_per_frame"].regressed)
+        self.assertEqual(("5", "100"), (rows["frames/width pictures"].base, rows["frames/width pictures"].candidate))
+        self.assertTrue(rows["frames/width pictures"].regressed)
+
+    def test_a_frame_more_or_less_is_none(self) -> None:
+        rows = self.rows(self.side("base", "frames/deep", 239), self.side("candidate", "frames/deep", 241))
+        self.assertFalse(rows["frames/deep pictures"].regressed)
+
+    def test_a_scene_in_which_every_frame_differs_has_no_such_line(self) -> None:
+        rows = self.rows(self.side("base", "frames/cards", 210), self.side("candidate", "frames/cards", 240, every_frame=True))
+        self.assertEqual(["frames/cards ui_ms_per_frame"], list(rows))
+
+
 if __name__ == "__main__":
     unittest.main()
