@@ -83,13 +83,15 @@ impl RenderDataWriter {
         }
     }
 
-    /// Makes room for `size` more bytes and returns them.
+    /// Makes room for `size` more bytes and returns them. The length grows after the buffer has: a
+    /// block that is left for the next recording, or that holds a finished one, has no more bytes than
+    /// were written into it.
     fn advance(&mut self, size: usize) -> &mut [u8] {
         let start = self.length;
-        self.length = start + size;
         let buffer = self.ensure_mutable_heap();
         buffer.resize(start + size, 0);
-        &mut buffer[start..]
+        self.length = start + size;
+        &mut self.ensure_mutable_heap()[start..]
     }
 
     /// Appends `count` bytes for the caller to fill.

@@ -5,10 +5,10 @@
 use crate::managed::{callbacks, peer_data};
 use crate::managed_object::ManagedObject;
 use ferroui_base::utilities::CancelEventArgs;
-use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Upcast, Visual};
-use ferroui_capi::{handle_of, object_of, FerroHandle, FerroPoint, FerroRect, FerroSize};
+use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Upcast};
+use ferroui_capi::{FerroPoint, FerroRect, FerroSize};
 use ferroui_controls::primitives::popup_positioning::{CustomPopupPlacement, PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment};
-use ferroui_controls::primitives::{AdornerLayer, CustomPopupPlacementCallbackValue, FlyoutBase, OverlayLayer, PopupFlyoutBase, TextSelectorLayer};
+use ferroui_controls::primitives::{CustomPopupPlacementCallbackValue, FlyoutBase, PopupFlyoutBase};
 use ferroui_controls::ContextMenu;
 use std::any::TypeId;
 use std::rc::Rc;
@@ -108,19 +108,4 @@ fn place(function: &ManagedObject, placement: &mut CustomPopupPlacement) {
     placement.set_gravity(PopupGravity::from_bits_retain(form.gravity));
     placement.constraint_adjustment = PopupPositionerConstraintAdjustment::from_bits_retain(form.constraint_adjustment);
     placement.offset = Point::new(form.offset.x, form.offset.y);
-}
-
-/// The layer over the content around `element`: `kind` 0 of adorners, 1 of overlays, 2 of text handles. Its handle, or `0`.
-/// UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_layer(element: FerroHandle, kind: i32) -> FerroHandle {
-    let Some(visual) = object_of(element).and_then(|object| object.cast::<Visual>()) else {
-        return 0;
-    };
-    let layer: Option<Ref<FerroObject>> = match kind {
-        0 => AdornerLayer::get_adorner_layer(&visual).map(|layer| layer.upcast()),
-        1 => OverlayLayer::get_overlay_layer(&visual).map(|layer| layer.upcast()),
-        _ => TextSelectorLayer::get_text_selector_layer(&visual).map(|layer| layer.upcast()),
-    };
-    layer.and_then(handle_of).unwrap_or_default()
 }

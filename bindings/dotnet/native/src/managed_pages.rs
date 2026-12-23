@@ -1,6 +1,6 @@
 //! Pages: FerroUI navigates, and tells the pages of .NET what happens to them.
 
-use crate::managed::{managed_of, peer_data, status_of};
+use crate::managed::{managed_of, peer_data, status_of, ManagedTemplate};
 use crate::managed_animations::{begin_run, end_run};
 use crate::managed_media::{slice, transition_from};
 use crate::managed_object::{Form, ManagedObject};
@@ -129,9 +129,9 @@ pub unsafe extern "C" fn ferro_avalonia_transitions(
     TRANSITIONS.with(|all| all.set(Some((start, cancel, update))));
 }
 
-/// A transition an application wrote, by its weak handle: who has it keeps it there.
+/// A transition an application wrote: who has it knows its object, as a control does with a template.
 pub(crate) struct ManagedTransition {
-    pub transition: usize,
+    pub transition: Rc<ManagedTemplate>,
     /// Whether it follows a drag.
     pub has_progress: bool,
 }
@@ -147,7 +147,7 @@ impl ManagedTransition {
     fn tell(&self, progress: &FerroPageProgress) {
         if let Some((_, _, update)) = TRANSITIONS.with(Cell::get) {
             // SAFETY: as `ferro_avalonia_transitions` says; the progress lives through the call.
-            unsafe { update(self.transition as *mut c_void, progress) };
+            unsafe { update(self.transition.data, progress) };
         }
     }
 }
@@ -177,13 +177,13 @@ impl IProgressPageTransition for ManagedTransition {
 
 impl IPageTransition for ManagedTransition {
     fn start(&self, from: Option<&Ref<Visual>>, to: Option<&Ref<Visual>>, forward: bool, cancellation_token: CancellationToken) -> JoinHandle<()> {
-        let (transition, from, to) = (self.transition as *mut c_void, data_of_visual(from), data_of_visual(to));
+        let (transition, from, to) = (self.transition.clone(), data_of_visual(from), data_of_visual(to));
         let run = async move {
             let Some((start, cancel, _)) = TRANSITIONS.with(Cell::get) else { return };
             let mut guard = None;
             asked(|question| {
                 // SAFETY: as `ferro_avalonia_transitions` says.
-                let now = unsafe { start(transition, from, to, i32::from(forward), question) };
+                let now = unsafe { start(transition.data, from, to, i32::from(forward), question) };
                 if now == 2 {
                     guard = Some(cancellation_token.register_local(move || unsafe { cancel(question) }));
                 }

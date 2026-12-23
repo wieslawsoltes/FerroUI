@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 8028,
+    "lines": 7953,
     "imports": 0,
     "unsafe": 80
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4780,
+      "lines": 4712,
       "imports": 0,
       "unsafe": 48
     },
@@ -51,7 +51,7 @@
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1339,
+      "lines": 1332,
       "imports": 0,
       "unsafe": 17
     }
@@ -173,6 +173,19 @@
         "unsafe": 83
       },
       "because": "What was only wrong in tests nobody could run before: a class of an application hears the properties FerroUI changes, a value and a data context are told with what was shown, and items keep their containers"
+    },
+    {
+      "was": {
+        "lines": 8265,
+        "imports": 0,
+        "unsafe": 83
+      },
+      "is": {
+        "lines": 8267,
+        "imports": 0,
+        "unsafe": 83
+      },
+      "because": "FerroSharedSignals keeps its public shape, a listed requirement of the package (MR-01): 2 lines"
     }
   ]
 }

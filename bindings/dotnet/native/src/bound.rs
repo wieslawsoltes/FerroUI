@@ -67,6 +67,7 @@ static TABLE: [Bound; 1793] = [
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_exit as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_i_setup_application_lifetime_before_app_init as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_new as *const ()),
+    Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_set_args as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_shutdown_requested as *const ()),
     Bound(crate::members_lifetime::ferro_avalonia_classic_desktop_style_application_lifetime_start_core as *const ()),
@@ -2756,7 +2757,6 @@ static TABLE: [Bound; 1793] = [
     Bound(ferroui_capi_base::ferro_unicode_range_value_equals as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_value_hash as *const ()),
     Bound(ferroui_capi_base::ferro_uri_ref_parse as *const ()),
-    Bound(ferroui_capi_base::ferro_uri_ref_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_user_control_automation_peer_new as *const ()),
     Bound(ferroui_capi_base::ferro_vector3_d_parse as *const ()),
     Bound(ferroui_capi_base::ferro_vector_parse as *const ()),
@@ -3486,7 +3486,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 7196024703088174333;
+pub const FINGERPRINT: u64 = 17557468115543283682;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

@@ -61379,7 +61379,7 @@
     },
     {
       "id": "dotnet.events_of_ferroui.freed_with_its_subscription",
-      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
       "pattern": "FerroEvent\\.Heard, \\(void\\*\\)GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(handler\\)\\), FerroEvent\\.Released\\)",
       "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
@@ -64861,6 +64861,84 @@
       "file": "src/FerroUI.CApi.Platform/generated/remote_protocol.rs",
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
       "pattern": "ferroui_remote_protocol"
+    },
+    {
+      "id": "base.render_target.prefers_full_frame_rendering",
+      "file": "src/FerroUI.Base/platform/i_render_target.rs",
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.render_target_full_frame_and_try_blit_layer_defaults",
+      "pattern": "fn prefers_full_frame_rendering\\(&self\\) -> bool"
+    },
+    {
+      "id": "base.composition_target.full_frame_direct_bypass",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.full_frame_target_bypasses_layer_and_forces_full_redraw",
+      "pattern": "render_target\\.prefers_full_frame_rendering\\(\\)"
+    },
+    {
+      "id": "skia_core.drawing_context.native_lease_state",
+      "file": "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_native_lease_state_disposal_and_nested_guard",
+      "pattern": "struct NativeLeaseState"
+    },
+    {
+      "id": "skia_core.drawable_bitmap.cpu_readable_check",
+      "file": "src/Skia/FerroUI.Skia.Core/i_drawable_bitmap_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_is_bitmap_cpu_readable_rejects_gpu_frames",
+      "pattern": "pub fn is_bitmap_cpu_readable"
+    },
+    {
+      "id": "skia_core.glyph_run.has_vector_outlines",
+      "file": "src/Skia/FerroUI.Skia.Core/glyph_run_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_glyph_run_vector_outlines_rejects_color_tables",
+      "pattern": "pub fn has_vector_outlines\\(&self\\) -> bool"
+    },
+    {
+      "id": "skia_svg.render.fidelity_vector_only_error",
+      "file": "src/Skia/FerroUI.Skia.Svg/render.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaSvg.CoreExport.svg_export_fidelity_route_and_exploded_offset_linear",
+      "pattern": "SvgError::VectorFidelity"
+    },
+    {
+      "id": "skia_svg.semantic_xml.length_prefixed_node_id",
+      "file": "src/Skia/FerroUI.Skia.Svg/semantic_xml.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svg_semantic_node_id_length_prefix_injective",
+      "pattern": "ferro-internal-ui-\\{\\}-\\{layer_id\\}-\\{key\\}"
+    },
+    {
+      "id": "skia_svg.surface.latest_slot_publish",
+      "file": "src/Skia/FerroUI.Skia.Svg/surface.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaSvg.HostAndSemantics.svg_surface_latest_slot_replaces_stale_and_take_idempotent",
+      "pattern": "pub fn take_frame\\(&self\\) -> Option<SvgSurfaceFrame>"
+    },
+    {
+      "id": "capi_base.render_target_full_frame_exports",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_lib_reexport_and_header_parity",
+      "pattern": "pub unsafe extern \"C\" fn ferro_i_render_target_prefers_full_frame_rendering\\("
+    },
+    {
+      "id": "capi_base.header_try_blit_layer_export",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout",
+      "pattern": "FerroStatus ferro_i_drawing_context_impl_try_blit_layer\\("
+    },
+    {
+      "id": "capi_platform.skia_export_helpers_generated",
+      "file": "src/FerroUI.CApi.Platform/generated/skia.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "pub unsafe extern \"C\" fn ferro_picture_render_target_create_export_drawing_context\\("
+    },
+    {
+      "id": "capi_platform.skia_export_helpers_header",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_skia.h",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart02.capi_platform_header_skia_contract",
+      "pattern": "FerroStatus ferro_glyph_run_impl_has_vector_outlines\\("
+    },
+    {
+      "id": "skia.lib.reexport_is_bitmap_cpu_readable",
+      "file": "src/Skia/FerroUI.Skia/lib.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract",
+      "pattern": "is_bitmap_cpu_readable"
     }
   ]
 }

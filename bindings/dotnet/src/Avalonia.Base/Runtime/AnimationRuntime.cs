@@ -175,24 +175,14 @@ namespace Avalonia.Animation
     /// <summary>The transitions and easings applications write. FerroUI says when one starts, and waits for the end of a transition.</summary>
     internal static unsafe partial class OwnTransitions
     {
-        private sealed class Handle(object own)
-        {
-            public readonly GCHandle Weak = FerroWeak.For(own);
-            ~Handle() => Weak.Free();
-        }
-
-        private static readonly ConditionalWeakTable<object, Handle> s_handles = new();
         private static readonly Dictionary<long, CancellationTokenSource> s_running = new();
 
         static OwnTransitions() => FerroImports.Transitions(&StartCalled, &CancelCalled, &UpdateCalled);
 
-        /// <summary>The weak handle of an object of an application.</summary>
-        public static nint NumberOf(object own) => GCHandle.ToIntPtr(s_handles.GetValue(own, static own => new Handle(own)).Weak);
-
         /// <summary>What FerroUI knows an easing or a transition by: the words of one it has, or the handle of one an application writes.</summary>
         [return: NotNullIfNotNull(nameof(own))]
         public static string? WordsOf(object? own)
-            => own is null ? null : OwnAssemblies.Contains(own.GetType()) ? ((IFerroWords)own).Words : $"{(own is IProgressPageTransition ? "progress" : "own")}:{NumberOf(own)}";
+            => own is null ? null : OwnAssemblies.Contains(own.GetType()) ? ((IFerroWords)own).Words : $"{(own is IProgressPageTransition ? "progress" : "own")}:{FerroElementBridge.TemplateId(own)}";
 
         /// <summary>The same for what may be a transition: a property with those as its values has the ones of an application known by a number.</summary>
         internal static string? WordsOfAny(object value) => value is IPageTransition ? WordsOf(value) : null;

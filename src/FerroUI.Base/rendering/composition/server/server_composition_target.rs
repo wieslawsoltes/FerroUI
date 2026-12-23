@@ -610,12 +610,17 @@ impl ServerCompositionTarget {
         // changed since that buffer was drawn (upstream 070c3be990); not with debug overlays.
         let use_partial_presentation =
             render_target.supports_partial_presentation() && self.debug_overlays() == RendererDebugOverlays::NONE;
+        // Export targets need the original draw commands. A non-retained target can explicitly
+        // prefer direct full-frame drawing; the context properties below then invalidate the
+        // complete viewport each redraw.
         let need_layer = !output_transform.is_identity()
             || self.overlays.require_layer() // Check if we don't need overlays
             // Check if render target can be rendered to directly and preserves the previous frame,
-            // or presents partially
+            // presents partially, or explicitly prefers direct full-frame drawing
             || !(properties.is_suitable_for_direct_rendering
-                && (properties.retains_previous_frame_contents || use_partial_presentation));
+                && (properties.retains_previous_frame_contents
+                    || use_partial_presentation
+                    || render_target.prefers_full_frame_rendering()));
 
         let scene_info = RenderTargetSceneInfo {
             size: pixel_size,
@@ -724,7 +729,9 @@ impl ServerCompositionTarget {
             }
 
             if self.full_redraw_requested.get()
-                || (!need_layer && partial_presentation.is_none() && !properties.previous_frame_is_retained)
+                || (!need_layer
+                    && (render_target.prefers_full_frame_rendering()
+                        || (partial_presentation.is_none() && !properties.previous_frame_is_retained)))
             {
                 self.full_redraw_requested.set(false);
                 full_redraw = true;

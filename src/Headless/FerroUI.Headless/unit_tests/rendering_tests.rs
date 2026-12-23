@@ -11,7 +11,7 @@ use ferroui_base::media::{
     StreamGeometry,
 };
 use ferroui_base::rendering::composition::ElementComposition;
-use ferroui_base::threading::Dispatcher;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{Point, Rect, Ref, Thickness};
 use ferroui_controls::{Border, ContentControl, Control, ItemsSource, ListBox, PathIcon, SizeToContent, Window};
 
@@ -180,8 +180,10 @@ fn input_has_a_target_from_the_first_frame_on() {
     window.set_height(150.0);
     window.set_content(Some(Control::boxed(border.clone())));
     window.show();
-    // Records the drawing and commits it, without a tick of the render timer.
-    Dispatcher::ui_thread().run_jobs(None);
+    // Records the drawing and commits it. The render timer is due by now, as on a slow machine: its tick would draw the
+    // first frame, and has a lower priority than the render pass.
+    std::thread::sleep(std::time::Duration::from_millis(40));
+    Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::RENDER));
 
     let root = window.presentation_source().root_visual().expect("the root of the shown window");
     let point = Point::new(50.0, 50.0);

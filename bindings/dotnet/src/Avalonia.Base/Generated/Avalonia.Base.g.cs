@@ -3982,7 +3982,7 @@ namespace Avalonia.Input
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.InputElement> DownProperty = (global::Avalonia.AttachedProperty<global::Avalonia.Input.InputElement>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.AttachedProperty<global::Avalonia.Input.InputElement>), typeof(global::Avalonia.Input.XYFocus), "Down", 0x8011000Du);
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationStrategy> LeftNavigationStrategyProperty = (global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationStrategy>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationStrategy>), typeof(global::Avalonia.Input.XYFocus), "LeftNavigationStrategy", 0x8011310Cu);
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.InputElement> LeftProperty = (global::Avalonia.AttachedProperty<global::Avalonia.Input.InputElement>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.AttachedProperty<global::Avalonia.Input.InputElement>), typeof(global::Avalonia.Input.XYFocus), "Left", 0x8011000Du);
-        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationModes> NavigationModesProperty = (global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationModes>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationModes>), typeof(global::Avalonia.Input.XYFocus), "NavigationModes", 0x8011310Cu, value: (global::Avalonia.Input.XYFocusNavigationModes)((global::Avalonia.Input.XYFocusNavigationModes)6));
+        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationModes> NavigationModesProperty = (global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationModes>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationModes>), typeof(global::Avalonia.Input.XYFocus), "NavigationModes", 0x8011210Cu, value: (global::Avalonia.Input.XYFocusNavigationModes)((global::Avalonia.Input.XYFocusNavigationModes)6));
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationStrategy> RightNavigationStrategyProperty = (global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationStrategy>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationStrategy>), typeof(global::Avalonia.Input.XYFocus), "RightNavigationStrategy", 0x8011310Cu);
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.InputElement> RightProperty = (global::Avalonia.AttachedProperty<global::Avalonia.Input.InputElement>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.AttachedProperty<global::Avalonia.Input.InputElement>), typeof(global::Avalonia.Input.XYFocus), "Right", 0x8011000Du);
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationStrategy> UpNavigationStrategyProperty = (global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationStrategy>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.AttachedProperty<global::Avalonia.Input.XYFocusNavigationStrategy>), typeof(global::Avalonia.Input.XYFocus), "UpNavigationStrategy", 0x8011310Cu);
@@ -6530,6 +6530,14 @@ namespace Avalonia.Media
     public partial interface IImmutableGlyphRunReference : global::System.IDisposable
     {
     }
+    internal sealed unsafe partial class ImmutableGlyphRunReference : global::Avalonia.Media.IImmutableGlyphRunReference, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal ImmutableGlyphRunReference(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public void Dispose() => _ferro.Release();
+    }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface IImmutableSolidColorBrush : global::Avalonia.Media.ISolidColorBrush, global::Avalonia.Media.IBrush, global::Avalonia.Media.IImmutableBrush
     {
@@ -8097,6 +8105,7 @@ namespace Avalonia.Media.TextFormatting
         public override global::Avalonia.Media.CharacterHit GetNextCaretCharacterHit(global::Avalonia.Media.CharacterHit characterHit) { global::Avalonia.Media.CharacterHit __result; FerroAbi.Check(FerroAbi.ferro_text_line_get_next_caret_character_hit_by_value(FerroHandle, characterHit, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
         public override global::Avalonia.Media.CharacterHit GetPreviousCaretCharacterHit(global::Avalonia.Media.CharacterHit characterHit) { global::Avalonia.Media.CharacterHit __result; FerroAbi.Check(FerroAbi.ferro_text_line_get_previous_caret_character_hit_by_value(FerroHandle, characterHit, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
         public override global::Avalonia.Media.CharacterHit GetBackspaceCaretCharacterHit(global::Avalonia.Media.CharacterHit characterHit) { global::Avalonia.Media.CharacterHit __result; FerroAbi.Check(FerroAbi.ferro_text_line_get_backspace_caret_character_hit_by_value(FerroHandle, characterHit, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
+        public override void Dispose() => _ferro.Release();
     }
     public partial class TextLineBreak
     {

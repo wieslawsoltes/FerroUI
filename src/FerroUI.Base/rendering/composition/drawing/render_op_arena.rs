@@ -432,6 +432,42 @@ mod tests {
         assert_eq!(before.0 - 1, blocks().0);
     }
 
+    /// A drawing that is made again may be of any other length, also one that has no block: the render thread reads it where the one before left its
+    /// block.
+    #[test]
+    fn a_recording_of_any_length_is_read_after_one_of_any_other() {
+        let lengths = [1, 16, 17, 96, 512, 513, MAX_SLICE_BYTES, MAX_SLICE_BYTES + 1, 5_000, 3 * MAX_SLICE_BYTES];
+        let before = current_thread_arena_stats().live_slices;
+        for (first, second) in lengths.iter().flat_map(|first| lengths.map(|second| (*first, second))) {
+            let mut shown = RenderDataWriter::new();
+            for (length, byte) in [(first, 1u8), (second, 2), (first, 3)] {
+                shown.recycle_with_scratch(None);
+                shown.reserve_exact_in_arena(length).fill(byte);
+                assert_eq!(vec![byte; length], shown.written(), "{first} bytes, then {second}");
+                let has_block = length <= MAX_SLICE_BYTES;
+                assert_eq!((has_block, before + has_block as usize), (shown.is_arena_backed(), current_thread_arena_stats().live_slices));
+            }
+        }
+        assert_eq!(before, current_thread_arena_stats().live_slices);
+    }
+
+    /// Room asked for after a finished recording follows its bytes, and room asked for after a rewind has nothing of what was written there.
+    #[test]
+    fn room_is_made_behind_what_was_written() {
+        for finished in [false, true] {
+            for (kept, room) in [(48, 40), (48, 5_000), (20, 8), (20, 100), (0, 30)] {
+                let mut writer = RenderDataWriter::new();
+                (0..48).for_each(|_| writer.write(7u8));
+                if finished {
+                    writer.seal_into_arena();
+                }
+                writer.rewind(kept);
+                assert_eq!(vec![0u8; room], writer.reserve(room), "{room} bytes behind {kept}, finished: {finished}");
+                assert_eq!((kept + room, &[7u8; 48][..kept]), (writer.length(), &writer.written()[..kept]));
+            }
+        }
+    }
+
     /// A window whose drawings change makes recordings that live for a frame between recordings that stay. The room of those that went is that of the
     /// next ones: with pieces of memory that were freed as a whole, each one that stayed kept all of its piece, and the window grew with its frames.
     #[test]
