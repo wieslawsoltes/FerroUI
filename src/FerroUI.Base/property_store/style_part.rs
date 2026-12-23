@@ -1481,12 +1481,13 @@ impl ValueStore {
     #[cold]
     fn is_before_in_frames(&self, first: &FerroProperty, second: &FerroProperty) -> bool {
         let Some(rare) = self.rare.get() else { return false };
-        let frames = rare.frames.borrow();
         let at = |property: &FerroProperty| {
-            frames.iter().rev().filter(|frame| frame.is_active()).enumerate().find_map(|(at, frame)| {
-                let (index, entry) = frame.base().entry_place(property)?;
-                entry.has_value().then_some((at, index))
-            })
+            let entries: SmallVec<[(usize, usize, Rc<dyn IValueEntry>); 2]> = {
+                let frames = rare.frames.borrow();
+                let active = frames.iter().rev().filter(|frame| frame.is_active()).enumerate();
+                active.filter_map(|(at, frame)| frame.base().entry_place(property).map(|(index, entry)| (at, index, entry))).collect()
+            };
+            entries.into_iter().find(|(.., entry)| entry.has_value()).map(|(at, index, _)| (at, index))
         };
         at(first).is_some_and(|first| at(second).is_none_or(|second| first < second))
     }
@@ -1679,16 +1680,18 @@ impl ValueStore {
         if let Some(rare) = self.rare.get().filter(|_| self.has_frames()) {
             for frame in rare.frames.borrow().iter().rev().filter(|frame| frame.is_active()) {
                 let at = frame.base().frame_priority();
-                if rule.is_some_and(|rule| at > rule.rank || at == rule.rank && !frame.base().is_after_styles()) {
-                    continue;
-                }
-                let Some((_, entry)) = frame.base().entry_place(property).filter(|(_, entry)| entry.has_value()) else { continue };
-                given.push((entry, frame.base().priority()));
-                if frame.base().priority() > BindingPriority::Animation {
-                    break;
+                if rule.is_none_or(|rule| at < rule.rank || at == rule.rank && frame.base().is_after_styles()) {
+                    given.extend(frame.base().entry_place(property).map(|(_, entry)| (entry, frame.base().priority())));
                 }
             }
         }
+        // Asked with no frame borrowed: an expression that begins may give the element another one.
+        let mut is_given = false;
+        given.retain(|(entry, priority)| {
+            let gives = !is_given && entry.has_value();
+            is_given |= gives && *priority > BindingPriority::Animation;
+            gives
+        });
         given
     }
 
