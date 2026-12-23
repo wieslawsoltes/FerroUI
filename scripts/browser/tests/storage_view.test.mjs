@@ -249,10 +249,17 @@ check("a file dropped on the view is a storage file the application reads", asyn
     // The view is hit from what its last frame drew, and a render thread draws the first frame
     // after the view exists.
     await page.waitFor("storageView.storageViewIsHit(100, 100)", 30000);
+    // What the page was sent and what it answered, for the message of a failure.
+    await page.evaluate(`(globalThis.dragLog = [], ["dragenter", "dragover", "dragleave", "drop"].forEach((type) =>
+        window.addEventListener(type, (e) => dragLog.push(type + ":" + (e.dataTransfer?.dropEffect ?? "-") + ":" + (e.dataTransfer?.items.length ?? 0)))), true)`);
     await page.send("Input.dispatchDragEvent", { type: "dragEnter", x: 100, y: 100, data });
     await page.send("Input.dispatchDragEvent", { type: "dragOver", x: 100, y: 100, data });
     await page.send("Input.dispatchDragEvent", { type: "drop", x: 100, y: 100, data });
-    await page.waitFor(`storageView.storageViewResult("drop") !== ""`, 30000);
+    try {
+        await page.waitFor(`storageView.storageViewResult("drop") !== ""`, 30000);
+    } catch (error) {
+        throw new Error(`${error.message}; events: ${await page.evaluate("dragLog.join(' ')")}`);
+    }
     const line = await page.evaluate(`storageView.storageViewResult("drop")`);
     expect(line, "count=1;names=dropped.txt;content=dropped content", "dropped files");
 });

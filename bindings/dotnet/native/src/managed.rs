@@ -90,7 +90,8 @@ struct PatchedHead {
     class: *const ManagedClass,
 }
 
-const MAGIC: usize = 0x4645_5252_4f4d_4754;
+/// Its lower half on 32 bits.
+const MAGIC: usize = 0x4645_5252_4f4d_4754_u64 as usize;
 
 #[derive(Default)]
 struct Subscriptions {

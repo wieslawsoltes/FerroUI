@@ -16,7 +16,8 @@ use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
-/// What a window system may ask for.
+/// What a window system may ask for. The ones with a screen ask for nothing of it.
+#[cfg_attr(not(any(feature = "headless", feature = "designer-support")), allow(dead_code))]
 pub(crate) struct Wanted {
     /// Whether nothing is drawn: a platform without a screen has a renderer that does nothing then.
     pub is_not_drawn: bool,

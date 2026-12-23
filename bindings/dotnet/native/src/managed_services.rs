@@ -126,6 +126,7 @@ const BETWEEN_ITEMS: char = '\u{2}';
 pub(crate) struct Taken<'a>(Split<'a, char>);
 
 impl<'a> Taken<'a> {
+    #[cfg(feature = "dialogs")]
     pub(crate) fn new(texts: &'a str) -> Self {
         Self(texts.split('\0'))
     }
