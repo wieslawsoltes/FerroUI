@@ -72,8 +72,12 @@ opaque_handles! {
     FPDF_DEST => fpdf_dest_t__;
     /// An annotation.
     FPDF_ANNOTATION => fpdf_annotation_t__;
+    /// A bookmark (outline item).
+    FPDF_BOOKMARK => fpdf_bookmark_t__;
     /// The text of a page.
     FPDF_TEXTPAGE => fpdf_textpage_t__;
+    /// A search context on a text page.
+    FPDF_SCHHANDLE => fpdf_schhandle_t__;
     /// An open soft mask (patch).
     FPDF_FERROUI_SOFTMASK => fpdf_ferroui_softmask_t__;
     /// A shading, borrowed from its page object (patch).
@@ -87,6 +91,8 @@ opaque_handles! {
 pub type FPDF_BOOL = c_int;
 pub type FPDF_DWORD = c_ulong;
 pub type FPDF_BYTESTRING = *const c_char;
+/// UTF-16LE NUL-terminated string (`FPDF_WIDESTRING`).
+pub type FPDF_WIDESTRING = *const u16;
 
 /// `FS_MATRIX`: `[a b c d e f]`, mapping `(x, y)` to `(a x + c y + e, b x + d y + f)`.
 #[repr(C)]
@@ -218,6 +224,11 @@ pub const FPDF_ANNOT_FLAG_HIDDEN: c_int = 1 << 1;
 pub const FPDF_ANNOT_FLAG_NOVIEW: c_int = 1 << 5;
 pub const FPDF_ANNOT_APPEARANCEMODE_NORMAL: c_int = 0;
 
+// Text search flags (`FPDFText_FindStart`).
+pub const FPDF_MATCHCASE: c_ulong = 0x0000_0001;
+pub const FPDF_MATCHWHOLEWORD: c_ulong = 0x0000_0002;
+pub const FPDF_CONSECUTIVE: c_ulong = 0x0000_0004;
+
 // The patch's constants (`public/fpdf_ferroui.h`).
 pub const FPDF_FERROUI_BLEND_NORMAL: c_int = 0;
 pub const FPDF_FERROUI_BLEND_MULTIPLY: c_int = 1;
@@ -334,7 +345,7 @@ pdfium_functions! {
     pub fn FPDFClipPath_CountPathSegments(clip_path: FPDF_CLIPPATH, path_index: c_int) -> c_int;
     pub fn FPDFClipPath_GetPathSegment(clip_path: FPDF_CLIPPATH, path_index: c_int, segment_index: c_int) -> FPDF_PATHSEGMENT;
 
-    // Links, actions and destinations (fpdf_doc.h).
+    // Links, actions, destinations, bookmarks, metadata and page labels (fpdf_doc.h).
     pub fn FPDFLink_Enumerate(page: FPDF_PAGE, start_pos: *mut c_int, link_annot: *mut FPDF_LINK) -> FPDF_BOOL;
     pub fn FPDFLink_GetAnnotRect(link_annot: FPDF_LINK, rect: *mut FS_RECTF) -> FPDF_BOOL;
     pub fn FPDFLink_GetAction(link: FPDF_LINK) -> FPDF_ACTION;
@@ -344,6 +355,14 @@ pdfium_functions! {
     pub fn FPDFAction_GetDest(document: FPDF_DOCUMENT, action: FPDF_ACTION) -> FPDF_DEST;
     pub fn FPDFDest_GetDestPageIndex(document: FPDF_DOCUMENT, dest: FPDF_DEST) -> c_int;
     pub fn FPDFDest_GetLocationInPage(dest: FPDF_DEST, has_x: *mut FPDF_BOOL, has_y: *mut FPDF_BOOL, has_zoom: *mut FPDF_BOOL, x: *mut f32, y: *mut f32, zoom: *mut f32) -> FPDF_BOOL;
+    pub fn FPDFBookmark_GetFirstChild(document: FPDF_DOCUMENT, bookmark: FPDF_BOOKMARK) -> FPDF_BOOKMARK;
+    pub fn FPDFBookmark_GetNextSibling(document: FPDF_DOCUMENT, bookmark: FPDF_BOOKMARK) -> FPDF_BOOKMARK;
+    pub fn FPDFBookmark_GetTitle(bookmark: FPDF_BOOKMARK, buffer: *mut c_void, buflen: c_ulong) -> c_ulong;
+    pub fn FPDFBookmark_GetCount(bookmark: FPDF_BOOKMARK) -> c_int;
+    pub fn FPDFBookmark_GetDest(document: FPDF_DOCUMENT, bookmark: FPDF_BOOKMARK) -> FPDF_DEST;
+    pub fn FPDFBookmark_GetAction(bookmark: FPDF_BOOKMARK) -> FPDF_ACTION;
+    pub fn FPDF_GetMetaText(document: FPDF_DOCUMENT, tag: FPDF_BYTESTRING, buffer: *mut c_void, buflen: c_ulong) -> c_ulong;
+    pub fn FPDF_GetPageLabel(document: FPDF_DOCUMENT, page_index: c_int, buffer: *mut c_void, buflen: c_ulong) -> c_ulong;
 
     // Annotations for display (fpdf_annot.h).
     pub fn FPDFPage_GetAnnotCount(page: FPDF_PAGE) -> c_int;
@@ -353,10 +372,22 @@ pdfium_functions! {
     pub fn FPDFAnnot_GetFlags(annot: FPDF_ANNOTATION) -> c_int;
     pub fn FPDFAnnot_GetRect(annot: FPDF_ANNOTATION, rect: *mut FS_RECTF) -> FPDF_BOOL;
 
-    // Text of a page, for selection later (fpdf_text.h).
+    // Text extraction, hit-testing and search (fpdf_text.h).
     pub fn FPDFText_LoadPage(page: FPDF_PAGE) -> FPDF_TEXTPAGE;
     pub fn FPDFText_ClosePage(text_page: FPDF_TEXTPAGE);
     pub fn FPDFText_CountChars(text_page: FPDF_TEXTPAGE) -> c_int;
+    pub fn FPDFText_GetText(text_page: FPDF_TEXTPAGE, start_index: c_int, count: c_int, result: *mut u16) -> c_int;
+    pub fn FPDFText_GetCharBox(text_page: FPDF_TEXTPAGE, index: c_int, left: *mut f64, right: *mut f64, bottom: *mut f64, top: *mut f64) -> FPDF_BOOL;
+    pub fn FPDFText_GetLooseCharBox(text_page: FPDF_TEXTPAGE, index: c_int, rect: *mut FS_RECTF) -> FPDF_BOOL;
+    pub fn FPDFText_GetCharIndexAtPos(text_page: FPDF_TEXTPAGE, x: f64, y: f64, x_tolerance: f64, y_tolerance: f64) -> c_int;
+    pub fn FPDFText_CountRects(text_page: FPDF_TEXTPAGE, start_index: c_int, count: c_int) -> c_int;
+    pub fn FPDFText_GetRect(text_page: FPDF_TEXTPAGE, rect_index: c_int, left: *mut f64, top: *mut f64, right: *mut f64, bottom: *mut f64) -> FPDF_BOOL;
+    pub fn FPDFText_FindStart(text_page: FPDF_TEXTPAGE, findwhat: FPDF_WIDESTRING, flags: c_ulong, start_index: c_int) -> FPDF_SCHHANDLE;
+    pub fn FPDFText_FindNext(handle: FPDF_SCHHANDLE) -> FPDF_BOOL;
+    pub fn FPDFText_FindPrev(handle: FPDF_SCHHANDLE) -> FPDF_BOOL;
+    pub fn FPDFText_GetSchResultIndex(handle: FPDF_SCHHANDLE) -> c_int;
+    pub fn FPDFText_GetSchCount(handle: FPDF_SCHHANDLE) -> c_int;
+    pub fn FPDFText_FindClose(handle: FPDF_SCHHANDLE);
 
     // FerroUI's read-only getters (public/fpdf_ferroui.h of the patch).
     pub fn FPDFFerroUI_GetVersion() -> c_int;

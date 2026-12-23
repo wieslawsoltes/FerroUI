@@ -10,8 +10,13 @@
 use crate::convert::DocumentImages;
 use crate::image_cache::{ImageCache, IMAGE_CACHE_BUDGET};
 use crate::links::{read_links, PdfLink};
+use crate::outline::{read_bookmarks, read_metadata, read_page_label, PdfBookmark, PdfMetadata};
 use crate::scene::PageScene;
-use ferroui_base::Size;
+use crate::text::{
+    extract_page_text, extract_text_range, page_char_index_at, page_text_rects, search_page, PdfSearchMatch,
+    PdfSearchOptions,
+};
+use ferroui_base::{Point, Rect, Size};
 use ferroui_pdfium_sys as sys;
 use std::cell::RefCell;
 use std::ffi::CString;
@@ -154,6 +159,38 @@ impl PdfDocument {
         self.page_sizes.get(index).copied()
     }
 
+    /// Standard `/Info` metadata of the document (`Title`, `Author`, `Subject`, etc.).
+    pub fn metadata(&self) -> PdfMetadata {
+        read_metadata(self.handle)
+    }
+
+    /// The document's outline (table of contents / bookmarks), guarded against cyclic or
+    /// pathologically deep outline trees.
+    pub fn bookmarks(&self) -> Vec<PdfBookmark> {
+        read_bookmarks(self.handle)
+    }
+
+    /// The authored page label of page `index` (such as `"iv"` or `"A-1"`), when the document
+    /// defines page labels.
+    pub fn page_label(&self, index: usize) -> Option<String> {
+        (index < self.page_count()).then(|| read_page_label(self.handle, index)).flatten()
+    }
+
+    /// Searches every page in order for `query` and returns all matches with their highlight
+    /// rectangles in points from each page's top-left corner.
+    pub fn search(&self, query: &str, options: PdfSearchOptions) -> Vec<PdfSearchMatch> {
+        if query.is_empty() {
+            return Vec::new();
+        }
+        let mut matches = Vec::new();
+        for index in 0..self.page_count() {
+            if let Some(page_matches) = self.with_page(index, |page| search_page(page, index, query, options)) {
+                matches.extend(page_matches);
+            }
+        }
+        matches
+    }
+
     pub(crate) fn handle(&self) -> sys::FPDF_DOCUMENT {
         self.handle
     }
@@ -240,6 +277,44 @@ impl PdfPage {
     /// The links of the page, in the page's coordinates in points from its top left corner.
     pub fn links(&self) -> Vec<PdfLink> {
         self.document.with_page(self.index, |page| read_links(self.document.handle(), page, self.index)).unwrap_or_default()
+    }
+
+    /// The authored page label (such as `"iv"` or `"A-1"`), if the document specifies one.
+    pub fn label(&self) -> Option<String> {
+        self.document.page_label(self.index)
+    }
+
+    /// Extracts all Unicode text on the page.
+    pub fn extract_text(&self) -> String {
+        self.document.with_page(self.index, extract_page_text).unwrap_or_default()
+    }
+
+    /// Extracts `char_count` characters starting at `start_char` from the page's text stream.
+    pub fn extract_text_range(&self, start_char: usize, char_count: usize) -> String {
+        self.document
+            .with_page(self.index, |page| extract_text_range(page, start_char, char_count))
+            .unwrap_or_default()
+    }
+
+    /// Returns highlight rectangles in points from the page's top-left corner (rotation applied)
+    /// for `[start_char, start_char + char_count)`.
+    pub fn text_rects(&self, start_char: usize, char_count: usize) -> Vec<Rect> {
+        self.document
+            .with_page(self.index, |page| page_text_rects(page, start_char, char_count))
+            .unwrap_or_default()
+    }
+
+    /// Returns the character index nearest `point` (in points from the page's top-left corner)
+    /// within `tolerance` points.
+    pub fn char_index_at(&self, point: Point, tolerance: f64) -> Option<usize> {
+        self.document.with_page(self.index, |page| page_char_index_at(page, point, tolerance)).flatten()
+    }
+
+    /// Searches this page for `query` with `options`.
+    pub fn search(&self, query: &str, options: PdfSearchOptions) -> Vec<PdfSearchMatch> {
+        self.document
+            .with_page(self.index, |page| search_page(page, self.index, query, options))
+            .unwrap_or_default()
     }
 
     /// The document of the page.

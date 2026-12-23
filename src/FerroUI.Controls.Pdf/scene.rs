@@ -7,8 +7,11 @@
 //! text is glyph outlines, images are bitmaps, shadings are gradient brushes, and clips, blend
 //! modes and soft masks are clip, compositing-layer and effect states of the context.
 
-use ferroui_base::media::imaging::{Bitmap, BitmapBlendingMode};
-use ferroui_base::media::{BoxShadows, DrawingContext, Geometry, IBrush, IEffect, IPen, ImmutableLuminanceToAlphaEffect, PushedState};
+use ferroui_base::media::imaging::{Bitmap, BitmapBlendingMode, BitmapInterpolationMode};
+use ferroui_base::media::{
+    BoxShadows, DrawingContext, Geometry, IBrush, IEffect, IPen, ImmutableLuminanceToAlphaEffect, PushedState,
+    RenderOptions,
+};
 use ferroui_base::{Matrix, Rect, Ref};
 use std::rc::Rc;
 
@@ -17,7 +20,8 @@ pub(crate) enum Node {
     /// A geometry, filled and/or stroked.
     Path { geometry: Ref<Geometry>, fill: Option<Rc<dyn IBrush>>, stroke: Option<Rc<dyn IPen>> },
     /// A bitmap drawn into the unit square, mapped by `transform`.
-    Image { bitmap: Rc<Bitmap>, transform: Matrix },
+    /// `nearest` requests crisp nearest-neighbor sampling (stencil masks and tiny pixel patterns).
+    Image { bitmap: Rc<Bitmap>, transform: Matrix, nearest: bool },
     /// Nodes under a transform, clips, a compositing layer and a soft mask.
     Group(Box<Group>),
 }
@@ -64,6 +68,7 @@ pub(crate) struct PageScene {
     pub size: ferroui_base::Size,
     /// What the conversion could not represent yet and drew in a simpler way, for the logs and
     /// the comparison harness.
+    #[cfg_attr(not(feature = "testing"), allow(dead_code))]
     pub approximations: Vec<&'static str>,
 }
 
@@ -95,11 +100,20 @@ fn draw_nodes(nodes: &[Node], context: &mut DrawingContext) {
     for node in nodes {
         match node {
             Node::Path { geometry, fill, stroke } => context.draw_geometry(fill.as_ref(), stroke.as_ref(), geometry),
-            Node::Image { bitmap, transform } => {
+            Node::Image { bitmap, transform, nearest } => {
                 let state = context.push_transform(*transform);
+                let options_state = nearest.then(|| {
+                    context.push_render_options(RenderOptions {
+                        bitmap_interpolation_mode: BitmapInterpolationMode::None,
+                        ..RenderOptions::default()
+                    })
+                });
                 let size = bitmap.pixel_size();
                 let source = Rect::new(0.0, 0.0, size.width as f64, size.height as f64);
                 context.draw_bitmap(bitmap.platform_impl(), 1.0, source, Rect::new(0.0, 0.0, 1.0, 1.0));
+                if let Some(options_state) = options_state {
+                    context.pop(options_state);
+                }
                 context.pop(state);
             }
             Node::Group(group) => draw_group(group, context),

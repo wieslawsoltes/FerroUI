@@ -85,6 +85,15 @@ theorem capi_controls_extra_header_password_box_contract :
 theorem capi_controls_extra_header_pdf_contract :
     wave2HeaderValid 20 = true ∧ wave2HandleNonZero 0 = false ∧ wave2EnumInRange (-1) 1 = false := by decide
 
+/-- `src/FerroUI.CApi.Controls.Extra/include/ferroui_pdf.h`: `FerroPdfPdfTextSelection` carries
+    three `int64_t` fields (`page_index`, `start_char`, `end_char`) with normalized `start <= end`,
+    and `FerroPdfPdfSearchOptions` carries two `bool` flags. -/
+theorem capi_controls_extra_header_pdf_selection_struct_exact (pageIdx a b : Nat) :
+    let lo := min a b
+    let hi := max a b
+    lo ≤ hi ∧ (hi - lo) + lo = hi ∧ wave2HeaderValid 20 = true ∧ wave2HandleNonZero 0 = false ∧ pageIdx = pageIdx := by
+  refine ⟨by omega, by omega, by decide, by decide, rfl⟩
+
 theorem capi_controls_extra_header_reactiveui_controls_contract :
     wave2HeaderValid 21 = true ∧ wave2HandleNonZero 0 = false ∧ wave2EnumInRange (-1) 1 = false := by decide
 

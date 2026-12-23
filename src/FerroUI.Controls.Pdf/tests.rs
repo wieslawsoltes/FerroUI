@@ -284,3 +284,115 @@ fn an_image_placed_twice_on_a_page_is_one_bitmap() {
     assert!(!std::rc::Rc::ptr_eq(&bitmaps[0], &bitmaps[1]));
     assert_eq!((3, 1), document.image_counts());
 }
+
+#[test]
+fn fit_zoom_clamps_and_handles_invalid_dimensions() {
+    use crate::pdf_view::fit_zoom_for;
+    use ferroui_base::Size;
+    assert_eq!(None, fit_zoom_for(Size::new(0.0, 600.0), Size::new(612.0, 792.0), 12.0, false));
+    assert_eq!(None, fit_zoom_for(Size::new(800.0, 600.0), Size::new(0.0, 792.0), 12.0, false));
+    assert_eq!(None, fit_zoom_for(Size::new(20.0, 600.0), Size::new(612.0, 792.0), 12.0, false));
+    let zoom_w = fit_zoom_for(Size::new(840.0, 600.0), Size::new(612.0, 792.0), 12.0, false).unwrap();
+    assert!((zoom_w - 1.0).abs() < 1e-6);
+    let zoom_p = fit_zoom_for(Size::new(840.0, 600.0), Size::new(612.0, 792.0), 12.0, true).unwrap();
+    assert!(zoom_p < zoom_w);
+    assert!((crate::MIN_ZOOM_FACTOR..=crate::MAX_ZOOM_FACTOR).contains(&zoom_p));
+    let huge = fit_zoom_for(Size::new(100_000.0, 100_000.0), Size::new(10.0, 10.0), 0.0, false).unwrap();
+    assert_eq!(crate::MAX_ZOOM_FACTOR, huge);
+}
+
+#[test]
+fn automation_peer_reports_document_control_type_and_metadata() {
+    use ferroui_controls::automation::peers::{AutomationControlType, ControlAutomationPeer};
+    let _scope = UnitTestApplication::start(TestServices::styled_window());
+    let view = PdfView::new();
+    let peer = ControlAutomationPeer::create_peer_for_element(&view);
+    assert_eq!(AutomationControlType::Document, peer.get_automation_control_type());
+    assert_eq!("PdfView", peer.get_class_name());
+    assert_eq!("PDF document", peer.get_name());
+    assert_eq!("", peer.get_help_text());
+
+    let Some(_pdfium) = linked() else {
+        return;
+    };
+    view.load_from_bytes(crate::testing::outlined_document(), None).unwrap();
+    assert_eq!("FerroUI PDF Guide", peer.get_name());
+    assert_eq!("Page 1 of 2", peer.get_help_text());
+}
+
+#[test]
+fn metadata_bookmarks_page_labels_text_and_search_work_end_to_end() {
+    let Some(_pdfium) = linked() else {
+        return;
+    };
+    use crate::{PdfLinkTarget, PdfSearchOptions};
+    let _scope = UnitTestApplication::start(TestServices::styled_window());
+    crate::register_types();
+
+    let document = PdfDocument::load_from_bytes(crate::testing::outlined_document(), None).unwrap();
+    assert_eq!(2, document.page_count());
+
+    let meta = document.metadata();
+    assert_eq!(Some("FerroUI PDF Guide".to_owned()), meta.title);
+    assert_eq!(Some("FerroUI".to_owned()), meta.author);
+    assert_eq!(Some("PDF Control".to_owned()), meta.subject);
+    assert_eq!(Some("pdf,gpu,ferroui".to_owned()), meta.keywords);
+
+    let bookmarks = document.bookmarks();
+    assert_eq!(2, bookmarks.len());
+    assert_eq!("Chapter 1", bookmarks[0].title);
+    assert!(matches!(bookmarks[0].target, PdfLinkTarget::Page { index: 0, .. }));
+    assert_eq!(1, bookmarks[0].children.len());
+    assert_eq!("Section 1.1", bookmarks[0].children[0].title);
+    assert_eq!("Chapter 2", bookmarks[1].title);
+    assert!(matches!(bookmarks[1].target, PdfLinkTarget::Page { index: 1, .. }));
+
+    assert_eq!(Some("i".to_owned()), document.page_label(0));
+    assert_eq!(Some("P-1".to_owned()), document.page_label(1));
+    assert_eq!(None, document.page_label(99));
+
+    let page0 = document.get_page(0).unwrap();
+    let text0 = page0.extract_text();
+    assert!(text0.contains("Chapter One: FerroUI PDF"), "page 0 text: {text0:?}");
+    assert!(text0.contains("Searchable vector text"), "page 0 text: {text0:?}");
+
+    let all_matches = document.search("ferroui", PdfSearchOptions::default());
+    assert_eq!(2, all_matches.len());
+    assert_eq!(0, all_matches[0].page_index);
+    assert_eq!(1, all_matches[1].page_index);
+    assert!(!all_matches[0].bounds.is_empty());
+    assert!(!all_matches[1].bounds.is_empty());
+
+    let case_miss = document.search("ferroui", PdfSearchOptions { case_sensitive: true, whole_word: false });
+    assert!(case_miss.is_empty());
+    let case_hit = document.search("FerroUI", PdfSearchOptions { case_sensitive: true, whole_word: true });
+    assert_eq!(2, case_hit.len());
+
+    // Selection and highlight overlay synchronization on PdfView and PdfPagesPresenter.
+    let presenter = presenter_of(crate::testing::outlined_document());
+    assert_eq!(0, presenter.overlay_count());
+    presenter.set_search_highlights(all_matches.clone(), Some(0));
+    assert!(presenter.overlay_count() >= 1);
+    presenter.set_search_highlights(Vec::new(), None);
+    assert_eq!(0, presenter.overlay_count());
+
+    let view = PdfView::new();
+    view.set_document(Some(document));
+    assert_eq!(2, view.search("FerroUI", PdfSearchOptions::default()));
+    assert_eq!(Some(0), view.active_search_match_index());
+    assert_eq!(Some(1), view.next_search_match());
+    assert_eq!(Some(0), view.next_search_match());
+    assert_eq!(Some(1), view.previous_search_match());
+    view.clear_search();
+    assert_eq!(None, view.active_search_match_index());
+    assert!(view.search_matches().is_empty());
+
+    let hit = &all_matches[0];
+    view.select_text(0, hit.char_index, hit.char_index + hit.char_count);
+    assert_eq!(Some("FerroUI".to_owned()), view.selected_text());
+    let first_rect = hit.bounds[0];
+    let center = ferroui_base::Point::new(first_rect.x + first_rect.width * 0.5, first_rect.y + first_rect.height * 0.5);
+    assert!(page0.char_index_at(center, 6.0).is_some());
+    view.clear_selection();
+    assert_eq!(None, view.selected_text());
+}

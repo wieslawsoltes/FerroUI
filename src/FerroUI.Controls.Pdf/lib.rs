@@ -26,8 +26,10 @@
 //! with many drawing commands is drawn into GPU textures of the render backend once and scrolled
 //! and zoomed as textures, within a budget of bytes ([`PdfView::is_page_cache_enabled`]). A click
 //! on a link raises [`PdfView::link_clicked`]; the view follows links to its own pages and never
-//! opens an address by itself. Text selection, search and forms are not part of this version
-//! (docs/pdf.md).
+//! opens an address by itself. Text extraction, pointer drag selection with clipboard copy,
+//! document search with match highlights, outlines (bookmarks), document metadata, fit-to-width /
+//! fit-to-page zoom helpers, and UI automation (`PdfViewAutomationPeer`) are built on PDFium's
+//! standard APIs (`docs/pdf.md`).
 //!
 //! A build without a linked PDFium compiles and runs: [`PdfDocument::load_from_bytes`] then fails
 //! with [`PdfError::NotLinked`]. An application that does not use the control links none of this
@@ -45,10 +47,12 @@ ferroui_markup_xaml::include_compiled_xaml!();
 
 #[cfg(any(test, feature = "document-assets"))]
 mod assets;
+mod automation;
 mod convert;
 mod document;
 mod image_cache;
 mod links;
+mod outline;
 mod page_cache;
 mod pdf_view;
 mod presenter;
@@ -57,14 +61,18 @@ mod rust_paths;
 mod scene;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
+mod text;
 mod themes;
 
+pub use automation::PdfViewAutomationPeer;
 pub use document::{PdfDocument, PdfError, PdfPage};
 pub use links::{PdfLink, PdfLinkTarget};
+pub use outline::{PdfBookmark, PdfMetadata};
 pub use page_cache::DEFAULT_PAGE_CACHE_BUDGET;
 pub use pdf_view::{PdfLinkClickedEventArgs, PdfView, MAX_ZOOM_FACTOR, MIN_ZOOM_FACTOR};
 pub use presenter::{PdfPageVisual, PdfPagesPresenter};
 pub use register_types::{register_classes, register_types, ASSEMBLY};
+pub use text::{PdfSearchMatch, PdfSearchOptions, PdfTextSelection};
 pub use themes::{PdfViewFluentTheme, PdfViewMacOSTheme, PdfViewMaterialTheme, PdfViewSimpleTheme, PdfViewWinUITheme};
 
 /// Whether this build can open documents: `ferroui-pdfium-sys` linked a PDFium.
