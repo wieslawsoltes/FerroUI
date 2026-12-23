@@ -271,7 +271,12 @@ impl IServerTreeVisitor for UpdateContext {
             if let Some(items) = node.content.draw_items() {
                 let add = node.needs_to_add_extra_dirty_rect_to_dirty_region.get()
                     && !self.are_dirty_regions_disabled();
-                items.drain_dirty_rects(&mut |rect| {
+                let child_bounds = |child: usize| {
+                    let bounds = node.children()?.list().get(child)?.transformed_sub_tree_bounds()?;
+                    // One that paints what is behind it reads that beyond its bounds.
+                    Some(if node.root().is_some_and(|root| root.has_backdrops()) { LtrbRect::INFINITE } else { bounds })
+                };
+                items.drain_dirty_rects(&child_bounds, &mut |rect| {
                     if add {
                         self.add_to_dirty_region(Some(rect));
                     }

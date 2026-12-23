@@ -26,6 +26,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
+mod left_out;
+
 /// A visual that fills its bounds with its background, like a border.
 #[repr(C)]
 pub(crate) struct TestBorder {
