@@ -29,7 +29,7 @@ struct ClockRows {
     clock: Rc<dyn IClock>,
     rows: HandlerList<TransitionInstance>,
     subscription: RefCell<Option<Subscription>>,
-    /// The last row went: the subscription ends at the next tick, as the clock of a transition did.
+    /// The last row went: the subscription ends with the tick it went in, or with the next one where it was disposed of between two.
     is_ending: Cell<bool>,
 }
 
