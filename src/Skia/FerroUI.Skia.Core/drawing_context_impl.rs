@@ -130,7 +130,8 @@ impl RecordedLeases {
     }
 
     /// The leases of a recording for an export: it may begin anywhere and has every draw and every clip in the order they are given.
-    pub(crate) fn of_export(bounds: sk::Rect) -> Self {
+    #[doc(hidden)]
+    pub fn of_export(bounds: sk::Rect) -> Self {
         Self { of_frame: false, ..Self::new(bounds) }
     }
 
