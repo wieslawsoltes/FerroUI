@@ -495,6 +495,25 @@ fn a_value_that_the_next_look_replaces_is_replaced_after_its_resource_changed() 
     });
 }
 
+/// The values of a template are told in their order, also the one over which a rule stands whose binding gives nothing.
+#[test]
+fn values_of_a_template_are_told_in_order_where_a_rule_gives_none() {
+    in_each_engine(|of| {
+        give(&of.part, other(), 40, false);
+        give(&of.part, plain(), 30, false);
+        let source = LightweightSubject::<BoxedValue>::new();
+        let selector = Selectors::of_type::<Class1>().class("one");
+        of.root.styles().add(Style::with_setters(selector, [Setter::new_binding(other().as_property(), Rc::new(source.clone()))]));
+        of.style(Some("one"), &[(plain(), 10), (other(), 11)]);
+        of.part.classes().add("one");
+        of.attach();
+        let told = ["DiffOther 4 to 40 Template", "DiffPlain 3 to 30 Template", "DiffPlain 30 to 10 StyleTrigger", "DiffOther 40 to 11 StyleTrigger"];
+        of.is(other(), 11, StyleTrigger, &told);
+        of.root.styles().remove_at(1);
+        of.is(other(), 40, Template, &["DiffOther 11 to 40 Template", "DiffPlain 10 to 30 Template"]);
+    });
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]

@@ -1263,11 +1263,12 @@ impl ValueStore {
         let mut waiting: SmallVec<[(Place, usize); 4]> =
             unasked.iter().enumerate().map(|(index, (place, _))| (*place, edge.changes.len() + index)).collect();
         let mut next = 0;
+        let property_at = |index: usize| edge.changes.get(index).map_or_else(|| unasked[index - edge.changes.len()].1, |change| change.property);
         loop {
             // Of a property that nobody asked for before, a frame gives the value where the change of a rule is told that it hides: the frame comes first.
             let waits = waiting.iter().position(|(place, index)| match index.checked_sub(edge.changes.len()) {
                 Some(unasked) => before[unasked] <= next,
-                None => place_of(next).is_none_or(|next| *place < next),
+                None => place_of(next).is_none_or(|at| *place < at || *place == at && self.is_before_in_frames(property_at(*index), property_at(next))),
             });
             let (place, index) = match waits {
                 Some(waits) => waiting.remove(waits),
@@ -1321,7 +1322,9 @@ impl ValueStore {
                     if self.get_rare_effective_value(change.property).is_none() {
                         change.old.iter().for_each(|old| { self.keep_winner(owner, old); });
                     }
-                    let at = waiting.partition_point(|(known, _)| *known < later);
+                    let at = waiting.partition_point(|(known, other)| {
+                        *known < later || *known == later && self.is_before_in_frames(property_at(*other), change.property)
+                    });
                     waiting.insert(at, (later, index));
                 }
                 None => {
@@ -1469,6 +1472,21 @@ impl ValueStore {
         changes.extend_from_slice(&edge.changes[..edge.all_from]);
         changes.extend(order.into_iter().map(|index| rest[index as usize].clone()));
         (Some(Edge::new(changes.into(), edge.all_from, edge.looks_at_all)), places, before)
+    }
+
+    /// Of two properties that frames of the element give at one place, whether the first is told before the second: the one of the stronger frame, and of one
+    /// frame as its entries are.
+    #[cold]
+    fn is_before_in_frames(&self, first: &FerroProperty, second: &FerroProperty) -> bool {
+        let Some(rare) = self.rare.get() else { return false };
+        let frames = rare.frames.borrow();
+        let at = |property: &FerroProperty| {
+            frames.iter().rev().filter(|frame| frame.is_active()).enumerate().find_map(|(at, frame)| {
+                let (index, entry) = frame.base().entry_place(property)?;
+                entry.has_value().then_some((at, index))
+            })
+        };
+        at(first).is_some_and(|first| at(second).is_none_or(|second| first < second))
     }
 
     /// Whether a frame of the element has an entry for the property.
