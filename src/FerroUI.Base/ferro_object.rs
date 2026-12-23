@@ -827,8 +827,9 @@ impl FerroObject {
         }
         self.inheritance_parent.set(value.map(Ref::downgrade));
         #[cfg(feature = "language-binding")]
-        {
-            crate::controls::element_answers_changed();
+        crate::controls::element_answers_changed();
+        // One that had no parent has nothing it knows of those above it; a tree is made of such ones.
+        if old.is_some() || cfg!(feature = "language-binding") {
             if let Some(element) = self.downcast_ref::<crate::StyledElement>() {
                 element.styling_parent_changed();
             }
