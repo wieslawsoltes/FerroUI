@@ -603,3 +603,105 @@ fn preedit_text_at_a_caret_outside_of_the_text_is_an_error() {
     // The reference throws from the substring before the caret.
     presenter.measure(infinity());
 }
+
+/// What the layout of a presenter shows: the lines with their runs, brushes and decorations.
+fn shown(presenter: &TextPresenter) -> Vec<String> {
+    let layout = presenter.text_layout();
+    let mut shown = Vec::new();
+    for line in layout.text_lines() {
+        shown.push(format!(
+            "{}+{} {} {} {}",
+            line.first_text_source_index(),
+            line.length(),
+            line.width_including_trailing_whitespace(),
+            line.height(),
+            line.start()
+        ));
+        for run in line.text_runs().iter() {
+            let properties = run.properties();
+            shown.push(format!(
+                "{:?} {:?} {:?} {:?}",
+                run.text().to_string_lossy(),
+                properties.map(|run| run.font_rendering_em_size()),
+                properties.and_then(|run| run.foreground_brush().map(|brush| Rc::as_ptr(brush) as *const ())),
+                properties.and_then(|run| run.text_decorations().map(|decorations| decorations.len())),
+            ));
+        }
+    }
+    shown
+}
+
+#[test]
+fn a_long_text_shows_every_change_as_a_new_presenter_does() {
+    // The paragraphs a change leaves as they are keep their runs (`TextRunCache::retire`): after
+    // each change the layout is the one of a presenter that never had another text.
+    let _scope = test_scope();
+    let mut paragraphs: Vec<String> = (0..24).map(|line| format!("Paragraph {line} with a few words in it")).collect();
+    paragraphs[7] = "word ".repeat(90);
+    let target = presenter(&paragraphs.join("\n"));
+    target.set_text_wrapping(TextWrapping::Wrap);
+    let selected: Rc<dyn IBrush> = Brushes::blue();
+    let (red, green): (Rc<dyn IBrush>, Rc<dyn IBrush>) = (Brushes::red(), Brushes::green());
+
+    let check = |step: usize| {
+        let fresh = TextPresenter::new();
+        fresh.set_text(target.text().as_deref());
+        fresh.set_text_wrapping(TextWrapping::Wrap);
+        fresh.set_foreground(target.foreground());
+        fresh.set_font_size(target.font_size());
+        fresh.set_selection_foreground_brush(target.selection_foreground_brush());
+        fresh.set_show_selection_highlight(target.show_selection_highlight());
+        fresh.set_text_style_overrides(target.text_style_overrides());
+        fresh.set_caret_index(target.caret_index());
+        fresh.set_selection_start(target.selection_start());
+        fresh.set_selection_end(target.selection_end());
+        fresh.set_preedit_text(target.preedit_text().as_deref());
+        for presenter in [&target, &fresh] {
+            presenter.measure(Size::new(180.0, f64::INFINITY));
+            presenter.arrange(Rect::from_size(Size::new(180.0, 2000.0)));
+        }
+        assert_eq!(shown(&target), shown(&fresh), "step {step}");
+        for position in (0..target.text().unwrap_or_default().len() as i32).step_by(31) {
+            assert_eq!(
+                target.text_layout().hit_test_text_position(position),
+                fresh.text_layout().hit_test_text_position(position),
+                "step {step}, position {position}"
+            );
+        }
+    };
+
+    check(0);
+    for step in 1..60 {
+        let line = (step * 7) % paragraphs.len();
+        let start = paragraphs[..line].iter().map(|paragraph| paragraph.len() as i32 + 1).sum::<i32>();
+        match step % 12 {
+            0 => target.set_selection_foreground_brush((step % 24 == 0).then(|| selected.clone())),
+            1 | 7 => {
+                let at = paragraphs[line].len() / 2;
+                paragraphs[line].insert_str(at, "key");
+                target.set_text(Some(&paragraphs.join("\n")));
+            }
+            2 => {
+                target.set_selection_start(start + 2);
+                target.set_selection_end(start + 60);
+            }
+            3 => target.set_selection_end(start + 9),
+            4 => {
+                target.set_caret_index(start + 4);
+                target.set_preedit_text(Some("\u{304B}\u{306A}"));
+            }
+            5 => target.set_foreground(Some(if step % 24 == 5 { red.clone() } else { green.clone() })),
+            6 => target.set_preedit_text(None),
+            8 => {
+                paragraphs.remove(line);
+                target.set_text(Some(&paragraphs.join("\n")));
+            }
+            9 => target.set_text_style_overrides((step % 24 == 9).then(|| rich_style(start, 50, 20.0))),
+            10 => target.set_show_selection_highlight(step % 24 == 10),
+            _ => target.set_font_size(12.0 + (step % 5) as f64),
+        }
+        if step % 5 != 0 {
+            check(step);
+        }
+    }
+}

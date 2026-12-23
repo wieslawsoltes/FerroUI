@@ -4,21 +4,30 @@ use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
+use crate::media::font_manager::glyph_typeface_generation;
 use crate::media::i_immutable_glyph_run_reference::release_platform_impl;
 use crate::media::text_formatting::shaped_buffer::GlyphRange;
+use crate::media::text_formatting::shaping_edit::{common_ends, MIN_KEPT_LENGTH};
+use crate::media::text_formatting::text_layout_cache::same_run_properties;
 use crate::media::text_formatting::{
-    ShapedBuffer, ShapedTextRun, TextEndOfLine, TextEndOfParagraph, TextLineMetricsMode, TextRun, TextShaperOptions,
+    ShapedBuffer, ShapedTextRun, SourceText, TextEndOfLine, TextEndOfParagraph, TextLineMetricsMode,
+    TextParagraphProperties, TextRun, TextRunProperties, TextShaperOptions,
 };
-use crate::media::{FlowDirection, GlyphInfoList, GlyphRun, IBrush, TextDecorationCollection};
+use crate::media::{FlowDirection, FontFeature, GlyphInfoList, GlyphRun, IBrush, TextDecorationCollection};
 use crate::platform::IGlyphRunImpl;
+use crate::utilities::{current_locale, Locale};
 
 /// Caches shaped text runs and bidi processing results to avoid redundant
 /// shaping when only the paragraph width constraint changes (e.g., between
 /// Measure and Arrange).
 ///
 /// Uses an inline single-entry store for the common case of a single
-/// paragraph, and only promotes to a dictionary when multiple entries are
+/// paragraph, and only promotes to a list when multiple entries are
 /// added.
+///
+/// A change of a long text shapes the paragraphs it changed: [`retire`](Self::retire) puts the
+/// cached paragraphs aside, and the next layout, which knows the new text, takes over those that
+/// are in it as they were (`TextEdit`).
 ///
 /// This API is in preview and subject to change without deprecation.
 #[derive(Default)]
@@ -28,10 +37,11 @@ pub struct TextRunCache {
 
 #[derive(Default)]
 struct State {
-    // Single-entry inline store (avoids a map allocation for the common single-paragraph case).
+    // Single-entry inline store (avoids an allocation for the common single-paragraph case).
     single: Option<(i32, CachedShapingResult)>,
-    // Multi-entry store (only allocated when 2+ distinct keys are added).
-    entries: Option<HashMap<i32, CachedShapingResult>>,
+    // Multi-entry store, in the order of the text (only allocated when 2+ distinct keys are added,
+    // and for a paragraph of a long text).
+    entries: Option<Vec<Entry>>,
     /// What is kept of a long text for an edit of it and for its next layout (step 7 of
     /// text-layout-performance.md). Made with the first shaping that is kept and dropped when
     /// nothing is kept any more: the cache of a short text has none.
@@ -44,15 +54,40 @@ struct State {
     style_changed: bool,
 }
 
+/// A paragraph of the cache.
+struct Entry {
+    start: i32,
+    result: CachedShapingResult,
+    /// The shapings of its long runs, with their concatenation flags, for an edit of the
+    /// paragraph (`shaping_edit`).
+    shapings: Vec<KeptShaping>,
+}
+
+impl Entry {
+    fn index_in(entries: &[Entry], start: i32) -> Result<usize, usize> {
+        // The paragraphs of a text are added in its order.
+        match entries.last() {
+            Some(last) if last.start >= start => entries.binary_search_by_key(&start, |entry| entry.start),
+            _ => Err(entries.len()),
+        }
+    }
+}
+
 /// What a run cache keeps of a long text.
 #[derive(Default)]
 struct LongText {
-    /// The shapings of long texts made for the current text, with their concatenation flags,
-    /// for the next text of the owner (`retire`).
-    kept: Vec<KeptShaping>,
-    /// The shapings kept for the text before the current one: an edit of that text shapes the
-    /// new one from them (`shaping_edit`).
+    /// The text the cached paragraphs are of, when it is one string.
+    text: Option<LaidOutText>,
+    /// The paragraphs of the text before a change (`retire`), until the next layout.
+    before: Vec<Entry>,
+    /// The shapings of the paragraph that is being shaped, until it is added.
+    shaped: Vec<KeptShaping>,
+    /// While a layout is made: the shapings of the paragraphs of the text before that are not in
+    /// the text any more. An edit of a paragraph shapes it from them.
     retired: Vec<KeptShaping>,
+    /// Whether the platform glyph runs of the lines are kept (`keep_line_glyph_runs`): a long run
+    /// is among the cached ones.
+    keeps_line_runs: bool,
     /// The platform glyph runs of the lines of the layout that is being made, by the glyphs they
     /// are made of (`keep_line_glyph_runs`).
     line_runs: GlyphRunTable,
@@ -67,7 +102,179 @@ struct LongText {
 
 impl LongText {
     fn is_empty(&self) -> bool {
-        self.kept.is_empty() && self.retired.is_empty() && self.line_runs.is_empty()
+        self.text.is_none() && self.before.is_empty() && !self.keeps_line_runs && self.line_runs.is_empty()
+    }
+}
+
+/// A long text of one string that is laid out, with what the shaping of its paragraphs depends on
+/// beside their characters.
+pub(crate) struct LaidOutText {
+    source: SourceText,
+    flow_direction: FlowDirection,
+    line_metrics_mode: TextLineMetricsMode,
+    default_incremental_tab: f64,
+    letter_spacing: f64,
+    /// The font features of the default properties as they are now: the collection can change.
+    font_features: Option<Vec<FontFeature>>,
+    locale: Locale,
+    /// The glyph typeface generation: the fonts a fallback finds.
+    typefaces: u64,
+}
+
+impl LaidOutText {
+    /// `None` for a text whose paragraphs are not looked for in the next one: a short text, which
+    /// is shaped again at no cost worth it, and one with overrides that are not in order, that
+    /// overlap, are empty, or have font features of their own.
+    pub(crate) fn new(source: SourceText, properties: &dyn TextParagraphProperties) -> Option<Self> {
+        if source.text.len() < MIN_KEPT_LENGTH {
+            return None;
+        }
+        let font_features = source.default_properties.font_features();
+        let mut end = 0;
+        for span in source.overrides.iter().flat_map(|overrides| overrides.iter()) {
+            if span.start() < end || span.length() <= 0 || span.value().font_features() != font_features {
+                return None;
+            }
+            end = span.start().saturating_add(span.length());
+        }
+        Some(Self {
+            flow_direction: properties.flow_direction(),
+            line_metrics_mode: properties.line_metrics_mode(),
+            default_incremental_tab: properties.default_incremental_tab(),
+            letter_spacing: properties.letter_spacing(),
+            font_features: font_features.map(|features| features.to_vec()),
+            locale: current_locale(),
+            typefaces: glyph_typeface_generation(),
+            source,
+        })
+    }
+
+    /// Whether a paragraph with the same characters and overrides is shaped the same in both.
+    fn shapes_as(&self, other: &LaidOutText) -> bool {
+        self.flow_direction == other.flow_direction
+            && self.line_metrics_mode == other.line_metrics_mode
+            && self.default_incremental_tab == other.default_incremental_tab
+            && self.letter_spacing == other.letter_spacing
+            && self.source.ends_paragraph == other.source.ends_paragraph
+            && self.typefaces == other.typefaces
+            && self.locale == other.locale
+            && self.font_features == other.font_features
+            && same_style(&self.source.default_properties, &other.source.default_properties)
+    }
+
+    /// The properties of a range of the text: the parts of the range, from their start to their
+    /// end in it, that are of one override or of none.
+    fn styles_in(&self, start: i32, end: i32) -> impl Iterator<Item = (i32, i32, &Rc<dyn TextRunProperties>)> {
+        let overrides = self.source.overrides.as_deref().unwrap_or(&[]);
+        let first = overrides.partition_point(|span| span.start().saturating_add(span.length()) <= start);
+        let mut next = overrides[first..].iter().peekable();
+        let mut at = start;
+        std::iter::from_fn(move || {
+            if at >= end {
+                return None;
+            }
+            let from = at;
+            let properties = match next.peek() {
+                Some(span) if span.start() <= at => {
+                    at = span.start().saturating_add(span.length()).min(end);
+                    next.next().map(|span| span.value())?
+                }
+                following => {
+                    at = following.map_or(end, |span| span.start().min(end));
+                    &self.source.default_properties
+                }
+            };
+            Some((from - start, at - start, properties))
+        })
+    }
+}
+
+/// Whether runs of both shape and draw the same, font features aside (`LaidOutText`).
+fn same_style(a: &Rc<dyn TextRunProperties>, b: &Rc<dyn TextRunProperties>) -> bool {
+    if Rc::ptr_eq(a, b) {
+        return true;
+    }
+    #[cfg(feature = "language-binding")]
+    if a.source_number() != b.source_number() {
+        return false;
+    }
+    same_run_properties(a, b) && a.text_decorations() == b.text_decorations()
+}
+
+/// The change between two texts of the owner of a cache.
+struct TextEdit<'a> {
+    old: &'a LaidOutText,
+    new: &'a LaidOutText,
+    /// The length of the start and of the end of the old text that the change left as they were.
+    prefix: usize,
+    suffix: usize,
+}
+
+impl<'a> TextEdit<'a> {
+    fn between(old: &'a LaidOutText, new: &'a LaidOutText) -> Option<Self> {
+        if !old.shapes_as(new) {
+            return None;
+        }
+        let (a, b) = (&old.source.text, &new.source.text);
+        let same = a.shares_owner_with(b) && a.offset_in_owner() == b.offset_in_owner() && a.len() == b.len();
+        // Only the overrides changed (a selection with a colour of its own).
+        let (prefix, suffix) = if same { (a.len(), 0) } else { common_ends(a.span(), b.span()) };
+        Some(Self { old, new, prefix, suffix })
+    }
+
+    /// Where the paragraph of `entry` starts in the new text, when it is a paragraph there with
+    /// the same characters and the same properties.
+    ///
+    /// That is all its shaping follows from: the runs are asked for from its start on, up to the
+    /// first required break, and are shaped as a text of their own
+    /// (`TextFormatterImpl::own_text_of_paragraph`).
+    fn start_in_new(&self, entry: &Entry) -> Option<i32> {
+        const CARRIAGE_RETURN: u16 = 0x0D;
+        const LINE_FEED: u16 = 0x0A;
+
+        /// The characters a paragraph ends with, whatever follows. A line feed can follow a
+        /// carriage return.
+        fn ends_paragraph(unit: u16) -> bool {
+            matches!(unit, 0x0A..=0x0C | 0x85 | 0x2028 | 0x2029)
+        }
+
+        fn starts_paragraph(text: &[u16], at: usize) -> bool {
+            at == 0
+                || ends_paragraph(text[at - 1])
+                || (text[at - 1] == CARRIAGE_RETURN && text.get(at) != Some(&LINE_FEED))
+        }
+
+        let (a, b) = (self.old.source.text.span(), self.new.source.text.span());
+        let start = usize::try_from(entry.start).ok()?;
+        if start >= a.len() {
+            // The end of the text, after its last line.
+            return (start == a.len()).then_some(b.len() as i32);
+        }
+        // Without the end of the paragraph a source gives after the text.
+        let end = (start + entry.result.text_source_length.max(0) as usize).min(a.len());
+        let new_start = if end <= self.prefix {
+            start
+        } else if start >= a.len() - self.suffix {
+            start + b.len() - a.len()
+        } else {
+            return None;
+        };
+        let new_end = new_start + (end - start);
+        if !starts_paragraph(b, new_start) || (!ends_paragraph(a[end - 1]) && a.get(end) != b.get(new_end)) {
+            return None;
+        }
+        if self.old.source.overrides.is_some() || self.new.source.overrides.is_some() {
+            let mut old = self.old.styles_in(start as i32, end as i32);
+            let mut new = self.new.styles_in(new_start as i32, new_end as i32);
+            loop {
+                match (old.next(), new.next()) {
+                    (Some(a), Some(b)) if a.0 == b.0 && a.1 == b.1 && same_style(a.2, b.2) => {}
+                    (None, None) => break,
+                    _ => return None,
+                }
+            }
+        }
+        Some(new_start as i32)
     }
 }
 
@@ -117,8 +324,10 @@ fn release_glyph_runs(table: &mut GlyphRunTable) {
 pub(crate) struct TextRunCacheLayout(Rc<TextRunCache>);
 
 impl TextRunCacheLayout {
-    pub(crate) fn begin(cache: &Rc<TextRunCache>) -> Self {
-        cache.begin_layout();
+    /// `text` is the text that is laid out, when its paragraphs can be told apart
+    /// ([`LaidOutText::new`]).
+    pub(crate) fn begin(cache: &Rc<TextRunCache>, text: Option<LaidOutText>) -> Self {
+        cache.begin_layout(text);
         Self(cache.clone())
     }
 }
@@ -203,25 +412,23 @@ impl TextRunCache {
             Some((key, result)) => restyled(result).map(|new| Some((*key, new))),
             None => Some(None),
         };
-        let entries = match &state.entries {
-            Some(entries) => entries
-                .iter()
-                .map(|(key, result)| restyled(result).map(|new| (*key, new)))
-                .collect::<Option<HashMap<_, _>>>()
-                .map(Some),
-            None => Some(None),
-        };
-        let (Some(single), Some(entries)) = (single, entries) else {
+        let results = state.entries.iter().flatten().map(|entry| restyled(&entry.result)).collect::<Option<Vec<_>>>();
+        let (Some(single), Some(results)) = (single, results) else {
             drop(state);
             self.invalidate();
             return false;
         };
         state.single = single;
-        state.entries = entries;
+        for (entry, result) in state.entries.iter_mut().flatten().zip(results) {
+            entry.result = result;
+        }
         true
     }
 
-    /// A layout starts: the platform glyph runs of the lines of the layout before are kept until
+    /// A layout starts. The paragraphs of the text before that are in `text` as they were are
+    /// taken over, and the shapings of the others are there for those that are shaped now.
+    ///
+    /// The platform glyph runs of the lines of the layout before are kept until
     /// [`end_layout`](Self::end_layout) for the lines of this one, and the lines of this one are
     /// kept for the next layout (docs/porting/text-layout-performance.md, step 7). A line of the
     /// layout before whose glyphs are the glyphs of a line of this one (the text was not edited
@@ -229,15 +436,42 @@ impl TextRunCache {
     /// the bounds of the glyphs are not measured again, and the renderer draws the run it has
     /// drawn before. Only the lines of a text a shaping is kept of are kept (a long text): a
     /// short text is laid out again at no cost worth a table of its lines.
-    pub(crate) fn begin_layout(&self) {
+    fn begin_layout(&self, text: Option<LaidOutText>) {
         let mut state = self.state.borrow_mut();
+        let state = &mut *state;
         state.in_layout = true;
-        if let Some(long) = &mut state.long {
-            Self::keep_made_glyph_runs(long);
-            long.line_glyph_runs.clear();
-            release_glyph_runs(&mut long.previous_line_runs);
-            std::mem::swap(&mut long.line_runs, &mut long.previous_line_runs);
+        if state.long.is_none() && text.is_none() {
+            return;
         }
+        let long: &mut LongText = state.long.get_or_insert_with(Default::default);
+        Self::keep_made_glyph_runs(long);
+        long.line_glyph_runs.clear();
+        release_glyph_runs(&mut long.previous_line_runs);
+        std::mem::swap(&mut long.line_runs, &mut long.previous_line_runs);
+
+        let entries = &mut state.entries;
+        let before = std::mem::take(&mut long.before);
+        if !before.is_empty() {
+            let edit = match (&long.text, &text) {
+                // Nothing was cached since.
+                (Some(old), Some(new)) if entries.as_ref().is_none_or(|entries| entries.is_empty()) => {
+                    TextEdit::between(old, new)
+                }
+                _ => None,
+            };
+            for mut entry in before {
+                match edit.as_ref().and_then(|edit| edit.start_in_new(&entry)) {
+                    Some(start) => {
+                        crate::perf_count!(TextRunCacheEntriesKept);
+                        entry.start = start;
+                        entries.get_or_insert_with(Vec::new).push(entry);
+                    }
+                    None => long.retired.append(&mut entry.shapings),
+                }
+            }
+        }
+        long.keeps_line_runs = entries.iter().flatten().any(|entry| !entry.shapings.is_empty());
+        long.text = text;
     }
 
     /// The layout that started is made: the platform glyph runs of the layout before that no
@@ -247,10 +481,20 @@ impl TextRunCache {
         state.in_layout = false;
         if let Some(long) = &mut state.long {
             release_glyph_runs(&mut long.previous_line_runs);
+            // What this layout did not take is of no use to the next one.
+            long.retired.clear();
+            long.shaped.clear();
             if long.is_empty() {
                 state.long = None;
             }
         }
+    }
+
+    /// Whether the paragraphs that are shaped now are taken over by the next layout of the text:
+    /// each then has its characters for itself, and does not hold the whole text it is of.
+    pub(crate) fn keeps_paragraphs(&self) -> bool {
+        let state = self.state.borrow();
+        state.in_layout && state.long.as_ref().is_some_and(|long| long.text.is_some())
     }
 
     /// Gives the shaped runs of a line that is about to be finished the platform glyph runs kept
@@ -283,7 +527,7 @@ impl TextRunCache {
     pub(crate) fn keep_line_glyph_runs(&self, text_runs: &[Rc<dyn TextRun>]) {
         let mut state = self.state.borrow_mut();
         let in_layout = state.in_layout;
-        let Some(long) = state.long.as_deref_mut().filter(|long| in_layout && !long.kept.is_empty()) else {
+        let Some(long) = state.long.as_deref_mut().filter(|long| in_layout && long.keeps_line_runs) else {
             return;
         };
         for run in text_runs {
@@ -340,36 +584,50 @@ impl TextRunCache {
         }
     }
 
-    /// Invalidates the cached entries for a new text of the owner, as
-    /// [`invalidate`](Self::invalidate) does, and keeps the shapings of long texts of the text
-    /// before for the new one: an edit of a long text shapes again only what the edit changed.
+    /// Invalidates the cached entries for a new text of the owner, or new properties of parts of
+    /// it, as [`invalidate`](Self::invalidate) does, and puts those of a long text aside for its
+    /// next layout: a change of a long text shapes again only what it changed. A second change
+    /// before that layout leaves the entries of the last text that was laid out.
     pub fn retire(&self) {
         let mut state = self.state.borrow_mut();
-        if let Some(long) = &mut state.long {
-            long.retired = std::mem::take(&mut long.kept);
+        let state = &mut *state;
+        if let (Some(long), Some(entries)) = (&mut state.long, &mut state.entries) {
+            if !entries.is_empty() {
+                long.before = std::mem::take(entries);
+            }
         }
-        Self::invalidate_entries(&mut state);
+        Self::invalidate_entries(state);
     }
 
-    /// Keeps `buffer`, the shaping of a long text with its concatenation flags, for the next text
-    /// of the owner.
+    /// Lets go of what [`retire`](Self::retire) put aside: the text was laid out without this
+    /// cache, or is not laid out again (a FerroUI addition).
+    #[doc(hidden)]
+    pub fn release_retired(&self) {
+        let mut state = self.state.borrow_mut();
+        if let Some(long) = &mut state.long {
+            long.before = Vec::new();
+            long.text = None;
+        }
+    }
+
+    /// Keeps `buffer`, the shaping of a long run of the paragraph that is being shaped with its
+    /// concatenation flags, for the next text of the owner.
     pub(crate) fn keep_shaping(&self, options: &TextShaperOptions, buffer: &Rc<ShapedBuffer>) {
         let mut state = self.state.borrow_mut();
         let long = state.long.get_or_insert_with(Default::default);
-        // One shaping a set of options: a text shaped again (the cached runs dropped for another
-        // reason) replaces the one kept before.
-        long.kept.retain(|kept| !kept.options.shapes_as(options));
+        long.keeps_line_runs = true;
         // A buffer of its own over the glyphs: the runs of the cache hold `buffer` and dispose it.
-        long.kept.push(KeptShaping { options: options.clone(), buffer: buffer.sharing(), source: buffer.clone() });
+        long.shaped.push(KeptShaping { options: options.clone(), buffer: buffer.sharing(), source: buffer.clone() });
     }
 
-    /// The kept shaping of the text before the current one that was shaped as `options` shape,
-    /// taken out of the cache, with the break table the layout of that text made.
+    /// The first shaping of a paragraph of the text before the current one that is not in the
+    /// text any more and was shaped as `options` shape, taken out of the cache, with the break
+    /// table the layout of that text made.
     pub(crate) fn take_retired(&self, options: &TextShaperOptions) -> Option<Rc<ShapedBuffer>> {
         let mut state = self.state.borrow_mut();
         let long = state.long.as_deref_mut()?;
         let index = long.retired.iter().position(|kept| kept.options.shapes_as(options))?;
-        let kept = long.retired.swap_remove(index);
+        let kept = long.retired.remove(index);
         kept.buffer.share_breaks_of(&kept.source);
         Some(kept.buffer)
     }
@@ -401,7 +659,7 @@ impl TextRunCache {
             return;
         };
 
-        entries.retain(|key, _| *key < text_source_index);
+        entries.retain(|entry| entry.start < text_source_index);
     }
 
     /// Tries to retrieve cached shaped runs for the given text source index.
@@ -414,34 +672,40 @@ impl TextRunCache {
             }
         }
 
-        state.entries.as_ref().and_then(|entries| entries.get(&first_text_source_index).cloned())
+        let entries = state.entries.as_deref()?;
+        let index = Entry::index_in(entries, first_text_source_index).ok()?;
+        Some(entries[index].result.clone())
     }
 
     /// Adds shaped runs to the cache for the given text source index. The cache holds its own
     /// handles of the runs; the caller keeps its own.
     pub(crate) fn add(&self, first_text_source_index: i32, result: CachedShapingResult) {
         let mut state = self.state.borrow_mut();
+        let state = &mut *state;
+        let shapings = state.long.as_mut().map(|long| std::mem::take(&mut long.shaped)).unwrap_or_default();
+        let is_long = !shapings.is_empty() || state.long.as_ref().is_some_and(|long| long.text.is_some());
 
-        if let Some(entries) = &mut state.entries {
-            entries.insert(first_text_source_index, result);
+        if state.entries.is_none() {
+            match state.single.take() {
+                Some((single_key, single_value)) if single_key != first_text_source_index || is_long => {
+                    // Second distinct key: promote to a list.
+                    state.entries =
+                        Some(vec![Entry { start: single_key, result: single_value, shapings: Vec::new() }]);
+                }
+                _ if is_long => state.entries = Some(Vec::new()),
+                _ => {
+                    state.single = Some((first_text_source_index, result));
 
-            return;
+                    return;
+                }
+            }
         }
 
-        match state.single.take() {
-            None => {
-                state.single = Some((first_text_source_index, result));
-            }
-            Some((single_key, _)) if single_key == first_text_source_index => {
-                state.single = Some((first_text_source_index, result));
-            }
-            Some((single_key, single_value)) => {
-                // Second distinct key: promote to dictionary.
-                let mut entries = HashMap::new();
-                entries.insert(single_key, single_value);
-                entries.insert(first_text_source_index, result);
-                state.entries = Some(entries);
-            }
+        let entries = state.entries.get_or_insert_with(Vec::new);
+        let entry = Entry { start: first_text_source_index, result, shapings };
+        match Entry::index_in(entries, first_text_source_index) {
+            Ok(index) => entries[index] = entry,
+            Err(index) => entries.insert(index, entry),
         }
     }
 

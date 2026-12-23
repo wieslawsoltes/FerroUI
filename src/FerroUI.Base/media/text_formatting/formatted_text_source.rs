@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::media::text_formatting::unicode::GraphemeEnumerator;
-use crate::media::text_formatting::{ITextSource, TextCharacters, TextRun, TextRunProperties};
+use crate::media::text_formatting::{ITextSource, SourceText, TextCharacters, TextRun, TextRunProperties};
 use crate::utilities::{ReadOnlyMemory, ValueSpan};
 
 /// The text source of a formatted text: one string with default properties
@@ -219,6 +219,15 @@ impl ITextSource for FormattedTextSource {
             self.text.slice(text_source_index as usize, text_style_run.length() as usize),
             text_style_run.value().clone(),
         )))
+    }
+
+    fn source_text(&self) -> Option<SourceText> {
+        Some(SourceText {
+            text: self.text.clone(),
+            default_properties: self.default_properties.clone(),
+            overrides: self.text_modifier.clone(),
+            ends_paragraph: false,
+        })
     }
 }
 

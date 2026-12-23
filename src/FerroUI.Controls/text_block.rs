@@ -7,8 +7,8 @@ use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl, LayoutableImplExt, VerticalAlignment};
 use ferroui_base::media::text_formatting::{
-    GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, LastStyleRun, TextCharacters,
-    TextEndOfParagraph, TextLayout, TextLineImpl, TextParagraphProperties, TextRun, TextRunCache,
+    GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, LastStyleRun, SourceText,
+    TextCharacters, TextEndOfParagraph, TextLayout, TextLineImpl, TextParagraphProperties, TextRun, TextRunCache,
     TextRunProperties,
 };
 use ferroui_base::media::{
@@ -572,7 +572,7 @@ impl TextBlockImpl for TextBlock {
                 max_size.width
             };
 
-            return TextLayout::shared_plain(
+            let text_layout = TextLayout::shared_plain(
                 text,
                 || Rc::new(SimpleTextSource::new(this.utf16_text(text), default_properties)),
                 &paragraph_properties,
@@ -580,8 +580,13 @@ impl TextBlockImpl for TextBlock {
                 cache_max_width,
                 max_size.height,
                 this.max_lines(),
-                text_run_cache,
+                text_run_cache.clone(),
             );
+            if let Some(text_run_cache) = text_run_cache.filter(|_| text_layout.is_shared()) {
+                // A long text before this one leaves nothing behind with a layout that was there.
+                text_run_cache.release_retired();
+            }
+            return text_layout;
         }
 
         let text_run_cache = this.text_run_cache();
@@ -2065,6 +2070,15 @@ impl ITextSource for SimpleTextSource {
         }
 
         Some(Rc::new(TextCharacters::new(run_text, self.default_properties.clone())))
+    }
+
+    fn source_text(&self) -> Option<SourceText> {
+        Some(SourceText {
+            text: self.text.clone(),
+            default_properties: self.default_properties.clone(),
+            overrides: None,
+            ends_paragraph: true,
+        })
     }
 }
 

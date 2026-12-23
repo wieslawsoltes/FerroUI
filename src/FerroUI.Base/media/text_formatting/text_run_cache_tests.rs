@@ -4,13 +4,16 @@
 use std::rc::Rc;
 
 use crate::media::text_formatting::testing::{
-    line_text, paragraph_properties, run_properties, SingleBufferTextSource, TextTestScope,
+    line_text, paragraph_properties, paragraph_properties_with, run_properties, utf16, SingleBufferTextSource,
+    TextTestScope,
 };
 use crate::media::text_formatting::{
-    ITextSource, ShapedTextRun, TextFormatter, TextLine, TextLineBreak, TextParagraphProperties, TextRunCache,
-    TextRunProperties,
+    FormattedTextSource, GenericTextRunProperties, ITextSource, ShapedTextRun, TextFormatter, TextLayout, TextLine,
+    TextLineBreak, TextParagraphProperties, TextRunCache, TextRunProperties,
 };
-use crate::media::TextWrapping;
+use crate::media::immutable::ImmutableSolidColorBrush;
+use crate::media::{BaselineAlignment, FlowDirection, IBrush, TextAlignment, TextWrapping, Typeface};
+use crate::utilities::ValueSpan;
 
 fn default_properties() -> Rc<dyn TextRunProperties> {
     run_properties(12.0)
@@ -550,4 +553,278 @@ fn replacing_an_entry_releases_the_old_runs() {
     cache.invalidate();
 
     assert!(run.upgrade().is_none());
+}
+
+/// Additions: a change of a long text (`retire`) and the next layout of it.
+mod edits {
+    use super::*;
+
+    type Overrides = Option<Rc<[ValueSpan<Rc<dyn TextRunProperties>>]>>;
+
+    fn lay_out(
+        text: &str,
+        overrides: Overrides,
+        properties: &Rc<dyn TextParagraphProperties>,
+        width: f64,
+        cache: Option<&Rc<TextRunCache>>,
+    ) -> TextLayout {
+        let source =
+            FormattedTextSource::new(utf16(text), properties.default_text_run_properties().clone(), overrides);
+        TextLayout::from_text_source(Rc::new(source), properties.clone(), None, width, f64::INFINITY, 0, cache.cloned())
+    }
+
+    /// Everything a layout is asked for: its lines, their runs and glyphs, and the hit tests.
+    fn picture(layout: &TextLayout, length: i32) -> Vec<String> {
+        let mut picture = vec![format!("{} {}", layout.width_including_trailing_whitespace(), layout.height())];
+        for line in layout.text_lines() {
+            picture.push(format!(
+                "line {}+{} new line {} trailing {} width {} {} height {} baseline {} start {}",
+                line.first_text_source_index(),
+                line.length(),
+                line.new_line_length(),
+                line.trailing_whitespace_length(),
+                line.width(),
+                line.width_including_trailing_whitespace(),
+                line.height(),
+                line.baseline(),
+                line.start(),
+            ));
+            for run in line.text_runs().iter() {
+                let Some(shaped) = run.downcast_ref::<ShapedTextRun>() else {
+                    picture.push(format!("run of {}", run.length()));
+                    continue;
+                };
+                let brush = run.properties().and_then(|run| run.foreground_brush().map(|brush| Rc::as_ptr(brush) as *const ()));
+                let glyphs = shaped.shaped_buffer().glyph_infos();
+                let first = glyphs.iter().map(|glyph| glyph.glyph_cluster).min().unwrap_or_default();
+                let glyphs: Vec<_> = glyphs
+                    .iter()
+                    .map(|glyph| (glyph.glyph_index, glyph.glyph_cluster - first, glyph.glyph_advance))
+                    .collect();
+                let text = String::from_utf16_lossy(run.text_span());
+                picture.push(format!("{text:?} level {} brush {brush:?} {glyphs:?}", shaped.bidi_level()));
+            }
+            for step in 0..6 {
+                let hit = line.get_character_hit_from_distance(f64::from(step) * 23.0);
+                picture.push(format!("{} {}", hit.first_character_index(), hit.trailing_length()));
+            }
+        }
+        for position in (0..=length).step_by(7) {
+            picture.push(format!("{position}: {:?}", layout.hit_test_text_position(position)));
+        }
+        picture.push(format!("{:?}", layout.hit_test_text_range(length / 3, length / 4)));
+        picture
+    }
+
+    fn colored(brush: &Rc<dyn IBrush>, size: f64) -> Rc<dyn TextRunProperties> {
+        Rc::new(GenericTextRunProperties::with_all(
+            Typeface::default_typeface(),
+            size,
+            None,
+            Some(brush.clone()),
+            None,
+            BaselineAlignment::Baseline,
+            None,
+            None,
+        ))
+    }
+
+    fn paragraphs(count: usize) -> Vec<String> {
+        (0..count).map(|paragraph| format!("Paragraph {paragraph} of the text, with a few words")).collect()
+    }
+
+    #[test]
+    fn a_change_of_one_paragraph_shapes_one() {
+        let scope = TextTestScope::new();
+        let properties = paragraph_properties(&default_properties(), TextWrapping::Wrap);
+        let mut text = paragraphs(40);
+        let cache = Rc::new(TextRunCache::new());
+        lay_out(&text.join("\n"), None, &properties, 200.0, Some(&cache));
+        assert_eq!(scope.shaper().shape_call_count(), 40);
+
+        // A longer paragraph moves those after it.
+        text[17].push('s');
+        cache.retire();
+        lay_out(&text.join("\n"), None, &properties, 200.0, Some(&cache));
+        assert_eq!(scope.shaper().shape_call_count(), 41);
+
+        // So does a new one.
+        text.insert(3, "One more".to_string());
+        cache.retire();
+        lay_out(&text.join("\n"), None, &properties, 200.0, Some(&cache));
+        assert_eq!(scope.shaper().shape_call_count(), 42);
+
+        // Two texts and one layout: the paragraphs of the last text that was laid out are kept.
+        text[5].push('!');
+        cache.retire();
+        text[30].push('!');
+        cache.retire();
+        lay_out(&text.join("\n"), None, &properties, 200.0, Some(&cache));
+        // The two paragraphs, and those between them.
+        assert_eq!(scope.shaper().shape_call_count(), 42 + 26);
+
+        // Nothing changed.
+        cache.retire();
+        lay_out(&text.join("\n"), None, &properties, 90.0, Some(&cache));
+        assert_eq!(scope.shaper().shape_call_count(), 42 + 26);
+        cache.dispose();
+    }
+
+    #[test]
+    fn a_change_of_the_overrides_shapes_the_paragraphs_with_other_ones() {
+        let scope = TextTestScope::new();
+        let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::from_uint32(0xFF102030));
+        let selected = colored(&brush, 12.0);
+        let defaults = default_properties();
+        let properties = paragraph_properties(&defaults, TextWrapping::Wrap);
+        let text = paragraphs(40).join("\n");
+        // As a text presenter gives them: the whole text, with the selection in it.
+        let selection = |start: i32, end: i32| -> Overrides {
+            let span = |start: i32, end: i32, properties: &Rc<dyn TextRunProperties>| {
+                (end > start).then(|| ValueSpan::new(start, end - start, properties.clone()))
+            };
+            let spans =
+                [span(0, start, &defaults), span(start, end, &selected), span(end, text.len() as i32, &defaults)];
+            Some(spans.into_iter().flatten().collect())
+        };
+        let cache = Rc::new(TextRunCache::new());
+        let mut shaped = 0;
+        let mut calls = |overrides: Overrides| {
+            cache.retire();
+            let layout = lay_out(&text, overrides.clone(), &properties, 200.0, Some(&cache));
+            let calls = scope.shaper().shape_call_count() - shaped;
+            let fresh = lay_out(&text, overrides, &properties, 200.0, None);
+            assert_eq!(picture(&layout, text.len() as i32), picture(&fresh, text.len() as i32));
+            shaped = scope.shaper().shape_call_count();
+            calls
+        };
+        let line = text.find('\n').unwrap() as i32 + 1;
+
+        assert_eq!(calls(None), 40);
+        // Within the first paragraph: before, in and after the selection.
+        assert_eq!(calls(selection(3, 7)), 3);
+        assert_eq!(calls(selection(3, 9)), 3);
+        // Up to the second one, which is in it from its start to its end.
+        assert_eq!(calls(selection(3, line)), 2);
+        assert_eq!(calls(selection(3, 2 * line)), 1);
+        assert_eq!(calls(selection(3, 2 * line)), 0);
+        // The whole text, and none again.
+        assert_eq!(calls(selection(0, text.len() as i32)), 39);
+        assert_eq!(calls(None), 40);
+        cache.dispose();
+    }
+
+    #[test]
+    fn a_change_of_the_properties_shapes_the_text() {
+        let scope = TextTestScope::new();
+        let text = paragraphs(20).join("\n");
+        let cache = Rc::new(TextRunCache::new());
+        let brush = |color| -> Rc<dyn IBrush> { Rc::new(ImmutableSolidColorBrush::from_uint32(color)) };
+        let calls = |properties: &Rc<dyn TextParagraphProperties>| {
+            let before = scope.shaper().shape_call_count();
+            cache.retire();
+            lay_out(&text, None, properties, 200.0, Some(&cache));
+            scope.shaper().shape_call_count() - before
+        };
+        let of = |defaults: Rc<dyn TextRunProperties>, flow_direction| {
+            paragraph_properties_with(&defaults, TextWrapping::Wrap, TextAlignment::Left, flow_direction)
+        };
+
+        let first = of(colored(&brush(0xFF000000), 12.0), FlowDirection::LeftToRight);
+        assert_eq!(calls(&first), 20);
+        // Other objects that say the same.
+        assert_eq!(calls(&of(colored(&brush(0xFF000000), 12.0), FlowDirection::LeftToRight)), 0);
+        assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 12.0), FlowDirection::LeftToRight)), 20);
+        assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::LeftToRight)), 20);
+        assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::RightToLeft)), 20);
+        assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::RightToLeft)), 0);
+        cache.dispose();
+    }
+
+    #[test]
+    fn the_kept_paragraphs_do_not_hold_the_text_before() {
+        let _scope = TextTestScope::new();
+        let defaults = default_properties();
+        let properties = paragraph_properties(&defaults, TextWrapping::Wrap);
+        let mut text = paragraphs(20);
+        let cache = Rc::new(TextRunCache::new());
+        let units = utf16(&text.join("\n"));
+        let weak = Rc::downgrade(units.owner().unwrap());
+        let source = Rc::new(FormattedTextSource::new(units, defaults, None));
+        TextLayout::from_text_source(source, properties.clone(), None, 200.0, f64::INFINITY, 0, Some(cache.clone()));
+        assert!(weak.upgrade().is_some(), "the next text is compared with it");
+
+        text[7].push('s');
+        cache.retire();
+        lay_out(&text.join("\n"), None, &properties, 200.0, Some(&cache));
+        assert!(weak.upgrade().is_none());
+        cache.dispose();
+    }
+
+    #[test]
+    fn edited_texts_have_the_layout_of_a_new_one() {
+        let _scope = TextTestScope::new();
+        const PIECES: [&str; 26] = [
+            "word", "of", "text", " ", " ", " ", "  ", ", ", "-", "12.5", "\t", "\n", "\n", "\r\n", "\r", "\u{2028}",
+            "\u{2029}", "\u{85}", "\u{B}", "\u{5E9}\u{5DC}\u{5D5}\u{5DD}", "\u{627}\u{644}\u{639}", "\u{4E2D}\u{6587}",
+            "\u{1F600}", "e\u{301}", "\u{200F}", "(",
+        ];
+        let mut seed = 0x2545_F491_4F6C_DD1Du64;
+        let mut random = |below: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % below.max(1) as u64) as usize
+        };
+        let brushes: Vec<Rc<dyn IBrush>> = [0xFF000000, 0xFF0000FF, 0xFFFF0000]
+            .into_iter()
+            .map(|color| Rc::new(ImmutableSolidColorBrush::from_uint32(color)) as Rc<dyn IBrush>)
+            .collect();
+        let styles = [colored(&brushes[0], 12.0), colored(&brushes[1], 12.0), colored(&brushes[2], 20.0)];
+
+        for round in 0..6 {
+            let flow_direction = [FlowDirection::LeftToRight, FlowDirection::RightToLeft][round % 2];
+            let wrapping = [TextWrapping::Wrap, TextWrapping::NoWrap, TextWrapping::WrapWithOverflow][round % 3];
+            let properties = paragraph_properties_with(&styles[0], wrapping, TextAlignment::Left, flow_direction);
+            let cache = Rc::new(TextRunCache::new());
+            let mut text: Vec<char> = (0..260).flat_map(|_| PIECES[random(PIECES.len())].chars()).collect();
+            let mut overrides: Overrides = None;
+            for step in 0..90 {
+                // One to three changes, and a layout.
+                for _ in 0..1 + random(3) {
+                    let at = random(text.len() + 1);
+                    let end = (at + [0, 0, 1, 2, 9, 60][random(6)]).min(text.len());
+                    let new: Vec<char> = (0..random(4)).flat_map(|_| PIECES[random(PIECES.len())].chars()).collect();
+                    match random(5) {
+                        0 => overrides = None,
+                        1 => {
+                            // In order, with gaps, and now and then one that is empty or overlaps.
+                            let length: i32 = text.iter().map(|character| character.len_utf16() as i32).sum();
+                            let mut spans = Vec::new();
+                            let mut start = random(length as usize) as i32 / 2;
+                            while start < length && spans.len() < 4 {
+                                let covered = random(60) as i32 + i32::from(random(20) != 0);
+                                spans.push(ValueSpan::new(start, covered, styles[random(3)].clone()));
+                                start += covered + [0, 0, 5, 40][random(4)] - i32::from(random(30) == 0);
+                            }
+                            overrides = Some(spans.into());
+                        }
+                        _ => {
+                            text.splice(at..end, new);
+                        }
+                    }
+                    cache.retire();
+                }
+                let width = [200.0, 200.0, 90.0, f64::INFINITY][random(4)];
+                let text: String = text.iter().collect();
+                let length = text.encode_utf16().count() as i32;
+                let edited = lay_out(&text, overrides.clone(), &properties, width, Some(&cache));
+                let fresh = lay_out(&text, overrides.clone(), &properties, width, None);
+                assert_eq!(picture(&edited, length), picture(&fresh, length), "round {round}, step {step}: {text:?}");
+                edited.dispose();
+                fresh.dispose();
+            }
+            cache.dispose();
+        }
+    }
 }

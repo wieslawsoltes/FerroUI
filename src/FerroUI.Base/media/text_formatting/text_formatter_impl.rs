@@ -680,6 +680,45 @@ impl TextFormatterImpl {
         (text_runs, end_of_line, text_source_length)
     }
 
+    /// Gives the runs of a paragraph a copy of its characters: what is made of them does not hold
+    /// the text of the whole source, and is the same wherever the paragraph is in a text. The
+    /// shaping is that of the runs before: a shaper looks across no required line break.
+    fn own_text_of_paragraph(text_runs: &mut [Rc<dyn TextRun>]) {
+        let is_break = |unit: Option<&u16>| unit.is_none_or(|unit| matches!(unit, 0x0A..=0x0D | 0x85 | 0x2028 | 0x2029));
+
+        let mut paragraph: Option<ReadOnlyMemory<u16>> = None;
+        for characters in text_runs.iter().filter_map(|text_run| text_run.downcast_ref::<TextCharacters>()) {
+            let text = characters.text();
+            let joined = match &paragraph {
+                Some(paragraph) => Self::try_join_contiguous_memories(paragraph, &text),
+                None => Some(text),
+            };
+            if joined.is_none() {
+                return;
+            }
+            paragraph = joined;
+        }
+        let Some(paragraph) = paragraph else { return };
+        let Some(owner) = paragraph.owner() else { return };
+        let (start, end) = (paragraph.offset_in_owner(), paragraph.offset_in_owner() + paragraph.len());
+        if paragraph.len() == owner.len()
+            || !is_break(start.checked_sub(1).map(|before| &owner[before]))
+            || !(end == owner.len() || is_break(paragraph.span().last()))
+        {
+            return;
+        }
+
+        let own = ReadOnlyMemory::from_slice(paragraph.span());
+        let mut at = 0;
+        for text_run in text_runs {
+            let Some(characters) = text_run.downcast_ref::<TextCharacters>() else { continue };
+            let length = characters.text().len();
+            let own_run = TextCharacters::new(own.slice(at, length), characters.run_properties().clone());
+            at += length;
+            *text_run = Rc::new(own_run);
+        }
+    }
+
     fn try_get_line_break(text_run: &dyn TextRun) -> Option<LineBreak> {
         let text = text_run.text_span();
 
@@ -1378,13 +1417,17 @@ impl TextFormatter for TextFormatterImpl {
             }
         }
 
-        let (fetched_runs, text_end_of_line, text_source_length) =
+        let (mut fetched_runs, text_end_of_line, text_source_length) =
             Self::fetch_text_runs(text_source, first_text_source_index, object_pool);
 
         if fetched_runs.is_empty() {
             object_pool.text_run_lists.return_list(fetched_runs);
 
             return None;
+        }
+
+        if text_run_cache.is_some_and(TextRunCache::keeps_paragraphs) {
+            Self::own_text_of_paragraph(&mut fetched_runs);
         }
 
         let (mut shaped_text_runs, resolved_flow_direction) =

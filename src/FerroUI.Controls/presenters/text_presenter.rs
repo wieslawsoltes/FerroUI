@@ -117,6 +117,9 @@ struct TextPresenterEditing {
     current_im_client: RefCell<Option<Weak<TextBoxTextInputMethodClient>>>,
     /// The subscription to the changes of the `FontFeatures` collection.
     font_features_subscription: RefCell<Option<Subscription>>,
+    /// While the layout is invalidated for a change of parts of the text or of their style: the
+    /// paragraphs that stay as they are keep their shaped runs (`TextRunCache::retire`).
+    keeps_paragraphs: Cell<bool>,
     /// The misspelled words of `Text` the presenter underlines (#1261): set by the text box
     /// that checks its spelling, `None` while it does not.
     spelling_errors: RefCell<Option<Rc<[SpellingError]>>>,
@@ -194,15 +197,19 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextPresenter {
 
         match property.name() {
             // Properties that affect shaping: invalidate the run cache + layout.
-            "PreeditText" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
-            | "FontVariations" | "Text" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
-            | "FontFeatures" | "TextStyleOverrides" | "TextParagraphStyles"
-            | "ShowSelectionHighlight" | "DesignTextEnvironment" => {
+            "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
+            | "FontVariations" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
+            | "FontFeatures" | "TextParagraphStyles" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
+            }
+            // The text, or the style of parts of it: the paragraphs that stay as they are keep
+            // their shaped runs.
+            "Text" | "PreeditText" | "TextStyleOverrides" | "ShowSelectionHighlight" => {
+                this.invalidate_text_layout_of_parts();
             }
             // Color-only brush changes: shaped runs and measure size stay identical.
             "Foreground" | "SelectionForegroundBrush" => {
-                this.invalidate_text_layout_for_color();
+                this.invalidate_text_layout_for_color(property.name() == "SelectionForegroundBrush");
             }
             // Properties that do not affect shaping: preserve the run cache.
             "TextAlignment" | "TextWrapping" | "LineHeight" => {
@@ -210,7 +217,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextPresenter {
             }
             "SelectionStart" | "SelectionEnd" => {
                 if this.selection_foreground_brush().is_some() {
-                    this.invalidate_text_layout();
+                    this.invalidate_text_layout_of_parts();
                 } else {
                     this.invalidate_text_layout_keep_cache();
                 }
@@ -442,7 +449,11 @@ impl TextPresenterImpl for TextPresenter {
         let text_run_cache = this.text_run_cache.borrow().clone();
 
         if let Some(text_run_cache) = text_run_cache {
-            text_run_cache.invalidate();
+            if this.editing.keeps_paragraphs.get() {
+                text_run_cache.retire();
+            } else {
+                text_run_cache.invalidate();
+            }
         }
 
         this.dispose_text_layout();
@@ -631,6 +642,7 @@ impl TextPresenter {
                 caret_bounds_changed: HandlerList::new(),
                 current_im_client: RefCell::new(None),
                 font_features_subscription: RefCell::new(None),
+                keeps_paragraphs: Cell::new(false),
                 spelling_errors: RefCell::new(None),
             }),
             text_layout: RefCell::new(None),
@@ -1236,11 +1248,25 @@ impl TextPresenter {
         Some(ReadOnlyMemory::from_vec(combined))
     }
 
-    fn invalidate_text_layout_for_color(&self) {
+    /// Invalidates the text layout (`invalidate_text_layout`) for a change of parts of the text
+    /// or of their style.
+    fn invalidate_text_layout_of_parts(&self) {
+        self.editing.keeps_paragraphs.set(true);
+        self.invalidate_text_layout();
+        self.editing.keeps_paragraphs.set(false);
+    }
+
+    /// `of_selection`: the color of the selected text changed, not that of the text.
+    fn invalidate_text_layout_for_color(&self, of_selection: bool) {
         // Color-only changes do not alter glyph metrics or layout bounds; skip `invalidate_measure`.
         // Preserve shaped runs when there are no per-range style/selection foreground overrides.
         if let Some(text_run_cache) = self.text_run_cache.borrow().as_ref() {
-            if self.text_style_overrides().is_none() && self.selection_foreground_brush().is_none() {
+            if of_selection {
+                text_run_cache.retire();
+            } else if self.text_style_overrides().is_none()
+                && self.selection_foreground_brush().is_none()
+                && self.preedit_text().is_none_or(|preedit_text| preedit_text.is_empty())
+            {
                 text_run_cache.restyle_later();
             } else {
                 text_run_cache.invalidate();

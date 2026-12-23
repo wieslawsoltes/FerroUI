@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use crate::media::text_formatting::{
     FormattedTextSource, FormattingObjectPool, GenericTextParagraphProperties, GenericTextRunProperties,
-    ITextDrawingSink, ITextSource, InterWordJustification, PlainTextLayoutRequest, ShapedTextRun,
+    ITextDrawingSink, ITextSource, InterWordJustification, LaidOutText, PlainTextLayoutRequest, ShapedTextRun,
     TextCollapsingProperties, TextEndOfParagraph, TextFormatter, TextFormatterImpl, TextLine, TextLineBreak,
     TextLineImpl, TextLineMetricsMode, TextParagraphProperties, TextParagraphStyle, TextParagraphStyles, TextRun,
     TextRunCache, TextRunCacheLayout, TextRunProperties, TextShaper, TextShaperOptions,
@@ -305,7 +305,7 @@ impl TextLayout {
             return None;
         }
 
-        let _layout_guard = text_run_cache.as_ref().map(TextRunCacheLayout::begin);
+        let _layout_guard = text_run_cache.as_ref().map(|cache| TextRunCacheLayout::begin(cache, None));
         let shaped_run = ShapedTextRun::new(shaped_buffer, run_properties.clone());
         shaped_run.set_tab_presence(false);
         let shaped_run_rc: Rc<dyn TextRun> = Rc::new(shaped_run);
@@ -1031,8 +1031,18 @@ impl TextLayout {
     }
 
     fn create_text_lines(&mut self) -> Vec<Rc<dyn TextLine>> {
-        // The lines take the platform glyph runs the run cache kept of the layout before.
-        let _layout = self.text_run_cache.as_ref().map(TextRunCacheLayout::begin);
+        // Preserve the existing zero-constraint contract: an empty line is
+        // measurable even though no text can be displayed.
+        let zero_constraint = MathUtilities::is_zero(self.max_width) || MathUtilities::is_zero(self.max_height);
+
+        // The paragraphs the text has in common with the one before keep their shaping, and the
+        // lines take the platform glyph runs the run cache kept of the layout before.
+        let _layout = self.text_run_cache.as_ref().filter(|_| !zero_constraint).map(|cache| {
+            // A paragraph style can give a paragraph other properties than those of the text.
+            let source = self.text_source.as_ref().filter(|_| self.paragraph_styles.is_none());
+            let text = source.and_then(|source| source.source_text());
+            TextRunCacheLayout::begin(cache, text.and_then(|text| LaidOutText::new(text, &*self.paragraph_properties)))
+        });
         let object_pool = FormattingObjectPool::instance();
         let mut first = true;
         let mut text_lines = object_pool.text_lines.rent();
@@ -1042,10 +1052,6 @@ impl TextLayout {
         let text_formatter = <dyn TextFormatter>::current();
         let mut style = self.paragraph_style_at(0).cloned();
         let mut closed_paragraph = false;
-
-        // Preserve the existing zero-constraint contract: an empty line is
-        // measurable even though no text can be displayed.
-        let zero_constraint = MathUtilities::is_zero(self.max_width) || MathUtilities::is_zero(self.max_height);
 
         loop {
             let first_in_paragraph = previous_line.as_ref().is_none_or(|line| Self::required_break(&**line));
