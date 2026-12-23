@@ -1436,19 +1436,16 @@ impl ValueStore {
         // The place of each active frame among the rules, once for the edge, the strongest first.
         let placed: SmallVec<[(&ValueFrameBase, Place); 4]> =
             frames.iter().rev().filter(|frame| frame.is_active()).map(|frame| (frame.base(), Self::place_of_frame(frame.base(), rules))).collect();
-        // Of two frames at one place the stronger comes first, and of a frame the entries as they are. One behind the rule that gives the value is not
-        // asked: asking an entry begins its expression, which goes on then with what it finds now.
-        let of_frame = |property: &FerroProperty, asks: bool, before: Option<Place>| {
+        // Of two frames at one place the stronger comes first, and of a frame the entries as they are. None is asked for its value here: that begins its source,
+        // whose code may change the element, which is not on its way yet. One that turns out to have none leaves the change to a later place (`later_place`).
+        let of_frame = |property: &FerroProperty, before: Option<Place>| {
             let mut placed = placed.iter().enumerate().take_while(|(_, (_, place))| before.is_none_or(|before| *place < before));
-            placed.find_map(|(at, (frame, place))| {
-                let (index, entry) = frame.entry_place(property)?;
-                (!asks || entry.has_value()).then_some((*place, at, index))
-            })
+            placed.find_map(|(at, (frame, place))| frame.entry_place(property).map(|(index, _)| (*place, at, index)))
         };
         let key = |change: &engine::Change| -> (Place, usize, usize) {
             let id = change.property.id();
             let rule = to.and_then(|to| to.on_for(id).next().map(|(rule, place)| (Place::of(to, rule, place), 0, 0)));
-            let frame = of_frame(change.property, true, rule.map(|(place, ..)| place));
+            let frame = of_frame(change.property, rule.map(|(place, ..)| place));
             frame.or(rule).unwrap_or((Place::Lost(u32::MAX - id), 0, 0))
         };
         // Most edges are in that order already: the keys are kept inline and checked as they are made.
@@ -1466,7 +1463,7 @@ impl ValueStore {
         }
         order.iter().zip(&mut places[edge.all_from..]).for_each(|(index, place)| *place = keys[*index as usize].0);
         let changes_before = |at: Option<(Place, usize, usize)>| edge.all_from + order.partition_point(|index| Some(keys[*index as usize]) < at);
-        let before: Before = unasked.iter().map(|(_, property)| changes_before(of_frame(*property, false, None))).collect();
+        let before: Before = unasked.iter().map(|(_, property)| changes_before(of_frame(*property, None))).collect();
         if is_sorted {
             return (None, places, before);
         }
@@ -1724,13 +1721,19 @@ impl ValueStore {
         }
     }
 
-    /// Where the look goes on with a change that it came to at `at`: `None` where the change is told there, as the setter at
-    /// that place has a value. One that has none (a binding without a value) leaves it to the next setter of the property,
+    /// Where the look goes on with a change that it came to at `at`: `None` where the change is told there, as the setter or the
+    /// frame at that place has a value. One that has none (a binding without a value) leaves it to the next one of the property,
     /// and the last one to the properties that lose theirs.
     fn later_place(&self, owner: &FerroObject, change: &engine::Change, at: Place) -> Option<Place> {
         let id = change.property.id();
+        // The rules that a look came to before a frame at that place.
+        let before_frame = match at {
+            Place::Front => Some(0),
+            Place::Of(rule, u32::MAX) => Some(rule + 1),
+            _ => None,
+        };
         // Under a value that stays the setter is not asked, and a binding does not begin.
-        if !change.is_kept || matches!(at, Place::Lost(_)) || self.held(id).is_some() || self.is_under_template(id) {
+        if !change.is_kept && before_frame.is_none() || matches!(at, Place::Lost(_)) || self.held(id).is_some() || self.is_under_template(id) {
             return None;
         }
         let state = self.rare.state()?;
@@ -1745,11 +1748,23 @@ impl ValueStore {
             let is_given = by_frame(meets) || givers.by_ref().take_while(|(_, _, place)| *place < meets).any(|(rule, place, _)| has_value(rule, place));
             return if is_given { None } else { state.on_for(id).next().map(|(rule, place)| Place::of(&state, rule, place)) };
         }
-        let (rule, place, _) = givers.find(|(_, _, place)| *place == at)?;
-        if by_frame(at) || has_value(rule, place) {
-            return None;
-        }
-        let next = givers.next().map_or(Place::Lost(u32::MAX - id), |(_, _, place)| place);
+        let next = match before_frame {
+            Some(before) => {
+                let behind = if (before as usize) < state.set().rules.len() { Place::Of(before, 0) } else { Place::Lost(0) };
+                if !self.given_by_frames(&state, behind, change.property).is_empty() {
+                    return None;
+                }
+                givers.find(|(_, _, place)| *place > at)
+            }
+            None => {
+                let (rule, place, _) = givers.find(|(_, _, place)| *place == at)?;
+                if by_frame(at) || has_value(rule, place) {
+                    return None;
+                }
+                givers.next()
+            }
+        };
+        let next = next.map_or(Place::Lost(u32::MAX - id), |(_, _, place)| place);
         let by_frame = self.rare.get().filter(|_| self.has_frames()).and_then(|rare| {
             let frames = rare.frames.borrow();
             let of_property = frames.iter().filter(|frame| frame.is_active() && frame.base().contains(change.property));

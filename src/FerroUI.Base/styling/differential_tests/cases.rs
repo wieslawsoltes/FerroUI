@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::controls::ResourceDictionary;
+use crate::reactive::{Disposable, IObserver, Observable};
 
 /// A control below a root, with a part of its template that says what it is told.
 struct Part {
@@ -572,6 +573,70 @@ fn an_animation_that_ended_does_not_keep_the_resource_of_a_weaker_rule() {
         of.is(plain(), 3, StyleTrigger, &["DiffPlain 1000 to 3 StyleTrigger"]);
         of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
         of.is(plain(), 3, data::BindingPriority::Style, &[]);
+    });
+}
+
+/// A binding that waited under a rule begins when that rule goes off, and code of its source gives the element a value at a priority it had none of: the
+/// element gets a frame while it is on its way to its next state.
+#[test]
+fn a_binding_that_gives_the_element_another_value_as_it_begins() {
+    in_each_engine(|of| {
+        let part = of.part.to_weak();
+        let source = Observable::create(move |observer: Rc<dyn IObserver<i32>>| {
+            if let Some(part) = part.upgrade() {
+                let _ = part.set_value_with_priority(coerced(), 20, data::BindingPriority::Style);
+            }
+            observer.on_next(1000);
+            Disposable::empty()
+        });
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        let _binding = of.part.bind(plain(), source, Template);
+        of.is(plain(), 10, StyleTrigger, &["DiffOther 4 to 11 StyleTrigger", "DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.told.take();
+        of.is(plain(), 1000, Template, &[]);
+        of.is(coerced(), 20, data::BindingPriority::Style, &[]);
+        of.is(other(), 4, Unset, &[]);
+    });
+}
+
+/// The same where the code of the source gives the element a class: the style of that class is on when all is told, and not the state the element was going to.
+#[test]
+fn a_binding_that_gives_the_element_a_class_as_it_begins() {
+    in_each_engine(|of| {
+        let part = of.part.to_weak();
+        let source = Observable::create(move |observer: Rc<dyn IObserver<i32>>| {
+            part.upgrade().into_iter().for_each(|part| part.classes().add("two"));
+            observer.on_next(1000);
+            Disposable::empty()
+        });
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.style(Some("two"), &[(coerced(), 13)]);
+        of.part.classes().add("one");
+        of.attach();
+        let _binding = of.part.bind(plain(), source, Template);
+        of.part.classes().remove("one");
+        of.told.take();
+        of.is(plain(), 1000, Template, &[]);
+        of.is(coerced(), 13, StyleTrigger, &[]);
+        of.is(other(), 4, Unset, &[]);
+    });
+}
+
+/// A binding that has no value leaves the property to the weaker rule, and the value is told where the look comes to that rule.
+#[test]
+fn a_binding_without_a_value_leaves_the_property_to_the_place_of_the_weaker_rule() {
+    in_each_engine(|of| {
+        of.style(None, &[(other(), 20), (plain(), 30)]);
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.part.classes().add("one");
+        of.attach();
+        let _binding = of.part.bind(plain(), Observable::create(|_: Rc<dyn IObserver<i32>>| Disposable::empty()), Template);
+        of.told.take();
+        of.part.classes().remove("one");
+        of.is(plain(), 30, data::BindingPriority::Style, &["DiffOther 11 to 20 Style", "DiffPlain 10 to 30 Style"]);
     });
 }
 
