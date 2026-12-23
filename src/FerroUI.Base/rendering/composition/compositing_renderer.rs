@@ -897,7 +897,7 @@ impl CompositingRenderer {
             }
             if visual.own_composition_visual().is_some()
                 || visual.needs_own_composition_visual()
-                || visual.offscreen_clip_holder(&mut placements, holder_clips).is_none()
+                || !visual.is_offscreen_in_clip(&mut placements, holder_clips)
             {
                 visual.wake_deferred_subtree(&mut woken);
                 return false;
@@ -998,12 +998,10 @@ impl CompositingRenderer {
                     self.release_stale_retained_draw_data(visual);
                     continue;
                 }
-                if let Some(holder) =
-                    visual.offscreen_clip_holder(&mut self.item_placements.borrow_mut(), &mut holder_clips)
-                {
+                if visual.is_offscreen_in_clip(&mut self.item_placements.borrow_mut(), &mut holder_clips) {
                     if !visual.is_deferred_offscreen() {
                         visual.set_deferred_offscreen(true);
-                        visual.mark_deferred_ancestors(&holder);
+                        visual.mark_deferred_ancestors();
                         let mut deferred = self.deferred_offscreen.borrow_mut();
                         let was_empty = deferred.is_empty();
                         deferred.push(visual.to_ref().downgrade());
