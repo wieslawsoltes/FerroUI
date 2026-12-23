@@ -2106,8 +2106,14 @@ impl ValueStore {
         Some(crate::diagnostics::StyleRuleDiagnostic::new(of.style.upgrade()?, of.priority, is_on(&state.on, rule as usize)))
     }
 
-    /// The expression that gives the property its value, from a frame or a rule, where no local binding does.
-    pub(super) fn style_expression(&self, owner: &FerroObject, property: &'static FerroProperty, has_local: bool) -> Option<Option<Rc<dyn BindingExpressionBase>>> {
+    /// The expression that gives the property its value, from a frame or a rule, where no local binding does. `is_kept`: who asks for it keeps it.
+    pub(super) fn style_expression(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        has_local: bool,
+        is_kept: bool,
+    ) -> Option<Option<Rc<dyn BindingExpressionBase>>> {
         let state = self.rare.state()?;
         for (rank, giver) in self.givers(Some(property), false).into_iter().rev() {
             if rank.to_binding_priority() > BindingPriority::LocalValue && has_local {
@@ -2122,7 +2128,7 @@ impl ValueStore {
                 Giver::Rule(rule, place) => {
                     let entry = self.rule_entry(owner, &state, rule, place);
                     let expression = entry.and_then(|entry| entry.as_binding_expression());
-                    return Some(expression.or_else(|| self.expression_of_resource(owner, state, rule, place)));
+                    return Some(expression.or_else(|| self.expression_of_resource(owner, state, rule, place, is_kept)));
                 }
             }
         }
@@ -2130,12 +2136,15 @@ impl ValueStore {
     }
 
     /// The expression of a setter that follows a resource. The element has the resource itself and no expression for it (`resource_entry`,
-    /// `engine::found`), but for a setter whose expression somebody asks for: that one follows the resource with it from now on, as who has an expression
-    /// may update or end it.
-    fn expression_of_resource(&self, owner: &FerroObject, state: StateRef, rule: u32, place: u32) -> Option<Rc<dyn BindingExpressionBase>> {
+    /// `engine::found`), but for a setter whose expression somebody asks for and keeps: that one follows the resource with it from now on, as who
+    /// has an expression may update or end it. Who only reads what it is gets one that was not started, and the element shares what it finds as before.
+    fn expression_of_resource(&self, owner: &FerroObject, state: StateRef, rule: u32, place: u32, is_kept: bool) -> Option<Rc<dyn BindingExpressionBase>> {
         let of = state.set().rules[rule as usize].clone();
         let entry = &of.entries[place as usize];
         let made = SetterBindingEntry::new(owner, entry.property, entry.resource()?, of.priority);
+        if !is_kept {
+            return made.as_binding_expression();
+        }
         #[cfg(feature = "language-binding")]
         let state = self.keep_found_alone(owner, state);
         let own = state.set().own_entry(rule, place)?;

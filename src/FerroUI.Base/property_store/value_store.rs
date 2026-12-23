@@ -1060,11 +1060,17 @@ impl ValueStore {
     /// The binding expression that is currently active on the property, if
     /// any.
     pub fn get_expression(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
+        self.expression(owner, property, true)
+    }
+
+    /// [`get_expression`](Self::get_expression), or, where it is not handed out (`is_kept`), one that says what kind of value the property has: it
+    /// may be another one than that of the element, which goes on as it is.
+    pub(crate) fn expression(&self, owner: &FerroObject, property: &'static FerroProperty, is_kept: bool) -> Option<Rc<dyn BindingExpressionBase>> {
         self.write_out_template_of(owner, property);
         let local = || self.get_local_expression(property);
         let has_local = self.has_local_value_binding(property);
         if self.has_style() {
-            return self.style_expression(owner, property, has_local).unwrap_or_else(local);
+            return self.style_expression(owner, property, has_local, is_kept).unwrap_or_else(local);
         }
 
         for frame in self.frames().iter().rev() {
