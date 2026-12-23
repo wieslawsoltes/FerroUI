@@ -30,9 +30,9 @@ fn property(index: usize) -> &'static FerroProperty {
     [Part::a_property(), Part::b_property(), Part::c_property(), Part::d_property()][index].as_property()
 }
 
-struct Random(u64);
+struct Numbers(u64);
 
-impl Random {
+impl Numbers {
     fn below(&mut self, end: usize) -> usize {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
@@ -76,7 +76,7 @@ impl Element {
 fn an_element_finds_what_a_list_of_its_own_has() {
     let first = Part::new();
     for seed in 1..60 {
-        let mut random = Random(seed * 0x9E37_79B9);
+        let mut random = Numbers(seed * 0x9E37_79B9);
         let mut elements: Vec<Element> = Vec::new();
         for _ in 0..60 {
             if elements.is_empty() || random.below(5) == 0 {
