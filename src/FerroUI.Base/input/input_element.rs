@@ -988,6 +988,13 @@ impl InputElement {
         self.key_bindings.get_or_init(FerroList::new).clone()
     }
 
+    /// The key bindings of the element, if it ever had a list of them: a key passes every ancestor of the focused element, and
+    /// makes none a list.
+    #[inline]
+    pub(crate) fn existing_key_bindings(&self) -> Option<&FerroList<Ref<KeyBinding>>> {
+        self.key_bindings.get()
+    }
+
     /// The gesture recognizers attached to this input element.
     pub fn gesture_recognizers(&self) -> GestureRecognizerCollection {
         self.gesture_recognizers.get_or_init(|| GestureRecognizerCollection::new(&self.to_ref())).clone()

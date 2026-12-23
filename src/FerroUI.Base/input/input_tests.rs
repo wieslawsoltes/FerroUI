@@ -3921,6 +3921,23 @@ fn can_change_key_bindings_in_keybinding_event_handler() {
 }
 
 #[test]
+fn a_key_makes_no_list_of_key_bindings() {
+    let target = KeyboardDevice::new();
+    let button = button("button");
+    let panel = TestControl::new("panel").with_children(&[&button]);
+    let root = TestRoot::with_child(&panel);
+    let command = TestCommand::new();
+    root.root.key_bindings().add(key_binding(&command, KeyGesture::from_key(Key::F5)));
+    target.set_focused_element(Some(&element(&button)), NavigationMethod::Pointer, KeyModifiers::NONE);
+
+    assert!(key_down(&target, &root, Key::F5, RawInputModifiers::NONE));
+
+    assert_eq!(command.executed.get(), 1);
+    assert!(button.existing_key_bindings().is_none());
+    assert!(panel.existing_key_bindings().is_none());
+}
+
+#[test]
 fn key_bindings_of_ancestors_are_consulted_and_respect_can_execute() {
     let target = KeyboardDevice::new();
     let button = button("button");
