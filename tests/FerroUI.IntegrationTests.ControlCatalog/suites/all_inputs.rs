@@ -58,14 +58,23 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
     ctx.run_case("all_inputs", "mouse_buttons_clicks_wheel_and_drag", |c| {
         c.navigate("Mouse")?;
         let arena = c.step("Locate #MouseTestArena", |s| {
-            s.find(by::id("MouseTestArena")).resolve()
+            let mut el = s.find(by::id("MouseTestArena")).resolve()?;
+            if !el.hittable {
+                let _ = s.find(by::id("MouseTestArena")).scroll_into_view();
+                let _ = s.pump_frame();
+                el = s.find(by::id("MouseTestArena")).resolve()?;
+            }
+            Ok(el)
         })?;
-        let center = arena.bounds.center();
+        let center = arena.click_point();
 
         c.step("Send left, double, right, middle, drag, and wheel events", |s| {
             s.mouse()
                 .move_to(center.x - 20.0, center.y)
                 .click_at(center.x, center.y)
+                .perform()?;
+            let _ = s.pump_frame();
+            s.mouse()
                 .double_click_at(center.x, center.y)
                 .right_click_at(center.x + 15.0, center.y)
                 .move_to(center.x - 10.0, center.y + 10.0)
@@ -78,6 +87,7 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
                 )
                 .wheel_at(center, 1.0, -3.0)
                 .perform()?;
+            let _ = s.pump_frame();
             Ok(())
         })?;
 

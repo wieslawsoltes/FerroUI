@@ -167,7 +167,12 @@ pub fn run_with_backend(
             .resolve()?
             .text
             .unwrap_or_default();
-        let btn = c.session.find(by::id("DemoButton")).resolve()?;
+        let mut btn = c.session.find(by::id("DemoButton")).resolve()?;
+        if !btn.hittable {
+            let _ = c.session.find(by::id("DemoButton")).scroll_into_view();
+            let _ = c.session.pump_frame();
+            btn = c.session.find(by::id("DemoButton")).resolve()?;
+        }
         let os_pt = map_point(&win, btn.click_point())?;
 
         c.step(
@@ -176,16 +181,31 @@ pub fn run_with_backend(
                 os_pt.x, os_pt.y
             ),
             |s| {
-                match mapper {
-                    OsCoordMapper::Android | OsCoordMapper::IosSim(_) => {
-                        backend.touch_tap(os_pt)?;
+                // Retry once if the first real OS click only activated an unfocused desktop window.
+                for attempt in 0..2 {
+                    match mapper {
+                        OsCoordMapper::Android | OsCoordMapper::IosSim(_) => {
+                            backend.touch_tap(os_pt)?;
+                        }
+                        OsCoordMapper::Browser | OsCoordMapper::Desktop => {
+                            backend.mouse_click(os_pt, MouseButton::Left)?;
+                        }
                     }
-                    OsCoordMapper::Browser | OsCoordMapper::Desktop => {
-                        backend.mouse_click(os_pt, MouseButton::Left)?;
+                    thread::sleep(Duration::from_millis(250));
+                    let _ = s.pump_frame();
+                    let cur = s
+                        .find(by::id("ClickStatus"))
+                        .resolve()
+                        .ok()
+                        .and_then(|e| e.text)
+                        .unwrap_or_default();
+                    if cur != before || attempt == 1 {
+                        break;
+                    }
+                    if let Some(pid) = win.pid {
+                        let _ = backend.focus_window_for_pid(pid);
                     }
                 }
-                thread::sleep(Duration::from_millis(250));
-                let _ = s.pump_frame();
                 Ok(())
             },
         )?;

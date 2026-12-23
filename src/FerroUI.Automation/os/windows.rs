@@ -33,10 +33,22 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 #[link(name = "user32")]
 extern "system" {
     fn PrintWindow(hwnd: HWND, hdc_blt: *mut c_void, flags: u32) -> BOOL;
+    fn SetProcessDpiAwarenessContext(value: isize) -> BOOL;
 }
 
+const DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2: isize = -4;
 const PW_RENDERFULLCONTENT: u32 = 0x0000_0002;
 const WHEEL_DELTA: i32 = 120;
+
+/// Opts the host test process into Per-Monitor DPI Awareness v2 so `GetSystemMetrics`,
+/// `SendInput`, `BitBlt`, and `ClientToScreen` operate in true physical virtual-screen pixels
+/// matching DPI-aware FerroUI desktop applications (never Windows DPI-virtualized coordinates).
+fn ensure_dpi_aware() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| unsafe {
+        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    });
+}
 
 /// Windows native OS backend.
 pub struct WindowsOsBackend;
@@ -47,6 +59,7 @@ impl OsInteraction for WindowsOsBackend {
     }
 
     fn check_ready(&self) -> Result<()> {
+        ensure_dpi_aware();
         let w = unsafe { GetSystemMetrics(SM_CXSCREEN) };
         let h = unsafe { GetSystemMetrics(SM_CYSCREEN) };
         if w <= 0 || h <= 0 {
@@ -209,6 +222,7 @@ impl OsInteraction for WindowsOsBackend {
     }
 
     fn capture_screen(&self) -> Result<ImageBuffer> {
+        ensure_dpi_aware();
         unsafe {
             let width = GetSystemMetrics(SM_CXSCREEN);
             let height = GetSystemMetrics(SM_CYSCREEN);
@@ -255,6 +269,7 @@ impl OsInteraction for WindowsOsBackend {
     }
 
     fn window_rect_for_pid(&self, pid: u32) -> Result<OsWindowRect> {
+        ensure_dpi_aware();
         let hwnd = find_hwnd_for_pid(pid).ok_or_else(|| {
             AutomationError::unsupported(format!("no visible Win32 window for pid {pid}"))
         })?;
@@ -440,6 +455,7 @@ fn win32_vk(key: &str) -> Option<u16> {
 }
 
 fn to_absolute(point: PointF) -> (i32, i32) {
+    ensure_dpi_aware();
     unsafe {
         let vx = f64::from(GetSystemMetrics(SM_XVIRTUALSCREEN));
         let vy = f64::from(GetSystemMetrics(SM_YVIRTUALSCREEN));

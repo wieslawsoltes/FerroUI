@@ -15,10 +15,11 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
             let before = c.session.screenshot()?;
 
             c.step("Trigger Next photo animated transition and capture frame progression", |s| {
-                let _ = s
-                    .find(by::type_name("Button").and(by::contains("Next")))
-                    .click()?;
-                let frames = s.capture_frame_sequence(4, Duration::from_millis(80))?;
+                let next_sel = by::type_name("Button").and(by::contains("Next"));
+                let _ = s.find(next_sel.clone()).scroll_into_view();
+                let _ = s.pump_frame();
+                let _ = s.find(next_sel).click()?;
+                let frames = s.capture_frame_sequence(5, Duration::from_millis(160))?;
                 // Verify real pixel change between pre-click frame and post-transition frames.
                 let mut max_diff = 0u64;
                 for f in &frames {
@@ -142,13 +143,28 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
             c.navigate("3D Interaction")?;
             let before = c.session.screenshot()?;
             c.step("Drag-orbit 3D scene and verify live camera update", |s| {
-                let wins = s.windows()?;
-                if let Some(w) = wins.first() {
-                    let from = PointF::new(w.bounds.width * 0.48, w.bounds.height * 0.48);
-                    let to = PointF::new(w.bounds.width * 0.66, w.bounds.height * 0.36);
-                    s.mouse().drag(from, to, 10).perform()?;
-                    s.mouse().wheel_at(to, 0.0, -120.0).perform()?;
-                }
+                let (from, to) = if let Some(vp) = s.find(by::type_name("Viewport3D")).try_first()? {
+                    let b = vp.bounds;
+                    (
+                        PointF::new(b.x + b.width * 0.35, b.y + b.height * 0.50),
+                        PointF::new(b.x + b.width * 0.65, b.y + b.height * 0.42),
+                    )
+                } else {
+                    let wins = s.windows()?;
+                    let w = wins.first().ok_or_else(|| AutomationError::not_found("no window"))?;
+                    (
+                        PointF::new(w.bounds.width * 0.48, w.bounds.height * 0.48),
+                        PointF::new(w.bounds.width * 0.66, w.bounds.height * 0.36),
+                    )
+                };
+                s.mouse()
+                    .move_to(from.x, from.y)
+                    .click_at(from.x, from.y)
+                    .drag(from, to, 10)
+                    .wheel_at(to, 0.0, -120.0)
+                    .perform()?;
+                std::thread::sleep(Duration::from_millis(220));
+                let _ = s.pump_frame();
                 Ok(())
             })?;
             c.settle()?;

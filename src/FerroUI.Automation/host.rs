@@ -1730,6 +1730,22 @@ fn node_texts(object: &Ref<FerroObject>, visual_obj: &Ref<FerroObject>) -> Vec<S
             }
         }
     }
+    if let Some(hsic) =
+        visual_obj.cast::<ferroui_controls::primitives::HeaderedSelectingItemsControl>()
+    {
+        if let Some(hdr) = hsic.header() {
+            if let Some(s) = hdr.downcast_ref::<String>() {
+                out.push(s.clone());
+            }
+        }
+    }
+    if let Some(hic) = visual_obj.cast::<ferroui_controls::primitives::HeaderedItemsControl>() {
+        if let Some(hdr) = hic.header() {
+            if let Some(s) = hdr.downcast_ref::<String>() {
+                out.push(s.clone());
+            }
+        }
+    }
     if let Some(cc) = visual_obj.cast::<ferroui_controls::ContentControl>() {
         if let Some(content) = cc.content() {
             if let Some(s) = content.downcast_ref::<String>() {
