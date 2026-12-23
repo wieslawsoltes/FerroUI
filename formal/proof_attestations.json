@@ -2160,6 +2160,18 @@
         "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"
       ],
       "reason": "A list of handlers is walked from its iterator, in the same order; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/FerroUI.NodeGraph",
+      "files": [
+        "src/FerroUI.NodeGraph/src/canvas.rs",
+        "src/FerroUI.NodeGraph/src/widgets.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.canvas_camera_zoom_clamped_positive_and_world_screen_inverse",
+        "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.graph_mapper_curve_clamped_unit_interval"
+      ],
+      "reason": "The four controls are made where they stay (`instantiate!` with `#[ferroui_base::constructor]`) instead of on the stack and moved: the same constructor with the same values runs once."
     }
   ]
 }

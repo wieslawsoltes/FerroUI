@@ -481,6 +481,41 @@ fn show_mode_transient_does_not_move_focus_from_target(use_overlay_popups: bool)
     assert_eq!(Some(button.upcast::<InputElement>()), window.focus_manager().get_focused_element());
 }
 
+/// Escape gives the focus back to what had it when the flyout opened, as every other way to close it does. The element the flyout
+/// is at has it only where nothing had it.
+fn escape_returns_the_focus_to_what_had_it(use_overlay_popups: bool) {
+    let _app = create_services_with_focus(use_overlay_popups);
+    let window = prepared_window(None);
+    let (button, flyout_text_box) = button_with_focusable_flyout_content(FlyoutShowMode::Standard);
+    let document = focusable();
+    let panel = Panel::new();
+    panel.children().add(document.clone());
+    panel.children().add(button.clone());
+    window.set_content(Some(Control::boxed(panel)));
+    window.show();
+    let focused = || window.focus_manager().get_focused_element();
+    let flyout = button.flyout().unwrap();
+    let open_and_escape = || {
+        flyout.show_at(&button);
+        assert_eq!(Some(flyout_text_box.clone().upcast::<InputElement>()), focused());
+        let mut e = KeyEventArgs::new();
+        e.key = Key::Escape;
+        e.set_routed_event(Some(InputElement::key_down_event()));
+        e.set_source(&flyout_text_box);
+        flyout_text_box.raise_event(&e);
+        assert!(e.handled() && !flyout.is_open());
+    };
+
+    open_and_escape();
+    assert_eq!(Some(button.clone().upcast::<InputElement>()), focused(), "nothing had it");
+    for before in [document.clone().upcast::<InputElement>(), button.clone().upcast()] {
+        before.focus();
+        open_and_escape();
+        assert_eq!(Some(before.clone()), focused());
+        assert!(before.classes().contains(":focus-visible"), "a key brought it back");
+    }
+}
+
 fn context_requested_opens_context_flyout(use_overlay_popups: bool) {
     let _app = create_services_with_focus(use_overlay_popups);
     let flyout = Flyout::new();
@@ -1085,6 +1120,7 @@ flyout_tests! {
     flyout_has_uncancellable_close_before_showing_on_a_different_target,
     show_mode_standard_attemps_focus_flyout_content,
     show_mode_transient_does_not_move_focus_from_target,
+    escape_returns_the_focus_to_what_had_it,
     context_requested_opens_context_flyout,
     key_up_raised_on_target_opens_context_flyout,
     key_up_raised_on_target_closes_opened_context_flyout,

@@ -1060,7 +1060,7 @@ pub unsafe extern "C" fn ferro_designer_tools_resolve_palette_color(document: Fe
         let key = unsafe { shim::text(key, key_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_tools::component_palette::resolve_palette_color(document, owner, key, crate::designer_tools::enums::palette_layer_from(theme)?);
-            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_tools::component_palette::PaletteColor>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_tools::component_palette::PaletteColor>(result));
             Ok(())
         })?;
         Ok(())
@@ -1836,7 +1836,7 @@ pub unsafe extern "C" fn ferro_layout_helper_request_new(panel: u64, out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_designer_tools::LayoutHelperRequest::new(panel);
-        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::LayoutHelperRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::LayoutHelperRequest>(result));
         Ok(())
     })
 }
@@ -1932,7 +1932,7 @@ pub unsafe extern "C" fn ferro_selection_wrap_child_edits(this: FerroHandle, buf
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_tools::SelectionWrap, _>(this, |receiver| {
             let result = ::ferroui_designer_tools::SelectionWrap::child_edits(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())

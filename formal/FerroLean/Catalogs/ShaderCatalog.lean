@@ -1,6 +1,6 @@
 namespace FerroLean.Catalogs.ShaderCatalog
 
-/-! ## 7. Master 100% FerroUI Shader Catalog (25 / 25 Shader Sources) -/
+/-! ## 7. Master 100% FerroUI Shader Catalog (26 / 26 Shader Sources) -/
 
 inductive FerroShaderLang
   | wgsl | msl | hlsl | glsl | sksl | wgslAndSksl
@@ -26,6 +26,7 @@ private def ferroShadersChunk0 : List FerroShaderEntry := [
   ⟨"src/FerroUI.Base/media/effects/library/transitions.rs", false, .wgslAndSksl, "FerroLean.Src.FerroUIBase.MediaPart01.src_over_valid"⟩,
   ⟨"src/FerroUI.Media.Android/java/org/ferroui/media/SurfaceFrames.java", false, .glsl, "FerroLean.Src.FerroUIMediaAndroid.RootPart01.bt1886_srgb_linear_segment_monotone"⟩,
   ⟨"src/FerroUI.Media.Linux/native/media.c", false, .glsl, "FerroLean.Src.FerroUIMediaAndroid.RootPart01.bt1886_srgb_linear_segment_monotone"⟩,
+  ⟨"src/FerroUI.Physics/src/gpu/shaders.rs", false, .wgsl, "FerroLean.Src.FerroUIPhysics.GpuAndBridge.gpu_workgroup_size_pow2_and_grid_buckets_mask"⟩,
   ⟨"src/FerroUI.Rendering3D/shaders/scene3d.wgsl", true, .wgsl, "FerroLean.Src.FerroUIRendering3D.RootPart01.scene3d_fs_resolve_premultiplied"⟩
 ]
 
@@ -50,13 +51,13 @@ def hasUniquePaths : List String → Bool
   | [] => true
   | x :: xs => !(xs.contains x) && hasUniquePaths xs
 
-/-- **100% FerroUI Shader Coverage Catalog**: 5 standalone shader files + 20 inline shader modules = 25 sources. -/
+/-- **100% FerroUI Shader Coverage Catalog**: 5 standalone shader files + 21 inline shader modules = 26 sources. -/
 theorem ferroui_shader_catalog_count :
-    allFerroShaders.length = 25 ∧
+    allFerroShaders.length = 26 ∧
     (allFerroShaders.filter (fun s => s.isStandaloneFile)).length = 5 ∧
-    (allFerroShaders.filter (fun s => !s.isStandaloneFile)).length = 20 := by decide
+    (allFerroShaders.filter (fun s => !s.isStandaloneFile)).length = 21 := by decide
 
-/-- **All 25 FerroUI Shader Paths Are Unique & Mapped to Audited Laws**. -/
+/-- **All 26 FerroUI Shader Paths Are Unique & Mapped to Audited Laws**. -/
 theorem ferroui_shader_catalog_unique_and_mapped :
     hasUniquePaths (allFerroShaders.map (·.path)) = true ∧
     allFerroShaders.all (fun s => !s.primaryLaw.isEmpty) = true := by decide

@@ -64759,6 +64759,108 @@
       "file": "src/FerroUI.View/generated/builders.rs",
       "law": "FerroLean.Src.FerroUIView.Behavior.scope_target_name_priority_and_unique_fallback",
       "pattern": "fn xy_focus_is_focus_engagement_enabled<M>\\("
+    },
+    {
+      "id": "physics.body.generational_invalid_sentinel",
+      "file": "src/FerroUI.Physics/src/body.rs",
+      "law": "FerroLean.Src.FerroUIPhysics.CoreDynamics.body_handle_generational_aba_and_type_discriminants",
+      "pattern": "pub const INVALID: Self = Self \\{"
+    },
+    {
+      "id": "physics.shapes.polygon_vertex_caps",
+      "file": "src/FerroUI.Physics/src/shapes.rs",
+      "law": "FerroLean.Src.FerroUIPhysics.CoreDynamics.polygon_vertex_limits_and_mass_nonneg",
+      "pattern": "pub const MAX_POLYGON_VERTICES: usize = 8;"
+    },
+    {
+      "id": "physics.narrowphase.max_manifold_points",
+      "file": "src/FerroUI.Physics/src/narrowphase.rs",
+      "law": "FerroLean.Src.FerroUIPhysics.CollisionAndSolver.narrowphase_manifold_point_cap_and_depth_nonneg",
+      "pattern": "pub const MAX_MANIFOLD_POINTS: usize = 2;"
+    },
+    {
+      "id": "physics.gpu_shaders.workgroup_and_grid_buckets",
+      "file": "src/FerroUI.Physics/src/gpu/shaders.rs",
+      "law": "FerroLean.Src.FerroUIPhysics.GpuAndBridge.gpu_workgroup_size_pow2_and_grid_buckets_mask",
+      "pattern": "pub const WORKGROUP_SIZE: u32 = 64;"
+    },
+    {
+      "id": "physics.ferroui_bridge.ownership_flags",
+      "file": "src/FerroUI.Physics/src/ferroui_bridge.rs",
+      "law": "FerroLean.Src.FerroUIPhysics.GpuAndBridge.bridge_ownership_bitmask_disjoint_and_restore",
+      "pattern": "OWNS_TRANSFORM"
+    },
+    {
+      "id": "nodegraph.eval.topological_order_fn",
+      "file": "src/FerroUI.NodeGraph/src/eval.rs",
+      "law": "FerroLean.Src.FerroUINodeGraph.EvaluationAndRuntime.topological_order_acyclic_and_complete",
+      "pattern": "pub fn topological_order\\(graph: &NodeGraph\\) -> Result<Vec<NodeId>, Vec<NodeId>>"
+    },
+    {
+      "id": "nodegraph.data_tree.data_path_append",
+      "file": "src/FerroUI.NodeGraph/src/data_tree.rs",
+      "law": "FerroLean.Src.FerroUINodeGraph.CoreModel.data_path_append_shift_length_and_lacing_len",
+      "pattern": "pub fn append\\(&self, idx: u32\\) -> Self"
+    },
+    {
+      "id": "nodegraph.editor_host.context_alive_guard",
+      "file": "src/FerroUI.NodeGraph/src/editor_host.rs",
+      "law": "FerroLean.Src.FerroUINodeGraph.EditorCommandsAndHost.editor_context_disposed_fails_closed",
+      "pattern": "pub fn is_alive\\(&self\\) -> bool"
+    },
+    {
+      "id": "nodegraph.physics_nodes.arena_wall_tag",
+      "file": "src/FerroUI.NodeGraph/src/physics_nodes.rs",
+      "law": "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.physics_nodes_arena_wall_tag_and_spec_discriminants",
+      "pattern": "pub const GRAPH_ARENA_WALL_TAG: u64 = 0xFFFF_0001;"
+    },
+    {
+      "id": "base.simulation.composition_simulation_contract",
+      "file": "src/FerroUI.Base/rendering/composition/simulation.rs",
+      "law": "FerroLean.Src.FerroUIBase.CompositionSimulation.simulation_mode_and_handle_detach_fail_closed",
+      "pattern": "pub trait ICompositionSimulation"
+    },
+    {
+      "id": "base.simulation_lease.multi_owner_property_lease",
+      "file": "src/FerroUI.Base/rendering/composition/simulation_lease.rs",
+      "law": "FerroLean.Src.FerroUIBase.CompositionSimulation.simulation_lease_field_bitmask_disjoint_and_last_writer_wins",
+      "pattern": "pub struct SimulationVisualLease"
+    },
+    {
+      "id": "base.value_store.restore_current_value",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "law": "FerroLean.Src.FerroUIBase.CompositionSimulation.restore_current_value_clears_override_and_preserves_live_source",
+      "pattern": "pub fn restore_current_value"
+    },
+    {
+      "id": "quartz.custom_shaders.stack_uniforms_and_children",
+      "file": "src/Quartz/FerroUI.Quartz/custom_shaders.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.Root.quartz_uniform_stack_fast_path_and_four_child_overflow_exact",
+      "pattern": "let mut stack_uniforms = \\[0u8; 256\\];"
+    },
+    {
+      "id": "ribbon.keyboard.final_scope_escape_depth_check",
+      "file": "components/FerroRibbon/src/FerroRibbon/controls/ribbon_keyboard.rs",
+      "law": "FerroLean.Components.FerroRibbon.FerroRibbon.Controls.ribbon_keytip_escape_final_scope_preserves_teardown_focus",
+      "pattern": "if self\\.keyboard\\.navigator\\.depth\\(\\) <= 1 \\{"
+    },
+    {
+      "id": "capi_base.simulation_exports",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "SimulationMode"
+    },
+    {
+      "id": "capi_frameworks.physics_and_nodegraph_modules",
+      "file": "src/FerroUI.CApi.Frameworks/lib.rs",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation",
+      "pattern": "pub mod physics;"
+    },
+    {
+      "id": "capi_platform.remote_protocol_generated",
+      "file": "src/FerroUI.CApi.Platform/generated/remote_protocol.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "ferroui_remote_protocol"
     }
   ]
 }

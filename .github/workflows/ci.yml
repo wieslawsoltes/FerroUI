@@ -598,14 +598,17 @@ jobs:
       # `original-names` and `compiled-documents` of ferroui-base, which no application in Rust has. Two of
       # them take something away (the names of Rust types, the constructors of the declarations). Features
       # unify, so with the library in the run of the workspace every crate would be tested as the library
-      # has it, and none as an application has it. Here the library is tested, and the crates that have
-      # tests of these features. The executables of the step before are not used again.
-      - name: Test the library of FerroUI.DotNet, and the engine as it builds it
+      # has it, and none as an application has it. Here the library is tested by itself, and then the crates
+      # that have tests for a language binding, with that feature alone: many of their tests are about the
+      # names of Rust types. The executables of the step before are not used again.
+      - name: Test the library of FerroUI.DotNet, and the engine for a language binding
         run: |
           find target/debug -type f -perm -u+x -regextype posix-extended \
             -regex '.*/[A-Za-z0-9_]+-[0-9a-f]{16}' ! -name 'build-script-*' -delete || true
-          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --locked --lib \
-            -p ferroui-avalonia-native -p ferroui-base -p ferroui-controls -p ferroui-headless
+          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --locked --lib -p ferroui-avalonia-native
+          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --locked --lib --test calls_without_a_platform \
+            -p ferroui-base -p ferroui-controls -p ferroui-headless \
+            --features ferroui-base/language-binding,ferroui-controls/language-binding,ferroui-headless/language-binding
           df -h /
       # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
       - name: Compiler warnings
@@ -719,12 +722,14 @@ jobs:
           fi
           "$bin" --nocapture --test-threads=1
       # As in the Linux job: the library of the .NET packages, with the native platform it ships for macOS.
-      - name: Test the library of FerroUI.DotNet, and the engine as it builds it
+      - name: Test the library of FerroUI.DotNet, and the engine for a language binding
         if: github.event_name != 'pull_request'
         run: |
           python3 scripts/ci/parallel_tests.py --jobs 3 --locked --lib \
-            -p ferroui-avalonia-native -p ferroui-base -p ferroui-controls -p ferroui-headless \
-            --features ferroui-avalonia-native/macos-native
+            -p ferroui-avalonia-native --features ferroui-avalonia-native/macos-native
+          python3 scripts/ci/parallel_tests.py --jobs 3 --locked --lib --test calls_without_a_platform \
+            -p ferroui-base -p ferroui-controls -p ferroui-headless \
+            --features ferroui-base/language-binding,ferroui-controls/language-binding,ferroui-headless/language-binding
       # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
       - name: Compiler warnings
         if: ${{ !cancelled() }}

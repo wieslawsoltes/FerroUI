@@ -1027,7 +1027,7 @@ pub unsafe extern "C" fn ferro_designer_plan_element_names(document: FerroHandle
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -1437,7 +1437,7 @@ pub unsafe extern "C" fn ferro_designer_session_animation_programs(this: FerroHa
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
             let result = ::ferroui_designer::DesignerSession::animation_programs(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::AnimationProgram>))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::AnimationProgram>))?;
             Ok(())
         })?;
         Ok(())
@@ -2290,7 +2290,7 @@ pub unsafe extern "C" fn ferro_component_library_visible_items(this: FerroHandle
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::ComponentLibrary, _>(this, |receiver| {
             let result = ::ferroui_designer::ComponentLibrary::visible_items(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer::ComponentLibraryItem>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer::ComponentLibraryItem>))?;
             Ok(())
         })?;
         Ok(())
@@ -2304,7 +2304,7 @@ pub unsafe extern "C" fn ferro_component_library_selected_item(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::ComponentLibrary, _>(this, |receiver| {
             let result = ::ferroui_designer::ComponentLibrary::selected_item(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer::ComponentLibraryItem>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer::ComponentLibraryItem>(result));
             Ok(())
         })?;
         Ok(())
@@ -2380,7 +2380,7 @@ pub unsafe extern "C" fn ferro_designer_session_component_catalog(this: FerroHan
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::ComponentCatalog>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::ComponentCatalog>(result));
             Ok(())
         })?;
         Ok(())
@@ -2397,7 +2397,7 @@ pub unsafe extern "C" fn ferro_designer_session_visible_component_resources(this
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::ComponentEntry>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::ComponentEntry>))?;
             Ok(())
         })?;
         Ok(())
@@ -2428,7 +2428,7 @@ pub unsafe extern "C" fn ferro_designer_session_component_resource_references(th
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::ComponentReference>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::ComponentReference>))?;
             Ok(())
         })?;
         Ok(())
@@ -3355,7 +3355,7 @@ pub unsafe extern "C" fn ferro_designer_session_focus_order_catalog(this: FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer::FocusOrderCatalog>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer::FocusOrderCatalog>(result));
             Ok(())
         })?;
         Ok(())
@@ -3466,7 +3466,7 @@ pub unsafe extern "C" fn ferro_focus_order_editor_draft(this: FerroHandle, buffe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::FocusOrderEditor, _>(this, |receiver| {
             let result = ::ferroui_designer::FocusOrderEditor::draft(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer::FocusOrderEdit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer::FocusOrderEdit>))?;
             Ok(())
         })?;
         Ok(())
@@ -3622,7 +3622,7 @@ pub unsafe extern "C" fn ferro_designer_session_state_groups(this: FerroHandle, 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
             let result = ::ferroui_designer::DesignerSession::state_groups(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::VisualStateGroup>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::VisualStateGroup>))?;
             Ok(())
         })?;
         Ok(())
@@ -4338,7 +4338,7 @@ pub unsafe extern "C" fn ferro_designer_session_item_template_slots(this: FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::ItemTemplateSlot>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::ItemTemplateSlot>))?;
             Ok(())
         })?;
         Ok(())
@@ -7683,7 +7683,7 @@ pub unsafe extern "C" fn ferro_property_clipboard_skipped(this: FerroHandle, buf
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::PropertyClipboard, _>(this, |receiver| {
             let result = ::ferroui_designer::PropertyClipboard::skipped(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer::PropertyTransferIssue>))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer::PropertyTransferIssue>))?;
             Ok(())
         })?;
         Ok(())
@@ -7697,7 +7697,7 @@ pub unsafe extern "C" fn ferro_property_paste_preview_edits(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::PropertyPastePreview, _>(this, |receiver| {
             let result = ::ferroui_designer::PropertyPastePreview::edits(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -7711,7 +7711,7 @@ pub unsafe extern "C" fn ferro_property_paste_preview_changes(this: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::PropertyPastePreview, _>(this, |receiver| {
             let result = ::ferroui_designer::PropertyPastePreview::changes(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer::PropertyPasteChange>))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer::PropertyPasteChange>))?;
             Ok(())
         })?;
         Ok(())
@@ -7725,7 +7725,7 @@ pub unsafe extern "C" fn ferro_property_paste_preview_skipped(this: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::PropertyPastePreview, _>(this, |receiver| {
             let result = ::ferroui_designer::PropertyPastePreview::skipped(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer::PropertyTransferIssue>))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer::PropertyTransferIssue>))?;
             Ok(())
         })?;
         Ok(())
@@ -8092,7 +8092,7 @@ pub unsafe extern "C" fn ferro_designer_session_plan_layout_reset(this: FerroHan
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -8123,7 +8123,7 @@ pub unsafe extern "C" fn ferro_designer_session_plan_match_selection_size(this: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -8521,7 +8521,7 @@ pub unsafe extern "C" fn ferro_designer_session_update_source(this: FerroHandle,
         let source = unsafe { shim::text(source, source_length) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
             let result = ::ferroui_designer::DesignerSession::update_source(receiver, source);
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::SourceUpdate>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::SourceUpdate>(result));
             Ok(())
         })?;
         Ok(())
@@ -8536,7 +8536,7 @@ pub unsafe extern "C" fn ferro_designer_session_stage_source(this: FerroHandle, 
         let source = unsafe { shim::text(source, source_length) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
             let result = ::ferroui_designer::DesignerSession::stage_source(receiver, source);
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::SourceUpdate>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::SourceUpdate>(result));
             Ok(())
         })?;
         Ok(())
@@ -8567,7 +8567,7 @@ pub unsafe extern "C" fn ferro_designer_session_undo(this: FerroHandle, out: *mu
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -8584,7 +8584,7 @@ pub unsafe extern "C" fn ferro_designer_session_redo(this: FerroHandle, out: *mu
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -8802,7 +8802,7 @@ pub unsafe extern "C" fn ferro_designer_session_discard_collaboration_draft(this
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -10056,7 +10056,7 @@ pub unsafe extern "C" fn ferro_designer_session_plan_outline_move(this: FerroHan
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -10074,7 +10074,7 @@ pub unsafe extern "C" fn ferro_designer_session_plan_outline_move_many(this: Fer
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -10092,7 +10092,7 @@ pub unsafe extern "C" fn ferro_designer_session_plan_outline_insert(this: FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -10202,7 +10202,7 @@ pub unsafe extern "C" fn ferro_canvas_selection_snapshot_choices(this: FerroHand
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::CanvasSelectionSnapshot, _>(this, |receiver| {
             let result = ::ferroui_designer::CanvasSelectionSnapshot::choices(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer::CanvasLayerChoice>))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer::CanvasLayerChoice>))?;
             Ok(())
         })?;
         Ok(())
@@ -11580,7 +11580,7 @@ pub unsafe extern "C" fn ferro_layout_edit_preview_source_edits(this: FerroHandl
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
                 Ok(())
             })?;
             Ok(())
@@ -11747,7 +11747,7 @@ pub unsafe extern "C" fn ferro_designer_session_plan_resize_handle(this: FerroHa
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -11764,7 +11764,7 @@ pub unsafe extern "C" fn ferro_designer_session_plan_artboard_translation(this: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -11782,7 +11782,7 @@ pub unsafe extern "C" fn ferro_designer_session_plan_layout_action(this: FerroHa
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())

@@ -191,7 +191,7 @@ pub unsafe extern "C" fn ferro_designer_language_name_occurrences(document: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_language::name_occurrences(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_language::NameOccurrence>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_language::NameOccurrence>))?;
             Ok(())
         })?;
         Ok(())
@@ -285,7 +285,7 @@ pub unsafe extern "C" fn ferro_designer_language_plan_event_handler(schema: Ferr
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                    out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>(result));
+                    out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Edit>(result));
                     Ok(())
                 })?;
                 Ok(())

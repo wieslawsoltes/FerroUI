@@ -1525,6 +1525,26 @@ pub const AREAS: &[AreaSpec] = &[
         dir: "src/FerroUI.CApi.Platform",
         uses: &["base", "controls", "system-core", "win32"],
     },
+    AreaSpec {
+        name: "physics",
+        krate: "ferroui_physics",
+        framework_package: "ferroui-physics",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("physics"),
+        module: Some("physics"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "nodegraph",
+        krate: "ferroui_nodegraph",
+        framework_package: "ferroui-nodegraph",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("nodegraph"),
+        module: Some("nodegraph"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
 ];
 /// Target preprocessor guard for a target-specific area header (`None` for cross-platform areas).
 fn target_c_guard(area_name: &str) -> Option<&'static str> {

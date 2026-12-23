@@ -165,7 +165,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGraphite.ImageProvider.without_a_reference_it_asks_what_is_gone" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Graphite/graphite/image_provider.rs" "L31-L49" "Counterexample: a provider without a reference of its own asks what the context took with it.",
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGanesh.ForeignSemaphores.a_foreign_semaphore_submits_nothing" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Ganesh/metal/ganesh_metal_external_objects_feature.rs" "L119-L130" "A snapshot with a semaphore of another backend submits neither the wait nor the signal.",
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGanesh.ForeignSemaphores.a_signal_follows_its_wait" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Ganesh/metal/ganesh_metal_external_objects_feature.rs" "L119-L130" "A signal is submitted behind its wait.",
-  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGanesh.ForeignSemaphores.a_wait_was_left_alone" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Ganesh/metal/ganesh_metal_external_objects_feature.rs" "L119-L130" "Counterexample: looked at one after the other, a foreign second semaphore leaves a wait without its signal."
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkiaGanesh.ForeignSemaphores.a_wait_was_left_alone" "graphicsAndGpu" "src/Skia/FerroUI.Skia.Ganesh/metal/ganesh_metal_external_objects_feature.rs" "L119-L130" "Counterexample: looked at one after the other, a foreign second semaphore leaves a wait without its signal.",
+  LawEntry.mk "FerroLean.Src.Quartz.FerroUIQuartz.Root.quartz_uniform_stack_fast_path_and_four_child_overflow_exact" "graphicsAndGpu" "src/Quartz/FerroUI.Quartz/custom_shaders.rs" "L149-L225" "Quartz custom shader 256-byte uniform stack fast path and 4-child inline array with overflow spill preserve exact byte and handle counts."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart03

@@ -308,7 +308,7 @@ pub unsafe extern "C" fn ferro_ast_node(this: FerroHandle, id: u64, out: *mut Fe
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Ast, _>(this, |receiver| {
             let result = ::ferroui_designer_core::Ast::node(receiver, id);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_designer_core::Node>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_designer_core::Node>(result));
             Ok(())
         })?;
         Ok(())
@@ -485,7 +485,7 @@ pub unsafe extern "C" fn ferro_transaction_at_revision(this: FerroHandle, revisi
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_core::Transaction>(this)?;
         let result = ::ferroui_designer_core::Transaction::at_revision(receiver, revision);
-        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Transaction>(result));
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Transaction>(result));
         Ok(())
     })
 }
@@ -809,7 +809,7 @@ pub unsafe extern "C" fn ferro_document_transact(this: FerroHandle, transaction:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -828,7 +828,7 @@ pub unsafe extern "C" fn ferro_document_apply_text_patches(this: FerroHandle, ex
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -844,7 +844,7 @@ pub unsafe extern "C" fn ferro_document_update_source(this: FerroHandle, label: 
         let source = unsafe { shim::text(source, source_length) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_core::Document, _>(this, |receiver| {
             let result = ::ferroui_designer_core::Document::update_source(receiver, label, source);
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::SourceUpdate>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::SourceUpdate>(result));
             Ok(())
         })?;
         Ok(())
@@ -863,7 +863,7 @@ pub unsafe extern "C" fn ferro_document_try_update_source(this: FerroHandle, lab
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::SourceUpdate>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::SourceUpdate>(result));
             Ok(())
         })?;
         Ok(())
@@ -882,7 +882,7 @@ pub unsafe extern "C" fn ferro_document_update_source_at(this: FerroHandle, expe
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::SourceUpdate>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::SourceUpdate>(result));
             Ok(())
         })?;
         Ok(())
@@ -899,7 +899,7 @@ pub unsafe extern "C" fn ferro_document_undo(this: FerroHandle, out: *mut FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -916,7 +916,7 @@ pub unsafe extern "C" fn ferro_document_redo(this: FerroHandle, out: *mut FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())

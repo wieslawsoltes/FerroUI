@@ -874,7 +874,7 @@ pub unsafe extern "C" fn ferro_animation_program_locator_resolve(document: Ferro
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             ::ferroui_capi_base::opaque::optional_with::<::ferroui_designer_animation::AnimationProgramLocator, _>(anchor, |anchor| {
                 let result = ::ferroui_designer_animation::AnimationProgramLocator::resolve(document, &programs, key, anchor);
-                out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_designer_animation::AnimationProgram>(result));
+                out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_designer_animation::AnimationProgram>(result));
                 Ok(())
             })?;
             Ok(())
@@ -979,7 +979,7 @@ pub unsafe extern "C" fn ferro_animation_programs_scan_hosted(document: FerroHan
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::AnimationPrograms::scan_hosted(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::AnimationProgram>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::AnimationProgram>))?;
             Ok(())
         })?;
         Ok(())
@@ -1007,7 +1007,7 @@ pub unsafe extern "C" fn ferro_animation_programs_scan(document: FerroHandle, bu
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::AnimationPrograms::scan(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::AnimationProgram>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::AnimationProgram>))?;
             Ok(())
         })?;
         Ok(())
@@ -1168,7 +1168,7 @@ pub unsafe extern "C" fn ferro_designer_animation_visual_state_group_read(docume
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::VisualStateGroup::read(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::VisualStateGroup>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::VisualStateGroup>))?;
             Ok(())
         })?;
         Ok(())

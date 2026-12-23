@@ -85,7 +85,7 @@ changes a script that the job runs itself:
 | `src/FerroUI.View/**` | API gate, Linux, Windows (the HelloWorld samples) |
 | `samples/WinUIGallery/**` | Linux (plus `winui-gallery.yml`) |
 | `components/**` | Linux (the FerroBoard step); the crates of the components are packages of the workspace, so the jobs that build them or a package that depends on them (the catalog) run too. The workspace run of the Linux job leaves them out (`--exclude 'ferroboard*' --exclude 'ferroribbon*'`): FerroBoard has its own step, Ribbon `ferroribbon.yml` |
-| `bindings/dotnet/native/**` | Linux: the library of the .NET packages has a step of its own, with the tests of the base, the controls and the headless platform as it builds them. It turns on features no application in Rust has, two of which take something away (`original-names`, `compiled-documents`), and features unify, so the run of the workspace is without it (plus `browser.yml`, `android.yml`) |
+| `bindings/dotnet/native/**` | Linux: the library of the .NET packages has a step of its own. It turns on features no application in Rust has, two of which take something away (`original-names`, `compiled-documents`), and features unify, so the run of the workspace is without it. The same step runs the tests of the base, the controls and the headless platform with `language-binding`, which they have tests for (plus `browser.yml`, `android.yml`) |
 | `scripts/x11/**` | X11 |
 | `scripts/browser/**`, `scripts/build-browser.sh` | browser (plus `browser.yml`) |
 | `scripts/windows/**`, `scripts/winui/**`, `scripts/winui-theme/**`, `scripts/text-quality.py` | Windows |

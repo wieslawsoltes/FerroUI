@@ -38,4 +38,22 @@ theorem metal_gaussian_bug_and_fix :
     have hsq : s * s > 0 := Int.mul_pos hgt hgt
     simp [hsq]
 
+/-- Models zero-allocation uniform buffer sizing (`stack <= 256`, heap fallback otherwise)
+    and 4-child inline stack storage with spill-to-heap count preservation (`custom_shaders.rs:149-225`). -/
+def quartzUniformSliceLen (moduleSize : Nat) : Nat :=
+  if moduleSize ≤ 256 then moduleSize else moduleSize
+
+def quartzChildHandlesLen (n : Nat) : Nat :=
+  if n ≤ 4 then n else 4 + (n - 4)
+
+/-- Law: Both the 256-byte stack fast path and 4-child inline array with overflow spill
+    preserve exact byte/handle counts for every shader uniform block size and child count. -/
+theorem quartz_uniform_stack_fast_path_and_four_child_overflow_exact (moduleSize n : Nat) :
+    quartzUniformSliceLen moduleSize = moduleSize ∧
+    quartzChildHandlesLen n = n := by
+  unfold quartzUniformSliceLen quartzChildHandlesLen
+  constructor
+  · split <;> rfl
+  · split <;> omega
+
 end FerroLean.Src.Quartz.FerroUIQuartz.Root

@@ -5694,6 +5694,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::rendering::composition::SimulationStepResult` with the value `value`.
+    pub fn simulation_step_result_from(value: i32) -> Outcome<::ferroui_base::rendering::composition::SimulationStepResult> {
+        match value {
+            0 => Ok(::ferroui_base::rendering::composition::SimulationStepResult::Active),
+            1 => Ok(::ferroui_base::rendering::composition::SimulationStepResult::Idle),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::rendering::composition::SimulationStepResult`.
+    pub fn simulation_step_result_to(value: ::ferroui_base::rendering::composition::SimulationStepResult) -> i32 {
+        match value {
+            ::ferroui_base::rendering::composition::SimulationStepResult::Active => 0,
+            ::ferroui_base::rendering::composition::SimulationStepResult::Idle => 1,
+        }
+    }
+
     /// The member of `ferroui_base::rendering::composition::animations::AnimationDelayBehavior` with the value `value`.
     pub fn animation_delay_behavior_from(value: i32) -> Outcome<::ferroui_base::rendering::composition::animations::AnimationDelayBehavior> {
         match value {
@@ -40149,6 +40166,63 @@ pub extern "C" fn ferro_i_compositor_serializable_prepare_serialization(this: Fe
                 ::ferroui_base::rendering::composition::ICompositorSerializable::prepare_serialization(receiver, c);
                 Ok(())
             })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::ICompositionSimulation::mode` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_composition_simulation_mode(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionSimulation, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::ICompositionSimulation::mode(receiver);
+            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationMode>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::ICompositionSimulation::name` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_composition_simulation_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionSimulation, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::ICompositionSimulation::name(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::ICompositionSimulation::on_attached` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_composition_simulation_on_attached(this: FerroHandle, compositor: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let compositor = crate::opaque::get_rc::<::ferroui_base::rendering::composition::Compositor>(compositor)?;
+        crate::opaque::with_mut_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionSimulation, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::ICompositionSimulation::on_attached(receiver, &compositor);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::ICompositionSimulation::on_detached` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_composition_simulation_on_detached(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_mut_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionSimulation, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::ICompositionSimulation::on_detached(receiver);
             Ok(())
         })?;
         Ok(())
@@ -135116,6 +135190,60 @@ pub unsafe extern "C" fn ferro_compositor_platform_graphics(this: FerroHandle, o
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::Compositor::simulation_count` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_compositor_simulation_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::Compositor::simulation_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::Compositor::active_simulation_modes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_compositor_active_simulation_modes(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::Compositor::active_simulation_modes(receiver);
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationMode>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::Compositor::wake_simulations` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_compositor_wake_simulations(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::Compositor::wake_simulations(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::Compositor::step_simulations` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_compositor_step_simulations(this: FerroHandle, dt_seconds: f64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::Compositor::step_simulations(receiver, dt_seconds);
+            out.set(crate::enums::simulation_step_result_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::Compositor::render_loop` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_compositor_render_loop(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -135598,6 +135726,507 @@ pub unsafe extern "C" fn ferro_matrix_utils_to_matrix(matrix44: crate::FerroBase
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::MatrixUtils::to_matrix(matrix44.into_rust()?);
         out.set(crate::FerroBaseMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationId::raw` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_id_raw(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationId>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationId::raw(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationId::to_string` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_id_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationId, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::SimulationId::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationMode::label` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_mode_label(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationMode>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationMode::label(receiver);
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationMode::to_string` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_mode_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationMode, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::SimulationMode::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::new();
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_translation` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_with_translation(this: FerroHandle, x: f64, y: f64, z: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::with_translation(receiver, x, y, z);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_translation_2d` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_with_translation_2d(this: FerroHandle, x: f64, y: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::with_translation_2d(receiver, x, y);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_offset` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_with_offset(this: FerroHandle, x: f64, y: f64, z: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::with_offset(receiver, x, y, z);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_rotation_angle` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_with_rotation_angle(this: FerroHandle, radians: f32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::with_rotation_angle(receiver, radians);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_scale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_with_scale(this: FerroHandle, sx: f64, sy: f64, sz: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::with_scale(receiver, sx, sy, sz);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_scale_2d` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_with_scale_2d(this: FerroHandle, sx: f64, sy: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::with_scale_2d(receiver, sx, sy);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_center_point` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_with_center_point(this: FerroHandle, x: f64, y: f64, z: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::with_center_point(receiver, x, y, z);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_opacity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_with_opacity(this: FerroHandle, opacity: f32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::with_opacity(receiver, opacity);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::with_effect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_with_effect(this: FerroHandle, effect: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let effect = crate::opaque::get_arc_dyn::<dyn ::ferroui_base::media::IImmutableEffect>(effect)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::with_effect(receiver, effect);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::without_effect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_without_effect(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::rendering::composition::SimulationVisualPatch>(this)?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::without_effect(receiver);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualPatch>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::apply_to_composition_visual` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_simulation_visual_patch_apply_to_composition_visual(this: FerroHandle, target_: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationVisualPatch, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::rendering::composition::CompositionVisual, _>(target_, |target_| {
+                ::ferroui_base::rendering::composition::SimulationVisualPatch::apply_to_composition_visual(receiver, target_);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualPatch::apply_to_visual` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_patch_apply_to_visual(this: FerroHandle, visual: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationVisualPatch, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::SimulationVisualPatch::apply_to_visual(receiver, &visual);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationTarget::composition` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_target_composition(visual: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = crate::opaque::get_rc::<::ferroui_base::rendering::composition::CompositionVisual>(visual)?;
+        let result = ::ferroui_base::rendering::composition::SimulationTarget::composition(visual);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationTarget::visual` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_target_visual(visual: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        let result = ::ferroui_base::rendering::composition::SimulationTarget::visual(visual);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationTarget::composition_visual` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_target_composition_visual(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::SimulationTarget::composition_visual(receiver);
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::rendering::composition::CompositionVisual>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationTarget::size` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_target_size(this: FerroHandle, out: *mut crate::FerroBaseVector, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::SimulationTarget::size(receiver);
+            match result { Some(result) => { present.set(true); out.set(crate::FerroBaseVector::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationTarget::apply` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_target_apply(this: FerroHandle, patch: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationTarget, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::rendering::composition::SimulationVisualPatch, _>(patch, |patch| {
+                let result = ::ferroui_base::rendering::composition::SimulationTarget::apply(receiver, patch);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationTarget::reset_to_identity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_simulation_target_reset_to_identity(this: FerroHandle, clear_effect: bool) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationTarget, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::SimulationTarget::reset_to_identity(receiver, clear_effect);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::id` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_simulation_handle_id(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionSimulationHandle, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::CompositionSimulationHandle::id(receiver);
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::SimulationId>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::mode` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_simulation_handle_mode(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionSimulationHandle, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::CompositionSimulationHandle::mode(receiver);
+            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationMode>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::is_registered` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_simulation_handle_is_registered(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionSimulationHandle, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::CompositionSimulationHandle::is_registered(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::is_paused` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_simulation_handle_is_paused(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionSimulationHandle, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::CompositionSimulationHandle::is_paused(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::pause` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_simulation_handle_pause(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionSimulationHandle, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::CompositionSimulationHandle::pause(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::resume` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_simulation_handle_resume(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionSimulationHandle, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::CompositionSimulationHandle::resume(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::set_paused` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_simulation_handle_set_paused(this: FerroHandle, paused: bool) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionSimulationHandle, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::CompositionSimulationHandle::set_paused(receiver, paused);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::wake` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_simulation_handle_wake(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionSimulationHandle, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::CompositionSimulationHandle::wake(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::unregister` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_simulation_handle_unregister(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::CompositionSimulationHandle, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::CompositionSimulationHandle::unregister(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionSimulationHandle::detach` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_simulation_handle_detach(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = crate::opaque::take::<::ferroui_base::rendering::composition::CompositionSimulationHandle>(this)?;
+        ::ferroui_base::rendering::composition::CompositionSimulationHandle::detach(receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::HarmonicWaveSimulation::with_amplitudes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_harmonic_wave_simulation_with_amplitudes(this: FerroHandle, amplitude_x: f64, amplitude_y: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::take::<::ferroui_base::rendering::composition::HarmonicWaveSimulation>(this)?;
+        let result = ::ferroui_base::rendering::composition::HarmonicWaveSimulation::with_amplitudes(receiver, amplitude_x, amplitude_y);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::HarmonicWaveSimulation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::HarmonicWaveSimulation::with_tilt_and_pulse` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_harmonic_wave_simulation_with_tilt_and_pulse(this: FerroHandle, tilt_radians: f32, pulse_scale: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::take::<::ferroui_base::rendering::composition::HarmonicWaveSimulation>(this)?;
+        let result = ::ferroui_base::rendering::composition::HarmonicWaveSimulation::with_tilt_and_pulse(receiver, tilt_radians, pulse_scale);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::HarmonicWaveSimulation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::HarmonicWaveSimulation::with_frequency` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_harmonic_wave_simulation_with_frequency(this: FerroHandle, frequency_hz: f64, phase_step: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::take::<::ferroui_base::rendering::composition::HarmonicWaveSimulation>(this)?;
+        let result = ::ferroui_base::rendering::composition::HarmonicWaveSimulation::with_frequency(receiver, frequency_hz, phase_step);
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::HarmonicWaveSimulation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualLease::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_lease_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::rendering::composition::SimulationVisualLease::new();
+        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::SimulationVisualLease>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualLease::apply` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_visual_lease_apply(this: FerroHandle, target_: FerroHandle, patch: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::SimulationVisualLease, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::rendering::composition::SimulationTarget, _>(target_, |target_| {
+                crate::opaque::with::<::ferroui_base::rendering::composition::SimulationVisualPatch, _>(patch, |patch| {
+                    let result = ::ferroui_base::rendering::composition::SimulationVisualLease::apply(receiver, target_, patch);
+                    out.set(result);
+                    Ok(())
+                })?;
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationVisualLease::release` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_simulation_visual_lease_release(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::SimulationVisualLease, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::SimulationVisualLease::release(receiver);
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -151956,6 +152585,37 @@ pub unsafe extern "C" fn ferro_server_object_id_value_hash(this: FerroHandle, ou
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerObjectId, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationId::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_id_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationId, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::rendering::composition::SimulationId, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::SimulationId::value_hash` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simulation_id_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::SimulationId, _>(this, |receiver| {
             let result = shim::hash(receiver);
             out.set(result);
             Ok(())

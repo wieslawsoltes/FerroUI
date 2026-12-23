@@ -113,7 +113,7 @@ TARGETS = {
         # `--workspace --lib --tests` without these packages (still built where another needs them).
         "workspace": True,
         "exclude": ("ferroui-render-backends-comparison", "ferroui-vello",
-                    # Tested by a step of its own (below), with the engine as it builds it.
+                    # Tested by a step of its own (below): it turns on features no application in Rust has.
                     "ferroui-avalonia-native",
                     "ferroui-benchmarks", "ferroui-treedatagrid-benchmarks",
                     # `--exclude 'ferroribbon*'`: Ribbon is built by ferroribbon.yml.

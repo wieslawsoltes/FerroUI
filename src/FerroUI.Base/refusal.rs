@@ -190,7 +190,11 @@ pub fn for_caller<R>(_end: Option<Rc<dyn Fn()>>, run: impl FnOnce() -> R) -> R {
 #[track_caller]
 pub fn refuse(kind: RefusalKind, text: fmt::Arguments<'_>) {
     if !IS_HEARD.load(Ordering::Relaxed) {
-        std::panic::panic_any(text.to_string());
+        // What `panic!` gives to who catches it: a text without arguments as it is, another one as a string.
+        match text.as_str() {
+            Some(text) => std::panic::panic_any(text),
+            None => std::panic::panic_any(text.to_string()),
+        }
     }
     let text = text.to_string();
     let number = COUNT.fetch_add(1, Ordering::Relaxed) + 1;

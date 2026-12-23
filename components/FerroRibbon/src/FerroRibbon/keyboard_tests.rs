@@ -322,6 +322,57 @@ fn upstream_levels_invoke_pop_and_real_badges_restore_document_focus() {
     });
 }
 #[test]
+fn root_escape_restores_document_focus_and_notifies_key_tip_exit() {
+    if isolated(concat!(
+        module_path!(),
+        "::root_escape_restores_document_focus_and_notifies_key_tip_exit"
+    )) {
+        return;
+    }
+    crate::group_tests::run(|| {
+        use ferroui_base::input::{PhysicalKey, RawInputModifiers};
+        use ferroui_headless::HeadlessWindowExtensions;
+
+        let (ribbon, window, _, _) = setup();
+        window.set_content(None);
+        let host = Panel::new();
+        let document = TextBox::new();
+        host.children().add(ribbon.clone());
+        host.children().add(document.clone());
+        window.set_content(Some(Control::boxed(host)));
+        layout(&window, 1400.);
+
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let trace = events.clone();
+        ribbon.add_key_tip_mode_changed(Some(mode_action(move |value| {
+            trace.borrow_mut().push(value);
+        })));
+        let press = |key| {
+            window.key_press(key, RawInputModifiers::NONE, PhysicalKey::None, None);
+            window.key_release(key, RawInputModifiers::NONE, PhysicalKey::None, None);
+            settle();
+        };
+        let header = ribbon.tabs().get(0).unwrap().header_element().unwrap();
+        for _ in 0..2 {
+            assert!(document.focus());
+            press(Key::F10);
+            assert!(ribbon.is_key_tip_mode());
+            assert!(header.is_focused());
+
+            press(Key::Escape);
+            assert!(!ribbon.is_key_tip_mode());
+            assert!(document.is_focused());
+            assert_eq!(ribbon.active_key_tips().count(), 0);
+            assert!(ribbon.keyboard.focus_before.borrow().is_none());
+            assert!(ribbon.keyboard.focus_target.borrow().is_none());
+        }
+        assert_eq!(&*events.borrow(), &[true, false, true, false]);
+        window.close();
+        window.set_content(None);
+    });
+}
+
+#[test]
 fn alt_f10_handled_precedence_prefix_backspace_and_disabled_targets() {
     const NAME: &str = "controls::ribbon::keyboard::tests::alt_f10_handled_precedence_prefix_backspace_and_disabled_targets";
     if isolated(NAME) {

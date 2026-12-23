@@ -659,7 +659,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_parse_font_palettes(text: *const c
         shim::ui()?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_fonts_web_core::css::parse_font_palettes(text);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::FontPaletteValues>))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::FontPaletteValues>))?;
         Ok(())
     })
 }
