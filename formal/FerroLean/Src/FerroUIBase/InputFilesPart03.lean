@@ -210,4 +210,36 @@ theorem input_navigation_xy_focus_navigation_modes_eyboard_const_bound (x : Nat)
     FerroLean.Core.Models.FileInvariants.clampNat 0 4 (FerroLean.Core.Models.FileInvariants.clampNat 0 4 x) = FerroLean.Core.Models.FileInvariants.clampNat 0 4 x :=
   ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `XYFocus` horizontal vision cone symmetry and ancestor directional override bubbling
+    (`src/FerroUI.Base/input/navigation/xy_focus_algorithms.rs`, `xy_focus.rs`, #2447):
+    for a 45-degree outward cone from `[top, bottom]` at horizontal reach `d > 0`, both `Left`
+    and `Right` span `[top - d, bottom + d]` (width `bottom - top + 2 * d > bottom - top`),
+    never inverting/crossing the rays; and `try_xy_focus_bubble` applies an eligible ancestor
+    directional override even when spatial candidate search returns `none`, while keeping an
+    in-subtree spatial candidate untouched. -/
+def xyHorizontalConeSpan (top bottom dist : Int) : Int × Int :=
+  (top - dist, bottom + dist)
+
+def xyFocusBubbleChoice (spatial : Option Nat) (inOverrideSubtree : Bool) (ancestorOverride : Option Nat) : Option Nat :=
+  match ancestorOverride with
+  | some ov =>
+      match spatial with
+      | some c => if inOverrideSubtree then some c else some ov
+      | none => some ov
+  | none => spatial
+
+theorem xy_focus_right_cone_symmetry_and_override_bubble
+    (top bottom dist : Int) (hOrd : top ≤ bottom) (hDist : 0 < dist) (cn ovn : Nat) :
+    (xyHorizontalConeSpan top bottom dist).1 < top ∧
+    bottom < (xyHorizontalConeSpan top bottom dist).2 ∧
+    (xyHorizontalConeSpan top bottom dist).1 < (xyHorizontalConeSpan top bottom dist).2 ∧
+    (xyHorizontalConeSpan top bottom dist).2 - (xyHorizontalConeSpan top bottom dist).1 =
+      (bottom - top) + 2 * dist ∧
+    xyFocusBubbleChoice none false (some ovn) = some ovn ∧
+    xyFocusBubbleChoice (some cn) true (some ovn) = some cn ∧
+    xyFocusBubbleChoice (some cn) false (some ovn) = some ovn ∧
+    xyFocusBubbleChoice (some cn) false none = some cn := by
+  simp [xyHorizontalConeSpan, xyFocusBubbleChoice]
+  omega
+
 end FerroLean.Src.FerroUIBase.InputFilesPart03
