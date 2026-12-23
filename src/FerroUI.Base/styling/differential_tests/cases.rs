@@ -97,6 +97,22 @@ fn a_missing_resource_of_a_template_gives_the_default_over_a_style() {
     });
 }
 
+/// With several of them each hides the rules of its own property alone, and is told before the rules of the others.
+#[test]
+fn missing_resources_of_a_template_come_before_the_rules_they_hide() {
+    in_each_engine(|of| {
+        of.style(None, &[(plain(), 10), (other(), 11), (inherited(), 12)]);
+        of.control.set_value(inherited(), 9);
+        of.follows(plain(), "first");
+        of.follows(inherited(), "second");
+        of.is(inherited(), 9, Inherited, &["DiffInherited 1 to 9 Inherited"]);
+        of.attach();
+        of.is(inherited(), 1, Template, &["DiffInherited 9 to 1 Template", "DiffOther 4 to 11 Style"]);
+        of.is(plain(), 3, Template, &[]);
+        of.is(other(), 11, data::BindingPriority::Style, &[]);
+    });
+}
+
 /// The same for a value that the property would inherit, and the theme and the place of the element decide what the resource is.
 #[test]
 fn a_missing_resource_of_a_template_gives_the_default_over_an_inherited_value() {
