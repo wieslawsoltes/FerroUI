@@ -647,6 +647,10 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
     type Seen = Vec<(u32, [f64; 6], bool, bool)>;
     fn now(element: &Class1, by: u32) -> (u32, [f64; 6], bool, bool) {
         let values = [element.min_width(), element.min_height(), element.max_width(), element.margin().left, element.opacity(), element.double()];
+        // The layout keeps what it read before. Both ways could have the same old value there, so the store is asked too.
+        let sizes = [Layoutable::min_width_property(), Layoutable::min_height_property(), Layoutable::max_width_property()].map(|property| element.get_value(property));
+        let (margin, opacity) = (element.get_value(Layoutable::margin_property()).left, element.get_value(Visual::opacity_property()));
+        assert_eq!(values[..5], [sizes[0], sizes[1], sizes[2], margin, opacity], "what is kept is what the store has");
         (by, values, element.is_measure_valid(), element.is_arrange_valid())
     }
     crate::ferro_thread_local! { static TOGETHER: Cell<u32> = const { Cell::new(0) }; }

@@ -4,10 +4,11 @@
   The way from an element to the root, gone once for the elements beside each other and above each other
   (`src/FerroUI.Base/layout/layout_manager.rs`, `LayoutManager::lay_out`; desktop-performance.md, section 9.119).
 
-  Before the layout manager lays out an element of its queue it goes to the root, and lays out what is invalid there, the
-  root first. Where nothing is, it leaves the elements of the way marked. The way of the next element ends at the first
-  one with a mark, and what is above that one is not looked at. An element that is to be laid out again loses its mark,
-  and those below it theirs; one that is hidden or leaves the tree has all of them taken away.
+  Before the layout manager lays out an element of its queue it goes to the root, and lays out what is invalid there,
+  the root first. Then it leaves the elements of the way marked that are valid, as far as the way of another element can
+  come to them. The way of the next element ends at the first one with a mark, and what is above that one is not looked
+  at. An element that is to be laid out again loses its mark, and those below it theirs; one that is hidden or leaves
+  the tree has all of them taken away.
 
   `a_shared_way_does_the_same`: for every tree, every queue and every choice of the marks that are kept, as long as
   nothing is to be done above a marked element, the tree is the same afterwards as when each element goes to the root.

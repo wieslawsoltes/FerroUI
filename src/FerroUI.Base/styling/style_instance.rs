@@ -204,8 +204,12 @@ impl IStyleInstance for StyleInstance {
         self.activator.is_some()
     }
 
+    /// Deviation (DEVIATIONS.md, Styling): asked of the activator, as no look comes to a frame whose properties all have stronger values.
     fn is_active(&self) -> bool {
-        self.is_active.get()
+        match &self.activator {
+            Some(activator) if activator.is_subscribed() => activator.get_is_active(),
+            _ => self.is_active.get(),
+        }
     }
 }
 

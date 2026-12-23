@@ -16,19 +16,19 @@
 //! `FERROUI_STYLE_SEEDS=<first>..<last>` runs other seeds, as many as there is time for (`3,17,40..60`: single ones and ranges); `FERROUI_STYLE_SEED=<seed>`
 //! prints the log of one (`FERROUI_STYLE_TEMPLATES=entries` or `list`: with templates, `FERROUI_STYLE_RESOURCES=element` or
 //! `shared`: with resources, `FERROUI_STYLE_ENGINE=old`: with frames). `FERROUI_STYLE_SMALLEST=<count>` names all seeds that
-//! differ, by what differs, and shows the smallest histories that were found for as many of each kind (`smallest`).
+//! differ, by what differs, and shows the smallest histories that were found for as many of each kind (`smallest_tests`).
 //! `FERROUI_STYLE_WITHOUT=<kinds>` runs the same histories without the effect of some steps: a seed that does not differ then needs them
 //! (`ends`: expressions that are ended, `current`: values set over others, `weaker`: values with a priority, `parent`: another templated parent,
 //! `resources`: those of templates, `tree`: elements that leave the tree, `twice`: a second value of a template for a property).
 
-mod cases;
-mod smallest;
+mod case_tests;
+mod smallest_tests;
 
 use super::test_support::*;
 use super::*;
 use crate::reactive::{IObserver, LightweightSubject};
 use crate::*;
-use smallest::{assert_no_seed_differs, difference, Chance, History, Made};
+use smallest_tests::{assert_no_seed_differs, difference, Chance, History, Made};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -670,6 +670,7 @@ impl World {
                 if let Some(parent) = element.parent() {
                     if self.has("tree") {
                         parent.logical_children().remove(&element);
+                        TestPanel::children_changed(&parent);
                     }
                     let mut above = self.elements.borrow()[self.below(count)].clone();
                     let mut walk = Some(above.clone());
@@ -682,6 +683,7 @@ impl World {
                     }
                     if self.has("tree") {
                         above.logical_children().add(element.clone());
+                        TestPanel::children_changed(&above);
                     }
                 }
             }
@@ -752,6 +754,7 @@ impl World {
                 }
                 self.tell(|| format!("{count} is below {at}"));
                 element.logical_children().add(new);
+                TestPanel::children_changed(&element);
             }
             _ => {
                 self.tell(|| "DiffCoerced is coerced".to_string());

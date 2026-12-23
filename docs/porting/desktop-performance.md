@@ -9364,12 +9364,20 @@ goes to the root, so an element 50 levels deep looked at 50 + 49 + 48 ... elemen
   the answer another one takes elements off: one that is to be laid out leaves the way with all below
   it, and nothing is left of it when an element is shown, hidden or taken from the tree. With the pass
   the way ends.
+- **How far down it goes.** The way of another element comes to it at one with more than one child, so
+  nothing below the lowest of these is on it: a number in twelve boxes of its own does not put these
+  on the way and take them off again for the next number. Only when an element that nothing else is
+  queued with gets another size, and the one above it is invalid with that, the whole way stays: those
+  above it come next, one after the other, and each would go up all of it, so the steps would grow
+  with the square of the depth.
 
 The order in which elements are measured and arranged, and what each is given, are the same. The law
 is `formal/FerroLean/Src/FerroUIBase/LayoutWays.lean`: for any tree and any queue the shared way does
 what it does when each element goes to the root. `layout_ways_tests.rs` lays trees out while they
 change, also from within the layout and with elements that go to another window, and compares every
-call with those of a manager that does not share.
+call with those of a manager that does not share. It holds for any choice of the elements that stay on
+the way. `elements_leave_only_the_way_that_another_one_can_take` counts the elements put on it and the
+steps of a chain that gets another size.
 
 ### 9.120 The values, the styles and the resources of an element take less memory
 
@@ -9926,7 +9934,7 @@ missed: it stayed blank, or an old picture stayed on the screen.
   of that time, which may have been a nearer one than now. The visuals from the one that shows the item up to the clip are marked once in a pass.
 
 What a pass brings in is recorded in a second pass for the same frame; a frame that brings nothing in has one pass as before. The tests are in
-`compositor_tests/left_out.rs`.
+`compositor_tests/left_out_tests.rs`.
 
 ### 9.139 The segments of a path are read where they are
 
