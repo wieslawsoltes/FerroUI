@@ -1,9 +1,14 @@
 use std::rc::Rc;
 
+use crate::ferro_locator::FrequentService;
 use crate::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
 use crate::platform::ITextShaperImpl;
 use crate::{FerroLocator, LocatorExtensions};
 use crate::utilities::ReadOnlyMemory;
+
+crate::ferro_thread_local! {
+    static CURRENT: FrequentService<TextShaper> = const { FrequentService::new() };
+}
 
 /// A class that is responsible for text shaping.
 pub struct TextShaper {
@@ -19,7 +24,7 @@ impl TextShaper {
     ///
     /// Panics when no text shaper backend is registered.
     pub fn current() -> Rc<TextShaper> {
-        if let Some(current) = FerroLocator::current().get_service::<TextShaper>() {
+        if let Some(current) = CURRENT.with(FrequentService::get) {
             return current;
         }
 

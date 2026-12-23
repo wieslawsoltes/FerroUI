@@ -17,7 +17,7 @@ use crate::media::{
     TextCollapsingCreateInfo, TextDecorationCollection, TextHitTestResult, TextTrimming, TextWrapping, Typeface,
 };
 use crate::utilities::{MathUtilities, ReadOnlyMemory, ValueSpan};
-use crate::{FerroLocator, LocatorExtensions, Point, Rect, Size};
+use crate::{Point, Rect, Size};
 
 /// The optional parameters of [`TextLayout::new`]. `Default` gives upstream's
 /// parameter defaults.
@@ -452,7 +452,7 @@ impl TextLayout {
         };
 
         // Without a font manager there is nothing the layouts could belong to.
-        let Some(font_manager) = FerroLocator::current().get_service::<FontManager>() else {
+        let Some(font_manager) = FontManager::registered() else {
             return Rc::new(create());
         };
 
