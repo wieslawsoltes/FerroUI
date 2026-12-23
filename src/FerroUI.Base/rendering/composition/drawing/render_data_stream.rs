@@ -79,12 +79,12 @@ impl RenderDataStream {
         stream
     }
 
-    /// Packs the recorded opcodes into [`RenderOpArena`](super::RenderOpArena).
+    /// Keeps the recorded opcodes in a block of their length.
     pub(crate) fn seal_into_arena(&mut self) {
         self.writer.seal_into_arena();
     }
 
-    /// Packs the recorded opcodes into [`RenderOpArena`](super::RenderOpArena) and returns the
+    /// Keeps the recorded opcodes in a block of their length and returns the
     /// freed scratch buffer for direct handoff to a recycled stream.
     pub(crate) fn seal_into_arena_taking_scratch(&mut self) -> Option<Vec<u8>> {
         self.writer.seal_into_arena_taking_scratch()
