@@ -9919,3 +9919,14 @@ always a new one: the recording and the render thread hold the old one. A layout
 tree keeps nothing, and the list of a long text is given back when a short one follows.
 
 The random comparison of section 9.140 writes each layout over the one before it.
+
+### 9.144 A text block asks its layout whether it holds
+
+A text block that is measured with another width asked the store for its wrapping and its trimming, and so did the answer how long a measure holds. Both are inherited, so each
+question goes up to the element that has the value; together they were half of the 3 % of the UI thread in `gauntlet` that these two functions take.
+
+A layout knows what it was made with, and a change of either property lets it go. `TextLayout::has_whole_lines` answers without the store, and answers for what a derived class
+laid out too. A text block reads its text where it is when it lays it out; it was copied first. A derived class and a text with inlines get the copy, as before, because their code
+can change the text in the meantime.
+
+`a_layout_is_kept_by_what_it_was_made_with` has a derived text block that wraps while its `TextWrapping` says that it does not: it kept the layout of the first width before.

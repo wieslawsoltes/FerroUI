@@ -2233,3 +2233,88 @@ fn the_runs_of_inlines_do_not_depend_on_the_order_they_are_asked_in() {
         assert_eq!(last[(length - at) as usize], alone, "{at}");
     }
 }
+
+/// A text block that wraps its text whatever its `TextWrapping` says.
+#[repr(C)]
+struct WrappingTextBlock {
+    base: TextBlock,
+}
+
+ferroui_base::ferro_class!(WrappingTextBlock: TextBlock);
+ferroui_base::ferro_impl_classes!(
+    WrappingTextBlock: ferroui_base::FerroObjectImpl,
+    ferroui_base::StyledElementImpl,
+    ferroui_base::VisualImpl,
+    ferroui_base::layout::LayoutableImpl,
+    ferroui_base::interactivity::InteractiveImpl,
+    ferroui_base::input::InputElementImpl,
+    crate::ControlImpl
+);
+
+impl crate::TextBlockImpl for WrappingTextBlock {
+    fn create_text_layout(this: &Self, text: Option<&str>) -> Rc<ferroui_base::media::text_formatting::TextLayout> {
+        use ferroui_base::media::text_formatting::{
+            FormattedTextSource, GenericTextParagraphProperties, TextLayout, TextParagraphProperties,
+        };
+        let defaults = this.default_run_properties();
+        let properties: Rc<dyn TextParagraphProperties> = Rc::new(GenericTextParagraphProperties::with_all(
+            FlowDirection::LeftToRight,
+            TextAlignment::Left,
+            true,
+            false,
+            defaults.clone(),
+            TextWrapping::Wrap,
+            f64::NAN,
+            0.0,
+            0.0,
+        ));
+        let text = ferroui_base::utilities::ReadOnlyMemory::<u16>::from_str(text.unwrap_or_default());
+        let source = Rc::new(FormattedTextSource::new(text, defaults, None));
+        let size = this.get_max_size_from_constraint();
+        Rc::new(TextLayout::from_text_source(source, properties, None, size.width, size.height, 0, None))
+    }
+}
+
+/// Whether a layout holds at another width is asked of the layout, which has the wrapping and the
+/// trimming it was made with, not of the properties of the text block.
+#[test]
+fn a_layout_is_kept_by_what_it_was_made_with() {
+    let _scope = test_scope();
+    let block = ferroui_base::instantiate(WrappingTextBlock { base: TextBlock::construct() });
+    block.set_text(Some("aaaa bbbb cccc dddd"));
+    assert_eq!(block.text_wrapping(), TextWrapping::NoWrap);
+
+    // Six units a character: four words, two and one a line.
+    for (width, lines) in [(200.0, 1), (60.0, 2), (30.0, 4), (60.0, 2)] {
+        block.measure(Size::new(width, f64::INFINITY));
+        assert_eq!(block.text_layout().text_lines().len(), lines, "{width}");
+        block.arrange(Rect::new(0.0, 0.0, width, 100.0));
+        assert_eq!(block.text_layout().text_lines().len(), lines, "{width}");
+    }
+
+    // The lines of a text block that neither wraps nor trims are the same at any width, whoever
+    // gives it the properties, and a change of them lays the text out again.
+    let parent = StackPanel::new();
+    let block = text_block("aaaa bbbb cccc dddd");
+    parent.children().add(&block);
+    let lines_at = |width: f64| {
+        block.measure(Size::new(width, f64::INFINITY));
+        block.text_layout().text_lines().len()
+    };
+    let layout = |width: f64| {
+        block.measure(Size::new(width, f64::INFINITY));
+        block.text_layout()
+    };
+    let whole = layout(200.0);
+    assert!(whole.has_whole_lines());
+    assert!(Rc::ptr_eq(&whole, &layout(30.0)));
+    TextBlock::set_text_trimming_on(&parent, <dyn TextTrimming>::character_ellipsis());
+    let trimmed = layout(60.0);
+    assert!(!trimmed.has_whole_lines() && trimmed.is_unwrapped() && trimmed.has_collapsed_lines());
+    assert!(!Rc::ptr_eq(&trimmed, &layout(30.0)));
+    TextBlock::set_text_wrapping_on(&parent, TextWrapping::Wrap);
+    assert_eq!((lines_at(200.0), lines_at(60.0), lines_at(30.0)), (1, 2, 4));
+    TextBlock::set_text_trimming_on(&parent, <dyn TextTrimming>::none());
+    TextBlock::set_text_wrapping_on(&parent, TextWrapping::NoWrap);
+    assert_eq!((lines_at(200.0), lines_at(30.0)), (1, 1));
+}
