@@ -9716,3 +9716,26 @@ two numbers yet.
 
 The turns of the UI thread that have no job are neither timed nor counted since then. Over all scenes this is up to 0.16 million instructions a frame in the
 large scenes and up to 0.024 million in the still ones, on both sides alike; no scene changed its place against main by it.
+
+### 9.134 A list is told which of its children changed
+
+The list of a composition visual is made by a walk over everything below it, and the walk ran in full when one child came or left (`DrawItemList::set`
+compared the result with what was there and told only the difference). For a canvas with 6,000 boxes, of which 94 leave and come back at the end in each frame, that is 6,000
+visuals looked at for 188 that changed. A panel whose rows come and go while it scrolls did the same for all of its rows.
+
+The list is a sequence of what the children of the visual show, one child after another. So it is enough to know which children changed:
+
+- **Notes.** A child that comes, and one that shows something else (it draws now, or no more; something below it does; its clip began or
+  ended), is noted at the list of the composition visual that shows it, with about where it is among the children. An item whose visual leaves is noted with its place in
+  the list. `Visual::note_shown_again` goes up to the composition visual and notes the child of it that it came from.
+- **The pass** lists the noted children again and puts what they show between what their neighbours show (`Visual::list_noted_children`,
+  `DrawItemList::set_ranges`). The items of all others are not looked at, keep their place among each other, and keep their clips.
+- **The whole list** is made where the notes do not say enough: a composition visual comes, leaves, or is needed; the children have the order of a Z index; more than half
+  of the children are noted. A child that is listed by itself is looked at with its neighbours, about two visuals for one, so from there on the notes would save nothing. Both ways
+  give the same list.
+- **One notice instead of two.** The renderer was told of a change of the visual children by the visual that changed, and once more by the collection of the logical children.
+  The order and the number of what is shown are those of the visual children. They say so themselves (`IRenderer::children_reordered`), and the second notice is gone.
+
+In a debug build every list that was made from notes is compared with the whole one.
+`composition_work_of_children_that_come_and_leave_is_theirs` counts the visuals that are looked at, and
+`what_is_shown_is_what_is_below_after_children_come_and_leave` compares both threads with a walk of the tree after random changes.

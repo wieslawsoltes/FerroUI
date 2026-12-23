@@ -44,8 +44,8 @@ pub trait IRenderer {
     /// changed.
     fn recalculate_children(&self, visual: &Visual);
 
-    /// Informs the renderer that children of a visual changed places, and that what shows them has the other order already: it has its next
-    /// update pass. The default lists the children again (FerroUI deviation, docs/porting/desktop-performance.md, section 9.128).
+    /// Informs the renderer that children of a visual came, left or changed places, and that what shows them was told which: it has its next
+    /// update pass. The default lists all the children again (FerroUI deviation, docs/porting/desktop-performance.md, sections 9.128 and 9.134).
     #[doc(hidden)]
     fn children_reordered(&self, visual: &Visual) {
         self.recalculate_children(visual);
