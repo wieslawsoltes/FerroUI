@@ -734,6 +734,33 @@ fn hit_test_should_not_find_invisible_controls_at_point() {
     s.assert_hit_test(500.0, 500.0, None, &[]);
 }
 
+/// As above, for one that was drawn before it, or what is around it, was hidden: in a short list and in one that is passed over in blocks.
+#[test]
+fn hit_test_should_not_find_controls_hidden_after_they_were_drawn() {
+    for count in [1, 40] {
+        let s = CompositorCanvas::new();
+        let parent = TestBorder::filled(400.0, 400.0, 200.0, 200.0);
+        let tiles: Vec<_> = (0..count).map(|_| TestBorder::filled(50.0, 50.0, 100.0, 100.0)).collect();
+        tiles.iter().for_each(|tile| parent.add(tile));
+        s.canvas.add(&parent);
+        let last = &tiles[count - 1];
+        s.assert_hit_test_first(500.0, 500.0, None, Some(last));
+
+        last.set_is_visible(false);
+        s.assert_hit_test_first(500.0, 500.0, None, Some(if count == 1 { &parent } else { &tiles[count - 2] }));
+        let below: Vec<_> = tiles[..count - 1].iter().rev().chain([&parent]).collect();
+        s.assert_hit_test(500.0, 500.0, None, &below);
+
+        parent.set_is_visible(false);
+        s.assert_hit_test(500.0, 500.0, None, &[]);
+        s.assert_hit_test_first(500.0, 500.0, None, None);
+
+        last.set_is_visible(true);
+        parent.set_is_visible(true);
+        s.assert_hit_test_first(500.0, 500.0, None, Some(last));
+    }
+}
+
 #[test]
 fn hit_test_should_not_find_control_outside_point() {
     let s = CompositorCanvas::new();

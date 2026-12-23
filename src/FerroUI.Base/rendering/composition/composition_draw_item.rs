@@ -188,6 +188,12 @@ impl CompositionDrawItem {
         self.flags.get() & HIDDEN == 0
     }
 
+    /// Whether a hit test finds the item where it draws: a hidden one is left out, as a hidden composition visual is, also when no filter asks.
+    #[inline]
+    pub(crate) fn can_be_hit(&self) -> bool {
+        self.flags.get() & (DEPARTED | HIDDEN) == 0 && self.has_data()
+    }
+
     /// Updates effective visibility without rebuilding the holder's draw-item list.
     pub(crate) fn set_visible(self: &Rc<Self>, visible: bool) {
         if self.is_visible() != visible {
@@ -498,7 +504,7 @@ impl DrawItemList {
                 pass.end = missed as usize;
                 continue;
             }
-            if item.is_departed() || !item.has_data() {
+            if !item.can_be_hit() {
                 continue;
             }
             let position = item.offset_from(origin);
