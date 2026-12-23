@@ -4,7 +4,6 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
-using Avalonia.Threading;
 
 namespace Avalonia.Utilities;
 public sealed partial class WeakEvent<TSender, TEventArgs> : WeakEvent where TSender : class

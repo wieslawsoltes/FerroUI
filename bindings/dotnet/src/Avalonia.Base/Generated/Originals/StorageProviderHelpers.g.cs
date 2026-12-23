@@ -2,11 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Linq;
-using System.Text;
 
 namespace Avalonia.Platform.Storage.FileIO;
 internal static partial class StorageProviderHelpers

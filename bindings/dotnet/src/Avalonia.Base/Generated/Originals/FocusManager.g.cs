@@ -2,11 +2,7 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Diagnostics;
-using System.Linq;
-using Avalonia.Interactivity;
 using Avalonia.Metadata;
-using Avalonia.VisualTree;
 
 namespace Avalonia.Input
 {

@@ -1089,6 +1089,15 @@ public unsafe partial struct JobPlaces
     public int Last;
 }
 
+/// <summary>A timer that runs on the UI thread.</summary>
+public unsafe partial struct RunningTimer
+{
+    /// <summary>0 for none.</summary>
+    public long Number;
+    /// <summary>The time between two ticks in units of 100 nanoseconds.</summary>
+    public long Ticks;
+}
+
 /// <summary>Shared-memory command ring exposed directly to .NET 11 (<c>Span&lt;byte></c> + <c>Unsafe</c>).
 /// Pinned for the lifetime of the process; all fields are safe to read/write according to the UI-thread
 /// flush protocol.</summary>
@@ -1664,6 +1673,36 @@ public static unsafe partial class FerroImports
     {
         FerroSlice items;
         FerroNative.Check(GlExtensions(getIntegerv, getFloatv, getString, getStringi, getError, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>Compiles a shader with its source, or links a program where there is no function that takes
+    /// a source, by the functions of OpenGL .NET has found for the context that is current: <c>out</c> gets
+    /// nothing where that succeeded, and the log with a zero after it where it failed. The thread of the
+    /// context.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_make")]
+    public static partial int GlMake(nint shaderSource, nint make, nint valueOf, nint logOf, int made, byte* source, long sourceLength, FerroSlice* @out);
+
+    /// <summary>Compiles a shader with its source, or links a program where there is no function that takes
+    /// a source, by the functions of OpenGL .NET has found for the context that is current: <c>out</c> gets
+    /// nothing where that succeeded, and the log with a zero after it where it failed. The thread of the
+    /// context.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int GlMake(nint shaderSource, nint make, nint valueOf, nint logOf, int made, string? source, FerroSlice* @out)
+    {
+        long __sourceLength = 0;
+        fixed (byte* __source = source is null ? default : FerroBound.Utf8(source, stackalloc byte[256], out __sourceLength)) return GlMake(shaderSource, make, valueOf, logOf, made, __source, __sourceLength, @out);
+    }
+
+    /// <summary>Compiles a shader with its source, or links a program where there is no function that takes
+    /// a source, by the functions of OpenGL .NET has found for the context that is current: <c>out</c> gets
+    /// nothing where that succeeded, and the log with a zero after it where it failed. The thread of the
+    /// context.</summary>
+    public static T[] GlMake<T>(nint shaderSource, nint make, nint valueOf, nint logOf, int made, string? source) where T : unmanaged
+    {
+        long __sourceLength = 0;
+        FerroSlice items;
+        fixed (byte* __source = source is null ? default : FerroBound.Utf8(source, stackalloc byte[256], out __sourceLength)) FerroNative.Check(GlMake(shaderSource, make, valueOf, logOf, made, __source, __sourceLength, &items));
         return items.Take<T>();
     }
 
@@ -2301,35 +2340,41 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_faces_give")]
     public static partial void FontFacesGive(void* into, FerroTypeface* faces, long count);
 
-    /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
-    /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
-    /// <c>own</c> is the weak handle of the object where its class is one of an application, which may find
-    /// fonts itself, else null. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection")]
-    public static partial ulong FontCollection(byte* key, long keyLength, ulong* filled, void* own);
+    /// <summary>Gives FerroUI the typefaces of a family it asked for.</summary>
+    public static void FontFacesGive(void* into, ReadOnlySpan<FerroTypeface> faces)
+    {
+        fixed (FerroTypeface* __faces = &MemoryMarshal.GetReference(faces)) FontFacesGive(into, __faces, faces.Length);
+    }
 
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
     /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
-    /// <c>own</c> is the weak handle of the object where its class is one of an application, which may find
-    /// fonts itself, else null. UI thread only.</summary>
+    /// <c>own</c> is the handle of the object (<c>crate::managed::ferro_avalonia_template</c>) where its
+    /// class is one of an application, which may find fonts itself, else <c>0</c>. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection")]
+    public static partial ulong FontCollection(byte* key, long keyLength, ulong* filled, ulong own);
+
+    /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
+    /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
+    /// <c>own</c> is the handle of the object (<c>crate::managed::ferro_avalonia_template</c>) where its
+    /// class is one of an application, which may find fonts itself, else <c>0</c>. UI thread only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static ulong FontCollection(string? key, ulong* filled, void* own)
+    public static ulong FontCollection(string? key, ulong* filled, ulong own)
     {
         long __keyLength = 0;
         fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollection(__key, __keyLength, filled, own);
     }
 
     /// <summary>Gives the font manager a collection of .NET, whose object it keeps until the fonts are taken
-    /// away: by its handle, or with <c>0</c> one that has nothing of FerroUI, by its key. UI thread
-    /// only.</summary>
+    /// away: by its handle, or with <c>0</c> one that has nothing of FerroUI, by its key and the handle
+    /// <c>own</c> of its object (<c>crate::managed::ferro_avalonia_template</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection_add")]
-    public static partial int FontCollectionAdd(ulong collection, byte* key, long keyLength, void* own, FerroObjectForm* @object);
+    public static partial int FontCollectionAdd(ulong collection, byte* key, long keyLength, ulong own, FerroObjectForm* @object);
 
     /// <summary>Gives the font manager a collection of .NET, whose object it keeps until the fonts are taken
-    /// away: by its handle, or with <c>0</c> one that has nothing of FerroUI, by its key. UI thread
-    /// only.</summary>
+    /// away: by its handle, or with <c>0</c> one that has nothing of FerroUI, by its key and the handle
+    /// <c>own</c> of its object (<c>crate::managed::ferro_avalonia_template</c>). UI thread only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static int FontCollectionAdd(ulong collection, string? key, void* own, FerroObjectForm* @object)
+    public static int FontCollectionAdd(ulong collection, string? key, ulong own, FerroObjectForm* @object)
     {
         long __keyLength = 0;
         fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollectionAdd(collection, __key, __keyLength, own, @object);
@@ -2562,11 +2607,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_styled_element_apply_styling")]
     public static partial int StyledElementApplyStyling(ulong @object, bool* @out);
 
-    /// <summary>Whether the text given last says of an argument that it lies outside of what is taken. Any
-    /// thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_is_range")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool ErrorIsRange();
+    /// <summary>The status the text given last is for, where .NET has an error of its own for what it says.
+    /// Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_kind")]
+    public static partial int ErrorKind();
 
     /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
     /// the area, the template with the values in the places it has for them, and the source by the name of
@@ -3270,14 +3314,11 @@ public static unsafe partial class FerroImports
     /// failure, and one of what may not wait until .NET asks for it; the status of the failure where there
     /// is none. The record of one has a weak <c>GCHandle</c> nobody uses, where there is one, else .NET
     /// writes one there. The object of a class that can not be made is one of the nearest class above it
-    /// that can. UI thread only.</summary>
+    /// that can. Those with a weak handle, the first ones, are in the list of the elements the collector is
+    /// asked about, and .NET adds the others (<c>ferro_avalonia_elements_made</c>). UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")]
     public static partial int Make(void* @class, int count, FerroMade* made);
-
-    /// <summary>An element has all its first values: it is initialized, as by the end of its markup. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_initialized")]
-    public static partial int Initialized(void* @object);
 
     /// <summary>Somebody in .NET hears an event of an object from now on, by its number in <c>members</c>.
     /// UI thread only.</summary>
@@ -3306,9 +3347,10 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return NameFind(names, __name, name.Length);
     }
 
-    /// <summary>A handle of a template of .NET, whose weak <c>GCHandle</c> is <c>data</c>: for a property
-    /// that has one, until .NET releases it. The controls that have the template then keep it, and the weak
-    /// handle is used again when none does. UI thread only.</summary>
+    /// <summary>A handle of a template of .NET or of another object FerroUI asks (an easing, a transition
+    /// between pages, a collection of fonts), whose weak <c>GCHandle</c> is <c>data</c>: for a property that
+    /// has one, until .NET releases it. The controls that have it then keep it, and the weak handle is used
+    /// again when none does. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_template")]
     public static partial ulong Template(void* data);
 
@@ -3826,9 +3868,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_add")]
     public static partial void* ElementsAdd(ulong handle, nint peer);
 
-    /// <summary>As <c>ferro_avalonia_elements_add</c>, for objects <c>ferro_avalonia_make</c> made, whose
-    /// records have their weak handles. The objects of .NET come later: the class in the record of one is 0
-    /// until it is there. Any thread.</summary>
+    /// <summary>As <c>ferro_avalonia_elements_add</c>, for objects <c>ferro_avalonia_make</c> made without a
+    /// weak handle, whose records have those .NET made for them by now. The others are in the list since
+    /// they were made. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_made")]
     public static partial void ElementsMade(FerroMade* made, int count);
 
@@ -4292,8 +4334,8 @@ public static unsafe partial class FerroImports
     public static partial int AnimationClockAdvance(double seconds);
 
     /// <summary>Makes the manual clock the clock of an element and its descendants (<c>attach</c>), or gives
-    /// them their own again: their transitions and the animations of their styles follow it too. UI thread
-    /// only.</summary>
+    /// them their own again: their transitions and the animations of their styles follow it too. The object
+    /// 0 stands for all elements that have no clock of their own. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_animation_clock_attach")]
     public static partial int AnimationClockAttach(ulong @object, [MarshalAs(UnmanagedType.U1)] bool attach);
 
@@ -4420,10 +4462,11 @@ public static unsafe partial class FerroImports
     /// the meta word of a new slot, with bit 32 set where .NET may make one, and bit 33 in any case. From
     /// bit 40: how many members an enumeration has, which .NET writes as their numbers. Bit 35 says that
     /// somebody in .NET hears the change, and bit 37 that the property of FerroUI beside this one may get
-    /// the color of a brush, or a text, with the effects (<c>Place</c> in <c>managed_object.rs</c>). The
-    /// answer stays in <c>answers</c> for the class. <c>property</c> is null for one only .NET has;
-    /// <c>about</c> has 1 where the class of .NET hears the property, 2 where .NET refuses what FerroUI
-    /// does, and 4 where it has to be told every change. UI thread only.</summary>
+    /// the color of a brush, or a text, with the effects (<c>Place</c> in <c>managed_object.rs</c>), and bit
+    /// 38 that it is the class of the object that hears it. The answer stays in <c>answers</c> for the
+    /// class. <c>property</c> is null for one only .NET has; <c>about</c> has 1 where the class of .NET
+    /// hears the property, 2 where .NET refuses what FerroUI does, and 4 where it has to be told every
+    /// change. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_quiet")]
     public static partial long Quiet(void* @object, void* property, Answers* answers, uint kind, uint about);
 
@@ -4593,6 +4636,18 @@ public static unsafe partial class FerroImports
     /// that of the dispatcher does what was asked last.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_timer")]
     public static partial int JobsTimer(void* jobs, long timer, int priority, long ticks);
+
+    /// <summary>The timer at a place among those that run on the UI thread, in the order they were started,
+    /// for the tests of an application. A timer of FerroUI, as that of a press that is held or of a tool
+    /// tip, has a number below 0. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_timer_at")]
+    public static partial RunningTimer TimerAt(int place);
+
+    /// <summary>Has the timer with a number of <c>ferro_avalonia_timer_at</c> tick now, whatever time it has
+    /// left, and runs the jobs of both sides. One that does not run any more is none. The thread of the
+    /// dispatcher only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_fire")]
+    public static partial int JobsFire(void* jobs, long timer);
 
     /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
     /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread
@@ -4876,6 +4931,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_render_timer_tick")]
     public static partial int RenderTimerTick(ulong number, long ticks);
 
+    /// <summary>The text of an address, whose handle is released once the text has room.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_address_take")]
+    public static partial int AddressTake(ulong address, byte* buffer, long capacity, long* length);
+
     /// <summary>Encodes a bitmap: as JPEG with a quality, as PNG without one. The bytes are the caller's
     /// (<c>ferro_slice_release</c>). Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_save")]
@@ -5073,16 +5132,6 @@ public static unsafe class FerroCalls
         FerroElementBridge.Begin();
         int result;
         fixed (int* __names = &MemoryMarshal.GetReference(names)) result = FerroImports.ClassesSet(element, __names, names.Length);
-        FerroElementBridge.Leave();
-        FerroNative.Check(result);
-    }
-
-    /// <summary>An element has all its first values: it is initialized, as by the end of its markup. UI
-    /// thread only.</summary>
-    public static void Initialized(void* @object)
-    {
-        FerroElementBridge.Begin();
-        int result = FerroImports.Initialized(@object);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }
@@ -5570,6 +5619,17 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Begin();
         int result = FerroImports.JobsRun(jobs, how, least);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
+    }
+
+    /// <summary>Has the timer with a number of <c>ferro_avalonia_timer_at</c> tick now, whatever time it has
+    /// left, and runs the jobs of both sides. One that does not run any more is none. The thread of the
+    /// dispatcher only.</summary>
+    public static void JobsFire(void* jobs, long timer)
+    {
+        FerroElementBridge.Begin();
+        int result = FerroImports.JobsFire(jobs, timer);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }

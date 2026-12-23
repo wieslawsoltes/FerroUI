@@ -5,7 +5,7 @@ use crate::media::{
 };
 use crate::rendering::composition::{
     CompositionDrawItem, CompositionDrawListVisual, CompositionEntry, CompositionVisual, Compositor, ItemClip,
-    KeptCompositionVisuals, ScopedItem,
+    KeptCompositionVisuals, NotedChanges, ReplacedItems, ScopedItem,
 };
 use crate::reactive::{Disposable, IDisposable, Subscription};
 use crate::rendering::{IPresentationSource, IRenderer};
@@ -55,6 +55,9 @@ const ELIDED_CLIPS: u8 = 128;
 /// its own instead.
 pub(crate) const ELIDED_MOVE_VISUALS: u32 = 16;
 const ELIDED_MOVE_NODES: u32 = 48;
+/// How far a visual may stick out of the one above it and still be left out with that one. That one is more than 256 outside of the clip,
+/// which is as far as 64 visuals reach that all stick out of one another.
+const LEFT_OUT_OVERHANG: f64 = 4.0;
 /// How many visuals may be under one that clips to its bounds and has no composition visual:
 /// more of them are found, drawn and left out as one by a composition visual (section 9.115).
 const CLIPPED_NODES: u32 = 32;
@@ -65,9 +68,9 @@ const CLIPPED_NODES: u32 = 32;
 pub(crate) const LISTED_CHILDREN: usize = 48;
 pub(crate) const LISTED_VISUALS: usize = 48;
 
-/// The padded rectangle outside of which nothing that a composition visual shows is seen, in the space of that visual, and the visual whose
-/// clip it is.
-pub(crate) type ClipOfHolder = Option<(Ref<Visual>, (f64, f64, f64, f64))>;
+/// The padded rectangle outside of which nothing that a composition visual shows is seen, in the space of that visual, the visual whose
+/// clip it is, and whether something is known to be left out for it, which the visuals up to that one are marked for.
+pub(crate) type ClipOfHolder = Option<(Ref<Visual>, (f64, f64, f64, f64), bool)>;
 
 /// Base class for controls that provides rendering and related visual
 /// properties.
@@ -346,25 +349,31 @@ crate::ferro_thread_local! {
 }
 crate::ferro_class_info!(Visual { new: Visual::new });
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many visuals were looked at to list what a composition visual shows.
+    pub(crate) static LISTED_FOR_TESTS: Cell<usize> = const { Cell::new(0) };
+}
+
 crate::ferro_thread_local! {
     // Not upstream: a version of what the effective viewports of the visuals are computed from (the
     // bounds, the visual parents, `ClipToBounds`, `RenderTransform` and `RenderTransformOrigin` of
     // the visuals of the thread), which the layout manager reads to reuse the viewports of shared
     // ancestors within one pass (DEVIATIONS.md, Layout).
-    static GEOMETRY_VERSION: Cell<u64> = const { Cell::new(0) };
-    // Not upstream: a version of which visuals of the thread have a composition visual and which
+    //
+    // The second one is a version of which visuals of the thread have a composition visual and which
     // are in a tree. With the version of the geometry it says whether where the visuals without a
-    // composition visual are shown changed (`CompositionItemPlacements`).
-    static COMPOSITION_HOLDER_VERSION: Cell<u64> = const { Cell::new(0) };
+    // composition visual are shown changed (`CompositionItemPlacements`), which every question for such a place compares.
+    static PLACE_VERSIONS: (Cell<u64>, Cell<u64>) = const { (Cell::new(0), Cell::new(0)) };
     // Bumped only when a deferred-offscreen visual or an ancestor on its path to its clip holder
     // changes bounds, so unrelated animations/hovers/toggles skip offscreen re-checks.
     static DEFERRED_GEOMETRY_VERSION: Cell<u64> = const { Cell::new(0) };
 }
 
-/// The version of the geometry of the visuals of the thread (see `GEOMETRY_VERSION`).
+/// The version of the geometry of the visuals of the thread (see `PLACE_VERSIONS`).
 #[inline]
 pub(crate) fn geometry_version() -> u64 {
-    GEOMETRY_VERSION.with(Cell::get)
+    PLACE_VERSIONS.with(|(geometry, _)| geometry.get())
 }
 
 /// The version of geometry affecting deferred-offscreen visuals.
@@ -379,7 +388,6 @@ fn bump_deferred_geometry_version() {
 }
 
 /// Elements were shown or hidden, or left the tree: the layout goes to the root from the next element it comes to.
-#[cfg(feature = "language-binding")]
 fn ways_changed(source: &dyn IPresentationSource) {
     if let Some((manager, _)) = source.layout_and_renderer() {
         manager.ways_changed();
@@ -388,12 +396,12 @@ fn ways_changed(source: &dyn IPresentationSource) {
 
 #[inline]
 fn bump_geometry_version() {
-    GEOMETRY_VERSION.with(|version| version.set(version.get().wrapping_add(1)));
+    PLACE_VERSIONS.with(|(geometry, _)| geometry.set(geometry.get().wrapping_add(1)));
 }
 
 #[inline]
 fn bump_composition_holder_version() {
-    COMPOSITION_HOLDER_VERSION.with(|version| version.set(version.get().wrapping_add(1)));
+    PLACE_VERSIONS.with(|(_, holders)| holders.set(holders.get().wrapping_add(1)));
 }
 
 /// Where what a visual without a composition visual drew is shown, or what is below one is.
@@ -418,16 +426,29 @@ pub(crate) struct CompositionItemPlacement {
 pub(crate) struct CompositionItemPlacements {
     versions: (u64, u64),
     below: FxHashMap<usize, CompositionItemPlacement>,
+    /// The parent that was asked for last, and where what is below it is. A visual that is recorded asks up to three times
+    /// (whether it is far outside, where its item is, what moves with it), and the next one is mostly below the same
+    /// parent: all of that is one search of the map (section 9.135).
+    last: Option<(WeakRef<Visual>, CompositionItemPlacement)>,
+    /// How often the map was searched for a parent.
+    #[cfg(test)]
+    pub(crate) searches: usize,
 }
 
 impl CompositionItemPlacements {
     /// Drops the entries the changes since they were computed made stale.
     fn validate(&mut self) {
-        let versions = (geometry_version(), COMPOSITION_HOLDER_VERSION.with(Cell::get));
+        let versions = PLACE_VERSIONS.with(|(geometry, holders)| (geometry.get(), holders.get()));
         if self.versions != versions {
-            self.below.clear();
+            self.clear();
             self.versions = versions;
         }
+    }
+
+    /// Where what is below `parent` is, if it is the parent that was asked for last.
+    #[inline]
+    fn last_below(&self, parent: &WeakRef<Visual>) -> Option<&CompositionItemPlacement> {
+        self.last.as_ref().filter(|(last, _)| last.ptr_eq(parent)).map(|(_, below)| below)
     }
 
     /// Keeps where the visuals below the visual `key` are shown. The visuals of a pass come in the order of the tree, so the ones above
@@ -446,6 +467,7 @@ impl CompositionItemPlacements {
 
     /// Releases the visuals the entries hold.
     pub(crate) fn clear(&mut self) {
+        self.last = None;
         self.below.clear();
     }
 
@@ -488,7 +510,6 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
         }
 
         if change.is_for(HANDLER, Self::is_visible_property().as_property()) {
-            #[cfg(feature = "language-binding")]
             if let Some(source) = this.presentation_source() {
                 ways_changed(&*source);
             }
@@ -518,17 +539,6 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
 } }
 
 impl StyledElementImpl for Visual {
-    fn logical_children_collection_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<StyledElement>>) {
-        Self::parent_logical_children_collection_changed(this, e);
-        // The order things are shown in is that of the visual children, which say so themselves when it changes.
-        if e.action == NotifyCollectionChangedAction::Move {
-            return;
-        }
-        if let Some(source) = this.presentation_source() {
-            source.renderer().recalculate_children(this);
-        }
-    }
-
     fn on_templated_parent_control_theme_changed(this: &Self) {
         Self::parent_on_templated_parent_control_theme_changed(this);
         let templated_parent = this.templated_parent();
@@ -602,7 +612,7 @@ impl VisualImpl for Visual {
             // to recalculate composition children; descendants inside the new subtree are
             // collected when that parent synchronizes.
             if e.attachment_point().is_some_and(|ep| ep.ptr_eq(parent)) {
-                renderer.recalculate_children(parent);
+                renderer.children_reordered(parent);
             }
             // `holders` counts the stores of inheriting properties only: ZIndex does not
             // inherit, so the value itself says whether the parent sorts its children. A Z
@@ -722,6 +732,10 @@ impl VisualImpl for Visual {
         // The shadow visual belongs to the composition visual it follows.
         this.release_theme_shadow_visual();
         this.detach_composition_item();
+        // What showed the composition visual of the visual has one child less: that is not a change of its items alone.
+        if let Some(around) = this.composition_visual.get().and_then(|shown| shown.parent()).and_then(|around| Self::shown_by(&around)) {
+            around.forget_composition_children();
+        }
         if this.composition_visual_departed.get() || this.keep_departed_composition_visual() {
             return;
         }
@@ -1363,7 +1377,17 @@ impl Visual {
             .changed()
             .add_class_effect::<Visual>(8, |sender, _| sender.invalidate_composition_properties())
             .detach();
-        Self::clip_to_bounds_property().changed().subscribe(|_| bump_geometry_version()).detach();
+        Self::clip_to_bounds_property()
+            .changed()
+            .subscribe(|change| {
+                bump_geometry_version();
+                // What a clip that ends left out is seen, or another one leaves it out.
+                match change.sender().downcast_ref::<Visual>() {
+                    Some(visual) if !visual.clip_to_bounds() => visual.look_again_at_what_is_left_out(),
+                    _ => {}
+                }
+            })
+            .detach();
         Self::render_transform_origin_property().changed().subscribe(|change| {
             if let Some(visual) = change.sender().downcast_ref::<Visual>() {
                 visual.render_transform_value_changed();
@@ -1494,9 +1518,7 @@ impl Visual {
             return;
         }
         bump_geometry_version();
-        if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
-            bump_deferred_geometry_version();
-        }
+        self.look_again_at_what_is_left_out();
         self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
     }
 
@@ -1521,7 +1543,8 @@ impl Visual {
             });
         if redraws {
             self.invalidate_visual();
-        } else if (self.elided_state.get() & ELIDED_SEEN == 0)
+        } else if self.elided_state.get() & (ELIDED_SEEN | ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED)
+            != ELIDED_SEEN
             || self.own_composition_visual().is_some()
             || self.composition_item().is_some()
             || (self.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
@@ -1545,9 +1568,7 @@ impl Visual {
         if old != new_bounds {
             self.bounds.set(new_bounds);
             bump_geometry_version();
-            if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
-                bump_deferred_geometry_version();
-            }
+            self.look_again_at_what_is_left_out();
             // Directly push the updated offset on the dedicated container visual so even
             // synchronous inspection sees the new offset immediately, then queue a lightweight
             // properties-dirty sync (no re-record, no child walk).
@@ -1864,7 +1885,7 @@ impl Visual {
         };
         // What is given out here may be changed or held by the caller: it is not kept when the
         // visual leaves its tree (section 9.32).
-        self.composition_visual_handed_out.set(true);
+        self.composition_visual_is_given_out();
         self.ensure_parent_composition_visual();
         Some(composition_visual)
     }
@@ -1912,10 +1933,14 @@ impl Visual {
         }
         let Some(source) = self.presentation_source() else { return false };
         let Some(children) = self.visual_children_snapshot() else { return false };
-        // The place in `e` of what moved to the end is that of its last item (`FerroList::move_range`).
+        let count = e.new_items.len();
         let between = match (usize::try_from(e.old_starting_index), usize::try_from(e.new_starting_index)) {
-            (Ok(old), Ok(new)) if new > old => children.get(old..=new),
-            (Ok(old), Ok(new)) => children.get(new..old + e.new_items.len()),
+            (Ok(old), Ok(new)) => {
+                // The place in `e` of what moved towards the end is that of its last item (`FerroList::move_range`). Its first item can be
+                // before the old place even so, where more of them moved than the places in between.
+                let first = if new > old { (new + 1).checked_sub(count) } else { Some(new) };
+                first.and_then(|first| children.get(old.min(first)..old.max(first) + count))
+            }
             // Not said, as for an order that was made anew.
             _ => None,
         };
@@ -2092,17 +2117,38 @@ impl Visual {
     /// composition visual shows what this one draws as an item, and where the item is in it:
     /// [`nearest_composition_ancestor`](Self::nearest_composition_ancestor) and
     /// [`composition_offset`](Self::composition_offset) with `mark`, in one walk that ends at the
-    /// first visual `placements` knows (section 9.47).
+    /// first visual `placements` knows (section 9.47). The answer is that of the parent and the bounds of the visual, and
+    /// `placements` has the one of the parent that was asked for last at hand (section 9.135).
     pub(crate) fn composition_item_placement(
         &self,
         placements: &mut CompositionItemPlacements,
     ) -> Option<CompositionItemPlacement> {
         placements.validate();
-        let CompositionItemPlacement { holder, position, offset } =
-            Self::placement_below(&self.visual_parent()?, placements)?;
         let bounds = self.bounds();
-        let position = (position.0 + bounds.x, position.1 + bounds.y);
-        let offset = (offset.0 + bounds.x, offset.1 + bounds.y);
+        let of_visual = |below: &CompositionItemPlacement| CompositionItemPlacement {
+            holder: below.holder.clone(),
+            position: (below.position.0 + bounds.x, below.position.1 + bounds.y),
+            offset: (below.offset.0 + bounds.x, below.offset.1 + bounds.y),
+        };
+        // SAFETY: the handle of the parent is compared, which writes nothing.
+        let known = unsafe { self.visual_parent.peek() }.and_then(|parent| placements.last_below(parent)).map(of_visual);
+        let CompositionItemPlacement { holder, position, offset } = match known {
+            Some(placement) => placement,
+            None => {
+                let parent = self.visual_parent()?;
+                let below = Self::placement_below(&parent, placements)?;
+                #[cfg(test)]
+                {
+                    placements.searches += 1;
+                }
+                let placement = of_visual(&below);
+                // As in the map, nothing is kept for a visual out of the tree.
+                if parent.is_attached_to_visual_tree() {
+                    placements.last = Some((parent.downgrade(), below));
+                }
+                placement
+            }
+        };
         debug_assert!(
             self.nearest_composition_ancestor().is_some_and(|ancestor| ancestor.ptr_eq(&holder))
                 && self.composition_offset(false) == crate::Vector3D::new(position.0, position.1, 0.0)
@@ -2271,13 +2317,18 @@ impl Visual {
     }
 
     /// For a visual that has a composition visual: the composition visuals below it that were
-    /// positioned through it while it had none are positioned in it (section 9.41).
+    /// positioned through it while it had none are positioned in it (section 9.41). What was left out below it is looked at again when the
+    /// composition visual shows it elsewhere than the layout put it.
     pub(crate) fn settle_composition_offsets(&self) {
         const ELIDED_OFFSET_MASK: u8 = ELIDED_OFFSET_THROUGH | ELIDED_OFFSET_MOVED | ELIDED_SEEN;
         let state = self.elided_state.get();
-        if state & ELIDED_OFFSET_MASK == 0 {
+        if state & (ELIDED_OFFSET_MASK | ELIDED_HAS_DEFERRED) == 0 {
             return;
         }
+        if state & ELIDED_HAS_DEFERRED != 0 && self.is_shown_otherwise() {
+            self.leave_nothing_out_below();
+        }
+        let state = self.elided_state.get();
         self.elided_state.set(state & !ELIDED_OFFSET_MASK);
         if state & ELIDED_OFFSET_THROUGH != 0 {
             let (mut visuals, mut nodes) = (u32::MAX, u32::MAX);
@@ -2364,6 +2415,228 @@ impl Visual {
         }
     }
 
+    /// The visual that is shown by `composition_visual`.
+    fn shown_by(composition_visual: &Rc<CompositionVisual>) -> Option<Ref<Visual>> {
+        CompositionDrawListVisual::from_visual(composition_visual)?.visual()
+    }
+
+    /// Whether `composition_visual` shows what is below its visual, but for what is noted: the visual is in its tree and is not to be listed again.
+    fn is_listed_for(composition_visual: &Rc<CompositionVisual>) -> bool {
+        Self::shown_by(composition_visual).is_some_and(|visual| visual.composition_children_listed())
+    }
+
+    /// The visual shows something else, or what is below it does: a visual child of it came or left, or an item of it. The composition visual
+    /// that shows it lists the child of its visual again that this one is, or is below, and keeps the rest of its list (section 9.134).
+    /// Returns the visual of that composition visual. A visual with a composition visual of its own is one entry of the list above it,
+    /// whatever is below it.
+    pub(crate) fn note_shown_again(&self) -> Option<Ref<Visual>> {
+        if self.has_composition_visual() {
+            return None;
+        }
+        let mut child = self.to_ref();
+        loop {
+            let parent = child.visual_parent()?;
+            if parent.has_composition_visual() {
+                let near = child.composition_item().map_or(0, |item| item.index() as usize);
+                parent.note_shown_child(&child, near);
+                return Some(parent);
+            }
+            child = parent;
+        }
+    }
+
+    /// Children of the visual came.
+    fn note_new_children(&self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Visual>>) {
+        if !self.has_composition_visual() {
+            self.note_shown_again();
+            return;
+        }
+        for (near, child) in (e.new_starting_index.max(0) as usize..).zip(e.new_items) {
+            self.note_shown_child(child, near);
+        }
+    }
+
+    /// `child`, a visual child of this visual that is about the one at `near`, is to be listed again by the composition visual of this visual.
+    fn note_shown_child(&self, child: &Ref<Visual>, near: usize) {
+        if !self.composition_children_listed() {
+            return;
+        }
+        // A child that is listed by itself costs about what two in the whole list do: the ones around it are looked at for its place.
+        let list = self.own_composition_visual();
+        match list.as_ref().and_then(|shown| shown.draw_items()) {
+            Some(list) if (list.noted_children() + 1) * 2 <= self.visual_children_count() => list.note_child(child, near),
+            _ => self.forget_composition_children(),
+        }
+    }
+
+    /// Has the composition visual of the visual show what is below the visual now, where something of that changed since it was listed.
+    pub(crate) fn update_composition_children(&self) {
+        if self.composition_children_listed() {
+            let noted = self.own_composition_visual().and_then(|shown| shown.draw_items()?.take_noted());
+            if noted.is_none_or(|noted| self.list_noted_children(&noted).is_some()) {
+                #[cfg(all(debug_assertions, not(feature = "perf-counters")))]
+                self.assert_composition_children_listed();
+                return;
+            }
+        }
+        self.synchronize_composition_child_visuals();
+    }
+
+    /// Lists what was noted again, and leaves the rest of the list as it is. `None` where the whole of it has to be made: the order is that of a
+    /// Z index, or a composition visual came, left or is to come.
+    fn list_noted_children(&self, noted: &NotedChanges) -> Option<()> {
+        let shown = self.own_composition_visual()?;
+        let list = shown.draw_items()?;
+        let children = self.visual_children_snapshot()?;
+        if self.has_non_uniform_z_index_children() || !shown.holds_drawing_items() {
+            return None;
+        }
+
+        // Where the noted children are.
+        let mut places = Vec::with_capacity(noted.children.len());
+        let mut next = 0;
+        for (child, near) in &noted.children {
+            // One that left again is not among them, and its items are noted.
+            let is_here = |child: &Ref<Visual>| child.visual_parent().is_some_and(|parent| std::ptr::eq(&*parent, self));
+            let Some(child) = child.upgrade().filter(is_here) else { continue };
+            let place = [next, *near].into_iter().find(|place| children.get(*place) == Some(&child));
+            let place = match place {
+                Some(place) => place,
+                // Children came or left before it since it was noted.
+                None => {
+                    let (before, after) = children.split_at((*near).min(children.len()));
+                    let before = before.iter().rposition(|other| *other == child);
+                    before.or_else(|| Some(near + after.iter().position(|other| *other == child)?))?
+                }
+            };
+            places.push(place);
+            next = place + 1;
+        }
+        places.sort_unstable();
+        places.dedup();
+
+        let index_of = |entry: &CompositionEntry| match entry {
+            CompositionEntry::Item(_, item) => {
+                let index = item.index() as usize;
+                list.item_at(index).is_some_and(|listed| Rc::ptr_eq(&listed, item)).then_some((index, None))
+            }
+            CompositionEntry::Visual(visual) => {
+                let child = shown.children().index_of(&*visual.own_composition_visual()?)?;
+                Some((list.position(child), Some(child)))
+            }
+        };
+        // Finding a neighbour that shows something goes over no more children than the whole list has.
+        let mut looks = children.len();
+        let mut edits: Vec<ReplacedItems> = Vec::new();
+        let (mut entries, mut needed) = (Vec::new(), Vec::new());
+        let mut places = places.into_iter().peekable();
+        while let Some(first) = places.next() {
+            let (start, children_before) = match Self::last_shown(&children[..first], &mut looks)? {
+                None => (0, 0),
+                Some(before) => match index_of(&before)? {
+                    (index, None) => (index + 1, list.children_before(index)),
+                    (index, Some(child)) => (index, child + 1),
+                },
+            };
+            children[first].list_composition_entry(&mut entries, &mut needed);
+            let mut last = first;
+            // Up to the next child that shows something and is not noted.
+            let end = loop {
+                let next = places.peek().copied().unwrap_or(children.len());
+                if let Some(after) = Self::first_shown(&children[last + 1..next], &mut looks)? {
+                    break index_of(&after)?.0;
+                }
+                match places.next() {
+                    Some(next) => children[next].list_composition_entry(&mut entries, &mut needed),
+                    None => break list.count(),
+                };
+                last = next;
+            };
+            if !needed.is_empty() || start > end {
+                return None;
+            }
+            let item = |entry: CompositionEntry| match entry {
+                CompositionEntry::Item(_, item) => Some(item),
+                CompositionEntry::Visual(_) => None,
+            };
+            let items = entries.drain(..).map(item).collect::<Option<Vec<_>>>()?;
+            edits.push(ReplacedItems { range: start..end, items, children_before });
+        }
+
+        // The items of the visuals that left, where those are not among the ones that were listed again.
+        let mut left = noted.left.iter().map(|(_, index)| *index).collect::<Vec<_>>();
+        for (item, index) in &noted.left {
+            if !list.item_at(*index).is_some_and(|listed| Rc::ptr_eq(&listed, item)) {
+                return None;
+            }
+        }
+        left.sort_unstable();
+        left.dedup();
+        let mut listed = std::mem::take(&mut edits).into_iter().peekable();
+        for index in left {
+            while let Some(edit) = listed.next_if(|edit| edit.range.start <= index) {
+                edits.push(edit);
+            }
+            let children_before = list.children_before(index);
+            match edits.last_mut() {
+                Some(edit) if edit.range.contains(&index) => {}
+                Some(edit) if edit.range.end == index && edit.items.is_empty() && edit.children_before == children_before => {
+                    edit.range.end += 1;
+                }
+                _ => edits.push(ReplacedItems { range: index..index + 1, items: Vec::new(), children_before }),
+            }
+        }
+        edits.extend(listed);
+        crate::perf_count!(CompositionChildrenListed);
+        shown.set_draw_item_ranges(edits);
+        Some(())
+    }
+
+    /// The first entry that a list has for `children`; `Some(None)` where they show nothing. `None` where that is not the order of the tree, or
+    /// after a look at `looks` visuals.
+    fn first_shown(children: &[Ref<Visual>], looks: &mut usize) -> Option<Option<CompositionEntry>> {
+        Self::shown_at_an_end(children, false, looks)
+    }
+
+    /// As [`first_shown`](Self::first_shown), the last one.
+    fn last_shown(children: &[Ref<Visual>], looks: &mut usize) -> Option<Option<CompositionEntry>> {
+        Self::shown_at_an_end(children, true, looks)
+    }
+
+    fn shown_at_an_end(children: &[Ref<Visual>], last: bool, looks: &mut usize) -> Option<Option<CompositionEntry>> {
+        for index in 0..children.len() {
+            let child = &children[if last { children.len() - 1 - index } else { index }];
+            *looks = looks.checked_sub(1)?;
+            if child.has_composition_visual() {
+                return Some(Some(CompositionEntry::Visual(child.clone())));
+            }
+            let own = || {
+                let item = child.composition_item().filter(|item| !item.is_departed())?;
+                Some(CompositionEntry::Item(child.clone(), item))
+            };
+            let below = |looks: &mut usize| {
+                let Some(below) = child.visual_children_snapshot().filter(|below| !below.is_empty()) else { return Some(None) };
+                if child.has_non_uniform_z_index_children() {
+                    return None;
+                }
+                Self::shown_at_an_end(&below, last, looks)
+            };
+            // What is below a visual is after it.
+            let entry = if last {
+                below(looks)?.or_else(own)
+            } else {
+                match own() {
+                    None => below(looks)?,
+                    own => own,
+                }
+            };
+            if entry.is_some() {
+                return Some(entry);
+            }
+        }
+        Some(None)
+    }
+
     /// Debug builds: lists what is below the composition visual of a visual that says it is
     /// listed, and fails when the lists were not the ones it had: something changed the tree
     /// below without a notice ([`forget_composition_children`](Self::forget_composition_children)).
@@ -2384,7 +2657,11 @@ impl Visual {
             (children, items, positions)
         };
         let before = shown();
+        #[cfg(test)]
+        let listed = LISTED_FOR_TESTS.get();
         self.synchronize_composition_child_visuals();
+        #[cfg(test)]
+        LISTED_FOR_TESTS.set(listed);
         assert!(
             before == shown(),
             "what is below the composition visual of a visual changed without a notice to the visual"
@@ -2427,6 +2704,8 @@ impl Visual {
     }
 
     fn list_composition_entry(&self, out: &mut Vec<CompositionEntry>, needed: &mut Vec<Ref<Visual>>) -> usize {
+        #[cfg(test)]
+        LISTED_FOR_TESTS.set(LISTED_FOR_TESTS.get() + 1);
         if self.has_composition_visual() {
             out.push(CompositionEntry::Visual(self.to_ref()));
             return 1;
@@ -2533,25 +2812,28 @@ impl Visual {
 
     /// Whether this elided visual lies completely outside its `ClipToBounds` composition holder's
     /// padded viewport, so its `render()` pass can be safely deferred until scroll or layout
-    /// brings it near the viewport. Returns `Some(holder)` when outside.
-    pub(crate) fn offscreen_clip_holder(
+    /// brings it near the viewport. The visuals from the holder up to the one that clips are marked then.
+    pub(crate) fn is_offscreen_in_clip(
         &self,
         placements: &mut CompositionItemPlacements,
         holder_clips: &mut rustc_hash::FxHashMap<usize, ClipOfHolder>,
-    ) -> Option<Ref<Visual>> {
-        let CompositionItemPlacement { holder, position: (x, y), .. } = self.composition_item_placement(placements)?;
+    ) -> bool {
+        let Some(CompositionItemPlacement { holder, position: (x, y), .. }) = self.composition_item_placement(placements)
+        else {
+            return false;
+        };
         let hkey = &*holder as *const Visual as usize;
         let clip = match holder_clips.entry(hkey) {
             std::collections::hash_map::Entry::Occupied(known) => known.into_mut(),
             std::collections::hash_map::Entry::Vacant(entry) => entry.insert(holder.clip_of_holder(placements)),
         };
-        let (clips, (min_x, min_y, max_x, max_y)) = clip.as_ref()?;
+        let Some((clips, (min_x, min_y, max_x, max_y), is_marked)) = clip else { return false };
         let vbounds = self.bounds();
-        if x + vbounds.width < *min_x || x > *max_x || y + vbounds.height < *min_y || y > *max_y {
-            Some(clips.clone())
-        } else {
-            None
+        let is_outside = x + vbounds.width < *min_x || x > *max_x || y + vbounds.height < *min_y || y > *max_y;
+        if is_outside && !std::mem::replace(is_marked, true) {
+            holder.mark_deferred_up_to(clips);
         }
+        is_outside
     }
 
     /// The clip that cuts what the composition visual of this visual shows: its own, or that of the nearest composition visual above it
@@ -2581,12 +2863,67 @@ impl Visual {
         }
         let pad_x = bounds.width.max(256.0);
         let pad_y = bounds.height.max(256.0);
-        Some((holder, (-pad_x - x, -pad_y - y, bounds.width + pad_x - x, bounds.height + pad_y - y)))
+        Some((holder, (-pad_x - x, -pad_y - y, bounds.width + pad_x - x, bounds.height + pad_y - y), false))
     }
 
-    /// Marks ancestors from `self`'s parent up to `holder` with `ELIDED_HAS_DEFERRED` so future
-    /// bounds changes on that path wake deferred offscreen visuals.
-    pub(crate) fn mark_deferred_ancestors(&self, holder: &Ref<Visual>) {
+    /// Marks this visual, which shows others that are left out, and the ones above it up to `clips`, whose clip leaves them out, as
+    /// [`mark_deferred_ancestors`](Self::mark_deferred_ancestors) does. All of them, once for a pass: they were marked before up to the
+    /// clip of that time, which may have been a nearer one.
+    fn mark_deferred_up_to(&self, clips: &Ref<Visual>) {
+        let mut cur = Some(self.to_ref());
+        while let Some(node) = cur {
+            node.elided_state.set(node.elided_state.get() | ELIDED_HAS_DEFERRED);
+            cur = if node.ptr_eq(clips) { None } else { node.visual_parent() };
+        }
+    }
+
+    /// What decides whether the visual, or one below it, is left out changed: the next update pass looks at those again.
+    #[inline]
+    fn look_again_at_what_is_left_out(&self) {
+        if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
+            bump_deferred_geometry_version();
+        }
+    }
+
+    /// Whether the composition visual of the visual may show what is below elsewhere than the layout put it: `clip_of_holder` finds no clip
+    /// through such a visual.
+    fn is_shown_otherwise(&self) -> bool {
+        self.composition_visual_handed_out.get()
+            || self.composition_extras.get().is_some()
+            || self.has_mirror_transform.get()
+            || self.has_manipulation_transform.get()
+            || self.has_render_transform.get()
+            || self.composition_styled_inputs().has_effect
+    }
+
+    /// The visual is shown otherwise than the layout says from here on: what is left out below it is looked at again. What the clip of the
+    /// visual itself cuts stays left out, as it moves with that clip. Whether something was left out.
+    fn leave_nothing_out_below(&self) -> bool {
+        let state = self.elided_state.get();
+        if state & ELIDED_HAS_DEFERRED == 0 || self.clip_to_bounds() {
+            return false;
+        }
+        // Nothing is left out through it any more, until it is shown as the layout says again.
+        self.elided_state.set(state & !ELIDED_HAS_DEFERRED);
+        bump_deferred_geometry_version();
+        true
+    }
+
+    /// The composition visual of the visual is given to something other than the synchronisation of the visual tree. That may move it by an
+    /// animation or a simulation of the render thread, too, of which nothing is heard here: nothing is left out below it from here on, and
+    /// what was is recorded in the next update pass.
+    fn composition_visual_is_given_out(&self) {
+        if !self.composition_visual_handed_out.replace(true) && self.leave_nothing_out_below() {
+            if let Some(source) = self.presentation_source() {
+                source.renderer().composition_visual_given_out(self);
+            }
+        }
+    }
+
+    /// Marks the visuals above `self` with `ELIDED_HAS_DEFERRED`, so that a change of one of them has what is left out looked at again. It
+    /// ends at a marked one: the visual that shows `self` is marked, with all up to the one that clips
+    /// ([`is_offscreen_in_clip`](Self::is_offscreen_in_clip)), and a mark further down was made up to a clip as well.
+    pub(crate) fn mark_deferred_ancestors(&self) {
         let mut cur = self.visual_parent();
         while let Some(node) = cur {
             let state = node.elided_state.get();
@@ -2594,17 +2931,48 @@ impl Visual {
                 break;
             }
             node.elided_state.set(state | ELIDED_HAS_DEFERRED);
-            if node.ptr_eq(holder) {
-                break;
-            }
             cur = node.visual_parent();
         }
     }
 
-    /// Whether an immediate or nearby ancestor already deferred this branch.
+    /// Whether the visual is left out with the one above it: that one is left out, and holds this one, so that this one is not seen before
+    /// that comes near the clip. One that is elsewhere is looked at where it is.
     #[inline]
+    pub(crate) fn is_left_out_with_parent(&self) -> bool {
+        self.visual_parent().is_some_and(|parent| parent.is_deferred_offscreen() && parent.keeps_near(self))
+    }
+
+    /// Whether the one above the visual is left out.
     pub(crate) fn has_deferred_offscreen_parent(&self) -> bool {
-        self.visual_parent().is_some_and(|p| p.is_deferred_offscreen())
+        self.visual_parent().is_some_and(|parent| parent.is_deferred_offscreen())
+    }
+
+    /// Whether something below the visual was left out for itself.
+    #[inline]
+    pub(crate) fn has_deferred_offscreen(&self) -> bool {
+        self.elided_state.get() & ELIDED_HAS_DEFERRED != 0
+    }
+
+    /// Whether `child` is seen only near the visual, which it is in or which clips it.
+    fn keeps_near(&self, child: &Visual) -> bool {
+        let (size, bounds) = (self.bounds().size(), child.bounds());
+        let is_in = bounds.x >= -LEFT_OUT_OVERHANG
+            && bounds.y >= -LEFT_OUT_OVERHANG
+            && bounds.x + bounds.width <= size.width + LEFT_OUT_OVERHANG
+            && bounds.y + bounds.height <= size.height + LEFT_OUT_OVERHANG;
+        is_in || self.clip_to_bounds()
+    }
+
+    /// Something of the visual changed, which is left out and stays so. What the one above does not hold any more, of the visual and those
+    /// directly below it, is not left out with that one from here on: it is added to `out`, with all that is left out with it.
+    pub(crate) fn part_from_what_is_left_out(&self, out: &mut Vec<Ref<Visual>>) {
+        if self.has_deferred_offscreen_parent() && !self.is_left_out_with_parent() {
+            self.wake_deferred_subtree(out);
+        } else if let Some(children) = self.visual_children_snapshot() {
+            for child in children.iter().filter(|child| child.is_deferred_offscreen() && !self.keeps_near(child)) {
+                child.wake_deferred_subtree(out);
+            }
+        }
     }
 
     /// Collects this visual and any descendants marked `ELIDED_DEFERRED_OFFSCREEN` for promotion.
@@ -2678,6 +3046,9 @@ impl Visual {
         let Some(item) = self.composition_item.get() else { return };
         if item.is_departed() {
             return;
+        }
+        if let Some(holder) = item.holder().filter(|holder| Self::is_listed_for(holder)) {
+            holder.draw_items().into_iter().for_each(|list| list.note_left(&item));
         }
         let kept = self
             .presentation_source
@@ -3092,7 +3463,7 @@ impl Visual {
     pub fn attach_to_compositor(&self, compositor: &Rc<Compositor>) -> CompositionDrawListVisual {
         let had_one = self.has_composition_visual();
         let composition_visual = self.attach_to_compositor_core(compositor, None);
-        self.composition_visual_handed_out.set(true);
+        self.composition_visual_is_given_out();
         if !had_one {
             // A visual in a tree that had no composition visual: its renderer places the new
             // one in the composition tree (section 9.41).
@@ -3403,7 +3774,6 @@ impl Visual {
             );
             let e = VisualTreeAttachmentEventArgs::new(None, current);
             self.on_detached_from_visual_tree_core(&e);
-            #[cfg(feature = "language-binding")]
             ways_changed(&**e.presentation_source());
         }
 
@@ -3482,12 +3852,11 @@ impl Visual {
         if let (Some(source), Some(old)) = (self.presentation_source(), &old) {
             let e = VisualTreeAttachmentEventArgs::new(Some(old.clone()), source);
             self.on_detached_from_visual_tree_core(&e);
-            #[cfg(feature = "language-binding")]
             ways_changed(&**e.presentation_source());
             // A parent without a composition visual does not show its children itself: the
             // visual above it that does is told that one left (section 9.41).
-            if old.is_attached_to_visual_tree() && !old.has_composition_visual() {
-                e.presentation_source().renderer().recalculate_children(old);
+            if old.is_attached_to_visual_tree() {
+                e.presentation_source().renderer().children_reordered(old);
             }
         }
 
@@ -3505,20 +3874,19 @@ impl Visual {
         if e.action == NotifyCollectionChangedAction::Move && self.reorder_composition_items(e) {
             return;
         }
-        // What the composition visual of the visual shows below it is listed again (section
-        // 9.42); a visual without one has the one above it told below.
-        self.forget_composition_children();
         match e.action {
             NotifyCollectionChangedAction::Add => {
                 let this = self.to_ref();
                 for visual in e.new_items {
                     visual.set_visual_parent(Some(&this));
                 }
+                self.note_new_children(e);
             }
             NotifyCollectionChangedAction::Remove => {
                 for visual in e.old_items {
                     visual.set_visual_parent(None);
                 }
+                self.note_shown_again();
             }
             NotifyCollectionChangedAction::Replace => {
                 for visual in e.old_items {
@@ -3528,10 +3896,12 @@ impl Visual {
                 for visual in e.new_items {
                     visual.set_visual_parent(Some(&this));
                 }
+                self.note_new_children(e);
             }
             NotifyCollectionChangedAction::Move | NotifyCollectionChangedAction::Reset => {
                 // The order of the children is the order of what shows them: a visual without
                 // a composition visual has the one above it that has one told (section 9.41).
+                self.forget_composition_children();
                 if let Some(source) = self.presentation_source() {
                     source.renderer().recalculate_children(self);
                 }

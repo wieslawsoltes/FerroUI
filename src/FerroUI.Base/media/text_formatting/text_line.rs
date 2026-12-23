@@ -142,6 +142,14 @@ pub trait TextLine: 'static {
     /// Releases the resources of the line.
     fn dispose(&self);
 
+    /// Moves the line by `offset` in the text, for a line a text run cache keeps over a change of
+    /// the text before it. `false`: a line of this kind is not moved (a FerroUI addition).
+    #[doc(hidden)]
+    fn move_by(&mut self, offset: i32) -> bool {
+        let _ = offset;
+        false
+    }
+
     /// The line as [`Any`], for downcasting to the concrete line type.
     fn as_any(&self) -> &dyn Any;
 }

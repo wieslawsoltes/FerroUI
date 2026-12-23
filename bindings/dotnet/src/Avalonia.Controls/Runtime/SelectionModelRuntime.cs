@@ -502,7 +502,7 @@ namespace Avalonia.Controls.Primitives
         /// <summary>The item with the selected value may come only when the control is initialized.</summary>
         private void HearValue()
         {
-            if (!IsInitialized) HearTrees();
+            if (!IsInitialized) RequestHooks(FerroHooks.Trees);
         }
 
         /// <summary>Tells FerroUI what happened to the model of an application: the indexes that joined, and behind them those that left.</summary>

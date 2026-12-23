@@ -51,7 +51,7 @@
         "ferro_avalonia_coerces_thickness", "ferro_avalonia_coerces_time", "ferro_avalonia_coerces_u16", "ferro_avalonia_coerces_u32",
         "ferro_avalonia_coerces_u64", "ferro_avalonia_coerces_u8", "ferro_avalonia_coerces_vector", "ferro_avalonia_create_by_name",
         "ferro_avalonia_elements_add", "ferro_avalonia_elements_look", "ferro_avalonia_elements_looked", "ferro_avalonia_elements_made",
-        "ferro_avalonia_freed", "ferro_avalonia_freed_count", "ferro_avalonia_initialized", "ferro_avalonia_items_changed",
+        "ferro_avalonia_freed", "ferro_avalonia_freed_count", "ferro_avalonia_items_changed",
         "ferro_avalonia_items_container", "ferro_avalonia_items_scroll_into_view", "ferro_avalonia_kind_color", "ferro_avalonia_kind_date",
         "ferro_avalonia_kind_date_offset", "ferro_avalonia_kind_decimal", "ferro_avalonia_kind_duration", "ferro_avalonia_kind_f32",
         "ferro_avalonia_kind_hsl_color", "ferro_avalonia_kind_hsv_color", "ferro_avalonia_kind_i16", "ferro_avalonia_kind_maybe_bool",
@@ -551,6 +551,7 @@
     "is for a display and the contexts an application makes with EGL, and for what a context of its own imports, in a library with OpenGL": [
       "ferro_avalonia_egl_configured", "ferro_avalonia_egl_context", "ferro_avalonia_egl_display", "ferro_avalonia_egl_make_current",
       "ferro_avalonia_egl_restore", "ferro_avalonia_gl_calls", "ferro_avalonia_gl_error", "ferro_avalonia_gl_extensions",
+      "ferro_avalonia_gl_make",
       "ferro_avalonia_i_gl_context_external_objects_feature_device_luid",
       "ferro_avalonia_i_gl_context_external_objects_feature_device_uuid",
       "ferro_avalonia_i_gl_context_external_objects_feature_get_supported_formats_for_external_memory_type",

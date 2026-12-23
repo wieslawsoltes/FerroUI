@@ -10,6 +10,7 @@
 //! (section 9.115). An item keeps the nearest one whose clip cuts it, its scope, and a clip what
 //! the clips around it leave of it: the bounds of an item are asked without a walk.
 
+use super::child_order::{find_moved, ChildOrder, NEW_ITEM};
 use super::{IDirtyRectTracker, IServerRenderResource, IServerRenderResourceObserver, ServerCompositionVisual, ServerCompositor};
 use crate::platform::{IDrawingContextImpl, IDrawingFragment, LtrbRect};
 use crate::rendering::composition::drawing::ServerCompositionRenderData;
@@ -192,9 +193,6 @@ fn read_clip(reader: &mut BatchStreamReader<'_>) -> Option<ItemClip> {
     Some(ItemClip { size, corners })
 }
 
-/// A record is of none of the items there were.
-const NEW_ITEM: u32 = u32::MAX;
-
 /// Which of the items `old` each of `records` is of, [`NEW_ITEM`] where it is of none: the item with its drawing, as a
 /// drawing is shown by one item. An item without a drawing is there for its clip, and is known by what that cuts.
 fn find_items(old: &[Rc<ServerDrawItem>], records: &[ItemRecord]) -> Vec<u32> {
@@ -229,35 +227,6 @@ fn find_items(old: &[Rc<ServerDrawItem>], records: &[ItemRecord]) -> Vec<u32> {
         }
     }
     found
-}
-
-/// Which of the records that are of the items `found` have to be taken for moved in the order: the fewest that leave the
-/// others in the order they had. Nothing when all are in it.
-fn find_moved(found: &[u32]) -> Vec<bool> {
-    let known = || (0..found.len()).filter(move |index| found[*index] != NEW_ITEM);
-    if known().zip(known().skip(1)).all(|(index, next)| found[index] < found[next]) {
-        return Vec::new();
-    }
-    // The last of a row of rising numbers, the smallest there is for each length of one, and the one before each in its row.
-    let mut ends: Vec<usize> = Vec::new();
-    let mut before = vec![usize::MAX; found.len()];
-    for index in known() {
-        let length = ends.partition_point(|end| found[*end] < found[index]);
-        if length != 0 {
-            before[index] = ends[length - 1];
-        }
-        match ends.get_mut(length) {
-            Some(end) => *end = index,
-            None => ends.push(index),
-        }
-    }
-    let mut moved = vec![true; found.len()];
-    let mut next = ends.last().copied();
-    while let Some(index) = next.filter(|index| *index != usize::MAX) {
-        moved[index] = false;
-        next = Some(before[index]);
-    }
-    moved
 }
 
 impl ServerDrawItem {
@@ -460,8 +429,24 @@ impl ServerDrawItem {
         self.data.get()
     }
 
-    /// Where the item is in the clip around it, or in the holder.
+    /// Where the item is in the composition visual that shows it. What is added for the clips of other items around it, in which it is placed
+    /// (section 9.130), comes from the numbers of the items they cut: it is right before the clips are placed too.
     pub fn offset(&self) -> (f64, f64) {
+        let offset = self.offset.get();
+        let Some(holder) = self.holder.upgrade() else { return offset };
+        let Some(list) = holder.content().draw_items() else { return offset };
+        let (items, index) = (list.items.borrow(), self.index.get() as usize);
+        if !items.get(index).is_some_and(|item| std::ptr::eq(&**item, self)) {
+            return offset;
+        }
+        let around = items[..index].iter().enumerate().filter(|(at, item)| at + item.below() as usize >= index);
+        let offsets = around.map(|(_, item)| item.offset.get()).chain([offset]);
+        offsets.fold((0.0, 0.0), |(x, y), (left, top)| (x + left, y + top))
+    }
+
+    /// Where the item is in the clip around it, or in the holder.
+    #[cfg(test)]
+    pub(crate) fn place_in_clip(&self) -> (f64, f64) {
         self.offset.get()
     }
 
@@ -501,6 +486,27 @@ impl IServerRenderResourceObserver for ServerDrawItem {
     }
 }
 
+/// What the items of a batch say of the order among them and the child visuals.
+#[derive(Default)]
+struct ChangedItems {
+    /// The number of items before each child visual, as it was; `None` where it is the same.
+    positions_before: Option<Vec<u32>>,
+    /// The items of the list before that were replaced, and how many there are now.
+    replaced: Range<usize>,
+    count: usize,
+    /// Which of the replaced items each of them is, [`NEW_ITEM`] where it is none.
+    found: Vec<u32>,
+}
+
+/// What changed of the order among the items of a visual and its child visuals.
+#[derive(Default)]
+struct Order {
+    /// In the batch that is being read ([`settle_order`](ServerDrawItems::settle_order)).
+    changed: Option<ChangedItems>,
+    /// The child visuals that are on the other side of items since the dirty region was last told, by their numbers, and where those items are.
+    passed: Vec<(u32, LtrbRect)>,
+}
+
 /// The items of a composition visual.
 #[derive(Default)]
 pub struct ServerDrawItems {
@@ -510,6 +516,8 @@ pub struct ServerDrawItems {
     child_positions: RefCell<Vec<u32>>,
     /// The bounds of the items that were removed since the dirty region was last told.
     removed: RefCell<Vec<LtrbRect>>,
+    /// The order among the items and the child visuals, from the first time that it changed.
+    order: RefCell<Option<Box<Order>>>,
     /// What is kept of each range of [`RANGE`] items, in their order: a frame asks the ranges
     /// and looks only at the items of those that changed or that it draws, where it looked at
     /// every item three times (their bounds, their changes, what of them meets the dirty area).
@@ -544,12 +552,11 @@ impl ServerDrawItems {
         let count = reader.read::<u32>() as usize;
         // The items that are to be placed in the clips around them, when the list is another one.
         let mut unplaced: Option<Range<usize>> = None;
-        // Which item of the range before each item of the range now is, and the first item before that is painted after a child visual.
+        // Which item of the range before each item of the range now is.
         let mut found: Vec<u32> = Vec::new();
-        let child_before = self.first_after_a_child();
+        let end = (start + remove).min(self.count());
         if remove != 0 || count != 0 {
             let mut items = self.items.borrow_mut();
-            let end = (start + remove).min(items.len());
             // As many items as before: those after them stay where they are, and only what a clip among them cuts is placed again.
             let mut placed_to = if end - start == count { end } else { usize::MAX };
             let mut read = || ItemRecord::read(compositor.as_ref(), reader);
@@ -608,25 +615,18 @@ impl ServerDrawItems {
             unplaced = Some(start..placed_to);
         }
 
-        if reader.read::<u8>() != 0 {
+        let positions_before = (reader.read::<u8>() != 0).then(|| {
             let len = reader.read::<u32>() as usize;
-            let mut positions = self.child_positions.borrow_mut();
-            positions.clear();
-            positions.reserve_exact(len);
-            for _ in 0..len {
-                positions.push(reader.read::<u32>());
-            }
-        }
-
-        // Which child visuals are painted before an item that stays, and whether they are the ones that were, is not known here:
-        // with one before it, it is drawn again, as a child visual may have gone to its other side.
-        let child_now = self.first_after_a_child();
-        if !found.is_empty() && child_before.min(child_now) != usize::MAX {
-            let items = self.items.borrow();
-            for (index, (item, before)) in (start..).zip(items[start..].iter().zip(&found)) {
-                if *before != NEW_ITEM && (index >= child_now || start + *before as usize >= child_before) {
-                    item.touch();
-                }
+            let positions = (0..len).map(|_| reader.read::<u32>()).collect();
+            self.child_positions.replace(positions)
+        });
+        let is_other = positions_before.is_some() || unplaced.is_some();
+        // Where every child visual is painted after all items, before and now, none passes one.
+        if is_other && !(self.child_positions.borrow().is_empty() && positions_before.as_ref().is_none_or(Vec::is_empty)) {
+            let changed = ChangedItems { positions_before, replaced: start..end, count, found };
+            self.order.borrow_mut().get_or_insert_default().changed = Some(changed);
+            if let Some(compositor) = &compositor {
+                compositor.orders.items_changed(visual);
             }
         }
 
@@ -685,9 +685,90 @@ impl ServerDrawItems {
         visual.content_items_changed();
     }
 
-    /// The first item that is painted after a child visual, `usize::MAX` where there is none.
-    fn first_after_a_child(&self) -> usize {
-        self.child_positions.borrow().first().map_or(usize::MAX, |position| *position as usize)
+    /// Settles what a batch changed of the order, when it is read to its end. `children` are the child visuals where their list was read again and is
+    /// another one. Whether something is drawn again for it.
+    pub(super) fn settle_order(&self, children: Option<&ChildOrder>) -> bool {
+        let mut order = self.order.borrow_mut();
+        if order.is_none() && (children.is_none() || self.child_positions.borrow().is_empty()) {
+            return false;
+        }
+        let Order { changed, passed } = &mut **order.get_or_insert_default();
+        if let Some(children) = children {
+            // What was noted before this batch is of the numbers they had. One that left, or that moved, is drawn again itself.
+            passed.retain_mut(|(child, _)| children.number_now(*child).map(|now| *child = now).is_some());
+        } else if changed.is_none() {
+            return false;
+        }
+        self.note_passed(changed.take().unwrap_or_default(), children, passed);
+        !passed.is_empty()
+    }
+
+    /// Notes in `noted` which child visuals are painted on the other side of items that stay: neither of the two need have changed itself, and what both
+    /// of them cover is another picture.
+    fn note_passed(&self, changed: ChangedItems, children: Option<&ChildOrder>, noted: &mut Vec<(u32, LtrbRect)>) {
+        let (items, positions) = (self.items.borrow(), self.child_positions.borrow());
+        let ChangedItems { positions_before, replaced, count, found } = changed;
+        let positions_before = positions_before.as_deref().unwrap_or(&positions);
+        // The child visuals that stay in the order they had have the same places in it before and now; only these are looked at.
+        let position = |positions: &[u32], child: u32| positions.get(child as usize).copied().unwrap_or(u32::MAX);
+        let in_order = children.map(|children| -> (Vec<u32>, Vec<u32>) {
+            let numbers = (0..children.count()).map(|place| children.numbers(place));
+            numbers.map(|(before, now)| (position(positions_before, before), position(&positions, now))).unzip()
+        });
+        let (before, now) = match &in_order {
+            Some((before, now)) => (before.as_slice(), now.as_slice()),
+            None => (positions_before, positions.as_slice()),
+        };
+        let number = |place: usize| children.map_or(place as u32, |children| children.numbers(place).1);
+        let children = before.len().max(now.len());
+        if children == 0 {
+            return;
+        }
+        // Few pass in one batch. Where it is more than this, all child visuals are drawn again.
+        let mut left = items.len() + children;
+        let mut passed: Vec<(u32, LtrbRect)> = Vec::new();
+        let mut pass = |children: Range<usize>, items: &[Rc<ServerDrawItem>]| {
+            let pairs = children.len() * items.len();
+            let is_few = pairs <= left;
+            left = left.saturating_sub(pairs);
+            // An item that changed is drawn again where it was and where it is.
+            let noted = items.iter().filter(|item| is_few && !item.dirty.get()).filter_map(|item| item.announced.get());
+            for bounds in noted {
+                for child in children.clone().map(number) {
+                    match passed.last_mut().filter(|last| last.0 == child) {
+                        Some(last) => last.1 = last.1.union(bounds),
+                        None => passed.push((child, bounds)),
+                    }
+                }
+            }
+            is_few
+        };
+
+        // The items before the range, and those after it, which have other numbers now: a child visual passed those between its two places.
+        let end = replaced.start + count;
+        let (len_before, len) = (items.len() + replaced.len() - count, items.len());
+        let mut is_few = (0..children).all(|child| {
+            let was = before.get(child).map_or(len_before, |position| (*position as usize).min(len_before));
+            let is = now.get(child).map_or(len, |position| (*position as usize).min(len));
+            let (first, other) = (was.min(replaced.start), is.min(replaced.start));
+            let (last, other_last) = (was.max(replaced.end) - replaced.end + end, is.max(end));
+            pass(child..child + 1, &items[first.min(other)..first.max(other)])
+                && pass(child..child + 1, &items[last.min(other_last)..last.max(other_last)])
+        });
+        // The items of the range that stay.
+        let children_before =
+            |positions: &[u32], index: usize| positions.partition_point(|position| *position as usize <= index);
+        for (index, was) in found.iter().enumerate().filter(|(_, was)| **was != NEW_ITEM) {
+            let index = replaced.start + index;
+            let (was, is) = (children_before(before, replaced.start + *was as usize), children_before(now, index));
+            is_few = is_few && pass(was.min(is)..was.max(is), &items[index..=index]);
+        }
+        if is_few {
+            noted.append(&mut passed);
+        } else {
+            noted.clear();
+            noted.extend((0..children).map(|child| (number(child), LtrbRect::INFINITE)));
+        }
     }
 
     /// Places the items of `range` in the clips around them, whose items may be before it.
@@ -766,10 +847,22 @@ impl ServerDrawItems {
     }
 
     /// Tells `add` what the changes of the items since the last time changed on screen, in the
-    /// holder: where the removed items were, and where each changed item was and is.
-    pub(super) fn drain_dirty_rects(&self, add: &mut dyn FnMut(LtrbRect)) {
+    /// holder: where the removed items were, where each changed item was and is, and what an item covers of a child
+    /// visual that is on its other side now. `child_bounds` says where what a child visual shows is.
+    pub(super) fn drain_dirty_rects(
+        &self,
+        child_bounds: &dyn Fn(usize) -> Option<LtrbRect>,
+        add: &mut dyn FnMut(LtrbRect),
+    ) {
         for rect in self.removed.borrow_mut().drain(..) {
             add(rect);
+        }
+        if let Some(order) = &mut *self.order.borrow_mut() {
+            for (child, items) in order.passed.drain(..) {
+                if let Some(rect) = child_bounds(child as usize).and_then(|bounds| bounds.intersect_or_null(items)) {
+                    add(rect);
+                }
+            }
         }
         let items = self.items.borrow();
         // Only a range that was told of a change has an item that changed, and only a block with such a range was told.
@@ -993,6 +1086,7 @@ impl ServerDrawItems {
         self.items.borrow_mut().clear();
         self.child_positions.borrow_mut().clear();
         self.removed.borrow_mut().clear();
+        self.order.take();
         self.ranges.borrow_mut().clear();
         self.blocks.borrow_mut().clear();
     }

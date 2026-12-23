@@ -2,12 +2,8 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Data.Core;
-using Avalonia.Metadata;
 
 namespace Avalonia.Data
 {

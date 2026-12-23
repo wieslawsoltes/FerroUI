@@ -290,6 +290,17 @@ pub fn boxed<T: PartialEq + 'static>(value: T) -> BoxedValue {
     Rc::new(value)
 }
 
+thread_local! {
+    /// The elements and properties somebody asked for the expression of.
+    static ASKED: std::cell::RefCell<Vec<(*const StyledElement, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The expression that gives a property its value. The element has one for a setter that follows a resource from then on.
+pub fn expression_of(element: &StyledElement, property: &'static FerroProperty) -> Option<Rc<dyn crate::data::BindingExpressionBase>> {
+    ASKED.with(|asked| asked.borrow_mut().push((element, property.id())));
+    crate::data::BindingOperations::get_binding_expression_base(element, property)
+}
+
 /// The expression of a resource, as the reference has it: from its start it follows the resources and the theme variant of its target.
 struct ResourceExpression {
     this: std::rc::Weak<ResourceExpression>,
@@ -300,10 +311,10 @@ struct ResourceExpression {
 }
 
 impl ResourceExpression {
-    fn new(key: &'static str) -> Rc<Self> {
+    fn new(key: &'static str, priority: crate::data::BindingPriority) -> Rc<Self> {
         Rc::new_cyclic(|this: &std::rc::Weak<Self>| Self {
             this: this.clone(),
-            base: crate::data::core::UntypedBindingExpressionBase::new(this.clone(), crate::data::BindingPriority::LocalValue, None, false),
+            base: crate::data::core::UntypedBindingExpressionBase::new(this.clone(), priority, None, false),
             key,
             looked_up_at: Default::default(),
             follows: Default::default(),
@@ -312,8 +323,7 @@ impl ResourceExpression {
 
     fn publish(&self, element: &StyledElement) {
         self.looked_up_at.set(crate::controls::ResourcesChangedEventArgs::last_sequence_number());
-        let found = element.try_find_resource(&self.key.into(), element.actual_theme_variant().as_ref());
-        self.base.publish_value(crate::data::core::Publish::Value(found.unwrap_or_else(|| Some(FerroProperty::unset_value()))), None, false);
+        self.base.publish_value(crate::data::core::Publish::Value(look_up(self.key, element)), None, false);
     }
 }
 
@@ -328,6 +338,13 @@ impl crate::data::core::UntypedBindingExpression for ResourceExpression {
 
     fn start_core(&self) {
         let Some(element) = self.base.try_get_target().and_then(|target| target.cast::<StyledElement>()) else { return };
+        // Whoever asks for the expression of a setter gets one; the style looks the resource up without it.
+        let was_asked = || {
+            let id = crate::data::BindingExpressionBase::target_property(self).map(|property| property.id());
+            ASKED.with(|asked| asked.borrow().iter().any(|(of, property)| std::ptr::eq(*of, &*element) && Some(*property) == id))
+        };
+        let may_start = !super::engine::is_enabled() || self.base.priority() == crate::data::BindingPriority::Template || was_asked();
+        assert!(may_start, "a style looks the resource up without an expression");
         let (resources, theme) = (self.this.clone(), self.this.clone());
         let resources = element.add_resources_changed_handler(Rc::new(move |change| {
             let Some(this) = resources.upgrade().filter(|this| change.is_newer_than(this.looked_up_at.get())) else { return };
@@ -362,8 +379,7 @@ impl crate::data::BindingBase for ResourceBinding {
         _target_property: Option<&'static FerroProperty>,
         _anchor: Option<&Ref<FerroObject>>,
     ) -> Rc<dyn crate::data::BindingExpressionBase> {
-        assert!(!super::engine::is_enabled(), "a style looks the resource up without an expression");
-        ResourceExpression::new(self.0)
+        ResourceExpression::new(self.0, crate::data::BindingPriority::LocalValue)
     }
 
     fn is_resource_reference(&self) -> bool {
@@ -376,7 +392,30 @@ impl crate::data::BindingBase for ResourceBinding {
         _property: &'static FerroProperty,
         _found: &mut crate::data::ResourceFound,
     ) -> Option<Option<BoxedValue>> {
-        let found = target.try_find_resource(&self.0.into(), target.actual_theme_variant().as_ref());
-        Some(found.unwrap_or_else(|| Some(FerroProperty::unset_value())))
+        Some(look_up(self.0, target))
+    }
+}
+
+/// What the resource is at the element, or that it is unset.
+fn look_up(key: &'static str, element: &StyledElement) -> Option<BoxedValue> {
+    let found = element.try_find_resource(&key.into(), element.actual_theme_variant().as_ref());
+    found.unwrap_or_else(|| Some(FerroProperty::unset_value()))
+}
+
+/// A binding of a template that follows a resource, as `{DynamicResource key}` of a part does.
+pub struct TemplateResource(pub &'static str);
+
+impl crate::data::BindingBase for TemplateResource {
+    fn create_instance(
+        &self,
+        _target: &FerroObject,
+        _target_property: Option<&'static FerroProperty>,
+        _anchor: Option<&Ref<FerroObject>>,
+    ) -> Rc<dyn crate::data::BindingExpressionBase> {
+        ResourceExpression::new(self.0, crate::data::BindingPriority::Template)
+    }
+
+    fn is_resource_reference(&self) -> bool {
+        true
     }
 }

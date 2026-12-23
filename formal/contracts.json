@@ -22422,7 +22422,7 @@
       "id": "src.ferro_ui_base.media_text_formatting_bidi_reorderer_buffer_capacity_and_subslice_safe",
       "file": "src/FerroUI.Base/media/text_formatting/bidi_reorderer.rs",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart10.media_text_formatting_bidi_reorderer_buffer_capacity_and_subslice_safe",
-      "pattern": "let\\ mut\\ indexed_text_runs\\ =\\ Vec::with_capacity\\(len\\);"
+      "pattern": "let indexed_text_runs = text_runs\\.iter\\(\\)\\.enumerate\\(\\)\\.map\\([\\s\\S]{0,700}return indexed_text_runs\\.collect\\(\\);"
     },
     {
       "id": "src.ferro_ui_base.media_text_formatting_drawable_text_run_rect_extents_nonneg",
@@ -55601,13 +55601,13 @@
       "id": "src.ferro_ui_base.layout_manager_way_gone",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "law": "FerroLean.Src.FerroUIBase.LayoutWays.a_shared_way_does_the_same",
-      "pattern": "let gone = way\\.from\\.get\\(\\) == std::ptr::from_ref\\(from\\)\\.addr\\(\\) && way\\.changes\\.get\\(\\) == self\\.changes\\.get\\(\\);"
+      "pattern": "let place = self\\.place_on_way\\(&above\\);\\s*if let Some\\(place\\) = place \\{\\s*known = place \\+ 1;"
     },
     {
       "id": "src.ferro_ui_base.layout_manager_way_kept",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "law": "FerroLean.Src.FerroUIBase.LayoutWays.a_layout_does_the_same",
-      "pattern": "MeasureResult::Valid => self\\.keep_way\\(&self\\.measured_below, &parent\\),[\\s\\S]*?ArrangeResult::Valid => self\\.keep_way\\(&self\\.arranged_below, &parent\\),"
+      "pattern": "leaves_way = way\\.len\\(\\) == known && !self\\.ways_changed\\.get\\(\\) && element\\.is_laid_out\\(flags\\);"
     },
     {
       "id": "src.ferro_ui_base.layout_manager_reentrant_guard",
@@ -61470,7 +61470,7 @@
     {
       "id": "base.layers_told.effects_before_the_next_that_is_heard",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "if waiting_effects != 0 \\{\\s*crate::language_binding::apply_effects\\(owner, std::mem::take\\(&mut waiting_effects\\)\\);\\s*\\}\\s*let change = &edge\\.changes\\[index\\];",
+      "pattern": "if waiting_effects != 0 \\{\\s*crate::language_binding::apply_effects\\(owner, std::mem::take\\(&mut waiting_effects\\)\\);\\s*\\}\\s*going\\.told\\.set\\(next\\);\\s*going\\.at\\.set\\(place\\);\\s*let Some\\(change\\) = edge\\.changes\\.get\\(index\\) else",
       "law": "FerroLean.Src.FerroUIBase.LayersTold.effects_wait_unseen"
     },
     {
@@ -63881,7 +63881,7 @@
     {
       "id": "src.ferro_ui_base.style_turns_asks_in_order",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "Some\\(givers\\.next\\(\\)\\.map_or\\(Place::Lost\\(u32::MAX - id\\)",
+      "pattern": "let next = givers\\.next\\(\\)\\.map_or\\(Place::Lost\\(u32::MAX - id\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleAsking.setters_are_asked_in_the_order_of_a_look"
     },
     {
@@ -64656,7 +64656,7 @@
       "id": "src.ferro_ui_base.one_place_for_many",
       "file": "src/FerroUI.Base/ferro_object.rs",
       "law": "FerroLean.Src.FerroUIBase.FollowedRows.one_place_for_many",
-      "pattern": "for _ in 0\\.\\.self\\.times\\(e\\.property\\(\\)\\.id\\(\\)\\) \\{\\s*match self \\{"
+      "pattern": "for _ in 0\\.\\.self\\.times\\(property_id\\) \\{\\s*match self \\{"
     },
     {
       "id": "src.ferro_ui_base.inherited_near_and_kept",

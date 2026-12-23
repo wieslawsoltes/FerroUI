@@ -132,7 +132,7 @@ def placesOf : Area → Places
       contracts := ["freed_with_its_subscription", "once_for_the_first_handler", "connected_where_a_class_overrides"] }
   | .layoutOverrides => {
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
-        interop "FerroClasses" "SetHooks", base "Objects" "OverriddenMembers"]
+        interop "FerroClasses" "SetHooks", ⟨"bindings/dotnet/src/Avalonia.Base/Runtime/Virtuals.g.cs", "OverriddenMembers"⟩]
       tests := ["TestForeignControl", "TestExceptionsBelowCalls"]
       laws := [``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_leaves_the_older_ones, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_hears_its_first,
         ``FerroLean.Src.FerroUIBase.RefusedCalls.the_newest_is_kept, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_mark_is_heard_by_the_wrong_call,

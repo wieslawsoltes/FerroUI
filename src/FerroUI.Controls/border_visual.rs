@@ -118,7 +118,11 @@ impl IServerVisualContent for ServerBorderVisual {
     ) {
         self.draw_list.deserialize_changes_core(visual, reader, committed_at);
         if reader.read::<bool>() {
-            self.corner_radius.set(reader.read::<CornerRadius>());
+            // It is sent again with every later change of the visual.
+            let corner_radius = reader.read::<CornerRadius>();
+            if self.corner_radius.replace(corner_radius) != corner_radius {
+                visual.clip_shape_changed();
+            }
         }
     }
 

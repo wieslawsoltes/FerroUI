@@ -1,5 +1,5 @@
 use super::IRenderDataGeometry;
-use crate::media::{IBrush, IPen};
+use crate::media::{IBrush, IPen, SharedBrush, SharedPen};
 use crate::platform::{IGeometryImpl, IGlyphRunImpl};
 use crate::rendering::composition::server::ServerObjectId;
 use crate::rendering::scene3d::Scene3DSnapshot;
@@ -21,13 +21,18 @@ pub const NULL_HANDLE: i32 = -1;
 pub enum RenderDataResource {
     Brush(Rc<dyn IBrush>),
     Pen(Rc<dyn IPen>),
+    /// A brush that was sent by value, on the render thread: the handle to its values itself, so
+    /// that the thousands of drawings with one brush need no object each to hold it.
+    SharedBrush(SharedBrush),
+    /// A pen that was sent by value, as a brush is.
+    SharedPen(SharedPen),
     GeometryImpl(Arc<dyn IGeometryImpl>),
     Geometry(Rc<dyn IRenderDataGeometry>),
     /// A recorded glyph run: one counted reference (`IRef<IGlyphRunImpl>`
     /// upstream), shared by the client render data and the server render
     /// data it is sent to, so that the glyph run is held once until both
     /// are released.
-    GlyphRun(Arc<Arc<dyn IGlyphRunImpl>>),
+    GlyphRun(Arc<dyn IGlyphRunImpl>),
     /// A recorded bitmap: one counted reference (`IRef<IBitmapImpl>`
     /// upstream), shared as a glyph run is.
     Bitmap(Arc<crate::utilities::RefCounted<crate::platform::SharedBitmapImpl>>),
@@ -70,10 +75,11 @@ impl RenderDataResource {
         match self {
             RenderDataResource::Brush(v) => (Kind::Brush, address(v)),
             RenderDataResource::Pen(v) | RenderDataResource::ClientPen(v) => (Kind::Pen, address(v)),
+            RenderDataResource::SharedBrush(v) => (Kind::Brush, IBrush::reference_id(v) as usize),
+            RenderDataResource::SharedPen(v) => (Kind::Pen, IPen::reference_id(v) as usize),
             RenderDataResource::GeometryImpl(v) => (Kind::GeometryImpl, std::sync::Arc::as_ptr(v) as *const () as usize),
             RenderDataResource::Geometry(v) => (Kind::Geometry, address(v)),
-            // The glyph run itself: the recording wraps it in an `Arc` of its own every time.
-            RenderDataResource::GlyphRun(v) => (Kind::GlyphRun, Arc::as_ptr(&**v) as *const () as usize),
+            RenderDataResource::GlyphRun(v) => (Kind::GlyphRun, Arc::as_ptr(v) as *const () as usize),
             // The underlying counted bitmap identity: each recording clones the RefCounted handle
             // into a fresh outer `Arc`, so keying on the outer `Arc` breaks deduplication and
             // `same_recording()`.
@@ -99,7 +105,8 @@ use smallvec::SmallVec;
 #[derive(Default)]
 pub struct RenderDataResources {
     resources: SmallVec<[RenderDataResource; 2]>,
-    intern_map: Option<FxHashMap<(Kind, usize), i32>>,
+    /// Few recordings have one: a word in the others.
+    intern_map: Option<Box<FxHashMap<(Kind, usize), i32>>>,
 }
 
 impl RenderDataResources {
@@ -130,6 +137,7 @@ impl RenderDataResources {
                 r,
                 RenderDataResource::Bitmap(_)
                     | RenderDataResource::Brush(_)
+                    | RenderDataResource::SharedBrush(_)
                     | RenderDataResource::ServerBrush { .. }
                     | RenderDataResource::Effect(_)
                     | RenderDataResource::Scene3D(_)
@@ -168,7 +176,7 @@ impl RenderDataResources {
                 // The first slot of a key is its handle, as in the search above.
                 intern_map.entry(existing.key()).or_insert(index as i32);
             }
-            self.intern_map = Some(intern_map);
+            self.intern_map = Some(Box::new(intern_map));
         }
         handle
     }
@@ -197,6 +205,7 @@ impl RenderDataResources {
     pub fn brush(&self, handle: i32) -> Option<&dyn IBrush> {
         match self.get(handle)? {
             RenderDataResource::Brush(brush) | RenderDataResource::ServerBrush { client: brush, .. } => Some(&**brush),
+            RenderDataResource::SharedBrush(brush) => Some(brush),
             _ => panic!("the render data resource is not a brush"),
         }
     }
@@ -206,6 +215,7 @@ impl RenderDataResources {
             RenderDataResource::Brush(brush) | RenderDataResource::ServerBrush { client: brush, .. } => {
                 Some(brush.clone())
             }
+            RenderDataResource::SharedBrush(brush) => Some(Rc::new(brush.clone())),
             _ => panic!("the render data resource is not a brush"),
         }
     }
@@ -215,6 +225,7 @@ impl RenderDataResources {
             RenderDataResource::Pen(pen)
             | RenderDataResource::ClientPen(pen)
             | RenderDataResource::ServerPen { client: pen, .. } => Some(&**pen),
+            RenderDataResource::SharedPen(pen) => Some(pen),
             RenderDataResource::NotSent => None,
             _ => panic!("the render data resource is not a pen"),
         }
@@ -232,7 +243,7 @@ impl RenderDataResources {
 
     pub fn glyph_run(&self, handle: i32) -> Option<&std::sync::Arc<dyn IGlyphRunImpl>> {
         match self.get(handle)? {
-            RenderDataResource::GlyphRun(glyph_run) => Some(&**glyph_run),
+            RenderDataResource::GlyphRun(glyph_run) => Some(glyph_run),
             _ => panic!("the render data resource is not a glyph run"),
         }
     }

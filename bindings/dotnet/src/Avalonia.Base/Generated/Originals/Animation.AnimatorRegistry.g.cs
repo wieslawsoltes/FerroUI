@@ -2,9 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using Avalonia.Animation.Animators;
-using Avalonia.Media;
 
 namespace Avalonia.Animation;
 partial class Animation

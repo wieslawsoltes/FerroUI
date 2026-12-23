@@ -264,3 +264,39 @@ less.
 
 Each step is measured with `compare` before and after; one that makes another operation slower does not
 go in. The handwritten C# goes in the same order, as its hottest parts are the calls named above.
+
+## Memory that grew with the frames
+
+A window whose drawings change makes, in every frame, recordings that live until the next one, and between them some
+that stay as long as the window. While all of them were cut from shared pieces of memory, 64 KiB each, a piece was free
+again when the last recording in it was gone: one that stayed kept the room of the hundreds that had been beside it.
+The memory followed the recordings there had been, not those there were.
+
+A finished recording has a block of its own length now (`rendering/composition/drawing/recording_block.rs`):
+
+- It is written over the recording it replaces, where that is as long, on the UI thread and on the render thread. A tile
+  that takes another colour asks nobody for memory.
+- Otherwise its block goes to the thread that drops it, which keeps 64 KiB of such blocks for its next recordings and
+  gives the rest to the allocator. There is nothing to clean up after a burst.
+- A recording of more than 4 KiB stays in the buffer it was made in.
+
+The memory of the process after 310 frames, and how much of it came in the last 240, in megabytes: the middle of three
+runs of each version, taken in turns on an Apple M3 Pro. "A buffer each" is the main branch, where a finished recording
+keeps the buffer it grew in:
+
+| Scene | A buffer each | Shared pieces | A block each | Against the shared pieces |
+|---|---:|---:|---:|---|
+| Many animated elements, memory | 190.2 | 196.5 | 170.6 | 1.15x less |
+| The same, growth | 4.4 | 9.2 | 3.4 | 2.7x less |
+| A patchwork of patches that change, memory | 513.6 | 415.4 | 403.9 | 1.03x less |
+| The same, growth | 24.6 | 34.5 | 25.0 | 1.4x less |
+
+In one of the three turns the system took memory back from the first scene in two of the versions, which the middle
+leaves out. The instructions of a frame are the same with the shared pieces and with the blocks, within what the runs of
+one version differ by; only in the scene where 150 tiles take another colour in each frame the UI thread took 1% more,
+10,000 instructions, which writing over the recording that is replaced is there to save.
+
+That a recording has its bytes until it is dropped, that a thread keeps no more than its limit and that recordings that
+stay do not keep the room of the others are tests beside the code. That a block belongs to one recording at a time,
+whatever threads make and drop them, and that the memory is at most that of the recordings and the limit of each thread
+is proved in `formal/FerroLean/Src/FerroUIBase/RecordingBlocks.lean`.

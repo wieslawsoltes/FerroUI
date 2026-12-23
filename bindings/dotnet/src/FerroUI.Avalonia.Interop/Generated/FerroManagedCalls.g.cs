@@ -289,6 +289,29 @@ public static unsafe partial class FerroElementBridge
         catch (Exception e) { Failed(e); }
     }
 
+    /// <summary>Makes <c>data</c>, a weak <c>GCHandle</c>, the .NET object of an element, whose class
+    /// overrides the members of <c>hooks</c>. Called again, it changes them. UI thread only.</summary>
+    public static void Attach(ulong handle, GCHandle weak, FerroHooks hooks)
+    {
+        FerroChanges.TakeIfPending();
+        FerroNative.Check(FerroNative.Api->ManagedAttach(handle, (void*)GCHandle.ToIntPtr(weak), (uint)hooks));
+    }
+
+    /// <summary>Routes an event .NET raises on an element, or on a route an application built from the
+    /// element that is the <c>source</c> of the event, and gives it its <c>sequence</c>, a negative one;
+    /// .NET finds its arguments by its <c>place</c>. <c>root</c> is an element of the tree its position is
+    /// one of the root of, 0 for the tree of the element.
+    /// <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): only FerroUI raises the event. UI
+    /// thread only.</summary>
+    public static void RaiseInput(ulong handle, ref FerroInputEvent input, ulong root)
+    {
+        FerroElementBridge.Enter();
+        int status;
+        fixed (FerroInputEvent* __input = &input) status = FerroNative.Api->InputRaise(handle, __input, root);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
+    }
+
     /// <summary>Runs native <c>Layoutable::measure(Size::new(width, height))</c> on any <c>Layoutable</c>
     /// handle, which refuses a size that is not a number. UI thread only.</summary>
     public static void Measure(ulong handle, double width, double height)
@@ -506,6 +529,37 @@ public static unsafe partial class FerroElementBridge
 
 unsafe partial class FerroNative
 {
+    /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
+    /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread
+    /// only; or with 0 for the window as a job at normal priority, from any thread.</summary>
+    public static void RequestAnimationFrame(ulong topLevel, Action<TimeSpan> callback)
+    {
+        if (!FerroNative.IsAvailable || topLevel == 0) return;
+        FerroChanges.TakeIfPending();
+        var kept = GCHandle.Alloc(callback);
+        if (FerroImports.CallOnce(topLevel, false, &OnTurn, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
+    }
+
+    /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
+    /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread
+    /// only; or with 0 for the window as a job at normal priority, from any thread.</summary>
+    public static void WhenDialogEnds(ulong window, Action callback)
+    {
+        if (!FerroNative.IsAvailable) return;
+        var kept = GCHandle.Alloc(callback);
+        if (FerroImports.CallOnce(window, true, &OnEnd, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
+    }
+
+    /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
+    /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread
+    /// only; or with 0 for the window as a job at normal priority, from any thread.</summary>
+    public static void PostToUiThread(Action callback)
+    {
+        if (!FerroNative.IsAvailable) return;
+        var kept = GCHandle.Alloc(callback);
+        if (FerroImports.CallOnce(0, false, &OnEnd, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
+    }
+
     /// <summary>Reads the text of <c>property</c> of <c>object</c> (see <c>ferro_set_str</c>) as UTF-8 into
     /// <c>buffer</c>, with a NUL at the end, and its length in bytes (without the NUL) into <c>*length</c>
     /// when <c>length</c> is not <c>NULL</c>. When the text and its NUL do not fit in <c>capacity</c> bytes
@@ -698,6 +752,69 @@ unsafe partial class FerroSharedSignals
     /// start of every frame commit and at the end of every dispatch; a language calls this after writing
     /// slots outside them (a timer of its own). UI thread only.</summary>
     public long Apply() { return FerroNative.Api->SignalsApply(); }
+}
+
+unsafe partial class FerroDispatcher
+{
+    /// <summary><c>ferro_subscribe</c> with a <c>void *</c> in place of the token: <c>function</c> is called
+    /// with <c>user_data</c>, and <c>release</c> (which may be <c>NULL</c>) is called with it once the
+    /// handler is gone, removed by <c>ferro_unsubscribe</c> or dropped with its object. Returns a positive
+    /// subscription ID for <c>ferro_unsubscribe</c>, or a negative status; if the subscription fails,
+    /// <c>release</c> is called before this returns. UI thread only.</summary>
+    public static FerroEventSubscription Subscribe(ulong handle, long eventId, Action<ulong, long> handler)
+    {
+        FerroNative.EnsureUiInitialized();
+        long number = FerroNative.Api->Subscribe(handle, eventId, FerroEvent.Heard, (void*)GCHandle.ToIntPtr(GCHandle.Alloc(handler)), FerroEvent.Released); return number > 0 ? new FerroEventSubscription(number) : throw FerroNative.Failure((int)number)!;
+    }
+
+    /// <summary>Removes the handler of the subscription <c>subscription</c> (<c>ferro_subscribe</c>); its
+    /// user data is released (<c>ferro_subscribe_data</c>). <c>FERRO_NOT_FOUND</c> for an ID that is not a
+    /// live subscription. UI thread only.</summary>
+    private static void End(long subscription) { FerroNative.Api->Unsubscribe(subscription); }
+}
+
+unsafe partial class FerroBound
+{
+    /// <summary>The text of an address, whose handle is released once the text has room.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    private static string TakeAddress(ulong address)
+    {
+        byte* room = stackalloc byte[256];
+        var text = new FerroBound.List<byte>(room, 256);
+        int status;
+        do status = FerroImports.AddressTake(address, text.Room, text.Size, text.Count); while (text.Grow(status)); FerroNative.Check(status); return text.TakeText();
+    }
+}
+
+unsafe partial class FerroJobs
+{
+    /// <summary>Whether the platform of the dispatcher can run a loop inside its own. Any thread.</summary>
+    public bool HasLoops { get { var answer = FerroImports.JobsHasLoops((void*)_places.Jobs); GC.KeepAlive(this); return answer; } }
+
+    /// <summary>Has the platform call for the jobs that wait. Any thread.</summary>
+    public void Wake() { FerroNative.Check(FerroImports.JobsWake((void*)_places.Jobs)); GC.KeepAlive(this); }
+
+    /// <summary>Has the timer with a number of .NET tick each time after <c>ticks</c> of 100 nanoseconds
+    /// from now on, a tick being a job at <c>priority</c>, or no more where they are negative. Any thread:
+    /// that of the dispatcher does what was asked last.</summary>
+    public void SetTimer(long timer, int priority, long ticks) { FerroNative.Check(FerroImports.JobsTimer((void*)_places.Jobs, timer, priority, ticks)); GC.KeepAlive(this); }
+
+    /// <summary>Has the timer with a number of <c>ferro_avalonia_timer_at</c> tick now, whatever time it has
+    /// left, and runs the jobs of both sides. One that does not run any more is none. The thread of the
+    /// dispatcher only.</summary>
+    public void Fire(long timer) { FerroCalls.JobsFire((void*)_places.Jobs, timer); GC.KeepAlive(this); }
+}
+
+unsafe partial class FerroHandleRegistry
+{
+    /// <summary>Releases a handle on the UI thread, now where this is it. <c>peer</c> is the weak handle
+    /// FerroUI knows the object of .NET by, 0 for none: another object gets it once FerroUI has forgotten
+    /// this one. Any thread.</summary>
+    public static void ScheduleRelease(ulong handle, nint peer = 0) { FerroImports.ReleaseLater(handle, peer); }
+
+    /// <summary>Takes the handles that wait back now, all of them. Nothing happens on another thread than
+    /// the UI thread.</summary>
+    public static void DrainPendingReleases() { FerroImports.ReleaseNow(); }
 }
 
 /// <summary>Where what the layout knows of an element is in it, for a language binding that reads it in

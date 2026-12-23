@@ -4,7 +4,7 @@ use super::compact_store::{
     meta_with_borrow_count, notify_inline_value_changed, read_soa_pod, replace_soa_value, soa_arena_ptr,
     soa_value_equals, vtable_for, write_soa_value, InlinePropertySlot, Under, INLINE_SLOTS, META_BORROW_MAX,
 };
-use super::effective_value::cast_effective_value;
+use super::effective_value::{cast_effective_value, entry_value};
 use super::{
     entry_ptr_eq, frame_ptr_eq, BindingSource, BoxedBindingEntry, BoxedLocalValueBindingObserver, BoxedSource,
     DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
@@ -189,6 +189,10 @@ struct ValueStoreRareExt {
     below: OptionCell<Rc<inherited_record::InheritedRecord>>,
     /// Moves when a frame is added or removed.
     frames_changed: Cell<u32>,
+    /// A frame has an entry that gives its property a value and that nobody asked for it (`note_unasked`).
+    has_unasked: Cell<bool>,
+    /// Somebody ended an expression that a setter of a style gave the element (`note_ended`).
+    has_ended: Cell<bool>,
     /// What the element keeps beside its state, when its styles need it.
     style_extra: RefCell<Option<style_part::StyleExtra>>,
     /// The state of an element that has this part; without it the store has the state itself.
@@ -987,9 +991,19 @@ impl ValueStore {
             frame.add_binding_expression(source.clone());
             if existing_priority.is_none_or(|p| priority <= p) {
                 source.start(true);
+                self.note_unasked(property, priority);
             }
         }
         source
+    }
+
+    /// An expression that found nothing when it began, as one of a resource that is missing, told nothing, and gives its property the default value from the
+    /// next look at every property on. An element that has such a one goes to its next state with a look at it (`take_unasked`).
+    fn note_unasked(&self, property: &FerroProperty, priority: BindingPriority) {
+        let is_given = |value: EffectiveValueRef| value.priority() <= priority || value.base_priority() <= priority;
+        if !self.get_rare_effective_value(property).is_some_and(is_given) {
+            self.rare().has_unasked.set(true);
+        }
     }
 
     /// A binding expression of the store that reads the templated parent of the owner started:
@@ -1046,11 +1060,17 @@ impl ValueStore {
     /// The binding expression that is currently active on the property, if
     /// any.
     pub fn get_expression(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
+        self.expression(owner, property, true)
+    }
+
+    /// [`get_expression`](Self::get_expression), or, where it is not handed out (`is_kept`), one that says what kind of value the property has: it
+    /// may be another one than that of the element, which goes on as it is.
+    pub(crate) fn expression(&self, owner: &FerroObject, property: &'static FerroProperty, is_kept: bool) -> Option<Rc<dyn BindingExpressionBase>> {
         self.write_out_template_of(owner, property);
         let local = || self.get_local_expression(property);
         let has_local = self.has_local_value_binding(property);
         if self.has_style() {
-            return self.style_expression(owner, property, has_local).unwrap_or_else(local);
+            return self.style_expression(owner, property, has_local, is_kept).unwrap_or_else(local);
         }
 
         for frame in self.frames().iter().rev() {
@@ -1146,11 +1166,11 @@ impl ValueStore {
         } else if has_value_changed {
             if priority == BindingPriority::LocalValue {
                 // What a binding gives is a local value, and has the place of one: in the object, where it is read and laid
-                // out from, and where a language binding writes it itself.
-                let value = if self.get_rare_effective_value(property).is_none() { entry.get_value_boxed() } else { None };
-                match (value.filter(|value| (**value).type_id() == property.property_type()), property.styled_codec_if_any()) {
-                    (Some(value), Some(codec)) => codec.set_local_boxed(owner, value),
-                    _ => self.get_or_add_effective_value(owner, property).set_local_value_and_raise_entry(owner, &**entry),
+                // out from, and where a language binding writes it itself. A typed binding gives it without a box.
+                let codec = property.styled_codec_if_any().filter(|_| self.get_rare_effective_value(property).is_none());
+                let mut give = |out: &mut dyn Any| entry_value(&**entry, out).filter(|value| (**value).type_id() == property.property_type());
+                if !codec.is_some_and(|codec| codec.set_local_given(owner, &mut give)) {
+                    self.get_or_add_effective_value(owner, property).set_local_value_and_raise_entry(owner, &**entry);
                 }
             } else if priority > BindingPriority::LocalValue
                 && !self.has_higher_than_local_frames()
@@ -1159,22 +1179,12 @@ impl ValueStore {
                 // Lower-precedence frames cannot override an inline LocalValue slot.
             } else {
                 match self.get_or_promote_effective_value(owner, property) {
-                    // A value set over that of a rule that is off by now.
-                    Some(existing) if existing.is_overriden_current_value() && self.has_style() && self.waits_for_its_rule(entry) => {}
+                    // A value set over that of another rule, where this one is off.
+                    Some(existing)
+                        if existing.is_overriden_current_value() && self.has_style() && !self.is_giving(entry) && self.waits_for_its_rule(entry) => {}
                     Some(existing) => {
                         if priority <= existing.base_priority() {
-                            // Fast path: when `entry` is already the active winning entry at this
-                            // exact priority and still holds a value (e.g. a Style DynamicResource
-                            // switching from Light brush to Dark brush), update in place in O(1)
-                            // instead of rescanning every ValueFrame on the control.
-                            if self.styling_count() == 0
-                                && existing.priority() == priority
-                                && existing.base_priority() == priority
-                                && existing
-                                    .value_entry()
-                                    .is_some_and(|current| std::ptr::addr_eq(Rc::as_ptr(&current), Rc::as_ptr(entry)))
-                                && entry.has_value()
-                            {
+                            if self.changes_in_place(&existing, property, entry, priority) {
                                 existing.set_and_raise(owner, entry, priority);
                             } else {
                                 self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
@@ -1393,6 +1403,8 @@ impl ValueStore {
         self.record_current_write(property);
         self.value_changes(owner);
         let effective = self.get_or_add_effective_value(owner, property);
+        #[cfg(feature = "language-binding")]
+        self.is_set_over(owner, property);
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
 
@@ -1622,9 +1634,10 @@ impl ValueStore {
                     return unsafe { T::from_storage_trusted(val) };
                 }
             }
-            // SAFETY: what a template or a style gives a property is of the value type of the property.
-            if let Some(val) = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() }) {
-                return val;
+            if !property.inherits() {
+                // SAFETY: what a template or a style gives a property is of the value type of the property.
+                let given = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() });
+                return given.unwrap_or_else(|| property.get_default_value_for(owner));
             }
         }
         if property.inherits() {
@@ -1647,8 +1660,8 @@ impl ValueStore {
                     return Some(val);
                 }
             }
-            if let Some(val) = self.style_stored::<S>(id) {
-                return Some(val);
+            if !prop.inherits() {
+                return self.style_stored::<S>(id);
             }
         }
         if prop.inherits() {
@@ -1675,6 +1688,8 @@ impl ValueStore {
         read: impl FnOnce(&T) -> R,
     ) -> R {
         let id = property.id();
+        // Without its bit in the mask the object has no value of its own.
+        let mut effective = None;
         if (self.bloom_mask.get() & bloom_bit(id)) != 0 {
             if let Some(idx) = self.find_inline_index(id) {
                 // SAFETY: short read-only copy of metadata & payload word.
@@ -1707,15 +1722,15 @@ impl ValueStore {
                     }
                 }
             }
-        }
-        let effective = self.get_rare_effective_value(property.as_property());
-        if effective.is_none() {
-            // The box is held while it is read.
-            if let Some((value, _)) = self.given_value(id) {
-                let value: &dyn Any = (*value).as_any();
-                debug_assert!(value.is::<T>());
-                // SAFETY: what a template or a style gives a property is of the value type of the property.
-                return read(unsafe { &*(value as *const dyn Any as *const T) });
+            effective = self.get_rare_effective_value(property.as_property());
+            if effective.is_none() && !property.inherits() {
+                // The box is held while it is read.
+                if let Some((value, _)) = self.given_value(id) {
+                    let value: &dyn Any = (*value).as_any();
+                    debug_assert!(value.is::<T>());
+                    // SAFETY: what a template or a style gives a property is of the value type of the property.
+                    return read(unsafe { &*(value as *const dyn Any as *const T) });
+                }
             }
         }
         let value = effective.or_else(|| {
@@ -1774,36 +1789,36 @@ impl ValueStore {
                 return fast;
             }
         }
-        self.try_get_inherited_stored_slow::<S>(prop)
+        self.try_get_inherited_stored_slow::<S>(prop, fits_inline_payload::<S>() && !std::mem::needs_drop::<S>())
     }
 
-    /// The inherited value, read where it is: a slot of a holder stays a slot.
+    /// The inherited value, read where it is: a slot of a holder stays a slot. `asked`: the nearest holder has none.
     #[inline(never)]
-    fn try_get_inherited_stored_slow<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
+    fn try_get_inherited_stored_slow<S: StyledValue>(&self, prop: &'static FerroProperty, asked: bool) -> Option<S> {
         let mut holder = self.inheritance_ancestor()?;
-        for _ in 0..NEAR_HOLDERS {
-            if let Some(value) = holder.values().held_stored::<S>(&holder, prop) {
-                return Some(value);
+        for place in 0..NEAR_HOLDERS {
+            if place > 0 || !asked {
+                if let Some(value) = holder.values().held_stored::<S>(prop.id()) {
+                    return Some(value);
+                }
             }
             let above = holder.values().holder_above(&holder)?;
             holder = above;
         }
         let store = holder.values();
-        store.held_stored::<S>(&holder, prop).or_else(|| store.inherited_by_holder(&holder, prop).map(|value| cast_effective_value::<S>(&*value).value()))
+        store.held_stored::<S>(prop.id()).or_else(|| store.inherited_by_holder(&holder, prop).map(|value| cast_effective_value::<S>(&*value).value()))
     }
 
-    /// The value of an inherited property that a holder has itself.
+    /// The value of an inherited property that a holder has itself: in a slot or an effective value ([`with_given`](Self::with_given)).
     #[inline]
-    fn held_stored<S: StyledValue>(&self, owner: &Ref<FerroObject>, prop: &'static FerroProperty) -> Option<S> {
-        let id = prop.id();
+    fn held_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
         }
         if let Some(value) = self.try_read_inline_stored::<S>(id) {
             return Some(value);
         }
-        let value = if self.has_rare_values() { self.try_read_rare_stored::<S>(id) } else { None };
-        value.or_else(|| self.get_or_promote_effective_value(owner, prop).map(|value| cast_effective_value::<S>(&*value).value()))
+        if self.has_rare_values() { self.try_read_rare_stored::<S>(id) } else { None }
     }
 
     pub fn is_animating(&self, property: &FerroProperty) -> bool {
@@ -2154,6 +2169,9 @@ impl ValueStore {
             self.get_or_promote_effective_value(owner, property)
         };
         match existing {
+            Some(existing) if !existing.changes_by_a_look() && self.changes_in_place(&existing, property, entry, priority) => {
+                existing.set_and_raise(owner, entry, priority);
+            }
             Some(existing) => {
                 if priority <= existing.base_priority() {
                     self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
@@ -2161,6 +2179,26 @@ impl ValueStore {
             }
             None => self.add_value_of_source(owner, property, entry, priority),
         }
+    }
+
+    /// Whether the value of a property is the one of `entry`, which has another one now: that is written in its place, and no
+    /// frame is looked at, as none of the others changed. An animation does this with every tick, but where a look finds more
+    /// than its new value: another strongest entry, an explicit coercion, or the coercion of the base value, which is asked
+    /// again. Below the animations the new value always counts: also over a value that was set over it, whether the style of
+    /// `entry` is on or not, and before a stronger entry of its priority that the last look passed over.
+    fn changes_in_place(
+        &self,
+        existing: &EffectiveValueRef,
+        property: &'static FerroProperty,
+        entry: &Rc<dyn IValueEntry>,
+        priority: BindingPriority,
+    ) -> bool {
+        let is_base = existing.base_priority() == priority;
+        self.styling_count() == 0
+            && existing.priority() == priority
+            && (is_base || priority == BindingPriority::Animation && !property.has_coercion() && !existing.changes_by_a_look())
+            && existing.is_given_by(entry)
+            && entry.has_value()
     }
 
     /// A frame has another value of a property that nobody asked it for. What is below an animation is current all the same. Where the property has no value the
@@ -3093,6 +3131,10 @@ impl ValueStore {
         }
         if self.find_inline_index(id).is_some() {
             return self.promote_inline_slot(owner, property);
+        }
+        if property.inherits() {
+            // Neither a template nor a style gives it one without an effective value.
+            return self.get_rare_effective_value(property);
         }
         self.write_out_template_of(owner, property);
         self.get_rare_effective_value(property).or_else(|| self.promote_style_winner(owner, property))

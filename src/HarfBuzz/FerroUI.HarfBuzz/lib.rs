@@ -14,6 +14,8 @@ mod point_size_and_variation_tests;
 #[cfg(test)]
 mod shaping_edit_tests;
 #[cfg(test)]
+mod text_cost_tests;
+#[cfg(test)]
 mod typography_tests;
 mod harf_buzz_typeface;
 mod hb;

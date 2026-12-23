@@ -5,6 +5,7 @@
 //! comments say where. Also holds the layout based tests of upstream's run
 //! cache tests and empty shaped buffer tests.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::media::text_formatting::testing::{
@@ -2148,4 +2149,61 @@ fn addition_zero_constraint_and_max_height_trimming() {
     let formatter = <dyn TextFormatter>::current();
 
     assert!(Rc::ptr_eq(&formatter, &<dyn TextFormatter>::current()));
+}
+
+/// A text of a thousand lines asks ten of them for the one of a position.
+#[test]
+fn few_lines_are_asked_for_the_line_of_a_position() {
+    for before in 0..=1_000 {
+        let asked = Cell::new(0);
+        let found = crate::media::text_formatting::text_layout::count_before(1_000, |index| {
+            asked.set(asked.get() + 1);
+            index < before
+        });
+        assert_eq!(found, before);
+        assert!(asked.get() <= 10, "{} lines were asked for the one after {before}", asked.get());
+    }
+}
+
+/// The line of a position, of a height and of a range is the one a walk over the lines from the
+/// first gives, at every position of texts with empty lines, wrapped lines and lines left out.
+#[test]
+fn the_line_of_a_position_is_the_one_a_walk_over_the_lines_gives() {
+    let _scope = TextTestScope::new();
+    for text in ["", "\n", "one", "one two three four five\n\nsix\r\nseven eight nine ten\n", "\n\n\nabc"] {
+        for (max_width, max_lines) in [(f64::INFINITY, 0), (50.0, 0), (50.0, 3)] {
+            let layout = layout(
+                text,
+                TextLayoutOptions { text_wrapping: TextWrapping::Wrap, max_width, max_lines, ..options() },
+            );
+            let lines = layout.text_lines();
+            let end = |index: usize| lines[index].first_text_source_index() + lines[index].length();
+            let last = lines.len() - 1;
+            for position in 0..=text.len() as i32 + 2 {
+                let line = (0..last).find(|&index| end(index) > position).unwrap_or(last);
+                assert_eq!(layout.hit_test_text_position(position).y, layout.line_origin(line).y, "{position} of {text:?}");
+                for trailing in [false, true] {
+                    let contains = |index: &usize| {
+                        position >= lines[*index].first_text_source_index()
+                            && position <= end(*index) - if trailing { 0 } else { 1 }
+                    };
+                    let line = (0..=last).find(contains).unwrap_or(last);
+                    assert_eq!(
+                        layout.get_line_index_from_character_index(position, trailing),
+                        line as i32,
+                        "{position} of {text:?}, trailing {trailing}"
+                    );
+                }
+                let covered = (0..=last).any(|index| end(index) > position && lines[index].first_text_source_index() <= position);
+                let rects = layout.hit_test_text_range(position, 1);
+                assert!(rects.is_empty() || covered, "{position} of {text:?}");
+                assert!(rects.iter().all(|rect| rect.y == layout.line_origin(line).y), "{position} of {text:?}");
+            }
+            for step in -2..=(layout.height() / 3.0) as i32 + 2 {
+                let y = f64::from(step) * 3.0;
+                let line = (0..=last).find(|&index| layout.line_origin(index).y + lines[index].height() > y);
+                assert_eq!(layout.line_index_at_y(y), Some(line.unwrap_or(last)), "{y} of {text:?}");
+            }
+        }
+    }
 }

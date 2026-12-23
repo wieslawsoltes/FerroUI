@@ -11,10 +11,6 @@ using System.Linq;
 using Avalonia.Controls.Selection;
 using Avalonia.Controls.Utils;
 using Avalonia.Data;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Metadata;
-using Avalonia.Threading;
 
 namespace Avalonia.Controls.Primitives
 {
