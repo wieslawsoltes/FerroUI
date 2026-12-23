@@ -1210,6 +1210,8 @@ These hold for every change that is made for speed, memory or size.
    change that does not improve what it was made for is left out, with its numbers.
 7. **The gate.** A narrow change gets a gate of the suites that run it; the whole gate runs on
    the last part of a stack of changes, before the stack lands (section 8.1).
+8. **The measurement is checked first.** Section 8.7 has the measurements that were wrong and the
+   rules that came of them; a number that breaks one of them decides nothing.
 
 ### 8.5 The goal: a smooth 60 frames a second in the scenes of the comparison
 
@@ -1376,6 +1378,45 @@ makes.
 
 - Pool telemetry on `patchwork:17` / `patchwork:20` (200 frames): `5` promotions, `564–568` hits, `3` invalidations, `0` evictions, `1.21–1.24 MiB` peak VRAM.
 - **Decision: KEPT** (`#821`). Visual parity: `0` differing pixels on `gauntlet:16`, `max_d = 1` on `patchwork:20` (`0` pixels > 1 across 4.2M pixels), and `0.021%` edge pixels (`max_d = 24`) on continuously fractional-Y-translating `PatchCard`s in `patchwork:17` (matching standard `BitmapCache` bilinear sampling).
+
+### 8.7 Measurements that were wrong, and what they teach
+
+Each of these gave a number that was believed for a time. None was a fault of the clock or of the counter: the number was right, and it was not the
+number of what it was called. The list grows with every new case.
+
+| What was measured | What it seemed to say | What was true | Rule |
+|---|---|---|---|
+| Instructions of the UI thread in the gauntlet, with its looks at an empty queue while it waits for the render thread | 56.45 million a frame on main, 58.25 million after: 3 % dearer | Two profiles of each side had 9 % and 11 % fewer samples in the jobs of the thread. A thread that is done sooner waits longer and looks more often, and the call that reads the counter was 7 % and 9 % of the samples of the thread | 1 |
+| Time a frame in the scene `width`, divided by the frames that were drawn | 7.8 times faster (0.46 ms to 0.06 ms) | 12 of 240 frames were drawn before and all 240 after, for the same pictures: more work, not less (section 9.131) | 2 |
+| Work of the render thread a frame in `cards`, where every frame is another picture | The base does less | The base left out 20 to 30 of 240 pictures | 2 |
+| Instructions of the whole process in the still wall, and times with differences under 0.05 ms left out | No change | The UI thread took 0.019 ms where the base took 0.014 ms; the 3.7 million instructions of the render thread covered its 90,000 (section 9.133) | 3 |
+| Instructions of a whole start | The same or fewer | One part of it, setting the content of a window of tiles, had gone from 213 to 384 million | 3 |
+| Two times of the scene `list` in three rounds | Slower than the tolerance | Six turns of each side gave 3.17, 3.24, 3.07 and 3.28, 3.15, 3.02 ms | 4 |
+| Repeatability of the counts, stated as 0.3 % | Every larger difference is real | It had not been measured. The same program twice, 23 scenes: up to 2,449 instructions a frame on the UI thread, 0.6 % on the render thread, 1.3 % of a start, 1.7 % of the memory, 2.8 % of its growth | 4 |
+| A change of the Vulkan renderer, on a machine where the benchmark draws with OpenGL by default | First frames up to 39 % slower | Neither side ran the changed code | 5 |
+| A branch against the newest main instead of the commit it was made from | Differences of the branch | They were those of the commits main had got since | 6 |
+| Tests on a second machine whose jobs share one folder of sources; programs started without the environment that names the library | Failures and passes of one state | The sources were of two states, or the library was an older one | 6 |
+
+**The rules**
+
+1. **Count work, not waiting.** A loop that polls is neither timed nor counted while it has nothing to do. The cost of the measuring itself is looked up
+   in a profile. A side that is faster must not be able to look dearer because it waits longer.
+2. **Say how many.** A number for each frame goes with the number of frames that were drawn and the number that had to be. A scene in which every frame is
+   another picture is compared by the picture, and one in which pictures are missing is a fault, not a gain. An improvement of several times that nobody
+   planned is a reason to look for the frames.
+3. **No sum without its parts.** Each thread, and each part of a start, has a line of its own. An absolute limit below which nothing is reported is
+   smaller than the smallest cost it is used for.
+4. **Know the scatter before the difference.** The same program is measured twice first, in all scenes, and what differs there is the least that is
+   believed. A time that moved with the same instructions is measured again in turns, and never decides alone.
+5. **Prove that the changed code runs**: a counter, a profile or a test shows it on both sides, on the machine, the backend and the build that is
+   measured. An operation has a check that it did what its name says.
+6. **Know what was measured.** Both sides are built from a named commit, with the same test program, the same profile and the same toolchain, in
+   folders no other job writes to. A file that was deleted in the sources is deleted in the copy. The base is the commit the change was made from.
+   After a change of the test program, or of what it counts, the numbers from before are not compared with new ones: both sides are measured again.
+7. **Two ways that agree.** A loss or a gain that is acted on shows in the count and in a profile. Where the two disagree, the measurement is looked at
+   before the code.
+8. **Write down what was measured, not what is expected.** A number in a document has a run behind it, with its commit, scene and machine. What was not
+   measured is said to be not measured. These benchmarks draw into memory as fast as they can: their times are not frame rates on a display.
 
 ## 9. Deviations from upstream for frame cost
 
