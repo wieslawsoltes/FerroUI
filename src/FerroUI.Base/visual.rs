@@ -65,9 +65,9 @@ const CLIPPED_NODES: u32 = 32;
 pub(crate) const LISTED_CHILDREN: usize = 48;
 pub(crate) const LISTED_VISUALS: usize = 48;
 
-/// The padded rectangle outside of which nothing that a composition visual shows is seen, in the space of that visual, and the visual whose
-/// clip it is.
-pub(crate) type ClipOfHolder = Option<(Ref<Visual>, (f64, f64, f64, f64))>;
+/// The padded rectangle outside of which nothing that a composition visual shows is seen, in the space of that visual, the visual whose
+/// clip it is, and whether something is known to be left out for it, which the visuals up to that one are marked for.
+pub(crate) type ClipOfHolder = Option<(Ref<Visual>, (f64, f64, f64, f64), bool)>;
 
 /// Base class for controls that provides rendering and related visual
 /// properties.
@@ -1494,9 +1494,7 @@ impl Visual {
             return;
         }
         bump_geometry_version();
-        if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
-            bump_deferred_geometry_version();
-        }
+        self.look_again_at_what_is_left_out();
         self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
     }
 
@@ -1545,9 +1543,7 @@ impl Visual {
         if old != new_bounds {
             self.bounds.set(new_bounds);
             bump_geometry_version();
-            if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
-                bump_deferred_geometry_version();
-            }
+            self.look_again_at_what_is_left_out();
             // Directly push the updated offset on the dedicated container visual so even
             // synchronous inspection sees the new offset immediately, then queue a lightweight
             // properties-dirty sync (no re-record, no child walk).
@@ -2533,25 +2529,28 @@ impl Visual {
 
     /// Whether this elided visual lies completely outside its `ClipToBounds` composition holder's
     /// padded viewport, so its `render()` pass can be safely deferred until scroll or layout
-    /// brings it near the viewport. Returns `Some(holder)` when outside.
-    pub(crate) fn offscreen_clip_holder(
+    /// brings it near the viewport. The visuals from the holder up to the one that clips are marked then.
+    pub(crate) fn is_offscreen_in_clip(
         &self,
         placements: &mut CompositionItemPlacements,
         holder_clips: &mut rustc_hash::FxHashMap<usize, ClipOfHolder>,
-    ) -> Option<Ref<Visual>> {
-        let CompositionItemPlacement { holder, position: (x, y), .. } = self.composition_item_placement(placements)?;
+    ) -> bool {
+        let Some(CompositionItemPlacement { holder, position: (x, y), .. }) = self.composition_item_placement(placements)
+        else {
+            return false;
+        };
         let hkey = &*holder as *const Visual as usize;
         let clip = match holder_clips.entry(hkey) {
             std::collections::hash_map::Entry::Occupied(known) => known.into_mut(),
             std::collections::hash_map::Entry::Vacant(entry) => entry.insert(holder.clip_of_holder(placements)),
         };
-        let (clips, (min_x, min_y, max_x, max_y)) = clip.as_ref()?;
+        let Some((clips, (min_x, min_y, max_x, max_y), is_marked)) = clip else { return false };
         let vbounds = self.bounds();
-        if x + vbounds.width < *min_x || x > *max_x || y + vbounds.height < *min_y || y > *max_y {
-            Some(clips.clone())
-        } else {
-            None
+        let is_outside = x + vbounds.width < *min_x || x > *max_x || y + vbounds.height < *min_y || y > *max_y;
+        if is_outside && !std::mem::replace(is_marked, true) {
+            holder.mark_deferred_up_to(clips);
         }
+        is_outside
     }
 
     /// The clip that cuts what the composition visual of this visual shows: its own, or that of the nearest composition visual above it
@@ -2581,12 +2580,32 @@ impl Visual {
         }
         let pad_x = bounds.width.max(256.0);
         let pad_y = bounds.height.max(256.0);
-        Some((holder, (-pad_x - x, -pad_y - y, bounds.width + pad_x - x, bounds.height + pad_y - y)))
+        Some((holder, (-pad_x - x, -pad_y - y, bounds.width + pad_x - x, bounds.height + pad_y - y), false))
     }
 
-    /// Marks ancestors from `self`'s parent up to `holder` with `ELIDED_HAS_DEFERRED` so future
-    /// bounds changes on that path wake deferred offscreen visuals.
-    pub(crate) fn mark_deferred_ancestors(&self, holder: &Ref<Visual>) {
+    /// Marks this visual, which shows others that are left out, and the ones above it up to `clips`, whose clip leaves them out, as
+    /// [`mark_deferred_ancestors`](Self::mark_deferred_ancestors) does. All of them, once for a pass: they were marked before up to the
+    /// clip of that time, which may have been a nearer one.
+    fn mark_deferred_up_to(&self, clips: &Ref<Visual>) {
+        let mut cur = Some(self.to_ref());
+        while let Some(node) = cur {
+            node.elided_state.set(node.elided_state.get() | ELIDED_HAS_DEFERRED);
+            cur = if node.ptr_eq(clips) { None } else { node.visual_parent() };
+        }
+    }
+
+    /// What decides whether the visual, or one below it, is left out changed: the next update pass looks at those again.
+    #[inline]
+    fn look_again_at_what_is_left_out(&self) {
+        if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
+            bump_deferred_geometry_version();
+        }
+    }
+
+    /// Marks the visuals above `self` with `ELIDED_HAS_DEFERRED`, so that a change of one of them has what is left out looked at again. It
+    /// ends at a marked one: the visual that shows `self` is marked, with all up to the one that clips
+    /// ([`is_offscreen_in_clip`](Self::is_offscreen_in_clip)), and a mark further down was made up to a clip as well.
+    pub(crate) fn mark_deferred_ancestors(&self) {
         let mut cur = self.visual_parent();
         while let Some(node) = cur {
             let state = node.elided_state.get();
@@ -2594,9 +2613,6 @@ impl Visual {
                 break;
             }
             node.elided_state.set(state | ELIDED_HAS_DEFERRED);
-            if node.ptr_eq(holder) {
-                break;
-            }
             cur = node.visual_parent();
         }
     }
