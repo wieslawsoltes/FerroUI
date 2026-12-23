@@ -248,6 +248,10 @@ impl VisualSets {
     }
 }
 
+/// How many update passes are made for one frame, when what comes into view brings in more. Two are enough but for a drawing that asks for the
+/// composition visuals of others.
+const PASSES_OF_A_FRAME: u32 = 8;
+
 /// A renderer that utilizes a [`Compositor`] to render the visual tree.
 pub struct CompositingRenderer {
     this: Weak<CompositingRenderer>,
@@ -277,6 +281,11 @@ pub struct CompositingRenderer {
     deferred_offscreen: RefCell<Vec<WeakRef<Visual>>>,
     /// Last `geometry_version()` at which `deferred_offscreen` was checked.
     deferred_geometry_version: Cell<u64>,
+    /// Whether one of them may be below another one.
+    lists_below_listed: Cell<bool>,
+    /// What was left out and is recorded in the next update pass, which is for the same frame: a pass found it in view, or below something
+    /// that came into view.
+    came_in: RefCell<Vec<Ref<Visual>>>,
     /// Whether the renderer is placing a composition visual created outside an update pass.
     placing: Cell<bool>,
     queued_update: Cell<bool>,
@@ -332,6 +341,8 @@ impl CompositingRenderer {
             item_placements: RefCell::default(),
             deferred_offscreen: RefCell::new(Vec::new()),
             deferred_geometry_version: Cell::new(0),
+            lists_below_listed: Cell::new(false),
+            came_in: RefCell::new(Vec::new()),
             placing: Cell::new(false),
             queued_update: Cell::new(false),
             queued_scene_invalidation: Cell::new(false),
@@ -904,6 +915,9 @@ impl CompositingRenderer {
             }
             true
         });
+        if !woken.is_empty() {
+            self.unlist_what_came_in(&mut deferred);
+        }
         let target_cap = deferred.len().max(256);
         if deferred.capacity() > deferred.len().saturating_mul(2).max(1024) {
             deferred.shrink_to(target_cap);
@@ -938,6 +952,40 @@ impl CompositingRenderer {
         }
     }
 
+    /// `visual`, which has no composition visual, is not recorded before it comes near the clip it is far outside of: with the one above it,
+    /// or listed for itself.
+    fn leave_out(&self, visual: &Visual, with_parent: bool) {
+        visual.set_deferred_offscreen(true);
+        if visual.has_deferred_offscreen() || (!with_parent && visual.has_deferred_offscreen_parent()) {
+            self.lists_below_listed.set(true);
+        }
+        if with_parent {
+            return;
+        }
+        visual.mark_deferred_ancestors();
+        let mut deferred = self.deferred_offscreen.borrow_mut();
+        let was_empty = deferred.is_empty();
+        deferred.push(visual.to_ref().downgrade());
+        if was_empty {
+            self.deferred_geometry_version.set(crate::visual::deferred_geometry_version());
+        }
+    }
+
+    /// Takes what is not left out any more off `deferred`, where something that came in may have had others below it that are listed as
+    /// well: one that is left out again is listed once.
+    fn unlist_what_came_in(&self, deferred: &mut Vec<WeakRef<Visual>>) {
+        if self.lists_below_listed.get() {
+            deferred.retain(|weak| weak.upgrade().is_some_and(|visual| visual.is_deferred_offscreen()));
+            self.lists_below_listed.set(!deferred.is_empty());
+        }
+    }
+
+    /// How many visuals are listed as left out.
+    #[cfg(test)]
+    pub(crate) fn left_out_count(&self) -> usize {
+        self.deferred_offscreen.borrow().len()
+    }
+
     /// What `visual`, which has no composition visual, drew follows it (section 9.42), and so do the composition visuals below.
     fn follow_in_pass(&self, visual: &Visual) {
         let moved = {
@@ -956,7 +1004,46 @@ impl CompositingRenderer {
         // Before anything is synchronized: a visual that is still out of the tree lets go of
         // its composition visual here, and its former parent is synchronized below.
         self.release_departed();
+        let mut passes = 1;
+        while self.update_pass() {
+            passes += 1;
+            if passes > PASSES_OF_A_FRAME {
+                self.queue_update();
+                break;
+            }
+        }
+        self.item_placements.borrow_mut().clear();
+        if let Some(root) = self.root.upgrade() {
+            self.composition_target.set_size(root.client_size());
+            self.composition_target.set_scaling(root.render_scaling());
+        }
 
+        let commit = self.compositor.request_composition_batch_commit_async();
+        if !self.queued_scene_invalidation.get() {
+            self.queued_scene_invalidation.set(true);
+            // Updated hit-test information is available after full render
+            let key = self.key;
+            let dispatcher = self.compositor.dispatcher().clone();
+            commit.rendered().on_completed(move || {
+                dispatcher.post(
+                    move || {
+                        let renderer =
+                            RENDERERS.with(|renderers| renderers.borrow().get(&key).and_then(Weak::upgrade));
+                        if let Some(renderer) = renderer {
+                            renderer.queued_scene_invalidation.set(false);
+                            let size = renderer.root.upgrade().map_or(Size::default(), |root| root.client_size());
+                            renderer.raise_scene_invalidated(&SceneInvalidatedEventArgs::new(Rect::from_size(size)));
+                        }
+                    },
+                    DispatcherPriority::INPUT,
+                );
+            });
+        }
+    }
+
+    /// Brings what the composition tree shows of the visuals in the sets up to date. Whether there is more for the same frame: something that
+    /// was left out came into view.
+    fn update_pass(&self) -> bool {
         // The visuals whose drawing changed. A visual that has no composition visual gets one
         // here when it needs one; one that needs none stays without (section 9.41), and what
         // it draws is an item of the composition visual above (section 9.42). The child
@@ -1005,22 +1092,14 @@ impl CompositingRenderer {
             // Defer recording elided visuals that lie outside their ClipToBounds holder's
             // padded viewport until scroll or layout brings them near the viewport.
             if comp.is_none() && !needs_own {
-                if visual.has_deferred_offscreen_parent() {
-                    visual.set_deferred_offscreen(true);
-                    self.release_stale_retained_draw_data(visual);
-                    self.follow_in_pass(visual);
-                    continue;
-                }
-                if visual.is_offscreen_in_clip(&mut self.item_placements.borrow_mut(), &mut holder_clips) {
-                    if !visual.is_deferred_offscreen() {
-                        visual.set_deferred_offscreen(true);
-                        visual.mark_deferred_ancestors();
-                        let mut deferred = self.deferred_offscreen.borrow_mut();
-                        let was_empty = deferred.is_empty();
-                        deferred.push(visual.to_ref().downgrade());
-                        if was_empty {
-                            self.deferred_geometry_version.set(crate::visual::deferred_geometry_version());
-                        }
+                let with_parent = visual.is_left_out_with_parent();
+                if with_parent
+                    || visual.is_offscreen_in_clip(&mut self.item_placements.borrow_mut(), &mut holder_clips)
+                {
+                    if visual.is_deferred_offscreen() {
+                        visual.part_from_what_is_left_out(&mut self.came_in.borrow_mut());
+                    } else {
+                        self.leave_out(visual, with_parent);
                     }
                     self.release_stale_retained_draw_data(visual);
                     // What it drew is not left where it was.
@@ -1029,16 +1108,11 @@ impl CompositingRenderer {
                 }
             }
             if visual.is_deferred_offscreen() {
-                let mut subtree = Vec::new();
-                visual.wake_deferred_subtree(&mut subtree);
-                if subtree.len() > 1 {
-                    let mut sets = self.sets.borrow_mut();
-                    for descendant in &subtree[1..] {
-                        sets.add_dirty(descendant, false);
-                    }
-                    drop(sets);
-                    self.queue_update();
-                }
+                // It is recorded here, and what is below it in the next pass.
+                let mut came_in = self.came_in.borrow_mut();
+                let itself = came_in.len();
+                visual.wake_deferred_subtree(&mut came_in);
+                came_in.remove(itself);
             }
             // What it drew as an item of the composition visual above (section 9.42).
             let mut item = if comp.is_none() { visual.composition_item() } else { None };
@@ -1163,6 +1237,9 @@ impl CompositingRenderer {
             } else {
                 self.list_around_when_clip_changed(visual);
                 self.follow_in_pass(visual);
+                if visual.is_deferred_offscreen() {
+                    visual.part_from_what_is_left_out(&mut self.came_in.borrow_mut());
+                }
             }
         }
         self.place_late_in_pass();
@@ -1249,33 +1326,14 @@ impl CompositingRenderer {
                 self.rest_after_burst();
             }
         }
-        self.item_placements.borrow_mut().clear();
-        if let Some(root) = self.root.upgrade() {
-            self.composition_target.set_size(root.client_size());
-            self.composition_target.set_scaling(root.render_scaling());
+        let mut came_in = self.came_in.borrow_mut();
+        if !came_in.is_empty() {
+            self.unlist_what_came_in(&mut self.deferred_offscreen.borrow_mut());
+            let mut sets = self.sets.borrow_mut();
+            came_in.drain(..).for_each(|visual| sets.add_dirty(&visual, false));
+            return true;
         }
-
-        let commit = self.compositor.request_composition_batch_commit_async();
-        if !self.queued_scene_invalidation.get() {
-            self.queued_scene_invalidation.set(true);
-            // Updated hit-test information is available after full render
-            let key = self.key;
-            let dispatcher = self.compositor.dispatcher().clone();
-            commit.rendered().on_completed(move || {
-                dispatcher.post(
-                    move || {
-                        let renderer =
-                            RENDERERS.with(|renderers| renderers.borrow().get(&key).and_then(Weak::upgrade));
-                        if let Some(renderer) = renderer {
-                            renderer.queued_scene_invalidation.set(false);
-                            let size = renderer.root.upgrade().map_or(Size::default(), |root| root.client_size());
-                            renderer.raise_scene_invalidated(&SceneInvalidatedEventArgs::new(Rect::from_size(size)));
-                        }
-                    },
-                    DispatcherPriority::INPUT,
-                );
-            });
-        }
+        false
     }
 
     fn raise_scene_invalidated(&self, e: &SceneInvalidatedEventArgs) {

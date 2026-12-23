@@ -88,6 +88,60 @@ fn what_moves_far_outside_is_not_shown_where_it_was() {
     }
 }
 
+/// What is under a visual that is far outside the clip and clips nothing itself may be inside: it is looked at where it is, when it is shown and
+/// when it, or the one above it, is placed anew.
+#[test]
+fn a_child_inside_the_clip_is_drawn_when_its_parent_is_far_outside() {
+    let s = CompositorCanvas::new();
+    let viewport = viewport(&s);
+    let world = panel(-5000.0, 0.0, 100.0, 100.0);
+    let inside = TestBorder::filled(5010.0, 10.0, 20.0, 20.0);
+    let outside = TestBorder::filled(7010.0, 40.0, 20.0, 20.0);
+    let with_world = TestBorder::filled(10.0, 70.0, 20.0, 20.0);
+    for child in [&inside, &outside, &with_world] {
+        world.add(child);
+    }
+    viewport.add(&world);
+    s.run_jobs();
+    let drawn = || [&inside, &outside, &with_world].map(|child| child.has_composition_item());
+    assert_eq!([true, false, false], drawn(), "the first is at 10, 10 of the viewport");
+    s.assert_hit_test_first(15.0, 15.0, None, Some(&inside));
+    // It leaves the bounds of its parent, which stays.
+    with_world.set_bounds(Rect::new(5010.0, 70.0, 20.0, 20.0));
+    s.run_jobs();
+    assert_eq!([true, false, true], drawn());
+    s.assert_hit_test_first(15.0, 75.0, None, Some(&with_world));
+    // The parent moves farther away.
+    world.set_bounds(Rect::new(-7000.0, 0.0, 100.0, 100.0));
+    s.run_jobs();
+    assert!(outside.has_composition_item());
+    s.assert_hit_test_first(15.0, 45.0, None, Some(&outside));
+    s.assert_hit_test(15.0, 15.0, None, &[]);
+}
+
+/// A child is not cut by the clip of its parent any more, or is outside the bounds of its parent when that gets smaller.
+#[test]
+fn a_child_inside_the_clip_is_drawn_when_its_parent_does_not_hold_it_any_more() {
+    for way in ["clip", "size"] {
+        let s = CompositorCanvas::new();
+        let viewport = viewport(&s);
+        let world = if way == "clip" { panel(-5000.0, 0.0, 100.0, 100.0) } else { panel(-15000.0, 0.0, 6000.0, 100.0) };
+        world.set_clip_to_bounds(way == "clip");
+        let child = TestBorder::filled(5010.0, 10.0, 20.0, 20.0);
+        world.add(&child);
+        viewport.add(&world);
+        s.run_jobs();
+        assert!(!child.has_composition_item(), "{way}: it is far outside, or cut");
+        match way {
+            "clip" => world.set_clip_to_bounds(false),
+            _ => world.set_bounds(Rect::new(-5000.0, 0.0, 100.0, 100.0)),
+        }
+        s.run_jobs();
+        assert!(child.has_composition_item(), "{way}: the child is at 10, 10 of the viewport");
+        s.assert_hit_test_first(15.0, 15.0, None, Some(&child));
+    }
+}
+
 /// A visual with a composition visual and one without that change places are drawn in the other order, though neither changed itself, and what
 /// they did not pass is not drawn again.
 #[test]
@@ -156,4 +210,36 @@ fn the_offset_of_an_item_is_the_one_in_the_composition_visual_that_shows_it() {
     outer.set_bounds(Rect::new(40.0, 50.0, 60.0, 60.0));
     s.run_jobs();
     assert_eq!(vec![(40.0, 50.0), (45.0, 52.0), (48.0, 56.0)], offsets());
+}
+
+/// One that is left out for itself below one that is left out is listed once, however often either changes, and comes in with it or without.
+#[test]
+fn what_is_left_out_below_something_left_out_is_listed_once() {
+    let s = CompositorCanvas::new();
+    let viewport = viewport(&s);
+    let world = panel(0.0, 5000.0, 100.0, 100.0);
+    let beside = TestBorder::filled(0.0, 3000.0, 20.0, 20.0);
+    let within = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
+    world.add(&beside);
+    world.add(&within);
+    viewport.add(&world);
+    s.run_jobs();
+    let listed = || s.renderer.left_out_count();
+    assert_eq!(2, listed(), "the one above, and the one beside it");
+    for step in 0..6 {
+        world.set_bounds(Rect::new(0.0, 5000.0 + f64::from(step), 100.0, 100.0));
+        beside.set_bounds(Rect::new(0.0, 3000.0 + f64::from(step), 20.0, 20.0));
+        beside.invalidate_visual();
+        world.invalidate_visual();
+        s.run_jobs();
+        assert_eq!(2, listed(), "step {step}");
+    }
+    world.set_bounds(Rect::new(0.0, 50.0, 100.0, 100.0));
+    s.run_jobs();
+    assert_eq!([false, true], [&beside, &within].map(|child| child.has_composition_item()));
+    assert_eq!(1, listed(), "the one beside it is still far outside");
+    world.set_bounds(Rect::new(0.0, -2950.0, 100.0, 100.0));
+    s.run_jobs();
+    assert!(beside.has_composition_item(), "it is at 55 of the viewport");
+    assert_eq!(0, listed());
 }
