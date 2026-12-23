@@ -6,7 +6,7 @@ use crate::SkiaPlatform;
 use ferroui_base::data::TemplateBinding;
 use ferroui_base::media::imaging::WriteableBitmap;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::{Brushes, Color, IBrush, IImage};
+use ferroui_base::media::{Brushes, Color, IBrush, IImage, MediaContext};
 use ferroui_base::platform::surfaces::{
     FramebufferLockProperties, FuncFramebufferRenderTarget, IFramebufferPlatformSurface, IFramebufferRenderTarget,
     IPlatformRenderSurface,
@@ -49,10 +49,22 @@ impl Scope {
         self.services.compositor().commit();
     }
 
+    /// Draws frames until no change is on its way. A change that is made while a batch waits for the render thread is in the
+    /// batch after it, and that one is drawn a frame later (docs/porting/desktop-performance.md, section 9.33).
+    fn draw(&self) {
+        for _ in 0..8 {
+            self.services.run_jobs();
+            if !MediaContext::instance().has_composition_batches_in_flight() {
+                return;
+            }
+        }
+        panic!("a change is on its way after eight frames");
+    }
+
     /// Panics where `shown` does not show what a new window with the same elements shows.
     fn assert_shows_what_a_new_window_shows(&self, shown: &Shown, content: &Control, what: &dyn std::fmt::Debug) {
         let new = Shown::new(self, &copy(content));
-        self.services.run_jobs();
+        self.draw();
         let (shown, wanted) = (shown.pixels(), new.pixels());
         let differs = |index: &usize| shown[index * 4..index * 4 + 4] != wanted[index * 4..index * 4 + 4];
         let other: Vec<usize> = (0..shown.len() / 4).filter(differs).collect();
@@ -363,7 +375,7 @@ fn a_window_shows_what_a_new_one_shows_after_any_changes() {
                     scope.commit(&shown);
                 }
             }
-            scope.services.run_jobs();
+            scope.draw();
             scope.assert_shows_what_a_new_window_shows(&shown, &content, &(seed, step, changes));
         }
     }
