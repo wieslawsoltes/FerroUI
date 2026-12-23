@@ -1,11 +1,7 @@
-#nullable enable
 // The bindings are those of the original (links.props, originals.json).
 using Avalonia.Data.Converters;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.ExpressionNodes;
-using Avalonia.Data.Core.ExpressionNodes.Reflection;
-using Avalonia.LogicalTree;
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Avalonia.Reactive
@@ -44,7 +40,6 @@ namespace Avalonia.Reactive
         }
     }
 
-    /// <summary>The values of a property as those of a binding.</summary>
     internal sealed class AvaloniaPropertyBindingObservable<TSource, TResult>(AvaloniaObject target, AvaloniaProperty property, Func<TSource, TResult>? converter = null)
         : AvaloniaPropertyObservable<TSource, BindingValue<TResult>>(target, property, converter is null ? static value => (TResult)(object?)value! : value => converter(value));
 }
@@ -115,7 +110,6 @@ namespace Avalonia.Data
             return status == 0 ? texts : throw new ExpressionParseException(int.Parse(texts[0], CultureInfo.InvariantCulture), texts[1]);
         }
 
-        /// <summary>The namespace, the owner and the name of a property.</summary>
         internal static (string? Space, string? Owner, string Name) PropertyOf(string text)
             => Read(text, isProperty: true) is [var space, var owner, var name] ? (space, owner == "" ? null : owner, name) : default;
 

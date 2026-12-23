@@ -1,4 +1,3 @@
-#nullable enable
 namespace Avalonia.Utilities;
 
 public partial class WeakEvent<TSender, TEventArgs>

@@ -1,4 +1,3 @@
-#nullable enable
 using Avalonia.PropertyStore;
 
 namespace Avalonia
@@ -130,7 +129,6 @@ namespace Avalonia
 
         // ---- Who hears the changes ---------------------------------------------------------------------------------------
 
-        /// <summary>Whether somebody listens to all the properties of this object.</summary>
         private bool HearsAll => _propertyChanged != null || _rare?.Listeners != null;
 
         private void HearAll()
@@ -161,7 +159,6 @@ namespace Avalonia
             Interlocked.Or(ref ((FerroRecord*)_record)->HeardHigh, high);
         }
 
-        /// <summary>Somebody hears a property from now on, and with it no other one: a method, or a listener this object does not keep.</summary>
         internal void AddPropertyListener(IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs> listener, AvaloniaProperty property) => AddPropertyListener(new WeakHearer(property, listener).Tell, property);
 
         internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty? property)
@@ -189,10 +186,9 @@ namespace Avalonia
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The answer is the same for a name that is gone.")] private protected bool IsOfApplication(string property)
             => !OwnAssemblies.Contains(GetType()) && !(GetType().GetProperty(property, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.DeclaringType is { } type && OwnAssemblies.Contains(type));
 
-        /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
         internal bool HearsInApplication => IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChanged) || IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChangedCore);
 
-        /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
+        /// <summary>Where nobody hears a change, nothing has to be made to tell it.</summary>
         internal bool IsHeard(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property.Id) != null || _record == 0
             || AvaloniaProperty.IsTold(property.AnswerFor(this, ((FerroRecord*)_record)->Class)) || property.IsDirect && property.HasChangedObservers;
 
@@ -217,7 +213,6 @@ namespace Avalonia
         internal T FromTold<T>(StyledProperty<T> property, void* value)
             => StyledProperty<T>.HasObjects && ((FerroObjectForm*)value)->Number == 0 ? property.GetDefaultValue(this) : FromForm(property, value);
 
-        /// <summary>The value in a slot of this object.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal T Here<T>(StyledProperty<T> property, int slot) => FerroSlots.At(_address, slot) is var at && !StyledProperty<T>.HasObjects ? Unsafe.ReadUnaligned<T>(at) : Object(property, *(FerroObjectForm**)at);
 
@@ -308,7 +303,6 @@ namespace Avalonia
             return true;
         }
 
-        /// <summary>Gives the object a value FerroUI has.</summary>
         internal void Adopt<T>(StyledProperty<T> property, T value) => WriteInFerro(property, value, how: 2);
 
         /// <summary>Gives FerroUI a value of this object: a local one, the current one (1), or a local one the property of FerroUI beside it has already (2). The
@@ -602,7 +596,6 @@ namespace Avalonia
                 if (hasErrorChanged && _validates && ((IValueEntry)instance).GetDataValidationState(out var type, out var error)) owner.UpdateDataValidation(_property, type, error);
             }
 
-            /// <summary>Gives FerroUI the value there is now, or that there is none.</summary>
             [SkipLocalsInit]
             internal void Give(AvaloniaObject owner, bool hasValue, T value)
             {
@@ -753,8 +746,6 @@ namespace Avalonia.PropertyStore
             static IEnumerable<ValueEntryDiagnostic> Setters(StyleBase style) => style.Setters.OfType<Setter>().Where(static setter => setter.Property != null).Select(static setter => new ValueEntryDiagnostic(setter.Property!, setter.Value));
         }
 
-        // ---- Bindings ----------------------------------------------------------------------------------------------------
-
         public IDisposable AddBinding<T, TFrom>(AvaloniaProperty<T> property, IObservable<TFrom> source, BindingPriority priority = BindingPriority.LocalValue)
             => new AvaloniaObject.Observed<T, TFrom>(owner, property, source, priority);
 
@@ -767,8 +758,6 @@ namespace Avalonia.PropertyStore
                 // FerroUI follows some for the setters of its styles.
                 ?? (!property.IsDirect && FerroImports.StoreExpression(owner.There, property.Slot.Address) is not 255 and var given ? new FollowedExpression(null, (BindingPriority)(given - 1)) : null);
         }
-
-        // ---- Values ------------------------------------------------------------------------------------------------------
 
         public object? GetValue(AvaloniaProperty property) => property.RouteGetValue(owner);
 
