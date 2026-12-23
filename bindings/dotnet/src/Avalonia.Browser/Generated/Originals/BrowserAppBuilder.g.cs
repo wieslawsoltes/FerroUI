@@ -4,10 +4,7 @@
 using System;
 using System.ComponentModel;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
-using Avalonia.Controls;
-using Avalonia.Metadata;
 
 namespace Avalonia.Browser;
 public partial record BrowserPlatformOptions

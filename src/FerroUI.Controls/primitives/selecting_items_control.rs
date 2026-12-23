@@ -1606,15 +1606,14 @@ impl SelectingItemsControl {
     }
 
     fn get_first_realized_visible_and_enabled_index(&self) -> i32 {
-        let count = self.item_count();
-        for i in 0..count {
-            if let Some(container) = self.container_from_index(i) {
-                if container.is_visible() && container.is_enabled() {
-                    return i;
-                }
-            }
-        }
-        -1
+        let is_first = |index: &i32| {
+            self.container_from_index(*index).is_some_and(|container| container.is_visible() && container.is_enabled())
+        };
+        let first = match self.indexes_with_container() {
+            Some(indexes) => indexes.into_iter().find(is_first),
+            None => (0..self.item_count()).find(is_first),
+        };
+        first.unwrap_or(-1)
     }
 
     /// Update the containers using the current selection.

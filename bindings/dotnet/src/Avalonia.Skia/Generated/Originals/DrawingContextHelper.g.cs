@@ -2,11 +2,7 @@
 #nullable enable
 #pragma warning disable
 using System.Diagnostics.CodeAnalysis;
-using System.Threading.Tasks;
 using Avalonia.Media;
-using Avalonia.Metadata;
-using Avalonia.Platform;
-using Avalonia.Rendering;
 using SkiaSharp;
 
 namespace Avalonia.Skia.Helpers

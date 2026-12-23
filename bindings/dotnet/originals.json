@@ -1291,7 +1291,10 @@
       "only": {
         "Helper": "Epoch",
         "ExpressionHelper": "GetName GetMemberExpression ExpressionNameVisitor"
-      }
+      },
+      "without": [
+        "Types"
+      ]
     },
     "Avalonia.Remote.Protocol/BsonTcpTransport.cs": {
       "only": {
@@ -1332,7 +1335,7 @@
     },
     "Avalonia.OpenGL/GlInterface.cs": {
       "only": {
-        "GlInterface": "_getProcAddress Version Vendor Renderer ContextInfo GlContextInfo new GetProcAddress ClearDepth ShaderSourceString CompileShaderAndGetError LinkProgramAndGetError FromNativeUtf8GetProcAddress"
+        "GlInterface": "_getProcAddress Version Vendor Renderer ContextInfo GlContextInfo new GetProcAddress ClearDepth ShaderSourceString FromNativeUtf8GetProcAddress"
       },
       "replace": {
         "using (var b = new Utf8Buffer(source))\n            {\n                var ptr = b.DangerousGetHandle();\n                var len = new IntPtr(b.ByteLen);": "var text = Encoding.UTF8.GetBytes(source + '\\0');\n            fixed (byte* at = text)\n            {\n                var ptr = (IntPtr)at;\n                var len = new IntPtr(text.Length - 1);"

@@ -2,8 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System.Threading.Tasks;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 
 namespace Avalonia.Input;
 public static partial class AsyncDataTransferItemExtensions

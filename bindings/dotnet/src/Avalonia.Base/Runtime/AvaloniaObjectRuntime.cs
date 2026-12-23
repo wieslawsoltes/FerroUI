@@ -130,10 +130,6 @@ namespace Avalonia
 
         // ---- Who hears the changes ---------------------------------------------------------------------------------------
 
-        /// <summary>Has FerroUI find this object for its element, and call it for these too: it tells the changes of the bounds, of what is above
-        /// the element and what happens in the trees only then.</summary>
-        private protected virtual void RequestHooks(FerroHooks hooks) { }
-
         /// <summary>Whether somebody listens to all the properties of this object.</summary>
         private bool HearsAll => _propertyChanged != null || _rare?.Listeners != null;
 
@@ -196,11 +192,6 @@ namespace Avalonia
         /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
         internal bool HearsInApplication => IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChanged) || IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChangedCore);
 
-        /// <summary>Whether the class is one of an application that overrides the member that is called for the changes of one property.</summary>
-        internal virtual bool OverridesMemberFor(AvaloniaProperty property) => false;
-        /// <summary>Whether a class of this package reacts to the changes of a property itself: <c>tools/hears.py</c> writes the names from the handlers.</summary>
-        internal virtual bool ReactsTo(string property) => false;
-
         /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
         internal bool IsHeard(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property.Id) != null || _record == 0
             || AvaloniaProperty.IsTold(property.AnswerFor(this, ((FerroRecord*)_record)->Class)) || property.IsDirect && property.HasChangedObservers;
@@ -213,20 +204,9 @@ namespace Avalonia
         ref FerroHeld IFerroHolder.Held => ref _held;
 
         Type? IFerroHolder.ClassEntry => ClassEntry;
-        /// <summary>What a class overrides that others have a property of (<c>made_by_net</c> in <c>bind.json</c>): the type alone does not say that objects are made.</summary>
-        internal virtual Type? ClassEntry => null;
 
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, WeakHandle);
-
-        /// <summary>The object for a template of FerroUI, by its handle and its place.</summary>
-        internal virtual object? TemplateOf(ulong handle, ulong place) => null;
-
-        /// <summary>The item at a place, for a control with items: FerroUI knows them by that.</summary>
-        internal virtual object? ItemAt(int place) => null;
-
-        /// <summary>The list with those items, or with the pages: a control of the template shows it.</summary>
-        internal virtual System.Collections.IEnumerable? GivenItems => null;
 
         /// <summary>A value in the form it crosses in as one of .NET: an object lies here, or with the one that gave it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -396,14 +376,6 @@ namespace Avalonia
             RaisePropertyChanged(change, new PropertyChangedEventArgs(property.Name));
         }
 
-        /// <summary>The element that is the value of a property is another one: FerroUI has it in its trees, and here somebody has its object.</summary>
-        private protected virtual void ElementValueChanged(object? before, object? now) { }
-        /// <summary>A child was set, and FerroUI has done with it what it does. It tells the change before.</summary>
-        private protected virtual void OnElementWritten() { }
-
-        /// <summary>A property changed that no class hears: an event of its own tells it.</summary>
-        private protected virtual void OnChangedForHearers(AvaloniaProperty property) { }
-
         /// <summary>Tells a change to those who hear only this property, which keep nothing of what they are told.</summary>
         private void TellHearers<T>(StyledProperty<T> property, T old, T value, BindingPriority priority)
         {
@@ -416,10 +388,6 @@ namespace Avalonia
             (args.OldValue, args.NewValue) = (default, default);
             property.GiveArgs(args);
         }
-
-        /// <summary>What a class of this package does with a change where the same class of Avalonia does not override
-        /// <see cref="OnPropertyChanged"/>: a subclass compiled against Avalonia calls past such an override.</summary>
-        private protected virtual void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change) { }
 
         // ---- The property of FerroUI beside one of .NET ------------------------------------------------------------------
 
@@ -437,20 +405,8 @@ namespace Avalonia
         /// <summary>What gives FerroUI the parts of a collection, and the conventions for numbers, and what has it call converters and bindings: they come with the first property that
         /// has such values (<c>brought</c> in bind.json), so that a program without one has no code for them.</summary>
         internal static Func<AvaloniaObject, AvaloniaProperty, object?, object?, bool>? GivesParts;
-        private static Action<ulong, long, NumberFormatInfo>? s_givesNumberFormat;
-        private static Action? s_startsBindings;
-
-        internal static T BringNumberFormats<T>(T property) where T : AvaloniaProperty
-        {
-            s_givesNumberFormat = FerroCulture.Give;
-            return property;
-        }
-
-        internal static T BringBindings<T>(T property) where T : AvaloniaProperty
-        {
-            s_startsBindings = Data.NativeBindings.Start;
-            return property;
-        }
+        internal static Action<ulong, long, NumberFormatInfo>? GivesNumberFormat;
+        internal static Action? StartsBindings;
 
         private void SyncObjectToFerro(AvaloniaProperty property, object? old, object? value)
         {
@@ -458,7 +414,7 @@ namespace Avalonia
             switch (value)
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
-                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); s_givesNumberFormat?.Invoke(_ferroHandle, property.FerroPropertyId, numbers); break;
+                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); GivesNumberFormat?.Invoke(_ferroHandle, property.FerroPropertyId, numbers); break;
                 default: GivesBeside(property, value); break;
             }
         }
@@ -493,7 +449,7 @@ namespace Avalonia
         /// <summary>What a value of .NET is in FerroUI (<c>Counterpart</c> in <c>slots.rs</c>): the kind with its bits or its text, or -1.</summary>
         private (int Kind, ulong Bits, string? Text) Beside(AvaloniaProperty property, object? value)
         {
-            if (s_startsBindings is { } starts && value is Data.Converters.IValueConverter or Data.BindingBase) starts();
+            if (StartsBindings is { } starts && value is Data.Converters.IValueConverter or Data.BindingBase) starts();
             if (property.Place.OwnKind == 3 && value is string given) return (3, 0, given);
             // A command and its parameter are the objects themselves (KEPT in slots.rs).
             if (property.Place.OwnKind == 12)

@@ -10,6 +10,7 @@ use ferroui_base::platform::IGlyphRunImpl;
 use ferroui_base::{Point, Rect, Vector};
 use skia_safe::font::Edging;
 use skia_safe::{Font, FontHinting, TextBlob};
+use smallvec::SmallVec;
 use std::any::Any;
 #[cfg(feature = "outline-text")]
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -117,15 +118,24 @@ fn measuring_font(font: &Font) -> Font {
     )
 }
 
+/// How many glyphs a run holds in itself (a label, a number); more are in memory of their own.
+const INLINE_GLYPHS: usize = 16;
+
+type GlyphIndices = SmallVec<[u16; INLINE_GLYPHS]>;
+
+/// A two level cache optimized for single-entry read, keyed by the font
+/// configuration.
+type TextBlobCache = Mutex<TwoLevelCache<TextOptions, Option<TextBlob>>>;
+
 /// The Skia implementation of a glyph run: glyph indices and positions that
 /// are turned into text blobs for drawing.
 pub struct GlyphRunImpl {
     font: Font,
-    glyph_indices: Vec<u16>,
-    glyph_positions: Vec<skia_safe::Point>,
-    // A two level cache optimized for single-entry read, keyed by the font
-    // configuration.
-    text_blob_cache: Mutex<TwoLevelCache<TextOptions, Option<TextBlob>>>,
+    glyph_indices: GlyphIndices,
+    glyph_positions: SmallVec<[skia_safe::Point; INLINE_GLYPHS]>,
+    /// The text blobs, made with the first of them: a run that is drawn once, or together with
+    /// others, has none (docs/porting/desktop-performance.md, section 9.141).
+    text_blob_cache: std::sync::OnceLock<Box<TextBlobCache>>,
     /// Whether the run has been drawn (`draw`).
     drawn: std::sync::atomic::AtomicBool,
     font_rendering_em_size: f64,
@@ -151,7 +161,7 @@ impl GlyphRunImpl {
             .unwrap_or_else(|| panic!("The platform typeface was not created by the Skia backend"));
 
         let font = glyph_typeface_impl.create_sk_font(font_rendering_em_size as f32);
-        let glyph_indices: Vec<u16> = glyph_infos.iter().map(|glyph| glyph.glyph_index).collect();
+        let glyph_indices: GlyphIndices = glyph_infos.iter().map(|glyph| glyph.glyph_index).collect();
 
         // The bounds the typeface kept for its glyphs at this size, and Skia's for the others
         // (`glyph_bounds_cache`): a run of glyphs measured before takes no lock of Skia.
@@ -189,7 +199,7 @@ impl GlyphRunImpl {
 
         // The glyph bounds can only be fetched once the indices are known,
         // so this walk has to come first.
-        let glyph_indices: Vec<u16> = glyphs.iter().map(|glyph| glyph.glyph_index).collect();
+        let glyph_indices: GlyphIndices = glyphs.iter().map(|glyph| glyph.glyph_index).collect();
         let mut glyph_bounds = vec![skia_safe::Rect::default(); glyph_indices.len()];
         measuring_font(&font).get_bounds(&glyph_indices, &mut glyph_bounds, None);
 
@@ -201,11 +211,11 @@ impl GlyphRunImpl {
         font: Font,
         font_rendering_em_size: f64,
         glyphs: &[GlyphInfo],
-        glyph_indices: Vec<u16>,
+        glyph_indices: GlyphIndices,
         glyph_bounds: &[skia_safe::Rect],
         baseline_origin: Point,
     ) -> Self {
-        let mut glyph_positions = Vec::with_capacity(glyphs.len());
+        let mut glyph_positions = SmallVec::with_capacity(glyphs.len());
 
         // Build the glyph positions and union the run bounds in a single
         // pass: one accumulator covers both outputs.
@@ -231,7 +241,7 @@ impl GlyphRunImpl {
             font,
             glyph_indices,
             glyph_positions,
-            text_blob_cache: Mutex::new(TwoLevelCache::with_secondary_size(3)),
+            text_blob_cache: std::sync::OnceLock::new(),
             drawn: std::sync::atomic::AtomicBool::new(false),
             font_rendering_em_size,
             baseline_origin,
@@ -256,6 +266,12 @@ impl GlyphRunImpl {
 
     pub(crate) fn glyph_positions(&self) -> &[skia_safe::Point] {
         &self.glyph_positions
+    }
+
+    /// Whether the run is one block of memory: its glyphs are in it, and it has no text blobs.
+    #[cfg(test)]
+    pub(crate) fn is_one_block(&self) -> bool {
+        !self.glyph_indices.spilled() && !self.glyph_positions.spilled() && self.text_blob_cache.get().is_none()
     }
 
     /// What the glyphs of the run cover.
@@ -284,8 +300,15 @@ impl GlyphRunImpl {
     ///
     /// Returns `None` for an empty run.
     pub fn get_text_blob(&self, text_options: TextOptions, render_options: RenderOptions) -> Option<TextBlob> {
-        let text_options = Self::resolve_text_options(text_options, render_options);
-        self.text_blob_cache.lock().unwrap().get_or_add(text_options, |text_options| self.make_text_blob(*text_options))
+        self.cached_text_blob(Self::resolve_text_options(text_options, render_options))
+    }
+
+    /// The blob of the run for resolved text options: the cached one, or one that is made and
+    /// cached now.
+    fn cached_text_blob(&self, text_options: TextOptions) -> Option<TextBlob> {
+        let cache =
+            self.text_blob_cache.get_or_init(|| Box::new(Mutex::new(TwoLevelCache::with_secondary_size(3))));
+        cache.lock().unwrap().get_or_add(text_options, |text_options| self.make_text_blob(*text_options))
     }
 
     /// A new text blob of the run's glyphs with resolved text options; `None` for an empty run.
@@ -348,28 +371,20 @@ impl GlyphRunImpl {
             self.draw_outlines(canvas, origin, paint);
             return;
         }
-        // One lock for the draw (the cached blob was looked up and then asked for again, two locks a draw):
-        // the blob that is cached, or the one made and cached now, or none on the first draw. A lock-free slot
+        // The first draw, of a run without a blob, takes no lock and makes no cache. Those after it take
+        // the lock once, for the blob that is cached or the one made and cached now. A lock-free slot
         // for the first blob was considered and left out: a slot that std can clear from `&self` needs a lock
         // as well, and one that cannot be cleared keeps a blob alive after `dispose` until the run drops.
-        let text_blob = {
-            let mut cache = self.text_blob_cache.lock().unwrap();
-            match cache.try_get(&text_options) {
-                Some(cached) => cached,
-                None if !self.drawn.swap(true, std::sync::atomic::Ordering::Relaxed) => {
-                    drop(cache);
-                    ferroui_base::diagnostics::perf_counters::add(
-                        ferroui_base::diagnostics::perf_counters::PerfCounter::RenderGlyphRunsFirstDrawn,
-                        1,
-                    );
-                    let font = create_font(&self.font, text_options);
-                    canvas.draw_glyphs_at(&self.glyph_indices, &self.glyph_positions[..], origin, &font, paint);
-                    return;
-                }
-                None => cache.get_or_add(text_options, |text_options| self.make_text_blob(*text_options)),
-            }
-        };
-        if let Some(text_blob) = text_blob {
+        if self.text_blob_cache.get().is_none() && !self.drawn.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            ferroui_base::diagnostics::perf_counters::add(
+                ferroui_base::diagnostics::perf_counters::PerfCounter::RenderGlyphRunsFirstDrawn,
+                1,
+            );
+            let font = create_font(&self.font, text_options);
+            canvas.draw_glyphs_at(&self.glyph_indices[..], &self.glyph_positions[..], origin, &font, paint);
+            return;
+        }
+        if let Some(text_blob) = self.cached_text_blob(text_options) {
             canvas.draw_text_blob(text_blob, origin, paint);
         }
     }
@@ -505,7 +520,9 @@ impl IGlyphRunImpl for GlyphRunImpl {
     }
 
     fn dispose(&self) {
-        self.text_blob_cache.lock().unwrap().clear_and_dispose();
+        if let Some(cache) = self.text_blob_cache.get() {
+            cache.lock().unwrap().clear_and_dispose();
+        }
     }
 
     fn as_any(&self) -> &dyn Any {

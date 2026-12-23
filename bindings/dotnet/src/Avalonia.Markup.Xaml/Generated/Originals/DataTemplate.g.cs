@@ -3,7 +3,6 @@
 #pragma warning disable
 using System;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Avalonia.Metadata;
 
 namespace Avalonia.Markup.Xaml.Templates

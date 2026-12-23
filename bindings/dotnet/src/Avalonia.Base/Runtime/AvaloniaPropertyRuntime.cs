@@ -110,14 +110,6 @@ namespace Avalonia
             return true;
         }
 
-        /// <summary>The kind of the values, and for FerroUI the default, which is one FerroUI knows where it is no object.</summary>
-        private protected virtual uint KindOf(void* room) => 0;
-        /// <summary>Gives FerroUI the default a class of an application has, and has it ask this property what a value is coerced to for one that coerces.</summary>
-        private protected virtual void TellClass(Type type) { }
-
-        /// <summary>FerroUI gave an object another value.</summary>
-        internal virtual void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values) { }
-        internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
         internal virtual void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => throw new InvalidOperationException($"{this} has no values in a store.");
 
         /// <summary>A value that is an object in the form FerroUI has it. <paramref name="holder"/> keeps it, unless it is a child.</summary>
@@ -150,13 +142,18 @@ namespace Avalonia
         /// <summary>What a property calls: the check of its values, or its getter and its setter.</summary>
         private protected Delegate? _first, _second;
 
-        /// <summary>What a class of this package has for a property of another one.</summary>
+        /// <summary>What a class of this package has for a property of another one, after what others said before it.</summary>
         private sealed class Row(Type of, object? value, uint says, Row? before)
         {
-            public readonly Type Of = of;
-            public readonly object? Default = value;
-            public readonly uint Says = says;
-            public readonly Row? Before = before;
+            public void Into(Dictionary<Type, AvaloniaPropertyMetadata> all, AvaloniaPropertyMetadata first, AvaloniaProperty property)
+            {
+                before?.Into(all, first, property);
+                AvaloniaPropertyMetadata? above = null;
+                for (var at = of; at != null && !all.TryGetValue(at, out above); at = at.BaseType) { }
+                var made = all[of] = property.MetadataOf(value, says, null);
+                made.Merge(above ?? first, property);
+                made.Freeze();
+            }
         }
 
         private Row? _rows;
@@ -185,6 +182,9 @@ namespace Avalonia
             if (made.IsAttached) AvaloniaPropertyRegistry.Instance.RegisterAttached(typeof(AvaloniaObject), made);
             return made;
         }
+
+        /// <summary>A property whose values need code of their own brings it (<c>brought</c> in bind.json): a program without such a property has none of it.</summary>
+        internal static T Brought<T, TCode>(ref TCode? place, TCode code, T property) where T : AvaloniaProperty where TCode : Delegate { place = code; return property; }
 
         /// <summary>Another class of this package has the property, too, with metadata of its own where <paramref name="says"/> is not 0.</summary>
         internal AvaloniaProperty OwnedBy(Type type, uint says = 0, object? value = null)
@@ -216,22 +216,10 @@ namespace Avalonia
                 var all = new Dictionary<Type, AvaloniaPropertyMetadata>(ReferenceEqualityComparer.Instance);
                 var first = all[IsAttached ? typeof(AvaloniaObject) : OwnerType] = MetadataOf(_default, _says, null);
                 first.Freeze();
-                Add(_rows);
+                _rows?.Into(all, first, this);
                 (_metadata, _singleHostType, _singleMetadata) = (all, OwnerType, _rows is null ? first : null);
                 Volatile.Write(ref _known, first);
                 return first;
-
-                void Add(Row? row)
-                {
-                    if (row is null) return;
-                    Add(row.Before);
-                    AvaloniaPropertyMetadata? above = null;
-                    for (var at = row.Of; at != null && !all.TryGetValue(at, out above); at = at.BaseType) { }
-                    var made = MetadataOf(row.Default, row.Says, null);
-                    made.Merge(above ?? first, this);
-                    made.Freeze();
-                    all[row.Of] = made;
-                }
             }
         }
 
@@ -243,7 +231,6 @@ namespace Avalonia
         /// <summary>Whether every class has the default this package declares, which then takes no metadata.</summary>
         private protected bool HasOneDefault => _says != 0 && _rows is null && (_known is null || _singleMetadata is not null);
         private protected bool _isTaken;
-        private protected virtual void ForgetDefault() { }
         private protected abstract Type ValueType { get; }
 
         // ---- Metadata and defaults ---------------------------------------------------------------------------------------

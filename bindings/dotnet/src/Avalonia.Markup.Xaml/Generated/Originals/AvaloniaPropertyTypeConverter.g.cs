@@ -9,7 +9,6 @@ using Avalonia.Controls;
 using Avalonia.Logging;
 using Avalonia.Markup.Xaml.Templates;
 using Avalonia.Styling;
-using Avalonia.Utilities;
 
 namespace Avalonia.Markup.Xaml.Converters
 {

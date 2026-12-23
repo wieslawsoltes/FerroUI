@@ -3,8 +3,6 @@
 #pragma warning disable
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 
 namespace Avalonia.Input.Platform;
 public static partial class ClipboardExtensions

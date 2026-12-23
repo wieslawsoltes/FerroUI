@@ -5,7 +5,6 @@ using System;
 using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Templates;
 using Avalonia.Metadata;
-using Avalonia.Styling;
 
 namespace Avalonia.Markup.Xaml.Templates;
 public partial class WindowDrawnDecorationsTemplate

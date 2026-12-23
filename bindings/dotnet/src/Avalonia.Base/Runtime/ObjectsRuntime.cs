@@ -83,13 +83,6 @@ namespace Avalonia
 
     public partial class AvaloniaObject
     {
-        /// <summary>What FerroUI calls the first object of its class for: the members an application overrides, and what a class of this package needs for every
-        /// object (<c>bridge.json</c>).</summary>
-        private protected virtual FerroHooks OverriddenMembers() => 0;
-
-        /// <summary>The object was made for one FerroUI has: reads what it keeps beside its properties.</summary>
-        private protected virtual void OnTaken() { }
-
         /// <summary>FerroUI knows the object from now on, and gives it again for the same handle. An element told it already, with what its class overrides.</summary>
         internal void Taken()
         {

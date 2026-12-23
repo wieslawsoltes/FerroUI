@@ -14,7 +14,7 @@ use crate::test_support::{string_of, test_scope, TestRoot, TestScope};
 use crate::{
     Border, Button, Canvas, CanvasImpl, ContentControl, Control, ControlImpl, Decorator, IItemsList, ItemsChangedEventArgs,
     ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource, LayoutTransformControl, ListBox, ListBoxItem, Panel,
-    PanelImpl, ScrollViewer, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
+    PanelImpl, ScrollViewer, StackPanel, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
 };
 use ferroui_base::collections::FerroList;
 use ferroui_base::data::core::Value;
@@ -3766,6 +3766,47 @@ fn a_viewport_that_needs_no_measure_leaves_the_panel_as_a_measure_would() {
             assert_eq!(always, once, "seed {seed}, step {step}");
         }
         assert!(measures < measures_of_always, "{measures} measures and {measures_of_always}");
+    }
+}
+
+/// An element that was realized before it was in view, and came into view without a measure, is an anchor
+/// too: what grows above a list of one item, in the scroll viewer around both, leaves the item where it
+/// is on the screen.
+#[test]
+fn what_grows_above_a_list_of_one_item_does_not_move_the_item_on_the_screen() {
+    let _app = app();
+    for measures_every_viewport in [true, false] {
+        let panel = VirtualizingStackPanel::new();
+        if measures_every_viewport {
+            panel.measure_every_viewport();
+        }
+        let of_list = panel.clone();
+        let items_panel: Rc<dyn ITemplateOf<Option<Ref<Panel>>>> =
+            FuncTemplate::new(move || Some(of_list.clone().upcast::<Panel>()));
+        let item: BoxedValue = ItemWithHeight::with_height(0, 500.0);
+        let list = ItemsControl::new();
+        list.set_items_panel(items_panel);
+        list.set_item_template(Some(canvas_with_height_template()));
+        list.set_items_source(Some(Rc::new(FerroList::from_items([Some(item)])).into()));
+
+        let header = Canvas::new();
+        header.set_height(50.0);
+        let content = StackPanel::new();
+        content.children().add(header.clone());
+        content.children().add(list);
+        let scroll = ScrollViewer::new();
+        scroll.set_template(Some(scroll_viewer_template()));
+        scroll.set_content(Some(Control::boxed(content)));
+        let root = create_themed_root(scroll.clone().upcast());
+        root.set_client_size(Size::new(100.0, 100.0));
+        root.execute_initial_layout_pass();
+
+        scroll.set_offset(Vector::new(0.0, 100.0));
+        layout(&panel);
+        header.set_height(80.0);
+        layout(&panel);
+
+        assert_eq!(130.0, scroll.offset().y, "measured for every viewport: {measures_every_viewport}");
     }
 }
 
