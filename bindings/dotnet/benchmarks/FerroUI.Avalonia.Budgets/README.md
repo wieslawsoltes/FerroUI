@@ -23,3 +23,8 @@ One program, and a few questions. `run.sh` builds it and gives it the library of
 - `compare` times both in turns, three times each, and compares the fastest rounds: `2.1x faster` is less than half the time. The cases that are slower are listed again at the end.
   `Official/` is the same program with the packages of nuget.org (`-p:OfficialVersion`); it needs no library of FerroUI.
 - What a case has to do before each round, as making the controls that are attached, is neither counted nor timed (`Case.Before`).
+- Beside the times are the instructions the thread of the interface ran for each thing, where the system counts them (macOS on Apple silicon): the fewest of
+  a round, and those of all rounds together, which have the collections and what is given back after them. A time has a noise of some percent, and the count has
+  none to speak of: two times that differ with the same instructions are of the memory or of what else the machine did.
+- `--size <n>` does each operation to so many things instead of 1,000. A hundred lie in the nearest memory of the processor with all that belongs to them.
+- An operation that is about a value looks once whether the value comes (`Painted`): where it does not, the time is that of something else.
