@@ -13,9 +13,6 @@ public static unsafe class FerroElements
     /// <summary>FerroUI has an object for one of .NET from now on, at the address this gives.</summary>
     public static nint Add(nint weak, ulong handle) => (nint)FerroImports.ElementsAdd(handle, weak);
 
-    /// <summary>As the other, for objects of .NET that come later: the class in the record of one is 0 until it is there.</summary>
-    internal static void Add(FerroMade* all, int count) => FerroImports.ElementsMade(all, count);
-
     /// <summary>Nobody refers to one, so its finalizer runs after each collection that looked at its generation.</summary>
     private sealed class AfterCollection(bool isFull)
     {
