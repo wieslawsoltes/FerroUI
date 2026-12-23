@@ -29,7 +29,8 @@ use std::sync::{Arc, Mutex};
 const SIDE: i32 = 96;
 
 /// The steps of a colour and the pixels that the rounding of a curved edge may change: the raster backend chooses how it rounds the edge by the
-/// clip around the shape, which is another one where a part of the window is drawn again (`held_drawing_tests`).
+/// clip around the shape, which is another one where a part of the window is drawn again (`held_drawing_tests`). An edge that ends at that clip may
+/// have a step more or less, and every coverage above 247 is made a full one: that step is one of eight then.
 const ROUNDING: u8 = 32;
 const ROUNDED_PIXELS: usize = 8;
 
@@ -82,7 +83,8 @@ impl Scope {
         let differs = |index: &usize| shown[index * 4..index * 4 + 4] != wanted[index * 4..index * 4 + 4];
         let other: Vec<usize> = (0..shown.len() / 4).filter(differs).collect();
         let mut corners = Vec::new();
-        rounded_corners(content, (0.0, 0.0), &mut corners);
+        // The content fills the window. It is in no canvas, so the place it has in one, which a change may have given it, places nothing.
+        rounded_corners(content, (-Canvas::get_left(content), -Canvas::get_top(content)), &mut corners);
         let is_rounding = other.len() <= ROUNDED_PIXELS
             && other.iter().all(|index| {
                 let at = Point::new((index % SIDE as usize) as f64 + 0.5, (index / SIDE as usize) as f64 + 0.5);
