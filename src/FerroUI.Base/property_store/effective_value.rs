@@ -383,6 +383,11 @@ impl dyn EffectiveValueDyn {
         self.state().value_entry.get()
     }
 
+    /// Whether the value is that of `entry`.
+    pub(crate) fn is_given_by(&self, entry: &Rc<dyn IValueEntry>) -> bool {
+        self.state().value_entry.with(|current| current.is_some_and(|current| entry_ptr_eq(current, entry)))
+    }
+
     pub(crate) fn base_value_entry(&self) -> Option<Rc<dyn IValueEntry>> {
         self.state().base_value_entry.get()
     }

@@ -1163,18 +1163,7 @@ impl ValueStore {
                     Some(existing) if existing.is_overriden_current_value() && self.has_style() && self.waits_for_its_rule(entry) => {}
                     Some(existing) => {
                         if priority <= existing.base_priority() {
-                            // Fast path: when `entry` is already the active winning entry at this
-                            // exact priority and still holds a value (e.g. a Style DynamicResource
-                            // switching from Light brush to Dark brush), update in place in O(1)
-                            // instead of rescanning every ValueFrame on the control.
-                            if self.styling_count() == 0
-                                && existing.priority() == priority
-                                && existing.base_priority() == priority
-                                && existing
-                                    .value_entry()
-                                    .is_some_and(|current| std::ptr::addr_eq(Rc::as_ptr(&current), Rc::as_ptr(entry)))
-                                && entry.has_value()
-                            {
+                            if self.changes_in_place(&existing, property, entry, priority) {
                                 existing.set_and_raise(owner, entry, priority);
                             } else {
                                 self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
@@ -2154,6 +2143,9 @@ impl ValueStore {
             self.get_or_promote_effective_value(owner, property)
         };
         match existing {
+            Some(existing) if self.changes_in_place(&existing, property, entry, priority) => {
+                existing.set_and_raise(owner, entry, priority);
+            }
             Some(existing) => {
                 if priority <= existing.base_priority() {
                     self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
@@ -2161,6 +2153,26 @@ impl ValueStore {
             }
             None => self.add_value_of_source(owner, property, entry, priority),
         }
+    }
+
+    /// Whether the value of a property is the one of `entry`, which has another one now: that is written in its place, and no
+    /// frame is looked at, as none of the others changed. An animation does this with every tick. Not where a look finds
+    /// more than the new value: where the value is not the one that the strongest entry gives, where the coercion is
+    /// explicit, and where the coercion of the base value under an animation is asked again.
+    fn changes_in_place(
+        &self,
+        existing: &EffectiveValueRef,
+        property: &'static FerroProperty,
+        entry: &Rc<dyn IValueEntry>,
+        priority: BindingPriority,
+    ) -> bool {
+        let is_base = existing.base_priority() == priority;
+        self.styling_count() == 0
+            && existing.priority() == priority
+            && (is_base || priority == BindingPriority::Animation && !property.has_coercion())
+            && existing.is_given_by(entry)
+            && !existing.changes_by_a_look()
+            && entry.has_value()
     }
 
     /// A frame has another value of a property that nobody asked it for. What is below an animation is current all the same. Where the property has no value the
