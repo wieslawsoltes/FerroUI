@@ -653,16 +653,22 @@ pub const MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS: i32 = 133;
 pub const MEMBER_VISUAL_IMPLEMENTED: i32 = 134;
 pub const MEMBER_VISUAL_POINT_HIT: i32 = 135;
 pub const MEMBER_VISUAL_GEOMETRY_HIT: i32 = 136;
-pub const MEMBER_INPUT_ELEMENT_NEXT_ELEMENT: i32 = 137;
-pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN: i32 = 138;
-pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT: i32 = 139;
-pub const MEMBER_PANEL_CHILD_INDEX_CHANGED: i32 = 140;
-pub const MEMBER_MULTI_PAGE_PAGES_CHANGED: i32 = 141;
-pub const MEMBER_DATE_TIME_PICKER_PANEL_SCROLL_INVALIDATED: i32 = 142;
-pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_DOWN: i32 = 143;
-pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_UP: i32 = 144;
-pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_DOWN: i32 = 145;
-pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_UP: i32 = 146;
+pub const MEMBER_VISUAL_CONCERNS: i32 = 137;
+pub const MEMBER_INPUT_ELEMENT_NEXT_ELEMENT: i32 = 138;
+pub const MEMBER_INPUT_ELEMENT_COMMAND_CAN_RUN: i32 = 139;
+pub const MEMBER_INPUT_ELEMENT_COMMAND_RUNS: i32 = 140;
+pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN: i32 = 141;
+pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT: i32 = 142;
+pub const MEMBER_TOP_LEVEL_PLATFORM_CREATE_POPUP: i32 = 143;
+pub const MEMBER_TOP_LEVEL_PLATFORM_GIVE_POPUP: i32 = 144;
+pub const MEMBER_TOP_LEVEL_PLATFORM_PLACE_POPUP: i32 = 145;
+pub const MEMBER_PANEL_CHILD_INDEX_CHANGED: i32 = 146;
+pub const MEMBER_MULTI_PAGE_PAGES_CHANGED: i32 = 147;
+pub const MEMBER_DATE_TIME_PICKER_PANEL_SCROLL_INVALIDATED: i32 = 148;
+pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_DOWN: i32 = 149;
+pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_UP: i32 = 150;
+pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_DOWN: i32 = 151;
+pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_UP: i32 = 152;
 
 /// The number of the first member of a handler (`DefaultMenuInteractionHandler` of `handlers`), above those of `members`.
 pub const HANDLER: i32 = 16384;
@@ -2117,22 +2123,6 @@ pub extern "C" fn ferro_avalonia_member_window_base_hide(element: FerroHandle) -
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_member_window_base_show(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<WindowBase>().map(|this| (original(this).show)(this)).is_some())
-}
-
-/// `show_at` of the class `FlyoutBase` of FerroUI, whatever overrides it in .NET. UI thread only.
-///
-/// # Safety
-/// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_flyout_base_show_at(element: FerroHandle, value: *mut c_void) -> FerroStatus {
-    // SAFETY: the caller's: .NET has the room for all of them.
-    unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<FlyoutBase>().map(|this| crate::managed_input::answer_with(value, |(placement_target,): (ferroui_base::Ref<ferroui_controls::Control>,)| (original(this).show_at)(this, &placement_target))).is_some()) }
-}
-
-/// `hide` of the class `FlyoutBase` of FerroUI, whatever overrides it in .NET. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_member_flyout_base_hide(element: FerroHandle) -> FerroStatus {
-    crate::managed_input::run_member(element, |object| object.downcast_ref::<FlyoutBase>().map(|this| (original(this).hide)(this)).is_some())
 }
 
 /// Runs a member of the FerroUI class of an element that takes an event (`routed` in `members`). False: it has no such member.

@@ -5,9 +5,13 @@
 //! are checked by the next one.
 
 use crate::HarfBuzzTextShaper;
-use ferroui_base::media::fonts::testing::TestPlatformTypeface;
-use ferroui_base::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaper, TextShaperOptions};
-use ferroui_base::media::{FontSimulations, GlyphTypeface};
+use ferroui_base::media::fonts::testing::{TestFontManagerImpl, TestPlatformTypeface};
+use ferroui_base::media::text_formatting::{
+    FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, GlyphInfo, ShapedBuffer,
+    ShapedTextRun, TextLayout, TextParagraphProperties, TextRunCache, TextRunProperties, TextShaper,
+    TextShaperOptions,
+};
+use ferroui_base::media::{FlowDirection, FontSimulations, GlyphTypeface, TextAlignment, TextWrapping, Typeface};
 use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use std::rc::Rc;
@@ -145,3 +149,96 @@ fn nothing_is_kept_for_an_edit_at_the_start_or_without_flags() {
     assert!(shaper.shape_edited_text(&with_flags, &utf16(&format!("A{old}")), &options).is_none());
 }
 
+
+/// The lines of a layout with their runs and glyphs, the numbers of the units they are of counted from the first of a run.
+fn lines(layout: &TextLayout) -> Vec<String> {
+    let mut lines = Vec::new();
+    for line in layout.text_lines() {
+        lines.push(format!(
+            "{}+{} {} {}",
+            line.first_text_source_index(),
+            line.length(),
+            line.width_including_trailing_whitespace(),
+            line.height()
+        ));
+        for run in line.text_runs().iter() {
+            let Some(shaped) = run.downcast_ref::<ShapedTextRun>() else { continue };
+            let glyphs = shaped.shaped_buffer().glyph_infos();
+            let first = glyphs.iter().map(|glyph| glyph.glyph_cluster).min().unwrap_or_default();
+            let of = |glyph: &GlyphInfo| {
+                (glyph.glyph_index, glyph.glyph_cluster - first, glyph.glyph_advance, glyph.glyph_offset)
+            };
+            let glyphs: Vec<_> = glyphs.iter().map(of).collect();
+            lines.push(format!("{:?} {glyphs:?}", run.text().to_string_lossy()));
+        }
+    }
+    lines
+}
+
+#[test]
+fn the_paragraphs_kept_over_an_edit_are_those_of_a_new_layout() {
+    // The run cache keeps the paragraphs a change of a text leaves as they are, and shapes each of
+    // them as a text of its own: the glyphs, their places and the lines are those of a layout of
+    // the whole text without a cache.
+    let family = "Source Sans Pro";
+    let font_manager = TestFontManagerImpl::new(family);
+    for font in [SOURCE_SANS, INTER] {
+        font_manager.add_font(
+            TestPlatformTypeface::from_bytes(font.to_vec(), FontSimulations::None).expect("the font loads"),
+        );
+    }
+    let _app = UnitTestApplication::start(
+        TestServices::mock_platform_render_interface()
+            .with_font_manager_impl(font_manager)
+            .with_text_shaper_impl(Rc::new(HarfBuzzTextShaper::new())),
+    );
+    let properties = |flow_direction| -> Rc<dyn TextParagraphProperties> {
+        let run: Rc<dyn TextRunProperties> =
+            Rc::new(GenericTextRunProperties::with_font_size(Typeface::from_name(family), 15.0));
+        Rc::new(GenericTextParagraphProperties::with_all(
+            flow_direction,
+            TextAlignment::Left,
+            true,
+            false,
+            run,
+            TextWrapping::Wrap,
+            0.0,
+            0.0,
+            0.0,
+        ))
+    };
+    let lay_out = |text: &str, properties: &Rc<dyn TextParagraphProperties>, cache: Option<Rc<TextRunCache>>| {
+        let source = FormattedTextSource::new(utf16(text), properties.default_text_run_properties().clone(), None);
+        TextLayout::from_text_source(Rc::new(source), properties.clone(), None, 320.0, f64::INFINITY, 0, cache)
+    };
+
+    const BETWEEN: [&str; 7] = [" ", " ", " ", " ", "\n", "\r\n", "\u{2029}"];
+    let mut random = Xorshift(0x5851_F42D_4C95_7F2D);
+    for flow_direction in [FlowDirection::LeftToRight, FlowDirection::RightToLeft] {
+        let properties = properties(flow_direction);
+        let cache = Rc::new(TextRunCache::new());
+        // Words, each with what is after it: paragraphs of a few words, and one of hundreds.
+        let mut words: Vec<(String, &str)> = paragraph(&mut random, 260)
+            .into_iter()
+            .enumerate()
+            .map(|(index, word)| (word, if index < 150 { " " } else { BETWEEN[random.next(BETWEEN.len())] }))
+            .collect();
+        for step in 0..60 {
+            let at = random.next(words.len());
+            match random.next(6) {
+                0 => words[at].1 = BETWEEN[random.next(BETWEEN.len())],
+                1 => {
+                    words.remove(at);
+                }
+                2 => words.insert(at, (WORDS[random.next(WORDS.len())].to_string(), " ")),
+                _ => words[at].0 = WORDS[random.next(WORDS.len())].to_string(),
+            }
+            let text: String = words.iter().flat_map(|(word, between)| [word.as_str(), between]).collect();
+            cache.retire();
+            let edited = lay_out(&text, &properties, Some(cache.clone()));
+            let fresh = lay_out(&text, &properties, None);
+            assert_eq!(lines(&edited), lines(&fresh), "step {step}: {text:?}");
+        }
+        cache.dispose();
+    }
+}

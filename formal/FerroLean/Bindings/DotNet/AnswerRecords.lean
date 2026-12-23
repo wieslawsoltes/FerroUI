@@ -117,4 +117,15 @@ theorem a_value_after_the_event_is_seen :
       ∧ (answered mayWait looks [.set 0 1, .tell 7, .set 0 2] {} none).log.map (fun one => one.2 0) = [1] := by
   refine ⟨rfl, rfl, rfl⟩
 
+theorem one_after_the_other (h : Handler) (acts rest : List Act) (s : State) : direct h (acts ++ rest) s = direct h rest (direct h acts s) := by
+  induction acts generalizing s with
+  | nil => rfl
+  | cons a more ih => cases a <;> simp [direct, ih]
+
+/-- Who listens to a property is told after its handlers in FerroUI (`after_handlers`), and sees all they did, whatever that is. Told before them it does
+not: `a_value_after_the_event_is_seen`. -/
+theorem who_listens_finds_done_what_the_handlers_do (h : Handler) (acts : List Act) (e : Nat) (s : State) :
+    (direct h (acts ++ [.tell e]) s).log.head? = some (e, (direct h acts s).seen) := by
+  rw [one_after_the_other]; rfl
+
 end FerroLean.Bindings.DotNet.AnswerRecords

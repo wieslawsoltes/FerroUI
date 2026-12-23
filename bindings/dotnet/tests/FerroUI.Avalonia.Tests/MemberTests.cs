@@ -6,6 +6,7 @@ using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Controls.Templates;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -235,7 +236,17 @@ internal static partial class Program
         public bool Can = true;
         public event EventHandler? CanExecuteChanged { add { } remove { } }
         public bool CanExecute(object? parameter) => Can;
-        public void Execute(object? parameter) => does();
+        public object? Last;
+        public void Execute(object? parameter) { Last = parameter; does(); }
+    }
+
+    /// <summary>A box that has a command, though no class of FerroUI it is of has one.</summary>
+    private sealed class CommandBox(System.Windows.Input.ICommand command) : TextBox, ICommandSource
+    {
+        protected override Type StyleKeyOverride => typeof(TextBox);
+        public System.Windows.Input.ICommand Command => command;
+        public object? CommandParameter { get; set; }
+        public void CanExecuteChanged(object sender, EventArgs e) { }
     }
 
     private sealed class LoudBox : TextBox
@@ -359,6 +370,25 @@ internal static partial class Program
             Assert(!source.IsEffectivelyEnabled, $"a {source.GetType().Name} did not ask its command again");
             window.Close();
         }
+
+        int runs = 0;
+        var own = new OwnCommand(() => runs++);
+        var box = new CommandBox(own) { CommandParameter = "own" };
+        HotKeyManager.SetHotKey(box, new KeyGesture(Key.J, KeyModifiers.Control));
+        var shown = new Window { Content = box, Width = 100, Height = 100 };
+        shown.Show();
+        void Press() => shown.KeyPress(Key.J, RawInputModifiers.Control, PhysicalKey.J, null);
+        Press();
+        Assert(runs == 1 && own.Last is "own", $"The hot key of a class of an application runs its command, got {runs} with {own.Last}");
+        own.Can = false;
+        Press();
+        (own.Can, box.IsEnabled) = (true, false);
+        Press();
+        Assert(runs == 1, $"and does not when that cannot run, or the element is not enabled, got {runs}");
+        box.IsEnabled = true;
+        Press();
+        Assert(runs == 2, $"but does again, got {runs}");
+        shown.Close();
 
         static (ICommandSource, Action<System.Windows.Input.ICommand>) Of(Control control)
             => ((ICommandSource)control, command => control.SetValue(control is Button ? Button.CommandProperty : control is MenuItem ? MenuItem.CommandProperty : SplitButton.CommandProperty, command));

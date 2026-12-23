@@ -3,19 +3,11 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Templates;
-using Avalonia.Data;
-using Avalonia.Input;
-using Avalonia.Input.Platform;
-using Avalonia.Input.Raw;
-using Avalonia.Media;
 using Avalonia.Platform;
-using Avalonia.Rendering;
 using Avalonia.Styling;
-using Avalonia.Threading;
 
 namespace Avalonia
 {

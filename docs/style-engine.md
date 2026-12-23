@@ -63,7 +63,25 @@ application's and no theme's) is left out for an element whose style key none of
 inside or inside another one is never left out). The rules are the same with it and without it: it has
 none for the element. What such a list changes later is forgotten for the lists it is in
 (`forget_last_of`), and a host that is in no tree tells nobody when it gets styles: nothing below it
-has kept who its hosts are (`StyledElement::style_scope`).
+has kept who its hosts are (`StyledElement::style_scope`). Above an element is its styling parent, from which
+it inherits values: for the content of a control that is the presenter in the template and not the control,
+its logical parent (`StyledElement::scope_above`). When an element in a tree gets another styling parent, its
+scope is asked for anew, and only if it is another one is what those below it keep forgotten
+(`StyledElement::styling_parent_changed`).
+
+**Elements without a rule.** Most elements of a large subtree have none. While a subtree is attached, the
+walk (`AttachStylingContext`) has what is above the element whose children are attached: the scope of its
+styles and the themes found there, by kind. It also has the last kinds of elements that had neither a theme
+nor a rule (`Plain`: the facts of an element with where it was), so the next one like them is done after one
+comparison, without a look for its theme. What a rule can ask for beside the facts (a class, a state, a value,
+a place, an element above) does not make a list empty: the rule is in the list of all elements with these
+facts, and they take the way of the others.
+
+What the walk has holds while nothing above changes (`Stamp`): no host begins or stops to have styles, nobody
+in a tree gets another parent, no resource changes. A handler that runs meanwhile may do each of these. The
+place is looked at anew then, and the elements the walk comes to later have what is above them at that moment,
+as with a look at every host for every element. An element with another styling parent than the one the walk
+comes from looks for itself, and so does what is below it (`engine/attached_tests.rs`).
 
 **Compiling a selector** (`compile.rs`) walks it as `Selector::match_` would, for the facts: the
 result is *never*, *always*, or *sometimes* with a condition (`When`) over the classes of the element
@@ -125,7 +143,22 @@ first time. An edge also keeps, per place, the presence bits of the values still
 in a frame. Such a frame has a fixed rank against the rules: where it is weaker than the rule that
 gives the value, the change is told as without it; where it is stronger, or no rule gives the property
 any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
-to a look at the property.
+to a look at the property. Each change is told at the place where a look would meet its giver, a frame
+included (`place_of_frame`), so that what follows a handler goes on from there.
+
+**A template that names a missing resource.** Its expression has nothing to tell when it begins, and gives
+its property the default value from the next look at every property on: over the value of a style, and over
+an inherited one. The store notes that such an expression came (`note_unasked`, one bit of the element); the
+next step to another state asks for it at its place (`take_unasked`), and the bit is cleared. Where a rule
+gives the same property a value in that step, both meet at the place of the frame, and the frame is asked
+first (`Before`): the value of the rule is never told. An element
+without one reads that bit where it has a frame of its own, and nothing otherwise.
+
+**An expression that was ended.** Who has the expression of a setter may end it. The property keeps its
+value then and hears nothing more, but a look at every property asks the expression, and finds what it
+would give now. No edge says that, so an element with such an expression goes from state to state by looks
+(`note_ended`, a second bit beside that one); nobody else asks for the bit but an element that has
+effective values of its own.
 
 **What a template gives a part.** Most parts have a few fixed values and a few one-way template bindings
 from their template, all at the priority of a template. They are one list of the part (`TemplatePart`):
@@ -257,6 +290,15 @@ animated rules, and the values it looked up by key.
     animation counts as given;
   - where a look at every property follows, the look says when each setter gives its value; the order is
     not foretold (`reached`, `by_looks`), as a handler may have led the element to another state by then.
+- **What happened to one element alone** is not shared. An element keeps its found values by itself from then
+  on, for as long as it has rules (`keep_found_alone`), where somebody asks for the expression of a setter
+  that names a resource, as who has it may update or end it, and where a value is set over that of a style
+  (`set_current_value`) for a property that one of the rules of the element, on or off, gives a resource
+  (`is_set_over`, and `has_set_over` where such rules come later): a look may give the property the value
+  of a weaker setter then, which hears its resource from that moment.
+- **The classes of the templated parent** (`ParentClasses`) are those of the control the rules came with. A
+  part that is given to another control asks the former one for the rules it had, until they are applied
+  anew, and the new one for those that come.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns. Where several are told together, those of
   styles that always hold come first, in the order of the document, then the others from the strongest

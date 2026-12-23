@@ -28,6 +28,11 @@ test = false
 name = "frames"
 path = "tests/frames.rs"
 
+# One thing that is done, in contents of several sizes, counted on each thread (ignored by default).
+[[test]]
+name = "operations"
+path = "tests/operations.rs"
+
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }

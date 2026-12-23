@@ -169,6 +169,12 @@ import FerroLean.Src.FerroUIBase.TypeNames
 import FerroLean.Src.FerroUIBase.StoredCalls
 import FerroLean.Src.FerroUIBase.RefusedImports
 import FerroLean.Src.FerroUIBase.MadeAhead
+import FerroLean.Src.FerroUIBase.RecordingBlocks
+import FerroLean.Src.FerroUIBase.ItemRuns
+import FerroLean.Src.FerroUIBase.ItemBlocks
+import FerroLean.Src.FerroUIBase.ChildOrder
+import FerroLean.Src.FerroUIBase.FewestMoved
+import FerroLean.Src.FerroUIBase.PlainTextLine
 import FerroLean.Src.FerroUIBase.StartTimes
 import FerroLean.Src.FerroUIBase.BackspaceStart
 import FerroLean.Src.FerroUIBase.OwnLayout

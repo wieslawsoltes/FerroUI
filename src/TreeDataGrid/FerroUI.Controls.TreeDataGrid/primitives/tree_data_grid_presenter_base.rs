@@ -238,6 +238,7 @@ struct MeasureViewport {
     measured_v: f64,
     realized_end_u: f64,
     last_index: i32,
+    anchor_is_realized: bool,
     viewport_is_disjunct: bool,
 }
 
@@ -728,6 +729,17 @@ impl TreeDataGridPresenterBase {
         // - Vertical layouts: U = vertical, V = horizontal
         let mut viewport = self.calculate_measure_viewport(hooks, item_count as i32, available_size, &realized_elements);
 
+        // An anchor that is not realized is placed by an estimate, and the scrolling does not
+        // follow the elements to the places that gives them.
+        if !viewport.anchor_is_realized {
+            // One by one, as for the arrange: a provider of an application may change the items.
+            for i in 0..realized_elements.count() {
+                if let Some(element) = realized_elements.element_at(i) {
+                    self.unregister_anchor_candidate(&element);
+                }
+            }
+        }
+
         // If the viewport is disjunct then we can recycle everything.
         if viewport.viewport_is_disjunct {
             realized_elements.recycle_all_elements(|element, index| self.recycle_element(hooks, element, index));
@@ -1068,7 +1080,7 @@ impl TreeDataGridPresenterBase {
 
         // If the anchor element is at the beginning of, or before, the start of the viewport then
         // we can recycle all elements before it.
-        if u <= viewport.anchor_u {
+        if u <= viewport.viewport_u_start {
             realized_elements
                 .recycle_elements_before(viewport.anchor_index, |element, index| self.recycle_element(hooks, element, index));
         }
@@ -1234,15 +1246,25 @@ impl TreeDataGridPresenterBase {
             None => hooks.get_or_estimate_anchor_element_for_viewport(viewport_start, viewport_end, item_count),
         };
 
-        // Check if the anchor element is not within the currently realized elements.
-        let disjunct = anchor_index < realized_elements.first_index() || anchor_index > realized_elements.last_index();
+        // Check if none of the currently realized elements will be in the viewport: neither the
+        // anchor element nor one the elements after it, or before it, reach (upstream looks at
+        // the anchor alone, as `VirtualizingStackPanel` does there).
+        let (first, last) = (realized_elements.first_index(), realized_elements.last_index());
+        let anchor_is_realized = anchor_index >= first && anchor_index <= last;
+        let estimate = self.last_estimated_element_size_u.get();
+        let reaches_realized = if anchor_index < first {
+            (first - anchor_index) as f64 * estimate < viewport_end - anchor_u
+        } else {
+            (anchor_index - last - 1) as f64 * estimate < anchor_u - viewport_start
+        };
 
         MeasureViewport {
             anchor_index,
             anchor_u,
             viewport_u_start: viewport_start,
             viewport_u_end: viewport_end,
-            viewport_is_disjunct: disjunct,
+            anchor_is_realized,
+            viewport_is_disjunct: !anchor_is_realized && !reaches_realized,
             ..MeasureViewport::default()
         }
     }

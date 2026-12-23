@@ -2,16 +2,22 @@
 //! test fonts (see `ferroui_base::media::text_formatting::testing`): every
 //! glyph advances half an em and a line is 1.1 em high.
 
-use crate::presenters::TextPresenter;
+use crate::presenters::{TextPresenter, TextPresenterImpl};
 use crate::test_support::{test_scope, TestRoot};
+use crate::ControlImpl;
+use ferroui_base::input::InputElementImpl;
+use ferroui_base::interactivity::InteractiveImpl;
+use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::text_formatting::LogicalDirection;
 use ferroui_base::media::{
     Brushes, CharacterHit, DrawingContext, FontStretch, FontStyle, IBrush, PlatformDrawingContext, TextAlignment,
     TextWrapping,
 };
 use ferroui_base::rendering::testing::{DrawingLog, MockDrawingContextImpl};
-use ferroui_base::{Point, Rect, Ref, Size};
-use std::cell::Cell;
+use ferroui_base::{
+    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Point, Rect, Ref, Size, StyledElementImpl, VisualImpl,
+};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 fn infinity() -> Size {
@@ -461,6 +467,21 @@ fn selection_changes_recreate_the_text_layout() {
     assert_eq!(presenter.text_layout().text_lines()[0].text_runs().len(), 1);
 }
 
+/// The runs of the text a selection with a foreground of its own covers follow its ends.
+#[test]
+fn the_selection_foreground_follows_the_selection() {
+    let _scope = test_scope();
+    let presenter = presenter("hello");
+    let brush: Rc<dyn IBrush> = Brushes::red();
+    presenter.set_selection_foreground_brush(Some(brush));
+    presenter.set_selection_start(1);
+    let runs = |end: i32| {
+        presenter.set_selection_end(end);
+        presenter.text_layout().text_lines()[0].text_runs().len()
+    };
+    assert_eq!([3, 4, 3, 5, 1].map(runs), [3, 3, 3, 2, 1]);
+}
+
 #[test]
 fn arrange_with_a_different_width_recreates_the_text_layout() {
     let _scope = test_scope();
@@ -476,6 +497,176 @@ fn arrange_with_a_different_width_recreates_the_text_layout() {
 
     presenter.measure(Size::new(40.0, 200.0));
     assert_eq!(presenter.text_layout().text_lines().len(), 2);
+}
+
+/// The layout made for a measure is the one that is arranged and rendered.
+#[test]
+fn a_change_of_the_text_makes_one_layout() {
+    let _scope = test_scope();
+    let presenter = presenter("one\ntwo\nthree");
+    let root = TestRoot::with_child(presenter.clone());
+    root.execute_initial_layout_pass();
+
+    presenter.set_text(Some("one\ntwo more\nthree"));
+    let made = presenter.text_layout();
+    root.layout_manager().execute_layout_pass();
+    render(&presenter);
+    assert!(Rc::ptr_eq(&made, &presenter.text_layout()));
+
+    // The caret goes along with the text.
+    presenter.set_caret_index(8);
+    root.layout_manager().execute_layout_pass();
+    assert!(Rc::ptr_eq(&made, &presenter.text_layout()));
+
+    root.set_child(None);
+}
+
+/// The caret bounds a presenter tells of, from now on.
+fn told_by(presenter: &Ref<TextPresenter>) -> Rc<RefCell<Vec<Rect>>> {
+    let told = Rc::new(RefCell::new(Vec::new()));
+    let weak = presenter.downgrade();
+    let handler = {
+        let told = told.clone();
+        move || told.borrow_mut().push(weak.upgrade().unwrap().cursor_rectangle())
+    };
+    presenter.caret_bounds_changed(handler).detach();
+    told
+}
+
+/// When the caret tells that its bounds changed: at once where it is moved, and with the next
+/// layout where a change let the layout go. Until then it is where it was.
+#[test]
+fn the_caret_tells_of_its_bounds_with_the_next_layout() {
+    let _scope = test_scope();
+    let presenter = presenter("hello");
+    presenter.set_caret_index(5);
+    presenter.measure(infinity());
+    let told = told_by(&presenter);
+    let told = || told.borrow_mut().drain(..).map(|bounds| bounds.x).collect::<Vec<_>>();
+
+    // Glyphs twice as wide. The layout that is asked for does not move the caret, and the
+    // selection lets that layout go before the caret looks at it.
+    presenter.set_font_size(24.0);
+    let _ = presenter.text_layout();
+    presenter.set_selection_end(3);
+    assert_eq!(presenter.cursor_rectangle().x, 30.0);
+    assert!(told().is_empty());
+    presenter.measure(infinity());
+    assert_eq!(told(), [60.0]);
+
+    // A caret that is moved tells it at once, also after the selection.
+    presenter.set_selection_start(1);
+    presenter.set_caret_index(2);
+    assert_eq!(told(), [24.0]);
+    presenter.measure(infinity());
+    assert!(told().is_empty());
+    let brush: Rc<dyn IBrush> = Brushes::red();
+    presenter.set_selection_foreground_brush(Some(brush));
+    presenter.set_caret_index(4);
+    assert_eq!(told(), [48.0]);
+
+    // A composition begins and ends at the layout after it.
+    presenter.set_preedit_text(Some("XY"));
+    assert_eq!(presenter.cursor_rectangle().x, 48.0);
+    assert!(told().is_empty());
+    presenter.measure(infinity());
+    assert_eq!(told(), [72.0]);
+    presenter.set_preedit_text(None);
+    assert_eq!(presenter.cursor_rectangle().x, 72.0);
+    assert!(told().is_empty());
+    presenter.measure(infinity());
+    assert_eq!(told(), [48.0]);
+
+    // The same place in another text.
+    presenter.set_text(Some("hello world"));
+    presenter.measure(infinity());
+    assert!(told().is_empty());
+}
+
+/// A class derived from the presenter, which makes a layout for every change and every measure.
+#[repr(C)]
+struct DerivedPresenter {
+    base: TextPresenter,
+}
+
+ferro_class!(DerivedPresenter: TextPresenter);
+ferro_impl_classes!(
+    DerivedPresenter: FerroObjectImpl,
+    StyledElementImpl,
+    VisualImpl,
+    LayoutableImpl,
+    InteractiveImpl,
+    InputElementImpl,
+    ControlImpl,
+    TextPresenterImpl
+);
+
+/// A presenter that takes its layout again tells of the caret in the same steps, as often and
+/// with the same bounds as one that makes a new one each time.
+#[test]
+fn the_caret_events_do_not_depend_on_a_layout_that_is_kept() {
+    let _scope = test_scope();
+    let brushes: [Option<Rc<dyn IBrush>>; 3] = [None, Some(Brushes::red()), Some(Brushes::blue())];
+    let mut state = 23u32;
+    let mut random = move |limit: usize| {
+        state = state.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (state >> 16) as usize % limit
+    };
+    let derived: Ref<TextPresenter> = instantiate(DerivedPresenter { base: TextPresenter::construct() }).upcast();
+    derived.set_text(Some("one two three\nfour\n\nfive six"));
+    let presenters = [presenter("one two three\nfour\n\nfive six"), derived];
+    let told = presenters.each_ref().map(told_by);
+    let mut events = 0;
+    for step in 0..4000 {
+        let kind = random(17);
+        let numbers = [random(64), random(64), random(64)];
+        let shown = presenters.each_ref().map(|presenter| {
+            let text = presenter.text().unwrap_or_default();
+            let at = numbers[0] % (text.len() + 1);
+            match kind {
+                0 | 1 => {
+                    let removed = (numbers[1] % 4).min(text.len() - at);
+                    let inserted = ["", "x", "\n", "ab c"][numbers[2] % 4];
+                    let edited = format!("{}{inserted}{}", &text[..at], &text[at + removed..]);
+                    presenter.set_text(Some(&edited));
+                    // No position is outside of the text, as a text box keeps them.
+                    let end = edited.len() as i32;
+                    presenter.set_caret_index(presenter.caret_index().min(end));
+                    presenter.set_selection_start(presenter.selection_start().min(end));
+                    presenter.set_selection_end(presenter.selection_end().min(end));
+                }
+                2 | 3 => presenter.set_caret_index(at as i32),
+                4 => presenter.set_selection_start(at as i32),
+                5 => presenter.set_selection_end(at as i32),
+                6 => presenter.set_selection_foreground_brush(brushes[numbers[1] % 3].clone()),
+                7 => presenter.set_foreground(brushes[numbers[1] % 3].clone()),
+                8 => presenter.set_font_size([12.0, 20.0][numbers[1] % 2]),
+                9 => presenter.set_text_alignment([TextAlignment::Left, TextAlignment::Center][numbers[1] % 2]),
+                10 => presenter.set_text_wrapping([TextWrapping::NoWrap, TextWrapping::Wrap][numbers[1] % 2]),
+                11 => presenter.set_show_selection_highlight(numbers[1] % 3 != 0),
+                12 => presenter.set_preedit_text([None, Some("XY"), Some("abc")][numbers[1] % 3]),
+                13 if presenter.preedit_text().is_none() => {
+                    let direction = [LogicalDirection::Forward, LogicalDirection::Backward][numbers[1] % 2];
+                    presenter.move_caret_horizontal(direction);
+                }
+                14 => drop(presenter.text_layout()),
+                15 => return Some(presenter.cursor_rectangle()),
+                _ => {
+                    let width = [f64::INFINITY, 40.0, 60.0, 300.0][numbers[1] % 4];
+                    presenter.measure(Size::new(width, f64::INFINITY));
+                    let size = presenter.desired_size();
+                    let arranged = if numbers[2] % 2 == 0 { size.width } else { 200.0 };
+                    presenter.arrange(Rect::from_size(size.with_width(arranged)));
+                }
+            }
+            None
+        });
+        assert_eq!(shown[0], shown[1], "step {step}, change {kind}");
+        let [kept, new] = told.each_ref().map(|told| std::mem::take(&mut *told.borrow_mut()));
+        assert_eq!(kept, new, "step {step}, change {kind}");
+        events += kept.len();
+    }
+    assert!(events > 300, "the caret told {events} times");
 }
 
 #[test]
@@ -602,4 +793,106 @@ fn preedit_text_at_a_caret_outside_of_the_text_is_an_error() {
 
     // The reference throws from the substring before the caret.
     presenter.measure(infinity());
+}
+
+/// What the layout of a presenter shows: the lines with their runs, brushes and decorations.
+fn shown(presenter: &TextPresenter) -> Vec<String> {
+    let layout = presenter.text_layout();
+    let mut shown = Vec::new();
+    for line in layout.text_lines() {
+        shown.push(format!(
+            "{}+{} {} {} {}",
+            line.first_text_source_index(),
+            line.length(),
+            line.width_including_trailing_whitespace(),
+            line.height(),
+            line.start()
+        ));
+        for run in line.text_runs().iter() {
+            let properties = run.properties();
+            shown.push(format!(
+                "{:?} {:?} {:?} {:?}",
+                run.text().to_string_lossy(),
+                properties.map(|run| run.font_rendering_em_size()),
+                properties.and_then(|run| run.foreground_brush().map(|brush| Rc::as_ptr(brush) as *const ())),
+                properties.and_then(|run| run.text_decorations().map(|decorations| decorations.len())),
+            ));
+        }
+    }
+    shown
+}
+
+#[test]
+fn a_long_text_shows_every_change_as_a_new_presenter_does() {
+    // The paragraphs a change leaves as they are keep their runs (`TextRunCache::retire`): after
+    // each change the layout is the one of a presenter that never had another text.
+    let _scope = test_scope();
+    let mut paragraphs: Vec<String> = (0..24).map(|line| format!("Paragraph {line} with a few words in it")).collect();
+    paragraphs[7] = "word ".repeat(90);
+    let target = presenter(&paragraphs.join("\n"));
+    target.set_text_wrapping(TextWrapping::Wrap);
+    let selected: Rc<dyn IBrush> = Brushes::blue();
+    let (red, green): (Rc<dyn IBrush>, Rc<dyn IBrush>) = (Brushes::red(), Brushes::green());
+
+    let check = |step: usize| {
+        let fresh = TextPresenter::new();
+        fresh.set_text(target.text().as_deref());
+        fresh.set_text_wrapping(TextWrapping::Wrap);
+        fresh.set_foreground(target.foreground());
+        fresh.set_font_size(target.font_size());
+        fresh.set_selection_foreground_brush(target.selection_foreground_brush());
+        fresh.set_show_selection_highlight(target.show_selection_highlight());
+        fresh.set_text_style_overrides(target.text_style_overrides());
+        fresh.set_caret_index(target.caret_index());
+        fresh.set_selection_start(target.selection_start());
+        fresh.set_selection_end(target.selection_end());
+        fresh.set_preedit_text(target.preedit_text().as_deref());
+        for presenter in [&target, &fresh] {
+            presenter.measure(Size::new(180.0, f64::INFINITY));
+            presenter.arrange(Rect::from_size(Size::new(180.0, 2000.0)));
+        }
+        assert_eq!(shown(&target), shown(&fresh), "step {step}");
+        for position in (0..target.text().unwrap_or_default().len() as i32).step_by(31) {
+            assert_eq!(
+                target.text_layout().hit_test_text_position(position),
+                fresh.text_layout().hit_test_text_position(position),
+                "step {step}, position {position}"
+            );
+        }
+    };
+
+    check(0);
+    for step in 1..60 {
+        let line = (step * 7) % paragraphs.len();
+        let start = paragraphs[..line].iter().map(|paragraph| paragraph.len() as i32 + 1).sum::<i32>();
+        match step % 12 {
+            0 => target.set_selection_foreground_brush((step % 24 == 0).then(|| selected.clone())),
+            1 | 7 => {
+                let at = paragraphs[line].len() / 2;
+                paragraphs[line].insert_str(at, "key");
+                target.set_text(Some(&paragraphs.join("\n")));
+            }
+            2 => {
+                target.set_selection_start(start + 2);
+                target.set_selection_end(start + 60);
+            }
+            3 => target.set_selection_end(start + 9),
+            4 => {
+                target.set_caret_index(start + 4);
+                target.set_preedit_text(Some("\u{304B}\u{306A}"));
+            }
+            5 => target.set_foreground(Some(if step % 24 == 5 { red.clone() } else { green.clone() })),
+            6 => target.set_preedit_text(None),
+            8 => {
+                paragraphs.remove(line);
+                target.set_text(Some(&paragraphs.join("\n")));
+            }
+            9 => target.set_text_style_overrides((step % 24 == 9).then(|| rich_style(start, 50, 20.0))),
+            10 => target.set_show_selection_highlight(step % 24 == 10),
+            _ => target.set_font_size(12.0 + (step % 5) as f64),
+        }
+        if step % 5 != 0 {
+            check(step);
+        }
+    }
 }

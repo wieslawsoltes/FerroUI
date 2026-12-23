@@ -10,11 +10,13 @@
 //! those before and the old value of those after (`Going`).
 
 use super::*;
-use crate::controls::{ClassChange, Classes, IClassesChangedListener};
+use crate::controls::ClassChange;
+#[cfg(feature = "language-binding")]
+use crate::controls::Classes;
 use crate::property_store::resource_entry::ResourceEntry;
 use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
 use crate::styling::activators::{IStyleActivator, IStyleActivatorSink};
-use crate::styling::engine::{self, is_on, set_on, Activated, Edge, EntryKind, On, Place, StateRef, StyleSet, StyleState, Winner};
+use crate::styling::engine::{self, is_on, set_on, Activated, Edge, EntryKind, On, ParentClasses, Place, StateRef, StyleSet, StyleState, Winner};
 use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
 use crate::StyledElement;
 use std::rc::Rc;
@@ -46,6 +48,9 @@ struct Runs {
     activators: Vec<(Activated, Rc<RuleTurned>)>,
     /// The animations of the rules that have some, applied to the element.
     animations: Vec<RuleAnimations>,
+    /// The element keeps what its setters find by itself, though it could share it (`ValueStore::keep_found_alone`).
+    #[cfg(feature = "language-binding")]
+    keeps_found: bool,
 }
 
 /// The animations of a rule at an element: they run while the rule is on, as those of a style instance do while it is
@@ -133,21 +138,6 @@ impl ValueFrame for EntryFrame {
     }
 }
 
-/// Has a change of the classes of a templated parent restyle a part of its template.
-pub(super) struct ParentClasses {
-    element: WeakRef<FerroObject>,
-    classes: Classes,
-    token: Cell<u64>,
-}
-
-impl IClassesChangedListener for ParentClasses {
-    fn changed(&self, change: &ClassChange<'_>) {
-        if let Some(element) = self.element.upgrade() {
-            element.values().style_changed(&element, None, Some(change));
-        }
-    }
-}
-
 impl StyleExtra {
     fn of(set: Rc<StyleSet>) -> Self {
         Self { set, entries: Vec::new(), runs: None }
@@ -199,7 +189,7 @@ impl StyleExtra {
 impl Runs {
     fn stop_listening(&mut self) {
         if let Some(parent) = self.parent.take() {
-            parent.classes.remove_listener(parent.token.get());
+            parent.stop();
         }
     }
 }
@@ -219,8 +209,9 @@ struct Going {
     from: Option<StateRef>,
     turned: bool,
     told: Cell<usize>,
-    /// The place of the change that is told.
+    /// The place of the change that is told, and the number of its property.
     at: Cell<Place>,
+    tells: Cell<u32>,
     /// What has met the rules so far, once a handler changed the state on the way.
     met: RefCell<Option<Rc<Met>>>,
     /// The frames and the set when it began: with others every look begins anew.
@@ -229,7 +220,7 @@ struct Going {
 
 impl Going {
     fn new(owner: &ValueStore, edge: Rc<Edge>, from: Option<StateRef>, turned: bool) -> Self {
-        Self { owner, edge: RefCell::new(edge), from, turned, told: Cell::new(0), at: Cell::new(Place::Here), met: RefCell::default(), frames: Cell::new(owner.change_of_frames()) }
+        Self { owner, edge: RefCell::new(edge), from, turned, told: Cell::new(0), at: Cell::new(Place::Here), tells: Cell::new(u32::MAX), met: RefCell::default(), frames: Cell::new(owner.change_of_frames()) }
     }
 
     fn edge(&self) -> Rc<Edge> {
@@ -313,6 +304,15 @@ crate::ferro_thread_local! {
     /// The sets that elements get at the end of their styling pass.
     static NEXT: RefCell<Vec<Next>> = const { RefCell::new(Vec::new()) };
 }
+
+/// The place of each change of an edge at an element that is given some of the properties by its own frames.
+type Places = SmallVec<[Place; 16]>;
+
+/// Properties that a look at every property gives a value that nobody asked for before, each with the place where it comes to it.
+type Unasked = SmallVec<[(Place, &'static FerroProperty); 4]>;
+
+/// For each of those, how many changes of the edge come before it.
+type Before = SmallVec<[usize; 4]>;
 
 /// What can give a property a value, weakest first.
 #[derive(Clone)]
@@ -505,7 +505,7 @@ impl ValueStore {
     }
 
     /// Whether a style of the element has a frame of its own.
-    fn has_style_frames(&self) -> bool {
+    pub(super) fn has_style_frames(&self) -> bool {
         self.has_frames()
             && self.rare.get().is_some_and(|rare| {
                 rare.frames.borrow().iter().any(|frame| !frame.as_any().is::<ImmediateValueFrame>())
@@ -538,10 +538,14 @@ impl ValueStore {
             None => set,
         });
         #[cfg(feature = "language-binding")]
-        let set = set.map(engine::found::for_element);
+        let keeps_found = self.keeps_found_alone() || set.as_ref().is_some_and(|set| self.has_set_over(set));
+        #[cfg(not(feature = "language-binding"))]
+        let keeps_found = false;
+        #[cfg(feature = "language-binding")]
+        let set = set.map(|set| engine::found::for_element(set, keeps_found));
         #[cfg(feature = "language-binding")]
         let gave = self.gave_by_itself(removed);
-        let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated);
+        let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated, keeps_found);
         let has_styles = |set: &StyleSet| set.has_kind(FrameType::Style);
         if self.has_frames() && set.as_ref().is_some_and(|set| has_styles(set)) && !self.style_now().is_some_and(|state| has_styles(state.set())) {
             // Frames of the same rank that are there already come before the styles.
@@ -560,7 +564,7 @@ impl ValueStore {
             }
         }
         let parent = self.parent_classes();
-        let state = set.map(|set| engine::state(&set, owner, parent.as_ref(), self.open_rules(&set)));
+        let state = set.map(|set| engine::state(&set, owner, parent.as_deref(), self.open_rules(&set)));
         #[cfg(feature = "language-binding")]
         let state = state.map(|state| self.with_found(owner, state, removed, &gave));
         #[cfg(feature = "language-binding")]
@@ -583,7 +587,7 @@ impl ValueStore {
         if is_busy || self.has_style() || self.has_frames() || keeps() {
             return false;
         }
-        let set = engine::found::for_element(set);
+        let set = engine::found::for_element(set, false);
         let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes));
         let Some(own) = own.filter(|_| set.is_plain) else { return false };
         let asked = set.asked();
@@ -621,15 +625,20 @@ impl ValueStore {
         bits
     }
 
-    fn parent_classes(&self) -> Option<Classes> {
+    fn parent_classes(&self) -> Option<Rc<ParentClasses>> {
         let extra = self.rare.get()?.style_extra.borrow();
-        extra.as_ref()?.runs.as_ref()?.parent.as_ref().map(|parent| parent.classes.clone())
+        extra.as_ref()?.runs.as_ref()?.parent.clone()
+    }
+
+    /// The classes changed that a rule asks of the templated parent.
+    pub(crate) fn parent_classes_changed(&self, owner: &FerroObject, change: &ClassChange<'_>) {
+        self.style_changed(owner, None, Some(change));
     }
 
     /// Makes what the element keeps beside its state fit the set: the entries of rules that stay go with them, those of
     /// the others end, and the classes the rules ask for are listened to. `removed`: the kinds of rules whose entries end
     /// though the set has the rules. Whether some did.
-    fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, activated: Vec<Activated>) -> bool {
+    fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, activated: Vec<Activated>, keeps_found: bool) -> bool {
         let element = owner.downcast_ref::<StyledElement>();
         if let Some(element) = element {
             let asked = set.map_or(0, |set| set.asked());
@@ -641,7 +650,9 @@ impl ValueStore {
         }
         let known = self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
         let asks_parent = set.is_some_and(|set| set.asks_parent());
-        let runs = |set: &StyleSet| asks_parent || !set.open.is_empty() || set.animated;
+        #[cfg(feature = "language-binding")]
+        let keeps_found = keeps_found && set.is_some_and(|set| set.is_alone());
+        let runs = |set: &StyleSet| asks_parent || !set.open.is_empty() || set.animated || keeps_found;
         // Entries come with the first one that is asked for.
         let needs = set.filter(|set| runs(set) || known && !set.own_entries.is_empty());
         if !known && needs.is_none() {
@@ -658,6 +669,8 @@ impl ValueStore {
         let mut ended = Vec::new();
         let mut ended_animations: Vec<RuleAnimations> = Vec::new();
         let mut before = extra.as_mut().and_then(|extra| extra.runs.take()).map_or_else(Runs::default, |runs| *runs);
+        // The kinds of rules that stay.
+        let kept = extra.as_ref().map_or(0, |extra| extra.set.kinds & !removed);
         let next = needs.map(|set| {
             let layout = set.layout_rc();
             let entries = extra.as_mut().map_or_else(Vec::new, |extra| {
@@ -665,7 +678,10 @@ impl ValueStore {
                 is_renewed = extra.fit(&layout, removed, |own| own.is_kept && !self.is_giving(&own.entry), &mut ended);
                 std::mem::take(&mut extra.entries)
             });
-            let runs = runs(set).then(|| Box::new(self.runs_of(owner, set, &mut before, removed, activated, &mut ended_animations)));
+            #[cfg_attr(not(feature = "language-binding"), allow(unused_mut))]
+            let mut runs = runs(set).then(|| Box::new(self.runs_of(owner, set, &mut before, removed, kept, activated, &mut ended_animations)));
+            #[cfg(feature = "language-binding")]
+            runs.iter_mut().for_each(|runs| runs.keeps_found = keeps_found);
             StyleExtra { set: layout, entries, runs }
         });
         *self.rare().style_extra.borrow_mut() = next;
@@ -682,7 +698,7 @@ impl ValueStore {
     }
 
     /// What runs at the element with a set, made of what ran `before`, from which it takes what goes on.
-    fn runs_of(&self, owner: &FerroObject, set: &Rc<StyleSet>, before: &mut Runs, removed: u8, activated: Vec<Activated>, ended: &mut Vec<RuleAnimations>) -> Runs {
+    fn runs_of(&self, owner: &FerroObject, set: &Rc<StyleSet>, before: &mut Runs, removed: u8, kept: u8, activated: Vec<Activated>, ended: &mut Vec<RuleAnimations>) -> Runs {
         let element = owner.downcast_ref::<StyledElement>();
         let mut runs = Runs::default();
         for running in std::mem::take(&mut before.animations) {
@@ -699,13 +715,7 @@ impl ValueStore {
             runs.animations.sort_by_key(|running| set.rules.iter().position(|rule| Rc::ptr_eq(rule, &running.rule)));
         }
         if set.asks_parent() {
-            runs.parent = before.parent.take().or_else(|| {
-                let parent = element?.templated_parent()?.cast::<StyledElement>()?;
-                let classes = parent.classes();
-                let listener = Rc::new(ParentClasses { element: owner.to_weak(), classes: classes.clone(), token: Cell::new(0) });
-                listener.token.set(classes.add_changed_listener(listener.clone()));
-                Some(listener)
-            });
+            runs.parent = element.and_then(|element| ParentClasses::for_element(element, set, before.parent.take(), kept));
         }
         if !set.open.is_empty() {
             let mut known = std::mem::take(&mut before.activators);
@@ -875,11 +885,20 @@ impl ValueStore {
     /// The resources (`Some`) or the theme variant of the element changed: the values of its resource setters are looked
     /// up again, each unless it was after the change was made (an element attached to a tree is told after the styles it
     /// gets there have looked up), before the handlers of the element are told.
+    #[inline]
     pub(crate) fn style_resources_changed(&self, element: &StyledElement, resources: Option<&crate::controls::ResourcesChangedEventArgs>) {
         #[cfg(feature = "language-binding")]
         if let Some(state) = self.rare.state().filter(|state| state.set().has_found()) {
             return self.find_anew(element, &state);
         }
+        // Each element of a subtree that is attached comes here, most with nothing.
+        if self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some()) {
+            self.look_up_changed(element, resources);
+        }
+    }
+
+    #[inline(never)]
+    fn look_up_changed(&self, element: &StyledElement, resources: Option<&crate::controls::ResourcesChangedEventArgs>) {
         let Some(rare) = self.rare.get() else { return };
         // In the order in which they were made, those that give nothing now before the others: they tell nothing, and a handler of another one may have
         // their rule come on, where they give what is found then.
@@ -1044,7 +1063,7 @@ impl ValueStore {
         debug_assert!(std::ptr::eq(&*engine::state(&from.set_rc(), owner, None, SmallVec::new()), to.as_ptr()), "the state its classes lead to");
         let Some(edge) = edge else { return true };
         let quiet = if edge.changes.is_empty() { None } else {
-            let Some((quiet, own)) = self.quiet_changes(owner, &edge) else { return false };
+            let Some((quiet, own)) = self.quiet_changes(owner, &edge, &[]) else { return false };
             let Some(effects) = quiet.all_but(own) else { return false };
             Some((quiet, effects))
         };
@@ -1084,7 +1103,7 @@ impl ValueStore {
                 return;
             }
         }
-        let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_ref(), self.open_rules(state.set()));
+        let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_deref(), self.open_rules(state.set()));
         #[cfg(feature = "language-binding")]
         if let Some(own) = Self::own_classes(owner).filter(|_| state.set().goes_by_own) {
             state.remember_turn(own, &next);
@@ -1141,7 +1160,8 @@ impl ValueStore {
         let is_found = false;
         // A look has an effect where a setter was given another value since the state was made.
         let is_stale = |state: &Option<StateRef>| state.as_ref().is_some_and(|state| state.set().is_stale());
-        if self.has_style_frames() || is_stale(&from) || is_stale(&to) {
+        let has_unasked = self.has_unasked();
+        if self.has_style_frames() || is_stale(&from) || is_stale(&to) || has_unasked && turned && !is_found && from != to {
             #[cfg(any(test, feature = "testing"))]
             testing_note([self.has_style_frames(), false, true]);
             #[cfg(feature = "language-binding")]
@@ -1149,7 +1169,8 @@ impl ValueStore {
             return self.go_by_looks(owner, from, to, turned);
         }
         let current = self.has_current_values();
-        if from == to && !current {
+        let unasked = if has_unasked && !turned { self.take_unasked(from.as_deref(), to.as_deref()) } else { Unasked::new() };
+        if from == to && !current && unasked.is_empty() {
             #[cfg(any(test, feature = "testing"))]
             testing_note([false; 3]);
             return;
@@ -1181,11 +1202,15 @@ impl ValueStore {
         }
         #[cfg(any(test, feature = "testing"))]
         testing_note([false; 3]);
-        if from == to {
+        if from == to && unasked.is_empty() {
             return;
         }
+        let edge = if from == to { Rc::new(Edge::nothing()) } else { edge };
         // Values the element is given itself (as by the bindings of a template) have their place among the rules: the
         // changes are told in the order of the reference, each with the value of all that gives it.
+        let mut places = Places::new();
+        // How many of the changes come before each property that nobody asked for.
+        let mut before: Before = unasked.iter().map(|(place, _)| edge.changes.partition_point(|change| change.place < *place)).collect();
         let edge = if !is_found && self.has_frames() && self.frames_have_one_of(&edge) {
             #[cfg(any(test, feature = "testing"))]
             GOING_BY.with(|by| {
@@ -1193,10 +1218,14 @@ impl ValueStore {
                 all[4] += 1;
                 by.set(all);
             });
-            self.in_reference_order(&edge, to.as_deref()).map_or(edge, Rc::new)
+            self.keep_over_frames(owner, &edge);
+            let (other, at, unasked_at) = self.in_reference_order(&edge, to.as_deref(), &unasked);
+            (places, before) = (at, unasked_at);
+            other.map_or(edge, Rc::new)
         } else {
             edge
         };
+        let place_of = |index: usize| places.get(index).copied().or_else(|| edge.changes.get(index).map(|change| change.place));
         crate::perf_count!(FullValueReevaluations);
         #[cfg(feature = "language-binding")]
         let to = if turned { self.reached(from.as_ref(), to, true, Some(&*edge), false) } else { to };
@@ -1204,15 +1233,15 @@ impl ValueStore {
         self.bump_frame_generation();
         self.advance_value_generation();
 
-        if edge.changes.is_empty() {
+        if edge.changes.is_empty() && unasked.is_empty() {
             self.rebuild_bloom_mask();
             return;
         }
         // What nobody hears is not told: its effects are given together, where a handler of another change could see that they are missing.
         #[cfg(feature = "language-binding")]
-        let mut quiet = is_shared.then(|| self.quiet_changes(owner, &edge)).flatten();
+        let mut quiet = is_shared.then(|| self.quiet_changes(owner, &edge, &unasked)).flatten();
         #[cfg(feature = "language-binding")]
-        if let Some((quiet, effects)) = quiet.as_ref().and_then(|(quiet, own)| Some((quiet, quiet.all_but(*own)?))) {
+        if let Some((quiet, effects)) = quiet.as_ref().filter(|_| unasked.is_empty()).and_then(|(quiet, own)| Some((quiet, quiet.all_but(*own)?))) {
             self.rebuild_bloom_mask();
             let set = self.style_now().filter(|_| !turned).map(StyleState::set).filter(|set| !set.is_met.replace(true));
             drop(set.map(SharedAreMet));
@@ -1232,18 +1261,21 @@ impl ValueStore {
         // Changes that wait for a later place: the setter that would give the value has none (a binding without one). Each
         // setter is asked when the look comes to it and not before: asking one begins its binding, and a source tells
         // those that listen in the order in which they began.
-        let mut waiting: SmallVec<[(Place, usize); 4]> = SmallVec::new();
+        // What frames of the element give and nobody asked for waits as well, numbered behind the changes.
+        let mut waiting: SmallVec<[(Place, usize); 4]> =
+            unasked.iter().enumerate().map(|(index, (place, _))| (*place, edge.changes.len() + index)).collect();
         let mut next = 0;
+        let property_at = |index: usize| edge.changes.get(index).map_or_else(|| unasked[index - edge.changes.len()].1, |change| change.property);
         loop {
-            let waits = waiting.first().filter(|(place, _)| edge.changes.get(next).is_none_or(|change| *place < change.place));
+            // Of a property that nobody asked for before, a frame gives the value where the change of a rule is told that it hides: the frame comes first.
+            let waits = waiting.iter().position(|(place, index)| match index.checked_sub(edge.changes.len()) {
+                Some(unasked) => before[unasked] <= next,
+                None => place_of(next).is_none_or(|at| *place < at || *place == at && self.is_before_in_frames(property_at(*index), property_at(next))),
+            });
             let (place, index) = match waits {
-                Some(first) => {
-                    let first = *first;
-                    waiting.remove(0);
-                    first
-                }
+                Some(waits) => waiting.remove(waits),
                 None => {
-                    let Some(change) = edge.changes.get(next) else {
+                    let (Some(change), Some(place)) = (edge.changes.get(next), place_of(next)) else {
                         #[cfg(feature = "language-binding")]
                         if waiting_effects != 0 {
                             crate::language_binding::apply_effects(owner, waiting_effects);
@@ -1251,32 +1283,54 @@ impl ValueStore {
                         return;
                     };
                     next += 1;
+                    #[cfg(not(feature = "language-binding"))]
+                    let _ = change;
                     #[cfg(feature = "language-binding")]
                     if let Some((quiet, effects)) = quiet.as_ref().and_then(|(quiet, own)| Some((quiet, quiet.effects_but(next - 1, *own)?))) {
-                        going.told.set(next);
+                        self.tells_up_to(&going, next);
                         quiet.follow(owner, next - 1, change);
                         waiting_effects |= effects;
                         continue;
                     }
-                    (change.place, next - 1)
+                    (place, next - 1)
                 }
             };
             #[cfg(feature = "language-binding")]
             if waiting_effects != 0 {
                 crate::language_binding::apply_effects(owner, std::mem::take(&mut waiting_effects));
             }
-            let change = &edge.changes[index];
-            going.told.set(next);
+            self.tells_up_to(&going, next);
             going.at.set(place);
+            let Some(change) = edge.changes.get(index) else {
+                let property = unasked[index - edge.changes.len()].1;
+                // One that has no value yet leaves the property to the rules.
+                if self.rare.state().is_some_and(|state| self.given_by_frames(&state, Place::Lost(0), property).is_empty()) {
+                    continue;
+                }
+                going.tells.set(property.id());
+                let known = self.get_or_promote_effective_value(owner, property);
+                self.reevaluate_effective_value(owner, property, known, None, false);
+                if self.was_diverted(owner, &going, property, place) {
+                    return;
+                }
+                #[cfg(feature = "language-binding")]
+                if quiet.is_some() {
+                    quiet = self.quiet_changes(owner, &edge, &unasked);
+                }
+                continue;
+            };
             match self.later_place(owner, change, place) {
                 Some(later) => {
                     if self.get_rare_effective_value(change.property).is_none() {
                         change.old.iter().for_each(|old| { self.keep_winner(owner, old); });
                     }
-                    let at = waiting.partition_point(|(known, _)| *known < later);
+                    let at = waiting.partition_point(|(known, other)| {
+                        *known < later || *known == later && self.is_before_in_frames(property_at(*other), change.property)
+                    });
                     waiting.insert(at, (later, index));
                 }
                 None => {
+                    going.tells.set(change.property.id());
                     self.tell(owner, change);
                     if self.was_diverted(owner, &going, change.property, place) {
                         // Each value that follows a resource is told by itself, whatever a handler of another one does.
@@ -1290,20 +1344,76 @@ impl ValueStore {
                     // A handler may have begun to hear another one, or given it a value of the element itself.
                     #[cfg(feature = "language-binding")]
                     if quiet.is_some() {
-                        quiet = self.quiet_changes(owner, &edge);
+                        quiet = self.quiet_changes(owner, &edge, &unasked);
                     }
                 }
             }
         }
     }
 
+    /// The changes before the one with the number `next` count as told: their properties have the new values from now on. A handler of another one may have read
+    /// the value from before, and the layout and the drawing keep what they read of an element until its generation is another one (`HotValue`).
+    #[inline]
+    fn tells_up_to(&self, going: &Going, next: usize) {
+        going.told.set(next);
+        self.advance_value_generation();
+    }
+
+    /// Whether a frame of the element gives a value that nobody asked for yet.
+    fn has_unasked(&self) -> bool {
+        self.has_frames() && self.rare.get().is_some_and(|rare| rare.has_unasked.get())
+    }
+
+    /// The properties for which a look at every property, as every change of the rules has one, asks a frame of the element that nobody asked before, each
+    /// with the place where the look comes to it. From then on they have a value like any other. Under a stronger rule the frame waits for its turn
+    /// (`keep_over_frames`).
+    fn take_unasked(&self, from: Option<&StyleState>, to: Option<&StyleState>) -> Unasked {
+        let mut unasked = Unasked::new();
+        let has_rules = |state: Option<&StyleState>| state.is_some_and(|state| !state.set().rules.is_empty());
+        let Some(rare) = self.rare.get().filter(|_| has_rules(from) || has_rules(to)) else { return unasked };
+        rare.has_unasked.set(false);
+        let (frames, values) = (rare.frames.borrow(), rare.effective_values.borrow());
+        for frame in frames.iter().rev().filter(|frame| frame.is_active()) {
+            let priority = frame.base().priority();
+            let place = Self::place_of_frame(frame.base(), to.map_or(&[], |to| &to.set().rules));
+            for index in 0..frame.base().entry_count() {
+                let property = frame.base().get_entry(index).property();
+                let id = property.id();
+                let is_given = Self::find(&values, id).is_some_and(|at| values[at].1.priority() <= priority || values[at].1.base_priority() <= priority)
+                    || priority > BindingPriority::LocalValue && self.find_inline_index(id).is_some()
+                    || to.is_some_and(|to| to.on_for(id).next().is_some_and(|(rule, entry)| Place::of(to, rule, entry) < place))
+                    || unasked.iter().any(|(_, known)| known.id() == id);
+                if !is_given {
+                    unasked.push((place, property));
+                }
+            }
+        }
+        unasked
+    }
+
+    /// Makes the values that rules gave until now effective values of the element, for the properties of the edge that a frame of the element gives too. A
+    /// frame that has waited under the rule from the start was never asked, and a look finds it for a value that the element has.
+    fn keep_over_frames(&self, owner: &FerroObject, edge: &Edge) {
+        for change in edge.changes.iter().filter(|change| self.frames_give(change.property)) {
+            let id = change.property.id();
+            let has_none = self.find_inline_index(id).is_none() && !self.has_rare_value_for(id) && !self.is_under_template(id);
+            change.old.iter().filter(|_| has_none).for_each(|old| { self.keep_winner(owner, old); });
+        }
+    }
+
     /// Which of the changes of an edge between two states nobody hears on this element, but for the properties that this element hears itself or has a
-    /// value of its own for: those are told.
+    /// value of its own for: those are told, as are those it will have one for (`unasked`).
     #[cfg(feature = "language-binding")]
-    fn quiet_changes(&self, owner: &FerroObject, edge: &Edge) -> Option<(Rc<crate::language_binding::Quiet>, crate::language_binding::Marks)> {
+    fn quiet_changes(
+        &self,
+        owner: &FerroObject,
+        edge: &Edge,
+        unasked: &[(Place, &'static FerroProperty)],
+    ) -> Option<(Rc<crate::language_binding::Quiet>, crate::language_binding::Marks)> {
         let (quiet, heard) = edge.quiet(owner)?;
         let own = Cell::new(heard);
         let has = |id: u32| own.set(own.get().and(crate::language_binding::Marks::of(id)));
+        unasked.iter().for_each(|(_, property)| has(property.id()));
         // SAFETY: nothing changes the numbers of the slots while they are read.
         let slots = unsafe { &*self.inline_ids.get() };
         slots[..self.inline_len()].iter().for_each(|id| has(u32::from(*id)));
@@ -1317,57 +1427,85 @@ impl ValueStore {
         Some((quiet, own.get()))
     }
 
-    /// The edge in the order in which the reference tells it to this element, where frames of the element give properties
-    /// that change: a change is told where a look, the strongest giver first, meets the giver of the new value: its rule,
-    /// the frame, or the end for a value that goes. `None` where that is the order of the edge already.
-    fn in_reference_order(&self, edge: &Edge, to: Option<&StyleState>) -> Option<Edge> {
-        let rare = self.rare.get()?;
+    /// Where a look at every property, the strongest giver first, comes to a frame of the element: behind the rules it meets before, those stronger than the
+    /// frame and those of its rank too where it came after styles.
+    fn place_of_frame(frame: &ValueFrameBase, rules: &[Rc<engine::Rule>]) -> Place {
+        let at = frame.frame_priority();
+        let before = rules.iter().filter(|rule| at > rule.rank || at == rule.rank && !frame.is_after_styles()).count() as u32;
+        before.checked_sub(1).map_or(Place::Front, |last| Place::Of(last, u32::MAX))
+    }
+
+    /// The order in which the reference tells an edge to this element, where frames of the element give properties that change: a change is told where a
+    /// look meets the giver of the new value: its rule, the frame, or the end for a value that goes. The edge in that order, where it is another one, the
+    /// place of each change, and how many of them come before each property of `unasked`.
+    fn in_reference_order(&self, edge: &Edge, to: Option<&StyleState>, unasked: &Unasked) -> (Option<Edge>, Places, Before) {
+        let mut places: Places = edge.changes.iter().map(|change| change.place).collect();
+        let Some(rare) = self.rare.get() else { return (None, places, Before::new()) };
         let frames = rare.frames.borrow();
         let rules: &[Rc<engine::Rule>] = to.map_or(&[], |to| &to.set().rules);
-        let count = rules.len() as i64;
-        // A look meets the rules stronger than a frame before it, and those of its rank too where it comes after styles.
-        let frame_at = |frame: &Rc<dyn ValueFrame>| {
-            let at = frame.base().frame_priority();
-            let after = frame.base().is_after_styles();
-            2 * rules.iter().filter(|rule| at > rule.rank || at == rule.rank && !after).count() as i64 - 1
+        // The place of each active frame among the rules, once for the edge, the strongest first.
+        let placed: SmallVec<[(&ValueFrameBase, Place); 4]> =
+            frames.iter().rev().filter(|frame| frame.is_active()).map(|frame| (frame.base(), Self::place_of_frame(frame.base(), rules))).collect();
+        // Of two frames at one place the stronger comes first, and of a frame the entries as they are. None is asked for its value here: that begins its source,
+        // whose code may change the element, which is not on its way yet. One that turns out to have none leaves the change to a later place (`later_place`).
+        let of_frame = |property: &FerroProperty, before: Option<Place>| {
+            let mut placed = placed.iter().enumerate().take_while(|(_, (_, place))| before.is_none_or(|before| *place < before));
+            placed.find_map(|(at, (frame, place))| frame.entry_place(property).map(|(index, _)| (*place, at, index)))
         };
-        // The place of each active frame among the rules, once for the edge.
-        let placed: SmallVec<[(&Rc<dyn ValueFrame>, i64); 4]> =
-            frames.iter().filter(|frame| frame.is_active()).map(|frame| (frame, frame_at(frame))).collect();
-        let key = |change: &engine::Change| -> (i64, i64) {
+        let key = |change: &engine::Change| -> (Place, usize, usize) {
             let id = change.property.id();
-            let rule = to.and_then(|to| to.on_for(id).next()).map(|(rule, place)| (2 * (count - 1 - i64::from(rule)), i64::from(place)));
-            let frame = placed
-                .iter()
-                .filter_map(|(frame, at)| {
-                    let (index, entry) = frame.base().entry_place(change.property)?;
-                    entry.has_value().then(|| (*at, index as i64))
-                })
-                .min();
-            match (rule, frame) {
-                (Some(rule), Some(frame)) => rule.min(frame),
-                (Some(at), None) | (None, Some(at)) => at,
-                (None, None) => (i64::MAX, i64::from(u32::MAX - id)),
-            }
+            let rule = to.and_then(|to| to.on_for(id).next().map(|(rule, place)| (Place::of(to, rule, place), 0, 0)));
+            let frame = of_frame(change.property, rule.map(|(place, ..)| place));
+            frame.or(rule).unwrap_or((Place::Lost(u32::MAX - id), 0, 0))
         };
         // Most edges are in that order already: the keys are kept inline and checked as they are made.
         let rest = &edge.changes[edge.all_from..];
-        let mut keys: SmallVec<[(i64, i64); 16]> = SmallVec::with_capacity(rest.len());
+        let mut keys: SmallVec<[(Place, usize, usize); 16]> = SmallVec::with_capacity(rest.len());
         let mut is_sorted = true;
         for change in rest {
             let at = key(change);
             is_sorted &= keys.last().is_none_or(|last| *last <= at);
             keys.push(at);
         }
-        if is_sorted {
-            return None;
-        }
         let mut order: SmallVec<[u32; 16]> = (0..keys.len() as u32).collect();
-        order.sort_by_key(|index| keys[*index as usize]);
+        if !is_sorted {
+            order.sort_by_key(|index| keys[*index as usize]);
+        }
+        order.iter().zip(&mut places[edge.all_from..]).for_each(|(index, place)| *place = keys[*index as usize].0);
+        let changes_before = |at: Option<(Place, usize, usize)>| edge.all_from + order.partition_point(|index| Some(keys[*index as usize]) < at);
+        let before: Before = unasked.iter().map(|(_, property)| changes_before(of_frame(*property, None))).collect();
+        if is_sorted {
+            return (None, places, before);
+        }
         let mut changes: Vec<engine::Change> = Vec::with_capacity(edge.changes.len());
         changes.extend_from_slice(&edge.changes[..edge.all_from]);
         changes.extend(order.into_iter().map(|index| rest[index as usize].clone()));
-        Some(Edge::new(changes.into(), edge.all_from, edge.looks_at_all))
+        (Some(Edge::new(changes.into(), edge.all_from, edge.looks_at_all)), places, before)
+    }
+
+    /// Of two properties that frames of the element give at one place, whether the first is told before the second: the one of the stronger frame, and of one
+    /// frame as its entries are.
+    #[cold]
+    fn is_before_in_frames(&self, first: &FerroProperty, second: &FerroProperty) -> bool {
+        let Some(rare) = self.rare.get() else { return false };
+        let at = |property: &FerroProperty| {
+            let entries: SmallVec<[(usize, usize, Rc<dyn IValueEntry>); 2]> = {
+                let frames = rare.frames.borrow();
+                let active = frames.iter().rev().filter(|frame| frame.is_active()).enumerate();
+                active.filter_map(|(at, frame)| frame.base().entry_place(property).map(|(index, entry)| (at, index, entry))).collect()
+            };
+            entries.into_iter().find(|(.., entry)| entry.has_value()).map(|(at, index, _)| (at, index))
+        };
+        at(first).is_some_and(|first| at(second).is_none_or(|second| first < second))
+    }
+
+    /// Whether the element goes to another state now and was not told yet what that changes for a property.
+    pub(super) fn waits_to_be_told(&self, id: u32) -> bool {
+        self.flag(FLAG_STYLE_GOING)
+            && self.going().is_some_and(|going| {
+                let edge = going.edge();
+                edge.changes.iter().skip(going.told.get()).any(|change| change.property.id() == id)
+            })
     }
 
     /// Whether a frame of the element has an entry for the property.
@@ -1426,7 +1564,7 @@ impl ValueStore {
         // Told by the look at every property, not by the look at one before it.
         let is_of_all = told > edge.all_from || edge.all_from == 0 || place != Place::Here;
         if is_of_all {
-            self.wait_for_look(owner, state, place);
+            self.wait_for_look(owner, state, place, going.tells.get());
             if !going.turned {
                 for rule in 0..state.set().rules.len() {
                     let is_new = !from_rules(&going.from, &state.set().rules[rule]);
@@ -1513,11 +1651,12 @@ impl ValueStore {
         }
     }
 
-    /// The values that a look at all did not come to yet, beyond `place`, are evaluated anew when it does.
-    fn wait_for_look(&self, owner: &FerroObject, state: &StateRef, place: Place) {
+    /// The values that a look at all did not come to yet, beyond `place`, are evaluated anew when it does. Not that of the property number `tells`, whose
+    /// change is told just now: it has its value from the strongest that gives one, also where that is a frame, and a weaker one has no turn any more.
+    fn wait_for_look(&self, owner: &FerroObject, state: &StateRef, place: Place, tells: u32) {
         let Some(rare) = self.rare.get() else { return };
         let values: Vec<(u32, EffectiveValueRef)> = rare.effective_values.borrow().clone();
-        for (id, value) in values.iter() {
+        for (id, value) in values.iter().filter(|(id, _)| *id != tells) {
             let at = state.on_for(*id).map(|(rule, entry)| (rule, entry, Place::of(state, rule, entry))).find(|(rule, entry, at)| {
                 // One that the look came to and that has no value did not give it.
                 *at > place || self.rule_entry(owner, state, *rule, *entry).is_some_and(|entry| entry.has_value())
@@ -1535,12 +1674,13 @@ impl ValueStore {
         }
     }
 
-    /// What the frames of the element that a look at all came to before `place` give a property, the strongest first.
+    /// What the frames of the element that a look at all came to before `place` give a property, the strongest first: an animation, and what gives the value
+    /// under it. A look asks none behind that one.
     fn given_by_frames(&self, state: &StateRef, place: Place, property: &FerroProperty) -> SmallVec<[(Rc<dyn IValueEntry>, BindingPriority); 2]> {
         let mut given = SmallVec::new();
         let rules = &state.set().rules;
         let rule = match place {
-            Place::Here => return given,
+            Place::Here | Place::Front => return given,
             Place::Of(from_strongest, _) => Some(&rules[rules.len() - 1 - from_strongest as usize]),
             Place::Lost(_) => None,
         };
@@ -1552,7 +1692,13 @@ impl ValueStore {
                 }
             }
         }
-        given.retain(|(entry, _)| entry.has_value());
+        // Asked with no frame borrowed: an expression that begins may give the element another one.
+        let mut is_given = false;
+        given.retain(|(entry, priority)| {
+            let gives = !is_given && entry.has_value();
+            is_given |= gives && *priority > BindingPriority::Animation;
+            gives
+        });
         given
     }
 
@@ -1585,13 +1731,19 @@ impl ValueStore {
         }
     }
 
-    /// Where the look goes on with a change that it came to at `at`: `None` where the change is told there, as the setter at
-    /// that place has a value. One that has none (a binding without a value) leaves it to the next setter of the property,
+    /// Where the look goes on with a change that it came to at `at`: `None` where the change is told there, as the setter or the
+    /// frame at that place has a value. One that has none (a binding without a value) leaves it to the next one of the property,
     /// and the last one to the properties that lose theirs.
     fn later_place(&self, owner: &FerroObject, change: &engine::Change, at: Place) -> Option<Place> {
         let id = change.property.id();
+        // The rules that a look came to before a frame at that place.
+        let before_frame = match at {
+            Place::Front => Some(0),
+            Place::Of(rule, u32::MAX) => Some(rule + 1),
+            _ => None,
+        };
         // Under a value that stays the setter is not asked, and a binding does not begin.
-        if !change.is_kept || matches!(at, Place::Lost(_)) || self.held(id).is_some() || self.is_under_template(id) {
+        if !change.is_kept && before_frame.is_none() || matches!(at, Place::Lost(_)) || self.held(id).is_some() || self.is_under_template(id) {
             return None;
         }
         let state = self.rare.state()?;
@@ -1606,11 +1758,29 @@ impl ValueStore {
             let is_given = by_frame(meets) || givers.by_ref().take_while(|(_, _, place)| *place < meets).any(|(rule, place, _)| has_value(rule, place));
             return if is_given { None } else { state.on_for(id).next().map(|(rule, place)| Place::of(&state, rule, place)) };
         }
-        let (rule, place, _) = givers.find(|(_, _, place)| *place == at)?;
-        if by_frame(at) || has_value(rule, place) {
-            return None;
-        }
-        Some(givers.next().map_or(Place::Lost(u32::MAX - id), |(_, _, place)| place))
+        let next = match before_frame {
+            Some(before) => {
+                let behind = if (before as usize) < state.set().rules.len() { Place::Of(before, 0) } else { Place::Lost(0) };
+                if !self.given_by_frames(&state, behind, change.property).is_empty() {
+                    return None;
+                }
+                givers.find(|(_, _, place)| *place > at)
+            }
+            None => {
+                let (rule, place, _) = givers.find(|(_, _, place)| *place == at)?;
+                if by_frame(at) || has_value(rule, place) {
+                    return None;
+                }
+                givers.next()
+            }
+        };
+        let next = next.map_or(Place::Lost(u32::MAX - id), |(_, _, place)| place);
+        let by_frame = self.rare.get().filter(|_| self.has_frames()).and_then(|rare| {
+            let frames = rare.frames.borrow();
+            let of_property = frames.iter().filter(|frame| frame.is_active() && frame.base().contains(change.property));
+            of_property.map(|frame| Self::place_of_frame(frame.base(), &state.set().rules)).filter(|place| *place > at).min()
+        });
+        Some(by_frame.map_or(next, |by_frame| by_frame.min(next)))
     }
 
     /// `going` is told until the result is dropped.
@@ -1779,18 +1949,18 @@ impl ValueStore {
     }
 
     /// `next` gives the element from now on what `entry` gave it: a value set over that one stays as if nothing had changed.
-    #[cfg(feature = "language-binding")]
     fn give_instead(&self, entry: &Rc<dyn IValueEntry>, next: Rc<dyn IValueEntry>) {
         if let Some(value) = self.get_rare_effective_value(entry.property()) {
             value.give_instead(entry, next);
         }
     }
 
-    /// Whether an entry the element made for itself is what gives its property the value now, or the one under an animation.
-    fn is_giving(&self, entry: &Rc<dyn IValueEntry>) -> bool {
+    /// Whether an entry the element made for itself is what gives its property the value now, or the one under an animation. The value keeps the entry that was
+    /// under one after it ended, also when another one gives the value by then.
+    pub(crate) fn is_giving(&self, entry: &Rc<dyn IValueEntry>) -> bool {
         let Some(value) = self.get_rare_effective_value(entry.property()) else { return false };
         let is_it = |giver: Rc<dyn IValueEntry>| std::ptr::addr_eq(Rc::as_ptr(&giver), Rc::as_ptr(entry));
-        value.value_entry().is_some_and(is_it) || value.base_value_entry().is_some_and(is_it)
+        value.value_entry().is_some_and(is_it) || value.priority() <= BindingPriority::Animation && value.base_value_entry().is_some_and(is_it)
     }
 
     /// Whether `entry` is of a rule that is off and goes on all the same, to have its value ready ([`OwnEntry::is_kept`]).
@@ -1825,24 +1995,33 @@ impl ValueStore {
         false
     }
 
-    /// Whether a look at a property can change its value though its givers are the same: after `set_current_value`, and
-    /// where a value is coerced only when that is asked for.
+    /// Whether a look at a property can change its value though its givers are the same: after `set_current_value`, where
+    /// a value is coerced only when that is asked for, and where the expression of a setter was ended.
     fn has_current_values(&self) -> bool {
         self.has_rare_values()
             && self.rare.get().is_some_and(|rare| {
                 let values = rare.effective_values.borrow();
-                values.iter().any(|(_, value)| value.changes_by_a_look())
+                rare.has_ended.get() || values.iter().any(|(_, value)| value.changes_by_a_look())
             })
+    }
+
+    /// An expression that a setter gave the element was ended by who had it. It tells its value to nobody from then on, but each look at its property
+    /// asks it, and finds what it would give now: the element goes from state to state by looks.
+    pub(crate) fn note_ended(&self) {
+        if let Some(rare) = self.rare.get() {
+            rare.has_ended.set(true);
+        }
     }
 
     /// Whether a look at the element changes a value that `edge` does not tell: a value set by `set_current_value`
     /// whose property a rule that is on in `to`, a frame or the edge gives a value (the look replaces it by that), a
-    /// value that took over from one, and a value whose coercion is explicit. A look leaves the others as they are.
+    /// value that took over from one, a value whose coercion is explicit, and any whose expression was ended. A look leaves
+    /// the others as they are.
     fn looks_change_current_values(&self, edge: &Edge, to: Option<&StyleState>) -> bool {
         let Some(rare) = self.rare.get() else { return false };
         let values = rare.effective_values.borrow();
         let frames = rare.frames.borrow();
-        values.iter().any(|(id, value)| {
+        rare.has_ended.get() || values.iter().any(|(id, value)| {
             value.changes_by_a_look()
                 && (!value.kept_by_a_look_without_givers()
                     || to.is_some_and(|to| to.on_for(*id).next().is_some())
@@ -2006,8 +2185,14 @@ impl ValueStore {
         Some(crate::diagnostics::StyleRuleDiagnostic::new(of.style.upgrade()?, of.priority, is_on(&state.on, rule as usize)))
     }
 
-    /// The expression that gives the property its value, from a frame or a rule, where no local binding does.
-    pub(super) fn style_expression(&self, owner: &FerroObject, property: &'static FerroProperty, has_local: bool) -> Option<Option<Rc<dyn BindingExpressionBase>>> {
+    /// The expression that gives the property its value, from a frame or a rule, where no local binding does. `is_kept`: who asks for it keeps it.
+    pub(super) fn style_expression(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        has_local: bool,
+        is_kept: bool,
+    ) -> Option<Option<Rc<dyn BindingExpressionBase>>> {
         let state = self.rare.state()?;
         for (rank, giver) in self.givers(Some(property), false).into_iter().rev() {
             if rank.to_binding_priority() > BindingPriority::LocalValue && has_local {
@@ -2022,24 +2207,114 @@ impl ValueStore {
                 Giver::Rule(rule, place) => {
                     let entry = self.rule_entry(owner, &state, rule, place);
                     let expression = entry.and_then(|entry| entry.as_binding_expression());
-                    return Some(expression.or_else(|| Self::reference_expression(owner, &state, rule, place)));
+                    return Some(expression.or_else(|| self.expression_of_resource(owner, state, rule, place, is_kept)));
                 }
             }
         }
         None
     }
 
-    /// The expression of a setter that follows a resource: the element has the resource itself and no expression for it
-    /// (`resource_entry`, `engine::found`), so whoever asks gets one of the binding that was not started.
-    fn reference_expression(owner: &FerroObject, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn BindingExpressionBase>> {
-        let of = &state.set().rules[rule as usize];
+    /// The expression of a setter that follows a resource. The element has the resource itself and no expression for it (`resource_entry`,
+    /// `engine::found`), but for a setter whose expression somebody asks for and keeps: that one follows the resource with it from now on, as who
+    /// has an expression may update or end it. Who only reads what it is gets one that was not started, and the element shares what it finds as before.
+    fn expression_of_resource(&self, owner: &FerroObject, state: StateRef, rule: u32, place: u32, is_kept: bool) -> Option<Rc<dyn BindingExpressionBase>> {
+        let of = state.set().rules[rule as usize].clone();
         let entry = &of.entries[place as usize];
-        let EntryKind::Own(setter) = &entry.kind else { return None };
-        let SetterValue::BindingBase(binding) = setter.value()? else { return None };
-        if !binding.is_resource_reference() {
-            return None;
+        let made = SetterBindingEntry::new(owner, entry.property, entry.resource()?, of.priority);
+        if !is_kept {
+            return made.as_binding_expression();
         }
-        SetterBindingEntry::new(owner, entry.property, binding, of.priority).as_binding_expression()
+        #[cfg(feature = "language-binding")]
+        let state = self.keep_found_alone(owner, state);
+        let own = state.set().own_entry(rule, place)?;
+        let before = self.rule_entry(owner, &state, rule, place)?;
+        if self.is_giving(&before) {
+            // It listens from when it is asked for a value.
+            made.has_value();
+            self.give_instead(&before, made.clone());
+        }
+        self.keep_entry(&state, OwnEntry { place: own as u32, is_resource: false, is_kept: false, entry: made.clone(), frame: None });
+        made.as_binding_expression()
+    }
+
+    /// Whether the element keeps what its setters find by itself though it could share it (`keep_found_alone`).
+    #[cfg(feature = "language-binding")]
+    fn keeps_found_alone(&self) -> bool {
+        if !self.style_now().is_some_and(|state| state.set().is_alone()) {
+            return false;
+        }
+        let Some(rare) = self.rare.get() else { return false };
+        let extra = rare.style_extra.borrow();
+        extra.as_ref().and_then(|extra| extra.runs.as_ref()).is_some_and(|runs| runs.keeps_found)
+    }
+
+    /// Has the element keep by itself what it shared with others, the values its setters found, as long as it has rules: something happened to one of them at
+    /// this element alone. Each goes on giving the same, and nothing is told.
+    #[cfg(feature = "language-binding")]
+    fn keep_found_alone(&self, owner: &FerroObject, state: StateRef) -> StateRef {
+        if state.set().is_alone() {
+            self.stay_alone(&state);
+            return state;
+        }
+        // On its way to another state it goes on by looks, with what it knows of its rules.
+        let going = self.going().filter(|_| self.flag(FLAG_STYLE_GOING)).map(|going| {
+            let met = going.met.borrow().clone();
+            (going, going.frames.get() == self.change_of_frames(), met.or_else(|| self.divert(owner, going)))
+        });
+        let next = engine::found::alone_state(&state);
+        // What the state gave alone, for a property that some setter gives a resource, has an effective value from now on.
+        for winner in state.winners().iter().filter(|winner| next.set().is_kept(winner.property.id())) {
+            let id = winner.property.id();
+            let is_hidden = self.find_inline_index(id).is_some() || winner.priority > BindingPriority::Template && self.is_under_template(id);
+            if !is_hidden && self.get_rare_effective_value(winner.property).is_none() {
+                self.keep_winner(owner, winner);
+            }
+        }
+        let next = self.with_found(owner, next, 0, &[]);
+        self.stay_alone(&next);
+        self.rare.set_state(Some(next.clone()));
+        self.bump_frame_generation();
+        self.advance_value_generation();
+        if let Some((going, is_same, met)) = going {
+            going.by_looks(Some(&next), met.map(|met| Rc::new(met.carried(&next))));
+            if is_same {
+                going.frames.set(self.change_of_frames());
+            }
+        }
+        self.rebuild_bloom_mask();
+        next
+    }
+
+    /// A value is set over the one there is, of the priority `over` (`set_current_value`). Over that of a style or a frame, a look may give the property the
+    /// value of a weaker setter, and where that follows a resource it is heard then, as an expression listens while it gives the value. So an element
+    /// whose rules have such a setter for the property, on or off, keeps what its setters find by itself from now on, and one that gets such rules later
+    /// does it then ([`has_set_over`](Self::has_set_over)).
+    #[cfg(feature = "language-binding")]
+    pub(super) fn is_set_over(&self, owner: &FerroObject, property: &FerroProperty, over: BindingPriority) {
+        // Nothing weaker takes over from a local value, nor from one that nothing gives.
+        if over <= BindingPriority::LocalValue || over >= BindingPriority::Inherited {
+            return;
+        }
+        self.rare().has_set_over.set(true);
+        if let Some(state) = self.rare.state().filter(|state| state.set().may_find(property.id())) {
+            self.keep_found_alone(owner, state);
+        }
+    }
+
+    /// Whether the element has a value that was set over the one of a style or a frame, for a property that a setter of `set` gives a resource.
+    #[cfg(feature = "language-binding")]
+    fn has_set_over(&self, set: &StyleSet) -> bool {
+        self.rare.get().filter(|rare| rare.has_set_over.get()).is_some_and(|rare| {
+            rare.effective_values.borrow().iter().any(|(id, value)| value.is_overriden_current_value() && set.may_find(*id))
+        })
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn stay_alone(&self, state: &StateRef) {
+        self.fit_entries(state);
+        let mut extra = self.rare().style_extra.borrow_mut();
+        let extra = extra.get_or_insert_with(|| StyleExtra::of(state.set_rc()));
+        extra.runs.get_or_insert_with(Box::default).keeps_found = true;
     }
 
     /// `reevaluate_effective_value` for an element with a state.
@@ -2186,11 +2461,18 @@ impl ValueStore {
         met: &Rc<Met>,
     ) {
         crate::perf_count!(FullValueReevaluations);
+        if self.has_unasked() {
+            self.rare().has_unasked.set(false);
+        }
         let generation = self.change_of_frames();
         for (rank, giver) in self.givers(None, true).into_iter().rev() {
             let priority = rank.to_binding_priority();
-            let Some(state) = self.rare.state() else { break };
-            if generation != self.change_of_frames() || !met.is_for(state.set()) {
+            let state = self.rare.state();
+            let is_same = generation == self.change_of_frames();
+            if state.is_none() && !is_same {
+                break;
+            }
+            if !is_same || state.as_ref().is_some_and(|state| !met.is_for(state.set())) {
                 // Frames came or went, and the look at all that this caused is done.
                 return self.reevaluate_all_with_style(owner, changed_value_entry);
             }
@@ -2200,7 +2482,8 @@ impl ValueStore {
                 // as one that code gave at the priority of a style. Values that do not wait keep theirs (`has_higher_priority`).
                 Giver::Frame(frame) => frame.base().entry_count(),
                 Giver::Rule(rule, _) => {
-                    if after.is_some_and(|after| Place::of(&state, *rule, u32::MAX) < after) {
+                    let Some(state) = &state else { break };
+                    if after.is_some_and(|after| Place::of(state, *rule, u32::MAX) < after) {
                         continue;
                     }
                     let is_now = is_on(&state.on, *rule as usize);
@@ -2212,11 +2495,12 @@ impl ValueStore {
                 }
             };
             for place in 0..count {
-                let property = match &giver {
-                    Giver::Frame(frame) if place >= frame.base().entry_count() => break,
-                    Giver::Frame(frame) => frame.base().get_entry(place).property(),
-                    Giver::Rule(rule, _) if after.is_some_and(|after| Place::of(&state, *rule, place as u32) <= after) => continue,
-                    Giver::Rule(rule, _) => state.set().rules[*rule as usize].entries[place].property,
+                let property = match (&giver, &state) {
+                    (Giver::Frame(frame), _) if place >= frame.base().entry_count() => break,
+                    (Giver::Frame(frame), _) => frame.base().get_entry(place).property(),
+                    (Giver::Rule(rule, _), Some(state)) if after.is_some_and(|after| Place::of(state, *rule, place as u32) <= after) => continue,
+                    (Giver::Rule(rule, _), Some(state)) => state.set().rules[*rule as usize].entries[place].property,
+                    (Giver::Rule(..), None) => break,
                 };
                 let effective = if self.inline_len() > 0 && self.find_inline_index(property.id()).is_some() {
                     if priority > BindingPriority::LocalValue {
@@ -2229,7 +2513,7 @@ impl ValueStore {
                 let entry = match &giver {
                     Giver::Frame(frame) => Some(frame.base().get_entry(place)),
                     Giver::Rule(..) if !Self::may_give(priority, effective.as_deref()) => None,
-                    Giver::Rule(rule, _) => self.rule_entry(owner, &state, *rule, place as u32),
+                    Giver::Rule(rule, _) => state.as_ref().and_then(|state| self.rule_entry(owner, state, *rule, place as u32)),
                 };
                 let Some(entry) = entry else { continue };
                 if !Self::has_higher_priority(&entry, priority, effective.as_deref(), changed_value_entry) || !entry.has_value() {

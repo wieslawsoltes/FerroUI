@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::logging::{LogArea, LogEventLevel, Logger};
+use crate::ferro_locator::FrequentService;
 use crate::media::composite_font_family_key::CompositeFontFamilyKey;
 use crate::media::font_fallback_mapping::FontFallbackMappingResult;
 use crate::media::fonts::font_collection_base::compare_ordinal_ignore_case;
@@ -51,6 +52,7 @@ pub struct FontManager {
 
 crate::ferro_thread_local! {
     static GLYPH_TYPEFACE_GENERATION: Cell<u64> = const { Cell::new(1) };
+    static CURRENT: FrequentService<FontManager> = const { FrequentService::new() };
 }
 
 /// Makes every font manager of the thread look its glyph typefaces up again: a font collection's
@@ -159,6 +161,11 @@ impl FontManager {
             .map(|index| &mappings[index].1)
     }
 
+    /// The font manager registered with the locator, if there is one.
+    pub(crate) fn registered() -> Option<Rc<FontManager>> {
+        CURRENT.with(FrequentService::get)
+    }
+
     /// Get the current font manager instance.
     ///
     /// The font manager registered with the locator, or a new one created on
@@ -166,7 +173,7 @@ impl FontManager {
     ///
     /// Panics when no font backend (`IFontManagerImpl`) is registered.
     pub fn current() -> Rc<FontManager> {
-        if let Some(current) = FerroLocator::current().get_service::<FontManager>() {
+        if let Some(current) = Self::registered() {
             return current;
         }
 

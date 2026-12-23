@@ -2,13 +2,8 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Data.Core.ExpressionNodes;
-using Avalonia.Data.Core.ExpressionNodes.Reflection;
 
 namespace Avalonia.Data.Core.Parsers
 {

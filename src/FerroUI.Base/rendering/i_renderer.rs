@@ -44,8 +44,16 @@ pub trait IRenderer {
     /// changed.
     fn recalculate_children(&self, visual: &Visual);
 
-    /// Informs the renderer that children of a visual changed places, and that what shows them has the other order already: it has its next
-    /// update pass. The default lists the children again (FerroUI deviation, docs/porting/desktop-performance.md, section 9.128).
+    /// The composition visual of `visual`, below which something was not recorded as it was far outside a clip, was given to a caller of
+    /// `Visual::composition_visual` or `Visual::attach_to_compositor` for the first time. The visual calls it at that moment, once for a
+    /// composition visual and never when the visual moves: the renderer has an update pass, which records what is below, as the caller may
+    /// have the render thread move it. The default does nothing: a renderer that records everything has nothing to do (FerroUI addition,
+    /// docs/porting/desktop-performance.md, section 9.138).
+    #[doc(hidden)]
+    fn composition_visual_given_out(&self, _visual: &Visual) {}
+
+    /// Informs the renderer that children of a visual came, left or changed places, and that what shows them was told which: it has its next
+    /// update pass. The default lists all the children again (FerroUI deviation, docs/porting/desktop-performance.md, sections 9.128 and 9.134).
     #[doc(hidden)]
     fn children_reordered(&self, visual: &Visual) {
         self.recalculate_children(visual);

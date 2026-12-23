@@ -243,10 +243,21 @@ impl OverlayPopupHost {
         should_use_overlay_layer: bool,
     ) -> Option<Rc<dyn IPopupHost>> {
         if !should_use_overlay_layer {
-            if let Some(top_level) = TopLevel::get_top_level(Some(target)) {
+            let top_level = TopLevel::get_top_level(Some(target));
+            // The platform a binding has for the window makes a popup, too, or says that there is none.
+            #[cfg(feature = "language-binding")]
+            let given = top_level.as_ref().and_then(|top_level| top_level.given_platform()).map(|platform| platform.create_popup());
+            #[cfg(feature = "language-binding")]
+            let top_level = top_level.filter(|_| !matches!(given, Some(None)));
+            if let Some(top_level) = top_level {
                 let popup_impl = top_level.platform_impl().and_then(|platform_impl| platform_impl.create_popup());
                 if let Some(popup_impl) = popup_impl {
-                    return Some(PopupRoot::new_with_resolver(&top_level, popup_impl, dependency_resolver).to_popup_host());
+                    let root = PopupRoot::new_with_resolver(&top_level, popup_impl, dependency_resolver);
+                    #[cfg(feature = "language-binding")]
+                    if let Some(given) = given.flatten() {
+                        given.give_to(&root);
+                    }
+                    return Some(root.to_popup_host());
                 }
             }
         }

@@ -338,6 +338,7 @@ mod tests {
         managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_animations::tests::a_list_has_the_transitions_it_is_given();
+        managed_jobs::tests::a_test_finds_the_timers_of_both_sides_and_has_them_tick();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
         managed_jobs::tests::who_runs_the_jobs_has_the_turns_until_it_is_back();
         managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
@@ -382,6 +383,7 @@ mod tests {
             assets_of_dotnet_are_read();
             managed_raw::tests::the_input_of_a_platform_of_dotnet_takes_the_way_of_the_window();
             managed_hits::tests::a_window_has_the_tester_it_was_given();
+            managed_resources::tests::an_application_begins_with_tool_tips_of_its_own();
         }
     }
 
@@ -700,6 +702,12 @@ mod tests {
 
         assert_eq!((t.release)(ctrl), ferroui_capi::FERRO_OK);
         assert_eq!((t.release)(win), ferroui_capi::FERRO_OK);
+    }
+
+    #[test]
+    fn the_functions_are_given_to_code_that_was_generated_with_them() {
+        assert!(!bound::ferro_avalonia_bound(bound::FINGERPRINT).is_null());
+        assert!(bound::ferro_avalonia_bound(bound::FINGERPRINT ^ 1).is_null());
     }
 
     #[test]

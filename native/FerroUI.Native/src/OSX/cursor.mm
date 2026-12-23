@@ -3,57 +3,50 @@
 
 class CursorFactory : public ComSingleObject<IFrnCursorFactory, &IID_IFrnCursorFactory>
 {
-    ComPtr<Cursor> arrowCursor = comnew<Cursor>([NSCursor arrowCursor]);
-    ComPtr<Cursor> crossCursor = comnew<Cursor>([NSCursor crosshairCursor]);
-    ComPtr<Cursor> resizeUpCursor = comnew<Cursor>([NSCursor resizeUpCursor]);
-    ComPtr<Cursor> resizeDownCursor = comnew<Cursor>([NSCursor resizeDownCursor]);
-    ComPtr<Cursor> resizeUpDownCursor = comnew<Cursor>([NSCursor resizeUpDownCursor]);
-    ComPtr<Cursor> dragCopyCursor = comnew<Cursor>([NSCursor dragCopyCursor]);
-    ComPtr<Cursor> openHandCursor = comnew<Cursor>([NSCursor openHandCursor]);
-    ComPtr<Cursor> dragLinkCursor = comnew<Cursor>([NSCursor dragLinkCursor]);
-    ComPtr<Cursor> pointingHandCursor = comnew<Cursor>([NSCursor pointingHandCursor]);
-    ComPtr<Cursor> contextualMenuCursor = comnew<Cursor>([NSCursor contextualMenuCursor]);
-    ComPtr<Cursor> IBeamCursor = comnew<Cursor>([NSCursor IBeamCursor]);
-    ComPtr<Cursor> resizeLeftCursor = comnew<Cursor>([NSCursor resizeLeftCursor]);
-    ComPtr<Cursor> resizeRightCursor = comnew<Cursor>([NSCursor resizeRightCursor]);
-    ComPtr<Cursor> resizeWestEastCursor = comnew<Cursor>([NSCursor resizeLeftRightCursor]);
-    ComPtr<Cursor> operationNotAllowedCursor = comnew<Cursor>([NSCursor operationNotAllowedCursor]);
-    ComPtr<Cursor> noCursor = comnew<Cursor>([NSCursor arrowCursor], true);
-
-    std::map<FrnStandardCursorType, ComPtr<Cursor>> s_cursorMap =
-    {
-        { CursorArrow, arrowCursor },
-        { CursorAppStarting, arrowCursor },
-        { CursorWait, arrowCursor },
-        { CursorTopLeftCorner, crossCursor },
-        { CursorTopRightCorner, crossCursor },
-        { CursorBottomLeftCorner, crossCursor },
-        { CursorBottomRightCorner, crossCursor },
-        { CursorCross, crossCursor },
-        { CursorSizeAll, crossCursor },
-        { CursorSizeNorthSouth, resizeUpDownCursor},
-        { CursorSizeWestEast, resizeWestEastCursor},
-        { CursorTopSide, resizeUpCursor },
-        { CursorUpArrow, resizeUpCursor },
-        { CursorBottomSize, resizeDownCursor },
-        { CursorDragCopy, dragCopyCursor },
-        { CursorDragMove, openHandCursor },
-        { CursorDragLink, dragLinkCursor },
-        { CursorHand, pointingHandCursor },
-        { CursorHelp, contextualMenuCursor },
-        { CursorIbeam, IBeamCursor },
-        { CursorLeftSide, resizeLeftCursor },
-        { CursorRightSide, resizeRightCursor },
-        { CursorNo, operationNotAllowedCursor },
-        { CursorNone, noCursor }
-    };
-
 public:
     FORWARD_IUNKNOWN()
     
     virtual HRESULT GetCursor (FrnStandardCursorType cursorType, ComPtr<IFrnCursor>& retOut) override
     {
-        retOut = s_cursorMap[cursorType];
+        // Made when it is asked for: the first window needs one of them, not all.
+        NSCursor* cursor;
+        switch (cursorType)
+        {
+            case CursorArrow:
+            case CursorAppStarting:
+            case CursorWait:
+            case CursorNone:
+                cursor = [NSCursor arrowCursor];
+                break;
+            case CursorTopLeftCorner:
+            case CursorTopRightCorner:
+            case CursorBottomLeftCorner:
+            case CursorBottomRightCorner:
+            case CursorCross:
+            case CursorSizeAll:
+                cursor = [NSCursor crosshairCursor];
+                break;
+            case CursorSizeNorthSouth: cursor = [NSCursor resizeUpDownCursor]; break;
+            case CursorSizeWestEast: cursor = [NSCursor resizeLeftRightCursor]; break;
+            case CursorTopSide:
+            case CursorUpArrow:
+                cursor = [NSCursor resizeUpCursor];
+                break;
+            case CursorBottomSize: cursor = [NSCursor resizeDownCursor]; break;
+            case CursorDragCopy: cursor = [NSCursor dragCopyCursor]; break;
+            case CursorDragMove: cursor = [NSCursor openHandCursor]; break;
+            case CursorDragLink: cursor = [NSCursor dragLinkCursor]; break;
+            case CursorHand: cursor = [NSCursor pointingHandCursor]; break;
+            case CursorHelp: cursor = [NSCursor contextualMenuCursor]; break;
+            case CursorIbeam: cursor = [NSCursor IBeamCursor]; break;
+            case CursorLeftSide: cursor = [NSCursor resizeLeftCursor]; break;
+            case CursorRightSide: cursor = [NSCursor resizeRightCursor]; break;
+            case CursorNo: cursor = [NSCursor operationNotAllowedCursor]; break;
+            default:
+                retOut = ComPtr<IFrnCursor>();
+                return S_OK;
+        }
+        retOut = comnew<Cursor>(cursor, cursorType == CursorNone);
         return S_OK;
     }
     

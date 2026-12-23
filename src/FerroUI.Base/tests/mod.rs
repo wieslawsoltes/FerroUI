@@ -33,6 +33,7 @@ mod binding_expression_tests_task;
 mod binding_model_tests;
 mod binding_null_conditional_tests;
 mod binding_operations_tests;
+mod listener_order_tests;
 mod local_binding_clear_tests;
 mod local_binding_initialization_tests;
 #[cfg(all(debug_assertions, feature = "hot-reload"))]
@@ -70,6 +71,7 @@ mod ferro_object_tests_set_value;
 mod ferro_object_tests_validation;
 mod ferro_property_registry_tests;
 mod ferro_property_tests;
+mod one_property_listener_tests;
 mod property_change_handler_tests;
 mod property_registration_tests;
 mod property_store;

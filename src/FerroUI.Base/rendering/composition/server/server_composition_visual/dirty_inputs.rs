@@ -265,6 +265,13 @@ impl ServerCompositionVisual {
         self.winui_members_parent_changed();
     }
 
+    /// The visual is painted before or after other child visuals of its parent than before, and need not have changed itself: it is drawn
+    /// again with all that is under it (not from upstream, which draws nothing; docs/porting/desktop-performance.md, section 9.136).
+    pub(crate) fn order_changed(&self) {
+        self.delay_propagate_flags.set(self.delay_propagate_flags.get() | super::DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER);
+        self.enqueue_own_properties_recompute();
+    }
+
     pub(crate) fn add_extra_dirty_rect(&self, rect: LtrbRect) {
         self.invalidate_kept_surface();
         // A rect of zero size is what a change of the drawing items left there: it has

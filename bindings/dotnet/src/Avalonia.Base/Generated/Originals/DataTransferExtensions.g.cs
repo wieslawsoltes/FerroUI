@@ -3,8 +3,6 @@
 #pragma warning disable
 using System.Collections.Generic;
 using System.Linq;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 
 namespace Avalonia.Input;
 public static partial class DataTransferExtensions

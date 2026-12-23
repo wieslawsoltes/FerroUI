@@ -21,6 +21,17 @@ fn pop_stale_heap_entries(local: &DispatcherLocal) {
     }
 }
 
+/// Puts a timer in the heap. Its entry of before stays there until it is the first one, which for a due time that is far away is long: a timer that
+/// is started anew with every input would leave one each time. So those of before are taken out when they are more than the timers.
+fn push_heap_entry(local: &DispatcherLocal, entry: (i64, u64, usize)) {
+    let mut heap = local.timer_heap.borrow_mut();
+    heap.push(Reverse(entry));
+    let timers = local.timers.borrow();
+    if heap.len() > 2 * timers.len() + 64 {
+        heap.retain(|Reverse((_, gen, ptr))| timers.get(ptr).is_some_and(|(cur_gen, _)| cur_gen == gen));
+    }
+}
+
 impl Dispatcher {
     /// The current time of the platform implementation, in milliseconds.
     ///
@@ -95,7 +106,7 @@ impl Dispatcher {
                 let ptr = Rc::as_ptr(timer) as usize;
                 let gen = next_timer_generation(&local);
                 local.timers.borrow_mut().insert(ptr, (gen, timer.clone()));
-                local.timer_heap.borrow_mut().push(Reverse((timer.due_time_in_ms(), gen, ptr)));
+                push_heap_entry(&local, (timer.due_time_in_ms(), gen, ptr));
             }
         }
 
@@ -106,11 +117,16 @@ impl Dispatcher {
         if let Some(local) = self.try_local() {
             if !self.lock().has_shutdown_finished {
                 let ptr = (timer as *const DispatcherTimer) as usize;
-                let mut timers = local.timers.borrow_mut();
-                if let Some((cur_gen, _)) = timers.get_mut(&ptr) {
-                    let gen = next_timer_generation(&local);
-                    *cur_gen = gen;
-                    local.timer_heap.borrow_mut().push(Reverse((timer.due_time_in_ms(), gen, ptr)));
+                let gen = next_timer_generation(&local);
+                let is_active = match local.timers.borrow_mut().get_mut(&ptr) {
+                    Some((cur_gen, _)) => {
+                        *cur_gen = gen;
+                        true
+                    }
+                    None => false,
+                };
+                if is_active {
+                    push_heap_entry(&local, (timer.due_time_in_ms(), gen, ptr));
                 }
             }
         }

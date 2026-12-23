@@ -714,6 +714,13 @@ impl ManagedType {
         number
     }
 
+    /// Where it is in .NET: the number and the name of its assembly, and its name there. `None` for one that is in the metadata of none, or in another type.
+    pub(crate) fn in_net(&self) -> Option<(isize, &str, String)> {
+        let (assembly, row) = self.place().filter(|(assembly, row)| assembly.image.outer(*row) == 0)?;
+        let (name, space) = (assembly.image.text(TYPE_DEF, row, 1), assembly.image.text(TYPE_DEF, row, 2));
+        Some((assembly.number, &assembly.name, if space.is_empty() { name.to_owned() } else { format!("{space}.{name}") }))
+    }
+
     fn keep_number(&self, system: &ManagedTypes, number: isize) {
         // It can have one already: the one it is asked for by now.
         let _ = self.number.set(number);
@@ -757,7 +764,7 @@ impl ManagedType {
         }
     }
 
-    fn base(&self) -> Option<&Rc<ManagedType>> {
+    pub(crate) fn base(&self) -> Option<&Rc<ManagedType>> {
         let read = || {
             let system = self.system();
             match &self.shape {

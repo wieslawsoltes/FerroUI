@@ -3,12 +3,10 @@
 #pragma warning disable
 using System;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
-using System.Windows.Input;
 using Avalonia.Utilities;
 
 namespace Avalonia.Data.Converters

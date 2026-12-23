@@ -41,7 +41,7 @@ pub use entry_points::GetProcAddress;
 pub use gl_basic_info_interface::GlBasicInfoInterface;
 pub use gl_entry_point_attribute::{GlExtensionEntryPoint, GlMinVersionEntryPoint};
 pub use gl_errors::GlErrors;
-pub use gl_interface::{GlContextInfo, GlInterface};
+pub use gl_interface::{log_of_failure, GlContextInfo, GlInterface};
 pub use gl_version::{GlProfileType, GlVersion};
 pub use i_gl_context::{IGlContext, IGlPlatformSurfaceRenderTargetFactory};
 pub use i_gl_context_external_objects_feature::{

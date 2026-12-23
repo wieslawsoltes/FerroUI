@@ -1,9 +1,11 @@
 use std::cell::{Cell, Ref, RefCell};
+use std::num::NonZeroU64;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::media::text_formatting::{GlyphInfo, SplitResult};
 use crate::media::GlyphTypeface;
-use crate::utilities::{ArraySlice, MathUtilities, ReadOnlyMemory};
+use crate::utilities::{MathUtilities, ReadOnlyMemory};
 
 /// The lazily computed cluster-width cache of a shaped buffer.
 ///
@@ -36,15 +38,14 @@ struct ClusterCache {
 /// A buffer of shaped glyphs: the output of the text shaper for one run.
 ///
 /// Buffers produced by [`ShapedBuffer::split`] and
-/// [`ShapedBuffer::with_bidi_level`] share the glyph storage of their source.
+/// [`ShapedBuffer::with_bidi_level`] share the glyph storage of their source,
+/// the latter unless the direction is another one.
 pub struct ShapedBuffer {
     text: ReadOnlyMemory<u16>,
-    glyph_infos: ArraySlice<GlyphInfo>,
-    glyph_indices: ArraySlice<u16>,
-    /// What the buffers over one glyph storage share: its generation counter, bumped by every
-    /// write so siblings detect a stale cluster cache, and its number. `None` for caller-owned
-    /// storage.
-    shared_glyphs: Option<Rc<SharedGlyphs>>,
+    /// The glyphs of the buffer are `length` glyphs of the storage from `start` on.
+    glyphs: Rc<GlyphStorage>,
+    start: usize,
+    length: usize,
     glyph_typeface: Rc<GlyphTypeface>,
     font_rendering_em_size: f64,
     bidi_level: i8,
@@ -59,22 +60,33 @@ pub struct ShapedBuffer {
     concat_flags: RefCell<Option<Rc<[u8]>>>,
 }
 
-/// What the buffers over one glyph storage the shaper filled share.
-struct SharedGlyphs {
-    /// Bumped by every write of the storage.
+/// The glyphs of a shaping, which the buffers split from it share.
+struct GlyphStorage {
+    glyphs: RefCell<Vec<GlyphInfo>>,
+    /// The glyph ids of all of `glyphs`, listed when they are asked for first.
+    indices: RefCell<Vec<u16>>,
+    /// Bumped by every write, so that the buffers over the storage see that what they computed of
+    /// the glyphs is stale.
     generation: Cell<i32>,
     /// A number of its own for the storage (an address is used again once a storage is freed).
-    storage: u64,
+    /// `None` for a copy that was made to be written.
+    number: Option<NonZeroU64>,
     /// For the glyphs of an edited text, the glyphs they were taken from. Boxed: only the long
     /// texts that are edited have one.
     edit: Option<Box<GlyphEdit>>,
 }
 
-impl SharedGlyphs {
-    fn new(edit: Option<GlyphEdit>) -> Rc<Self> {
-        static NEXT_STORAGE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-        let storage = NEXT_STORAGE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        Rc::new(Self { generation: Cell::new(0), storage, edit: edit.map(Box::new) })
+impl GlyphStorage {
+    fn new(glyphs: Vec<GlyphInfo>, edit: Option<GlyphEdit>) -> Rc<Self> {
+        static NEXT_NUMBER: AtomicU64 = AtomicU64::new(1);
+        let number = NonZeroU64::new(NEXT_NUMBER.fetch_add(1, Ordering::Relaxed));
+        Rc::new(Self {
+            glyphs: RefCell::new(glyphs),
+            indices: RefCell::default(),
+            generation: Cell::new(0),
+            number,
+            edit: edit.map(Box::new),
+        })
     }
 }
 
@@ -268,18 +280,21 @@ impl ShapedBuffer {
         font_rendering_em_size: f64,
         bidi_level: i8,
     ) -> Rc<Self> {
-        Rc::new(Self {
-            text,
-            glyph_infos: ArraySlice::new(vec![GlyphInfo::default(); buffer_length]),
-            glyph_indices: ArraySlice::new(vec![0u16; buffer_length]),
-            shared_glyphs: Some(SharedGlyphs::new(None)),
-            glyph_typeface,
-            font_rendering_em_size,
-            bidi_level,
-            cache: RefCell::new(ClusterCache::default()),
-            breaks: RefCell::new(None),
-            concat_flags: RefCell::new(None),
-        })
+        let glyphs = vec![GlyphInfo::default(); buffer_length];
+        Self::from_glyphs(text, glyphs, glyph_typeface, font_rendering_em_size, bidi_level)
+    }
+
+    /// The buffer of the glyphs `text` was shaped to: what [`new`](Self::new) and a
+    /// [`set`](Self::set) for each glyph give, for a shaper that has them all.
+    #[doc(hidden)]
+    pub fn from_glyphs(
+        text: ReadOnlyMemory<u16>,
+        glyphs: Vec<GlyphInfo>,
+        glyph_typeface: Rc<GlyphTypeface>,
+        font_rendering_em_size: f64,
+        bidi_level: i8,
+    ) -> Rc<Self> {
+        Self::from_glyphs_taken(text, glyphs, glyph_typeface, font_rendering_em_size, bidi_level, None)
     }
 
     /// The flag of a glyph whose cluster the text may not be cut at, with the two sides shaped
@@ -293,7 +308,7 @@ impl ShapedBuffer {
     /// [`Self::UNSAFE_TO_CONCAT`]): a shaper that was asked for them
     /// (`TextShaperOptions::produce_concat_flags`) sets them once it filled the buffer.
     pub fn set_concat_flags(&self, flags: Rc<[u8]>) {
-        debug_assert_eq!(flags.len(), self.glyph_infos.length());
+        debug_assert_eq!(flags.len(), self.length);
         *self.concat_flags.borrow_mut() = Some(flags);
     }
 
@@ -328,12 +343,12 @@ impl ShapedBuffer {
         bidi_level: i8,
         edit: Option<GlyphEdit>,
     ) -> Rc<Self> {
-        let indices: Vec<u16> = glyphs.iter().map(|glyph| glyph.glyph_index).collect();
+        let length = glyphs.len();
         Rc::new(Self {
             text,
-            glyph_infos: ArraySlice::new(glyphs),
-            glyph_indices: ArraySlice::new(indices),
-            shared_glyphs: Some(SharedGlyphs::new(edit)),
+            glyphs: GlyphStorage::new(glyphs, edit),
+            start: 0,
+            length,
             glyph_typeface,
             font_rendering_em_size,
             bidi_level,
@@ -343,37 +358,13 @@ impl ShapedBuffer {
         })
     }
 
-    /// Creates a buffer over caller-owned glyph storage.
-    pub(crate) fn from_slices(
-        text: ReadOnlyMemory<u16>,
-        glyph_infos: ArraySlice<GlyphInfo>,
-        glyph_indices: ArraySlice<u16>,
-        glyph_typeface: Rc<GlyphTypeface>,
-        font_rendering_em_size: f64,
-        bidi_level: i8,
-    ) -> Rc<Self> {
-        Rc::new(Self {
-            text,
-            glyph_infos,
-            glyph_indices,
-            shared_glyphs: None,
-            glyph_typeface,
-            font_rendering_em_size,
-            bidi_level,
-            cache: RefCell::new(ClusterCache::default()),
-            breaks: RefCell::new(None),
-            concat_flags: RefCell::new(None),
-        })
-    }
-
-    /// Creates a buffer that shares the storage (and, when present, the
-    /// cluster cache) of `source`.
+    /// Creates a buffer over the `length` glyphs from `start` on of the storage of
+    /// `source`, which shares its cluster cache when there is one.
     #[allow(clippy::too_many_arguments)]
     fn from_source(
         source: &ShapedBuffer,
         text: ReadOnlyMemory<u16>,
-        glyph_infos: ArraySlice<GlyphInfo>,
-        glyph_indices: ArraySlice<u16>,
+        (start, length): (usize, usize),
         bidi_level: i8,
         share_cache: bool,
         cluster_start_idx: usize,
@@ -395,9 +386,9 @@ impl ShapedBuffer {
 
         Rc::new(Self {
             text,
-            glyph_infos,
-            glyph_indices,
-            shared_glyphs: source.shared_glyphs.clone(),
+            glyphs: source.glyphs.clone(),
+            start,
+            length,
             glyph_typeface: source.glyph_typeface.clone(),
             font_rendering_em_size: source.font_rendering_em_size,
             bidi_level,
@@ -408,14 +399,13 @@ impl ShapedBuffer {
     }
 
     /// The glyphs of this buffer as a range of the storage the shaper filled, as the storage is
-    /// now. `None` for caller-owned storage (a copy made to be written).
+    /// now. `None` for a copy that was made to be written.
     pub(crate) fn glyph_range(&self) -> Option<GlyphRange> {
-        let shared = self.shared_glyphs.as_ref()?;
         Some(GlyphRange {
-            storage: shared.storage,
-            start: self.glyph_infos.start(),
-            length: self.glyph_infos.length(),
-            generation: shared.generation.get(),
+            storage: self.glyphs.number?.get(),
+            start: self.start,
+            length: self.length,
+            generation: self.glyphs.generation.get(),
         })
     }
 
@@ -424,12 +414,11 @@ impl ShapedBuffer {
     /// advances and offsets. `None` when the buffer reaches into the glyphs the edit shaped, or
     /// when the storage was written since.
     pub(crate) fn glyph_range_before_edit(&self) -> Option<GlyphRange> {
-        let shared = self.shared_glyphs.as_ref()?;
-        let edit = shared.edit.as_ref()?;
-        if shared.generation.get() != 0 {
+        let edit = self.glyphs.edit.as_ref()?;
+        if self.glyphs.generation.get() != 0 {
             return None;
         }
-        let (start, length) = (self.glyph_infos.start(), self.glyph_infos.length());
+        let (start, length) = (self.start, self.length);
         let old_start = if start + length <= edit.kept {
             start
         } else if start >= edit.tail {
@@ -469,8 +458,6 @@ impl ShapedBuffer {
         kept
     }
 
-    /// The buffer's length (number of glyphs).
-    #[inline]
     /// The break opportunities of the buffer's text (desktop-performance.md section 9.16): read
     /// from the table of the text it was split from when the buffer reaches the end of that text
     /// and starts at one of its break opportunities (a line starts after the white space of the
@@ -510,28 +497,28 @@ impl ShapedBuffer {
         RunLineBreaks::Enumerator(LineBreakEnumerator::with_limit(self.text.span(), limit))
     }
 
-    pub fn length(&self) -> usize {
-        self.glyph_infos.length()
-    }
-
-    /// The glyph storage.
+    /// The buffer's length (number of glyphs).
     #[inline]
-    #[allow(dead_code)] // upstream's `GlyphInfos` slice; nothing needs the slice itself yet
-    pub(crate) fn glyph_infos_slice(&self) -> &ArraySlice<GlyphInfo> {
-        &self.glyph_infos
+    pub fn length(&self) -> usize {
+        self.length
     }
 
     /// Borrows the glyphs. Do not hold the borrow across a call to [`ShapedBuffer::set`].
     #[inline]
     pub fn glyph_infos(&self) -> Ref<'_, [GlyphInfo]> {
-        self.glyph_infos.span()
+        Ref::map(self.glyphs.glyphs.borrow(), |glyphs| &glyphs[self.start..self.start + self.length])
     }
 
     /// The glyph ids of the buffer in glyph order — a contiguous view that
     /// mirrors `glyph_infos()[i].glyph_index`, kept in sync by the setter.
-    #[inline]
+    /// The buffers over one storage share the list, which the first call makes.
     pub fn glyph_indices(&self) -> Ref<'_, [u16]> {
-        self.glyph_indices.span()
+        let storage = &*self.glyphs;
+        let glyphs = storage.glyphs.borrow();
+        if storage.indices.borrow().len() != glyphs.len() {
+            *storage.indices.borrow_mut() = glyphs.iter().map(|glyph| glyph.glyph_index).collect();
+        }
+        Ref::map(storage.indices.borrow(), |indices| &indices[self.start..self.start + self.length])
     }
 
     /// The buffer's glyph typeface.
@@ -567,20 +554,20 @@ impl ShapedBuffer {
     /// Reads the glyph at `index`.
     #[inline]
     pub fn get(&self, index: usize) -> GlyphInfo {
-        self.glyph_infos.get(index)
+        self.glyph_infos()[index]
     }
 
     /// Writes the glyph at `index`.
     pub fn set(&self, index: usize, value: GlyphInfo) {
-        self.glyph_infos.set(index, value);
-        self.glyph_indices.set(index, value.glyph_index);
+        self.glyphs.glyphs.borrow_mut()[self.start..self.start + self.length][index] = value;
+        if let Some(glyph_index) = self.glyphs.indices.borrow_mut().get_mut(self.start + index) {
+            *glyph_index = value.glyph_index;
+        }
 
         // Bump the shared glyph generation so any sibling that built a cluster
         // cache against the pre-mutation glyphs will detect the mismatch on
         // its next query and rebuild.
-        if let Some(shared) = &self.shared_glyphs {
-            shared.generation.set(shared.generation.get().wrapping_add(1));
-        }
+        self.glyphs.generation.set(self.glyphs.generation.get().wrapping_add(1));
 
         self.invalidate_cluster_cache();
     }
@@ -621,7 +608,7 @@ impl ShapedBuffer {
     }
 
     fn ensure_cluster_cache(&self) {
-        let current_generation = self.shared_glyphs.as_ref().map_or(0, |shared| shared.generation.get());
+        let current_generation = self.glyphs.generation.get();
 
         {
             let cache = self.cache.borrow();
@@ -684,10 +671,27 @@ impl ShapedBuffer {
             }
         }
 
-        let simple = can_be_simple && clusters == buffer_length;
+        if can_be_simple && clusters == buffer_length {
+            let mut width = 0.0;
+            let widths = (0..buffer_length).map(|i| {
+                width += logical(i).glyph_advance;
+                width
+            });
+            let prefix = std::iter::once(0.0).chain(widths).collect();
+            drop(glyph_infos);
+
+            *self.cache.borrow_mut() = ClusterCache {
+                prefix: Some(prefix),
+                start_chars: None,
+                start_idx: 0,
+                count: clusters,
+                generation: current_generation,
+            };
+            return;
+        }
 
         let mut prefix = vec![0.0f64; clusters + 1];
-        let mut start_chars = if simple { Vec::new() } else { vec![0i32; clusters + 1] };
+        let mut start_chars = vec![0i32; clusters + 1];
 
         let mut cluster_index = 0usize;
         let mut current_cluster_id = base_cluster;
@@ -697,10 +701,8 @@ impl ShapedBuffer {
             let info = logical(i);
             if info.glyph_cluster != current_cluster_id {
                 prefix[cluster_index + 1] = prefix[cluster_index] + current_width;
-                if !simple {
-                    // Cluster ids increase in logical order in both directions.
-                    start_chars[cluster_index + 1] = info.glyph_cluster - base_cluster;
-                }
+                // Cluster ids increase in logical order in both directions.
+                start_chars[cluster_index + 1] = info.glyph_cluster - base_cluster;
                 cluster_index += 1;
                 current_cluster_id = info.glyph_cluster;
                 current_width = info.glyph_advance;
@@ -711,15 +713,13 @@ impl ShapedBuffer {
 
         // Close the final cluster.
         prefix[cluster_index + 1] = prefix[cluster_index] + current_width;
-        if !simple {
-            start_chars[cluster_index + 1] = text_length as i32;
-        }
+        start_chars[cluster_index + 1] = text_length as i32;
 
         drop(glyph_infos);
 
         *self.cache.borrow_mut() = ClusterCache {
             prefix: Some(Rc::from(prefix)),
-            start_chars: if simple { None } else { Some(Rc::from(start_chars)) },
+            start_chars: Some(Rc::from(start_chars)),
             start_idx: 0,
             count: clusters,
             generation: current_generation,
@@ -762,36 +762,33 @@ impl ShapedBuffer {
         *self.cache.borrow_mut() = ClusterCache::default();
     }
 
-    /// An alias of this buffer with a different bidi level, sharing the glyph
-    /// storage and (when built) the cluster cache.
+    /// This buffer with a different bidi level. In the same direction it is an
+    /// alias, sharing the glyph storage and (when built) the cluster cache.
     // Internal upstream; public so the Skia unit tests reach it.
     pub fn with_bidi_level(self: &Rc<Self>, paragraph_embedding_level: i8) -> Rc<ShapedBuffer> {
         if self.bidi_level == paragraph_embedding_level {
             return self.clone();
         }
+        if (self.bidi_level ^ paragraph_embedding_level) & 1 == 0 {
+            return self.view(paragraph_embedding_level);
+        }
 
-        // The bidi level only affects how callers interpret the buffer, not
-        // the shaper's glyph order, so the logical-order prefix sums are shared.
-        let (start_idx, count) = {
-            let cache = self.cache.borrow();
-            (cache.start_idx, cache.count)
-        };
-
-        Self::from_source(
-            self,
-            self.text.clone(),
-            self.glyph_infos.clone(),
-            self.glyph_indices.clone(),
-            paragraph_embedding_level,
-            true,
-            start_idx,
-            count,
-        )
+        // Deviation (DEVIATIONS.md, Text formatting).
+        // The glyphs are in visual order, which is the other way around in the
+        // other direction: whoever looks a character up relies on it.
+        let glyphs = self.glyph_infos().iter().rev().copied().collect();
+        let (typeface, size) = (self.glyph_typeface.clone(), self.font_rendering_em_size);
+        Self::from_glyphs(self.text.clone(), glyphs, typeface, size, paragraph_embedding_level)
     }
 
     /// Another buffer over the same glyphs, with an owner of its own: disposing either leaves the
     /// other as it is. Nothing is copied.
     pub(crate) fn shared_view(self: &Rc<Self>) -> Rc<ShapedBuffer> {
+        self.view(self.bidi_level)
+    }
+
+    /// A buffer over the same glyphs, at a bidi level of the same direction.
+    fn view(&self, bidi_level: i8) -> Rc<ShapedBuffer> {
         let (start_idx, count) = {
             let cache = self.cache.borrow();
             (cache.start_idx, cache.count)
@@ -800,9 +797,8 @@ impl ShapedBuffer {
         Self::from_source(
             self,
             self.text.clone(),
-            self.glyph_infos.clone(),
-            self.glyph_indices.clone(),
-            self.bidi_level,
+            (self.start, self.length),
+            bidi_level,
             true,
             start_idx,
             count,
@@ -814,17 +810,25 @@ impl ShapedBuffer {
     /// justification, letter spacing) without affecting other buffers that
     /// share the original storage.
     pub(crate) fn clone_writable(&self) -> Rc<ShapedBuffer> {
-        let glyphs = self.glyph_infos.span().to_vec();
-        let indices = self.glyph_indices.span().to_vec();
-
-        Self::from_slices(
-            self.text.clone(),
-            ArraySlice::new(glyphs),
-            ArraySlice::new(indices),
-            self.glyph_typeface.clone(),
-            self.font_rendering_em_size,
-            self.bidi_level,
-        )
+        let glyphs = RefCell::new(self.glyph_infos().to_vec());
+        Rc::new(Self {
+            text: self.text.clone(),
+            glyphs: Rc::new(GlyphStorage {
+                glyphs,
+                indices: RefCell::default(),
+                generation: Cell::new(0),
+                number: None,
+                edit: None,
+            }),
+            start: 0,
+            length: self.length,
+            glyph_typeface: self.glyph_typeface.clone(),
+            font_rendering_em_size: self.font_rendering_em_size,
+            bidi_level: self.bidi_level,
+            cache: RefCell::new(ClusterCache::default()),
+            breaks: RefCell::new(None),
+            concat_flags: RefCell::new(None),
+        })
     }
 
     /// A buffer of its own over the glyph storage of this one, with its concatenation flags: the
@@ -836,8 +840,7 @@ impl ShapedBuffer {
         let kept = Self::from_source(
             self,
             self.text.clone(),
-            self.glyph_infos.clone(),
-            self.glyph_indices.clone(),
+            (self.start, self.length),
             self.bidi_level,
             false,
             0,
@@ -854,14 +857,8 @@ impl ShapedBuffer {
         let text_length = (self.text.len() as i32).min(text_length);
 
         if text_length <= 0 {
-            let empty_buffer = Self::from_slices(
-                self.text.slice(0, 0),
-                self.glyph_infos.slice(self.glyph_infos.start(), 0),
-                self.glyph_indices.slice(self.glyph_indices.start(), 0),
-                self.glyph_typeface.clone(),
-                self.font_rendering_em_size,
-                self.bidi_level,
-            );
+            let empty_buffer =
+                Self::from_source(self, self.text.slice(0, 0), (self.start, 0), self.bidi_level, false, 0, 0);
 
             return SplitResult::new(Some(empty_buffer), Some(self.clone()));
         }
@@ -878,26 +875,25 @@ impl ShapedBuffer {
     }
 
     fn split_ascending(self: &Rc<Self>, text_length: i32) -> SplitResult<Rc<ShapedBuffer>> {
-        let slice_start = self.glyph_infos.start();
-        let glyph_infos_length = self.glyph_infos.length();
+        let slice_start = self.start;
+        let glyph_infos_length = self.length;
 
         if glyph_infos_length == 0 {
             // FerroLean: zero_glyph_split_conserves_len
             let split_chars = (text_length.max(0) as usize).min(self.text.len());
             let first_text = self.text.slice(0, split_chars);
             let second_text = self.text.slice_from(split_chars);
-            let empty_glyphs = self.glyph_infos.slice(slice_start, 0);
-            let empty_indices = self.glyph_indices.slice(slice_start, 0);
-            let leading = Self::from_source(self, first_text, empty_glyphs.clone(), empty_indices.clone(), self.bidi_level, true, 0, 0);
+            let empty_glyphs = (slice_start, 0);
+            let leading = Self::from_source(self, first_text, empty_glyphs, self.bidi_level, true, 0, 0);
             if second_text.is_empty() {
                 return SplitResult::new(Some(leading), None);
             }
-            let trailing = Self::from_source(self, second_text, empty_glyphs, empty_indices, self.bidi_level, true, 0, 0);
+            let trailing = Self::from_source(self, second_text, empty_glyphs, self.bidi_level, true, 0, 0);
             return SplitResult::new(Some(leading), Some(trailing));
         }
 
         let (split_glyph_index, split_char_count) = {
-            let glyph_infos = self.glyph_infos.span();
+            let glyph_infos = self.glyph_infos();
 
             let base_cluster = glyph_infos[0].glyph_cluster;
             let target_cluster = base_cluster + text_length;
@@ -922,12 +918,8 @@ impl ShapedBuffer {
             }
         };
 
-        let first_glyphs = self.glyph_infos.slice(slice_start, split_glyph_index);
-        let second_glyphs =
-            self.glyph_infos.slice(slice_start + split_glyph_index, glyph_infos_length - split_glyph_index);
-        let first_glyph_indices = self.glyph_indices.slice(slice_start, split_glyph_index);
-        let second_glyph_indices =
-            self.glyph_indices.slice(slice_start + split_glyph_index, glyph_infos_length - split_glyph_index);
+        let first_glyphs = (slice_start, split_glyph_index);
+        let second_glyphs = (slice_start + split_glyph_index, glyph_infos_length - split_glyph_index);
 
         let split_chars = (split_char_count.max(0) as usize).min(self.text.len());
         let first_text = self.text.slice(0, split_chars);
@@ -946,7 +938,6 @@ impl ShapedBuffer {
             self,
             first_text,
             first_glyphs,
-            first_glyph_indices,
             self.bidi_level,
             true,
             start_idx,
@@ -961,7 +952,6 @@ impl ShapedBuffer {
             self,
             second_text,
             second_glyphs,
-            second_glyph_indices,
             self.bidi_level,
             true,
             start_idx + leading_cluster_count,
@@ -972,27 +962,26 @@ impl ShapedBuffer {
     }
 
     fn split_descending(self: &Rc<Self>, text_length: i32) -> SplitResult<Rc<ShapedBuffer>> {
-        let slice_start = self.glyph_infos.start();
-        let glyph_infos_length = self.glyph_infos.length();
+        let slice_start = self.start;
+        let glyph_infos_length = self.length;
 
         if glyph_infos_length == 0 {
             // FerroLean: zero_glyph_split_conserves_len
             let split_chars = (text_length.max(0) as usize).min(self.text.len());
             let first_text = self.text.slice(0, split_chars);
             let second_text = self.text.slice_from(split_chars);
-            let empty_glyphs = self.glyph_infos.slice(slice_start, 0);
-            let empty_indices = self.glyph_indices.slice(slice_start, 0);
-            let leading = Self::from_source(self, first_text, empty_glyphs.clone(), empty_indices.clone(), self.bidi_level, true, 0, 0);
+            let empty_glyphs = (slice_start, 0);
+            let leading = Self::from_source(self, first_text, empty_glyphs, self.bidi_level, true, 0, 0);
             if second_text.is_empty() {
                 return SplitResult::new(Some(leading), None);
             }
-            let trailing = Self::from_source(self, second_text, empty_glyphs, empty_indices, self.bidi_level, true, 0, 0);
+            let trailing = Self::from_source(self, second_text, empty_glyphs, self.bidi_level, true, 0, 0);
             return SplitResult::new(Some(leading), Some(trailing));
         }
 
         // Boundary between "second" (head / leading-visual) and "first" (tail / trailing-visual).
         let (split_glyph_index, split_char_count) = {
-            let glyph_infos = self.glyph_infos.span();
+            let glyph_infos = self.glyph_infos();
 
             let base_cluster = glyph_infos[glyph_infos_length - 1].glyph_cluster;
             let target_cluster = base_cluster + text_length;
@@ -1022,12 +1011,8 @@ impl ShapedBuffer {
             (split_glyph_index, split_char_count)
         };
 
-        let second_glyphs = self.glyph_infos.slice(slice_start, split_glyph_index);
-        let first_glyphs =
-            self.glyph_infos.slice(slice_start + split_glyph_index, glyph_infos_length - split_glyph_index);
-        let second_glyph_indices = self.glyph_indices.slice(slice_start, split_glyph_index);
-        let first_glyph_indices =
-            self.glyph_indices.slice(slice_start + split_glyph_index, glyph_infos_length - split_glyph_index);
+        let second_glyphs = (slice_start, split_glyph_index);
+        let first_glyphs = (slice_start + split_glyph_index, glyph_infos_length - split_glyph_index);
 
         let split_chars = (split_char_count.max(0) as usize).min(self.text.len());
         let first_text = self.text.slice(0, split_chars);
@@ -1045,14 +1030,13 @@ impl ShapedBuffer {
             self,
             first_text,
             first_glyphs,
-            first_glyph_indices,
             self.bidi_level,
             true,
             start_idx,
             first_cluster_count,
         );
 
-        if second_text.is_empty() || second_glyphs.length() == 0 {
+        if second_text.is_empty() || split_glyph_index == 0 {
             return SplitResult::new(Some(first), None);
         }
 
@@ -1060,7 +1044,6 @@ impl ShapedBuffer {
             self,
             second_text,
             second_glyphs,
-            second_glyph_indices,
             self.bidi_level,
             true,
             start_idx + first_cluster_count,

@@ -241,15 +241,17 @@ pub extern "C" fn ferro_avalonia_unused_weak() -> *mut c_void {
     UNUSED.with(|unused| unused.borrow_mut().pop()).unwrap_or(std::ptr::null_mut())
 }
 
-/// Gives the records of objects that were made now weak handles nobody uses, as far as there are any. UI thread only.
-pub(crate) fn give_unused(made: &[Made]) {
+/// Gives the records of objects that were made now weak handles nobody uses, the first ones where there are too few. How many got one. UI thread only.
+pub(crate) fn give_unused(made: &[Made]) -> usize {
     UNUSED.with(|unused| {
         let mut unused = unused.borrow_mut();
+        let count = made.len().min(unused.len());
         for one in made {
             // SAFETY: a record lives as long as the process.
             unsafe { &*one.record }.data.set(unused.pop().unwrap_or(std::ptr::null_mut()));
         }
-    });
+        count
+    })
 }
 
 #[cfg(test)]

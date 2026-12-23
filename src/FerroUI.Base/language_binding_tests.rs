@@ -647,6 +647,10 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
     type Seen = Vec<(u32, [f64; 6], bool, bool)>;
     fn now(element: &Class1, by: u32) -> (u32, [f64; 6], bool, bool) {
         let values = [element.min_width(), element.min_height(), element.max_width(), element.margin().left, element.opacity(), element.double()];
+        // The layout keeps what it read before. Both ways could have the same old value there, so the store is asked too.
+        let sizes = [Layoutable::min_width_property(), Layoutable::min_height_property(), Layoutable::max_width_property()].map(|property| element.get_value(property));
+        let (margin, opacity) = (element.get_value(Layoutable::margin_property()).left, element.get_value(Visual::opacity_property()));
+        assert_eq!(values[..5], [sizes[0], sizes[1], sizes[2], margin, opacity], "what is kept is what the store has");
         (by, values, element.is_measure_valid(), element.is_arrange_valid())
     }
     crate::ferro_thread_local! { static TOGETHER: Cell<u32> = const { Cell::new(0) }; }
@@ -812,7 +816,8 @@ crate::ferro_thread_local! {
 
 fn note(who: &'static str, element: &Layoutable, property: &'static FerroProperty) {
     let object: &FerroObject = element.upcast();
-    let value = format!("{:?}", object.get_value_untyped(property));
+    let value = object.get_value_untyped(property);
+    let value = value.downcast_ref::<f64>().map(|value| format!("{value:?}")).or_else(|| value.downcast_ref::<bool>().map(bool::to_string)).unwrap();
     LAYERS_TOLD.with(|told| told.borrow_mut().push((who, property.name(), value, element.is_measure_valid())));
 }
 
@@ -921,6 +926,47 @@ fn a_change_is_told_to_the_classes_that_react_as_to_all_of_them() {
     assert_eq!(layers(Layoutable::max_width_property().as_property()), Some(0));
     // A class that hears a change before the handlers are called has them all called.
     assert_eq!(layers(Animatable::transitions_property().as_property()), None);
+}
+
+/// A class of a binding, which hears a change after its base classes, and tells those who listen to it in the binding.
+#[repr(C)]
+struct Listened {
+    base: Layoutable,
+}
+ferro_class!(Listened: Layoutable);
+ferro_impl_classes!(Listened: StyledElementImpl, VisualImpl, crate::layout::LayoutableImpl);
+
+crate::ferro_overrides! { impl FerroObjectImpl for Listened {
+    fn on_property_changed_core(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed_core(this, change);
+        if change.property().name() == "MinWidth" {
+            note("class", this, change.property());
+            after_handlers(|object, change| note("binding", object.downcast_ref::<Layoutable>().unwrap(), change.property()));
+        }
+    }
+} }
+
+/// Who listens in the binding is told after the handlers of the property and before those who listen to the object, also where a handler gives the property
+/// another value: that change is over for all of them then.
+#[test]
+fn who_listens_in_the_binding_finds_done_what_the_handlers_do() {
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    let property = Layoutable::min_width_property().as_property();
+    let element = instantiate(Listened { base: Layoutable::construct() });
+    let handler = property.changed().add_class_handler::<Listened>(|element, change| {
+        note("handler", element, change.property());
+        if element.min_width() == 3.0 {
+            element.set_min_width(4.0);
+        }
+    });
+    let object: &FerroObject = (**element).upcast();
+    let listener = object.property_changed_for(property.id(), move |change| note("listener", change.sender().downcast_ref::<Layoutable>().unwrap(), change.property()));
+    let told = || LAYERS_TOLD.with(RefCell::take).iter().map(|told| format!("{} {}", told.0, told.2)).collect::<Vec<_>>();
+    element.set_min_width(2.0);
+    assert_eq!(told(), ["class 2.0", "handler 2.0", "binding 2.0", "listener 2.0"]);
+    element.set_min_width(3.0);
+    assert_eq!(told(), ["class 3.0", "handler 3.0", "class 4.0", "handler 4.0", "binding 4.0", "listener 4.0", "binding 4.0", "listener 4.0"]);
+    drop((handler, listener));
 }
 
 /// A change that a handler passes on to another object is told to all classes of that one.

@@ -782,17 +782,20 @@ impl<T: PropertyValue> SelectionModel<T> {
     }
 
     fn get_first_selected_index_from_ranges(&self, except: Option<&[IndexRange]>) -> i32 {
-        if self.base.ranges_enabled() {
-            let ranges = self.base.ranges();
-            let count = IndexRange::get_count(&ranges);
-            let mut index = 0;
+        if !self.base.ranges_enabled() {
+            return -1;
+        }
 
-            while index < count {
-                let result = IndexRange::get_at(&ranges, index);
-                index += 1;
-
-                if !IndexRange::contains_in(except, result) {
-                    return result;
+        // Range by range: a click after everything was selected leaves out all the others.
+        let except = except.unwrap_or_default();
+        for range in self.base.ranges().iter() {
+            let mut index = range.begin();
+            loop {
+                let left_out = except.partition_point(|left_out| left_out.end() < index);
+                match except.get(left_out).filter(|left_out| left_out.contains(index)) {
+                    None => return index,
+                    Some(left_out) if left_out.end() >= range.end() => break,
+                    Some(left_out) => index = left_out.end() + 1,
                 }
             }
         }

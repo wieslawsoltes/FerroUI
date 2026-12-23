@@ -3,7 +3,7 @@ using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>What the generated calls of the C ABI share: the table of the functions, the failures, and texts.</summary>
-public static unsafe class FerroBound
+public static unsafe partial class FerroBound
 {
     /// <summary>The functions the generated code calls, in its order. The library has those of its own version only.</summary>
     public static nint* Table(ulong fingerprint)
@@ -12,22 +12,6 @@ public static unsafe class FerroBound
         var table = FerroImports.Bound(fingerprint);
         return table != null ? table : throw new InvalidOperationException("The library of FerroUI is not the one FerroUI.DotNet was generated for.");
     }
-
-    public static void Throw(int status) => FerroNative.Check(status);
-    /// <summary>A text that cannot be read is an error of its format. One that says what cannot be is one of the argument.</summary>
-    public static void ThrowFormat(int status) => Throw(status, status == (int)FerroStatus.InvalidArgument ? static message => new ArgumentException(message) : static message => new FormatException(message));
-    public static void ThrowArgument(int status) => Throw(status, static message => new ArgumentException(message));
-    public static void ThrowData(int status) => Throw(status, static message => new System.IO.InvalidDataException(message));
-    /// <summary>What an object refuses to do in the state it is in.</summary>
-    public static void ThrowOperation(int status) => Throw(status, static message => new InvalidOperationException(message));
-
-    private static void Throw(int status, Func<string, Exception> make)
-    {
-        if (status != 0 && FerroNative.Failure(status) is { } failure) throw make(failure.Message);
-    }
-
-    /// <summary>The culture a text is written in, for one call, or 0 for the one of FerroUI.</summary>
-    public static ulong Culture(IFormatProvider? provider) => FerroCulture.Of(provider);
 
     /// <summary>A text as FerroUI reads it: in the room given, or in one of its own when it is longer.</summary>
     public static ReadOnlySpan<byte> Utf8(ReadOnlySpan<char> text, Span<byte> room, out long length)
@@ -82,17 +66,7 @@ public static unsafe class FerroBound
     }
 
     /// <summary>The address behind a handle, which is released.</summary>
-    public static Uri? AddressOf(ulong handle)
-    {
-        if (handle == 0) return null;
-        using var address = new Temporary(handle, null);
-        byte* room = stackalloc byte[256];
-        var text = new List<byte>(room, 256);
-        int status;
-        do status = FerroAbi.ferro_uri_ref_to_string(handle, text.Room, text.Size, text.Count); while (text.Grow(status));
-        FerroAbi.Check(status);
-        return new Uri(text.TakeText(), UriKind.RelativeOrAbsolute);
-    }
+    public static Uri? AddressOf(ulong handle) => handle == 0 ? null : new Uri(TakeAddress(handle), UriKind.RelativeOrAbsolute);
 
     public static T NotNull<T>(T value, [CallerArgumentExpression(nameof(value))] string? name = null) where T : class => value ?? throw new ArgumentNullException(name);
 

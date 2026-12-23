@@ -6,7 +6,7 @@ use crate::SkiaPlatform;
 use ferroui_base::data::TemplateBinding;
 use ferroui_base::media::imaging::WriteableBitmap;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::{Brushes, Color, IBrush, IImage};
+use ferroui_base::media::{Brushes, Color, IBrush, IImage, MediaContext};
 use ferroui_base::platform::surfaces::{
     FramebufferLockProperties, FuncFramebufferRenderTarget, IFramebufferPlatformSurface, IFramebufferRenderTarget,
     IPlatformRenderSurface,
@@ -14,7 +14,7 @@ use ferroui_base::platform::surfaces::{
 use ferroui_base::platform::{AlphaFormat, IPlatformRenderInterface, PixelFormats, RetainedFramebuffer};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{
-    CornerRadius, FerroLocator, FerroObject, IntoRef, LocatorExtensions, ObjectType, PixelSize, Ref, Size, Vector,
+    CornerRadius, FerroLocator, FerroObject, IntoRef, LocatorExtensions, ObjectType, PixelSize, Point, Rect, Ref, Size, Vector,
 };
 use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::presenters::ContentPresenter;
@@ -27,6 +27,12 @@ use std::sync::{Arc, Mutex};
 
 /// The width and the height of a window.
 const SIDE: i32 = 96;
+
+/// The steps of a colour and the pixels that the rounding of a curved edge may change: the raster backend chooses how it rounds the edge by the
+/// clip around the shape, which is another one where a part of the window is drawn again (`held_drawing_tests`). An edge that ends at that clip may
+/// have a step more or less, and every coverage above 247 is made a full one: that step is one of eight then.
+const ROUNDING: u8 = 32;
+const ROUNDED_PIXELS: usize = 8;
 
 /// The services of a test; the ones before are back at its end.
 struct Scope {
@@ -49,18 +55,46 @@ impl Scope {
         self.services.compositor().commit();
     }
 
-    /// Panics where `shown` does not show what a new window with the same elements shows.
+    /// Draws frames until no change is on its way. A change that is made while a batch waits for the render thread is in the
+    /// batch after it, and that one is drawn a frame later (docs/porting/desktop-performance.md, section 9.33).
+    fn draw(&self) {
+        for _ in 0..8 {
+            self.services.run_jobs();
+            if !MediaContext::instance().has_composition_batches_in_flight() {
+                return;
+            }
+        }
+        panic!("a change is on its way after eight frames");
+    }
+
+    /// Panics where `shown` does not show what a new window with the same elements shows: every pixel, but for the rounding of a few at the
+    /// rounded corners of its elements.
     fn assert_shows_what_a_new_window_shows(&self, shown: &Shown, content: &Control, what: &dyn std::fmt::Debug) {
+        if let Some(other) = self.other_than_a_new_window(shown, content) {
+            panic!("{other}, after {what:?}");
+        }
+    }
+
+    /// The pixels in which `shown` is other than a new window with the same elements, in words.
+    fn other_than_a_new_window(&self, shown: &Shown, content: &Control) -> Option<String> {
         let new = Shown::new(self, &copy(content));
-        self.services.run_jobs();
+        self.draw();
         let (shown, wanted) = (shown.pixels(), new.pixels());
         let differs = |index: &usize| shown[index * 4..index * 4 + 4] != wanted[index * 4..index * 4 + 4];
         let other: Vec<usize> = (0..shown.len() / 4).filter(differs).collect();
-        if let Some(first) = other.first() {
-            let pixel = |pixels: &[u8]| pixels[first * 4..first * 4 + 4].to_vec();
-            let at = (first % SIDE as usize, first / SIDE as usize);
-            panic!("{} pixels, the first at {at:?}: {:?}, not {:?}, after {what:?}", other.len(), pixel(&shown), pixel(&wanted));
-        }
+        let mut corners = Vec::new();
+        // The content fills the window. It is in no canvas, so the place it has in one, which a change may have given it, places nothing.
+        rounded_corners(content, (-Canvas::get_left(content), -Canvas::get_top(content)), &mut corners);
+        let is_rounding = other.len() <= ROUNDED_PIXELS
+            && other.iter().all(|index| {
+                let at = Point::new((index % SIDE as usize) as f64 + 0.5, (index / SIDE as usize) as f64 + 0.5);
+                (index * 4..index * 4 + 4).all(|index| shown[index].abs_diff(wanted[index]) <= ROUNDING)
+                    && corners.iter().any(|corner| corner.contains(at))
+            });
+        let first = other.first().filter(|_| !is_rounding)?;
+        let pixel = |pixels: &[u8]| pixels[first * 4..first * 4 + 4].to_vec();
+        let at = (first % SIDE as usize, first / SIDE as usize);
+        Some(format!("{} pixels, the first at {at:?}: {:?}, not {:?}", other.len(), pixel(&shown), pixel(&wanted)))
     }
 }
 
@@ -166,6 +200,21 @@ fn inside(element: &Control) -> Option<Ref<Canvas>> {
     element.to_ref().cast::<Border>()?.child()?.cast::<Canvas>()
 }
 
+/// The squares at the rounded corners of `element`, which is in something at `at`, and of the elements in it, a pixel wider on every side.
+fn rounded_corners(element: &Control, at: (f64, f64), corners: &mut Vec<Rect>) {
+    let (left, top) = (at.0 + Canvas::get_left(element), at.1 + Canvas::get_top(element));
+    let radius = element.to_ref().cast::<Border>().map_or(0.0, |border| border.corner_radius().top_left);
+    if radius != 0.0 {
+        let (right, bottom) = (left + element.width() - radius, top + element.height() - radius);
+        for (x, y) in [(left, top), (right, top), (left, bottom), (right, bottom)] {
+            corners.push(Rect::new(x, y, radius, radius).inflate(1.0));
+        }
+    }
+    if let Some(canvas) = inside(element) {
+        canvas.children().for_each(|child| rounded_corners(child, (left, top), corners));
+    }
+}
+
 /// An element like `element` as it is now, with elements like those in it.
 fn copy(element: &Control) -> Ref<Control> {
     let copied: Ref<Control> = if let Some(image) = element.to_ref().cast::<Image>() {
@@ -246,9 +295,45 @@ fn an_element_between_two_moves_that_is_drawn_again_is_shown() {
     }
 }
 
-/// After any changes, in one batch or several, a window shows what a new one shows.
+/// A clip with other corners shows other pixels of what is under it, also where the element that clips draws nothing itself: as an item
+/// (section 9.115), and as a composition visual, which it is with an element of some opacity under it.
+#[test]
+fn a_clip_with_other_corners_is_shown() {
+    let scope = Scope::new();
+    for opacity in [1.0, 0.5] {
+        let under = Border::new();
+        under.set_background(Some(Brushes::green()));
+        under.set_opacity(opacity);
+        let canvas = Canvas::new();
+        canvas.children().add(placed(under, -8.0, -8.0, f64::from(SIDE), f64::from(SIDE)));
+        let clip = Border::new();
+        clip.set_clip_to_bounds(true);
+        clip.set_child(canvas);
+        let content = placed(clip.clone(), 0.0, 0.0, f64::from(SIDE), f64::from(SIDE));
+        let shown = Shown::new(&scope, &content);
+        scope.draw();
+        scope.assert_shows_what_a_new_window_shows(&shown, &content, &(opacity, "the start"));
+        for corners in [12.0, 30.0, 0.0] {
+            clip.set_corner_radius(CornerRadius::uniform(corners));
+            scope.draw();
+            scope.assert_shows_what_a_new_window_shows(&shown, &content, &(opacity, corners));
+        }
+    }
+}
+
+/// After any changes, in one batch or several, a window shows in every pixel what a new one shows.
 #[test]
 fn a_window_shows_what_a_new_one_shows_after_any_changes() {
+    any_changes(false);
+}
+
+/// The same with elements that get rounded corners and lose them, at which the renderer may round a pixel in another way.
+#[test]
+fn a_window_shows_what_a_new_one_shows_after_any_changes_of_rounded_elements() {
+    any_changes(true);
+}
+
+fn any_changes(has_corners: bool) {
     struct Random(u64);
 
     impl Random {
@@ -286,6 +371,7 @@ fn a_window_shows_what_a_new_one_shows_after_any_changes() {
         placed(border, left, top, width, height)
     };
 
+    let mut others = Vec::new();
     for seed in 1..=40 {
         let scope = Scope::new();
         let mut random = Random(seed);
@@ -345,7 +431,7 @@ fn a_window_shows_what_a_new_one_shows_after_any_changes() {
                             border.set_background(brushes[random.below(brushes.len())].clone());
                         }
                     }
-                    14 => {
+                    14 if has_corners => {
                         if let Some(border) = changed.cast::<Border>() {
                             let is_round = border.corner_radius() != CornerRadius::default();
                             border.set_corner_radius(if is_round { CornerRadius::default() } else { CornerRadius::uniform(4.0) });
@@ -363,8 +449,12 @@ fn a_window_shows_what_a_new_one_shows_after_any_changes() {
                     scope.commit(&shown);
                 }
             }
-            scope.services.run_jobs();
-            scope.assert_shows_what_a_new_window_shows(&shown, &content, &(seed, step, changes));
+            scope.draw();
+            if let Some(other) = scope.other_than_a_new_window(&shown, &content) {
+                others.push(format!("seed {seed}, step {step}, changes {changes:?}: {other}"));
+                break;
+            }
         }
     }
+    assert!(others.is_empty(), "{} of 40 seeds:\n{}", others.len(), others.join("\n"));
 }

@@ -73,7 +73,7 @@ namespace Avalonia.UnitTests
             // A window a test leaves open keeps the application of that test in the original. FerroUI has one for all tests, so the window would get
             // the styles and the template of each test after it: it goes with its test.
             if (FerroNative.IsAvailable && FerroNative.IsUiThread)
-                foreach (var window in Window.s_open.ToArray()) window.CloseCore(WindowCloseReason.ApplicationShutdown, true, true);
+                foreach (var window in TopLevel.s_open.OfType<Window>().ToArray()) window.CloseCore(WindowCloseReason.ApplicationShutdown, true, true);
             if (FerroNative.IsAvailable)
                 FerroHandleRegistry.DrainPendingReleases();
             _scope.Dispose();
@@ -93,13 +93,13 @@ namespace Avalonia.UnitTests
 
     public class TestServices
     {
-        public static TestServices StyledWindow => new(theme: () => new SimpleTheme());
+        public static TestServices StyledWindow => new(theme: () => new SimpleTheme(), windowingPlatform: new MockWindowingPlatform());
         public static TestServices MockPlatformRenderInterface => new();
         public static TestServices MockPlatformWrapper => new();
         public static TestServices MockThreadingInterface => new();
-        public static TestServices MockWindowingPlatform => new();
+        public static TestServices MockWindowingPlatform => new(windowingPlatform: new MockWindowingPlatform());
         public static TestServices RealFocus => new();
-        public static TestServices FocusableWindow => new(theme: () => new SimpleTheme());
+        public static TestServices FocusableWindow => new(theme: () => new SimpleTheme(), windowingPlatform: new MockWindowingPlatform());
         public static TestServices TextServices => new();
 
         public TestServices(
@@ -195,6 +195,14 @@ namespace Avalonia.UnitTests
         }
     }
 
+    /// <summary>What the session of a suite starts: texts are in the font of the test services.</summary>
+    public static class TestAppBuilder
+    {
+        public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<Application>()
+            .With(new FontManagerOptions { DefaultFamilyName = new TestFontManager().GetDefaultFontFamilyName() })
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions());
+    }
+
     /// <summary>The headless platform of the tests. A popup is a window of its own there, unless the platform of a test makes none.</summary>
     internal static class TestPlatform
     {
@@ -243,7 +251,7 @@ namespace Avalonia.UnitTests
             var locatorScope = AvaloniaLocator.EnterScope();
             if (services?.PlatformSettings is { } settings) AvaloniaLocator.CurrentMutable.Bind<IPlatformSettings>().ToConstant(settings);
             var app = new UnitTestApplication(services);
-            if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
+            if (FerroNative.IsAvailable) MockGlobalClock.Use(app.Services.GlobalClock is MockGlobalClock);
             // The keyboard is that of FerroUI, which the test before had, too.
             if (FerroNative.IsAvailable) KeyboardDevice.Instance?.SetFocusedElement(null, NavigationMethod.Unspecified, KeyModifiers.None, false);
             if (FerroNative.IsAvailable) TestPlatform.HasPopups = app.Services.WindowingPlatform is not MockWindowingPlatform { HasPopups: false };
@@ -288,7 +296,6 @@ namespace Avalonia.UnitTests
                 FerroElementBridge.ShowWindow(_host, 0);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
                 Attach();
-                if (MockGlobalClock.IsUsed) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
                 FerroElementBridge.UpdateLayout(_host);
             }
             if (child != null) Child = child;
@@ -673,10 +680,14 @@ namespace Avalonia.UnitTests
         }
     }
 
-    /// <summary>The clock of FerroUI a test advances itself: the roots of the test have it.</summary>
+    /// <summary>The clock of FerroUI a test advances itself: all elements have it as long as the test runs.</summary>
     internal class MockGlobalClock
     {
-        internal static bool IsUsed;
+        internal static void Use(bool isUsed)
+        {
+            FerroNative.Check(FerroImports.AnimationClockManual(isUsed));
+            FerroNative.Check(FerroImports.AnimationClockAttach(0, isUsed));
+        }
         private TimeSpan _now;
         public PlayState PlayState { get; set; } = PlayState.Run;
         public void Pulse(TimeSpan systemTime)
@@ -688,10 +699,7 @@ namespace Avalonia.UnitTests
 
     public static class DispatcherTimerUtils
     {
-        public static void ForceFire(this DispatcherTimer timer)
-        {
-            Dispatcher.UIThread.RunJobs();
-        }
+        public static void ForceFire(this DispatcherTimer timer) => timer.Dispatcher._queue.Fire(timer.Number);
     }
 }
 

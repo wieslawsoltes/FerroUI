@@ -317,7 +317,7 @@ pub unsafe extern "C" fn ferro_avalonia_canvas_render(canvas: *mut c_void, visua
                 canvas: Some(CanvasSource::Recorder {
                     recorder,
                     on_finished: Box::new(move |picture| *recorded.borrow_mut() = picture),
-                    leases: Some(Rc::new(RecordedLeases::new(bounds))),
+                    leases: Some(Rc::new(RecordedLeases::of_export(bounds))),
                 }),
                 dpi: Vector::new(dpi_x, dpi_y),
                 disable_subpixel_text_rendering: true,

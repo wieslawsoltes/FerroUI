@@ -20,6 +20,7 @@ mod hit_testing;
 mod media;
 mod paint_state_tests;
 mod path_geometry_tests;
+mod path_segments_tests;
 mod render_bounds_tests;
 mod rounded_fast_path_tests;
 mod skia_options_tests;

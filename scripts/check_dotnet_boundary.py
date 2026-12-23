@@ -10,6 +10,10 @@ of the binding that is in neither part is named at the end and makes the check f
 compares the list with the sources, without a library and on any system: it names what is missing, what is gone, and what is there twice. The functions
 that a macro writes are among those of the sources.
 
+`--check` also compares the places of the generated calls: `FerroAbi.g.cs` of each assembly calls a function by its place in the table of `bound.rs`, so a
+number beside the right one calls another function, with what that does not take. Both sides compare a number for the whole table when they start, but one
+that was merged apart from the places says nothing about them. So each place is compared by its name, and the number is found again from the names.
+
 Each function gets null, handles of nothing, of a released object and of objects of other classes, objects of its own class, numbers at the ends of
 their ranges and numbers that are none, texts that are none of its values, and a call from another thread; then each property of each class gets
 values it does not take, and an element with them is laid out. All of it has to come back: a function answers with a status. A panic is what the
@@ -38,6 +42,7 @@ SOURCES = ['bindings/dotnet/native/src', *(f'src/FerroUI.CApi{part}' for part in
 IDS = ROOT / 'bindings/dotnet/src/FerroUI.Avalonia.Interop/Generated/FerroIds.g.cs'
 LIST = ROOT / 'bindings/dotnet/native/boundary.json'
 FLAGS = ROOT / 'bindings/dotnet/native/src/backend.rs'
+BOUND = ROOT / 'bindings/dotnet/native/src/bound.rs'
 # What a library for this check can have (`ferro_avalonia_capabilities`) and what it can be linked to. Everything else is refused.
 HAS = re.compile(r'HEADLESS|VELLO|SHARED_\w+|THEME_\w+|COLOR_PICKER|RUNTIME_MARKUP')
 LINKED = re.compile(r'/usr/lib/\S+|/System/Library/Frameworks/(CoreFoundation|Foundation|CoreText|CoreGraphics|IOKit|Security)\.framework/\S+')
@@ -168,6 +173,35 @@ def report(unlisted, gone):
     for name in gone: print(f'{name} is in {LIST.name} and in no source')
     for name in twice: print(f'{name} is in {LIST.name} twice')
     return len(unlisted) + len(gone) + len(twice)
+
+
+def number_of(names):
+    """The number the generator has for the names of functions in their order (`Hash` in `AbiBinder.cs`)."""
+    number = 14695981039346656037
+    for letter in ';'.join(names).encode(): number = (number ^ letter) * 1099511628211 % (1 << 64)
+    return number
+
+
+def misplaced(bound, assemblies):
+    """What the table of the library (`bound.rs`) and the calls of the assemblies (`FerroAbi.g.cs` by its name) do not have in common, the first wrong
+    place of each, and how many calls there are."""
+    entries = re.findall(r'^    Bound\((.+?::)(\w+) as ', bound, re.M)
+    order = [name for path, name in entries if path != 'absent::']
+    # What a library was built without has the place of the function itself.
+    wrong = [f'bound.rs: {name} stands for {after[1]}' for (path, name), after in zip(entries, [*entries[1:], ('', 'nothing')]) if path == 'absent::' and after[1] != name]
+    said = {name: int(number) for name, number in re.findall(r'const (ORDER|TAKES): u64 = (\d+);', bound)}
+    if said.get('ORDER') != number_of(order): wrong.append('bound.rs: ORDER is not the number of the functions in their order')
+    calls = 0
+    for assembly, text in assemblies.items():
+        places = re.findall(r'^ +internal static int (\w+)\([^\n]*?s_table\[(\d+)\]', text, re.M)
+        calls += len(places)
+        if len(places) != text.count('s_table['): wrong.append(f'{assembly}: {text.count("s_table[") - len(places)} calls are not in the form this reads')
+        if f'const ulong Fingerprint = {said.get("ORDER", 0) ^ said.get("TAKES", 0)}UL;' not in text: wrong.append(f'{assembly}: its Fingerprint is not the one of bound.rs')
+        at = lambda place: order[place] if place < len(order) else 'nothing'
+        if others := [(name, int(place)) for name, place in places if at(int(place)) != name]:
+            name, place = others[0]
+            wrong.append(f'{assembly}: {name} is called at the place {place} of bound.rs, where {at(place)} is; {len(others)} of {len(places)} calls are wrong')
+    return wrong, calls
 
 
 class Library:
@@ -422,7 +456,10 @@ def main():
         calls, *differences = plan('')
         wrong = report(*differences)
         print(f'{len(calls["functions"])} functions are called with what is wrong, and {LIST.name} differs from the sources in {wrong}')
-        return 1 if wrong else 0
+        moved, places = misplaced(BOUND.read_text(encoding='utf-8'), {path.parent.parent.name: path.read_text(encoding='utf-8') for path in sorted(ROOT.glob('bindings/dotnet/src/*/Generated/FerroAbi.g.cs'))})
+        for line in moved: print(line)
+        print(f'{places} calls name their place in bound.rs' if not moved else 'the generator writes FerroAbi.g.cs of all assemblies and bound.rs together: take neither from a merge, and run it again')
+        return 1 if wrong or moved else 0
     if sys.platform != 'darwin' or not os.path.exists('/usr/bin/sandbox-exec'): raise SystemExit('the check runs in a sandbox of macOS, and there is none')
     if not given.sandbox and not given.library: parser.error('a library')
     folder = pathlib.Path(tempfile.mkdtemp(prefix='boundary-')).resolve()

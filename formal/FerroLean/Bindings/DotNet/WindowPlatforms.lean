@@ -7,6 +7,7 @@
   * The first platform of a window stays: a second one is not taken.
   * What the platform tells of its insets or its input pane reaches who hears it where the platform has said that it has them, and nobody else.
   * Nothing of it holds the window.
+  * A popup it made goes once: with the root that got it, or at once when none did.
 -/
 
 namespace FerroLean.Bindings.DotNet.WindowPlatforms
@@ -75,5 +76,39 @@ theorem with_insets_each_is_heard (paddings : List Nat) : ∀ (w : Window) (plat
 def holds : List (Nat × Nat) := [(3, 2), (2, 1), (2, 0)]
 
 theorem nothing_holds_the_window : ∀ held ∈ holds, held.2 < held.1 ∧ held.2 ≠ 3 := by decide
+
+/-- A popup the platform of a window made: it waits for its root, the root has it, or it is gone, so many times (`GivePopup`, `ElementClosed`). -/
+inductive Popup where
+  | waiting
+  | ofRoot
+  | gone (times : Nat)
+
+inductive PopupCall where
+  | give
+  | unwanted
+  | close
+
+def Popup.step : Popup → PopupCall → Popup
+  | .waiting, .give => .ofRoot
+  | .waiting, .unwanted => .gone 1
+  | .ofRoot, .close => .gone 1
+  | popup, _ => popup
+
+def Popup.goesOnce : Popup → Prop
+  | .gone times => times = 1
+  | _ => True
+
+/-- Whatever is said of a popup, and however often, it goes once. -/
+theorem a_popup_goes_once (calls : List PopupCall) : ∀ popup : Popup, popup.goesOnce → (calls.foldl Popup.step popup).goesOnce := by
+  induction calls with
+  | nil => intro popup is; exact is
+  | cons call rest ih =>
+    intro popup is
+    refine ih _ ?_
+    cases popup <;> cases call <;> first | exact is | rfl | trivial
+
+/-- One that its root got goes when that closes, and one without a root goes at once. -/
+theorem a_popup_goes_with_its_root : [PopupCall.give, .close].foldl Popup.step .waiting = .gone 1 ∧ [PopupCall.unwanted].foldl Popup.step .waiting = .gone 1 :=
+  ⟨rfl, rfl⟩
 
 end FerroLean.Bindings.DotNet.WindowPlatforms

@@ -240,6 +240,8 @@ impl IClock for ManualClock {
     fn set_play_state(&self, _value: PlayState) {}
 }
 
+impl IGlobalClock for ManualClock {}
+
 /// The clock of one run: its time starts at zero on the first tick of its parent, stands still
 /// while it is paused, and is moved by a seek.
 struct RunClock {
@@ -332,9 +334,11 @@ struct Runs {
     slots: Vec<(u32, Option<Run>)>,
     free: Vec<u32>,
     manual: Option<Rc<ManualClock>>,
+    /// The clock of all elements before the manual one was, `None` while that is not.
+    global: Option<Option<Rc<dyn IGlobalClock>>>,
 }
 
-static RUNS: UiCell<Runs> = UiCell::new(Runs { slots: Vec::new(), free: Vec::new(), manual: None });
+static RUNS: UiCell<Runs> = UiCell::new(Runs { slots: Vec::new(), free: Vec::new(), manual: None, global: None });
 
 fn split(token: i64) -> Option<(usize, u32)> {
     let token = u64::try_from(token).ok()?;
@@ -560,12 +564,31 @@ pub extern "C" fn ferro_animation_clock_advance(seconds: f64) -> FerroStatus {
     })
 }
 
+/// Makes the manual clock the global one (`attach`), or gives that back to what had it before.
+fn attach_to_all(attach: bool) -> Result<()> {
+    let clock = RUNS.with(|runs| -> Result<Option<Option<Rc<dyn IGlobalClock>>>> {
+        if !attach {
+            return Ok(runs.global.take());
+        }
+        let manual = runs.manual.clone().ok_or_else(|| Error::new(FERRO_INVALID_STATE, "the manual clock is off"))?;
+        runs.global.get_or_insert_with(|| FerroLocator::current().get_service::<dyn IGlobalClock>());
+        Ok(Some(Some(manual as Rc<dyn IGlobalClock>)))
+    })??;
+    if let Some(clock) = clock {
+        FerroLocator::current_mutable().bind::<dyn IGlobalClock>().to_func(move || clock.clone());
+    }
+    Ok(())
+}
+
 /// Makes the manual clock the clock of an element and its descendants (`attach`), or gives them
-/// their own again: their transitions and the animations of their styles follow it too. UI thread
-/// only.
+/// their own again: their transitions and the animations of their styles follow it too. The object
+/// 0 stands for all elements that have no clock of their own. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_animation_clock_attach(object: FerroHandle, attach: bool) -> FerroStatus {
     status(|| {
+        if object == 0 {
+            return attach_to_all(attach);
+        }
         let object = handles::get(object)?;
         let animatable = object
             .cast::<Animatable>()

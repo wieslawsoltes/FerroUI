@@ -4,7 +4,6 @@
 using System;
 using System.Runtime.CompilerServices;
 using Avalonia.Data;
-using Avalonia.Data.Core;
 using Avalonia.PropertyStore;
 
 namespace Avalonia
