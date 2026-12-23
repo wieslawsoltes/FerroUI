@@ -823,6 +823,35 @@ What it measures:
   the picture after it, and a side that ran two frames of the clock for each picture showed
   half its UI thread time for a frame (section 9.46). The frame gate itself fails when the
   surface receives fewer than nine in ten of the frames of a scenario.
+- **The operations** (`tests/FerroUI.FrameBenchmarks/tests/operations.rs`, suite `operations`): what
+  one thing costs that is done to a window, where a scene says what a frame of a screen costs. A text
+  that is set, a tile that moves, a menu that opens, a page of a list, a letter that is typed, a
+  selection of everything, a progress bar that is hidden: each in contents of several sizes and in a
+  process of its own. They are counted and not timed. The next frame begins when the one before it was
+  drawn, and every clock moves by a sixtieth of a second a frame, so two runs draw the same frames.
+
+  | In a line | What it is |
+  | --- | --- |
+  | `ui_instructions`, `render_instructions` | One operation on each thread, with every frame that follows from it: the mean. `ui_middle`, `render_middle` are the medians, `ui_most`, `render_most` the one that took the most, which shows what is done once in a while |
+  | `start_ui_instructions`, `start_render_instructions` | Building the content, showing it and its first frames |
+  | `woken`, `ticks` | The frames in which something woke the UI thread, and how often the render thread was asked for a frame. Both are zero in a window in which nothing happens, and any rise fails |
+  | `held_bytes`, `growth_bytes`, `left_bytes` | What the shown content holds, by how much an operation makes it grow, and what is left when the content is gone, to the byte |
+
+  Each operation also says what its cost follows (`follows`). The gate holds its largest size against
+  its smallest: a `change` may take no more than a quarter more in the larger content, and what is
+  done to the whole of it (`size`) at most 15 % more than the content is larger. A cost that begins to follow the
+  size of the content shows there even when every single size is still within its limit of the base.
+
+  The operations are drawn into a framebuffer. The count of the render thread has the rasterizer in
+  it, so it is the UI thread, the wakes and the memory that they judge sharply; the scenes on `none`
+  judge the render thread. An operation that no longer does what its name says would look like a gain:
+  with `GATE_PROVE=1` nothing is counted, and each one is held against its name instead (how many
+  elements the content has, whether the pictures differ, whether what it changes is changed). Alone,
+  or some of them in the gate (`--operations-filter a_menu,a_scroll*`):
+
+  ```sh
+  cargo test -p ferroui-frame-benchmarks --release --test operations -- --ignored --nocapture --test-threads=1
+  ```
 - **The tree benchmarks** (`tests/FerroUI.Benchmarks`, category `trees`, suite `framework`): the
   framework's tree mechanics on walls of small tiles, in an application with a desktop's services
   (the Fluent theme, Skia's fonts, HarfBuzz): building, attaching (from the leaves up and from the
