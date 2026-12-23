@@ -63,7 +63,9 @@ application's and no theme's) is left out for an element whose style key none of
 inside or inside another one is never left out). The rules are the same with it and without it: it has
 none for the element. What such a list changes later is forgotten for the lists it is in
 (`forget_last_of`), and a host that is in no tree tells nobody when it gets styles: nothing below it
-has kept who its hosts are (`StyledElement::style_scope`).
+has kept who its hosts are (`StyledElement::style_scope`). Above an element is its styling parent, from which
+it inherits values: for the content of a control that is the presenter in the template and not the control,
+its logical parent (`StyledElement::scope_above`).
 
 **Elements without a rule.** Most elements of a large subtree have none. While a subtree is attached, the
 walk has the scope of the element whose children are attached and the last kind of element whose list was

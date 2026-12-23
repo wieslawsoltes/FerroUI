@@ -1507,17 +1507,19 @@ impl StyledElement {
         #[cfg(not(feature = "language-binding"))]
         {
             let known = attached.and_then(|attached| attached.scope_above(self));
-            let Some(above) = known.or_else(|| self.parent().and_then(|parent| parent.style_scope())) else { return false };
+            let Some(above) = known.or_else(|| self.scope_above()) else { return false };
             engine::has_nothing_in(self, above, attached.map(|attached| &attached.nothing)) == Some(true)
         }
     }
 
-    /// Whether `parent`, an address, is that of the logical parent.
+    /// The scope of the styles above the element, which are those at its styling parent: for the content of a control that is the presenter, and not
+    /// the control, its logical parent. `None` where it is not known.
     #[cfg(not(feature = "language-binding"))]
-    #[inline]
-    fn has_parent(&self, parent: *const StyledElement) -> bool {
-        // SAFETY: comparing two addresses runs nothing.
-        unsafe { self.parent.with_live(|known| std::ptr::eq(known, parent)) == Some(true) }
+    fn scope_above(&self) -> Option<u32> {
+        match self.styling_parent() {
+            Some(StyleHostRef::Element(parent)) => parent.style_scope(),
+            _ => None,
+        }
     }
 
     /// The scope of the styles at the element, while it is in a tree.
@@ -1547,7 +1549,7 @@ impl StyledElement {
             lists.reverse();
             engine::scope_of(&lists)?
         } else {
-            self.parent()?.style_scope()?
+            self.scope_above()?
         };
         let own = self.rare.get().and_then(|rare| rare.styles.get()).filter(|styles| styles.count() > 0);
         let scope = match own {
@@ -2127,7 +2129,7 @@ struct AttachStylingContext {
     style_hosts: Vec<StyleHostRef>,
     implicit_themes: rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>,
     /// The element whose children are attached now, by its address, and the scope of its styles: the children ask neither.
-    parent: Option<(*const StyledElement, u32)>,
+    parent: Option<(*const FerroObject, u32)>,
     /// The last kind of element without a rule: the next ones are mostly like it.
     nothing: Cell<Option<engine::Nothing>>,
 }
@@ -2137,7 +2139,7 @@ struct AttachStylingContext {
 struct Level {
     is_host: bool,
     themes: Option<rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>>,
-    parent: Option<(*const StyledElement, u32)>,
+    parent: Option<(*const FerroObject, u32)>,
 }
 
 #[cfg(not(feature = "language-binding"))]
@@ -2157,11 +2159,12 @@ impl AttachStylingContext {
         self.implicit_themes.entry(key).or_insert_with(|| element.find_implicit_theme()).clone()
     }
 
-    /// The scope above `element`, if it is one of the children that are attached now and no host has got or lost its styles since.
+    /// The scope above `element`, if the element whose children are attached now is its styling parent and no host has got or lost its styles since.
     #[inline]
     fn scope_above(&self, element: &StyledElement) -> Option<u32> {
         let (parent, scope) = self.parent?;
-        (element.has_parent(parent) && engine::is_scope(scope)).then_some(scope)
+        // SAFETY: the walk is in the call of that element for its children (`go_below`, `come_back`), so it is alive.
+        (element.is_inheritance_parent(unsafe { &*parent }) && engine::is_scope(scope)).then_some(scope)
     }
 
     fn go_below(&mut self, element: &StyledElement, has_own_resources: bool) -> Level {
@@ -2173,7 +2176,7 @@ impl AttachStylingContext {
         Level {
             is_host,
             themes: has_own_resources.then(|| std::mem::take(&mut self.implicit_themes)),
-            parent: std::mem::replace(&mut self.parent, scope.map(|scope| (std::ptr::from_ref(element), scope))),
+            parent: std::mem::replace(&mut self.parent, scope.map(|scope| (std::ptr::from_ref::<FerroObject>(crate::Upcast::upcast(element)), scope))),
         }
     }
 

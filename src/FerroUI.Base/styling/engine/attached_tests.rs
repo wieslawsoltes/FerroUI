@@ -383,6 +383,25 @@ fn an_element_that_moves_while_its_subtree_is_attached_has_the_rules_of_its_new_
     }
 }
 
+/// An element can have its styles from another element than its logical parent: the content of a control is a logical child of the control, and has the
+/// presenter above it.
+#[test]
+fn an_element_below_another_styling_parent_has_the_rules_there() {
+    let seen = at_both(|| {
+        let (root, outer, presenter, (parent, items)) = (root(), TestPanel::new(), TestPanel::new(), panel(2));
+        presenter.styles().add(width(of(), 5.0));
+        set_child(&outer, &presenter);
+        set_child(&outer, &parent);
+        set_child(&root, &outer);
+        // The last element like it, at the same logical parent, had no rule.
+        let content = Class1::new();
+        content.set_inheritance_parent(presenter.clone().upcast::<FerroObject>());
+        join(&parent, &content);
+        widths(&[items[0].clone(), items[1].clone(), content])
+    });
+    assert_eq!(seen, at_once(&[0.0, 0.0, 5.0]));
+}
+
 /// An element is taken for one without a rule because the last one with the same facts had an empty list. So whatever a rule can ask for is in the facts,
 /// or the rule is in the list of every element with these facts.
 #[test]
