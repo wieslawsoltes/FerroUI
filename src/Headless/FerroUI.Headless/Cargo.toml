@@ -44,6 +44,11 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 ferroui-themes-simple = { workspace = true }
 ferroui-skia = { workspace = true }
 
+# A program of its own for what a binding of another language switches for its process.
+[[test]]
+name = "calls_without_a_platform"
+required-features = ["language-binding"]
+
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
 group = "platforms"

@@ -1041,7 +1041,7 @@
     {
       "path": "src/Headless/FerroUI.Headless",
       "domain": "platformOs",
-      "fileCount": 37,
+      "fileCount": 38,
       "primaryLaw": "FerroLean.Src.Headless.FerroUIHeadless.Root.headless_row_bytes_aligned_and_ge"
     },
     {
