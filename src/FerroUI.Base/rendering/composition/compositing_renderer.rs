@@ -1123,6 +1123,9 @@ impl CompositingRenderer {
                 if visual.own_composition_visual().is_some() {
                     visual.synchronize_composition_properties();
                     visual.settle_composition_offsets();
+                } else {
+                    // The list it is in has what it clips, hidden or not.
+                    self.list_around_when_clip_changed(visual);
                 }
                 continue;
             }

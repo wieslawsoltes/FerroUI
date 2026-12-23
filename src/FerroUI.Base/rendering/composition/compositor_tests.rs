@@ -4550,6 +4550,48 @@ fn a_geometry_hits_the_items_whose_bounds_it_meets() {
     assert_eq!(visuals(&[&second]), hit(5.0, 45.0, 10.0, 10.0));
 }
 
+/// Two visuals with composition visuals that change places are drawn in the other order, though neither changed itself.
+#[test]
+fn two_child_visuals_that_change_places_are_drawn_again() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let first = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    let second = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    second.set_background(Some(Brushes::blue()));
+    s.canvas.add(&first);
+    s.canvas.add(&second);
+    log.clear();
+    s.run_jobs();
+    assert_eq!(vec!["Red", "Blue"], drawn(&log));
+    for (from, to, order, top) in [(0, 1, ["Blue", "Red"], &first), (1, 0, ["Red", "Blue"], &second)] {
+        log.clear();
+        s.canvas.visual_children().move_item(from, to);
+        s.assert_hit_test_first(45.0, 65.0, None, Some(top));
+        assert_eq!(order.to_vec(), drawn(&log), "from {from} to {to}");
+    }
+}
+
+/// A visual with a composition visual goes below an item in the frame in which another one leaves: as many items are below the first child visual
+/// as were, and it is another one.
+#[test]
+fn a_child_visual_that_passes_an_item_while_another_one_leaves_is_drawn_again() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let leaving = TestBorder::layer(400.0, 600.0, 20.0, 10.0);
+    let item = TestBorder::filled(40.0, 60.0, 20.0, 10.0);
+    let layer = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    layer.set_background(Some(Brushes::blue()));
+    for border in [&leaving, &item, &layer] {
+        s.canvas.add(border);
+    }
+    s.assert_hit_test_first(45.0, 65.0, None, Some(&layer));
+    log.clear();
+    s.canvas.visual_children().remove(&leaving.clone().upcast());
+    s.canvas.visual_children().move_item(1, 0);
+    s.assert_hit_test_first(45.0, 65.0, None, Some(&item));
+    assert_eq!(vec!["Blue", "Red"], drawn(&log));
+}
+
 #[test]
 fn items_among_many_child_visuals_are_hit_in_the_order_of_the_visuals() {
     let s = CompositorCanvas::new();
@@ -5643,6 +5685,39 @@ fn composition_work_of_children_that_come_and_leave_is_theirs() {
         children.add(tile(302).upcast());
         children.insert(0, tile(303).upcast());
     }) <= 4);
+}
+
+/// A hidden visual that clips from now on, or does not any more, is listed again like one that is seen: the list has an item for a clip, and what
+/// else changes in it is put where the list says it is (section 9.134).
+#[test]
+fn a_clip_that_begins_or_ends_below_a_hidden_visual_is_listed() {
+    let s = CompositorCanvas::new();
+    // Neither of the two draws: the inner one has an item while it clips.
+    let (hidden, clips) = (TestBorder::new(), TestBorder::new());
+    hidden.set_bounds(Rect::new(0.0, 0.0, 40.0, 40.0));
+    clips.set_bounds(Rect::new(5.0, 5.0, 10.0, 10.0));
+    clips.visual_children().add(TestBorder::filled(5.0, 5.0, 20.0, 20.0).upcast());
+    hidden.visual_children().add(clips.clone().upcast());
+    s.canvas.add(&hidden);
+    for index in 0..3 {
+        s.canvas.add(&TestBorder::filled(f64::from(index) * 10.0, 50.0, 15.0, 15.0));
+    }
+    s.run_jobs();
+    hidden.set_is_visible(false);
+    s.run_jobs();
+
+    for is_clipping in [true, false, true] {
+        clips.set_clip_to_bounds(is_clipping);
+        // Another change of the same list, which is not made anew for it.
+        s.canvas.visual_children().move_item(1, 3);
+        s.run_jobs();
+        assert_eq!(is_clipping, clips.composition_item().is_some());
+        assert_shows_what_is_below(&s, &s.root);
+    }
+    hidden.set_is_visible(true);
+    s.run_jobs();
+    assert_eq!(Some((10.0, 10.0)), item_of(&clips).clip().map(|clip| clip.size));
+    assert_shows_what_is_below(&s, &s.root);
 }
 
 /// Any children that come, leave, return and change what they show, in long panels and in short ones: what is shown is what is below.

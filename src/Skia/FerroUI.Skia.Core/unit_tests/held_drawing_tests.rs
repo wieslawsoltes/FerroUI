@@ -137,6 +137,28 @@ fn clips_that_wait_for_a_draw_they_change_give_the_pixels_of_clips_set_at_once()
     assert!(same >= MOST_SCENES, "only {same} of 300 scenes are the same in every pixel");
 }
 
+/// A surface of the raster backend has every clip at once, and where a clip or a draw is on the device is not worked out for it: only what
+/// waits needs that.
+#[test]
+fn a_canvas_that_is_given_everything_at_once_is_not_asked_for_its_pixels() {
+    let runs = runs();
+    let brush = ImmutableSolidColorBrush::new(Color::from_uint32(0xff_10_20_30));
+    let mut context = context(CreateInfo { surface: Some(surface()), ..CreateInfo::default() });
+    for holds in [false, true] {
+        if holds {
+            context.context_canvas_for_tests().hold_clips();
+        }
+        context.set_transform(Matrix::create_translation(10.0, 20.0));
+        context.push_clip(Rect::new(0.0, 0.0, 50.0, 30.0));
+        let bounds = RoundedRect::from_rect(Rect::new(4.0, 4.0, 60.0, 20.0));
+        context.draw_rectangle(Some(&brush), None, bounds, &BoxShadows::default());
+        context.draw_glyph_run(Some(&brush), &runs[2]);
+        assert_eq!(holds, context.context_canvas_for_tests().knows_device());
+        context.pop_clip();
+    }
+    context.dispose();
+}
+
 /// The rounded clips that are shaders on a GPU surface, made on a raster surface here, wait as the others do. The
 /// surface has such a shader that covers everything: the raster backend works with less precision for a draw without
 /// one, and every draw is one under a clip shader so.
