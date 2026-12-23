@@ -733,6 +733,8 @@ Connect Chrome DevTools through `chrome://inspect`, or use a Playwright CDP sess
 feature is `devtools`; `ferroui-inspect` provides the shared inspection core. Browser builds can
 opt into a JavaScript transport bridge. See the guide for supported commands and limitations.
 
+End-to-end UI automation, 100% W3C WebDriver 1/2 & Appium 2/3 parity, native OS automation drivers across all 6 platforms, lossless APNG video recording, and Golden visual regression testing (YIQ perceptual diff, anti-aliasing detection, SSIM, SHA-256 baseline manifests, and a 4-mode interactive HTML Review Workbench) are provided by the opt-in crate [`ferroui-automation`](docs/automation.md) and its `ferroui-auto` CLI, with 100%-coverage Lean 4 formal verification (`FerroLean.Src.FerroUIAutomation`).
+
 ## Repository layout
 
 The crate of each directory is in the table of crates above.
@@ -763,6 +765,7 @@ Using the framework:
 - [.NET 11 Avalonia & SkiaSharp shims](https://ferroui.com/docs/next/dotnet/overview/): 100% API- and binary-compatible `.NET 11` bait-and-switch NuGet shims for Avalonia 12.2.1 ([architecture](docs/avalonia-shim-architecture.md)) and dual-track SkiaSharp v3/v4 + Graphite ([architecture](docs/skiasharp-shim-architecture.md)), [multi-platform granular native packaging](docs/avalonia-native-packaging.md), and the [validation & benchmark report](docs/avalonia-shim-report.md).
 - [MVVM on FerroUI](docs/mvvm.md): ReactiveUI, DynamicData and System.Reactive on FerroUI, with the samples ReactiveDemo and ReactiveUIExample.
 - [Developer tools](docs/porting/tracking/diagnostics/TRACKING.md): the developer tools attached with F12, member by member.
+- [UI automation, Appium W3C WebDriver & Golden visual testing](docs/automation.md): `ferroui-automation`, W3C WebDriver 1/2 & Appium 2/3 server/client, 6-platform native OS drivers, Golden visual regression workbench, `.fauto` scripts, `ferroui-auto` CLI, and Lean 4 formal verification.
 - [Binary size](docs/binary-size.md): what an executable is made of, the `dist` profile to ship with, and the settings that make it smaller.
 - [Build performance](docs/build-performance.md): measured Cargo-compatible build options, compiler caching, browser work reuse, and reproducible CI comparisons.
 - [Compiler cache (sccache)](docs/compiler-cache.md): installing and enabling sccache, cache location and size, what it caches, and its interplay with incremental compilation.

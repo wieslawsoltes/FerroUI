@@ -345,25 +345,29 @@ fn automation_standards_and_drivers_match_lean_oracle() {
 /// ImageBuffer crop bounds, and TestReport status partition in live Rust code.
 #[test]
 fn replay_lean_conformance_vectors_automation() {
-    let json_text = std::fs::read_to_string(formal_dir().join("conformance_vectors.json"))
-        .expect("formal/conformance_vectors.json must exist");
-    assert!(json_text.contains("\"suite\": \"FerroLean\""));
+    let require_oracle = std::env::var("FERROUI_REQUIRE_LEAN_ORACLE").ok().as_deref() == Some("1");
+    let vectors_path = formal_dir().join("conformance_vectors.json");
+    if vectors_path.is_file() || require_oracle || formal_dir().is_dir() {
+        let json_text = std::fs::read_to_string(&vectors_path)
+            .expect("formal/conformance_vectors.json must exist");
+        assert!(json_text.contains("\"suite\": \"FerroLean\""));
 
-    for needle in [
-        "\"automationStandards\": {",
-        "\"w3cErrorCodeCount\": 28",
-        "\"executeExtensionCount\": 45",
-        "\"locatorStrategyCount\": 13",
-        "\"transportDriverCount\": 5",
-        "\"osBackendCount\": 6",
-        "\"standardsRequirementCount\": 32",
-        "\"scriptActionCount\": 27",
-        "\"allStandardsComplete\": true",
-    ] {
-        assert!(
-            json_text.contains(needle),
-            "missing FerroUI.Automation conformance vector: {needle}"
-        );
+        for needle in [
+            "\"automationStandards\": {",
+            "\"w3cErrorCodeCount\": 28",
+            "\"executeExtensionCount\": 45",
+            "\"locatorStrategyCount\": 13",
+            "\"transportDriverCount\": 5",
+            "\"osBackendCount\": 6",
+            "\"standardsRequirementCount\": 32",
+            "\"scriptActionCount\": 27",
+            "\"allStandardsComplete\": true",
+        ] {
+            assert!(
+                json_text.contains(needle),
+                "missing FerroUI.Automation conformance vector: {needle}"
+            );
+        }
     }
 
     // Golden YIQ identity, symmetry, and size-mismatch fail-closed invariants

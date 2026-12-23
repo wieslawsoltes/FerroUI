@@ -9,7 +9,7 @@
      and 64 MiB NDJSON wire request line cap.
   3. `host.rs`: Real W3C `StaleElementReference` detached-visual detection (a visual with
      `topLevel = none` MUST fail closed as stale and NEVER fall back to another window).
-  4. `lib.rs`: Modular 11-feature crate architecture isolation (zero default features).
+  4. `lib.rs`: Modular 11-feature crate architecture isolation (opt-in pay-for-use features).
 
   Rust anchors:
   - `src/FerroUI.Automation/protocol.rs`
@@ -178,7 +178,7 @@ def automationFeatures : List String := [
   "client", "headless", "os", "appium", "cli", "full"
 ]
 
-/-- All 11 Cargo features of `ferroui-automation` are pairwise distinct with zero default features. -/
+/-- All 11 Cargo features of `ferroui-automation` are pairwise distinct for modular opt-in builds. -/
 theorem automation_crate_features_distinct :
     automationFeatures.length = 11 ∧ automationFeatures.Pairwise (· ≠ ·) := by
   decide

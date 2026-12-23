@@ -22,6 +22,9 @@ required-features = ["cli"]
 [package.metadata.release]
 group = "tools"
 
+[package.metadata.docs.rs]
+features = ["full"]
+
 [features]
 default = ["client", "host", "server"]
 # Pure-Rust protocol, selectors, scripts, annotations, APNG video encoder, and HTML/JSON/JUnit reports.
