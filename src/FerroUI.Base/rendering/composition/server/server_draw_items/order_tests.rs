@@ -8,6 +8,7 @@ use super::super::{
 use super::*;
 use crate::media::BoxShadows;
 use crate::rendering::composition::drawing::RenderDataStream;
+use crate::rendering::composition::item_runs::{write_item, ItemRuns, ToldItem};
 use crate::rendering::composition::transport::{BatchStreamData, BatchStreamWriter};
 use crate::rendering::composition::CompositionOptions;
 use std::sync::Arc;
@@ -48,6 +49,54 @@ struct Item {
     clips: bool,
     visible: bool,
     below: u32,
+}
+
+/// An item with the drawing it has on the server.
+struct ToldAs {
+    item: Item,
+    drawing: Option<ServerObjectId>,
+}
+
+impl ScopedItem for ToldAs {
+    fn below(&self) -> u32 {
+        self.item.below
+    }
+
+    fn scope(&self) -> u32 {
+        unreachable!("the server finds the scopes itself")
+    }
+}
+
+impl ToldItem for ToldAs {
+    fn drawing(&self) -> Option<ServerObjectId> {
+        self.drawing
+    }
+
+    fn place(&self) -> (f64, f64) {
+        (f64::from(self.item.offset.0), f64::from(self.item.offset.1))
+    }
+
+    fn own_clip(&self) -> Option<ItemClip> {
+        let size = (f64::from(self.item.size.0), f64::from(self.item.size.1));
+        self.item.clips.then_some(ItemClip { size, corners: CornerRadius::default() })
+    }
+
+    fn is_shown(&self) -> bool {
+        self.item.visible
+    }
+}
+
+impl Item {
+    /// What the server is told of the item, which was `old`.
+    fn changes(&self, old: &Item, is_redrawn: bool) -> u8 {
+        let bit = |is_other: bool, bit: u8| if is_other { bit } else { 0 };
+        bit(self.draws != old.draws, DRAW_ITEM_CONTENT)
+            | bit(is_redrawn, DRAW_ITEM_REDRAWN)
+            | bit(self.offset != old.offset, DRAW_ITEM_OFFSET)
+            | bit((self.clips, self.size) != (old.clips, old.size), DRAW_ITEM_CLIP)
+            | bit(self.visible != old.visible, DRAW_ITEM_VISIBLE)
+            | bit(self.below != old.below, DRAW_ITEM_BELOW)
+    }
 }
 
 /// The items of `tiles` and the positions of the child visuals.
@@ -185,36 +234,27 @@ impl Scene {
 
         let mut data = BatchStreamData::new();
         let mut writer = BatchStreamWriter::new(&mut data);
-        let added = &now[first..now.len() - last];
-        writer.write(first as u32);
-        writer.write((before.len() - first - last) as u32);
-        writer.write(added.len() as u32);
-        for item in added {
-            writer.write_server_object(item.draws.then(|| self.drawing(item.id, item.size)));
-            writer.write(f64::from(item.offset.0));
-            writer.write(f64::from(item.offset.1));
-            writer.write(u8::from(item.clips));
-            if item.clips {
-                writer.write(f64::from(item.size.0));
-                writer.write(f64::from(item.size.1));
-            }
-            writer.write(match (item.visible, redrawn.contains(&item.id)) {
-                (false, _) => 0_u8,
-                (true, false) => 1,
-                (true, true) => 2,
-            });
-            writer.write(item.below);
-        }
+        let mut runs = ItemRuns::of(before.len());
+        let place = |item: &Item| before.iter().position(|old| old.id == item.id);
+        runs.replace([(first..before.len() - last, now[first..now.len() - last].iter().map(place))]);
+        let write = |item: &Item, bits: u8, writer: &mut BatchStreamWriter<'_>| {
+            let drawing = item.draws.then(|| self.drawing(item.id, item.size));
+            write_item(&ToldAs { item: *item, drawing }, bits, writer);
+        };
+        runs.write(&mut writer, |new, writer| now[new].iter().for_each(|item| write(item, WHOLE_ITEM, writer)));
         writer.write(1_u8);
         writer.write(positions.len() as u32);
         positions.iter().for_each(|position| writer.write(*position));
-        let updated: Vec<usize> = (0..now.len())
-            .filter(|index| !(first..now.len() - last).contains(index) && redrawn.contains(&now[*index].id))
-            .collect();
+        let changes = |(index, item): (usize, &Item)| {
+            let bits = item.changes(&before[place(item)?], redrawn.contains(&item.id));
+            (bits != 0).then_some((index, bits))
+        };
+        let updated: Vec<(usize, u8)> = now.iter().enumerate().filter_map(changes).collect();
         writer.write(updated.len() as u32);
-        for index in updated {
+        for (index, bits) in updated {
             writer.write(index as u32);
-            writer.write(DRAW_ITEM_REDRAWN);
+            writer.write(bits);
+            write(&now[index], bits, &mut writer);
         }
         self.items.deserialize(&self.visual, &mut BatchStreamReader::new(&mut data));
     }
@@ -285,7 +325,7 @@ fn what_is_between_two_moves_is_not_drawn_again() {
 #[test]
 fn what_an_item_moves_past_is_not_drawn_again() {
     let scene = Scene::new();
-    // Without fills: a clip that nothing is drawn with is known by what it cuts.
+    // Without fills: a clip that nothing is drawn with stays as well.
     let mut tiles: Vec<Tile> = wall().into_iter().map(|tile| Tile { fills: tile.id % 8 == 0, ..tile }).collect();
     let (mut before, positions) = list(&tiles);
     scene.send(&[], &before, &positions, 0, &[]);
@@ -541,17 +581,33 @@ fn a_child_visual_with_another_number_of_items_before_it_passes_none_of_those_th
     }
 }
 
-/// The fewest are taken for moved.
+/// The runs with the fewest items are taken for moved.
 #[test]
 fn the_items_that_moved_are_the_fewest_there_can_be() {
-    const NEW: u32 = NEW_ITEM;
+    /// The runs of a list whose items come from the places `items`.
+    fn runs_of(items: &[Option<usize>]) -> Vec<ItemRun> {
+        let mut data = BatchStreamData::new();
+        let mut runs = ItemRuns::of(1000);
+        // With one before it and one after it that is not next to any of them.
+        runs.replace([(0..1000, [Some(999)].into_iter().chain(items.iter().copied()).chain([Some(998)]))]);
+        runs.write(&mut BatchStreamWriter::new(&mut data), |_, _| {});
+        let runs = read_runs(&mut BatchStreamReader::new(&mut data), |_| {}).1;
+        runs[1..runs.len() - 1].to_vec()
+    }
+    let row = |start: usize, count: usize| (start..start + count).map(Some);
+    let find_moved = |runs: &[ItemRun]| find_moved(runs.len(), |index| runs[index].kept().map(|kept| (kept.start, kept.len())));
+
     assert!(find_moved(&[]).is_empty());
-    assert!(find_moved(&[NEW, 0, 3, NEW, 4, 9]).is_empty());
-    assert_eq!(vec![true, false, false, false], find_moved(&[3, 0, 1, 2]));
-    assert_eq!(vec![false, false, false, true], find_moved(&[1, 2, 3, 0]));
-    let moved = |found: &[u32]| find_moved(found).iter().filter(|moved| **moved).count();
-    assert_eq!(1, moved(&[1, 0]));
-    assert_eq!(2, moved(&[1, 0, 2, 3, 5, 4]));
+    assert!(find_moved(&runs_of(&[None, Some(0), Some(3), None, Some(4), Some(9)])).is_empty());
+    // One item that goes to the start, or to the end, past a run of many.
+    let to_start: Vec<_> = row(500, 1).chain(row(3, 300)).collect();
+    assert_eq!(vec![true, false], find_moved(&runs_of(&to_start)));
+    let to_end: Vec<_> = row(3, 300).chain(row(1, 1)).collect();
+    assert_eq!(vec![false, true], find_moved(&runs_of(&to_end)));
+    // Two short ones together are more than one that is longer than each of them.
+    let two: Vec<_> = row(100, 3).chain(row(10, 2)).chain([None]).chain(row(20, 2)).collect();
+    assert_eq!(vec![true, false, true, false], find_moved(&runs_of(&two)));
+
     // Every order of six: as many as a search over every choice of those that stay finds.
     let mut order = [0, 1, 2, 3, 4, 5];
     fn each(order: &mut [u32; 6], from: usize, visit: &mut dyn FnMut(&[u32; 6])) {
@@ -564,15 +620,22 @@ fn the_items_that_moved_are_the_fewest_there_can_be() {
             order.swap(from, at);
         }
     }
-    each(&mut order, 0, &mut |order| {
-        let longest = (0..64_u32).filter(|stay| {
-            let row: Vec<u32> = (0..6).filter(|at| stay >> at & 1 != 0).map(|at| order[at]).collect();
-            row.windows(2).all(|two| two[0] < two[1])
+    // With one to three items in each.
+    for lengths in (0..3_usize.pow(6)).step_by(61) {
+        let length = |run: u32| 1 + lengths / 3_usize.pow(run) % 3;
+        each(&mut order, 0, &mut |order| {
+            let items: Vec<_> = order.iter().flat_map(|run| row(*run as usize * 10, length(*run))).collect();
+            let runs = runs_of(&items);
+            assert_eq!(6, runs.len());
+            let most = (0..64_u32).filter_map(|stay| {
+                let stay: Vec<u32> = (0..6).filter(|at| stay >> at & 1 != 0).map(|at| order[at]).collect();
+                let rises = stay.windows(2).all(|two| two[0] < two[1]);
+                rises.then(|| stay.iter().map(|run| length(*run)).sum::<usize>())
+            });
+            let moved = find_moved(&runs);
+            let stay: Vec<usize> = (0..6).filter(|at| !moved.get(*at).unwrap_or(&false)).collect();
+            assert!(stay.windows(2).all(|two| order[two[0]] < order[two[1]]));
+            assert_eq!(most.max(), Some(stay.iter().map(|at| runs[*at].len()).sum()), "{order:?} of {lengths}");
         });
-        let longest = longest.map(u32::count_ones).max().unwrap() as usize;
-        assert_eq!(6 - longest, moved(order), "{order:?}");
-        let moved = find_moved(order);
-        let row: Vec<u32> = (0..6).filter(|at| !moved.get(*at).unwrap_or(&false)).map(|at| order[at]).collect();
-        assert!(row.windows(2).all(|two| two[0] < two[1]));
-    });
+    }
 }

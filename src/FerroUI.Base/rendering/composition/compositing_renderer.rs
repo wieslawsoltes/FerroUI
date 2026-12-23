@@ -990,9 +990,7 @@ impl CompositingRenderer {
         } else if let Some(item) = visual.composition_item() {
             if item.data().is_some_and(|data| data.has_retained_resources()) {
                 visual.release_composition_item();
-                if let Some(holder) = visual.nearest_composition_ancestor() {
-                    self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
-                }
+                self.list_again(visual);
             }
         }
     }
