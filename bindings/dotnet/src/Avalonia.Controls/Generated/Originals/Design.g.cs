@@ -2,8 +2,6 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Generic;
-using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Metadata;
 using Avalonia.Styling;

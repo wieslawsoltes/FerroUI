@@ -3095,16 +3095,93 @@ fn a_tab_key_reads_the_children_of_a_panel_of_groups_once() {
     }
 }
 
+/// Numbers that are the same in every run.
+struct Random(u32);
+
+impl Random {
+    fn below(&mut self, count: usize) -> usize {
+        self.0 = self.0.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (self.0 >> 16) as usize % count
+    }
+}
+
+/// A group of 50 elements at any place, some of them hidden, disabled or without a tab stop, and some a group of their own
+/// with one of `modes`. The outermost is the first.
+fn random_tree(random: &mut Random, scopes: bool, modes: &[KeyboardNavigationMode]) -> Vec<Ref<TestControl>> {
+    let mut all = vec![stack_with(KeyboardNavigationMode::Cycle, &[])];
+    for _ in 0..50 {
+        let scope = scopes && random.below(6) == 0;
+        let child = if scope { TestControl::scope("scope") } else { TestControl::new("child") };
+        child.set_is_visible(random.below(8) != 0);
+        child.set_is_enabled(random.below(8) != 0);
+        if random.below(4) == 0 {
+            child.set_tab_index(random.below(3) as i32);
+        }
+        if random.below(6) == 0 {
+            KeyboardNavigation::set_tab_navigation(&child, modes[random.below(modes.len())]);
+        } else {
+            child.set_focusable(random.below(3) != 0);
+            child.set_is_tab_stop(random.below(6) != 0);
+        }
+        all[random.below(all.len())].add_child(&child);
+        all.push(child);
+    }
+    all
+}
+
+/// The elements a Tab key visits below `container`, one after the other: by their tab index, and of one tab index in the
+/// order of the tree. A group of its own is there with its index, and all that is in it comes at once.
+fn tab_order(container: &Ref<TestControl>) -> Vec<Ref<TestControl>> {
+    fn collect(parent: &TestControl, found: &mut Vec<Ref<TestControl>>) {
+        if !parent.is_visible() || !parent.is_effectively_enabled() {
+            return;
+        }
+        for child in parent.visual_children_snapshot().iter().flat_map(|children| children.iter()) {
+            let child = child.cast::<TestControl>().expect("the trees are made of test controls");
+            found.push(child.clone());
+            if KeyboardNavigation::get_tab_navigation(&child) == KeyboardNavigationMode::Continue {
+                collect(&child, found);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    collect(container, &mut found);
+    found.sort_by_key(|control| KeyboardNavigation::get_tab_index(control));
+    let mut order = Vec::new();
+    for control in found {
+        if KeyboardNavigation::get_tab_navigation(&control) != KeyboardNavigationMode::Continue {
+            order.extend(tab_order(&control));
+        } else if control.focusable() && control.is_tab_stop() && control.is_visible() && control.is_effectively_enabled() {
+            order.push(control);
+        }
+    }
+    order
+}
+
+#[test]
+fn a_tab_key_follows_the_tab_indexes_and_the_order_of_the_tree() {
+    let mut random = Random(11);
+    let mut keys = 0;
+    for tree in 0..200 {
+        let all = random_tree(&mut random, false, &[KeyboardNavigationMode::Local]);
+        let _root = TestRoot::with_child(&all[0]);
+        let order = tab_order(&all[0]);
+        for (at, current) in order.iter().enumerate() {
+            let (current, next) = (element(current), element(&order[(at + 1) % order.len()]));
+            assert!(KeyboardNavigationHandler::get_next(&current, Next) == Some(next.clone()), "tree {tree}, after {at}");
+            assert!(KeyboardNavigationHandler::get_next(&next, Previous) == Some(current), "tree {tree}, before {at}");
+            keys += 2;
+        }
+    }
+    assert!(keys > 2_000, "only {keys} keys");
+}
+
 /// Each step of a walk that goes on is the step of a walk that begins there, which knows nothing of the way: over
 /// trees with groups, hidden and disabled elements, and scopes that remember the element that had their focus.
 #[test]
 fn a_walk_that_goes_on_visits_what_walks_that_begin_anew_visit() {
     let _keyboard = real_focus();
-    let mut seed = 7_u32;
-    let mut random = move |below: usize| {
-        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-        (seed >> 16) as usize % below
-    };
+    let mut random = Random(7);
     let modes = [
         KeyboardNavigationMode::None,
         KeyboardNavigationMode::Once,
@@ -3113,18 +3190,7 @@ fn a_walk_that_goes_on_visits_what_walks_that_begin_anew_visit() {
     ];
     let mut steps = 0;
     for _ in 0..30 {
-        let mut all = vec![stack_with(KeyboardNavigationMode::Cycle, &[])];
-        for _ in 0..50 {
-            let child = if random(6) == 0 { TestControl::scope("scope") } else { TestControl::new("child") };
-            child.set_focusable(random(3) == 0);
-            child.set_is_visible(random(8) != 0);
-            child.set_is_enabled(random(8) != 0);
-            if random(6) == 0 {
-                KeyboardNavigation::set_tab_navigation(&child, modes[random(modes.len())]);
-            }
-            all[random(all.len())].add_child(&child);
-            all.push(child);
-        }
+        let all = random_tree(&mut random, true, &modes);
         let root = TestRoot::with_child(&all[0]);
         for control in all.iter().filter(|control| control.focusable()) {
             root.focus_manager().focus(Some(&element(control)), NavigationMethod::Unspecified, KeyModifiers::NONE);

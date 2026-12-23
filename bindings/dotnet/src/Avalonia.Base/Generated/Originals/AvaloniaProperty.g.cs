@@ -7,7 +7,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Avalonia.Data;
 using Avalonia.Data.Core;
-using Avalonia.PropertyStore;
 using Avalonia.Utilities;
 
 namespace Avalonia

@@ -490,6 +490,17 @@ pub struct PropertyChangedObservable {
     layers: ByClass<Option<Rc<[crate::language_binding::Handler]>>>,
 }
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    static ROUTES_MADE: Cell<u32> = const { Cell::new(0) };
+}
+
+/// How often this thread made the route of a property for a class.
+#[cfg(test)]
+pub(crate) fn routes_made() -> u32 {
+    ROUTES_MADE.with(Cell::get)
+}
+
 /// What a property knows by class, in the order of the addresses of the classes: an application changes a property as the bounds of an element on
 /// objects of a hundred classes, and each change looks for its class.
 struct ByClass<T>(RefCell<Vec<(&'static TypeInfo, T)>>);
@@ -1099,6 +1110,8 @@ impl PropertyChangedObservable {
     /// The handlers of the property for objects of `class`, in their order, kept as its route.
     #[cold]
     fn route_of(&self, class: &'static crate::TypeInfo) -> Rc<[Rc<ChangedHandler>]> {
+        #[cfg(test)]
+        ROUTES_MADE.with(|made| made.set(made.get() + 1));
         let snapshot = self.handlers.snapshot();
         let route: Rc<[Rc<ChangedHandler>]> = {
             let targets = self.targets.borrow();

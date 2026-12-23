@@ -54,7 +54,7 @@ fn round_trip_preserves_resource_references() {
     let shared = brush.to_shared().expect("an immutable brush has a shared form");
     for result in [&result, &round_trip(&source)] {
         match result.get_resource(0) {
-            Some(RenderDataResource::Brush(replayed)) => {
+            Some(RenderDataResource::SharedBrush(replayed)) => {
                 assert_eq!(IBrush::reference_id(&shared), replayed.reference_id());
                 assert!(replayed.equals(&shared));
             }

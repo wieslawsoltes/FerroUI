@@ -232,7 +232,6 @@ impl Scene {
             let parent = if is_top { 0 } else { 1 + random.below(scene.all.len().min(kind.parents)) as u32 };
             let parent = scene.parent(parent, kind);
             parent.visual_children().add(tile.clone().upcast());
-            scene.told(&parent);
             scene.all.push(tile);
         }
         scene
@@ -269,12 +268,6 @@ impl Scene {
         match index as usize % count {
             0 => self.s.canvas.clone().upcast(),
             index => self.all[index - 1].clone().upcast(),
-        }
-    }
-
-    fn told(&self, parent: &Visual) {
-        if let Some(source) = parent.presentation_source() {
-            source.renderer().recalculate_children(parent);
         }
     }
 
@@ -352,7 +345,6 @@ impl Scene {
                     let child = children.get(child as usize % children.count());
                     children.remove(&child);
                     self.out.push(child);
-                    self.told(&parent);
                 }
             }
             Change::LeaveTwo(parent, child) => {
@@ -362,7 +354,6 @@ impl Scene {
                     let from = child as usize % (children.count() - 1);
                     self.out.extend(children.get_range(from, 2));
                     children.remove_range(from, 2);
-                    self.told(&parent);
                 }
             }
             Change::Return(parent, place) => {
@@ -371,7 +362,6 @@ impl Scene {
                 let child = self.out.remove(at);
                 let children = parent.visual_children();
                 children.insert(place as usize % (children.count() + 1), child);
-                self.told(&parent);
             }
             Change::Reparent(from, child, to, place) => {
                 let (from, to) = (self.parent(from, kind), self.parent(to, kind));
@@ -384,10 +374,8 @@ impl Scene {
                     return Ok(());
                 }
                 children.remove(&child);
-                self.told(&from);
                 let children = to.visual_children();
                 children.insert(place as usize % (children.count() + 1), child);
-                self.told(&to);
             }
             Change::Replace(parent, place) => {
                 let parent = self.parent(parent, kind);
@@ -400,7 +388,6 @@ impl Scene {
                 let place = place as usize % children.count();
                 self.out.push(children.get(place));
                 children.set(place, child);
-                self.told(&parent);
             }
             Change::ZIndex(index, value) => self.at(index).set_z_index(value),
             Change::Opacity(index) => {
@@ -591,8 +578,11 @@ impl Scene {
             let count = (0..painted.len()).filter(|&at| painted[at] != self.picture[at]).count();
             let mut tree = String::new();
             self.tree(&self.s.root, 0, &mut tree);
+            // A visual still waits for its update pass where that ended in a panic, which the job of the frame keeps for itself.
+            let is_unfinished = self.all.iter().any(|tile| self.s.renderer.has_pending_update_for_unit_tests(tile));
+            let fault = if is_unfinished { "unfinished pass" } else { "picture" };
             return Err(format!(
-                "picture: {count} cells, the first at {}, {}: shows {}, should show {}\n{tree}    drawn: {entries:?}",
+                "{fault}: {count} cells, the first at {}, {}: shows {}, should show {}\n{tree}    drawn: {entries:?}",
                 at as i32 % SIDE,
                 at as i32 / SIDE,
                 self.picture[at],
@@ -756,4 +746,14 @@ fn composition_visuals_between_drawings_are_shown_and_hit_as_the_visuals_are() {
 #[test]
 fn clips_with_corners_in_any_history_cut_what_the_visuals_do() {
     assert_histories(Kind { visuals: 18, parents: 9, layers: 0, apart: false, z_index: false, round: true }, 80, 40);
+}
+
+/// Drawings whose commands become longer than any block a recording is kept in (`MAX_SLICE_BYTES`), after some that are in one, and shorter again.
+#[test]
+fn drawings_that_grow_past_a_block_and_back_are_shown() {
+    let kind = Kind { visuals: 3, parents: 1, layers: 0, apart: false, z_index: false, round: false };
+    let changes: Vec<Change> = [1, 60, 1, 30, 45, 2, 80].into_iter().flat_map(|pieces| [0, 1, 2].map(|visual| Change::Fill(visual, pieces)).into_iter().chain([Change::Frame])).collect();
+    if let Err(error) = run(kind, 1, &changes) {
+        panic!("{error}");
+    }
 }

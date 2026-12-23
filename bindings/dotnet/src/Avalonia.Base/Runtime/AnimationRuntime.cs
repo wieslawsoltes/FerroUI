@@ -194,12 +194,8 @@ namespace Avalonia.Animation
         public static string? WordsOf(object? own)
             => own is null ? null : OwnAssemblies.Contains(own.GetType()) ? ((IFerroWords)own).Words : $"{(own is IProgressPageTransition ? "progress" : "own")}:{NumberOf(own)}";
 
-        /// <summary>A property with transitions as its values has those of an application known by a number.</summary>
-        public static StyledProperty<IPageTransition?> Bring(StyledProperty<IPageTransition?> property)
-        {
-            AvaloniaObject.WordsOf = static value => value is IPageTransition ? WordsOf(value) : null;
-            return property;
-        }
+        /// <summary>The same for what may be a transition: a property with those as its values has the ones of an application known by a number.</summary>
+        internal static string? WordsOfAny(object value) => value is IPageTransition ? WordsOf(value) : null;
 
         /// <summary>The same for an easing: only one an application writes, and only that, needs what runs animations.</summary>
         [return: NotNullIfNotNull(nameof(own))]

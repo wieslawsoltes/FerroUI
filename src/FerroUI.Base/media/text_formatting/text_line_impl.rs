@@ -48,14 +48,239 @@ pub struct TextLineImpl {
 }
 
 /// The vertical box of a line, from the metrics of its runs.
-struct LineBox {
+pub(super) struct LineBox {
     ascent: f64,
-    height: f64,
-    baseline: f64,
+    pub(super) height: f64,
+    pub(super) baseline: f64,
+    /// The space a minimum line height adds above the runs, and as much below them.
+    padding: f64,
     /// How far below the top of the box the ink bounds are drawn.
     ink_offset: f64,
     /// How far the ink bounds, aligned at a baseline `-ascent` below the top, are moved.
     ink_shift: f64,
+}
+
+impl LineBox {
+    /// The box of a line of `text_runs` in a paragraph with these properties.
+    pub(super) fn new(paragraph_properties: &dyn TextParagraphProperties, text_runs: &[Rc<dyn TextRun>]) -> Self {
+        let default_text_run_properties = paragraph_properties.default_text_run_properties();
+
+        let font_metrics = default_text_run_properties.cached_glyph_typeface().metrics();
+        let font_rendering_em_size = default_text_run_properties.effective_font_rendering_em_size();
+        let scale = font_rendering_em_size / font_metrics.design_em_height as f64;
+        let mut ascent = font_metrics.ascent as f64 * scale;
+        let mut descent = font_metrics.descent as f64 * scale;
+        let mut line_gap = font_metrics.line_gap as f64 * scale;
+        let mut cap_height = font_metrics.cap_height as f64 * scale;
+
+        let line_height = paragraph_properties.line_height();
+        let line_spacing = paragraph_properties.line_spacing();
+        let text_line_bounds = paragraph_properties.text_line_bounds();
+        let use_font_family = paragraph_properties.line_metrics_mode() == TextLineMetricsMode::FontFamily;
+
+        for run in text_runs.iter() {
+            if let Some(text_run) = run.downcast_ref::<ShapedTextRun>() {
+                let text_metrics = text_run.text_metrics();
+
+                if ascent > text_metrics.ascent {
+                    ascent = text_metrics.ascent;
+                }
+
+                if descent < text_metrics.descent {
+                    descent = text_metrics.descent;
+                }
+
+                if line_gap < text_metrics.line_gap {
+                    line_gap = text_metrics.line_gap;
+                }
+
+                if cap_height < text_metrics.cap_height {
+                    cap_height = text_metrics.cap_height;
+                }
+            } else if let Some(drawable_text_run) = run.as_drawable() {
+                if drawable_text_run.baseline() > -ascent {
+                    ascent = -drawable_text_run.baseline();
+                }
+
+                let bottom = drawable_text_run.size().height - drawable_text_run.baseline();
+
+                if bottom > descent {
+                    descent = bottom;
+                }
+            }
+        }
+
+        let half_line_gap = line_gap * 0.5;
+
+        // The box of the line (a FerroUI addition after WinUI's TextLineBounds,
+        // docs/porting/DEVIATIONS.md, Text block): above the baseline the ascent and half the
+        // line gap, or the cap height when the top is trimmed; below it the descent and half the
+        // line gap, or nothing when the bottom is trimmed. `Full` is the reference's box.
+        let (above, gap_above, below, gap_below) = if use_font_family {
+            let metrics = Self::font_family_line_metrics(paragraph_properties, text_runs);
+            (metrics.baseline, 0.0, metrics.height - metrics.baseline, 0.0)
+        } else {
+            let (above, gap_above) =
+                if text_line_bounds.trims_top() { (cap_height.max(0.0), 0.0) } else { (-ascent, half_line_gap) };
+            let (below, gap_below) =
+                if text_line_bounds.trims_bottom() { (0.0, 0.0) } else { (descent, half_line_gap) };
+            (above, gap_above, below, gap_below)
+        };
+
+        let natural_height = above + below + gap_above + gap_below;
+        let mut baseline = above + gap_above;
+        let mut height = natural_height;
+        // How far below the top of the box the ink bounds, aligned at a baseline `-ascent` below
+        // the top, are drawn (half the line gap for `Full`, as the reference has it).
+        let ink_offset = baseline + ascent;
+
+        if !line_height.is_nan() && !MathUtilities::is_zero(line_height) {
+            if line_height <= natural_height {
+                // Clamp to the specified line height
+                height = line_height;
+                baseline = above;
+            } else {
+                // Center the text vertically within the specified line height
+                height = line_height;
+                let extra = line_height - (above + below);
+                baseline = above + extra / 2.0;
+            }
+        }
+
+        height += line_spacing;
+        let minimum = paragraph_properties.minimum_line_height();
+        let padding = if minimum > height && minimum.is_finite() {
+            // The box is exactly the minimum; the line keeps the padding as an `f32`, which
+            // places a run aligned to an edge within a ten-millionth of a pixel of it.
+            let padding = (minimum - height) / 2.0;
+            height = minimum;
+            baseline += padding;
+            padding
+        } else {
+            0.0
+        };
+        // For baseline-aligned runs, family mode reports ink at the actual
+        // draw baseline, including a caller's explicit line height. Other
+        // alignment modes and the default policy retain their existing rules.
+        let ink_offset = if use_font_family { baseline + ascent } else { ink_offset + padding };
+        let ink_shift = if use_font_family {
+            ink_offset
+        } else if text_line_bounds == TextLineBounds::Full {
+            // The padding of a minimum line height moves the ink of a full box with its baseline.
+            padding
+        } else {
+            ink_offset - half_line_gap
+        };
+
+        Self { ascent, height, baseline, padding, ink_offset, ink_shift }
+    }
+
+    fn font_family_line_metrics(
+        paragraph_properties: &dyn TextParagraphProperties,
+        text_runs: &[Rc<dyn TextRun>],
+    ) -> FontFamilyLineMetrics {
+        let bounds = paragraph_properties.text_line_bounds();
+        let mut baseline = 0.0_f64;
+        let mut descent = 0.0_f64;
+        let mut height = 0.0_f64;
+        let mut has_metrics = false;
+
+        for run in text_runs {
+            let metrics = if let Some(text_run) = run.downcast_ref::<ShapedTextRun>() {
+                // Line break markers do not contribute run metrics. A line
+                // containing only markers uses the paragraph's default family.
+                if CodepointEnumerator::new(text_run.text().span()).all(|codepoint| codepoint.is_break_char()) {
+                    continue;
+                }
+                let properties = text_run.run_properties();
+                FontFamilyLineMetrics::new(
+                    properties.requested_font_family(),
+                    properties.effective_font_rendering_em_size(),
+                    bounds,
+                )
+            } else if let Some(object) = run.as_drawable() {
+                // Bound text before adding objects: trimming capitals or
+                // descenders never removes an embedded object's dimensions.
+                FontFamilyLineMetrics { baseline: object.baseline(), height: object.size().height }
+            } else {
+                continue;
+            };
+            has_metrics = true;
+            baseline = baseline.max(metrics.baseline);
+            descent = descent.max(metrics.height - metrics.baseline);
+            height = height.max(metrics.height);
+        }
+
+        if has_metrics {
+            FontFamilyLineMetrics { baseline, height: height.max(baseline + descent) }
+        } else {
+            let properties = paragraph_properties.default_text_run_properties();
+            FontFamilyLineMetrics::new(
+                properties.requested_font_family(),
+                properties.effective_font_rendering_em_size(),
+                bounds,
+            )
+        }
+    }
+}
+
+/// The offset of a line within a box of `box_width` for the text alignment of the paragraph.
+pub(super) fn alignment_offset(
+    paragraph_properties: &dyn TextParagraphProperties,
+    resolved_flow_direction: FlowDirection,
+    box_width: f64,
+    width: f64,
+    width_including_trailing_whitespace: f64,
+) -> f64 {
+    if box_width == f64::INFINITY {
+        return 0.0;
+    }
+
+    let mut text_alignment = paragraph_properties.text_alignment();
+    let paragraph_flow_direction = paragraph_properties.flow_direction();
+
+    if text_alignment == TextAlignment::Justify {
+        text_alignment = TextAlignment::Start;
+    }
+
+    match text_alignment {
+        TextAlignment::Start => {
+            text_alignment = if paragraph_flow_direction == FlowDirection::LeftToRight {
+                TextAlignment::Left
+            } else {
+                TextAlignment::Right
+            };
+        }
+        TextAlignment::End => {
+            text_alignment = if paragraph_flow_direction == FlowDirection::RightToLeft {
+                TextAlignment::Left
+            } else {
+                TextAlignment::Right
+            };
+        }
+        TextAlignment::DetectFromContent => {
+            text_alignment = if resolved_flow_direction == FlowDirection::LeftToRight {
+                TextAlignment::Left
+            } else {
+                TextAlignment::Right
+            };
+        }
+        _ => {}
+    }
+
+    match text_alignment {
+        TextAlignment::Center => {
+            let mut start = (box_width - width) / 2.0;
+
+            if paragraph_flow_direction == FlowDirection::RightToLeft {
+                start -= width_including_trailing_whitespace - width;
+            }
+
+            start.max(0.0)
+        }
+        TextAlignment::Right => (box_width - width_including_trailing_whitespace).max(0.0),
+        _ => 0.0,
+    }
 }
 
 impl TextLineImpl {
@@ -165,7 +390,7 @@ impl TextLineImpl {
     /// and overhangs that follow from them.
     fn measure_ink(&self) {
         let text_runs = self.text_runs.borrow();
-        let line_box = self.line_box(&text_runs);
+        let line_box = LineBox::new(&*self.paragraph_properties, &text_runs);
         let mut metrics = self.text_line_metrics.get();
         let mut ink_bounds = Rect::default();
         let mut advance = 0f64;
@@ -907,126 +1132,12 @@ impl TextLineImpl {
         (current_run, text_position)
     }
 
-    /// The vertical box of the line.
-    fn line_box(&self, text_runs: &[Rc<dyn TextRun>]) -> LineBox {
-        let default_text_run_properties = self.paragraph_properties.default_text_run_properties();
-
-        let font_metrics = default_text_run_properties.cached_glyph_typeface().metrics();
-        let font_rendering_em_size = default_text_run_properties.effective_font_rendering_em_size();
-        let scale = font_rendering_em_size / font_metrics.design_em_height as f64;
-        let mut ascent = font_metrics.ascent as f64 * scale;
-        let mut descent = font_metrics.descent as f64 * scale;
-        let mut line_gap = font_metrics.line_gap as f64 * scale;
-        let mut cap_height = font_metrics.cap_height as f64 * scale;
-
-        let line_height = self.paragraph_properties.line_height();
-        let line_spacing = self.paragraph_properties.line_spacing();
-        let text_line_bounds = self.paragraph_properties.text_line_bounds();
-        let use_font_family = self.paragraph_properties.line_metrics_mode() == TextLineMetricsMode::FontFamily;
-
-        for run in text_runs.iter() {
-            if let Some(text_run) = run.downcast_ref::<ShapedTextRun>() {
-                let text_metrics = text_run.text_metrics();
-
-                if ascent > text_metrics.ascent {
-                    ascent = text_metrics.ascent;
-                }
-
-                if descent < text_metrics.descent {
-                    descent = text_metrics.descent;
-                }
-
-                if line_gap < text_metrics.line_gap {
-                    line_gap = text_metrics.line_gap;
-                }
-
-                if cap_height < text_metrics.cap_height {
-                    cap_height = text_metrics.cap_height;
-                }
-            } else if let Some(drawable_text_run) = run.as_drawable() {
-                if drawable_text_run.baseline() > -ascent {
-                    ascent = -drawable_text_run.baseline();
-                }
-
-                let bottom = drawable_text_run.size().height - drawable_text_run.baseline();
-
-                if bottom > descent {
-                    descent = bottom;
-                }
-            }
-        }
-
-        let half_line_gap = line_gap * 0.5;
-
-        // The box of the line (a FerroUI addition after WinUI's TextLineBounds,
-        // docs/porting/DEVIATIONS.md, Text block): above the baseline the ascent and half the
-        // line gap, or the cap height when the top is trimmed; below it the descent and half the
-        // line gap, or nothing when the bottom is trimmed. `Full` is the reference's box.
-        let (above, gap_above, below, gap_below) = if use_font_family {
-            let metrics = self.font_family_line_metrics(text_runs);
-            (metrics.baseline, 0.0, metrics.height - metrics.baseline, 0.0)
-        } else {
-            let (above, gap_above) =
-                if text_line_bounds.trims_top() { (cap_height.max(0.0), 0.0) } else { (-ascent, half_line_gap) };
-            let (below, gap_below) =
-                if text_line_bounds.trims_bottom() { (0.0, 0.0) } else { (descent, half_line_gap) };
-            (above, gap_above, below, gap_below)
-        };
-
-        let natural_height = above + below + gap_above + gap_below;
-        let mut baseline = above + gap_above;
-        let mut height = natural_height;
-        // How far below the top of the box the ink bounds, aligned at a baseline `-ascent` below
-        // the top, are drawn (half the line gap for `Full`, as the reference has it).
-        let ink_offset = baseline + ascent;
-
-        if !line_height.is_nan() && !MathUtilities::is_zero(line_height) {
-            if line_height <= natural_height {
-                // Clamp to the specified line height
-                height = line_height;
-                baseline = above;
-            } else {
-                // Center the text vertically within the specified line height
-                height = line_height;
-                let extra = line_height - (above + below);
-                baseline = above + extra / 2.0;
-            }
-        }
-
-        height += line_spacing;
-        let minimum = self.paragraph_properties.minimum_line_height();
-        let padding = if minimum > height && minimum.is_finite() {
-            // The box is exactly the minimum; the line keeps the padding as an `f32`, which
-            // places a run aligned to an edge within a ten-millionth of a pixel of it.
-            let padding = (minimum - height) / 2.0;
-            height = minimum;
-            baseline += padding;
-            padding
-        } else {
-            0.0
-        };
-        self.vertical_padding.set(padding as f32);
-        // For baseline-aligned runs, family mode reports ink at the actual
-        // draw baseline, including a caller's explicit line height. Other
-        // alignment modes and the default policy retain their existing rules.
-        let ink_offset = if use_font_family { baseline + ascent } else { ink_offset + padding };
-        let ink_shift = if use_font_family {
-            ink_offset
-        } else if text_line_bounds == TextLineBounds::Full {
-            // The padding of a minimum line height moves the ink of a full box with its baseline.
-            padding
-        } else {
-            ink_offset - half_line_gap
-        };
-
-        LineBox { ascent, height, baseline, ink_offset, ink_shift }
-    }
-
     /// The metrics of the line without its ink, which [`TextLineImpl::measure_ink`] adds when it
     /// is asked for.
     fn create_line_metrics(&self) -> TextLineMetrics {
         let text_runs = self.text_runs.borrow();
-        let line_box = self.line_box(&text_runs);
+        let line_box = LineBox::new(&*self.paragraph_properties, &text_runs);
+        self.vertical_padding.set(line_box.padding as f32);
         let height = line_box.height;
         let mut width_including_whitespace = 0f64;
         let mut trailing_whitespace_length = 0;
@@ -1097,51 +1208,6 @@ impl TextLineImpl {
         }
     }
 
-    fn font_family_line_metrics(&self, text_runs: &[Rc<dyn TextRun>]) -> FontFamilyLineMetrics {
-        let bounds = self.paragraph_properties.text_line_bounds();
-        let mut baseline = 0.0_f64;
-        let mut descent = 0.0_f64;
-        let mut height = 0.0_f64;
-        let mut has_metrics = false;
-
-        for run in text_runs {
-            let metrics = if let Some(text_run) = run.downcast_ref::<ShapedTextRun>() {
-                // Line break markers do not contribute run metrics. A line
-                // containing only markers uses the paragraph's default family.
-                if CodepointEnumerator::new(text_run.text().span()).all(|codepoint| codepoint.is_break_char()) {
-                    continue;
-                }
-                let properties = text_run.run_properties();
-                FontFamilyLineMetrics::new(
-                    properties.requested_font_family(),
-                    properties.effective_font_rendering_em_size(),
-                    bounds,
-                )
-            } else if let Some(object) = run.as_drawable() {
-                // Bound text before adding objects: trimming capitals or
-                // descenders never removes an embedded object's dimensions.
-                FontFamilyLineMetrics { baseline: object.baseline(), height: object.size().height }
-            } else {
-                continue;
-            };
-            has_metrics = true;
-            baseline = baseline.max(metrics.baseline);
-            descent = descent.max(metrics.height - metrics.baseline);
-            height = height.max(metrics.height);
-        }
-
-        if has_metrics {
-            FontFamilyLineMetrics { baseline, height: height.max(baseline + descent) }
-        } else {
-            let properties = self.paragraph_properties.default_text_run_properties();
-            FontFamilyLineMetrics::new(
-                properties.requested_font_family(),
-                properties.effective_font_rendering_em_size(),
-                bounds,
-            )
-        }
-    }
-
     /// Gets the text line offset x.
     ///
     /// * `width` — the line width.
@@ -1156,64 +1222,13 @@ impl TextLineImpl {
         };
 
         leading_offset
-            + self.get_alignment_offset_x(
+            + alignment_offset(
+                &*self.paragraph_properties,
+                self.resolved_flow_direction,
                 self.paragraph_width - self.line_indent,
                 width,
                 width_including_trailing_whitespace,
             )
-    }
-
-    /// The offset of the line within a box of `box_width` for the text alignment of the paragraph.
-    fn get_alignment_offset_x(&self, box_width: f64, width: f64, width_including_trailing_whitespace: f64) -> f64 {
-        if box_width == f64::INFINITY {
-            return 0.0;
-        }
-
-        let mut text_alignment = self.paragraph_properties.text_alignment();
-        let paragraph_flow_direction = self.paragraph_properties.flow_direction();
-
-        if text_alignment == TextAlignment::Justify {
-            text_alignment = TextAlignment::Start;
-        }
-
-        match text_alignment {
-            TextAlignment::Start => {
-                text_alignment = if paragraph_flow_direction == FlowDirection::LeftToRight {
-                    TextAlignment::Left
-                } else {
-                    TextAlignment::Right
-                };
-            }
-            TextAlignment::End => {
-                text_alignment = if paragraph_flow_direction == FlowDirection::RightToLeft {
-                    TextAlignment::Left
-                } else {
-                    TextAlignment::Right
-                };
-            }
-            TextAlignment::DetectFromContent => {
-                text_alignment = if self.resolved_flow_direction == FlowDirection::LeftToRight {
-                    TextAlignment::Left
-                } else {
-                    TextAlignment::Right
-                };
-            }
-            _ => {}
-        }
-
-        match text_alignment {
-            TextAlignment::Center => {
-                let mut start = (box_width - width) / 2.0;
-
-                if paragraph_flow_direction == FlowDirection::RightToLeft {
-                    start -= width_including_trailing_whitespace - width;
-                }
-
-                start.max(0.0)
-            }
-            TextAlignment::Right => (box_width - width_including_trailing_whitespace).max(0.0),
-            _ => 0.0,
-        }
     }
 
     fn draw_core(

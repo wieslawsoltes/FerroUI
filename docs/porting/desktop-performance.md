@@ -2306,10 +2306,14 @@ What is kept and where:
   time cost 14.0 % more than without a cache, and costs 3.8 % less with this rule (alternating
   runs against the commit before section 9.27; the texts that repeat went from 10.8 % to
   13.6 % less). The cache remembers the
-  texts it was asked for and did not keep by sixteen bits of the hash of the request, four to
-  a slot of 16,384 (128 KiB, made when the cache is first full); a text that looks like one of
-  them is kept at its first request, which is what happens to every text while there is room.
-  A program with fewer texts than the cache keeps never sees any of this.
+  4,096 texts it was asked for last and did not keep, as many as it keeps layouts nothing holds,
+  by sixteen bits of the hash of the request, four to a slot of 1,024 (8 KiB, made when the
+  cache is first full); a text that looks like one of them is kept at its first request, which
+  is what happens to every text while there is room. A text that comes back after more others
+  than that (a price that swings around its base) is not kept: its layout would be let go
+  before the text came back once more. A table of 65,536 texts
+  that forgets none by age kept the prices of the gauntlet from their second swing on: 177
+  layouts a frame, each only to be let go, for no more hits. A program with fewer texts than the cache keeps never sees any of this.
 - Every change of the fonts of a thread (a font collection added or removed, glyph typefaces
   invalidated: the generation the glyph typeface lookups already follow) lets all kept layouts
   go, so no layout shaped with a font that is gone is found. A layout that is still shown stays
@@ -2330,6 +2334,7 @@ Tests: `text_layout_cache_tests.rs` (`the_same_text_with_the_same_properties_is_
 `disposing_a_shared_layout_leaves_it_to_its_other_holders`,
 `the_layouts_nothing_holds_are_let_go_from_the_oldest`,
 `a_full_cache_keeps_a_text_from_its_second_request`,
+`a_text_that_comes_back_after_more_others_than_the_cache_keeps_is_not_kept`,
 `long_texts_nothing_holds_are_let_go_by_their_length`,
 `a_change_of_the_fonts_lets_every_layout_go`) and `text_block_tests.rs`
 (`text_blocks_that_show_the_same_text_the_same_way_share_a_layout`,
@@ -5398,6 +5403,14 @@ heap, where a slot costs nothing; the box is a cost of this port.
 
 **Tests on the branch.** `batch_stream.rs`: `a_shared_payload_is_its_own_slot`.
 `render_data_tests.rs`: `shared_resources_cross_a_batch_as_its_slots`.
+
+**Since then: a brush and a glyph run.** These two are handles of one and of two words, which
+fit the slot a batch has. They are variants of their own now (`BatchObject::Brush` and
+`BatchObject::GlyphRun`), without a type that is asked for at run time and without a larger
+slot (an assertion at compile time holds the size). The reason is not a shorter frame, which
+the trial above did not find: it is the block that nearly every recording that is sent asked
+for on one thread and freed on the other. A pen, a bitmap, a geometry and an effect cross in a
+box as before. Test: `a_brush_and_a_glyph_run_are_sent_without_a_block`.
 
 ### 9.59 A class names the properties its `on_property_changed` reacts to
 
@@ -9692,6 +9705,41 @@ has a line for the frames that were drawn of a hundred now, and the scene `width
 `another_size_is_drawn_where_it_is_seen` has a panel with a background, a clip, a mask and a rotation, and without, and
 `a_visual_surface_follows_the_size_of_its_source` a surface of a source that draws nothing by its size.
 
+### 9.132 An animation that stands still asks for no frames, and many end in as many steps
+
+**Hidden on the UI thread.** The animation of a style is paused while its element is not visible. It stayed on the clock, and the clock
+asked for a frame every 16 ms as long as anybody was on it: a progress bar in a collapsed panel kept the UI thread awake. A paused animation keeps its
+place among the observers and tells the clock that it rests (`IClock::subscriber_rests`), and the clock asks for frames only on behalf of those that do not.
+It gets each pulse that comes for another reason, so the order of the ticks is the one it was. When it is shown again its time goes on from where it stood:
+the ten seconds it was hidden count as the one frame there would have been before it was shown, with and without other animations that keep the clock going.
+`an_animation_that_is_not_visible_asks_for_no_frames_and_goes_on_where_it_was` has both cases and compares them.
+
+Not treated: an element of opacity 0 or outside of the view of a scroller is visible as far as this goes, and its animations run on. A clock an
+application made and subscribed to the global one rests with it when it is paused itself, not when all that is on it is.
+
+**Paused on the render thread.** The same holds for an animation of the compositor under a controller that is paused, has a rate of 0, or went back to its start: it
+stays on the clock of the compositor and needs no tick (`AnimationControllerClock::stands_still`). What moves it, a batch or an animation of the progress,
+brings a tick itself. `animations/clock_tests.rs` has the paused one, the one moved by its progress, and those that go away while they rest.
+
+**As many steps as animations.** A tick of the compositor put each animated object into a queue, and looked through the queue for it first: 5,000 animated
+visuals compared 12.5 million pointers a frame. The object knows whether it is queued. The two clocks copied the list of their observers for each
+tick, one reference counted up and down for each; they go through a snapshot of a `HandlerList` now, which is copied only where the list changes meanwhile.
+Those that end leave it by their number: before, each of N transitions that end in one tick looked through the N rows.
+
+**What a run needs.** Each run of a key frame animation had a clock of its own on the clock of its element, with a list of observers for one observer. It keeps
+its time itself (`ClockTime`). And it listened to all properties of its element to hear the one it animates, which made each inherited value that
+changed above the element a change that is told on it (section 9.101); it listens to that one.
+
+**Considered, not built: transitions the render thread runs alone.** A transition of the opacity could be sent to the compositor as one key frame animation, and the UI thread
+could sleep until its end. Opacity is the case for it: a change of it records no drawing and starts no layout. A transform of operations would need an
+interpolation of operations on the render thread; a brush would need recorded drawings that name a brush of the compositor; sizes and corner radii need
+layout or a new drawing in each frame. A read of the property would have to give the value of the moment, which makes a second source of truth for a value: the
+value store would calculate it from the ends, the easing and the time of the last pulse, and .NET, which reads values from shared memory, would have to be sent to
+it. Whoever hears the property (a handler, a binding, a style) needs the change of each frame, so such a transition would have to run as it does now, and go
+back to that when somebody starts to listen. Two numbers decide whether this is worth its price: the part of a frame of the UI thread that transitions take,
+and the share of the transitions of opacity in real pages that nobody hears. An application has this for its own elements today, with the transitions of the
+composition facades (`visual/composition_facades.rs`).
+
 ### 9.133 A still frame costs what changed in it
 
 The big still wall (58,696 tiles, a clock text that changes in every frame) took 0.019 ms of the UI thread for a frame where main took 0.014 ms, and the gate said
@@ -9748,41 +9796,6 @@ entries of the map got larger with the second place of section 9.130, and so did
 The answer for the parent that was asked for last is kept beside the map. The three questions of a visual and those of the visuals beside it, which mostly come
 one after another, compare a handle and add the bounds. The map is for the way up from a new parent. The two versions that say whether anything moved are one
 thread-local value, as each question compares both. `the_places_of_the_visuals_below_one_parent_are_found_with_one_search` counts the searches.
-
-### 9.134 An animation that stands still asks for no frames, and many end in as many steps
-
-**Hidden on the UI thread.** The animation of a style is paused while its element is not visible. It stayed on the clock, and the clock
-asked for a frame every 16 ms as long as anybody was on it: a progress bar in a collapsed panel kept the UI thread awake. A paused animation keeps its
-place among the observers and tells the clock that it rests (`IClock::subscriber_rests`), and the clock asks for frames only on behalf of those that do not.
-It gets each pulse that comes for another reason, so the order of the ticks is the one it was. When it is shown again its time goes on from where it stood:
-the ten seconds it was hidden count as the one frame there would have been before it was shown, with and without other animations that keep the clock going.
-`an_animation_that_is_not_visible_asks_for_no_frames_and_goes_on_where_it_was` has both cases and compares them.
-
-Not treated: an element of opacity 0 or outside of the view of a scroller is visible as far as this goes, and its animations run on. A clock an
-application made and subscribed to the global one rests with it when it is paused itself, not when all that is on it is.
-
-**Paused on the render thread.** The same holds for an animation of the compositor under a controller that is paused, has a rate of 0, or went back to its start: it
-stays on the clock of the compositor and needs no tick (`AnimationControllerClock::stands_still`). What moves it, a batch or an animation of the progress,
-brings a tick itself. `animations/clock_tests.rs` has the paused one, the one moved by its progress, and those that go away while they rest.
-
-**As many steps as animations.** A tick of the compositor put each animated object into a queue, and looked through the queue for it first: 5,000 animated
-visuals compared 12.5 million pointers a frame. The object knows whether it is queued. The two clocks copied the list of their observers for each
-tick, one reference counted up and down for each; they go through a snapshot of a `HandlerList` now, which is copied only where the list changes meanwhile.
-Those that end leave it by their number: before, each of N transitions that end in one tick looked through the N rows.
-
-**What a run needs.** Each run of a key frame animation had a clock of its own on the clock of its element, with a list of observers for one observer. It keeps
-its time itself (`ClockTime`). And it listened to all properties of its element to hear the one it animates, which made each inherited value that
-changed above the element a change that is told on it (section 9.101); it listens to that one.
-
-**Considered, not built: transitions the render thread runs alone.** A transition of the opacity could be sent to the compositor as one key frame animation, and the UI thread
-could sleep until its end. Opacity is the case for it: a change of it records no drawing and starts no layout. A transform of operations would need an
-interpolation of operations on the render thread; a brush would need recorded drawings that name a brush of the compositor; sizes and corner radii need
-layout or a new drawing in each frame. A read of the property would have to give the value of the moment, which makes a second source of truth for a value: the
-value store would calculate it from the ends, the easing and the time of the last pulse, and .NET, which reads values from shared memory, would have to be sent to
-it. Whoever hears the property (a handler, a binding, a style) needs the change of each frame, so such a transition would have to run as it does now, and go
-back to that when somebody starts to listen. Two numbers decide whether this is worth its price: the part of a frame of the UI thread that transitions take,
-and the share of the transitions of opacity in real pages that nobody hears. An application has this for its own elements today, with the transitions of the
-composition facades (`visual/composition_facades.rs`).
 
 ### 9.136 Who is painted before whom, after a batch
 
@@ -9858,3 +9871,70 @@ outline, the path data for printing) takes the segments of `Path::iter`, which a
 
 `path_segments_tests.rs` compares the segments with those of the library and the bounds with those of the outline it makes, for paths of random contours, and
 counts blocks: a line of 400 segments makes no more than one of four. Its counter is the allocator of all tests of the crate.
+
+### 9.140 A line of plain text is one piece
+
+Most texts of a screen are one line of plain text: a label, a price, a counter. Their layout was a dozen blocks of memory: the text in UTF-16, the
+glyphs, the storage they are in, the shaped buffer, the run, the list of the runs, the line, the order of its runs, the glyph run and the layout itself.
+A text that changes every frame made them and let them go every frame, and nothing asked for more than the size of the text and its drawing.
+
+The layout of such a text holds the text and its glyphs itself (`PlainTextLine`): two blocks, the layout and the glyphs. The width is the sum of
+the glyphs, the height and the baseline are the box of an empty line of the paragraph (`LineBox`, the function that measures the lines of the formatter),
+and the drawing is the platform glyph run at its place. The recording takes that directly (`draw_glyph_run_at` of a drawing context), where it took a push,
+a glyph run and a pop: the same operations are recorded, with the same resources. A sink that needs the glyph run itself says so by default.
+
+**The line is made when something asks for it**: a caret, a selection, a hit test, the ink of a text, its geometry. It is the line the formatter makes, of the same
+glyphs, and it takes the platform glyph run over that was drawn, so nothing is drawn twice. From there on the layout answers with it.
+
+What is a line in one piece: printable ASCII in one run with one glyph for each character, from left to right, on the baseline, without decorations, a
+background, tab stops or features, and it fits. A ligature, a mark, a character of another font, a trimmed or a wrapped text take the general way, which is as it was.
+
+`a_line_in_one_piece_answers_as_the_line_of_the_formatter` lays out 3,000 random texts both ways and compares every answer, before and after the line is made;
+`a_plain_text_is_recorded_as_the_glyph_run_of_its_line` compares the recordings, and `a_plain_text_shaped_into_a_list_has_the_glyphs_of_its_buffer` the shaper.
+
+### 9.141 The glyph run of a short text is one block
+
+The glyph run Skia draws was made of a run, a list of its glyph indices, a list of their positions, and a lock around a cache of text blobs; on macOS a lock
+that is taken for the first time takes a block of memory as well. A text that changes every frame is drawn once (section 9.22) and needs neither a blob nor a
+lock, and its release took the lock again to empty a cache nothing was in.
+
+A run holds up to 16 glyphs in itself now, and the cache is made with the first blob. A label or a number is one block; a longer text has its two lists, as before. Its memory falls
+by the cache, which most runs never use, and rises by the room for 16 glyphs that it has instead of two lists.
+
+`a_glyph_run_drawn_once_is_one_block_and_the_blob_of_the_second_draw_draws_the_same` compares the pixels of the first draw, which is of the glyphs, with those of the blob.
+`a_glyph_run_draws_the_same_from_two_threads_with_other_options_and_many_glyphs` draws one run from two threads, with two text options in turn, with fewer and with more
+glyphs than it has room for.
+
+### 9.142 A service every text asks for is looked up once
+
+A text asked the locator for the font manager, the formatter, the shaper and the render interface each time it was laid out and drawn. Each lookup goes from the current resolver
+over a table, a closure and two handles to the service; the one for the render interface alone was 0.8 % of the UI thread in `gauntlet`.
+
+`FrequentService` keeps what a lookup found until something is registered, or another resolver is the current one, which a counter of the thread says. It keeps it only
+if it is a constant: a factory, and a resolver that does not know (`get_constant_untyped`), are asked each time, as before. It does not hold the service. A constant is in the
+table itself now, not in a closure that returns it, which every other lookup has too.
+
+`a_frequent_service_follows_registrations_scopes_and_resolvers` compares it with a lookup after each of these changes.
+
+### 9.143 A changed text is laid out in the place of the last one
+
+A text block whose text changes let its layout go and made another one at its next measure: a block for the layout and one for the glyphs, given back and asked for again. The
+layout it lets go of stays with it now, marked as retired, and the next one is written over it with the same list of glyphs. The block has no layout in between, for everyone
+who asks.
+
+A layout is written over only when nothing else holds it: `Rc::get_mut` decides, so whoever took the layout or one of its lines keeps what it took. The platform glyph run is
+always a new one: the recording and the render thread hold the old one. A layout that blocks share, a layout of several lines or of inlines is let go as before, a block that leaves the
+tree keeps nothing, and the list of a long text is given back when a short one follows.
+
+The random comparison of section 9.140 writes each layout over the one before it.
+
+### 9.144 A text block asks its layout whether it holds
+
+A text block that is measured with another width asked the store for its wrapping and its trimming, and so did the answer how long a measure holds. Both are inherited, so each
+question goes up to the element that has the value; together they were half of the 3 % of the UI thread in `gauntlet` that these two functions take.
+
+A layout knows what it was made with, and a change of either property lets it go. `TextLayout::has_whole_lines` answers without the store, and answers for what a derived class
+laid out too. A text block reads its text where it is when it lays it out; it was copied first. A derived class and a text with inlines get the copy, as before, because their code
+can change the text in the meantime.
+
+`a_layout_is_kept_by_what_it_was_made_with` has a derived text block that wraps while its `TextWrapping` says that it does not: it kept the layout of the first width before.

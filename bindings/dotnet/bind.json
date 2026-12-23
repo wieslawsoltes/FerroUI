@@ -309,6 +309,8 @@
     "Avalonia.OpenGL.IGlContext.GlInterface()": "{ using (EnsureCurrent()) return new global::Avalonia.OpenGL.GlInterface(Version, name => global::FerroUI.Avalonia.Interop.FerroImports.GlContextAddress(FerroHandle, global::System.Text.Encoding.UTF8.GetBytes(name))); }",
     "Avalonia.OpenGL.IGlContext.TryGetFeature(Type)": "=> null;",
     "Avalonia.OpenGL.GlBasicInfoInterface.GetExtensions()": "=> [.. global::System.Text.Encoding.UTF8.GetString(global::FerroUI.Avalonia.Interop.FerroImports.GlExtensions<byte>((nint)_addr_GetIntegerv, (nint)_addr_GetFloatv, (nint)_addr_GetStringNative, (nint)_addr_GetStringiNative, (nint)_addr_GetError)).Split('\\0')[..^1]];",
+    "Avalonia.OpenGL.GlInterface.CompileShaderAndGetError(Int32,String)": "=> global::FerroUI.Avalonia.Interop.FerroImports.GlMake<byte>((nint)_addr_ShaderSource, (nint)_addr_CompileShader, (nint)_addr_GetShaderiv, (nint)_addr_GetShaderInfoLog, shader, source) is { Length: > 0 } log ? global::System.Text.Encoding.UTF8.GetString(log, 0, log.Length - 1) : null;",
+    "Avalonia.OpenGL.GlInterface.LinkProgramAndGetError(Int32)": "=> global::FerroUI.Avalonia.Interop.FerroImports.GlMake<byte>(0, (nint)_addr_LinkProgram, (nint)_addr_GetProgramiv, (nint)_addr_GetProgramInfoLog, program, null) is { Length: > 0 } log ? global::System.Text.Encoding.UTF8.GetString(log, 0, log.Length - 1) : null;",
     "Avalonia.OpenGL.OpenGlException.GetFormattedException(String,GlInterface)": "=> GetFormattedException(funcName, gl.GetError());",
     "Avalonia.OpenGL.OpenGlException.GetFormattedException(String,Int32)": "=> new(global::System.Text.Encoding.UTF8.GetString(global::FerroUI.Avalonia.Interop.FerroImports.GlError<byte>(funcName, errorCode, false)), errorCode);",
     "Avalonia.OpenGL.OpenGlException.GetFormattedEglException(String,Int32)": "=> new(global::System.Text.Encoding.UTF8.GetString(global::FerroUI.Avalonia.Interop.FerroImports.GlError<byte>(funcName, errorCode, true)), errorCode);"
@@ -792,7 +794,8 @@
     "Avalonia.Layout.Layoutable.Arrange(Rect)": "IsMeasureValid IsArrangeValid PreviousArrange=rect",
     "Avalonia.Layout.Layoutable.InvalidateArrange()": "!IsArrangeValid",
     "Avalonia.Layout.Layoutable.InvalidateMeasure()": "!IsMeasureValid",
-    "Avalonia.Layout.Layoutable.Measure(Size)": "IsMeasureValid PreviousMeasure=availableSize"
+    "Avalonia.Layout.Layoutable.Measure(Size)": "IsMeasureValid PreviousMeasure=availableSize",
+    "Avalonia.StyledElement.InitializeIfNeeded()": "IsInitialized"
   },
   "placed": {
     "Avalonia.Input.InputElement": "FerroTrees",
@@ -1047,20 +1050,20 @@
     "Avalonia.OpenGL.IGlExternalImageTexture.Properties": "given"
   },
   "brought": {
-    "Avalonia.Animation.IPageTransition": "global::Avalonia.Animation.OwnTransitions.Bring",
-    "System.Globalization.NumberFormatInfo": "global::Avalonia.AvaloniaObject.BringNumberFormats",
-    "Avalonia.Data.Converters.IValueConverter": "global::Avalonia.AvaloniaObject.BringBindings",
-    "Avalonia.Data.BindingBase": "global::Avalonia.AvaloniaObject.BringBindings",
-    "Avalonia.Collections.AvaloniaList`1[System.Double]": "global::Avalonia.Media.MediaParts.Bring",
-    "System.Collections.Generic.IList`1[Avalonia.Point]": "global::Avalonia.Media.MediaParts.Bring",
-    "System.Collections.Generic.IEnumerable`1[Avalonia.Media.Color]": "global::Avalonia.Media.MediaParts.Bring",
-    "Avalonia.Points": "global::Avalonia.Media.MediaParts.Bring",
-    "Avalonia.Media.DrawingCollection": "global::Avalonia.Media.MediaParts.Bring",
-    "Avalonia.Media.GeometryCollection": "global::Avalonia.Media.MediaParts.Bring",
-    "Avalonia.Media.GradientStops": "global::Avalonia.Media.MediaParts.Bring",
-    "Avalonia.Media.PathFigures": "global::Avalonia.Media.MediaParts.Bring",
-    "Avalonia.Media.PathSegments": "global::Avalonia.Media.MediaParts.Bring",
-    "Avalonia.Media.Transforms": "global::Avalonia.Media.MediaParts.Bring"
+    "Avalonia.Animation.IPageTransition": "global::Avalonia.AvaloniaObject.WordsOf = global::Avalonia.Animation.OwnTransitions.WordsOfAny",
+    "System.Globalization.NumberFormatInfo": "global::Avalonia.AvaloniaObject.GivesNumberFormat = global::FerroUI.Avalonia.Interop.FerroCulture.Give",
+    "Avalonia.Data.Converters.IValueConverter": "global::Avalonia.AvaloniaObject.StartsBindings = global::Avalonia.Data.NativeBindings.Start",
+    "Avalonia.Data.BindingBase": "global::Avalonia.AvaloniaObject.StartsBindings = global::Avalonia.Data.NativeBindings.Start",
+    "Avalonia.Collections.AvaloniaList`1[System.Double]": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give",
+    "System.Collections.Generic.IList`1[Avalonia.Point]": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give",
+    "System.Collections.Generic.IEnumerable`1[Avalonia.Media.Color]": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give",
+    "Avalonia.Points": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give",
+    "Avalonia.Media.DrawingCollection": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give",
+    "Avalonia.Media.GeometryCollection": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give",
+    "Avalonia.Media.GradientStops": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give",
+    "Avalonia.Media.PathFigures": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give",
+    "Avalonia.Media.PathSegments": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give",
+    "Avalonia.Media.Transforms": "global::Avalonia.AvaloniaObject.GivesParts = global::Avalonia.Media.MediaParts.Give"
   },
   "first": {
     "Avalonia.Media.FontFamily": "global::Avalonia.Media.Fonts.FontAssets.Start"

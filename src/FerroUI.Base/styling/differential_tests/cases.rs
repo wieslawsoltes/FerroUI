@@ -97,6 +97,22 @@ fn a_missing_resource_of_a_template_gives_the_default_over_a_style() {
     });
 }
 
+/// With several of them each hides the rules of its own property alone, and is told before the rules of the others.
+#[test]
+fn missing_resources_of_a_template_come_before_the_rules_they_hide() {
+    in_each_engine(|of| {
+        of.style(None, &[(plain(), 10), (other(), 11), (inherited(), 12)]);
+        of.control.set_value(inherited(), 9);
+        of.follows(plain(), "first");
+        of.follows(inherited(), "second");
+        of.is(inherited(), 9, Inherited, &["DiffInherited 1 to 9 Inherited"]);
+        of.attach();
+        of.is(inherited(), 1, Template, &["DiffInherited 9 to 1 Template", "DiffOther 4 to 11 Style"]);
+        of.is(plain(), 3, Template, &[]);
+        of.is(other(), 11, data::BindingPriority::Style, &[]);
+    });
+}
+
 /// The same for a value that the property would inherit, and the theme and the place of the element decide what the resource is.
 #[test]
 fn a_missing_resource_of_a_template_gives_the_default_over_an_inherited_value() {
@@ -185,7 +201,7 @@ fn a_handler_does_not_end_the_values_of_a_template_when_the_last_rules_go() {
 }
 
 /// The expression of a setter that follows a resource is one the element has: it is the same for each question, and who ends it has the property keep its
-/// value until a look at every property asks the setter anew.
+/// value until a look at every property asks it, and from that one to the next.
 #[test]
 fn an_ended_expression_of_a_style_does_not_tell_its_resource() {
     in_each_engine(|of| {
@@ -193,6 +209,7 @@ fn an_ended_expression_of_a_style_does_not_tell_its_resource() {
         resource(&resources, "first", 1000);
         of.style_of(None, plain(), "first");
         of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.style(Some("two"), &[(other(), 12), (coerced(), 14)]);
         of.attach();
         of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 3 to 1000 Style"]);
         let ask = || expression_of(&of.part, plain().as_property()).expect("the style gives the value");
@@ -206,6 +223,11 @@ fn an_ended_expression_of_a_style_does_not_tell_its_resource() {
         of.part.classes().add("one");
         let told = ["DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 1001 to 1002 Style"];
         of.is(plain(), 1002, data::BindingPriority::Style, &told);
+        resource(&resources, "first", 1003);
+        of.is(plain(), 1002, data::BindingPriority::Style, &[]);
+        of.part.classes().add("two");
+        let told = ["DiffOther 11 to 12 StyleTrigger", "DiffCoerced 13 to 14 StyleTrigger", "DiffPlain 1002 to 1003 Style"];
+        of.is(plain(), 1003, data::BindingPriority::Style, &told);
     });
 }
 

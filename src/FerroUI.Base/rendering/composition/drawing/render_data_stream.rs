@@ -84,10 +84,11 @@ impl RenderDataStream {
         self.writer.seal_into_arena();
     }
 
-    /// Keeps the recorded opcodes in a block of their length and returns the
-    /// freed scratch buffer for direct handoff to a recycled stream.
-    pub(crate) fn seal_into_arena_taking_scratch(&mut self) -> Option<Vec<u8>> {
-        self.writer.seal_into_arena_taking_scratch()
+    /// Keeps the recorded opcodes in a block of their length, in that of the stream
+    /// this one replaces where it is as long, and returns the freed scratch buffer
+    /// for direct handoff to a recycled stream.
+    pub(crate) fn seal_in_place_of(&mut self, replaced: &mut RenderDataStream) -> Option<Vec<u8>> {
+        self.writer.seal_into_arena_taking_scratch(Some(&mut replaced.writer))
     }
 
     /// The resource table of the stream.
@@ -230,7 +231,7 @@ impl RenderDataStream {
         server_brush: Option<RenderDataResource>,
         glyph_run: Option<std::sync::Arc<dyn IGlyphRunImpl>>,
     ) {
-        let glyph_run = glyph_run.map(|glyph_run| RenderDataResource::GlyphRun(Arc::new(glyph_run)));
+        let glyph_run = glyph_run.map(RenderDataResource::GlyphRun);
         let payload = DrawGlyphRunPayload {
             server_brush: self.resources.intern(server_brush),
             glyph_run: self.resources.intern(glyph_run),
@@ -341,13 +342,21 @@ impl RenderDataStream {
                     writer.write(TAG_BRUSH);
                     let shared = crate::media::shared_brush_of(&**v)
                         .unwrap_or_else(|| panic!("The brush is not compatible with composition"));
-                    writer.write_object(BatchObject::value(shared));
+                    writer.write_object(BatchObject::Brush(shared));
                 }
                 RenderDataResource::Pen(v) => {
                     writer.write(TAG_PEN);
                     let shared = crate::media::shared_pen_of(&**v)
                         .unwrap_or_else(|| panic!("The pen is not compatible with composition"));
                     writer.write_object(BatchObject::value(shared));
+                }
+                RenderDataResource::SharedBrush(v) => {
+                    writer.write(TAG_BRUSH);
+                    writer.write_object(BatchObject::Brush(v.clone()));
+                }
+                RenderDataResource::SharedPen(v) => {
+                    writer.write(TAG_PEN);
+                    writer.write_object(BatchObject::value(v.clone()));
                 }
                 RenderDataResource::GeometryImpl(v) => {
                     writer.write(TAG_GEOMETRY_IMPL);
@@ -359,7 +368,7 @@ impl RenderDataStream {
                 RenderDataResource::Geometry(_) => panic!("a geometry of render data is not sent by value"),
                 RenderDataResource::GlyphRun(v) => {
                     writer.write(TAG_GLYPH_RUN);
-                    writer.write_object(BatchObject::value(v.clone()));
+                    writer.write_object(BatchObject::GlyphRun(v.clone()));
                 }
                 RenderDataResource::Bitmap(v) => {
                     writer.write(TAG_BITMAP);
@@ -424,10 +433,16 @@ impl RenderDataStream {
         for _ in 0..resource_count {
             let resource = match reader.read::<u8>() {
                 TAG_NOT_SENT => RenderDataResource::NotSent,
-                TAG_BRUSH => RenderDataResource::Brush(Rc::new(value::<crate::media::SharedBrush>(reader))),
-                TAG_PEN => RenderDataResource::Pen(Rc::new(value::<crate::media::SharedPen>(reader))),
+                TAG_BRUSH => match reader.read_object() {
+                    BatchObject::Brush(brush) => RenderDataResource::SharedBrush(brush),
+                    _ => panic!("the brush of a recording is missing from the batch"),
+                },
+                TAG_PEN => RenderDataResource::SharedPen(value(reader)),
                 TAG_GEOMETRY_IMPL => RenderDataResource::GeometryImpl(value(reader)),
-                TAG_GLYPH_RUN => RenderDataResource::GlyphRun(value(reader)),
+                TAG_GLYPH_RUN => match reader.read_object() {
+                    BatchObject::GlyphRun(glyph_run) => RenderDataResource::GlyphRun(glyph_run),
+                    _ => panic!("the glyph run of a recording is missing from the batch"),
+                },
                 TAG_BITMAP => RenderDataResource::Bitmap(value(reader)),
                 TAG_CUSTOM => RenderDataResource::CustomDrawOperation(value(reader)),
                 TAG_EFFECT => RenderDataResource::Effect(value(reader)),
@@ -459,6 +474,8 @@ impl RenderDataStream {
         let byte_count = reader.read::<i32>();
         if byte_count > 0 {
             reader.read_bytes(self.writer.reserve_exact_in_arena(byte_count as usize));
+        } else {
+            self.writer.dispose();
         }
     }
 

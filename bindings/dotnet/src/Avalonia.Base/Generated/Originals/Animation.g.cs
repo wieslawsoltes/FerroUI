@@ -3,13 +3,9 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Avalonia.Reactive;
 using System.Threading;
 using System.Threading.Tasks;
-using Avalonia.Animation.Easings;
-using Avalonia.Data;
-using Avalonia.Metadata;
 
 namespace Avalonia.Animation
 {

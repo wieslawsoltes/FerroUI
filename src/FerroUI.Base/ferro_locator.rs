@@ -2,7 +2,7 @@ use rustc_hash::FxHashMap;
 use std::any::{type_name, Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::marker::PhantomData;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use crate::reactive::IDisposable;
 
@@ -20,6 +20,23 @@ pub trait IFerroDependencyResolver {
     /// content is `Rc<TService>`. Use
     /// [`LocatorExtensions::get_service`] for the typed form.
     fn get_service_untyped(&self, service_type: TypeId) -> Option<ServiceHandle>;
+
+    /// The service of `service_type` if every lookup gives the same one until something is
+    /// registered in a [`FerroLocator`] or another resolver is the current one
+    /// ([`FrequentService`]). A resolver that does not know says `None`, the default.
+    #[doc(hidden)]
+    fn get_constant_untyped(&self, _service_type: TypeId) -> Option<ServiceHandle> {
+        None
+    }
+}
+
+/// What a service type is registered with.
+#[derive(Clone)]
+enum Registration {
+    /// The service itself, as most are.
+    Constant(ServiceHandle),
+    /// What is asked at each lookup.
+    Factory(Factory),
 }
 
 /// A scoped service registry.
@@ -38,12 +55,21 @@ pub trait IFerroDependencyResolver {
 /// them.
 pub struct FerroLocator {
     parent_scope: Option<Rc<dyn IFerroDependencyResolver>>,
-    registry: RefCell<FxHashMap<TypeId, Factory>>,
+    registry: RefCell<FxHashMap<TypeId, Registration>>,
 }
 
 crate::ferro_thread_local! {
     static CURRENT: RefCell<Option<(Rc<dyn IFerroDependencyResolver>, Rc<FerroLocator>)>> =
         const { RefCell::new(None) };
+    /// Counts what can change the answer of a lookup of a constant on this thread: registrations,
+    /// and another current resolver.
+    static CHANGES: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Services kept until now ([`FrequentService`]) are looked up again.
+fn services_changed() {
+    // A scope can be dropped while its thread ends.
+    let _ = CHANGES.try_with(|changes| changes.set(changes.get().wrapping_add(1)));
 }
 
 fn with_current<R>(f: impl FnOnce(&mut (Rc<dyn IFerroDependencyResolver>, Rc<FerroLocator>)) -> R) -> R {
@@ -71,6 +97,7 @@ impl FerroLocator {
 
     pub fn set_current(value: Rc<dyn IFerroDependencyResolver>) {
         let previous = with_current(|current| std::mem::replace(&mut current.0, value));
+        services_changed();
         drop(previous);
     }
 
@@ -94,8 +121,9 @@ impl FerroLocator {
         Self { parent_scope: Some(parent_scope), registry: RefCell::new(FxHashMap::default()) }
     }
 
-    fn register(&self, service_type: TypeId, factory: Factory) {
-        let previous = self.registry.borrow_mut().insert(service_type, factory);
+    fn register(&self, service_type: TypeId, registration: Registration) {
+        let previous = self.registry.borrow_mut().insert(service_type, registration);
+        services_changed();
         drop(previous);
     }
 
@@ -108,6 +136,7 @@ impl FerroLocator {
     /// Removes the local registration for `T`, revealing any inherited service.
     pub fn unbind<T: ?Sized + 'static>(&self) -> bool {
         let removed = self.registry.borrow_mut().remove(&TypeId::of::<T>());
+        services_changed();
         removed.is_some()
     }
 
@@ -136,11 +165,20 @@ impl FerroLocator {
 
 impl IFerroDependencyResolver for FerroLocator {
     fn get_service_untyped(&self, service_type: TypeId) -> Option<ServiceHandle> {
-        // The factory is cloned out so that it can use the locator itself.
-        let factory = self.registry.borrow().get(&service_type).cloned();
-        match factory {
-            Some(factory) => factory(),
+        // The registration is cloned out so that a factory can use the locator itself.
+        let registration = self.registry.borrow().get(&service_type).cloned();
+        match registration {
+            Some(Registration::Constant(service)) => Some(service),
+            Some(Registration::Factory(factory)) => factory(),
             None => self.parent_scope.as_ref().and_then(|parent| parent.get_service_untyped(service_type)),
+        }
+    }
+
+    fn get_constant_untyped(&self, service_type: TypeId) -> Option<ServiceHandle> {
+        match self.registry.borrow().get(&service_type) {
+            Some(Registration::Constant(service)) => Some(service.clone()),
+            Some(Registration::Factory(_)) => None,
+            None => self.parent_scope.as_ref().and_then(|parent| parent.get_constant_untyped(service_type)),
         }
     }
 }
@@ -156,7 +194,7 @@ impl<'a, T: ?Sized + 'static> RegistrationHelper<'a, T> {
     /// Every lookup returns `constant`.
     pub fn to_constant(self, constant: Rc<T>) -> &'a FerroLocator {
         let handle: ServiceHandle = Rc::new(constant);
-        self.locator.register(TypeId::of::<T>(), Rc::new(move || Some(handle.clone())));
+        self.locator.register(TypeId::of::<T>(), Registration::Constant(handle));
         self.locator
     }
 
@@ -164,7 +202,7 @@ impl<'a, T: ?Sized + 'static> RegistrationHelper<'a, T> {
     pub fn to_func(self, func: impl Fn() -> Option<Rc<T>> + 'static) -> &'a FerroLocator {
         self.locator.register(
             TypeId::of::<T>(),
-            Rc::new(move || func().map(|instance| Rc::new(instance) as ServiceHandle)),
+            Registration::Factory(Rc::new(move || func().map(|instance| Rc::new(instance) as ServiceHandle))),
         );
         self.locator
     }
@@ -175,7 +213,7 @@ impl<'a, T: ?Sized + 'static> RegistrationHelper<'a, T> {
         let instance: RefCell<Option<ServiceHandle>> = RefCell::new(None);
         self.locator.register(
             TypeId::of::<T>(),
-            Rc::new(move || {
+            Registration::Factory(Rc::new(move || {
                 if !constructed.get() {
                     let created = func().map(|instance| Rc::new(instance) as ServiceHandle);
                     *instance.borrow_mut() = created;
@@ -183,7 +221,7 @@ impl<'a, T: ?Sized + 'static> RegistrationHelper<'a, T> {
                 }
 
                 instance.borrow().clone()
-            }),
+            })),
         );
         self.locator
     }
@@ -242,7 +280,49 @@ impl Drop for ResolverDisposable {
         // `set_current`.
         let replaced =
             CURRENT.try_with(|current| current.try_borrow_mut().ok().map(|mut current| current.replace(previous)));
+        services_changed();
         drop(replaced);
+    }
+}
+
+/// A service that is asked for very often, for every text of a frame: it is looked up once, and
+/// again when something was registered or another resolver is the current one (a FerroUI addition,
+/// docs/porting/desktop-performance.md, section 9.142). A service that is not a constant is looked
+/// up each time. The service is not held: what lets it go lets it go.
+pub(crate) struct FrequentService<T: ?Sized + 'static> {
+    /// The service, and the count of [`CHANGES`] it was found at.
+    found: RefCell<Option<(u32, Weak<T>)>>,
+}
+
+impl<T: ?Sized + 'static> FrequentService<T> {
+    pub const fn new() -> Self {
+        Self { found: RefCell::new(None) }
+    }
+
+    /// What `FerroLocator::current().get_service::<T>()` gives.
+    #[inline]
+    pub fn get(&self) -> Option<Rc<T>> {
+        let changes = CHANGES.with(Cell::get);
+        if let Some((found_at, service)) = &*self.found.borrow() {
+            if *found_at == changes {
+                if let Some(service) = service.upgrade() {
+                    return Some(service);
+                }
+            }
+        }
+        self.look_up(changes)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn look_up(&self, changes: u32) -> Option<Rc<T>> {
+        let current = FerroLocator::current();
+        let Some(constant) = current.get_constant_untyped(TypeId::of::<T>()) else {
+            return current.get_service::<T>();
+        };
+        let service = constant.downcast_ref::<Rc<T>>()?.clone();
+        *self.found.borrow_mut() = Some((changes, Rc::downgrade(&service)));
+        Some(service)
     }
 }
 
@@ -422,6 +502,137 @@ mod tests {
         let a = locator.get_service::<Counter>().unwrap();
         a.value.set(7);
         assert_eq!(locator.get_service::<Counter>().unwrap().value.get(), 7);
+    }
+
+    crate::ferro_thread_local! {
+        static FREQUENT: FrequentService<dyn IGreeter> = const { FrequentService::new() };
+    }
+
+    /// What a frequent lookup gives, which is what the current resolver gives.
+    fn frequent() -> Option<String> {
+        let service = FREQUENT.with(FrequentService::get);
+        let expected = FerroLocator::current().get_service::<dyn IGreeter>();
+        assert_eq!(service.as_ref().map(|service| service.greet()), expected.as_ref().map(|service| service.greet()));
+        service.map(|service| service.greet())
+    }
+
+    #[test]
+    fn a_frequent_service_follows_registrations_scopes_and_resolvers() {
+        let greets = |text: &str| Some(text.to_string());
+        let outer_scope = FerroLocator::enter_scope();
+        assert_eq!(frequent(), None);
+        let outer = FerroLocator::current_mutable();
+        outer.bind::<dyn IGreeter>().to_constant(Rc::new(Named("first")));
+        assert_eq!(frequent(), greets("first"));
+        assert_eq!(frequent(), greets("first"));
+        outer.bind::<dyn IGreeter>().to_constant(Rc::new(Named("second")));
+        assert_eq!(frequent(), greets("second"));
+
+        // A scope inherits it, has its own, and gives it back; so does the outer locator while the
+        // scope is the current one.
+        let scope = FerroLocator::enter_scope();
+        assert_eq!(frequent(), greets("second"));
+        outer.bind::<dyn IGreeter>().to_constant(Rc::new(Named("third")));
+        assert_eq!(frequent(), greets("third"));
+        let inner = FerroLocator::current_mutable();
+        inner.bind::<dyn IGreeter>().to_constant(Rc::new(Named("inner")));
+        assert_eq!(frequent(), greets("inner"));
+        assert!(inner.unbind::<dyn IGreeter>());
+        assert_eq!(frequent(), greets("third"));
+        inner.bind::<dyn IGreeter>().to_constant(Rc::new(Named("inner")));
+        assert_eq!(frequent(), greets("inner"));
+        drop(scope);
+        assert_eq!(frequent(), greets("third"));
+
+        // A factory answers each time.
+        let calls = Rc::new(Cell::new(0));
+        let asked = calls.clone();
+        outer.bind::<dyn IGreeter>().to_func(move || {
+            asked.set(asked.get() + 1);
+            Some(Rc::new(Named(if asked.get() < 5 { "early" } else { "late" })) as Rc<dyn IGreeter>)
+        });
+        assert_eq!(frequent(), greets("early"));
+        assert_eq!(frequent(), greets("early"));
+        assert_eq!(frequent(), greets("late"));
+        assert_eq!(calls.get(), 6);
+
+        // So does a resolver that does not say its services are constants.
+        struct Counting(Cell<i32>);
+        impl IFerroDependencyResolver for Counting {
+            fn get_service_untyped(&self, _service_type: TypeId) -> Option<ServiceHandle> {
+                self.0.set(self.0.get() + 1);
+                let service: Rc<dyn IGreeter> = Rc::new(English);
+                Some(Rc::new(service))
+            }
+        }
+        let counting = Rc::new(Counting(Cell::new(0)));
+        let previous = FerroLocator::current();
+        FerroLocator::set_current(counting.clone());
+        assert_eq!(frequent(), greets("hello"));
+        assert_eq!(frequent(), greets("hello"));
+        assert_eq!(counting.0.get(), 4);
+        FerroLocator::set_current(previous);
+        outer_scope.dispose();
+    }
+
+    #[test]
+    fn a_frequent_constant_is_looked_up_once() {
+        /// A constant, and how often it was asked for.
+        struct Asked(ServiceHandle, Cell<i32>);
+        impl IFerroDependencyResolver for Asked {
+            fn get_service_untyped(&self, service_type: TypeId) -> Option<ServiceHandle> {
+                self.get_constant_untyped(service_type)
+            }
+            fn get_constant_untyped(&self, _service_type: TypeId) -> Option<ServiceHandle> {
+                self.1.set(self.1.get() + 1);
+                Some(self.0.clone())
+            }
+        }
+
+        let scope = FerroLocator::enter_scope();
+        let service: Rc<dyn IGreeter> = Rc::new(English);
+        let asked = Rc::new(Asked(Rc::new(service), Cell::new(0)));
+        FerroLocator::set_current(asked.clone());
+        for _ in 0..100 {
+            let service = FREQUENT.with(FrequentService::get).expect("the constant is there");
+            assert_eq!(service.greet(), "hello");
+        }
+        assert_eq!(asked.1.get(), 1);
+        scope.dispose();
+    }
+
+    #[test]
+    fn a_frequent_service_is_the_one_of_its_thread() {
+        let here = FerroLocator::enter_scope();
+        FerroLocator::current_mutable().bind::<dyn IGreeter>().to_constant(Rc::new(Named("here")));
+        assert_eq!(frequent().as_deref(), Some("here"));
+
+        let other = std::thread::spawn(|| {
+            assert_eq!(frequent(), None);
+            let there = FerroLocator::enter_scope();
+            FerroLocator::current_mutable().bind::<dyn IGreeter>().to_constant(Rc::new(Named("there")));
+            assert_eq!(frequent().as_deref(), Some("there"));
+            assert_eq!(frequent().as_deref(), Some("there"));
+            there.dispose();
+            assert_eq!(frequent(), None);
+        });
+        other.join().expect("the other thread has its own services");
+
+        assert_eq!(frequent().as_deref(), Some("here"));
+        here.dispose();
+        assert_eq!(frequent(), None);
+    }
+
+    #[test]
+    fn a_frequent_service_is_not_held() {
+        let scope = FerroLocator::enter_scope();
+        let service: Rc<dyn IGreeter> = Rc::new(English);
+        FerroLocator::current_mutable().bind::<dyn IGreeter>().to_constant(service.clone());
+        assert_eq!(frequent().as_deref(), Some("hello"));
+        scope.dispose();
+        drop(scope);
+        assert_eq!(Rc::strong_count(&service), 1);
+        assert_eq!(FREQUENT.with(FrequentService::get).map(|service| service.greet()), None);
     }
 
     #[test]

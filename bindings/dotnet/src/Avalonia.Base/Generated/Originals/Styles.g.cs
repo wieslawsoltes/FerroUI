@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using Avalonia.Collections;
 using Avalonia.Controls;
-using Avalonia.PropertyStore;
 
 namespace Avalonia.Styling
 {

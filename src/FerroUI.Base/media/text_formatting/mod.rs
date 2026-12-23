@@ -47,6 +47,7 @@ mod text_bounds;
 mod text_characters;
 mod text_collapsing_properties;
 mod text_ellipsis_helper;
+mod plain_text_line;
 mod prepared_paragraph;
 mod text_end_of_line;
 mod text_end_of_paragraph;
@@ -78,6 +79,8 @@ mod text_trailing_word_ellipsis;
 mod unshaped_text_run;
 mod wrapping_text_line_break;
 
+#[cfg(test)]
+mod plain_text_line_tests;
 #[cfg(test)]
 mod prepared_paragraph_tests;
 #[cfg(test)]

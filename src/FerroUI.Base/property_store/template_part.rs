@@ -341,6 +341,8 @@ impl ValueStore {
     /// The value, with its priority, that a template or a style gives the property without an effective value.
     #[inline(never)]
     pub(super) fn given_value(&self, id: u32) -> Option<(BoxedValue, BindingPriority)> {
+        #[cfg(test)]
+        GIVEN_ASKED.with(|asked| asked.set(asked.get() + 1));
         match self.template_value(id) {
             Some(value) => Some((value, BindingPriority::Template)),
             None => self.with_style_winner(id, |winner| (winner.value.clone(), winner.priority)),

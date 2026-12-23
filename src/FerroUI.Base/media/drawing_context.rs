@@ -42,7 +42,7 @@ use crate::media::{
     BoxShadows, FormattedText, Geometry, GlyphRun, IBrush, IExperimentalAcrylicMaterial, IImage, IPen, RenderOptions,
     TextOptions,
 };
-use crate::platform::IGeometryImpl;
+use crate::platform::{IGeometryImpl, IGlyphRunImpl};
 use crate::rendering::scene3d::Scene3DSnapshot;
 use crate::rendering::scene_graph::ICustomDrawOperation;
 use crate::utilities::MathUtilities;
@@ -109,6 +109,20 @@ pub trait IDrawingContextCore {
 
     /// Draws a glyph run.
     fn draw_glyph_run(&mut self, foreground: Option<&Rc<dyn IBrush>>, glyph_run: &Rc<GlyphRun>);
+
+    /// Draws the platform glyph run `glyph_run` gives moved to `origin`
+    /// ([`ITextDrawingSink::draw_glyph_run_at`]). `false`, with nothing drawn, for a core that
+    /// needs the glyph run itself, the default. The recording core records the platform glyph
+    /// run only.
+    #[doc(hidden)]
+    fn draw_glyph_run_at(
+        &mut self,
+        _foreground: &Rc<dyn IBrush>,
+        _origin: Point,
+        _glyph_run: &dyn Fn() -> Arc<dyn IGlyphRunImpl>,
+    ) -> bool {
+        false
+    }
 
     /// Draws a rectangle filled with an acrylic-like material.
     ///
@@ -572,6 +586,15 @@ impl<'a> DrawingContext<'a> {
 impl ITextDrawingSink for DrawingContext<'_> {
     fn draw_glyph_run(&mut self, foreground: Option<&Rc<dyn IBrush>>, glyph_run: &Rc<GlyphRun>) {
         DrawingContext::draw_glyph_run(self, foreground, glyph_run);
+    }
+
+    fn draw_glyph_run_at(
+        &mut self,
+        foreground: &Rc<dyn IBrush>,
+        origin: Point,
+        glyph_run: &dyn Fn() -> Arc<dyn IGlyphRunImpl>,
+    ) -> bool {
+        self.core().draw_glyph_run_at(foreground, origin, glyph_run)
     }
 
     fn draw_rectangle(&mut self, brush: Option<&Rc<dyn IBrush>>, pen: Option<&Rc<dyn IPen>>, rect: Rect) {

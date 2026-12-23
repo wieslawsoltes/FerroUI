@@ -143,3 +143,50 @@ fn a_handler_that_reacts_to_a_property_its_class_did_not_name_fails_in_a_debug_b
     let change = change_of(sender, other, &old_value, &new_value);
     let _ = change.is_for(Handler::Control, other);
 }
+
+/// Forty classes, more than an object of the simplest application has and fewer than a large one changes a property on.
+macro_rules! kinds {
+    ($($name:ident)*) => {
+        $(test_class!($name: Class1);)*
+
+        fn one_of_each_kind() -> Vec<Ref<Class1>> {
+            vec![$($name::new().upcast()),*]
+        }
+    };
+}
+kinds!(
+    Kind0 Kind1 Kind2 Kind3 Kind4 Kind5 Kind6 Kind7 Kind8 Kind9 Kind10 Kind11 Kind12 Kind13 Kind14 Kind15 Kind16 Kind17 Kind18 Kind19
+    Kind20 Kind21 Kind22 Kind23 Kind24 Kind25 Kind26 Kind27 Kind28 Kind29 Kind30 Kind31 Kind32 Kind33 Kind34 Kind35 Kind36 Kind37 Kind38 Kind39
+);
+
+#[test]
+fn a_property_finds_its_handlers_once_for_each_class() {
+    use crate::ferro_property::routes_made;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    let all = one_of_each_kind();
+    let told: Rc<RefCell<Vec<String>>> = Rc::default();
+    let tells = told.clone();
+    let of_all = Class1::bar_property().changed().add_class_handler::<Class1>(move |_, _| tells.borrow_mut().push(s("all")));
+    let tells = told.clone();
+    let _of_one = Class1::bar_property().changed().add_class_handler::<Kind7>(move |_, _| tells.borrow_mut().push(s("one")));
+    let change = |value: &str| {
+        let before = routes_made();
+        for (number, item) in all.iter().enumerate() {
+            item.set_value(Class1::bar_property(), s(value));
+            assert_eq!(told.take().len(), 1 + usize::from(number == 7));
+        }
+        routes_made() - before
+    };
+    assert_eq!(change("first"), 40);
+    assert_eq!(change("second"), 0);
+
+    // Whoever goes takes all of them along.
+    drop(of_all);
+    let before = routes_made();
+    for (number, item) in all.iter().enumerate() {
+        item.set_value(Class1::bar_property(), s("third"));
+        assert_eq!(told.take().len(), usize::from(number == 7));
+    }
+    assert_eq!(routes_made() - before, 40);
+}

@@ -2,13 +2,7 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Globalization;
-using Avalonia.Input;
-using Avalonia.Input.Platform;
-using Avalonia.Media;
-using Avalonia.Metadata;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 
 namespace Avalonia.Platform
 {

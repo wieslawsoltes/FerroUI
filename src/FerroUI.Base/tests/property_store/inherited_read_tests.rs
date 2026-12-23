@@ -66,3 +66,23 @@ fn what_a_style_or_a_template_gives_below_itself_is_an_effective_value() {
     let given = item.values().get_effective_value(number.as_property()).unwrap();
     assert_eq!(given.priority(), BindingPriority::Template);
 }
+
+#[test]
+fn a_value_that_is_lent_is_looked_for_where_the_object_has_values_of_the_mask() {
+    let words = FerroProperty::register::<Class1, _>("Lent", "none".to_string());
+    let beside = with_the_bit_of(words);
+    let item = Class1::new();
+    let read = |expected: &str| {
+        let before = ValueStore::given_asked();
+        assert!(item.with_value(words, |words| words == expected));
+        ValueStore::given_asked() - before
+    };
+    assert_eq!(read("none"), 0);
+    // The mask cannot tell the two apart, and the value is still that of the property.
+    item.set_value(beside, 1.0);
+    read("none");
+    item.values().set_template_value(&item, words.as_property(), Rc::new("given".to_string()));
+    read("given");
+    item.set_value(words, "own".to_string());
+    assert_eq!(read("own"), 0);
+}

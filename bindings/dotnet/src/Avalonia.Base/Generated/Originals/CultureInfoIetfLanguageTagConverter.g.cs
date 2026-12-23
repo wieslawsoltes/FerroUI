@@ -4,7 +4,6 @@
 using System;
 using System.ComponentModel;
 using System.Globalization;
-using Avalonia.Metadata;
 
 namespace Avalonia.Data;
 public partial class CultureInfoIetfLanguageTagConverter

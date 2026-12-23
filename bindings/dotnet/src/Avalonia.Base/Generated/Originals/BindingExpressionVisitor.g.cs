@@ -2,16 +2,11 @@
 #nullable enable
 #pragma warning disable
 using System;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading.Tasks;
-using Avalonia.Data.Core.ExpressionNodes;
 using Avalonia.Data.Core.Plugins;
-using Avalonia.Utilities;
 
 namespace Avalonia.Data.Core.Parsers;
 internal partial class BindingExpressionVisitor<TIn>(LambdaExpression expression) : ExpressionVisitor

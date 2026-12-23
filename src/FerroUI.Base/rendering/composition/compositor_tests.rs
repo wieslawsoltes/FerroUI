@@ -5716,7 +5716,7 @@ fn a_clip_that_begins_or_ends_below_a_hidden_visual_is_listed() {
     }
     hidden.set_is_visible(true);
     s.run_jobs();
-    assert_eq!(Some((10.0, 10.0)), item_of(&clips).clip().map(|clip| clip.size));
+    assert_eq!(Some((10.0, 10.0)), item_of(&clips).clip());
     assert_shows_what_is_below(&s, &s.root);
 }
 

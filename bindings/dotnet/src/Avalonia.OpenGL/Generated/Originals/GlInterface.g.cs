@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
-using Avalonia.Metadata;
 using static Avalonia.OpenGL.GlConsts;
 
 namespace Avalonia.OpenGL
@@ -65,41 +64,6 @@ namespace Avalonia.OpenGL
                 var len = new IntPtr(text.Length - 1);
                 ShaderSource(shader, 1, new IntPtr(&ptr), new IntPtr(&len));
             }
-        }
-
-        public unsafe string? CompileShaderAndGetError(int shader, string source)
-        {
-            ShaderSourceString(shader, source);
-            CompileShader(shader);
-            int compiled;
-            GetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
-            if (compiled != 0)
-                return null;
-            int logLength;
-            GetShaderiv(shader, GL_INFO_LOG_LENGTH, &logLength);
-            if (logLength == 0)
-                logLength = 4096;
-            var logData = new byte[logLength];
-            int len;
-            fixed (void* ptr = logData)
-                GetShaderInfoLog(shader, logLength, out len, ptr);
-            return Encoding.UTF8.GetString(logData, 0, len);
-        }
-
-        public unsafe string? LinkProgramAndGetError(int program)
-        {
-            LinkProgram(program);
-            int compiled;
-            GetProgramiv(program, GL_LINK_STATUS, &compiled);
-            if (compiled != 0)
-                return null;
-            int logLength;
-            GetProgramiv(program, GL_INFO_LOG_LENGTH, &logLength);
-            var logData = new byte[logLength];
-            int len;
-            fixed (void* ptr = logData)
-                GetProgramInfoLog(program, logLength, out len, ptr);
-            return Encoding.UTF8.GetString(logData, 0, len);
         }
 
         public static GlInterface FromNativeUtf8GetProcAddress(GlVersion version, Func<IntPtr, IntPtr> getProcAddress)
