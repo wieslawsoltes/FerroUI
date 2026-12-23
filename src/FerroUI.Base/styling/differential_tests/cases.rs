@@ -438,6 +438,26 @@ fn a_source_whose_rule_is_off_gives_the_property_one_value() {
     });
 }
 
+/// The trace of a value says of a rule under a local value whether it is on now, not whether it was when a look came to it last.
+#[test]
+fn the_trace_of_a_value_says_whether_a_rule_under_a_local_value_is_on() {
+    in_each_engine(|of| {
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.attach();
+        of.part.set_value(plain(), 90);
+        let state = || {
+            let trace = crate::diagnostics::PropertyValueTrace::read(&of.part, plain().as_property());
+            let of_style = trace.contributors.iter().find(|one| one.priority == StyleTrigger).expect("the style sets the property");
+            format!("{:?}", of_style.state)
+        };
+        assert_eq!(state(), "Inactive");
+        of.part.classes().add("one");
+        assert_eq!(state(), "Overridden");
+        of.part.classes().remove("one");
+        assert_eq!(state(), "Inactive");
+    });
+}
+
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking
 /// that one until they go.
 #[test]
