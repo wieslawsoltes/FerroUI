@@ -330,7 +330,8 @@ fn every_pixel_that_changed_is_drawn_again() {
         scene.send(&[], &items, &positions, 0, &[]);
         // What the last frame showed, and what was drawn again since.
         let (mut shown, mut redrawn): (Vec<Tile>, Vec<u32>) = (tiles.clone(), Vec::new());
-        // The child visuals of every list that was sent since, when it was another one than the list before: each is drawn again.
+        // The child visuals of every list that was sent since, when it was another one than the list before. What such a list draws again is not
+        // looked at here, only the items and the child visuals that stay in their order.
         let mut other_children: Vec<LtrbRect> = Vec::new();
         let child_visuals =
             |tiles: &[Tile]| tiles.iter().filter(|tile| tile.is_child_visual).cloned().collect::<Vec<Tile>>();

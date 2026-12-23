@@ -9798,7 +9798,8 @@ visuals is before them. The search ends at as many pairs as there are items and 
 visual that paints what is behind it reads that beyond its own bounds; where a target has one, the whole item counts.
 
 `every_pixel_that_changed_is_drawn_again` compares pictures after random changes and left out the changes that only move child visuals between items; it has
-them now. `what_an_item_and_a_child_visual_that_change_places_cover_is_drawn_again` asks for exactly the common area.
+them now. It leaves out what the child visuals cover in a batch that changes their list: two of them that change places, and one that passes an item while
+another one comes or goes, are not drawn again yet. `what_an_item_and_a_child_visual_that_change_places_cover_is_drawn_again` asks for exactly the common area.
 
 ### 9.137 A clip with other corners is drawn again
 

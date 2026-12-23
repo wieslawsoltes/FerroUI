@@ -694,8 +694,9 @@ impl ServerDrawItems {
     /// them cover is another picture. `before` are the positions the child visuals had, where they have other ones now, and the items `replaced`
     /// of the list before are `count` ones now, each the item `found` says.
     ///
-    /// A child visual is known by its number. Where the child visuals are others, or in another order, each of them is drawn again itself, and what
-    /// is noted of them is in that.
+    /// A child visual is known by its number, so this holds for a list of the same child visuals in the same order. Where one comes or goes, it is
+    /// drawn again itself, and another one that passes an item in the same batch may not be noted. Two child visuals that change places are not
+    /// noted here, and nothing else marks them either.
     fn note_passed(&self, before: Option<&[u32]>, replaced: Range<usize>, count: usize, found: &[u32]) {
         let (items, now) = (self.items.borrow(), self.child_positions.borrow());
         let before = before.unwrap_or(&now);
