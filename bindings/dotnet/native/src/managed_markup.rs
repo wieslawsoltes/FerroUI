@@ -385,6 +385,8 @@ struct Markup {
     thrown: RefCell<MarkupValue>,
     /// The documents of the classes objects asked for ([`documents_of`]), by the numbers of these.
     documents: RefCell<HashMap<isize, Rc<[Rc<Document>]>>>,
+    /// The documents of the assemblies of these classes, by the numbers of the assemblies.
+    listed: RefCell<HashMap<isize, Rc<[Listed]>>>,
     /// What an object of a class that is being made gets in place of the document of the class ([`of_class`]).
     instead: RefCell<Option<(isize, Build)>>,
 }
@@ -414,6 +416,7 @@ fn markup() -> &'static Markup {
                 members: RefCell::default(),
                 thrown: RefCell::default(),
                 documents: RefCell::default(),
+                listed: RefCell::default(),
                 instead: RefCell::default(),
             }));
             slot.set(Some(made));
@@ -660,6 +663,39 @@ fn replaced(populate: Build, type_: &dyn IXamlType, field: &dyn IXamlField) -> X
 
 // ---- the documents of classes ---------------------------------------------------------------------------------------
 
+/// A document among the assets of an assembly, and the class it names, which is read when a class is looked for that no file before it is of.
+struct Listed {
+    address: Url,
+    class: OnceCell<XamlResult<Option<String>>>,
+}
+
+impl Listed {
+    /// Those of an assembly, which are listed once.
+    fn of(number: isize, assembly: &str) -> Rc<[Self]> {
+        let known = markup().listed.borrow().get(&number).cloned();
+        known.unwrap_or_else(|| {
+            let all: Rc<[Self]> = documents_in(assembly).into_iter().map(|address| Self { address, class: OnceCell::new() }).collect();
+            markup().listed.borrow_mut().insert(number, all.clone());
+            all
+        })
+    }
+
+    /// Whether its file has the name of a class.
+    fn is_named(&self, class: &str) -> bool {
+        let path = self.address.path();
+        let file = &path[path.rfind('/').map_or(0, |at| at + 1)..];
+        file.rsplit_once('.').is_some_and(|(name, _)| name == class.rsplit('.').next().unwrap_or_default())
+    }
+
+    /// Whether it is that of a class. One that cannot be read is where its file has the name of the class, and says so when it is loaded.
+    fn is_of(&self, class: &str) -> bool {
+        match self.class.get_or_init(|| class_in(&document_at(&self.address).unwrap_or_default())) {
+            Ok(named) => named.as_deref() == Some(class),
+            Err(_) => self.is_named(class),
+        }
+    }
+}
+
 /// The document of a class (`x:Class`). It is read when an object of the class asks for it first, and what is kept of it sets up every one.
 struct Document {
     class: Rc<ManagedType>,
@@ -670,17 +706,11 @@ struct Document {
 impl Document {
     /// That of a class, among the assets of its assembly.
     fn of(class: &Rc<ManagedType>) -> Option<Self> {
-        let (_, assembly, name) = class.in_net()?;
-        let file = format!("/{}.", name.rsplit('.').next().unwrap_or_default());
-        let is_named = |address: &Url| address.path().rfind('/').is_some_and(|at| address.path()[at..].starts_with(&file));
-        let (mut all, others): (Vec<_>, Vec<_>) = documents_in(assembly).into_iter().partition(is_named);
+        let (number, assembly, name) = class.in_net()?;
+        let all = Listed::of(number, assembly);
         // Most are in a file with the name of the class: the others are read only where none is.
-        all.extend(others);
-        let address = all.into_iter().find(|address| {
-            // One that cannot be read says so when it is loaded.
-            document_at(address).filter(|text| text.contains(&name)).is_some_and(|text| class_in(&text).map_or(is_named(address), |class| class.as_ref() == Some(&name)))
-        })?;
-        Some(Self { class: class.clone(), address, content: OnceCell::new() })
+        let found = all.iter().filter(|one| one.is_named(&name)).chain(all.iter()).find(|one| one.is_of(&name))?;
+        Some(Self { class: class.clone(), address: found.address.clone(), content: OnceCell::new() })
     }
 
     /// What sets up an object of the class.
@@ -704,9 +734,31 @@ impl Document {
     }
 }
 
-/// The class the root of a document names.
+/// The first tag of a document, as an element without content. `None` for a document with something before it that is neither a comment nor for a program.
+fn first_tag(text: &str) -> Option<String> {
+    let mut rest = text.trim_start();
+    while let Some(end) = [("<?", "?>"), ("<!--", "-->")].into_iter().find_map(|(begin, end)| rest.starts_with(begin).then_some(end)) {
+        rest = rest[rest.find(end)? + end.len()..].trim_start();
+    }
+    if rest.starts_with("<!") {
+        return None;
+    }
+    let mut quote = None;
+    let end = rest.find(|one: char| {
+        match quote {
+            Some(open) if open == one => quote = None,
+            None if matches!(one, '"' | '\'') => quote = Some(one),
+            _ => return quote.is_none() && one == '>',
+        }
+        false
+    })?;
+    Some(format!("{}/>", rest[..end].trim_end_matches('/')))
+}
+
+/// The class the root of a document names, for which nothing behind its tag is read.
 fn class_in(text: &str) -> XamlResult<Option<String>> {
-    let root = XDocumentXamlParser::parse(text, None)?.root()?;
+    let tag = first_tag(text);
+    let root = XDocumentXamlParser::parse(tag.as_deref().unwrap_or(text), None)?.root()?;
     let Some(root) = root.cast::<XamlAstObjectNode>() else { return Ok(None) };
     let children = root.children.borrow();
     let is_class = |one: &Rc<XamlAstXmlDirective>| one.namespace.borrow().as_deref() == Some(XamlNamespaces::XAML2006) && *one.name.borrow() == "Class";
@@ -790,5 +842,20 @@ mod tests {
             assert_eq!(ferro_name(net), ferro);
             assert_eq!(net_name(ferro), net);
         }
+    }
+
+    #[test]
+    fn a_document_names_its_class_in_its_first_tag() {
+        const NAMES: &str = "xmlns='https://github.com/avaloniaui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'";
+        for (before, tag, class) in [
+            ("", format!("<UserControl {NAMES} x:Class='Own.Card'>"), Some("Own.Card")),
+            ("<?xml version='1.0'?>\n<!-- <Card x:Class='No'> -->\n", format!("<UserControl {NAMES}\n  Tag='a > b' x:Class=\" Own.Card \" >"), Some("Own.Card")),
+            ("", format!("<UserControl {NAMES} Tag='x:Class'>"), None),
+        ] {
+            // What is behind the tag is not read, so nothing in it can be wrong.
+            assert_eq!(class_in(&format!("{before}{tag}<TextBlock x:Class='No'></UserControl>")).ok().flatten().as_deref(), class);
+        }
+        assert_eq!(class_in(&format!("<UserControl {NAMES} x:Class='Own.Card' />")).ok().flatten().as_deref(), Some("Own.Card"));
+        assert!(class_in("").is_err() && class_in("no document").is_err());
     }
 }

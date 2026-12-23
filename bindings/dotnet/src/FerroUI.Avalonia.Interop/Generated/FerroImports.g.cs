@@ -118,6 +118,9 @@ public unsafe partial struct AssemblyCalls
     /// <summary>Answers a question with an assembly and what was found in it: an asset at a place of its
     /// memory, a resource by its name, or the addresses of several, each on a line.</summary>
     public delegate* unmanaged[Cdecl]<void*, void*, byte*, long, byte*, long, void> Found;
+    /// <summary>Where a resource of an assembly lies, by its name, with its length written to <c>size</c>; 0
+    /// for none. It is there as long as the assembly is loaded.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte*, long, long*, nint> Open;
     /// <summary>Lets an assembly go.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Release;
 }
@@ -2244,17 +2247,17 @@ public static unsafe partial class FerroImports
     public static partial void AssemblyCalls(AssemblyCalls* calls);
 
     /// <summary>Says what the assembly has that .NET found: its name and the names of its resources, each on
-    /// a line, and the resource with the assets of its project, null for none.</summary>
+    /// a line.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_assembly_is")]
-    public static partial void AssemblyIs(void* into, void* @object, byte* names, long length, byte* assets, long size);
+    public static partial void AssemblyIs(void* into, void* @object, byte* names, long length);
 
     /// <summary>Says what the assembly has that .NET found: its name and the names of its resources, each on
-    /// a line, and the resource with the assets of its project, null for none.</summary>
+    /// a line.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static void AssemblyIs(void* into, void* @object, string? names, byte* assets, long size)
+    public static void AssemblyIs(void* into, void* @object, string? names)
     {
         long __length = 0;
-        fixed (byte* __names = names is null ? default : FerroBound.Utf8(names, stackalloc byte[256], out __length)) AssemblyIs(into, @object, __names, __length, assets, size);
+        fixed (byte* __names = names is null ? default : FerroBound.Utf8(names, stackalloc byte[256], out __length)) AssemblyIs(into, @object, __names, __length);
     }
 
     /// <summary>Finds for .NET what is at an address: with <c>what</c> 0 the asset, with 1 the assembly it

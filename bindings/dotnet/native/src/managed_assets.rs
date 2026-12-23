@@ -28,6 +28,8 @@ pub struct AssemblyCalls {
     /// Answers a question with an assembly and what was found in it: an asset at a place of its memory, a resource by its name, or the addresses of several, each
     /// on a line.
     pub found: unsafe extern "C" fn(assembly: *mut c_void, question: *mut c_void, name: *const u8, length: i64, at: *const u8, size: i64),
+    /// Where a resource of an assembly lies, by its name, with its length written to `size`; 0 for none. It is there as long as the assembly is loaded.
+    pub open: unsafe extern "C" fn(assembly: *mut c_void, name: *const u8, length: i64, size: *mut i64) -> isize,
     /// Lets an assembly go.
     pub release: unsafe extern "C" fn(*mut c_void),
 }
@@ -169,18 +171,28 @@ fn index(assets: &'static [u8]) -> Option<Vec<(String, &'static [u8])>> {
     Some(entries)
 }
 
-/// Says what the assembly has that .NET found: its name and the names of its resources, each on a line, and the resource with the assets of its project, null for
-/// none.
+/// What a resource of an assembly has, where .NET has it. `None` where .NET finds none.
+fn resource(assembly: *mut c_void, name: &str) -> Option<&'static [u8]> {
+    let calls = for_call(CALLS.get())?;
+    let mut size = 0;
+    // SAFETY: .NET gave the function and the handle, which the caller of this has as the name until the call returns.
+    let at = unsafe { (calls.open)(assembly, name.as_ptr(), name.len() as i64, &raw mut size) };
+    // SAFETY: .NET says where it lies and how long it is, and keeps it there.
+    (at != 0).then(|| unsafe { slice(at as *const u8, size) })
+}
+
+/// Says what the assembly has that .NET found: its name and the names of its resources, each on a line.
 ///
 /// # Safety
-/// `into` is what `find` came with; `object` is a handle that keeps the assembly, which belongs to FerroUI from now on; `names` has `length` bytes, and `assets`
-/// has `size` as long as the assembly is loaded.
+/// `into` is what `find` came with; `object` is a handle that keeps the assembly, which belongs to FerroUI from now on; `names` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_assembly_is(into: *mut c_void, object: *mut c_void, names: *const c_char, length: i64, assets: *const u8, size: i64) {
+pub unsafe extern "C" fn ferro_avalonia_assembly_is(into: *mut c_void, object: *mut c_void, names: *const c_char, length: i64) {
     // SAFETY: the caller's.
-    let (names, assets) = unsafe { (String::from_utf8_lossy(slice(names.cast(), length)), slice::<u8>(assets, size)) };
+    let names = unsafe { String::from_utf8_lossy(slice(names.cast(), length)) };
     let mut names = names.lines();
     let name = AssetAssembly::new(names.next().unwrap_or_default());
+    // The resource with the assets of its project.
+    let assets = names.clone().find(|name| *name == ASSETS).and_then(|name| resource(object, name)).unwrap_or_default();
     let resources: Vec<(String, &'static [u8])> = names.filter(|name| *name != ASSETS).map(|name| (name.to_owned(), &BY_NAME[..])).collect();
     // A resource with the path of an asset for its name is one, too, and one of the project goes before it.
     let mut paths: Vec<_> = resources.iter().filter(|(name, _)| name.starts_with('/')).cloned().collect();
@@ -202,6 +214,11 @@ pub unsafe extern "C" fn ferro_avalonia_asset_find(uri: *const c_char, uri_lengt
         let (uri, base) = unsafe { (shim::text(uri, uri_length)?, shim::text(base_uri, base_uri_length)?) };
         answer(uri, base, question, what)
     })
+}
+
+/// Whether what an asset has only says that .NET opens it by its name.
+fn is_by_name(bytes: &[u8]) -> bool {
+    std::ptr::eq(bytes.as_ptr(), BY_NAME.as_ptr())
 }
 
 /// Answers a question ([`ferro_avalonia_asset_find`]).
@@ -235,7 +252,7 @@ fn answer(address: &str, base: &str, question: *mut c_void, what: i32) -> Outcom
             return !assets.is_empty();
         }
         let Some((assembly, asset)) = asked.asset(&uri, from) else { return false };
-        if !std::ptr::eq(asset.bytes().as_ptr(), BY_NAME.as_ptr()) {
+        if !is_by_name(asset.bytes()) {
             give(assembly.object(), "", asset.bytes().as_ptr(), asset.bytes().len());
         } else if UriExtensions::is_resm(&place) {
             give(assembly.object(), place.path(), std::ptr::null(), 0);
@@ -261,14 +278,16 @@ pub(crate) fn documents_in(assembly: &str) -> Vec<Url> {
     all
 }
 
-/// The text of the document at an address, which is in UTF-8, or in UTF-16 where its first two bytes say so.
+/// The text of the document at an address, which is in UTF-8, or in UTF-16 where its first two bytes say so. It is among the assets of its project, or a
+/// resource of its own.
 pub(crate) fn document_at(address: &Url) -> Option<String> {
-    let (_, asset) = Question::new(Box::new(Resolver(std::ptr::null_mut())), None).asset(&address.clone().into(), None)?;
+    let (assembly, asset) = Question::new(Box::new(Resolver(std::ptr::null_mut())), None).asset(&address.clone().into(), None)?;
+    let bytes = if is_by_name(asset.bytes()) { resource(assembly.object(), &UriExtensions::get_unescape_absolute_path(address))? } else { asset.bytes() };
     let wide = |bytes: &[u8], unit: fn([u8; 2]) -> u16| {
         let units: Vec<u16> = bytes.chunks_exact(2).map(|pair| unit([pair[0], pair[1]])).collect();
         String::from_utf16_lossy(&units)
     };
-    Some(match asset.bytes() {
+    Some(match bytes {
         [0xFF, 0xFE, rest @ ..] => wide(rest, u16::from_le_bytes),
         [0xFE, 0xFF, rest @ ..] => wide(rest, u16::from_be_bytes),
         [0xEF, 0xBB, 0xBF, rest @ ..] | rest => String::from_utf8_lossy(rest).into_owned(),
@@ -295,6 +314,58 @@ pub unsafe extern "C" fn ferro_avalonia_assets_forget(name: *const c_char, lengt
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    /// The resources of an assembly: a document in UTF-8 with its mark, one in UTF-16, and the assets of the project, with a document, too.
+    fn resources() -> [(&'static str, Vec<u8>); 3] {
+        let mut project = Vec::new();
+        for number in [2i32, 1] {
+            project.extend(number.to_le_bytes());
+        }
+        let path = "/Views/Other.axaml";
+        project.push(path.len() as u8);
+        project.extend(path.as_bytes());
+        for number in [0i32, 5] {
+            project.extend(number.to_le_bytes());
+        }
+        let mut assets = (project.len() as i32).to_le_bytes().to_vec();
+        assets.extend(project);
+        assets.extend(b"other");
+        let wide = [0xFEFF].into_iter().chain("wide".encode_utf16()).flat_map(u16::to_le_bytes).collect();
+        [("/Documents/Card.axaml", b"\xEF\xBB\xBFcard".to_vec()), ("/Documents/A wide.axaml", wide), (ASSETS, assets)]
+    }
+
+    unsafe extern "C" fn find(name: *const u8, length: i64, _: *mut c_void, into: *mut c_void) {
+        // SAFETY: the test calls this as FerroUI does.
+        unsafe {
+            if slice(name, length) == b"Own.Project" {
+                let names = ["Own.Project"].into_iter().chain(resources().map(|(name, _)| name)).collect::<Vec<_>>().join("\n");
+                ferro_avalonia_assembly_is(into, std::ptr::null_mut(), names.as_ptr().cast(), names.len() as i64);
+            }
+        }
+    }
+    unsafe extern "C" fn found(_: *mut c_void, _: *mut c_void, _: *const u8, _: i64, _: *const u8, _: i64) {}
+    unsafe extern "C" fn open(_: *mut c_void, name: *const u8, length: i64, size: *mut i64) -> isize {
+        // SAFETY: as above.
+        let name = unsafe { slice(name, length) };
+        let Some((_, bytes)) = resources().into_iter().find(|(one, _)| one.as_bytes() == name) else { return 0 };
+        // SAFETY: as above.
+        unsafe { *size = bytes.len() as i64 };
+        bytes.leak().as_ptr() as isize
+    }
+    unsafe extern "C" fn release(_: *mut c_void) {}
+
+    #[test]
+    fn a_document_is_read_wherever_its_project_has_it() {
+        // SAFETY: the functions live as long as the process.
+        unsafe { ferro_avalonia_assembly_calls(&AssemblyCalls { find, found, open, release }) };
+        let mut read: Vec<_> = documents_in("Own.Project").iter().map(|address| (address.path().to_owned(), document_at(address))).collect();
+        read.sort();
+        let expected = [("/Documents/A%20wide.axaml", "wide"), ("/Documents/Card.axaml", "card"), ("/Views/Other.axaml", "other")];
+        assert_eq!(read, expected.map(|(path, text)| (path.to_owned(), Some(text.to_owned()))));
+        assert!(documents_in("No.Project").is_empty());
+    }
+
     #[test]
     fn the_index_of_a_project_names_its_assets() {
         let mut index = Vec::new();

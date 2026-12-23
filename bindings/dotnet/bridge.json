@@ -3261,6 +3261,7 @@
       {
         "find": "Find(string, void*, void*) quiet",
         "found": "Found(System.Reflection.Assembly?, void*, string, nint, long)",
+        "open": "Open(System.Reflection.Assembly, string, long*) quiet",
         "release": "GCHandle.Free()"
       }
     ],
