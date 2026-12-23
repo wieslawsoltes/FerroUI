@@ -70,6 +70,24 @@ const TURNS: u32 = (1 << 24) - 1;
 #[cfg(feature = "language-binding")]
 const IS_FIRST: u32 = 1 << 31;
 
+#[cfg(feature = "language-binding")]
+impl QueueWords {
+    /// Takes one turn of the last item, and says how many it has left; `None` where the last item has no turns here.
+    fn take_last_turn(&self) -> Option<u32> {
+        // A loop of `compare_exchange_weak`: `fetch_update` is deprecated, and `try_update` is newer than the minimum Rust version of the workspace.
+        let mut last = self.last_turns.load(Ordering::Acquire);
+        while last != 0 {
+            let left = (last & TURNS) - 1;
+            let next = if left == 0 { 0 } else { last - 1 };
+            match self.last_turns.compare_exchange_weak(last, next, Ordering::AcqRel, Ordering::Acquire) {
+                Ok(_) => return Some(left),
+                Err(now) => last = now,
+            }
+        }
+        None
+    }
+}
+
 /// The dispatcher work queue.
 ///
 /// Items are linked into two intrusive lists at once: a "sequential" list in
@@ -149,14 +167,8 @@ impl DispatcherPriorityQueue {
     /// Takes a turn of an item, and the item with its last one.
     #[cfg(feature = "language-binding")]
     pub(crate) fn take_turn(&mut self, item: &Arc<OperationCore>) {
-        let joined = (self.tail == Some(item.queue_slot())).then(|| {
-            let one_less = |last: u32| (last != 0).then(|| if last & TURNS == 1 { 0 } else { last - 1 });
-            self.words.last_turns.fetch_update(Ordering::AcqRel, Ordering::Acquire, one_less)
-        });
-        let left = match joined {
-            Some(Ok(last)) => (last & TURNS) - 1,
-            _ => item.turns().saturating_sub(1),
-        };
+        let joined = if self.tail == Some(item.queue_slot()) { self.words.take_last_turn() } else { None };
+        let left = joined.unwrap_or_else(|| item.turns().saturating_sub(1));
         item.set_turns(left);
         if left == 0 {
             self.remove_item(item);

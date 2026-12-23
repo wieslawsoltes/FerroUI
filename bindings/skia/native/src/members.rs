@@ -1097,10 +1097,11 @@ mod vulkan {
                 height,
                 image.as_ptr(),
             );
-            // The Rust type is the C++ object and nothing else.
-            let made =
-                transmute::<sb::GrBackendRenderTarget, BackendRenderTarget>(made.assume_init());
-            made.is_valid().then_some(made)
+            let made = made.assume_init();
+            let is_valid = made.fIsValid;
+            // The Rust type is the C++ object and nothing else, and destroys it.
+            let made = transmute::<sb::GrBackendRenderTarget, BackendRenderTarget>(made);
+            is_valid.then_some(made)
         }
     }
 
