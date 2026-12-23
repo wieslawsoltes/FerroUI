@@ -7,7 +7,7 @@ use crate::media::{
     BoxShadows, EffectExtensions, Geometry, GlyphRun, IBrush, IDrawingContextCore, IEffect, IPen, ITileBrush,
     RenderOptions, TextOptions,
 };
-use crate::platform::IGeometryImpl;
+use crate::platform::{IGeometryImpl, IGlyphRunImpl};
 use crate::media::imaging::BitmapBlendingMode;
 use crate::rendering::composition::Compositor;
 use crate::rendering::scene3d::Scene3DSnapshot;
@@ -128,6 +128,13 @@ impl RenderDataDrawingContext {
         }
         resource.add_ref_on_compositor(compositor);
         self.resources.push(RecordedResource::Geometry(geometry.clone()));
+    }
+
+    fn record_glyph_run(&mut self, foreground: Option<&Rc<dyn IBrush>>, glyph_run: Arc<dyn IGlyphRunImpl>) {
+        self.add_brush_resource(foreground);
+        let compositor = self.compositor.clone();
+        let server_brush = brush_get_server(foreground, compositor.as_deref());
+        self.stream().draw_glyph_run(server_brush, Some(glyph_run));
     }
 
     fn pushed_scope(&mut self, position_before: usize) {
@@ -398,10 +405,19 @@ impl IDrawingContextCore for RenderDataDrawingContext {
         if foreground.is_none() {
             return;
         }
-        self.add_brush_resource(foreground);
-        let compositor = self.compositor.clone();
-        let server_brush = brush_get_server(foreground, compositor.as_deref());
-        self.stream().draw_glyph_run(server_brush, Some(glyph_run.platform_impl()));
+        self.record_glyph_run(foreground, glyph_run.platform_impl());
+    }
+
+    fn draw_glyph_run_at(
+        &mut self,
+        foreground: &Rc<dyn IBrush>,
+        origin: Point,
+        glyph_run: &dyn Fn() -> Arc<dyn IGlyphRunImpl>,
+    ) -> bool {
+        self.push_transform_core(Matrix::create_translation(origin.x, origin.y));
+        self.record_glyph_run(Some(foreground), glyph_run());
+        self.pop_transform_core();
+        true
     }
 
     fn push_clip_core(&mut self, rect: Rect) {

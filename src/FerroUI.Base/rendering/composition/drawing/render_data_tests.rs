@@ -11,9 +11,11 @@ use crate::media::{
     BoxShadows, Colors, DrawingContext, IBrush, ImmediateDrawingContext, IntersectionResult,
     MediaContext, RectangleGeometry,
 };
-use crate::media::text_formatting::testing::{utf16, TextTestScope};
+use crate::media::text_formatting::testing::{paragraph_properties, run_properties, utf16, TextTestScope};
+use crate::media::text_formatting::{ITextSource, TextLayout};
 use crate::media::{
-    BaselinePixelAlignment, FormattedText, GlyphRun, TextHintingMode, TextOptions, TextRenderingMode, Typeface,
+    BaselinePixelAlignment, FormattedText, GlyphRun, TextHintingMode, TextOptions, TextRenderingMode, TextTrimming,
+    TextWrapping, Typeface,
 };
 use crate::platform::{IDrawingContextImpl, IGlyphRunImpl};
 use crate::rendering::composition::transport::{BatchStreamData, BatchStreamReader, BatchStreamWriter};
@@ -693,6 +695,50 @@ fn an_equal_recording_leaves_the_render_data_as_it_is() {
     fixture.commit_and_tick();
     assert_eq!(server.object_count(), 1);
     assert_eq!(server_data.bounds().unwrap().right, 1.0);
+}
+
+#[test]
+fn a_plain_text_is_recorded_as_the_glyph_run_of_its_line() {
+    let _text = TextTestScope::new();
+    let fixture = Fixture::new();
+    let fill = brush();
+    let properties = paragraph_properties(&run_properties(12.0), TextWrapping::NoWrap);
+    // A transform that moves nothing is left out of a recording.
+    for (origin, opcodes) in [
+        (Point::default(), vec![RenderDataOpcode::DrawGlyphRun]),
+        (
+            Point::new(7.5, 3.0),
+            vec![RenderDataOpcode::PushTransform, RenderDataOpcode::DrawGlyphRun, RenderDataOpcode::Pop],
+        ),
+    ] {
+        let layout = TextLayout::shared_plain(
+            &format!("at {}", origin.x),
+            || -> Rc<dyn ITextSource> { unreachable!("a line in one piece needs no source") },
+            &properties,
+            &<dyn TextTrimming>::none(),
+            f64::INFINITY,
+            f64::INFINITY,
+            0,
+            None,
+        );
+        let draw = |context: &mut DrawingContext<'_>| layout.draw_with_foreground(context, origin, Some(&fill));
+
+        let mut recorder = RenderDataDrawingContext::new(None);
+        draw(&mut DrawingContext::new(&mut recorder));
+        let content = recorder.get_immediate_scene_brush_content(tile_brush(), None, true).expect("something was drawn");
+        assert_eq!(content.with_stream(recorded_opcodes), Some(opcodes));
+
+        let render_data = fixture.record(draw).expect("something was drawn");
+        assert!(matches!(fixture.record_for(&render_data, false, draw), RecordedDrawing::Same));
+        assert!(layout.is_in_one_piece());
+
+        // The operations and the resources of the line, which pushes a transform, draws its glyph
+        // run and pops the transform.
+        assert_eq!(layout.text_lines().len(), 1);
+        assert!(matches!(fixture.record_for(&render_data, false, draw), RecordedDrawing::Same));
+        render_data.dispose();
+    }
+    fixture.commit_and_tick();
 }
 
 #[test]

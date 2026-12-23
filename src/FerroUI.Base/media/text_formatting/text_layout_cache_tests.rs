@@ -349,6 +349,35 @@ fn a_full_cache_keeps_a_text_from_its_second_request() {
     assert_eq!(1, kept());
 }
 
+/// Prices that swing: each comes back, but only after more others than the cache keeps layouts.
+/// Its layout would be let go before it was found, so it is not kept (section 9.29).
+#[test]
+fn a_text_that_comes_back_after_more_others_than_the_cache_keeps_is_not_kept() {
+    let _scope = TextTestScope::new();
+
+    let properties = plain(12.0);
+    for index in 0..IDLE_CAPACITY + IDLE_CAPACITY / 2 {
+        drop(layout(&format!("fills {index}"), &properties, f64::INFINITY));
+    }
+
+    // Three rounds of the same texts, twice as many as the cache keeps.
+    let mut kept_layouts = 0;
+    for _ in 0..3 {
+        for index in 0..2 * IDLE_CAPACITY {
+            kept_layouts += usize::from(layout(&format!("price {index}"), &properties, f64::INFINITY).is_shared());
+        }
+    }
+    let asked = 6 * IDLE_CAPACITY;
+    assert!(kept_layouts < asked / 10, "{kept_layouts} of {asked} layouts were kept");
+
+    // One that comes back while it is remembered is.
+    drop(layout("soon", &properties, f64::INFINITY));
+    for index in 0..IDLE_CAPACITY / 8 {
+        drop(layout(&format!("between {index}"), &properties, f64::INFINITY));
+    }
+    assert!(layout("soon", &properties, f64::INFINITY).is_shared());
+}
+
 #[test]
 fn long_texts_nothing_holds_are_let_go_by_their_length() {
     let _scope = TextTestScope::new();
