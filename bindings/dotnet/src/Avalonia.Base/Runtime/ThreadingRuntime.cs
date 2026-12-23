@@ -78,7 +78,16 @@ namespace Avalonia.Threading
             SetTimer(timer.Number, priority.Value, ticks);
         }
 
-        public List<DispatcherTimer> Timers => [.. _timers.Values];
+        /// <summary>The timers that run on the UI thread, for a test. One of FerroUI has an object here for as long as the test needs it.</summary>
+        public List<DispatcherTimer> Timers
+        {
+            get
+            {
+                List<DispatcherTimer> all = [];
+                while (FerroImports.TimerAt(all.Count) is { Number: not 0 } timer) all.Add(TimerOf(timer.Number) ?? new() { Number = timer.Number, Interval = new(timer.Ticks) });
+                return all;
+            }
+        }
 
         private DispatcherTimer? TimerOf(long number) { lock (dispatcher.InstanceLock) return _timers.GetValueOrDefault(number); }
 
@@ -191,7 +200,7 @@ namespace Avalonia.Threading
     {
         private static long s_last;
         /// <summary>FerroUI has the timer that runs, by this number.</summary>
-        internal long Number { get; } = Interlocked.Increment(ref s_last);
+        internal long Number { get; init; } = Interlocked.Increment(ref s_last);
 
         /// <summary>Has FerroUI run the timer as it is now. Any thread.</summary>
         private void Arm() => Arm(_isEnabled && !_dispatcher.HasShutdownFinished);

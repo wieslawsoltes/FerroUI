@@ -688,10 +688,7 @@ namespace Avalonia.UnitTests
 
     public static class DispatcherTimerUtils
     {
-        public static void ForceFire(this DispatcherTimer timer)
-        {
-            Dispatcher.UIThread.RunJobs();
-        }
+        public static void ForceFire(this DispatcherTimer timer) => timer.Dispatcher._queue.Fire(timer.Number);
     }
 }
 
