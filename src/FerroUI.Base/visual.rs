@@ -395,6 +395,17 @@ fn bump_composition_holder_version() {
     COMPOSITION_HOLDER_VERSION.with(|version| version.set(version.get().wrapping_add(1)));
 }
 
+/// Where what a visual without a composition visual drew is shown, or what is below one is.
+#[derive(Clone)]
+pub(crate) struct CompositionItemPlacement {
+    /// The nearest visual above that has a composition visual.
+    pub(crate) holder: Ref<Visual>,
+    /// The place in the holder.
+    pub(crate) position: (f64, f64),
+    /// The place an item has: in the nearest visual around it whose own item cuts it, or in the holder (section 9.130).
+    pub(crate) offset: (f64, f64),
+}
+
 /// Where the visuals without a composition visual are shown, for the visuals an update pass of a
 /// renderer records one after another (docs/porting/desktop-performance.md, section 9.47): the
 /// visual that shows what is below a visual without a composition visual, and where that visual
@@ -405,7 +416,7 @@ fn bump_composition_holder_version() {
 #[derive(Default)]
 pub(crate) struct CompositionItemPlacements {
     versions: (u64, u64),
-    below: FxHashMap<usize, (Ref<Visual>, f64, f64)>,
+    below: FxHashMap<usize, CompositionItemPlacement>,
 }
 
 impl CompositionItemPlacements {
@@ -422,7 +433,7 @@ impl CompositionItemPlacements {
     /// the next one are among the last that were kept: a full map is emptied, and what is needed of it is found again with one walk
     /// (section 9.129). Without an end the map has an entry for every visual of a window that has children, and emptying it writes to all the
     /// room it has, in each frame after that one too.
-    fn keep(&mut self, key: usize, placement: (Ref<Visual>, f64, f64)) {
+    fn keep(&mut self, key: usize, placement: CompositionItemPlacement) {
         if self.below.len() == Self::KEPT {
             self.below.clear();
         }
@@ -2058,17 +2069,69 @@ impl Visual {
     pub(crate) fn composition_item_placement(
         &self,
         placements: &mut CompositionItemPlacements,
-    ) -> Option<(Ref<Visual>, (f64, f64))> {
+    ) -> Option<CompositionItemPlacement> {
         placements.validate();
-        let (holder, x, y) = Self::placement_below(&self.visual_parent()?, placements)?;
+        let CompositionItemPlacement { holder, position, offset } =
+            Self::placement_below(&self.visual_parent()?, placements)?;
         let bounds = self.bounds();
-        let offset = (x + bounds.x, y + bounds.y);
+        let position = (position.0 + bounds.x, position.1 + bounds.y);
+        let offset = (offset.0 + bounds.x, offset.1 + bounds.y);
         debug_assert!(
             self.nearest_composition_ancestor().is_some_and(|ancestor| ancestor.ptr_eq(&holder))
-                && self.composition_offset(false) == crate::Vector3D::new(offset.0, offset.1, 0.0),
+                && self.composition_offset(false) == crate::Vector3D::new(position.0, position.1, 0.0)
+                && self.composition_item_offset(false) == offset,
             "the placement kept for the visuals below a visual is not the one a walk gives"
         );
-        Some((holder, offset))
+        Some(CompositionItemPlacement { holder, position, offset })
+    }
+
+    /// Whether the clip of the item of the visual cuts the ones below, which are placed in the visual then (section 9.130).
+    #[inline]
+    fn holds_composition_items(&self) -> bool {
+        // SAFETY: the item is asked for a number, which writes nothing.
+        unsafe { self.composition_item.peek() }.is_some_and(|item| item.holds_others())
+    }
+
+    /// Where the item of the visual is in the nearest visual around it whose item cuts it, or in the one whose
+    /// composition visual shows it. `mark` as for [`composition_offset`](Self::composition_offset), whose sum this is
+    /// from another visual on.
+    fn composition_item_offset(&self, mark: bool) -> (f64, f64) {
+        let bounds = self.bounds();
+        let (x, y) = self.visual_parent().map_or((0.0, 0.0), |parent| parent.composition_item_origin(mark));
+        (x + bounds.x, y + bounds.y)
+    }
+
+    /// What the places of the items below the visual are told from, as seen from the visual.
+    fn composition_item_origin(&self, mark: bool) -> (f64, f64) {
+        if self.has_composition_visual() || !self.is_attached_to_visual_tree() || self.holds_composition_items() {
+            return (0.0, 0.0);
+        }
+        if mark {
+            self.elided_state.set(self.elided_state.get() | ELIDED_OFFSET_THROUGH);
+        }
+        self.composition_item_offset(mark)
+    }
+
+    /// The clip of the item of the visual began to cut the items below, or cuts them no more: their places are told
+    /// from the visual, or from the one around it, from here on.
+    fn place_composition_items_below(&self) {
+        bump_composition_holder_version();
+        self.place_composition_items_from(self.composition_item_origin(true));
+    }
+
+    fn place_composition_items_from(&self, origin: (f64, f64)) {
+        let Some(children) = self.visual_children_snapshot() else { return };
+        for child in children.iter().filter(|child| !child.has_composition_visual()) {
+            let bounds = child.bounds();
+            let offset = (origin.0 + bounds.x, origin.1 + bounds.y);
+            if let Some(item) = child.composition_item() {
+                item.set_offset(offset);
+            }
+            if !child.holds_composition_items() {
+                child.elided_state.set(child.elided_state.get() | ELIDED_OFFSET_THROUGH);
+                child.place_composition_items_from(offset);
+            }
+        }
     }
 
     /// The visual that shows what is below `visual`, and where `visual` is in it: `visual` itself
@@ -2076,63 +2139,75 @@ impl Visual {
     fn placement_below(
         visual: &Ref<Visual>,
         placements: &mut CompositionItemPlacements,
-    ) -> Option<(Ref<Visual>, f64, f64)> {
+    ) -> Option<CompositionItemPlacement> {
+        let at_its_corner = |holder| CompositionItemPlacement { holder, position: (0.0, 0.0), offset: (0.0, 0.0) };
         if visual.has_composition_visual() {
-            return Some((visual.clone(), 0.0, 0.0));
+            return Some(at_its_corner(visual.clone()));
         }
         if !visual.is_attached_to_visual_tree() {
             // Nothing is positioned through a visual out of the tree, and nothing is kept for it.
-            return visual.nearest_composition_ancestor().map(|holder| (holder, 0.0, 0.0));
+            return visual.nearest_composition_ancestor().map(at_its_corner);
         }
         let key = &**visual as *const Visual as usize;
-        if let Some((holder, x, y)) = placements.below.get(&key) {
-            return Some((holder.clone(), *x, *y));
+        if let Some(placement) = placements.below.get(&key) {
+            return Some(placement.clone());
         }
-        let (holder, x, y) = Self::placement_below(&visual.visual_parent()?, placements)?;
+        let CompositionItemPlacement { holder, position: (x, y), offset } =
+            Self::placement_below(&visual.visual_parent()?, placements)?;
         // An entry says that offsets of the visuals below were computed through the visual, as
         // the mark does: the mark is taken away where the entries are dropped (the visual gets a
         // composition visual, or leaves its tree).
         visual.elided_state.set(visual.elided_state.get() | ELIDED_OFFSET_THROUGH);
-        let position = visual.bounds();
-        let (x, y) = (x + position.x, y + position.y);
-        placements.keep(key, (holder.clone(), x, y));
-        Some((holder, x, y))
+        let bounds = visual.bounds();
+        let position = (x + bounds.x, y + bounds.y);
+        let offset = match visual.holds_composition_items() {
+            true => (0.0, 0.0),
+            false => (offset.0 + bounds.x, offset.1 + bounds.y),
+        };
+        let placement = CompositionItemPlacement { holder, position, offset };
+        placements.keep(key, placement.clone());
+        Some(placement)
     }
 
-    /// Writes the offset of the composition visual again: a visual above it that has no
+    /// Writes the offset of the composition visual again, or the one of the item: a visual above that has no
     /// composition visual moved, or got one.
     ///
-    /// `origin` is where the parent of the visual is in the nearest visual above that has a
-    /// composition visual ([`elided_origin`](Self::elided_origin)): the walk down the visuals
-    /// that moved carries it, so no visual walks up for it (section 9.47).
-    /// `leader` is an item above that moved with it, if one tells where it is ([`CompositionDrawItem::lead`]).
-    fn synchronize_composition_offset(&self, origin: (f64, f64), leader: Option<&Rc<CompositionDrawItem>>) {
+    /// `position` is where the parent of the visual is in the nearest visual above that has a
+    /// composition visual ([`elided_origin`](Self::elided_origin)), and `offset` what the place of an item is told
+    /// from ([`composition_item_origin`](Self::composition_item_origin)): the walk down the visuals
+    /// that moved carries them, so no visual walks up for them (section 9.47).
+    fn synchronize_composition_offset(&self, position: (f64, f64), offset: (f64, f64)) {
         let bounds = self.bounds();
-        let offset = (origin.0 + bounds.x, origin.1 + bounds.y);
-        debug_assert!(
-            self.composition_offset(false) == crate::Vector3D::new(offset.0, offset.1, 0.0),
-            "the offset carried down the visuals is not the one a walk up gives"
-        );
         if let Some(comp) = self.own_composition_visual() {
-            let offset = crate::Vector3D::new(offset.0, offset.1, 0.0);
-            if comp.offset() != offset {
-                comp.set_offset(offset);
+            let position = crate::Vector3D::new(position.0 + bounds.x, position.1 + bounds.y, 0.0);
+            debug_assert!(
+                self.composition_offset(false) == position,
+                "the offset carried down the visuals is not the one a walk up gives"
+            );
+            if comp.offset() != position {
+                comp.set_offset(position);
             }
-        } else {
-            self.composition_item.with(|item| item.into_iter().for_each(|item| item.follow(leader, offset)));
+        } else if let Some(item) = self.composition_item.get() {
+            let offset = (offset.0 + bounds.x, offset.1 + bounds.y);
+            debug_assert!(
+                self.composition_item_offset(false) == offset,
+                "the place carried down the visuals is not the one a walk up gives"
+            );
+            item.set_offset(offset);
         }
     }
 
-    /// Writes the offsets of the composition visuals nearest below this visual again. `false`
+    /// Writes the offsets of the composition visuals nearest below this visual again, and the places of the items
+    /// that are told from above it. `false`
     /// when it stopped because there are more of them than `visuals_left`, or more visuals on
     /// the way than `nodes_left`.
     ///
-    /// `origin` is where this visual is in the nearest visual above that has a composition
-    /// visual, or this visual itself when it has one.
+    /// `position` is where this visual is in the nearest visual above that has a composition
+    /// visual, or this visual itself when it has one, and `offset` where it is in what the items below are told from.
     fn synchronize_composition_offsets_below(
         &self,
-        origin: (f64, f64),
-        leader: Option<&Rc<CompositionDrawItem>>,
+        position: (f64, f64),
+        offset: (f64, f64),
         visuals_left: &mut u32,
         nodes_left: &mut u32,
     ) -> bool {
@@ -2150,17 +2225,17 @@ impl Visual {
                     return false;
                 }
                 *visuals_left -= 1;
-                child.synchronize_composition_offset(origin, leader);
+                child.synchronize_composition_offset(position, offset);
             }
-            if !has_composition_visual && child.elided_state.get() & ELIDED_OFFSET_THROUGH != 0 {
+            // Only items are below one that holds them, and they are placed in it (section 9.130).
+            if !has_composition_visual
+                && child.elided_state.get() & ELIDED_OFFSET_THROUGH != 0
+                && !child.holds_composition_items()
+            {
                 // As `elided_origin` adds them: nothing for a visual out of the tree.
-                let below = if child.is_attached_to_visual_tree() {
-                    let position = child.bounds();
-                    (origin.0 + position.x, origin.1 + position.y)
-                } else {
-                    (0.0, 0.0)
-                };
-                if !child.synchronize_composition_offsets_below(below, leader, visuals_left, nodes_left) {
+                let bounds = if child.is_attached_to_visual_tree() { Some(child.bounds()) } else { None };
+                let below = |(x, y)| bounds.map_or((0.0, 0.0), |bounds| (x + bounds.x, y + bounds.y));
+                if !child.synchronize_composition_offsets_below(below(position), below(offset), visuals_left, nodes_left) {
                     return false;
                 }
             }
@@ -2179,7 +2254,8 @@ impl Visual {
         self.elided_state.set(state & !ELIDED_OFFSET_MASK);
         if state & ELIDED_OFFSET_THROUGH != 0 {
             let (mut visuals, mut nodes) = (u32::MAX, u32::MAX);
-            self.synchronize_composition_offsets_below(self.elided_origin(true), None, &mut visuals, &mut nodes);
+            let (position, offset) = (self.elided_origin(true), self.composition_item_origin(true));
+            self.synchronize_composition_offsets_below(position, offset, &mut visuals, &mut nodes);
         }
     }
 
@@ -2196,28 +2272,34 @@ impl Visual {
             return true;
         }
         self.elided_state.set(state & !ELIDED_OFFSET_MOVED);
+        if self.holds_composition_items() {
+            // What is in its clip is placed in it and moved with it (section 9.130).
+            return true;
+        }
         // As `elided_origin(true)` of the visual gives it.
-        let origin = if self.has_composition_visual() || !self.is_attached_to_visual_tree() {
-            (0.0, 0.0)
+        let (position, offset) = if self.has_composition_visual() || !self.is_attached_to_visual_tree() {
+            ((0.0, 0.0), (0.0, 0.0))
         } else {
             self.elided_state.set(self.elided_state.get() | ELIDED_OFFSET_THROUGH);
-            self.composition_item_origin(placements)
+            self.composition_item_place(placements)
         };
-        debug_assert!(origin == self.elided_origin(false), "the origin kept for a visual is not the one a walk gives");
+        debug_assert!(
+            position == self.elided_origin(false) && offset == self.composition_item_origin(false),
+            "the origin kept for a visual is not the one a walk gives"
+        );
         let (mut visuals, mut nodes) = (ELIDED_MOVE_VISUALS, ELIDED_MOVE_NODES);
-        // What the clip of the visual cuts moves with it: its item says so once for all of it (section 9.130).
-        let leader = self.composition_item.get().filter(CompositionDrawItem::lead);
-        self.synchronize_composition_offsets_below(origin, leader.as_ref(), &mut visuals, &mut nodes)
+        self.synchronize_composition_offsets_below(position, offset, &mut visuals, &mut nodes)
     }
 
-    /// Where the visual is in the nearest visual above it that has a composition visual:
-    /// [`composition_offset`](Self::composition_offset) with the mark, from `placements`.
-    fn composition_item_origin(&self, placements: &mut CompositionItemPlacements) -> (f64, f64) {
+    /// Where the visual is in the nearest visual above it that has a composition visual, and where its item is
+    /// placed: [`composition_offset`](Self::composition_offset) and
+    /// [`composition_item_offset`](Self::composition_item_offset) with the mark, from `placements`.
+    fn composition_item_place(&self, placements: &mut CompositionItemPlacements) -> ((f64, f64), (f64, f64)) {
         match self.composition_item_placement(placements) {
-            Some((_, origin)) => origin,
+            Some(CompositionItemPlacement { position, offset, .. }) => (position, offset),
             None => {
-                let offset = self.composition_offset(true);
-                (offset.x, offset.y)
+                let position = self.composition_offset(true);
+                ((position.x, position.y), self.composition_item_offset(true))
             }
         }
     }
@@ -2345,7 +2427,10 @@ impl Visual {
         if !clips || below == 0 {
             let Some(item) = item else { return };
             if item.has_data() {
-                item.set_below(0);
+                if item.holds_others() {
+                    item.set_below(0);
+                    self.place_composition_items_below();
+                }
             } else {
                 // It was there for a clip that cuts nothing any more.
                 out.remove(at);
@@ -2354,8 +2439,8 @@ impl Visual {
             return;
         }
         let item = item.unwrap_or_else(|| {
-            let offset = self.composition_offset(true);
-            let item = CompositionDrawItem::new(self, None, (offset.x, offset.y), self.composition_item_clip());
+            let offset = self.composition_item_offset(true);
+            let item = CompositionDrawItem::new(self, None, offset, self.composition_item_clip());
             item.set_visible(self.is_effectively_visible());
             self.set_composition_item(Some(item.clone()));
             out.insert(at, CompositionEntry::Item(self.to_ref(), item.clone()));
@@ -2365,7 +2450,11 @@ impl Visual {
         if item.clip().is_none() {
             item.set_clip(self.composition_item_clip());
         }
+        let held = item.holds_others();
         item.set_below(below as u32);
+        if !held {
+            self.place_composition_items_below();
+        }
     }
 
     /// Whether `entries` are few enough, and drawings alone, so that an item clips them (section 9.115).
@@ -2419,7 +2508,7 @@ impl Visual {
         placements: &mut CompositionItemPlacements,
         holder_clips: &mut rustc_hash::FxHashMap<usize, ClipOfHolder>,
     ) -> Option<Ref<Visual>> {
-        let (holder, (x, y)) = self.composition_item_placement(placements)?;
+        let CompositionItemPlacement { holder, position: (x, y), .. } = self.composition_item_placement(placements)?;
         let hkey = &*holder as *const Visual as usize;
         let clip = match holder_clips.entry(hkey) {
             std::collections::hash_map::Entry::Occupied(known) => known.into_mut(),
@@ -2444,7 +2533,8 @@ impl Visual {
             if holder.composition_visual_handed_out.get() || holder.sets_what_a_composition_visual_applies() {
                 return None;
             }
-            let (above, offset) = holder.composition_item_placement(placements)?;
+            let CompositionItemPlacement { holder: above, position: offset, .. } =
+                holder.composition_item_placement(placements)?;
             (x, y) = (x + offset.0, y + offset.1);
             holder = above;
         }
@@ -2514,7 +2604,11 @@ impl Visual {
     /// composition visual that shows the item is synchronized by the caller.
     pub(crate) fn release_composition_item(&self) {
         if let Some(item) = self.composition_item.take() {
+            let held = item.holds_others();
             item.release();
+            if held {
+                self.place_composition_items_below();
+            }
         }
     }
 
@@ -2532,8 +2626,17 @@ impl Visual {
     /// Writes where the item of the visual is, and its clip, again.
     pub(crate) fn synchronize_composition_item(&self, placements: &mut CompositionItemPlacements) {
         if let Some(item) = self.composition_item.get() {
-            item.set_offset(self.composition_item_origin(placements));
-            item.set_clip(self.composition_item_clip());
+            item.set_offset(self.composition_item_place(placements).1);
+            self.set_composition_item_clip(&item, self.composition_item_clip());
+        }
+    }
+
+    /// Another clip for `item`, the item of the visual. Without one it cuts nothing, and what it cut is placed again.
+    pub(crate) fn set_composition_item_clip(&self, item: &Rc<CompositionDrawItem>, clip: Option<ItemClip>) {
+        let held = item.holds_others();
+        item.set_clip(clip);
+        if held && clip.is_none() {
+            self.place_composition_items_below();
         }
     }
 

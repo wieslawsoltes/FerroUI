@@ -13,7 +13,7 @@ use crate::rendering::{
 };
 use crate::threading::DispatcherPriority;
 use crate::utilities::{HandlerList, ReleaseAtRest};
-use crate::visual::CompositionItemPlacements;
+use crate::visual::{CompositionItemPlacement, CompositionItemPlacements};
 use crate::{Matrix, Point, Rect, Ref, Size, Visual, WeakRef};
 use std::any::{Any, TypeId};
 use ferroui_system::cell::RefCell;
@@ -764,7 +764,7 @@ impl CompositingRenderer {
         // The visuals a pass records are mostly below the same few visuals: the walk up to the
         // composition visual is made once for them (section 9.47).
         let placement = visual.composition_item_placement(&mut self.item_placements.borrow_mut());
-        let Some((holder, offset)) = placement else { return Some(drawing) };
+        let Some(CompositionItemPlacement { holder, offset, .. }) = placement else { return Some(drawing) };
         let Some(holder_visual) = holder.own_composition_visual().filter(|comp| comp.holds_drawing_items()) else {
             return Some(drawing);
         };
@@ -806,7 +806,7 @@ impl CompositingRenderer {
         if let Some(item) = item {
             crate::perf_count!(VisualsRecordedAsItems);
             item.set_offset(offset);
-            item.set_clip(clip);
+            visual.set_composition_item_clip(&item, clip);
             // A new one, and one that another composition visual showed, is listed.
             if !item.is_held_by(&holder_visual) {
                 self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);

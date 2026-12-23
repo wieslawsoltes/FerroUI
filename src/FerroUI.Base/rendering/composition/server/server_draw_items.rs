@@ -34,8 +34,6 @@ pub(crate) const DRAW_ITEM_CLIP: u8 = 8;
 pub(crate) const DRAW_ITEM_VISIBLE: u8 = 16;
 /// What an update of an item carries: its clip cuts another number of the items after it.
 pub(crate) const DRAW_ITEM_BELOW: u8 = 32;
-/// What an update of an item carries: where the items after it that its clip cuts are now (section 9.130).
-pub(crate) const DRAW_ITEM_PLACES_BELOW: u8 = 64;
 
 /// The rectangles of removed items that are kept apart; the ones after them are united with
 /// the last.
@@ -102,6 +100,8 @@ fn moved((x, y): (f64, f64), transform: Matrix) -> Matrix {
 struct ServerItemClip {
     clip: ItemClip,
     below: Cell<u32>,
+    /// Where it is in the holder: what it cuts is placed in it (section 9.130).
+    at: Cell<(f64, f64)>,
     /// What the clips around it leave of it, in the holder.
     inner: Cell<Option<LtrbRect>>,
     /// Another number for another clip or another place of it: the items it cuts are drawn again
@@ -117,7 +117,7 @@ pub struct ServerDrawItem {
     /// What the backend kept of the drawing: dropped when the drawing or a resource of it
     /// changes.
     fragment: OptionCell<Rc<dyn IDrawingFragment>>,
-    /// Where the drawing is in the holder.
+    /// Where the drawing is in the clip around it, that of the item `scope`, or in the holder.
     offset: Cell<(f64, f64)>,
     /// The clip of a visual that clips to its bounds.
     clip: OptionCell<Rc<ServerItemClip>>,
@@ -202,6 +202,7 @@ impl ServerDrawItem {
         self.clip.set(Some(Rc::new(ServerItemClip {
             clip: ItemClip { size, corners },
             below: Cell::new(self.below()),
+            at: Cell::new((0.0, 0.0)),
             inner: Cell::new(None),
             stamp: Cell::new(0),
         })));
@@ -230,9 +231,22 @@ impl ServerDrawItem {
         told
     }
 
+    /// Where the item is in the holder. The clips around it are placed.
+    #[inline]
+    fn at(&self, items: &[Rc<ServerDrawItem>]) -> (f64, f64) {
+        let (x, y) = self.offset.get();
+        match items.get(self.scope.get() as usize) {
+            Some(around) => {
+                let (left, top) = around.clip.with(|clip| clip.map_or((0.0, 0.0), |clip| clip.at.get()));
+                (left + x, top + y)
+            }
+            None => (x, y),
+        }
+    }
+
     /// What the clip of the item and those around it leave of its drawing.
     fn clipped_bounds(&self, items: &[Rc<ServerDrawItem>]) -> Option<LtrbRect> {
-        let bounds = self.own_bounds()?;
+        let bounds = self.own_bounds(items)?;
         match items.get(self.scope.get() as usize) {
             Some(scope) => bounds.intersect_or_null(scope.clip.with(|clip| clip?.inner.get())?),
             None => Some(bounds),
@@ -240,12 +254,12 @@ impl ServerDrawItem {
     }
 
     /// The bounds of the drawing in the holder, inside the clip of the item.
-    fn own_bounds(&self) -> Option<LtrbRect> {
+    fn own_bounds(&self, items: &[Rc<ServerDrawItem>]) -> Option<LtrbRect> {
         if !self.visible.get() {
             return None;
         }
         let bounds = self.data.get()?.bounds()?;
-        let (x, y) = self.offset.get();
+        let (x, y) = self.at(items);
         let bounds = LtrbRect::new(bounds.left + x, bounds.top + y, bounds.right + x, bounds.bottom + y);
         match self.clip.with(|clip| clip.map(|clip| clip.clip.rect((x, y)))) {
             Some(clip) => bounds.intersect_or_null(clip),
@@ -263,7 +277,8 @@ impl ServerDrawItem {
         let is_new = self.scope_stamp.replace(stamp) != stamp;
         self.clip.with(|clip| {
             let Some(clip) = clip else { return };
-            let rect = clip.clip.rect(self.offset.get()).null_if_zero_size();
+            clip.at.set(self.at(items));
+            let rect = clip.clip.rect(clip.at.get()).null_if_zero_size();
             let inner = match &around {
                 Some(around) => around.inner.get().and_then(|around| around.intersect_or_null(rect?)),
                 None => rect,
@@ -281,8 +296,8 @@ impl ServerDrawItem {
 
     /// The transform of the item where `holder` is that of its holder.
     #[inline]
-    fn transform(&self, holder: Matrix) -> Matrix {
-        moved(self.offset.get(), holder)
+    fn transform(&self, items: &[Rc<ServerDrawItem>], holder: Matrix) -> Matrix {
+        moved(self.at(items), holder)
     }
 
     /// Clips `canvas`, whose transform is that of the item, to the clip of the item, if it has
@@ -304,8 +319,15 @@ impl ServerDrawItem {
         self.data.get()
     }
 
+    /// Where the item is in the clip around it, or in the holder.
     pub fn offset(&self) -> (f64, f64) {
         self.offset.get()
+    }
+
+    /// Where the item is in the holder, whose items are `items`.
+    #[cfg(test)]
+    pub(crate) fn position(&self, items: &[Rc<ServerDrawItem>]) -> (f64, f64) {
+        self.at(items)
     }
 
     pub fn clip(&self) -> Option<(f64, f64)> {
@@ -464,18 +486,6 @@ impl ServerDrawItems {
             }
             if bits & DRAW_ITEM_BELOW != 0 {
                 item.set_below(reader.read::<u32>());
-            }
-            if bits & DRAW_ITEM_PLACES_BELOW != 0 {
-                let below = reader.read::<u32>() as usize;
-                let items = self.items.borrow();
-                for item in &items[index + 1..index + 1 + below] {
-                    item.read_offset(reader);
-                    item.clip.with(|clip| clip.into_iter().for_each(|clip| clip.stamp.set(0)));
-                    item.dirty.set(true);
-                    item.changed.note();
-                }
-                // They are of one range, or of two that follow each other.
-                self.item_changed(index + below);
             }
             if bits & (DRAW_ITEM_OFFSET | DRAW_ITEM_CLIP | DRAW_ITEM_BELOW) != 0 && (cut != 0 || item.clip.is_some()) {
                 clips.push(index..index + 1 + cut.max(item.below()) as usize);
@@ -721,7 +731,7 @@ impl ServerDrawItems {
                     Self::change_scope(&items, &mut open, scope, canvas, transform);
                     moved = true;
                 }
-                let item_transform = item.transform(transform);
+                let item_transform = item.transform(&items, transform);
                 let has_corners = !clips_others
                     && item.clip.with(|clip| clip.is_some_and(|clip| clip.clip.corners != CornerRadius::default()));
 
@@ -791,7 +801,7 @@ impl ServerDrawItems {
         open[pushed..].reverse();
         for index in &open[pushed..] {
             let item = &items[*index as usize];
-            canvas.set_transform(item.transform(transform));
+            canvas.set_transform(item.transform(items, transform));
             item.push_clip(canvas);
         }
     }

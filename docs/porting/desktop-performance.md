@@ -9573,3 +9573,24 @@ range, the map of the places of the items (section 9.47), and the search for wha
 
 `composition_work_of_a_change_is_the_list_of_its_part_of_the_window`, `what_is_far_outside_the_clip_is_not_drawn_below_a_long_list` and
 `a_list_of_more_items_than_a_block_draws_what_changed` check the three; the numbers are in section 9.130.
+
+### 9.130 An item is placed in the clip around it
+
+An item of the list (section 9.42) said where it is in the composition visual that shows it. When a tile of a wall moves, everything the tile clips
+moves with it, so five items said another place for one move, and the UI thread went through the visuals below the tile to find them: a line of
+the cache for each, 0.19 ms of a frame of `moves`. Before section 9.115 the tile had a composition visual, and its place was one number.
+
+It is one number again, without the composition visual. The place of an item is told from the nearest visual around it whose own item cuts it, and
+from the composition visual where there is none:
+
+- **UI thread.** A visual whose item cuts others is the end of the way down when it moves, or when one above it does: what is below is
+  placed in it and has not moved there. `composition_item_offset` adds the bounds up to that visual, `composition_offset` up to the
+  composition visual as before, and the map of the places (section 9.47) has both for each visual on the way.
+- **When a clip begins or ends to cut.** The items below are placed again, once: with the first child an element that clips gets, with the last it
+  loses, when it clips no more, and when it gets a composition visual. All of these make the list anew already.
+- **Render thread.** `place` goes over the range of a clip that moved, as before, to say what the clips leave of each item. It also keeps where each
+  clip is in the composition visual, and an item adds its own place to that of the clip around it.
+- **What is drawn again.** A rectangle that is there already is not told twice.
+
+`the_places_of_what_clips_cut_are_told_after_any_changes` compares the places of both threads with the sums of the bounds in the tree after 2,400
+steps of random changes: moves, clips that come and go, children that come and go, and elements that get a composition visual.

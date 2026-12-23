@@ -3979,7 +3979,8 @@ fn an_item_is_clipped_to_the_size_of_a_visual_that_clips_to_its_bounds() {
     assert_eq!(1, item.below());
     assert_eq!(visuals(&[&border, &inner]), item_elements(&s.root));
     let inner_item = item_of(&inner);
-    assert_eq!((35.0, 52.0), inner_item.offset());
+    assert_eq!((5.0, 2.0), inner_item.offset());
+    assert_eq!((35.0, 52.0), inner_item.position());
     assert_eq!(None, inner_item.clip());
     assert_eq!(0, inner_item.scope());
     assert_eq!(1, server_items(&s, &s.root)[0].below());
@@ -4211,7 +4212,8 @@ fn a_visual_that_clips_more_than_a_few_drawings_has_a_composition_visual() {
     s.assert_hit_test(97.0, 202.0, None, &[]);
 }
 
-/// The items of the server side of the composition visual of `visual` are where those of the visual are, in the same clips.
+/// The items of the composition visual of `visual` are where the layout put their visuals, and those of its server side where they are, in the
+/// same clips.
 fn assert_items_are_told(s: &CompositorCanvas, visual: &Visual, step: &str) {
     s.run_jobs();
     let holder = own_visual(visual);
@@ -4221,6 +4223,16 @@ fn assert_items_are_told(s: &CompositorCanvas, visual: &Visual, step: &str) {
     let of_here: Vec<_> = here.iter().map(|item| (item.offset(), item.clip(), item.below(), item.scope())).collect();
     let of_there: Vec<_> = there.iter().map(|item| (item.offset(), item.clip(), item.below(), item.scope())).collect();
     assert_eq!(of_here, of_there, "{step}");
+    for (item, there_item) in here.iter().zip(&there) {
+        let (mut x, mut y, mut at) = (0.0, 0.0, item.element());
+        while let Some(above) = at.take().filter(|above| !std::ptr::eq(&**above, visual)) {
+            (x, y) = (x + above.bounds().x, y + above.bounds().y);
+            at = above.visual_parent();
+        }
+        let position = item.position();
+        assert!((position.0 - x).abs() < 1e-9 && (position.1 - y).abs() < 1e-9, "{step}: {position:?}, laid out at {x}, {y}");
+        assert_eq!(position, there_item.position(&there), "{step}");
+    }
 }
 
 /// Section 9.130: a clip that moves with what it cuts is told as one change, and draws again where it was and where it is.
@@ -4717,7 +4729,7 @@ fn place_of(
     visual: &Ref<TestBorder>,
     kept: &mut crate::visual::CompositionItemPlacements,
 ) -> Option<(Ref<Visual>, (f64, f64))> {
-    visual.composition_item_placement(kept)
+    visual.composition_item_placement(kept).map(|placement| (placement.holder, placement.position))
 }
 
 /// The composition visual that shows what a visual drew, and the place of the drawing in it, are

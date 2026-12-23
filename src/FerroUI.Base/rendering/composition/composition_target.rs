@@ -373,7 +373,7 @@ impl CompositionTarget {
         let Some(holder) = item.holder() else { return true };
         let Some(items) = holder.draw_items() else { return true };
         while let Some(around) = items.item_at(scope as usize).filter(|_| scope >= first) {
-            let (x, y) = around.offset();
+            let (x, y) = around.position();
             if around.clip().is_some_and(|(width, height)| {
                 !H::transformed_sub_tree_bounds_match(LtrbRect::new(x, y, x + width, y + height), input)
             }) {
@@ -399,7 +399,7 @@ impl CompositionTarget {
             return None;
         }
         let data = item.data()?;
-        let (x, y) = item.offset();
+        let (x, y) = item.position();
         if let Some((width, height)) = item.clip() {
             if !H::transformed_sub_tree_bounds_match(LtrbRect::new(x, y, x + width, y + height), input) {
                 return None;

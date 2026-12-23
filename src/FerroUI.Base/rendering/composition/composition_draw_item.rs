@@ -17,8 +17,7 @@
 use super::drawing::CompositionRenderData;
 use super::item_scopes::{place_scopes, ItemClip, ScopedItem, NO_SCOPE};
 use super::server::{
-    DRAW_ITEM_BELOW, DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_PLACES_BELOW, DRAW_ITEM_REDRAWN,
-    DRAW_ITEM_VISIBLE,
+    DRAW_ITEM_BELOW, DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
 };
 use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use super::CompositionVisual;
@@ -29,20 +28,13 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 /// What the server is told of an item: one of the `DRAW_ITEM_*` bits each.
-const CHANGES: u16 = (DRAW_ITEM_CONTENT
-    | DRAW_ITEM_REDRAWN
-    | DRAW_ITEM_OFFSET
-    | DRAW_ITEM_CLIP
-    | DRAW_ITEM_VISIBLE
-    | DRAW_ITEM_BELOW
-    | DRAW_ITEM_PLACES_BELOW) as u16;
-/// The item tells where the items its clip cuts are, with its own place.
-const PLACES_BELOW: u16 = DRAW_ITEM_PLACES_BELOW as u16;
+const CHANGES: u8 =
+    DRAW_ITEM_CONTENT | DRAW_ITEM_REDRAWN | DRAW_ITEM_OFFSET | DRAW_ITEM_CLIP | DRAW_ITEM_VISIBLE | DRAW_ITEM_BELOW;
 /// The item is in the list of its holder and the server was not told of it yet, or was told of
 /// it as an item of another holder: it is written whole.
-const FRESH: u16 = 0x100;
+const FRESH: u8 = 0x40;
 /// The item is counted among the updates that are being written.
-const COLLECTED: u16 = 0x200;
+const COLLECTED: u8 = 0x80;
 
 /// The number of items of a holder that follow each other whose bounds are kept as one for
 /// hit testing, and the number from which the items of a holder have such bounds (as the
@@ -79,7 +71,8 @@ struct HeldClip {
 pub(crate) struct CompositionDrawItem {
     element: WeakRef<Visual>,
     data: OptionCell<Rc<CompositionRenderData>>,
-    /// Where the drawing is in the holder.
+    /// Where the visual is in the nearest one around it whose clip cuts the item, the one of the item `scope`, or in
+    /// the holder: one that moves with what is in its clip changes its own place alone (section 9.130).
     offset: Cell<(f64, f64)>,
     /// The clip of a visual that clips to its bounds.
     clip: OptionCell<Box<HeldClip>>,
@@ -90,7 +83,7 @@ pub(crate) struct CompositionDrawItem {
     /// How many items before this one the nearest one is whose clip cuts it, 0 for none: a clip cuts 32 items at most.
     scope: Cell<u8>,
     /// What changed since the server was told: `DRAW_ITEM_*`, `FRESH` and `COLLECTED`.
-    pending: Cell<u16>,
+    pending: Cell<u8>,
     flags: Cell<u8>,
 }
 
@@ -132,8 +125,37 @@ impl CompositionDrawItem {
         self.data.is_some()
     }
 
+    /// Where the item is in the clip around it, or in the holder.
+    #[cfg(test)]
     pub(crate) fn offset(&self) -> (f64, f64) {
         self.offset.get()
+    }
+
+    /// Where the item is in the holder.
+    pub(crate) fn position(&self) -> (f64, f64) {
+        if self.scope.get() == 0 {
+            return self.offset.get();
+        }
+        let position = self.holder().and_then(|holder| Some(self.position_in(&holder.draw_items()?.items.borrow())));
+        position.unwrap_or(self.offset.get())
+    }
+
+    /// Where the item is in the holder, whose list is `items`.
+    fn position_in(&self, items: &[Rc<CompositionDrawItem>]) -> (f64, f64) {
+        let (x, y) = self.offset.get();
+        match items.get(self.scope() as usize) {
+            Some(around) => {
+                let (left, top) = around.position_in(items);
+                (left + x, top + y)
+            }
+            None => (x, y),
+        }
+    }
+
+    /// Whether the clip of the item cuts others, which are placed in it.
+    #[inline]
+    pub(crate) fn holds_others(&self) -> bool {
+        self.below() != 0
     }
 
     /// The size the visual clips to.
@@ -187,11 +209,11 @@ impl CompositionDrawItem {
 
     /// A rectangle of the holder that what the item draws is inside: its clip, or the bounds
     /// of its drawing. `None` when it draws nothing.
-    fn hit_bounds(&self) -> Option<LtrbRect> {
+    fn hit_bounds(&self, items: &[Rc<CompositionDrawItem>]) -> Option<LtrbRect> {
         if !self.is_visible() {
             return None;
         }
-        let (x, y) = self.offset.get();
+        let (x, y) = self.position_in(items);
         if let Some(clip) = self.item_clip() {
             return self.has_data().then(|| clip.rect((x, y)));
         }
@@ -244,48 +266,8 @@ impl CompositionDrawItem {
             return;
         }
         debug_assert!(self.clip.is_some(), "only a clip cuts what is below");
-        if self.pending.get() & PLACES_BELOW != 0 {
-            if let Some(holder) = self.holder() {
-                holder.draw_items().into_iter().for_each(|list| list.tell_places_apart(self));
-            }
-        }
         self.clip.with(|held| held.into_iter().for_each(|held| held.below.set(below)));
         self.mark(DRAW_ITEM_BELOW);
-    }
-
-    /// The visual of the item moved, and what its clip cuts is to follow it: whether the item tells the places of
-    /// those items with its own (section 9.130). They are given to [`follow`](Self::follow) then.
-    pub(crate) fn lead(self: &Rc<Self>) -> bool {
-        let (below, pending) = (self.below(), self.pending.get());
-        let has_moved = pending & (u16::from(DRAW_ITEM_OFFSET) | FRESH) == u16::from(DRAW_ITEM_OFFSET);
-        if below == 0 || !has_moved || self.index.get() == NO_INDEX {
-            return false;
-        }
-        let Some(holder) = self.holder() else { return false };
-        let Some(list) = holder.draw_items() else { return false };
-        self.mark(DRAW_ITEM_PLACES_BELOW);
-        list.has_leaders.set(true);
-        let index = self.index.get() as usize;
-        list.invalidate_hit_bounds_of(index, index + 1 + below as usize);
-        true
-    }
-
-    /// The item is at `offset`, which `leader` tells when it is one of the items its clip cuts, as they are listed.
-    pub(crate) fn follow(self: &Rc<Self>, leader: Option<&Rc<CompositionDrawItem>>, offset: (f64, f64)) {
-        let is_led = leader.is_some_and(|leader| {
-            let after = self.index.get().wrapping_sub(leader.index.get());
-            after != 0
-                && after <= leader.below()
-                && self.index.get() != NO_INDEX
-                && self.holder.with(|holder| {
-                    leader.holder.with(|held| holder.zip(held).is_some_and(|(holder, held)| holder.ptr_eq(held)))
-                })
-        });
-        if is_led {
-            self.offset.set(offset);
-        } else {
-            self.set_offset(offset);
-        }
     }
 
     /// Takes the drawing out of the item, for the composition visual its visual gets.
@@ -304,11 +286,14 @@ impl CompositionDrawItem {
 
     fn mark(self: &Rc<Self>, bits: u8) {
         let pending = self.pending.get();
-        self.pending.set(pending | u16::from(bits));
+        self.pending.set(pending | bits);
         let Some(holder) = self.holder() else { return };
         let Some(list) = holder.draw_items() else { return };
-        // It may be hit elsewhere.
-        list.invalidate_hit_bounds(self.index.get());
+        // It may be hit elsewhere, and what is in its clip with it.
+        match self.below() as usize {
+            0 => list.invalidate_hit_bounds(self.index.get()),
+            below => list.invalidate_hit_bounds_of(self.index.get() as usize, self.index.get() as usize + 1 + below),
+        }
         if bits & DRAW_ITEM_BELOW != 0 {
             list.scopes_changed.set(true);
         }
@@ -412,8 +397,6 @@ pub(crate) struct DrawItemList {
     positions_changed: Cell<bool>,
     /// An item cuts another number of the items after it than when the scopes were placed.
     scopes_changed: Cell<bool>,
-    /// An item of `updated` tells the places of the ones its clip cuts ([`CompositionDrawItem::lead`]).
-    has_leaders: Cell<bool>,
     /// The items the server has that changed.
     updated: RefCell<Vec<Rc<CompositionDrawItem>>>,
     /// The bounds of every `HIT_TEST_ITEM_CHUNK` items, once a hit test asked for them: a list
@@ -455,7 +438,7 @@ impl DrawItemList {
             let end = items.len().min(start + HIT_TEST_ITEM_CHUNK);
             let bounds = items[start..end]
                 .iter()
-                .filter_map(|item| item.hit_bounds())
+                .filter_map(|item| item.hit_bounds(&items))
                 .reduce(|bounds, item| bounds.union(item));
             known[chunk] = bounds.map_or(ChunkBounds::Empty, ChunkBounds::Known);
         }
@@ -532,7 +515,6 @@ impl DrawItemList {
             (current.len(), kept, current.iter().rev().zip(items.iter().rev()).take(rest).take_while(stays).count())
         };
         if count != items.len() || kept != count {
-            self.tell_all_places_apart();
             self.note_replaced(count, kept, kept_last, items.len());
             let old = std::mem::replace(&mut *self.items.borrow_mut(), items);
             for item in &old {
@@ -595,28 +577,6 @@ impl DrawItemList {
         true
     }
 
-    /// The items that `leader` tells the places of tell them themselves: its clip is to cut others.
-    fn tell_places_apart(&self, leader: &CompositionDrawItem) {
-        let pending = leader.pending.get();
-        if pending & PLACES_BELOW == 0 {
-            return;
-        }
-        leader.pending.set(pending & !PLACES_BELOW);
-        let first = leader.index.get() as usize + 1;
-        for item in self.items.borrow().iter().skip(first).take(leader.below() as usize) {
-            item.mark(DRAW_ITEM_OFFSET);
-        }
-    }
-
-    /// [`tell_places_apart`](Self::tell_places_apart) for each item that tells the places of others, before the list is another one.
-    fn tell_all_places_apart(&self) {
-        if self.has_leaders.replace(false) {
-            let leads = |item: &&Rc<CompositionDrawItem>| item.pending.get() & PLACES_BELOW != 0;
-            let leaders: Vec<_> = self.updated.borrow().iter().filter(leads).cloned().collect();
-            leaders.iter().for_each(|leader| self.tell_places_apart(leader));
-        }
-    }
-
     /// The list of `before` items has other ones between `first` ones at its start and `last` ones at its end, and `count` items now.
     fn note_replaced(&self, before: usize, first: usize, last: usize, count: usize) {
         let replaced = self.replaced.get().unwrap_or(Replaced { first: before, last: before, sent: before });
@@ -668,7 +628,6 @@ impl DrawItemList {
             writer.write(0u8);
         }
 
-        self.has_leaders.set(false);
         // An item that left the list, or was written whole above, has nothing to update.
         let updated = std::mem::take(&mut *self.updated.borrow_mut());
         let mut count = 0u32;
@@ -690,7 +649,7 @@ impl DrawItemList {
                 continue;
             }
             item.pending.set(0);
-            let bits = (pending & CHANGES) as u8;
+            let bits = pending & CHANGES;
             writer.write(item.index.get());
             writer.write(bits);
             if bits & DRAW_ITEM_CONTENT != 0 {
@@ -709,16 +668,6 @@ impl DrawItemList {
             }
             if bits & DRAW_ITEM_BELOW != 0 {
                 writer.write(item.below());
-            }
-            if bits & DRAW_ITEM_PLACES_BELOW != 0 {
-                let first = item.index.get() as usize + 1;
-                let below = &items[first..(first + item.below() as usize).min(items.len())];
-                writer.write(below.len() as u32);
-                for item in below {
-                    let (x, y) = item.offset.get();
-                    writer.write(x);
-                    writer.write(y);
-                }
             }
         }
     }
