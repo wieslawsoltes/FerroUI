@@ -103,6 +103,8 @@ pub struct TextLayout {
     /// Whether the layout belongs to the layouts its font manager keeps
     /// ([`shared_plain`](Self::shared_plain)): its holders do not release it.
     shared: bool,
+    /// Whether a text run cache keeps lines of the layout for the next one.
+    lines_are_kept: bool,
 }
 
 /// How far inside its exact bounds a width hold is kept: the formatter compares widths with a
@@ -224,6 +226,7 @@ impl TextLayout {
             truncated_by_height: false,
             truncated_by_max_lines: false,
             shared: false,
+            lines_are_kept: false,
         };
 
         text_layout.text_lines = text_layout.create_text_lines();
@@ -370,6 +373,7 @@ impl TextLayout {
             truncated_by_height: false,
             truncated_by_max_lines: false,
             shared: false,
+            lines_are_kept: false,
         })
     }
 
@@ -453,6 +457,14 @@ impl TextLayout {
 
     /// Releases the text lines of a layout the font manager kept, when it lets it go.
     pub(crate) fn release_shared(&self) {
+        self.dispose_lines();
+    }
+
+    /// Releases the lines, unless a text run cache keeps lines of them for another layout.
+    fn dispose_lines(&self) {
+        if self.lines_are_kept {
+            return;
+        }
         for line in &self.text_lines {
             line.dispose();
         }
@@ -1033,27 +1045,44 @@ impl TextLayout {
         // measurable even though no text can be displayed.
         let zero_constraint = MathUtilities::is_zero(self.max_width) || MathUtilities::is_zero(self.max_height);
 
-        // The paragraphs the text has in common with the one before keep their shaping, and the
-        // lines take the platform glyph runs the run cache kept of the layout before.
-        let _layout = self.text_run_cache.as_ref().filter(|_| !zero_constraint).map(|cache| {
+        let text_formatter = <dyn TextFormatter>::current();
+        // The paragraphs the text has in common with the one before keep their shaping, and their
+        // lines at the same width; the other lines take the platform glyph runs the run cache kept
+        // of the layout before.
+        let layout = self.text_run_cache.as_ref().filter(|_| !zero_constraint).map(|cache| {
             // A paragraph style can give a paragraph other properties than those of the text.
             let source = self.text_source.as_ref().filter(|_| self.paragraph_styles.is_none());
             let text = source.and_then(|source| source.source_text());
-            TextRunCacheLayout::begin(cache, text.and_then(|text| LaidOutText::new(text, &*self.paragraph_properties)))
+            let keeps_lines = self.is_trimming_none()
+                && self.paragraph_properties.text_alignment() != TextAlignment::Justify
+                && text_formatter.is_default_formatter();
+            let text = text.and_then(|text| {
+                LaidOutText::new(text, &*self.paragraph_properties, keeps_lines.then_some(self.max_width))
+            });
+            TextRunCacheLayout::begin(cache, text)
         });
+        self.lines_are_kept = layout.as_ref().is_some_and(TextRunCacheLayout::keeps_lines);
         let object_pool = FormattingObjectPool::instance();
         let mut first = true;
         let mut text_lines = object_pool.text_lines.rent();
         self.text_source_length = 0;
         self.line_placements.clear();
         let mut previous_line: Option<Rc<dyn TextLine>> = None;
-        let text_formatter = <dyn TextFormatter>::current();
+        // The paragraph that is laid out: where it starts, its first line, and its lines when the
+        // layout before had them.
+        let (mut paragraph_start, mut first_line) = (0, 0);
+        let mut kept_lines: Option<Rc<[Rc<dyn TextLine>]>> = None;
         let mut style = self.paragraph_style_at(0).cloned();
         let mut closed_paragraph = false;
 
         loop {
             let first_in_paragraph = previous_line.as_ref().is_none_or(|line| Self::required_break(&**line));
-            if first_in_paragraph { style = self.paragraph_style_at(self.text_source_length).cloned(); }
+            if first_in_paragraph {
+                style = self.paragraph_style_at(self.text_source_length).cloned();
+                (paragraph_start, first_line) = (self.text_source_length, text_lines.len());
+                kept_lines = layout.as_ref().and_then(|layout| layout.lines_of_paragraph(paragraph_start));
+            }
+            let kept_line = kept_lines.as_ref().and_then(|lines| lines.get(text_lines.len() - first_line));
             let properties = style.as_ref().map_or_else(|| self.paragraph_properties.clone(),
                 |style| style.properties(&self.paragraph_properties, first_in_paragraph));
             let before = if first_in_paragraph {
@@ -1070,7 +1099,9 @@ impl TextLayout {
                 self.metrics.height + before);
             let after = style.as_ref().map_or(0.0, |style| TextParagraphStyle::nonnegative(style.space_after));
             let previous_line_break = previous_line.as_ref().and_then(|line| line.text_line_break());
-            let candidate: Option<Rc<dyn TextLine>> = if zero_constraint {
+            let candidate: Option<Rc<dyn TextLine>> = if kept_line.is_some() {
+                kept_line.cloned()
+            } else if zero_constraint {
                 Some(TextFormatterImpl::create_empty_text_line(0, width, &properties))
             } else {
                 let text_source = self.text_source.as_deref().expect("text source present during layout");
@@ -1080,6 +1111,10 @@ impl TextLayout {
             };
 
             let Some(mut line) = candidate else {
+                if let Some(layout) = layout.as_ref().filter(|_| !closed_paragraph && kept_lines.is_none()) {
+                    // The text ends without the end of its last paragraph.
+                    layout.keep_lines_of_paragraph(paragraph_start, &text_lines[first_line..]);
+                }
                 if previous_line.as_ref().is_none_or(|line| line.new_line_length() > 0) {
                     let line_indent = TextFormatterImpl::get_line_indent(&*properties, previous_line_break.as_ref());
                     let line = TextFormatterImpl::create_indented_empty_text_line(
@@ -1135,6 +1170,9 @@ impl TextLayout {
             closed_paragraph = Self::required_break(&*line);
             if closed_paragraph { self.metrics.height += after; }
             text_lines.push(line.clone());
+            if let Some(layout) = layout.as_ref().filter(|_| closed_paragraph && kept_lines.is_none()) {
+                layout.keep_lines_of_paragraph(paragraph_start, &text_lines[first_line..]);
+            }
             previous_line = Some(line.clone());
             let end_of_source = line.text_line_break().is_some_and(|value| value.text_end_of_line()
                 .is_some_and(|value| value.is::<TextEndOfParagraph>()));
@@ -1248,9 +1286,7 @@ impl TextLayout {
             text_run_cache.keep_drawn_glyph_runs();
         }
 
-        for line in &self.text_lines {
-            line.dispose();
-        }
+        self.dispose_lines();
     }
 }
 

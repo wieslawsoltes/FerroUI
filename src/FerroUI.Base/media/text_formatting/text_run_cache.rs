@@ -8,9 +8,9 @@ use crate::media::font_manager::glyph_typeface_generation;
 use crate::media::i_immutable_glyph_run_reference::release_platform_impl;
 use crate::media::text_formatting::shaped_buffer::GlyphRange;
 use crate::media::text_formatting::shaping_edit::{common_ends, MIN_KEPT_LENGTH};
-use crate::media::text_formatting::text_layout_cache::same_run_properties;
+use crate::media::text_formatting::text_layout_cache::{same_run_properties, ParagraphKey};
 use crate::media::text_formatting::{
-    ShapedBuffer, ShapedTextRun, SourceText, TextEndOfLine, TextEndOfParagraph, TextLineMetricsMode,
+    ShapedBuffer, ShapedTextRun, SourceText, TextEndOfLine, TextEndOfParagraph, TextLine, TextLineMetricsMode,
     TextParagraphProperties, TextRun, TextRunProperties, TextShaperOptions,
 };
 use crate::media::{FlowDirection, FontFeature, GlyphInfoList, GlyphRun, IBrush, TextDecorationCollection};
@@ -61,9 +61,26 @@ struct Entry {
     /// The shapings of its long runs, with their concatenation flags, for an edit of the
     /// paragraph (`shaping_edit`).
     shapings: Vec<KeptShaping>,
+    /// Its lines in the last layout, when a layout of the same width and paragraph properties
+    /// takes them (`LaidOutText::lines`).
+    lines: Option<Rc<[Rc<dyn TextLine>]>>,
 }
 
 impl Entry {
+    /// Moves the paragraph to `start`. `false` when its lines are not moved: another layout has
+    /// them.
+    fn move_to(&mut self, start: i32) -> bool {
+        let offset = start - std::mem::replace(&mut self.start, start);
+        offset == 0
+            || self.lines.as_mut().is_none_or(|lines| {
+                Rc::get_mut(lines).is_some_and(|lines| {
+                    // Not one is moved when one is shared.
+                    lines.iter_mut().all(|line| Rc::get_mut(line).is_some())
+                        && lines.iter_mut().filter_map(Rc::get_mut).all(|line| line.move_by(offset))
+                })
+            })
+    }
+
     fn index_in(entries: &[Entry], start: i32) -> Result<usize, usize> {
         // The paragraphs of a text are added in its order.
         match entries.last() {
@@ -119,13 +136,24 @@ pub(crate) struct LaidOutText {
     locale: Locale,
     /// The glyph typeface generation: the fonts a fallback finds.
     typefaces: u64,
+    /// The width the text is laid out at (as bits) and the properties of its paragraphs, when the
+    /// lines of a paragraph follow from them and its shaped runs alone.
+    lines: Option<(u64, ParagraphKey)>,
 }
 
 impl LaidOutText {
     /// `None` for a text whose paragraphs are not looked for in the next one: a short text, which
     /// is shaped again at no cost worth it, and one with overrides that are not in order, that
     /// overlap, are empty, or have font features of their own.
-    pub(crate) fn new(source: SourceText, properties: &dyn TextParagraphProperties) -> Option<Self> {
+    ///
+    /// `width` is the width of its lines, when they can be taken by the next layout: the lines
+    /// of the default formatter, neither trimmed nor justified, which are changed after they are
+    /// made.
+    pub(crate) fn new(
+        source: SourceText,
+        properties: &dyn TextParagraphProperties,
+        width: Option<f64>,
+    ) -> Option<Self> {
         if source.text.len() < MIN_KEPT_LENGTH {
             return None;
         }
@@ -145,6 +173,10 @@ impl LaidOutText {
             font_features: font_features.map(|features| features.to_vec()),
             locale: current_locale(),
             typefaces: glyph_typeface_generation(),
+            // Tab stops are a collection that can change.
+            lines: width
+                .filter(|_| properties.tab_stops().is_none())
+                .map(|width| (width.to_bits(), ParagraphKey::new(properties))),
             source,
         })
     }
@@ -160,6 +192,11 @@ impl LaidOutText {
             && self.locale == other.locale
             && self.font_features == other.font_features
             && same_style(&self.source.default_properties, &other.source.default_properties)
+    }
+
+    /// Whether a paragraph with the same shaped runs has the same lines in both.
+    fn lays_out_as(&self, other: &LaidOutText) -> bool {
+        self.lines.is_some() && self.lines == other.lines && self.shapes_as(other)
     }
 
     /// The properties of a range of the text: the parts of the range, from their start to their
@@ -321,20 +358,52 @@ fn release_glyph_runs(table: &mut GlyphRunTable) {
 
 /// A layout that is being made with a run cache: [`TextRunCache::begin_layout`] when it starts,
 /// [`TextRunCache::end_layout`] when it is dropped.
-pub(crate) struct TextRunCacheLayout(Rc<TextRunCache>);
+pub(crate) struct TextRunCacheLayout {
+    cache: Rc<TextRunCache>,
+    /// Whether the next layout can take the lines of this one (`LaidOutText::lines`).
+    keeps_lines: bool,
+}
 
 impl TextRunCacheLayout {
     /// `text` is the text that is laid out, when its paragraphs can be told apart
     /// ([`LaidOutText::new`]).
     pub(crate) fn begin(cache: &Rc<TextRunCache>, text: Option<LaidOutText>) -> Self {
+        let keeps_lines = text.as_ref().is_some_and(|text| text.lines.is_some());
         cache.begin_layout(text);
-        Self(cache.clone())
+        Self { cache: cache.clone(), keeps_lines }
+    }
+
+    /// Whether the cache keeps lines of this layout: they are not disposed of with it.
+    pub(crate) fn keeps_lines(&self) -> bool {
+        self.keeps_lines
+    }
+
+    /// The lines of the paragraph that starts at `start`, all of them, from the layout before.
+    pub(crate) fn lines_of_paragraph(&self, start: i32) -> Option<Rc<[Rc<dyn TextLine>]>> {
+        if !self.keeps_lines {
+            return None;
+        }
+        let state = self.cache.state.borrow();
+        let entries = state.entries.as_deref()?;
+        entries[Entry::index_in(entries, start).ok()?].lines.clone()
+    }
+
+    /// Keeps `lines`, all the lines of the paragraph that starts at `start`, for the next layout.
+    pub(crate) fn keep_lines_of_paragraph(&self, start: i32, lines: &[Rc<dyn TextLine>]) {
+        if !self.keeps_lines {
+            return;
+        }
+        let mut state = self.cache.state.borrow_mut();
+        let Some(entries) = &mut state.entries else { return };
+        if let Ok(index) = Entry::index_in(entries, start) {
+            entries[index].lines = Some(Rc::from(lines));
+        }
     }
 }
 
 impl Drop for TextRunCacheLayout {
     fn drop(&mut self) {
-        self.0.end_layout();
+        self.cache.end_layout();
     }
 }
 
@@ -421,6 +490,7 @@ impl TextRunCache {
         state.single = single;
         for (entry, result) in state.entries.iter_mut().flatten().zip(results) {
             entry.result = result;
+            entry.lines = None;
         }
         true
     }
@@ -450,7 +520,12 @@ impl TextRunCache {
         std::mem::swap(&mut long.line_runs, &mut long.previous_line_runs);
 
         let entries = &mut state.entries;
-        let before = std::mem::take(&mut long.before);
+        let mut before = std::mem::take(&mut long.before);
+        // The lines this layout does not take.
+        let mut lines = Vec::new();
+        if !matches!((&long.text, &text), (Some(old), Some(new)) if old.lays_out_as(new)) {
+            lines.extend(entries.iter_mut().flatten().chain(&mut before).filter_map(|entry| entry.lines.take()));
+        }
         if !before.is_empty() {
             let edit = match (&long.text, &text) {
                 // Nothing was cached since.
@@ -463,10 +538,26 @@ impl TextRunCache {
                 match edit.as_ref().and_then(|edit| edit.start_in_new(&entry)) {
                     Some(start) => {
                         crate::perf_count!(TextRunCacheEntriesKept);
-                        entry.start = start;
+                        if !entry.move_to(start) {
+                            lines.extend(entry.lines.take());
+                        }
                         entries.get_or_insert_with(Vec::new).push(entry);
                     }
-                    None => long.retired.append(&mut entry.shapings),
+                    None => {
+                        lines.extend(entry.lines.take());
+                        long.retired.append(&mut entry.shapings);
+                    }
+                }
+            }
+        }
+        if long.keeps_line_runs {
+            // Their glyphs can be those of a line of this layout, as those of the lines the layout
+            // before made.
+            for line in lines.iter().flat_map(|lines| lines.iter()) {
+                for (run, range) in line.text_runs().iter().filter_map(Self::glyph_range_of) {
+                    if let Some(platform_impl) = run.glyph_run().created_platform_impl() {
+                        Self::keep_glyph_run(&mut long.previous_line_runs, range, platform_impl);
+                    }
                 }
             }
         }
@@ -535,7 +626,7 @@ impl TextRunCache {
                 continue;
             };
             match run.glyph_run().created_platform_impl() {
-                Some(platform_impl) => Self::keep_glyph_run(long, range, platform_impl),
+                Some(platform_impl) => Self::keep_glyph_run(&mut long.line_runs, range, platform_impl),
                 None => long.line_glyph_runs.push((Rc::downgrade(run.glyph_run()), range)),
             }
         }
@@ -556,13 +647,13 @@ impl TextRunCache {
             let Some(platform_impl) = glyph_run.upgrade().and_then(|run| run.created_platform_impl()) else {
                 continue;
             };
-            Self::keep_glyph_run(long, range, platform_impl);
+            Self::keep_glyph_run(&mut long.line_runs, range, platform_impl);
         }
     }
 
-    fn keep_glyph_run(long: &mut LongText, range: GlyphRange, platform_impl: Arc<dyn IGlyphRunImpl>) {
+    fn keep_glyph_run(table: &mut GlyphRunTable, range: GlyphRange, platform_impl: Arc<dyn IGlyphRunImpl>) {
         let kept = KeptGlyphRun { length: range.length, generation: range.generation, platform_impl };
-        if let Some(replaced) = long.line_runs.insert((range.storage, range.start), kept) {
+        if let Some(replaced) = table.insert((range.storage, range.start), kept) {
             release_platform_impl(Some(replaced.platform_impl));
         }
     }
@@ -690,7 +781,7 @@ impl TextRunCache {
                 Some((single_key, single_value)) if single_key != first_text_source_index || is_long => {
                     // Second distinct key: promote to a list.
                     state.entries =
-                        Some(vec![Entry { start: single_key, result: single_value, shapings: Vec::new() }]);
+                        Some(vec![Entry { start: single_key, result: single_value, shapings: Vec::new(), lines: None }]);
                 }
                 _ if is_long => state.entries = Some(Vec::new()),
                 _ => {
@@ -702,7 +793,7 @@ impl TextRunCache {
         }
 
         let entries = state.entries.get_or_insert_with(Vec::new);
-        let entry = Entry { start: first_text_source_index, result, shapings };
+        let entry = Entry { start: first_text_source_index, result, shapings, lines: None };
         match Entry::index_in(entries, first_text_source_index) {
             Ok(index) => entries[index] = entry,
             Err(index) => entries.insert(index, entry),

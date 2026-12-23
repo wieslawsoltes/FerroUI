@@ -273,6 +273,10 @@ changes behavior upstream defines.
      of its own those it goes through, and a line break or its removal the two at that place.
      Each paragraph of such a text has its characters for itself, so that a kept one does not
      hold the text before.
+   - **Lines.** The lines of a kept paragraph are kept with it when the next layout has the same
+     width and the same properties of a paragraph and neither trims nor justifies, and none of
+     them has tab stops: a line that only moves in the text has another first index and nothing
+     else. A layout that is let go leaves its lines to the cache then.
    The run cache of a text block and of a text box keeps the shaped runs of its previous text for
    this, and the comparison of the two texts (a common prefix and suffix, compared as memory) is
    the edit. A text of less than 256 units is laid out again whole.

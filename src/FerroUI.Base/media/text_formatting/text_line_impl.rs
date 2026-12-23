@@ -1832,6 +1832,20 @@ impl TextLine for TextLineImpl {
         self.ink_pending.set(false);
     }
 
+    fn move_by(&mut self, offset: i32) -> bool {
+        match self.indexed_text_runs.get_mut().as_mut().map(Rc::get_mut) {
+            Some(Some(indexed_text_runs)) => {
+                for indexed_text_run in indexed_text_runs {
+                    indexed_text_run.text_source_character_index += offset;
+                }
+            }
+            Some(None) => return false,
+            None => {}
+        }
+        self.first_text_source_index += offset;
+        true
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

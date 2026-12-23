@@ -8,11 +8,11 @@ use crate::media::text_formatting::testing::{
     TextTestScope,
 };
 use crate::media::text_formatting::{
-    FormattedTextSource, GenericTextRunProperties, ITextSource, ShapedTextRun, TextFormatter, TextLayout, TextLine,
-    TextLineBreak, TextParagraphProperties, TextRunCache, TextRunProperties,
+    FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, ShapedTextRun,
+    TextFormatter, TextLayout, TextLine, TextLineBreak, TextParagraphProperties, TextRunCache, TextRunProperties,
 };
 use crate::media::immutable::ImmutableSolidColorBrush;
-use crate::media::{BaselineAlignment, FlowDirection, IBrush, TextAlignment, TextWrapping, Typeface};
+use crate::media::{BaselineAlignment, FlowDirection, IBrush, TextAlignment, TextTrimming, TextWrapping, Typeface};
 use crate::utilities::ValueSpan;
 
 fn default_properties() -> Rc<dyn TextRunProperties> {
@@ -568,9 +568,21 @@ mod edits {
         width: f64,
         cache: Option<&Rc<TextRunCache>>,
     ) -> TextLayout {
+        lay_out_within(text, overrides, properties, None, width, (f64::INFINITY, 0), cache)
+    }
+
+    fn lay_out_within(
+        text: &str,
+        overrides: Overrides,
+        properties: &Rc<dyn TextParagraphProperties>,
+        trimming: Option<Rc<dyn TextTrimming>>,
+        width: f64,
+        (height, lines): (f64, i32),
+        cache: Option<&Rc<TextRunCache>>,
+    ) -> TextLayout {
         let source =
             FormattedTextSource::new(utf16(text), properties.default_text_run_properties().clone(), overrides);
-        TextLayout::from_text_source(Rc::new(source), properties.clone(), None, width, f64::INFINITY, 0, cache.cloned())
+        TextLayout::from_text_source(Rc::new(source), properties.clone(), trimming, width, height, lines, cache.cloned())
     }
 
     /// Everything a layout is asked for: its lines, their runs and glyphs, and the hit tests.
@@ -588,6 +600,13 @@ mod edits {
                 line.height(),
                 line.baseline(),
                 line.start(),
+            ));
+            picture.push(format!(
+                "ink {} {} {} {}",
+                line.extent(),
+                line.overhang_after(),
+                line.overhang_leading(),
+                line.overhang_trailing()
             ));
             for run in line.text_runs().iter() {
                 let Some(shaped) = run.downcast_ref::<ShapedTextRun>() else {
@@ -667,6 +686,50 @@ mod edits {
         cache.retire();
         lay_out(&text.join("\n"), None, &properties, 90.0, Some(&cache));
         assert_eq!(scope.shaper().shape_call_count(), 42 + 26);
+        cache.dispose();
+    }
+
+    #[test]
+    fn the_lines_of_the_other_paragraphs_are_the_same_lines() {
+        let _scope = TextTestScope::new();
+        let properties = paragraph_properties(&default_properties(), TextWrapping::Wrap);
+        let mut text = paragraphs(20);
+        let cache = Rc::new(TextRunCache::new());
+        // A wrapped line has runs of its own, which are split from those of its paragraph.
+        let runs = |layout: &TextLayout| -> Vec<Rc<dyn crate::media::text_formatting::TextRun>> {
+            layout.text_lines().iter().map(|line| line.text_runs()[0].clone()).collect()
+        };
+        let kept = |a: &[Rc<dyn crate::media::text_formatting::TextRun>], b: &[Rc<dyn crate::media::text_formatting::TextRun>]| {
+            a.iter().filter(|a| b.iter().any(|b| Rc::ptr_eq(a, b))).count()
+        };
+        let width = 150.0;
+        let first = lay_out(&text.join("\n"), None, &properties, width, Some(&cache));
+        let first_runs = runs(&first);
+        assert_eq!(first_runs.len(), 40, "two lines each");
+        first.dispose();
+        drop(first);
+
+        // The paragraphs before the change, and those after it, which move.
+        text[8].push('s');
+        cache.retire();
+        let second = lay_out(&text.join("\n"), None, &properties, width, Some(&cache));
+        let second_runs = runs(&second);
+        assert_eq!(kept(&first_runs, &second_runs), 38);
+
+        // The lines of a layout that is still there do not move.
+        let length = text.join("\n").len() as i32;
+        let shown = picture(&second, length);
+        text[8].push('s');
+        cache.retire();
+        let third = lay_out(&text.join("\n"), None, &properties, width, Some(&cache));
+        assert_eq!(kept(&second_runs, &runs(&third)), 16);
+        assert_eq!(picture(&second, length), shown);
+
+        // Another width, and a line height.
+        let narrow = lay_out(&text.join("\n"), None, &properties, width - 1.0, Some(&cache));
+        assert_eq!(kept(&runs(&third), &runs(&narrow)), 0);
+        let again = lay_out(&text.join("\n"), None, &properties, width - 1.0, Some(&cache));
+        assert_eq!(kept(&runs(&narrow), &runs(&again)), 40);
         cache.dispose();
     }
 
@@ -785,10 +848,25 @@ mod edits {
         for round in 0..6 {
             let flow_direction = [FlowDirection::LeftToRight, FlowDirection::RightToLeft][round % 2];
             let wrapping = [TextWrapping::Wrap, TextWrapping::NoWrap, TextWrapping::WrapWithOverflow][round % 3];
-            let properties = paragraph_properties_with(&styles[0], wrapping, TextAlignment::Left, flow_direction);
+            let properties = |alignment, line_height| -> Rc<dyn TextParagraphProperties> {
+                Rc::new(GenericTextParagraphProperties::with_all(
+                    flow_direction, alignment, true, true, styles[0].clone(), wrapping, line_height, 0.0, 0.0,
+                ))
+            };
+            let plain = properties(TextAlignment::Left, 0.0);
+            let others = [
+                plain.clone(),
+                plain.clone(),
+                plain.clone(),
+                properties(TextAlignment::Left, 0.0),
+                properties(TextAlignment::Justify, 0.0),
+                properties(TextAlignment::Left, 21.0),
+            ];
             let cache = Rc::new(TextRunCache::new());
             let mut text: Vec<char> = (0..260).flat_map(|_| PIECES[random(PIECES.len())].chars()).collect();
             let mut overrides: Overrides = None;
+            // A layout that is still there when the next one is made, and what it shows.
+            let mut held: Option<(TextLayout, i32, Vec<String>)> = None;
             for step in 0..90 {
                 // One to three changes, and a layout.
                 for _ in 0..1 + random(3) {
@@ -815,14 +893,30 @@ mod edits {
                     }
                     cache.retire();
                 }
-                let width = [200.0, 200.0, 90.0, f64::INFINITY][random(4)];
+                let width = [200.0, 200.0, 200.0, 200.0, 90.0, f64::INFINITY][random(6)];
+                let limit = [(f64::INFINITY, 0), (f64::INFINITY, 0), (300.0, 0), (f64::INFINITY, 9)][random(4)];
                 let text: String = text.iter().collect();
                 let length = text.encode_utf16().count() as i32;
-                let edited = lay_out(&text, overrides.clone(), &properties, width, Some(&cache));
-                let fresh = lay_out(&text, overrides.clone(), &properties, width, None);
-                assert_eq!(picture(&edited, length), picture(&fresh, length), "round {round}, step {step}: {text:?}");
-                edited.dispose();
+                let properties = &others[random(others.len())];
+                let trimming = (random(6) == 0).then(<dyn TextTrimming>::character_ellipsis);
+                let lay_out = |cache| {
+                    lay_out_within(&text, overrides.clone(), properties, trimming.clone(), width, limit, cache)
+                };
+                let edited = lay_out(Some(&cache));
+                let fresh = lay_out(None);
+                let shown = picture(&fresh, length);
+                if random(3) != 0 {
+                    assert_eq!(picture(&edited, length), shown, "round {round}, step {step}: {text:?}");
+                }
+                if let Some((layout, length, shown)) = held.take() {
+                    assert_eq!(picture(&layout, length), shown, "round {round}, before step {step}");
+                }
                 fresh.dispose();
+                if random(3) == 0 {
+                    held = Some((edited, length, shown));
+                } else {
+                    edited.dispose();
+                }
             }
             cache.dispose();
         }
