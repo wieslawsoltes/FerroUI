@@ -16,23 +16,24 @@
 
 use super::drawing::CompositionRenderData;
 use super::item_blocks::{ItemBlocks, MetBlocks, BLOCK};
+use super::item_runs::{write_item, write_no_runs, ItemRuns, ToldItem, WHOLE_ITEM};
 use super::item_scopes::{place_scopes, ItemClip, ScopedItem, NO_SCOPE};
 use super::server::{
-    DRAW_ITEM_BELOW, DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
+    ServerObjectId, DRAW_ITEM_BELOW, DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN,
+    DRAW_ITEM_VISIBLE,
 };
 use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use super::CompositionVisual;
 use crate::platform::LtrbRect;
 use crate::utilities::OptionCell;
-use crate::{CornerRadius, Ref, Visual, WeakRef};
+use crate::{Ref, Visual, WeakRef};
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::rc::{Rc, Weak};
 
 /// What the server is told of an item: one of the `DRAW_ITEM_*` bits each.
-const CHANGES: u8 =
-    DRAW_ITEM_CONTENT | DRAW_ITEM_REDRAWN | DRAW_ITEM_OFFSET | DRAW_ITEM_CLIP | DRAW_ITEM_VISIBLE | DRAW_ITEM_BELOW;
+const CHANGES: u8 = WHOLE_ITEM | DRAW_ITEM_REDRAWN;
 /// The item is in the list of its holder and the server was not told of it yet, or was told of
 /// it as an item of another holder: it is written whole.
 const FRESH: u8 = 0x40;
@@ -302,36 +303,23 @@ impl CompositionDrawItem {
             holder.register_for_serialization();
         }
     }
+}
 
-    fn write_clip(&self, writer: &mut BatchStreamWriter<'_>) {
-        match self.item_clip() {
-            Some(ItemClip { size: (width, height), corners }) => {
-                let is_rounded = corners != CornerRadius::default();
-                writer.write(if is_rounded { 2u8 } else { 1u8 });
-                writer.write(width);
-                writer.write(height);
-                if is_rounded {
-                    writer.write(corners);
-                }
-            }
-            None => writer.write(0u8),
-        }
+impl ToldItem for CompositionDrawItem {
+    fn drawing(&self) -> Option<ServerObjectId> {
+        self.data.with(|data| data.map(|data| data.server()))
     }
 
-    fn write_full(&self, writer: &mut BatchStreamWriter<'_>) {
-        writer.write_server_object(self.data.get().map(|data| data.server()));
-        let (x, y) = self.offset.get();
-        writer.write(x);
-        writer.write(y);
-        self.write_clip(writer);
-        // 0 where the item is not visible, 1 where it is, 2 where it is and its drawing is drawn again.
-        let is_redrawn = self.pending.get() & DRAW_ITEM_REDRAWN != 0;
-        writer.write(match (self.is_visible(), is_redrawn) {
-            (false, _) => 0u8,
-            (true, false) => 1,
-            (true, true) => 2,
-        });
-        writer.write(self.below());
+    fn place(&self) -> (f64, f64) {
+        self.offset.get()
+    }
+
+    fn own_clip(&self) -> Option<ItemClip> {
+        self.item_clip()
+    }
+
+    fn is_shown(&self) -> bool {
+        self.is_visible()
     }
 }
 
@@ -405,25 +393,6 @@ pub(crate) struct NotedChanges {
     pub(crate) left: Vec<(Rc<CompositionDrawItem>, usize)>,
 }
 
-/// Where the list of the server and the one here differ: they have the same `first` items at the start and the same `last` items at the end.
-#[derive(Clone, Copy)]
-struct Replaced {
-    first: usize,
-    last: usize,
-    /// How many items the list of the server has.
-    sent: usize,
-}
-
-impl Replaced {
-    /// A list with as many items now, after a change that kept `first` items at its start and `last` ones at its end.
-    fn and(self, first: usize, last: usize, count: usize) -> Replaced {
-        let first = self.first.min(first);
-        // An item is counted at one end only.
-        let last = self.last.min(last).min(self.sent.min(count) - first);
-        Replaced { first, last, sent: self.sent }
-    }
-}
-
 /// The items of a composition visual, and what the server was not told of them yet.
 #[derive(Default)]
 pub(crate) struct DrawItemList {
@@ -431,8 +400,8 @@ pub(crate) struct DrawItemList {
     /// For each child visual, the number of items painted before it. A child without an entry
     /// is painted after every item.
     child_positions: RefCell<Vec<u32>>,
-    /// What of the list the server has is another one in `items`.
-    replaced: Cell<Option<Replaced>>,
+    /// What `items` is made of, where it is another list than the one the server has.
+    runs: OptionCell<Box<ItemRuns>>,
     positions_changed: Cell<bool>,
     /// An item cuts another number of the items after it than when the scopes were placed.
     scopes_changed: Cell<bool>,
@@ -490,7 +459,7 @@ impl ClipsAround {
 
 impl DrawItemList {
     pub(super) fn has_changes(&self) -> bool {
-        self.replaced.get().is_some() || self.positions_changed.get() || !self.updated.borrow().is_empty()
+        self.runs.is_some() || self.positions_changed.get() || !self.updated.borrow().is_empty()
     }
 
     pub(crate) fn count(&self) -> usize {
@@ -692,6 +661,16 @@ impl DrawItemList {
         let ends = edits.first().zip(edits.last()).map(|(first, last)| (first.range.start, before - last.range.end));
         let mut unplaced: SmallVec<[Range<usize>; 2]> = SmallVec::new();
         if let Some((first, last)) = ends {
+            {
+                let items = self.items.borrow();
+                // One that another holder has now, or had, comes as a new one.
+                let place = |item: &Rc<CompositionDrawItem>| {
+                    let index = item.index.get() as usize;
+                    let is_there = item.is_held_by(holder) && items.get(index).is_some_and(|listed| Rc::ptr_eq(listed, item));
+                    is_there.then_some(index)
+                };
+                self.note_runs(edits.iter().map(|edit| (edit.range.clone(), edit.items.iter().map(place))));
+            }
             for item in edits.iter().flat_map(|edit| &edit.items).filter(|item| !item.is_held_by(holder)) {
                 item.holder.set(Some(holder.this.clone()));
                 item.pending.set(item.pending.get() | FRESH);
@@ -710,7 +689,6 @@ impl DrawItemList {
                 item.holder.set(None);
             }
             drop(items);
-            self.note_replaced(before, first, last, self.count());
             if self.count() == before {
                 self.invalidate_hit_bounds_of(first, end);
             } else {
@@ -773,7 +751,7 @@ impl DrawItemList {
         let from = from as usize;
         let to = from + items.len();
         {
-            let mut list = self.items.borrow_mut();
+            let list = self.items.borrow();
             // As many items as the range has, each at a place of it: they are the range.
             let is_range = items.iter().all(|item| {
                 let index = item.index.get() as usize;
@@ -782,22 +760,28 @@ impl DrawItemList {
             if !is_range || self.child_positions.borrow().iter().any(|position| (from + 1..to).contains(&(*position as usize))) {
                 return false;
             }
+        }
+        self.note_runs([(from..to, items.iter().map(|item| Some(item.index.get() as usize)))]);
+        {
+            let mut list = self.items.borrow_mut();
             for (index, item) in (from..).zip(items) {
                 item.index.set(index as u32);
                 list[index] = item.clone();
             }
         }
-        let count = self.count();
-        self.note_replaced(count, from, count - to, count);
         self.invalidate_hit_bounds_of(from, to);
         self.place_scopes(from, to);
         true
     }
 
-    /// The list of `before` items has other ones between `first` ones at its start and `last` ones at its end, and `count` items now.
-    fn note_replaced(&self, before: usize, first: usize, last: usize, count: usize) {
-        let replaced = self.replaced.get().unwrap_or(Replaced { first: before, last: before, sent: before });
-        self.replaced.set(Some(replaced.and(first, last, count)));
+    /// Other items are about to take the places of some ranges of the list: of each is told where it is in the list, if it is in it.
+    fn note_runs<I>(&self, edits: impl IntoIterator<Item = (Range<usize>, I)>)
+    where
+        I: IntoIterator<Item = Option<usize>>,
+    {
+        let mut runs = self.runs.take().unwrap_or_else(|| Box::new(ItemRuns::of(self.count())));
+        runs.replace(edits);
+        self.runs.set(Some(runs));
     }
 
     /// Has the items `from..to` keep their scopes.
@@ -808,30 +792,21 @@ impl DrawItemList {
         });
     }
 
-    /// Writes what changed: the range of the list the server has that is replaced and the items
-    /// that replace it, the positions of the child visuals when they changed, and what changed
-    /// of the items that stay (`ServerDrawItems::deserialize` reads it).
+    /// Writes what changed: the runs the list is made of now, with the new items whole, the positions of the child
+    /// visuals when they changed, and what changed of the items that stay (`ServerDrawItems::deserialize` reads it).
     pub(super) fn serialize(&self, host: &CompositionVisual, writer: &mut BatchStreamWriter<'_>) {
         let items = self.items.borrow();
 
-        match self.replaced.take() {
-            Some(Replaced { first, last, sent }) => {
-                let added = &items[first..items.len() - last];
-                writer.write(first as u32);
-                writer.write((sent - first - last) as u32);
-                writer.write(added.len() as u32);
-                for item in added {
-                    item.write_full(writer);
+        match self.runs.take() {
+            Some(runs) => runs.write(writer, |new, writer| {
+                for item in &items[new] {
+                    write_item(&**item, WHOLE_ITEM, writer);
                     if item.is_held_by(host) {
                         item.pending.set(0);
                     }
                 }
-            }
-            None => {
-                writer.write(0u32);
-                writer.write(0u32);
-                writer.write(0u32);
-            }
+            }),
+            None => write_no_runs(writer),
         }
 
         if self.positions_changed.replace(false) {
@@ -869,23 +844,7 @@ impl DrawItemList {
             let bits = pending & CHANGES;
             writer.write(item.index.get());
             writer.write(bits);
-            if bits & DRAW_ITEM_CONTENT != 0 {
-                writer.write_server_object(item.data.get().map(|data| data.server()));
-            }
-            if bits & DRAW_ITEM_OFFSET != 0 {
-                let (x, y) = item.offset.get();
-                writer.write(x);
-                writer.write(y);
-            }
-            if bits & DRAW_ITEM_CLIP != 0 {
-                item.write_clip(writer);
-            }
-            if bits & DRAW_ITEM_VISIBLE != 0 {
-                writer.write(u8::from(item.is_visible()));
-            }
-            if bits & DRAW_ITEM_BELOW != 0 {
-                writer.write(item.below());
-            }
+            write_item(&**item, bits, writer);
         }
     }
 }

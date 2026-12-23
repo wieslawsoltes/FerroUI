@@ -5716,7 +5716,7 @@ fn a_clip_that_begins_or_ends_below_a_hidden_visual_is_listed() {
     }
     hidden.set_is_visible(true);
     s.run_jobs();
-    assert_eq!(Some((10.0, 10.0)), item_of(&clips).clip().map(|clip| clip.size));
+    assert_eq!(Some((10.0, 10.0)), item_of(&clips).clip());
     assert_shows_what_is_below(&s, &s.root);
 }
 
@@ -5811,6 +5811,72 @@ fn what_is_shown_is_what_is_below_after_children_come_and_leave() {
                 if shown.has_composition_visual() {
                     assert_shows_what_is_below(&s, shown);
                 }
+            }
+        }
+    }
+}
+
+/// Lists that change again before the render thread has read what changed of them, in several commits, and lists that are gone by then: an
+/// item is told by where it is in the list of the server, which is that of the last commit (section 9.145).
+#[test]
+fn what_is_shown_is_what_is_below_after_commits_that_are_read_together() {
+    use crate::visual::LISTED_CHILDREN;
+
+    for seed in 1..=30u64 {
+        let mut seed = seed;
+        let mut next = |below: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % below
+        };
+        let tile = |at: usize| TestBorder::filled((at % 80) as f64 * 5.0, (at % 13) as f64 * 5.0, 7.0, 7.0);
+        let s = CompositorCanvas::new();
+        let panels = [0, 1].map(|panel| {
+            let shown = TestBorder::new();
+            shown.set_bounds(Rect::new(0.0, 100.0 * f64::from(panel), 400.0, 100.0));
+            (0..2 * LISTED_CHILDREN).for_each(|at| shown.visual_children().add(tile(at).upcast()));
+            s.canvas.add(&shown);
+            shown
+        });
+        s.run_jobs();
+        for _ in 0..40 {
+            for _ in 0..1 + next(3) {
+                for _ in 0..1 + next(6) {
+                    let children = panels[next(2)].visual_children();
+                    let count = children.count();
+                    if count == 0 {
+                        continue;
+                    }
+                    let at = next(count);
+                    let child = children.get(at);
+                    match next(7) {
+                        0 => children.move_item(at, next(count)),
+                        1 => {
+                            children.remove_at(at);
+                            children.add(child);
+                        }
+                        2 => {
+                            children.remove_at(at);
+                            panels[next(2)].visual_children().insert(0, child);
+                        }
+                        3 if count > LISTED_CHILDREN => children.remove_at(at),
+                        4 => children.insert(at, tile(next(80)).upcast()),
+                        5 => child.set_clip_to_bounds(!child.clip_to_bounds()),
+                        _ => child.set_bounds(Rect::new(next(300) as f64, next(90) as f64, 9.0, 5.0)),
+                    }
+                }
+                // What was to be told of the list of a panel that leaves goes with it.
+                if next(8) == 0 {
+                    let panel = &panels[next(2)];
+                    match panel.is_attached_to_visual_tree() {
+                        true => s.canvas.remove(panel),
+                        false => s.canvas.add(panel),
+                    };
+                }
+                drop(s.compositor.commit());
+            }
+            s.run_jobs();
+            for panel in panels.iter().filter(|panel| panel.is_attached_to_visual_tree() && panel.has_composition_visual()) {
+                assert_shows_what_is_below(&s, panel);
             }
         }
     }

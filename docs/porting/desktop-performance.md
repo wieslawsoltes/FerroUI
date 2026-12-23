@@ -9858,3 +9858,28 @@ outline, the path data for printing) takes the segments of `Path::iter`, which a
 
 `path_segments_tests.rs` compares the segments with those of the library and the bounds with those of the outline it makes, for paths of random contours, and
 counts blocks: a line of 400 segments makes no more than one of four. Its counter is the allocator of all tests of the crate.
+
+### 9.145 A list is told as the runs it is made of
+
+What the UI thread told of a list that changed was the range around everything that changed, with every item in it written whole, about 200 instructions
+each. For the boxes that go from the start of a canvas to its end this is the whole list. The render thread then had to find out which of its items the records
+are of, by their drawings, and which of them had moved.
+
+The UI thread knows both. `ItemRuns` (`item_runs.rs`) is what the list is made of: runs of neighbours of the list the server has, by where they are there,
+and new items. A box that goes to the end is two runs, 28 bytes for 6,000 items.
+
+- **Where an item comes from** is asked when a list changes: the item has its place in the list as it is before the change, and that place is taken only when
+  the list has this very item there. Which place of the server's list that is, the runs of before say, with a search among the runs, of which there is
+  mostly one. No item keeps a second number for it.
+- **Several changes before a commit** are put into the same runs. An item that left a list and comes back with a later change of it, or that another holder had,
+  comes as a new one.
+- **There is no change-over.** A run is eight bytes, and a new item at least 22 with a reference to its drawing, so a list in which every item is a run of
+  its own, shuffled, costs less than the same list written whole.
+- **What else changed** of an item that stays is an update with the parts that changed, as for any other item. A new item is an update with all parts:
+  there is one way to write an item and one to read it.
+
+On the render thread the items of a run are the ones that are there. Which runs moved in the order follows from where they start: those with the fewest
+items that leave the rest in order (`find_moved`, which the child visuals of section 9.136 use too), and only these are drawn again. The search for the
+items by their drawings is gone.
+`the_runs_are_the_list_by_where_its_items_come_from` compares the runs with a list after random changes, and
+`what_is_shown_is_what_is_below_after_commits_that_are_read_together` both threads after commits that were read later, or whose list was gone by then.
