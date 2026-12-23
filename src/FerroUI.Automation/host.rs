@@ -206,8 +206,20 @@ impl AutomationHost {
             }
             Command::GetElement { node_id } => {
                 let obj = Inspector::shared().borrow().resolve(node_id)?;
-                let top = top_level_for(&obj).or_else(|| self.collect_windows().into_iter().next())
-                    .ok_or_else(|| "no open top-level window".to_owned())?;
+                let top = match top_level_for(&obj) {
+                    Some(t) => t,
+                    None => {
+                        if Inspector::visual_object(&obj).cast::<Visual>().is_some() {
+                            return Err(format!(
+                                "stale element reference: node {node_id} is detached from visual tree"
+                            ));
+                        }
+                        self.collect_windows()
+                            .into_iter()
+                            .next()
+                            .ok_or_else(|| "no open top-level window".to_owned())?
+                    }
+                };
                 let shared = Inspector::shared();
                 let mut inspector = shared.borrow_mut();
                 let win_id = inspector.node_id(&top);

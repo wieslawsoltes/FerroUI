@@ -411,6 +411,41 @@ fn live_headless_session_drives_controls_inputs_annotations_and_video() {
         let audit = session.visual_audit().expect("visual audit");
         assert!(audit.inspected_nodes >= 5);
 
+        // Playwright-grade waits: wait_idle, wait_until, wait_stable, wait_enabled, wait_text_contains
+        session
+            .wait_idle(
+                2,
+                std::time::Duration::from_millis(30),
+                std::time::Duration::from_secs(2),
+            )
+            .expect("wait_idle");
+        let stable_btn = session
+            .find(by::id("ActionBtn"))
+            .wait_stable(std::time::Duration::from_secs(2))
+            .expect("wait_stable");
+        assert!(!stable_btn.bounds.is_empty());
+        let enabled_btn = session
+            .find(by::id("ActionBtn"))
+            .wait_enabled(std::time::Duration::from_secs(2))
+            .expect("wait_enabled");
+        assert!(enabled_btn.enabled);
+        let status_hit = session
+            .find(by::id("StatusText"))
+            .wait_text_contains("Clicks: 1", std::time::Duration::from_secs(2))
+            .expect("wait_text_contains");
+        assert_eq!(status_hit.text.as_deref(), Some("Clicks: 1"));
+        let reached = session
+            .wait_until(std::time::Duration::from_secs(2), |s| {
+                let el = s.find(by::id("StatusText")).resolve()?;
+                Ok(if el.text.as_deref() == Some("Clicks: 1") {
+                    Some(42u32)
+                } else {
+                    None
+                })
+            })
+            .expect("wait_until");
+        assert_eq!(reached, 42);
+
         let tmp = std::env::temp_dir().join(format!("ferroui-auto-live-{}", std::process::id()));
         let vid = session
             .save_video(tmp.join("live.apng"), VideoFormat::Apng)
@@ -494,6 +529,13 @@ fn golden_engine_yiq_aa_ssim_masks_manifest_and_workbench() {
     assert_eq!(rep.failed_count(), 1);
     assert!(out.join("golden_report.html").exists());
     assert!(out.join("golden_summary.md").exists());
+    assert!(out.join("golden_junit.xml").exists());
+    let junit_xml = std::fs::read_to_string(out.join("golden_junit.xml")).unwrap();
+    assert!(
+        junit_xml.contains("<testsuite")
+            && junit_xml.contains("failures=\"1\"")
+            && junit_xml.contains("hero_card")
+    );
     let html = std::fs::read_to_string(out.join("golden_report.html")).unwrap();
     assert!(html.contains("Wipe Slider") && html.contains("Onion-Skin") && html.contains("Blink Compare"));
 
@@ -671,14 +713,21 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
                 let input = TextBox::new();
                 input.set_name(Some("SearchInput".to_owned()));
 
+                let disabled_btn = Button::new();
+                disabled_btn.set_name(Some("DisabledBtn".to_owned()));
+                disabled_btn.set_content(Some(Rc::new("Locked".to_owned()) as BoxedValue));
+                disabled_btn.set_is_enabled(false);
+
                 for c in [
                     status.upcast::<Control>(),
                     btn.upcast::<Control>(),
                     check.upcast::<Control>(),
                     input.upcast::<Control>(),
+                    disabled_btn.upcast::<Control>(),
                 ] {
                     panel.children().add(c);
                 }
+                let panel_for_stale = panel.clone();
                 window.set_content(Some(Control::boxed(panel)));
                 window.show();
 
@@ -699,9 +748,28 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
                 assert!(direct.status().unwrap().ready);
                 assert_eq!(direct.title().unwrap(), "Appium Parity Window");
 
-                // Page source XML
+                // Page source XML (Appium Inspector enriched attributes)
                 let xml = direct.page_source().unwrap();
                 assert!(xml.contains("<AppiumAUT>") && xml.contains("GoButton"));
+                assert!(
+                    xml.contains("index=")
+                        && xml.contains("class=")
+                        && xml.contains("clickable=")
+                        && xml.contains("checkable=")
+                        && xml.contains("focusable=")
+                        && xml.contains("accessible="),
+                    "Appium Inspector XML missing enriched attributes: {xml}"
+                );
+
+                // snapshotMaxDepth setting honored on GET /source
+                direct
+                    .update_settings(serde_json::json!({ "snapshotMaxDepth": 2 }))
+                    .unwrap();
+                let shallow_xml = direct.page_source().unwrap();
+                assert!(shallow_xml.len() < xml.len());
+                direct
+                    .update_settings(serde_json::json!({ "snapshotMaxDepth": 64 }))
+                    .unwrap();
 
                 // All locator strategies: id, accessibility id, xpath, css, android uiautomator, ios predicate, ios class chain
                 let go_by_xpath = direct
@@ -777,7 +845,104 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
                 let video_bytes = direct.stop_recording_screen().unwrap();
                 assert!(video_bytes.starts_with(b"\x89PNG"));
 
-                // Verify real HTTP/1.1 AppiumServer endpoint (`GET /status` + `GET /sessions`)
+                // W3C element location/size, ARIA attributes, ElementNotInteractable, NoSuchAlert,
+                // release_actions, device lock/state/time, wait_until, mobile:* extensions, StaleElementReference!
+                let (lx, _ly) = go_by_xpath.location().unwrap();
+                let (sw, sh) = go_by_xpath.size().unwrap();
+                assert!(sw > 0.0 && sh > 0.0 && lx >= 0.0);
+                assert_eq!(go_by_xpath.attribute("clickable").unwrap().as_deref(), Some("true"));
+                assert_eq!(go_by_xpath.attribute("aria-disabled").unwrap().as_deref(), Some("false"));
+
+                let disabled_el = direct
+                    .find_element(By::accessibility_id("DisabledBtn"))
+                    .expect("find disabled button");
+                let disabled_click_err = disabled_el
+                    .click()
+                    .expect_err("clicking disabled button must return ElementNotInteractable");
+                assert!(
+                    disabled_click_err
+                        .to_string()
+                        .to_ascii_lowercase()
+                        .contains("not interactable"),
+                    "unexpected error: {disabled_click_err}"
+                );
+
+                // Strict W3C NoSuchAlert when no dialog/alert is open
+                let alert_err = direct
+                    .dismiss_alert()
+                    .expect_err("dismiss_alert with no dialog must fail with no such alert");
+                assert!(
+                    alert_err.to_string().to_ascii_lowercase().contains("no such alert"),
+                    "unexpected alert error: {alert_err}"
+                );
+
+                // W3C DELETE /actions releases held keyboard/pointer inputs
+                direct
+                    .perform_action_chains(ActionChains::new().key_down(Keys::SHIFT))
+                    .unwrap();
+                direct.release_actions().unwrap();
+
+                // Appium device lock/unlock, app_state, system_time, wait_until & mobile:* suite
+                assert!(!direct.is_locked().unwrap());
+                direct.lock().unwrap();
+                assert!(direct.is_locked().unwrap());
+                direct.unlock().unwrap();
+                assert!(!direct.is_locked().unwrap());
+                assert_eq!(direct.app_state("org.ferroui.test").unwrap(), 4);
+                assert!(!direct.system_time().unwrap().is_empty());
+
+                let screen_info = direct
+                    .execute_script("mobile: deviceScreenInfo", vec![])
+                    .unwrap();
+                assert!(screen_info["width"].as_f64().unwrap_or(0.0) > 0.0);
+                let active_app = direct
+                    .execute_script("mobile: activeAppInfo", vec![])
+                    .unwrap();
+                assert!(active_app.get("bundleId").is_some() && active_app.get("pid").is_some());
+                let wins_list = direct
+                    .execute_script("mobile: listWindows", vec![])
+                    .unwrap();
+                assert!(!wins_list.as_array().unwrap().is_empty());
+                let _ = direct
+                    .execute_script(
+                        "mobile: swipeGesture",
+                        vec![serde_json::json!({
+                            "left": 20.0, "top": 20.0, "width": 200.0, "height": 200.0,
+                            "direction": "up", "percent": 0.4
+                        })],
+                    )
+                    .unwrap();
+                let _ = direct
+                    .execute_script(
+                        "mobile: longClickGesture",
+                        vec![serde_json::json!({ "elementId": go_by_xpath.id(), "duration": 60 })],
+                    )
+                    .unwrap();
+
+                let waited = direct
+                    .wait_until(
+                        std::time::Duration::from_secs(1),
+                        std::time::Duration::from_millis(25),
+                        |d| {
+                            let txt = d.find_element(By::accessibility_id("StatusLabel"))?.text()?;
+                            Ok(if txt.starts_with("Count:") { Some(txt) } else { None })
+                        },
+                    )
+                    .unwrap();
+                assert!(waited.starts_with("Count:"));
+
+                // StaleElementReference: remove DisabledBtn from the live visual tree -> is_stale() == true!
+                let removed = panel_for_stale.children().count();
+                if removed > 0 {
+                    panel_for_stale.children().remove_at(removed - 1);
+                }
+                let _ = direct.page_source(); // force frame/tree refresh
+                assert!(
+                    disabled_el.is_stale(),
+                    "removed element must report stale element reference"
+                );
+
+                // Verify real HTTP/1.1 AppiumServer: CORS headers, OPTIONS preflight, & chunked POST!
                 let http_server = AppiumServer::start(0).expect("start AppiumServer");
                 let status_url = http_server.base_url();
                 let mut conn = std::net::TcpStream::connect(http_server.local_addr()).unwrap();
@@ -788,7 +953,42 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
                 .unwrap();
                 let mut resp = String::new();
                 std::io::Read::read_to_string(&mut conn, &mut resp).unwrap();
-                assert!(resp.contains("200 OK") && resp.contains("\"ready\":true"));
+                assert!(
+                    resp.contains("200 OK")
+                        && resp.contains("\"ready\":true")
+                        && resp.contains("Access-Control-Allow-Origin: *"),
+                    "unexpected GET /status response: {resp}"
+                );
+
+                // CORS OPTIONS preflight -> 204 No Content
+                let mut opt_conn = std::net::TcpStream::connect(http_server.local_addr()).unwrap();
+                std::io::Write::write_all(
+                    &mut opt_conn,
+                    b"OPTIONS /session HTTP/1.1\r\nHost: localhost\r\nOrigin: http://localhost:3000\r\nConnection: close\r\n\r\n",
+                )
+                .unwrap();
+                let mut opt_resp = String::new();
+                std::io::Read::read_to_string(&mut opt_conn, &mut opt_resp).unwrap();
+                assert!(
+                    opt_resp.contains("204 No Content")
+                        && opt_resp.contains("Access-Control-Allow-Methods:"),
+                    "unexpected OPTIONS response: {opt_resp}"
+                );
+
+                // HTTP/1.1 Transfer-Encoding: chunked request decoding
+                let mut chunk_conn =
+                    std::net::TcpStream::connect(http_server.local_addr()).unwrap();
+                std::io::Write::write_all(
+                    &mut chunk_conn,
+                    b"POST /session/nonexistent/timeouts HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n10\r\n{\"implicit\":100}\r\n0\r\n\r\n",
+                )
+                .unwrap();
+                let mut chunk_resp = String::new();
+                std::io::Read::read_to_string(&mut chunk_conn, &mut chunk_resp).unwrap();
+                assert!(
+                    chunk_resp.contains("404") && chunk_resp.contains("invalid session id"),
+                    "unexpected chunked response: {chunk_resp}"
+                );
                 let _ = status_url;
 
                 direct.quit().unwrap();
@@ -799,4 +999,34 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
         )
         .wait()
         .expect("appium headless dispatch");
+}
+
+#[cfg(feature = "os")]
+#[test]
+fn os_key_chord_parser_and_capabilities_types() {
+    use crate::os::{parse_key_chord, OsCapabilities, OsScreenInfo};
+    use crate::protocol::Modifiers;
+
+    let (key, mods) = parse_key_chord("Ctrl+Shift+Alt+K");
+    assert_eq!(key, "K");
+    assert!(mods.ctrl && mods.shift && mods.alt && !mods.meta);
+
+    let (cmd_key, cmd_mods) = parse_key_chord("Cmd+C");
+    assert_eq!(cmd_key, "C");
+    assert!(cmd_mods.meta && !cmd_mods.ctrl);
+
+    let (single, none) = parse_key_chord("F5");
+    assert_eq!(single, "F5");
+    assert_eq!(none, Modifiers::NONE);
+
+    let caps = OsCapabilities::default();
+    assert!(!caps.multi_touch);
+    let scr = OsScreenInfo {
+        width: 1920,
+        height: 1080,
+        scale: 2.0,
+        orientation: "landscape".to_owned(),
+    };
+    assert_eq!(scr.width, 1920);
+    assert_eq!(scr.scale, 2.0);
 }

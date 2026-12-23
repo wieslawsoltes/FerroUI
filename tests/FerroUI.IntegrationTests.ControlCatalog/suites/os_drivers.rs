@@ -47,9 +47,22 @@ pub fn run_with_backend(
         return;
     }
 
-    // 1. Real OS Screen / Window Capture (non-blank verification)
-    ctx.run_case("os_drivers", "readiness_and_native_capture", |c| {
-        let win = c.step(&format!("Verify {bname} ready & inspect host window"), |s| {
+    // 1. Real OS Capabilities, Display Metrics, Window Enumeration & Screen/Window Capture
+    let caps = backend.capabilities();
+    ctx.run_case("os_drivers", "readiness_screen_windows_and_native_capture", |c| {
+        let win = c.step(&format!("Verify {bname} ready, capabilities & screen_info"), |s| {
+            let screen = backend.screen_info()?;
+            if screen.width == 0 || screen.height == 0 || screen.scale < 1.0 {
+                return Err(AutomationError::assertion(format!(
+                    "invalid screen_info from {bname}: {screen:?}"
+                )));
+            }
+            let os_wins = backend.list_windows()?;
+            if os_wins.is_empty() {
+                return Err(AutomationError::assertion(format!(
+                    "{bname} list_windows() returned empty"
+                )));
+            }
             let wins = s.windows()?;
             wins.into_iter()
                 .next()
@@ -58,6 +71,12 @@ pub fn run_with_backend(
         let pid = win.pid.unwrap_or(0);
         if pid > 0 {
             let _ = backend.focus_window_for_pid(pid);
+            let pid_wins = backend.list_windows_for_pid(pid)?;
+            if pid_wins.is_empty() {
+                return Err(AutomationError::assertion(format!(
+                    "{bname} list_windows_for_pid({pid}) returned empty"
+                )));
+            }
         }
 
         let (shot, capture_note) = match backend.capture_screen() {
@@ -102,6 +121,21 @@ pub fn run_with_backend(
             label: capture_note,
             path: rel.to_owned(),
         });
+
+        // Also validate per-window native OS capture when a host process PID is present!
+        if pid > 0 {
+            if let Ok(wshot) = backend.capture_window_for_pid(pid) {
+                if wshot.width > 0 && wshot.height > 0 {
+                    let wrel = "screenshots/90b_os_window_capture.png";
+                    wshot.save_png(c.config.out_dir.join(wrel))?;
+                    c.artifacts.push(ArtifactRef {
+                        kind: "screenshot".to_owned(),
+                        label: format!("OS per-window capture ({bname})"),
+                        path: wrel.to_owned(),
+                    });
+                }
+            }
+        }
         Ok(())
     });
 
@@ -262,6 +296,8 @@ pub fn run_with_backend(
                 thread::sleep(Duration::from_millis(150));
                 backend.type_text("OSOK")?;
                 thread::sleep(Duration::from_millis(120));
+                let _ = backend.key_chord("Shift+A");
+                thread::sleep(Duration::from_millis(80));
                 backend.key_press("Return", Modifiers::NONE)?;
                 thread::sleep(Duration::from_millis(200));
                 let _ = s.pump_frame();
@@ -366,21 +402,154 @@ pub fn run_with_backend(
         Ok(())
     });
 
-    // 5. iOS Simulator native simctl OS clipboard & appearance check
-    if let OsCoordMapper::IosSim(ios) = mapper {
-        ctx.run_case("os_drivers", "ios_simctl_clipboard_and_appearance", |c| {
-            ios.set_clipboard("FerroUI-iOS-OS-OK")?;
-            let read_back = ios.get_clipboard()?;
-            if read_back.trim() != "FerroUI-iOS-OS-OK" {
-                return Err(AutomationError::assertion(format!(
-                    "simctl clipboard round-trip mismatch: {read_back:?}"
-                )));
+    // 5. Real OS Wheel, Multi-Touch Pinch & Long-Press Gestures
+    ctx.run_case("os_drivers", "real_os_wheel_and_multitouch_gestures", |c| {
+        let win = c
+            .session
+            .windows()?
+            .into_iter()
+            .next()
+            .ok_or_else(|| AutomationError::not_found("no active FerroUI window"))?;
+        if let Some(pid) = win.pid {
+            let _ = backend.focus_window_for_pid(pid);
+        }
+        let center_os = map_point(
+            &win,
+            PointF::new(win.bounds.width * 0.55, win.bounds.height * 0.50),
+        )?;
+
+        if caps.mouse {
+            c.step(&format!("Inject real OS mouse_wheel via {bname}"), |s| {
+                backend.mouse_wheel(center_os, 0.0, -2.0)?;
+                thread::sleep(Duration::from_millis(100));
+                backend.mouse_wheel(center_os, 0.0, 2.0)?;
+                let _ = s.pump_frame();
+                Ok(())
+            })?;
+        }
+        if caps.touch {
+            c.step(&format!("Inject real OS touch_long_press via {bname}"), |s| {
+                backend.touch_long_press(center_os, 220)?;
+                thread::sleep(Duration::from_millis(100));
+                let _ = s.pump_frame();
+                Ok(())
+            })?;
+        }
+        if caps.multi_touch {
+            c.step(&format!("Inject real OS 2-finger touch_pinch via {bname}"), |s| {
+                backend.touch_pinch(center_os, 30.0, 90.0, 6)?;
+                thread::sleep(Duration::from_millis(120));
+                let _ = s.pump_frame();
+                Ok(())
+            })?;
+        }
+        c.session.ping()?;
+        Ok(())
+    });
+
+    // 6. Real OS Window Management (move/resize & restore), Clipboard Round-Trip,
+    //    Native OS Accessibility Tree Inspection & System Appearance Toggle
+    ctx.run_case(
+        "os_drivers",
+        "real_os_window_mgmt_clipboard_ax_and_appearance",
+        |c| {
+            let win = c
+                .session
+                .windows()?
+                .into_iter()
+                .next()
+                .ok_or_else(|| AutomationError::not_found("no active FerroUI window"))?;
+            let pid = win.pid.unwrap_or(0);
+
+            // 6a. Real OS Window Move & Resize (and cleanly restore!)
+            if caps.window_management {
+                c.step(
+                    &format!("Verify real OS resize_window_for_pid & restore via {bname}"),
+                    |s| {
+                        let orig = backend.window_rect_for_pid(pid)?;
+                        if orig.width > 300.0 && orig.height > 200.0 {
+                            let target_w = (orig.width - 40.0).max(400.0);
+                            let target_h = (orig.height - 24.0).max(320.0);
+                            backend.resize_window_for_pid(pid, target_w, target_h)?;
+                            thread::sleep(Duration::from_millis(180));
+                            // Restore original window geometry cleanly
+                            backend.resize_window_for_pid(pid, orig.width, orig.height)?;
+                            if !matches!(mapper, OsCoordMapper::Browser) {
+                                let _ = backend.move_window_for_pid(pid, orig.x, orig.y);
+                            }
+                            thread::sleep(Duration::from_millis(180));
+                            let _ = s.pump_frame();
+                        }
+                        Ok(())
+                    },
+                )?;
             }
-            ios.set_appearance(true)?;
-            thread::sleep(Duration::from_millis(150));
-            ios.set_appearance(false)?;
-            let _ = c.session.pump_frame();
+
+            // 6b. Real OS Clipboard round-trip (preserving & restoring prior clipboard!)
+            if caps.clipboard {
+                c.step(&format!("Verify real OS clipboard round-trip via {bname}"), |_| {
+                    let prev = backend.get_clipboard().ok();
+                    let marker = format!("FerroUI-OS-Clip-{bname}");
+                    match backend.set_clipboard(&marker) {
+                        Ok(()) => {
+                            let read_back = backend.get_clipboard()?;
+                            if let Some(old) = prev {
+                                let _ = backend.set_clipboard(&old);
+                            }
+                            if read_back.trim() != marker {
+                                return Err(AutomationError::assertion(format!(
+                                    "OS clipboard round-trip mismatch on {bname}: expected {marker:?}, got {read_back:?}"
+                                )));
+                            }
+                        }
+                        Err(e) => {
+                            // Minimal headless Linux Xvfb containers or restricted Android shells may lack xclip/cmd clipboard.
+                            let msg = e.to_string();
+                            if !(msg.contains("xclip")
+                                || msg.contains("xsel")
+                                || msg.contains("wl-copy")
+                                || msg.contains("cmd clipboard"))
+                            {
+                                return Err(e);
+                            }
+                        }
+                    }
+                    Ok(())
+                })?;
+            }
+
+            // 6c. Native OS Accessibility Tree / UI Hierarchy Dump
+            if caps.accessibility_tree {
+                c.step(
+                    &format!("Inspect native OS accessibility tree via {bname}"),
+                    |_| {
+                        let summary = backend.native_accessibility_summary(pid)?;
+                        if summary.trim().is_empty() {
+                            return Err(AutomationError::assertion(format!(
+                                "{bname} native_accessibility_summary returned empty string"
+                            )));
+                        }
+                        Ok(())
+                    },
+                )?;
+            }
+
+            // 6d. Native OS Dark / Light Appearance Toggle (iOS / Android / Browser)
+            if caps.appearance {
+                c.step(
+                    &format!("Toggle native OS dark/light appearance via {bname}"),
+                    |s| {
+                        backend.set_appearance(true)?;
+                        thread::sleep(Duration::from_millis(150));
+                        backend.set_appearance(false)?;
+                        thread::sleep(Duration::from_millis(120));
+                        let _ = s.pump_frame();
+                        Ok(())
+                    },
+                )?;
+            }
+
             Ok(())
-        });
-    }
+        },
+    );
 }

@@ -508,6 +508,65 @@ impl Session {
         Ok(img)
     }
 
+    /// Polls `predicate` with automatic frame pumping until it returns `Ok(Some(T))` or `timeout` elapses.
+    pub fn wait_until<T>(
+        &mut self,
+        timeout: Duration,
+        mut predicate: impl FnMut(&mut Self) -> Result<Option<T>>,
+    ) -> Result<T> {
+        let started = Instant::now();
+        loop {
+            if let Some(val) = predicate(self)? {
+                return Ok(val);
+            }
+            if started.elapsed() >= timeout {
+                return Err(AutomationError::timeout(format!(
+                    "wait_until timed out after {timeout:?}"
+                )));
+            }
+            self.pump();
+            thread::sleep(self.poll_interval);
+        }
+    }
+
+    /// Waits until consecutive screenshots remain visually unchanged (zero differing pixels above
+    /// channel tolerance `4`) for `stable_frames` intervals — ideal for waiting out animations or
+    /// async layout without hard-coded sleeps.
+    pub fn wait_idle(
+        &mut self,
+        stable_frames: usize,
+        interval: Duration,
+        timeout: Duration,
+    ) -> Result<()> {
+        let needed = stable_frames.max(1);
+        let started = Instant::now();
+        let mut prev = self.screenshot()?;
+        let mut stable = 0usize;
+        loop {
+            if started.elapsed() >= timeout {
+                return Ok(());
+            }
+            thread::sleep(interval.max(Duration::from_millis(16)));
+            let _ = self.pump_frame();
+            let next = self.screenshot()?;
+            let unchanged = prev.width == next.width
+                && prev.height == next.height
+                && prev
+                    .diff(&next, 4)
+                    .map(|(d, _)| d.differing_pixels == 0)
+                    .unwrap_or(false);
+            if unchanged {
+                stable += 1;
+                if stable >= needed {
+                    return Ok(());
+                }
+            } else {
+                stable = 0;
+            }
+            prev = next;
+        }
+    }
+
     /// Captures the current window and verifies it against `suite`'s golden baseline, automatically
     /// resolving any dynamic `mask_selectors` into pixel-space [`crate::golden::MaskRegion`]s.
     #[cfg(feature = "golden")]
@@ -538,6 +597,30 @@ impl Session {
             }
         }
         suite.assert_image(name, &img, Some(options))
+    }
+
+    /// Flake-resilient golden assertion that retries capture up to `retries` times when animations
+    /// or async frames are still settling before recording the final result in `suite`.
+    #[cfg(feature = "golden")]
+    pub fn assert_golden_with_retry(
+        &mut self,
+        suite: &mut crate::golden::GoldenSuite,
+        name: &str,
+        options: crate::golden::GoldenOptions,
+        mask_selectors: &[Selector],
+        retries: usize,
+        retry_delay: Duration,
+    ) -> Result<crate::golden::GoldenRecord> {
+        let mut attempt = 0usize;
+        loop {
+            let res = self.assert_golden(suite, name, options.clone(), mask_selectors);
+            if res.is_ok() || attempt >= retries {
+                return res;
+            }
+            attempt += 1;
+            thread::sleep(retry_delay);
+            let _ = self.pump_frame();
+        }
     }
 
     /// Captures a single located element cropped to its live bounding box and verifies it against
@@ -976,6 +1059,88 @@ impl<'a> Locator<'a> {
                 return Err(AutomationError::not_found(format!(
                     "visible element for '{}' not found within {:?}",
                     self.selector, timeout
+                )));
+            }
+            self.session.pump();
+            thread::sleep(self.session.poll_interval);
+        }
+    }
+
+    /// Waits up to `timeout` for a visible element whose bounding box remains stable across
+    /// two consecutive polls (Playwright-style actionability check for animated layouts/flyouts).
+    pub fn wait_stable(&mut self, timeout: Duration) -> Result<ElementInfo> {
+        let started = Instant::now();
+        let mut prev_bounds: Option<RectF> = None;
+        loop {
+            let matched = self
+                .all()?
+                .into_iter()
+                .find(|el| el.visible && !el.bounds.is_empty());
+            if let Some(el) = matched {
+                if let Some(pb) = prev_bounds {
+                    let delta = (el.bounds.x - pb.x).abs()
+                        + (el.bounds.y - pb.y).abs()
+                        + (el.bounds.width - pb.width).abs()
+                        + (el.bounds.height - pb.height).abs();
+                    if delta < 0.5 {
+                        return Ok(el);
+                    }
+                }
+                prev_bounds = Some(el.bounds);
+            } else {
+                prev_bounds = None;
+            }
+            if started.elapsed() >= timeout {
+                return Err(AutomationError::timeout(format!(
+                    "element for '{}' did not stabilize within {:?}",
+                    self.selector, timeout
+                )));
+            }
+            self.session.pump();
+            thread::sleep(self.session.poll_interval.max(Duration::from_millis(20)));
+        }
+    }
+
+    /// Waits up to `timeout` until a matching visible element is enabled.
+    pub fn wait_enabled(&mut self, timeout: Duration) -> Result<ElementInfo> {
+        let started = Instant::now();
+        loop {
+            for el in self.all()? {
+                if el.visible && el.enabled && !el.bounds.is_empty() {
+                    return Ok(el);
+                }
+            }
+            if started.elapsed() >= timeout {
+                return Err(AutomationError::timeout(format!(
+                    "enabled element for '{}' not found within {:?}",
+                    self.selector, timeout
+                )));
+            }
+            self.session.pump();
+            thread::sleep(self.session.poll_interval);
+        }
+    }
+
+    /// Waits up to `timeout` until a matching element's visible text/label/value contains `needle`.
+    pub fn wait_text_contains(&mut self, needle: &str, timeout: Duration) -> Result<ElementInfo> {
+        let started = Instant::now();
+        let needle_lower = needle.to_ascii_lowercase();
+        loop {
+            for el in self.all()? {
+                let matches = el
+                    .text
+                    .as_deref()
+                    .or(el.automation_name.as_deref())
+                    .or(el.value.as_deref())
+                    .is_some_and(|t| t.to_ascii_lowercase().contains(&needle_lower));
+                if matches {
+                    return Ok(el);
+                }
+            }
+            if started.elapsed() >= timeout {
+                return Err(AutomationError::timeout(format!(
+                    "element '{}' text did not contain {:?} within {:?}",
+                    self.selector, needle, timeout
                 )));
             }
             self.session.pump();

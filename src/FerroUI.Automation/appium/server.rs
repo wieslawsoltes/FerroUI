@@ -6,14 +6,17 @@
 //! [`crate::appium::AppiumDriver::connect`]) can drive any FerroUI application with zero hacks.
 
 use crate::annotation::ImageBuffer;
-use crate::appium::actions::{execute_w3c_actions, ActionSequence, ActionsHost, ActionsState};
+use crate::appium::actions::{
+    execute_w3c_actions, release_w3c_actions, ActionSequence, ActionsHost, ActionsState,
+};
 use crate::appium::source_xml::to_appium_xml;
 use crate::appium::{
     By, Capabilities, Keys, Orientation, ScreenRecordingOptions, Timeouts, WebDriverErrorCode,
     LEGACY_ELEMENT_KEY, W3C_ELEMENT_KEY,
 };
 use crate::driver::{
-    AutomationDriver, BrowserCdpDriver, BrowserLaunchConfig, LaunchConfig, TcpDriver,
+    AndroidAdbDriver, AutomationDriver, BrowserCdpDriver, BrowserLaunchConfig, IosSimDriver,
+    LaunchConfig, TcpDriver,
 };
 use crate::error::{AutomationError, Result};
 use crate::protocol::{
@@ -28,7 +31,7 @@ use crate::xpath::{
 };
 use base64::Engine;
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -75,6 +78,8 @@ pub(crate) struct ActiveSession<D: ?Sized = dyn AutomationDriver + Send> {
     orientation: Orientation,
     settings: Map<String, Value>,
     clipboard: String,
+    locked: bool,
+    known_elements: HashSet<NodeId>,
     actions_state: ActionsState,
     recorder: Option<VideoRecorder>,
     recording_opts: ScreenRecordingOptions,
@@ -84,21 +89,72 @@ pub(crate) struct ActiveSession<D: ?Sized = dyn AutomationDriver + Send> {
 
 impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
     pub(crate) fn new(driver: Box<D>, capabilities: Map<String, Value>) -> Self {
+        let mut timeouts = Timeouts::default();
+        if let Some(t) = capabilities.get("timeouts").and_then(Value::as_object) {
+            if let Some(v) = t.get("implicit").and_then(Value::as_u64) {
+                timeouts.implicit = v;
+            }
+            if let Some(v) = t.get("pageLoad").and_then(Value::as_u64) {
+                timeouts.page_load = v;
+            }
+            if let Some(v) = t.get("script").and_then(Value::as_u64) {
+                timeouts.script = v;
+            }
+        }
+        let mut settings = Map::new();
+        for (k, v) in &capabilities {
+            if let Some(rest) = k.strip_prefix("appium:settings[") {
+                if let Some(name) = rest.strip_suffix(']') {
+                    settings.insert(name.to_owned(), v.clone());
+                }
+            }
+        }
         Self {
             driver,
             capabilities,
-            timeouts: Timeouts::default(),
+            timeouts,
             current_context: "NATIVE_APP".to_owned(),
             current_url: "ferroui://app/".to_owned(),
             active_window: None,
             orientation: Orientation::Landscape,
-            settings: Map::new(),
+            settings,
             clipboard: String::new(),
+            locked: false,
+            known_elements: HashSet::new(),
             actions_state: ActionsState::default(),
             recorder: None,
             recording_opts: ScreenRecordingOptions::default(),
             last_frame_capture: Instant::now(),
             log_cursor: 0,
+        }
+    }
+
+    fn snapshot_max_depth(&self) -> usize {
+        self.settings
+            .get("snapshotMaxDepth")
+            .and_then(Value::as_u64)
+            .map(|v| (v as usize).clamp(4, 256))
+            .unwrap_or(128)
+    }
+
+    fn remember_element(&mut self, id: NodeId) -> Value {
+        self.known_elements.insert(id);
+        element_ref_json(id)
+    }
+
+    fn resolve_element_strict(&mut self, node_id: NodeId) -> std::result::Result<ElementInfo, HttpResponse> {
+        match self.get_element(node_id) {
+            Ok(el) => Ok(el),
+            Err(err) => {
+                if self.known_elements.contains(&node_id) {
+                    Err(HttpResponse::err(
+                        WebDriverErrorCode::StaleElementReference,
+                        format!("element '{node_id}' is no longer attached to the active UI tree"),
+                    ))
+                } else {
+                    Err(automation_err_to_w3c(err))
+                }
+            }
         }
     }
 
@@ -162,14 +218,15 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
     }
 
     fn fetch_tree(&mut self, root_id: Option<NodeId>) -> Result<Vec<TreeNode>> {
+        let max_depth = self.snapshot_max_depth();
         if root_id.is_some() {
             return Ok(self
-                .fetch_flat_one(self.active_window, root_id, 128)?
+                .fetch_flat_one(self.active_window, root_id, max_depth)?
                 .into_iter()
                 .collect());
         }
         let mut roots = Vec::new();
-        if let Some(primary) = self.fetch_flat_one(self.active_window, None, 128)? {
+        if let Some(primary) = self.fetch_flat_one(self.active_window, None, max_depth)? {
             let primary_id = Some(primary.info.window_id);
             roots.push(primary);
             // Also include any open PopupRoots (flyouts, context menus, tooltips, dropdowns) so
@@ -177,7 +234,9 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
             if let Ok(wins) = self.windows() {
                 for w in wins {
                     if w.is_popup && Some(w.node_id) != primary_id {
-                        if let Ok(Some(node)) = self.fetch_flat_one(Some(w.node_id), None, 64) {
+                        if let Ok(Some(node)) =
+                            self.fetch_flat_one(Some(w.node_id), None, max_depth.min(64))
+                        {
                             roots.push(node);
                         }
                     }
@@ -642,6 +701,29 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 .collect();
             Ok(HttpResponse::ok(Value::Array(remaining)))
         }
+        ("POST", ["window", "new"]) => {
+            let kind = body
+                .get("type")
+                .and_then(Value::as_str)
+                .unwrap_or("window");
+            let win = sess.active_window_info()?;
+            Ok(HttpResponse::ok(json!({
+                "handle": win.node_id.to_string(),
+                "type": kind
+            })))
+        }
+        ("POST", ["frame"]) => {
+            let id = body.get("id");
+            if id.is_none() || id == Some(&Value::Null) {
+                Ok(HttpResponse::ok(Value::Null))
+            } else {
+                Ok(HttpResponse::err(
+                    WebDriverErrorCode::NoSuchFrame,
+                    format!("no frame matching {id:?}"),
+                ))
+            }
+        }
+        ("POST", ["frame", "parent"]) => Ok(HttpResponse::ok(Value::Null)),
         ("GET", ["window", "rect"]) => {
             let win = sess.active_window_info()?;
             let origin = win.screen_origin.unwrap_or_default();
@@ -774,7 +856,7 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
             let strategy = parse_by_body(&body)?;
             let matches = sess.find_by_with_implicit_wait(&strategy, None)?;
             match matches.into_iter().next() {
-                Some(el) => Ok(HttpResponse::ok(element_ref_json(el.node_id))),
+                Some(el) => Ok(HttpResponse::ok(sess.remember_element(el.node_id))),
                 None => Ok(HttpResponse::err(
                     WebDriverErrorCode::NoSuchElement,
                     format!("no element matching {strategy:?}"),
@@ -786,7 +868,7 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
             let matches = sess.find_by_with_implicit_wait(&strategy, None)?;
             let refs: Vec<Value> = matches
                 .into_iter()
-                .map(|el| element_ref_json(el.node_id))
+                .map(|el| sess.remember_element(el.node_id))
                 .collect();
             Ok(HttpResponse::ok(Value::Array(refs)))
         }
@@ -801,14 +883,17 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 ));
             }
             let el: ElementInfo = serde_json::from_value(val)?;
-            Ok(HttpResponse::ok(element_ref_json(el.node_id)))
+            Ok(HttpResponse::ok(sess.remember_element(el.node_id)))
         }
         ("POST", ["element", eid, "element"]) => {
             let root = parse_node_id(eid)?;
+            if let Err(resp) = sess.resolve_element_strict(root) {
+                return Ok(resp);
+            }
             let strategy = parse_by_body(&body)?;
             let matches = sess.find_by_with_implicit_wait(&strategy, Some(root))?;
             match matches.into_iter().next() {
-                Some(el) => Ok(HttpResponse::ok(element_ref_json(el.node_id))),
+                Some(el) => Ok(HttpResponse::ok(sess.remember_element(el.node_id))),
                 None => Ok(HttpResponse::err(
                     WebDriverErrorCode::NoSuchElement,
                     format!("no child element under {eid} matching {strategy:?}"),
@@ -817,11 +902,14 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("POST", ["element", eid, "elements"]) => {
             let root = parse_node_id(eid)?;
+            if let Err(resp) = sess.resolve_element_strict(root) {
+                return Ok(resp);
+            }
             let strategy = parse_by_body(&body)?;
             let matches = sess.find_by_with_implicit_wait(&strategy, Some(root))?;
             let refs: Vec<Value> = matches
                 .into_iter()
-                .map(|el| element_ref_json(el.node_id))
+                .map(|el| sess.remember_element(el.node_id))
                 .collect();
             Ok(HttpResponse::ok(Value::Array(refs)))
         }
@@ -830,23 +918,35 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         // Element State, Attributes, Properties & Actions
         // ---------------------------------------------------------------------
         ("GET", ["element", eid, "selected"]) => {
-            let el = sess.get_element(parse_node_id(eid)?)?;
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             Ok(HttpResponse::ok(Value::Bool(
                 el.selected.or(el.checked).unwrap_or(false),
             )))
         }
         ("GET", ["element", eid, "enabled"]) => {
-            let el = sess.get_element(parse_node_id(eid)?)?;
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             Ok(HttpResponse::ok(Value::Bool(el.enabled)))
         }
         ("GET", ["element", eid, "displayed"]) => {
-            let el = sess.get_element(parse_node_id(eid)?)?;
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             Ok(HttpResponse::ok(Value::Bool(
                 el.visible && !el.bounds.is_empty(),
             )))
         }
         ("GET", ["element", eid, "text"]) => {
-            let el = sess.get_element(parse_node_id(eid)?)?;
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             let txt = el
                 .text
                 .or(el.automation_name)
@@ -855,11 +955,17 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
             Ok(HttpResponse::ok(Value::String(txt)))
         }
         ("GET", ["element", eid, "name"]) => {
-            let el = sess.get_element(parse_node_id(eid)?)?;
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             Ok(HttpResponse::ok(Value::String(el.type_name)))
         }
         ("GET", ["element", eid, "rect"]) => {
-            let el = sess.get_element(parse_node_id(eid)?)?;
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             Ok(HttpResponse::ok(json!({
                 "x": el.bounds.x,
                 "y": el.bounds.y,
@@ -867,14 +973,49 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 "height": el.bounds.height
             })))
         }
+        ("GET", ["element", eid, "location"]) | ("GET", ["element", eid, "location_in_view"]) => {
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
+            Ok(HttpResponse::ok(json!({
+                "x": el.bounds.x,
+                "y": el.bounds.y
+            })))
+        }
+        ("GET", ["element", eid, "size"]) => {
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
+            Ok(HttpResponse::ok(json!({
+                "width": el.bounds.width,
+                "height": el.bounds.height
+            })))
+        }
+        ("GET", ["element", eid, "shadow"]) => {
+            if let Err(r) = sess.resolve_element_strict(parse_node_id(eid)?) {
+                return Ok(r);
+            }
+            Ok(HttpResponse::err(
+                WebDriverErrorCode::NoSuchShadowRoot,
+                format!("element '{eid}' has no shadow root"),
+            ))
+        }
         ("GET", ["element", eid, "computedrole"]) => {
-            let el = sess.get_element(parse_node_id(eid)?)?;
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             Ok(HttpResponse::ok(Value::String(
                 el.role.unwrap_or(el.type_name),
             )))
         }
         ("GET", ["element", eid, "computedlabel"]) => {
-            let el = sess.get_element(parse_node_id(eid)?)?;
+            let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             Ok(HttpResponse::ok(Value::String(
                 el.automation_name
                     .or(el.text)
@@ -884,24 +1025,40 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("GET", ["element", eid, "attribute", attr]) => {
             let node_id = parse_node_id(eid)?;
-            let el = sess.get_element(node_id)?;
+            let el = match sess.resolve_element_strict(node_id) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             let attr = url_decode(attr);
             let val: Option<String> = match attr.as_str() {
                 "id" | "resource-id" | "accessibility-id" => el.automation_id.or(el.name),
                 "name" => el.name.or(el.automation_name),
-                "label" | "content-desc" => el.automation_name.or(el.text),
+                "label" | "content-desc" | "aria-label" => el.automation_name.or(el.text),
                 "text" => el.text.or(el.automation_name),
-                "value" => el.value.or(el.text).or(el.range_value.map(|v| format!("{v}"))),
+                "value" | "aria-valuenow" => {
+                    el.value.or(el.text).or(el.range_value.map(|v| format!("{v}")))
+                }
                 "class" | "type" => Some(el.type_name),
                 "classes" => Some(el.classes.join(" ")),
                 "role" => el.role,
                 "enabled" => Some(el.enabled.to_string()),
-                "visible" | "displayed" => Some(el.visible.to_string()),
+                "disabled" | "aria-disabled" => Some((!el.enabled).to_string()),
+                "visible" | "displayed" | "accessible" => Some(el.visible.to_string()),
                 "focused" => Some(el.focused.to_string()),
-                "hittable" | "clickable" => Some(el.hittable.to_string()),
-                "checked" => el.checked.map(|b| b.to_string()),
-                "selected" => el.selected.or(el.checked).map(|b| b.to_string()),
-                "expanded" => el.expanded.map(|b| b.to_string()),
+                "focusable" => Some(el.enabled.to_string()),
+                "hittable" | "clickable" | "long-clickable" => Some(el.hittable.to_string()),
+                "checkable" => Some((el.checked.is_some()).to_string()),
+                "scrollable" => Some(
+                    matches!(
+                        el.type_name.as_str(),
+                        "ScrollViewer" | "ScrollView" | "ListBox" | "ListView" | "GridView" | "TreeView" | "TreeDataGrid" | "TableView"
+                    )
+                    .to_string(),
+                ),
+                "password" => Some((el.type_name == "PasswordBox").to_string()),
+                "checked" | "aria-checked" => el.checked.map(|b| b.to_string()),
+                "selected" | "aria-selected" => el.selected.or(el.checked).map(|b| b.to_string()),
+                "expanded" | "aria-expanded" => el.expanded.map(|b| b.to_string()),
                 "bounds" => Some(format!(
                     "[{},{}][{},{}]",
                     el.bounds.x.round() as i64,
@@ -924,6 +1081,9 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("GET", ["element", eid, "property", prop]) => {
             let node_id = parse_node_id(eid)?;
+            if let Err(r) = sess.resolve_element_strict(node_id) {
+                return Ok(r);
+            }
             let prop = url_decode(prop);
             let res = sess.driver.send(Command::GetProperty {
                 node_id,
@@ -936,6 +1096,9 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("GET", ["element", eid, "css", prop]) => {
             let node_id = parse_node_id(eid)?;
+            if let Err(r) = sess.resolve_element_strict(node_id) {
+                return Ok(r);
+            }
             let prop = url_decode(prop);
             let ferro_prop = css_to_ferroui_property(&prop);
             let val = sess
@@ -951,7 +1114,19 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("POST", ["element", eid, "click"]) => {
             let node_id = parse_node_id(eid)?;
-            let mut el = sess.get_element(node_id)?;
+            let mut el = match sess.resolve_element_strict(node_id) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
+            if !el.visible || !el.enabled {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::ElementNotInteractable,
+                    format!(
+                        "element '{eid}' ({}) is not interactable (visible={}, enabled={})",
+                        el.type_name, el.visible, el.enabled
+                    ),
+                ));
+            }
             if !el.hittable {
                 let _ = sess.driver.send(Command::InvokePattern {
                     node_id,
@@ -961,6 +1136,12 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 if let Ok(refreshed) = sess.get_element(node_id) {
                     el = refreshed;
                 }
+            }
+            if el.bounds.is_empty() {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::ElementNotInteractable,
+                    format!("element '{eid}' has zero-area bounds"),
+                ));
             }
             sess.driver.send(Command::DispatchInput {
                 window_id: Some(el.window_id),
@@ -976,8 +1157,38 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
             sess.maybe_record_frame(Some(&format!("Click {}", el.name.as_deref().unwrap_or(&el.type_name))));
             Ok(HttpResponse::ok(Value::Null))
         }
+        ("POST", ["element", eid, "submit"]) => {
+            let node_id = parse_node_id(eid)?;
+            let el = match sess.resolve_element_strict(node_id) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
+            let _ = sess.driver.send(Command::Focus { node_id });
+            sess.driver.send(Command::DispatchInput {
+                window_id: Some(el.window_id),
+                node_id: Some(node_id),
+                input: InputCommand::KeyPress {
+                    key: "Enter".to_owned(),
+                    physical_key: None,
+                    modifiers: Modifiers::NONE,
+                    device: KeyDeviceKind::Keyboard,
+                },
+            })?;
+            sess.pump();
+            Ok(HttpResponse::ok(Value::Null))
+        }
         ("POST", ["element", eid, "clear"]) => {
             let node_id = parse_node_id(eid)?;
+            let el = match sess.resolve_element_strict(node_id) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
+            if !el.visible || !el.enabled {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::ElementNotInteractable,
+                    format!("element '{eid}' is not interactable"),
+                ));
+            }
             let pattern_ok = sess
                 .driver
                 .send(Command::InvokePattern {
@@ -1013,6 +1224,16 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("POST", ["element", eid, "value"]) => {
             let node_id = parse_node_id(eid)?;
+            let el = match sess.resolve_element_strict(node_id) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
+            if !el.visible || !el.enabled {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::ElementNotInteractable,
+                    format!("element '{eid}' is not interactable"),
+                ));
+            }
             let text = if let Some(s) = body.get("text").and_then(Value::as_str) {
                 s.to_owned()
             } else if let Some(arr) = body.get("value").and_then(Value::as_array) {
@@ -1034,7 +1255,10 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("GET", ["element", eid, "screenshot"]) => {
             let node_id = parse_node_id(eid)?;
-            let el = sess.get_element(node_id)?;
+            let el = match sess.resolve_element_strict(node_id) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             let full = sess.driver.capture_screenshot(1.0)?;
             let win = sess.active_window_info()?;
             let scale = if win.bounds.width > 1.0 {
@@ -1096,7 +1320,39 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
             Ok(HttpResponse::ok(Value::Null))
         }
         ("DELETE", ["actions"]) => {
-            sess.actions_state = ActionsState::default();
+            let active_win = sess.active_window;
+            let mut state = std::mem::take(&mut sess.actions_state);
+            struct ReleaseHost<'a, D: AutomationDriver + ?Sized> {
+                driver: &'a mut Box<D>,
+                active_window: Option<NodeId>,
+            }
+            impl<D: AutomationDriver + ?Sized> ActionsHost for ReleaseHost<'_, D> {
+                fn resolve_element_center(&mut self, element_id: &str) -> Result<PointF> {
+                    let nid = parse_node_id(element_id)?;
+                    let val = self.driver.send(Command::GetElement { node_id: nid })?;
+                    let el: ElementInfo = serde_json::from_value(val)?;
+                    Ok(el.bounds.center())
+                }
+                fn dispatch_input(
+                    &mut self,
+                    node_id: Option<NodeId>,
+                    input: InputCommand,
+                ) -> Result<()> {
+                    self.driver.send(Command::DispatchInput {
+                        window_id: self.active_window,
+                        node_id,
+                        input,
+                    })?;
+                    Ok(())
+                }
+            }
+            let mut host = ReleaseHost {
+                driver: &mut sess.driver,
+                active_window: active_win,
+            };
+            let _ = release_w3c_actions(&mut state, &mut host);
+            sess.actions_state = state;
+            sess.pump();
             Ok(HttpResponse::ok(Value::Null))
         }
 
@@ -1227,9 +1483,35 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("POST", ["appium", "device", "activate_app"])
         | ("POST", ["appium", "device", "background"]) => Ok(HttpResponse::ok(Value::Null)),
+        ("POST", ["appium", "device", "terminate_app"]) => Ok(HttpResponse::ok(Value::Bool(true))),
+        ("GET", ["appium", "device", "current_activity"]) => {
+            let win = sess.active_window_info()?;
+            Ok(HttpResponse::ok(Value::String(
+                win.title.unwrap_or_else(|| "FerroMainActivity".to_owned()),
+            )))
+        }
+        ("GET", ["appium", "device", "current_package"]) => Ok(HttpResponse::ok(Value::String(
+            sess.capabilities
+                .get("appium:appPackage")
+                .or_else(|| sess.capabilities.get("appium:bundleId"))
+                .and_then(Value::as_str)
+                .unwrap_or("org.ferroui.app")
+                .to_owned(),
+        ))),
+        ("POST", ["appium", "device", "lock"]) => {
+            sess.locked = true;
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        ("POST", ["appium", "device", "unlock"]) => {
+            sess.locked = false;
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        ("POST", ["appium", "device", "is_locked"]) => {
+            Ok(HttpResponse::ok(Value::Bool(sess.locked)))
+        }
 
         // ---------------------------------------------------------------------
-        // W3C Alerts / FerroUI ContentDialog Interop
+        // W3C Alerts / FerroUI ContentDialog Interop (§18.1–18.4)
         // ---------------------------------------------------------------------
         ("GET", ["alert", "text"]) => {
             let dialogs = sess.find_by_once(&By::class_name("ContentDialog"), None)?;
@@ -1243,33 +1525,137 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 )),
             }
         }
+        ("POST", ["alert", "text"]) => {
+            let text = body
+                .get("text")
+                .and_then(Value::as_str)
+                .ok_or_else(|| AutomationError::invalid_input("POST /alert/text requires `text`"))?;
+            let dialogs = sess.find_by_once(&By::class_name("ContentDialog"), None)?;
+            let Some(dialog) = dialogs.first() else {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::NoSuchAlert,
+                    "no open dialog or alert",
+                ));
+            };
+            let boxes = sess.find_by_once(&By::class_name("TextBox"), Some(dialog.node_id))?;
+            if let Some(tb) = boxes.first() {
+                sess.driver.send(Command::Focus {
+                    node_id: tb.node_id,
+                })?;
+                dispatch_webdriver_keys(sess, Some(tb.node_id), text)?;
+                sess.pump();
+                Ok(HttpResponse::ok(Value::Null))
+            } else {
+                Ok(HttpResponse::err(
+                    WebDriverErrorCode::ElementNotInteractable,
+                    "open dialog has no editable text prompt input",
+                ))
+            }
+        }
         ("POST", ["alert", "accept"]) => {
-            sess.driver.send(Command::DispatchInput {
-                window_id: sess.active_window,
-                node_id: None,
-                input: InputCommand::KeyPress {
-                    key: "Enter".to_owned(),
-                    physical_key: None,
-                    modifiers: Modifiers::NONE,
-                    device: KeyDeviceKind::Keyboard,
-                },
-            })?;
-            sess.pump();
-            Ok(HttpResponse::ok(Value::Null))
+            let dialogs = sess.find_by_once(&By::class_name("ContentDialog"), None)?;
+            if let Some(dialog) = dialogs.first() {
+                let primary = sess
+                    .find_by_once(&By::id("PrimaryButton"), Some(dialog.node_id))?
+                    .into_iter()
+                    .next()
+                    .or_else(|| {
+                        sess.find_by_once(&By::class_name("Button"), Some(dialog.node_id))
+                            .ok()
+                            .and_then(|v| v.into_iter().next())
+                    });
+                if let Some(btn) = primary {
+                    let _ = sess.driver.send(Command::DispatchInput {
+                        window_id: Some(btn.window_id),
+                        node_id: Some(btn.node_id),
+                        input: InputCommand::MouseClick {
+                            position: btn.click_point(),
+                            button: MouseButton::Left,
+                            count: 1,
+                            modifiers: Modifiers::NONE,
+                        },
+                    });
+                } else {
+                    sess.driver.send(Command::DispatchInput {
+                        window_id: sess.active_window,
+                        node_id: None,
+                        input: InputCommand::KeyPress {
+                            key: "Enter".to_owned(),
+                            physical_key: None,
+                            modifiers: Modifiers::NONE,
+                            device: KeyDeviceKind::Keyboard,
+                        },
+                    })?;
+                }
+                sess.pump();
+                return Ok(HttpResponse::ok(Value::Null));
+            }
+            #[cfg(feature = "os")]
+            if let Some(os) = crate::os::native_os() {
+                let pid = sess.active_window_info().ok().and_then(|w| w.pid).unwrap_or(0);
+                if pid > 0 {
+                    for lbl in ["OK", "Accept", "Allow", "Save", "Yes"] {
+                        if os.click_native_dialog_button(pid, lbl).unwrap_or(false) {
+                            sess.pump();
+                            return Ok(HttpResponse::ok(Value::Null));
+                        }
+                    }
+                }
+            }
+            Ok(HttpResponse::err(
+                WebDriverErrorCode::NoSuchAlert,
+                "no open dialog or alert",
+            ))
         }
         ("POST", ["alert", "dismiss"]) => {
-            sess.driver.send(Command::DispatchInput {
-                window_id: sess.active_window,
-                node_id: None,
-                input: InputCommand::KeyPress {
-                    key: "Escape".to_owned(),
-                    physical_key: None,
-                    modifiers: Modifiers::NONE,
-                    device: KeyDeviceKind::Keyboard,
-                },
-            })?;
-            sess.pump();
-            Ok(HttpResponse::ok(Value::Null))
+            let dialogs = sess.find_by_once(&By::class_name("ContentDialog"), None)?;
+            if let Some(dialog) = dialogs.first() {
+                let close = sess
+                    .find_by_once(&By::id("CloseButton"), Some(dialog.node_id))?
+                    .into_iter()
+                    .next();
+                if let Some(btn) = close {
+                    let _ = sess.driver.send(Command::DispatchInput {
+                        window_id: Some(btn.window_id),
+                        node_id: Some(btn.node_id),
+                        input: InputCommand::MouseClick {
+                            position: btn.click_point(),
+                            button: MouseButton::Left,
+                            count: 1,
+                            modifiers: Modifiers::NONE,
+                        },
+                    });
+                } else {
+                    sess.driver.send(Command::DispatchInput {
+                        window_id: sess.active_window,
+                        node_id: None,
+                        input: InputCommand::KeyPress {
+                            key: "Escape".to_owned(),
+                            physical_key: None,
+                            modifiers: Modifiers::NONE,
+                            device: KeyDeviceKind::Keyboard,
+                        },
+                    })?;
+                }
+                sess.pump();
+                return Ok(HttpResponse::ok(Value::Null));
+            }
+            #[cfg(feature = "os")]
+            if let Some(os) = crate::os::native_os() {
+                let pid = sess.active_window_info().ok().and_then(|w| w.pid).unwrap_or(0);
+                if pid > 0 {
+                    for lbl in ["Cancel", "Close", "Dismiss", "No", "Don't Allow"] {
+                        if os.click_native_dialog_button(pid, lbl).unwrap_or(false) {
+                            sess.pump();
+                            return Ok(HttpResponse::ok(Value::Null));
+                        }
+                    }
+                }
+            }
+            Ok(HttpResponse::err(
+                WebDriverErrorCode::NoSuchAlert,
+                "no open dialog or alert",
+            ))
         }
 
         // ---------------------------------------------------------------------
@@ -1368,30 +1754,99 @@ fn handle_execute_script<D: AutomationDriver + ?Sized>(
             sess.pump();
             Ok(HttpResponse::ok(Value::Null))
         }
-        "mobile: dragGesture" | "mobile: swipeGesture" => {
-            let sx = params.get("startX").or_else(|| params.get("left")).and_then(Value::as_f64).unwrap_or(200.0);
-            let sy = params.get("startY").or_else(|| params.get("top")).and_then(Value::as_f64).unwrap_or(200.0);
-            let ex = params.get("endX").and_then(Value::as_f64).unwrap_or(sx + 120.0);
-            let ey = params.get("endY").and_then(Value::as_f64).unwrap_or(sy);
-            let steps = params.get("steps").and_then(Value::as_u64).unwrap_or(8) as u32;
+        "mobile: longClickGesture" => {
+            let pt = pt_from_params(&params, sess)?;
+            let dur = params.get("duration").and_then(Value::as_u64).unwrap_or(500);
             sess.driver.send(Command::DispatchInput {
                 window_id: sess.active_window,
                 node_id: None,
-                input: InputCommand::MouseDrag {
-                    from: PointF::new(sx, sy),
-                    to: PointF::new(ex, ey),
+                input: InputCommand::MouseDown {
+                    position: pt,
                     button: MouseButton::Left,
-                    steps,
+                    modifiers: Modifiers::NONE,
+                },
+            })?;
+            thread::sleep(Duration::from_millis(dur.clamp(50, 3000)));
+            sess.driver.send(Command::DispatchInput {
+                window_id: sess.active_window,
+                node_id: None,
+                input: InputCommand::MouseUp {
+                    position: pt,
+                    button: MouseButton::Left,
                     modifiers: Modifiers::NONE,
                 },
             })?;
             sess.pump();
             Ok(HttpResponse::ok(Value::Null))
         }
-        "mobile: scrollGesture" => {
+        "mobile: dragGesture" | "mobile: swipeGesture" | "mobile: flingGesture" => {
+            let (from, to) = if let Some(dir) = params.get("direction").and_then(Value::as_str) {
+                let (bx, by, bw, bh) = if let Some(eid) = params.get("elementId").and_then(Value::as_str) {
+                    let el = sess.get_element(parse_node_id(eid)?)?;
+                    (el.bounds.x, el.bounds.y, el.bounds.width, el.bounds.height)
+                } else {
+                    let win = sess.active_window_info()?;
+                    (
+                        params.get("left").and_then(Value::as_f64).unwrap_or(0.0),
+                        params.get("top").and_then(Value::as_f64).unwrap_or(0.0),
+                        params.get("width").and_then(Value::as_f64).unwrap_or(win.bounds.width),
+                        params.get("height").and_then(Value::as_f64).unwrap_or(win.bounds.height),
+                    )
+                };
+                let pct = params
+                    .get("percent")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.6)
+                    .clamp(0.1, 1.0);
+                let cx = bx + bw * 0.5;
+                let cy = by + bh * 0.5;
+                let dx = bw * 0.4 * pct;
+                let dy = bh * 0.4 * pct;
+                match dir.to_ascii_lowercase().as_str() {
+                    "left" => (PointF::new(cx + dx, cy), PointF::new(cx - dx, cy)),
+                    "right" => (PointF::new(cx - dx, cy), PointF::new(cx + dx, cy)),
+                    "up" => (PointF::new(cx, cy + dy), PointF::new(cx, cy - dy)),
+                    _ => (PointF::new(cx, cy - dy), PointF::new(cx, cy + dy)),
+                }
+            } else {
+                let sx = params.get("startX").or_else(|| params.get("left")).and_then(Value::as_f64).unwrap_or(200.0);
+                let sy = params.get("startY").or_else(|| params.get("top")).and_then(Value::as_f64).unwrap_or(200.0);
+                let ex = params.get("endX").and_then(Value::as_f64).unwrap_or(sx + 120.0);
+                let ey = params.get("endY").and_then(Value::as_f64).unwrap_or(sy);
+                (PointF::new(sx, sy), PointF::new(ex, ey))
+            };
+            let steps = params.get("steps").and_then(Value::as_u64).unwrap_or(8) as u32;
+            sess.driver.send(Command::DispatchInput {
+                window_id: sess.active_window,
+                node_id: None,
+                input: InputCommand::MouseDrag {
+                    from,
+                    to,
+                    button: MouseButton::Left,
+                    steps,
+                    modifiers: Modifiers::NONE,
+                },
+            })?;
+            sess.pump();
+            Ok(HttpResponse::ok(Value::Bool(true)))
+        }
+        "mobile: scroll" | "mobile: scrollGesture" => {
             let pt = pt_from_params(&params, sess)?;
-            let dx = params.get("deltaX").and_then(Value::as_f64).unwrap_or(0.0);
-            let dy = params.get("deltaY").and_then(Value::as_f64).unwrap_or(-3.0);
+            let (dx, dy) = if let Some(dir) = params.get("direction").and_then(Value::as_str) {
+                let amt = params.get("percent").and_then(Value::as_f64).unwrap_or(1.0) * 4.0;
+                match dir.to_ascii_lowercase().as_str() {
+                    "up" => (0.0, amt),
+                    "down" => (0.0, -amt),
+                    "left" => (-amt, 0.0),
+                    "right" => (amt, 0.0),
+                    _ => (0.0, -amt),
+                }
+            } else {
+                (
+                    params.get("deltaX").and_then(Value::as_f64).unwrap_or(0.0),
+                    params.get("deltaY").and_then(Value::as_f64).unwrap_or(-3.0),
+                )
+            };
             sess.driver.send(Command::DispatchInput {
                 window_id: sess.active_window,
                 node_id: None,
@@ -1405,6 +1860,137 @@ fn handle_execute_script<D: AutomationDriver + ?Sized>(
             sess.pump();
             Ok(HttpResponse::ok(Value::Bool(true)))
         }
+        "mobile: type" => {
+            let text = params.get("text").and_then(Value::as_str).unwrap_or_default();
+            dispatch_webdriver_keys(sess, None, text)?;
+            sess.pump();
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        "mobile: pressKey" => {
+            let key = if let Some(k) = params.get("key").and_then(Value::as_str) {
+                k.to_owned()
+            } else if let Some(code) = params.get("keycode").and_then(Value::as_u64) {
+                android_keycode_to_ferroui(code).to_owned()
+            } else {
+                "Return".to_owned()
+            };
+            sess.driver.send(Command::DispatchInput {
+                window_id: sess.active_window,
+                node_id: None,
+                input: InputCommand::KeyPress {
+                    key,
+                    physical_key: None,
+                    modifiers: Modifiers::NONE,
+                    device: KeyDeviceKind::Keyboard,
+                },
+            })?;
+            sess.pump();
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        "mobile: hideKeyboard" => {
+            let _ = sess.driver.send(Command::DispatchInput {
+                window_id: sess.active_window,
+                node_id: None,
+                input: InputCommand::KeyPress {
+                    key: "Escape".to_owned(),
+                    physical_key: None,
+                    modifiers: Modifiers::NONE,
+                    device: KeyDeviceKind::Keyboard,
+                },
+            });
+            sess.pump();
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        "mobile: isKeyboardShown" => {
+            let focused = sess
+                .driver
+                .send(Command::GetFocused {
+                    window_id: sess.active_window,
+                })
+                .ok()
+                .and_then(|v| serde_json::from_value::<ElementInfo>(v).ok());
+            let shown = focused.is_some_and(|el| {
+                matches!(
+                    el.type_name.as_str(),
+                    "TextBox" | "AutoCompleteBox" | "NumberBox" | "FerroEdit"
+                )
+            });
+            Ok(HttpResponse::ok(Value::Bool(shown)))
+        }
+        "mobile: deviceScreenInfo" => {
+            let win = sess.active_window_info()?;
+            Ok(HttpResponse::ok(json!({
+                "width": win.bounds.width.round() as u32,
+                "height": win.bounds.height.round() as u32,
+                "scale": win.scale,
+                "statusBarSize": { "width": win.bounds.width.round() as u32, "height": 0 }
+            })))
+        }
+        "mobile: activeAppInfo" => {
+            let win = sess.active_window_info()?;
+            Ok(HttpResponse::ok(json!({
+                "pid": win.pid.unwrap_or(0),
+                "bundleId": sess.capabilities.get("appium:bundleId").or_else(|| sess.capabilities.get("appium:appPackage")).and_then(Value::as_str).unwrap_or("org.ferroui.app"),
+                "name": win.title.unwrap_or_default()
+            })))
+        }
+        "mobile: listWindows" => {
+            let wins = sess.windows()?;
+            Ok(HttpResponse::ok(serde_json::to_value(wins)?))
+        }
+        "mobile: switchWindow" => {
+            let id = params
+                .get("handle")
+                .and_then(Value::as_str)
+                .and_then(|s| s.parse::<NodeId>().ok())
+                .or_else(|| params.get("node_id").and_then(Value::as_u64))
+                .ok_or_else(|| AutomationError::invalid_input("mobile: switchWindow requires `handle` or `node_id`"))?;
+            let _ = sess.driver.send(Command::ActivateWindow { window_id: Some(id) });
+            sess.active_window = Some(id);
+            sess.pump();
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        "mobile: closeWindow" => {
+            let id = params
+                .get("handle")
+                .and_then(Value::as_str)
+                .and_then(|s| s.parse::<NodeId>().ok())
+                .or_else(|| params.get("node_id").and_then(Value::as_u64))
+                .or(sess.active_window);
+            if let Some(wid) = id {
+                let _ = sess.driver.send(Command::CloseWindow { window_id: Some(wid) });
+                if sess.active_window == Some(wid) {
+                    sess.active_window = None;
+                }
+                sess.pump();
+            }
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        "mobile: clickNativeDialogButton" => {
+            let label = params.get("label").and_then(Value::as_str).unwrap_or("OK");
+            #[cfg(feature = "os")]
+            {
+                if let Some(os) = crate::os::native_os() {
+                    let pid = sess.active_window_info().ok().and_then(|w| w.pid).unwrap_or(0);
+                    let clicked = pid > 0 && os.click_native_dialog_button(pid, label).unwrap_or(false);
+                    return Ok(HttpResponse::ok(Value::Bool(clicked)));
+                }
+            }
+            let _ = label;
+            Ok(HttpResponse::ok(Value::Bool(false)))
+        }
+        "mobile: queryAppState" => Ok(HttpResponse::ok(json!(4))),
+        "mobile: activateApp" => Ok(HttpResponse::ok(Value::Null)),
+        "mobile: terminateApp" => Ok(HttpResponse::ok(Value::Bool(true))),
+        "mobile: lock" => {
+            sess.locked = true;
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        "mobile: unlock" => {
+            sess.locked = false;
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        "mobile: isLocked" => Ok(HttpResponse::ok(Value::Bool(sess.locked))),
         "mobile: pinchOpenGesture" | "mobile: pinchCloseGesture" => {
             let center = pt_from_params(&params, sess)?;
             let open = script.trim() == "mobile: pinchOpenGesture";
@@ -1683,6 +2269,7 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
         let path = parts.next().unwrap_or("/").to_owned();
 
         let mut content_length: usize = 0;
+        let mut is_chunked = false;
         let mut close_conn = false;
         loop {
             let mut hline = String::new();
@@ -1697,6 +2284,10 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
             if let Some((k, v)) = h.split_once(':') {
                 if k.eq_ignore_ascii_case("content-length") {
                     content_length = v.trim().parse::<usize>().unwrap_or(0);
+                } else if k.eq_ignore_ascii_case("transfer-encoding")
+                    && v.to_ascii_lowercase().contains("chunked")
+                {
+                    is_chunked = true;
                 } else if k.eq_ignore_ascii_case("connection")
                     && v.trim().eq_ignore_ascii_case("close")
                 {
@@ -1705,7 +2296,45 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
             }
         }
 
-        let body_val = if content_length > 0 {
+        // Standard CORS preflight for Appium Inspector & browser-based W3C WebDriver clients.
+        if method.eq_ignore_ascii_case("OPTIONS") {
+            let header = format!(
+                "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With\r\nContent-Length: 0\r\nConnection: {}\r\n\r\n",
+                if close_conn { "close" } else { "keep-alive" }
+            );
+            if writer.write_all(header.as_bytes()).is_err() || writer.flush().is_err() {
+                break;
+            }
+            if close_conn {
+                break;
+            }
+            continue;
+        }
+
+        let body_val = if is_chunked {
+            let mut buf = Vec::new();
+            loop {
+                let mut sz_line = String::new();
+                if reader.read_line(&mut sz_line).unwrap_or(0) == 0 {
+                    break;
+                }
+                let hex = sz_line.trim().split(';').next().unwrap_or("0");
+                let chunk_sz = usize::from_str_radix(hex, 16).unwrap_or(0);
+                if chunk_sz == 0 {
+                    let mut trailing = String::new();
+                    let _ = reader.read_line(&mut trailing);
+                    break;
+                }
+                let start = buf.len();
+                buf.resize(start + chunk_sz, 0);
+                if reader.read_exact(&mut buf[start..]).is_err() {
+                    break;
+                }
+                let mut crlf = [0u8; 2];
+                let _ = reader.read_exact(&mut crlf);
+            }
+            serde_json::from_slice::<Value>(&buf).unwrap_or(Value::Null)
+        } else if content_length > 0 {
             let mut buf = vec![0u8; content_length];
             if reader.read_exact(&mut buf).is_err() {
                 break;
@@ -1719,13 +2348,14 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
         let json_bytes = serde_json::to_vec(&resp.body).unwrap_or_else(|_| b"{}".to_vec());
         let reason = match resp.status {
             200 => "OK",
+            204 => "No Content",
             400 => "Bad Request",
             404 => "Not Found",
             405 => "Method Not Allowed",
             _ => "Internal Server Error",
         };
         let header = format!(
-            "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nConnection: {}\r\n\r\n",
+            "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With\r\nConnection: {}\r\n\r\n",
             resp.status,
             reason,
             json_bytes.len(),
@@ -1790,12 +2420,49 @@ fn create_driver_from_capabilities(
         }
         return Ok(Box::new(BrowserCdpDriver::launch(cfg)?));
     }
+    let platform = str_cap("platformName").unwrap_or_default();
+    if platform.eq_ignore_ascii_case("android") {
+        if let Some(udid) = str_cap("appium:udid").or_else(|| str_cap("udid")) {
+            let port = caps
+                .get("ferroui:port")
+                .and_then(Value::as_u64)
+                .unwrap_or(9335) as u16;
+            let token = str_cap("ferroui:token").map(ToOwned::to_owned);
+            let adb = std::env::var("ADB").unwrap_or_else(|_| "adb".to_owned());
+            return Ok(Box::new(AndroidAdbDriver::connect(
+                adb,
+                udid,
+                port,
+                token,
+                Duration::from_secs(30),
+            )?));
+        }
+    }
+    if platform.eq_ignore_ascii_case("ios") {
+        if let Some(udid) = str_cap("appium:udid").or_else(|| str_cap("udid")) {
+            let port = caps
+                .get("ferroui:port")
+                .and_then(Value::as_u64)
+                .unwrap_or(9335) as u16;
+            let bundle = str_cap("appium:bundleId")
+                .or_else(|| str_cap("bundleId"))
+                .unwrap_or("org.ferroui.control-catalog");
+            let token = str_cap("ferroui:token").map(ToOwned::to_owned);
+            return Ok(Box::new(IosSimDriver::connect(
+                udid,
+                bundle,
+                port,
+                token,
+                Duration::from_secs(30),
+            )?));
+        }
+    }
     if let Some(app) = str_cap("appium:app").or_else(|| str_cap("app")) {
         let cfg = LaunchConfig::new(app);
         return Ok(Box::new(TcpDriver::launch(cfg)?));
     }
     Err(AutomationError::invalid_input(
-        "capabilities must specify one of `ferroui:addr`, `ferroui:siteDir`, or `appium:app`",
+        "capabilities must specify one of `ferroui:addr`, `ferroui:siteDir`, `appium:app`, or mobile `platformName` + `appium:udid`",
     ))
 }
 

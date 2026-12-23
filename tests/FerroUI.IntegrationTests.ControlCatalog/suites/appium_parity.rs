@@ -13,7 +13,7 @@
 
 use crate::runner::{SuiteConfig, SuiteContext};
 use ferroui_automation::appium::{
-    ActionChains, AppiumDriver, AppiumServer, By, Capabilities, Origin, PointerInput,
+    ActionChains, AppiumDriver, AppiumServer, By, Capabilities, Keys, Origin, PointerInput,
     ScreenRecordingOptions, Timeouts,
 };
 use ferroui_automation::prelude::*;
@@ -38,9 +38,24 @@ fn verify_full_appium_parity(driver: &AppiumDriver, settle: Duration) -> Result<
     let _ = driver.find_element(By::accessibility_id("DemoButton"))?;
 
     let xml = driver.page_source()?;
-    if !xml.contains("<AppiumAUT>") || !xml.contains("DemoButton") {
+    if !xml.contains("<AppiumAUT>")
+        || !xml.contains("DemoButton")
+        || !xml.contains("clickable=")
+        || !xml.contains("index=")
+        || !xml.contains("class=")
+    {
         return Err(AutomationError::assertion(
-            "GET /source did not return valid Appium XML containing DemoButton",
+            "GET /source did not return enriched Appium Inspector XML containing DemoButton",
+        ));
+    }
+
+    // Verify appium:settings snapshotMaxDepth controls XML snapshot depth
+    driver.update_settings(json!({ "snapshotMaxDepth": 2 }))?;
+    let shallow_xml = driver.page_source()?;
+    driver.update_settings(json!({ "snapshotMaxDepth": 64 }))?;
+    if shallow_xml.len() >= xml.len() {
+        return Err(AutomationError::assertion(
+            "appium:settings snapshotMaxDepth=2 did not reduce page_source XML size",
         ));
     }
 
@@ -82,8 +97,20 @@ fn verify_full_appium_parity(driver: &AppiumDriver, settle: Duration) -> Result<
     if rect.width <= 0.0 || rect.height <= 0.0 {
         return Err(AutomationError::assertion("invalid element rect"));
     }
+    let (lx, _ly) = btn_xpath.location()?;
+    let (sw, sh) = btn_xpath.size()?;
+    if sw <= 0.0 || sh <= 0.0 || (lx - rect.x).abs() > 1.0 {
+        return Err(AutomationError::assertion("invalid element location/size"));
+    }
     let _ = btn_xpath.computed_role()?;
     let _ = btn_xpath.attribute("id")?;
+    if btn_xpath.attribute("clickable")?.as_deref() != Some("true") {
+        return Err(AutomationError::assertion(
+            "Button attribute('clickable') did not return 'true'",
+        ));
+    }
+    let _ = btn_xpath.attribute("aria-label")?;
+    let _ = btn_xpath.attribute("bounds")?;
 
     // Appium Screen Recording + Clipboard + Contexts + Settings + W3C Actions + Execute Script
     driver.start_recording_screen(ScreenRecordingOptions::default())?;
@@ -110,12 +137,64 @@ fn verify_full_appium_parity(driver: &AppiumDriver, settle: Duration) -> Result<
                 .build(),
         );
     driver.perform_action_chains(chains)?;
+    // Verify W3C DELETE /actions releases held keyboard/pointer state cleanly
+    driver.perform_action_chains(ActionChains::new().key_down(Keys::SHIFT))?;
+    driver.release_actions()?;
+
+    // Verify Appium device commands: lock/unlock, app_state, system_time, wait_until
+    driver.lock()?;
+    if !driver.is_locked()? {
+        return Err(AutomationError::assertion("expected is_locked() == true after lock()"));
+    }
+    driver.unlock()?;
+    if driver.is_locked()? {
+        return Err(AutomationError::assertion("expected is_locked() == false after unlock()"));
+    }
+    if driver.app_state("org.ferroui.control-catalog")? != 4 {
+        return Err(AutomationError::assertion("expected app_state == 4 (running in foreground)"));
+    }
+    if driver.system_time()?.is_empty() {
+        return Err(AutomationError::assertion("GET /appium/device/system_time returned empty"));
+    }
+    let _ = driver.wait_until(
+        Duration::from_secs(2),
+        Duration::from_millis(40),
+        |d| Ok(Some(d.find_element(By::accessibility_id("DemoButton"))?.id().to_owned())),
+    )?;
+
+    // Strict W3C NoSuchAlert when no alert/dialog is open
+    match driver.dismiss_alert() {
+        Err(e) if e.to_string().to_ascii_lowercase().contains("no such alert") => {}
+        other => {
+            return Err(AutomationError::assertion(format!(
+                "expected W3C 'no such alert' when no dialog is open, got {other:?}"
+            )));
+        }
+    }
 
     // Execute Appium mobile:* and ferroui:* script extensions
     let dev_info = driver.execute_script("mobile: deviceInfo", vec![])?;
     if dev_info.is_null() {
         return Err(AutomationError::assertion(
             "mobile: deviceInfo returned null",
+        ));
+    }
+    let scr_info = driver.execute_script("mobile: deviceScreenInfo", vec![])?;
+    if scr_info["width"].as_f64().unwrap_or(0.0) <= 0.0 {
+        return Err(AutomationError::assertion(
+            "mobile: deviceScreenInfo returned invalid width",
+        ));
+    }
+    let app_info = driver.execute_script("mobile: activeAppInfo", vec![])?;
+    if app_info.get("bundleId").is_none() || app_info.get("pid").is_none() {
+        return Err(AutomationError::assertion(
+            "mobile: activeAppInfo missing bundleId/pid",
+        ));
+    }
+    let wins_val = driver.execute_script("mobile: listWindows", vec![])?;
+    if wins_val.as_array().is_none_or(|a| a.is_empty()) {
+        return Err(AutomationError::assertion(
+            "mobile: listWindows returned empty array",
         ));
     }
     let audit = driver.execute_script("ferroui: visualAudit", vec![])?;
@@ -125,6 +204,17 @@ fn verify_full_appium_parity(driver: &AppiumDriver, settle: Duration) -> Result<
         ));
     }
     let _ = driver.execute_script("mobile: tap", vec![json!({ "elementId": btn_xpath.id() })])?;
+    let _ = driver.execute_script(
+        "mobile: longClickGesture",
+        vec![json!({ "elementId": btn_xpath.id(), "duration": 80 })],
+    )?;
+    let _ = driver.execute_script(
+        "mobile: swipeGesture",
+        vec![json!({
+            "left": rect.x, "top": rect.y, "width": 160.0, "height": 160.0,
+            "direction": "up", "percent": 0.3
+        })],
+    )?;
 
     let rec_bytes = driver.stop_recording_screen()?;
     if !rec_bytes.starts_with(b"\x89PNG") {
@@ -144,6 +234,14 @@ fn verify_full_appium_parity(driver: &AppiumDriver, settle: Duration) -> Result<
     }
     driver.get("ferroui://page/Flyouts")?;
     std::thread::sleep(settle.max(Duration::from_millis(120)));
+
+    // Verify W3C StaleElementReference: DemoButton from the Buttons page is now stale!
+    if !btn_xpath.is_stale() {
+        return Err(AutomationError::assertion(
+            "expected DemoButton element handle to report stale element reference after navigating to Flyouts",
+        ));
+    }
+
     let flyout_btn = driver.find_element(By::xpath("//Button[contains(@text,'Click Me')]"))?;
     flyout_btn.click()?;
     std::thread::sleep(Duration::from_millis(150));

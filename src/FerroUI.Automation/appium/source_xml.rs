@@ -10,28 +10,28 @@ pub fn to_appium_xml(roots: &[TreeNode]) -> String {
     let mut out = String::with_capacity(4096);
     out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     out.push_str("<AppiumAUT>\n");
-    for root in roots {
-        write_node(root, 1, &mut out);
+    for (idx, root) in roots.iter().enumerate() {
+        write_node(root, idx, 1, &mut out);
     }
     out.push_str("</AppiumAUT>\n");
     out
 }
 
-fn write_node(node: &TreeNode, depth: usize, out: &mut String) {
+fn write_node(node: &TreeNode, index: usize, depth: usize, out: &mut String) {
     for _ in 0..depth {
         out.push_str("  ");
     }
     let tag = sanitize_xml_tag(&node.info.type_name);
     out.push('<');
     out.push_str(&tag);
-    write_attrs(&node.info, out);
+    write_attrs(&node.info, index, out);
 
     if node.children.is_empty() {
         out.push_str("/>\n");
     } else {
         out.push_str(">\n");
-        for child in &node.children {
-            write_node(child, depth + 1, out);
+        for (i, child) in node.children.iter().enumerate() {
+            write_node(child, i, depth + 1, out);
         }
         for _ in 0..depth {
             out.push_str("  ");
@@ -42,7 +42,10 @@ fn write_node(node: &TreeNode, depth: usize, out: &mut String) {
     }
 }
 
-fn write_attrs(el: &ElementInfo, out: &mut String) {
+fn write_attrs(el: &ElementInfo, index: usize, out: &mut String) {
+    push_attr(out, "index", &index.to_string());
+    push_attr(out, "package", "org.ferroui.app");
+    push_attr(out, "class", &el.type_name);
     push_attr(out, "node-id", &el.node_id.to_string());
     push_attr(out, "type", &el.type_name);
     if let Some(id) = el.automation_id.as_ref().or(el.name.as_ref()) {
@@ -69,6 +72,44 @@ fn write_attrs(el: &ElementInfo, out: &mut String) {
     if !el.classes.is_empty() {
         push_attr(out, "classes", &el.classes.join(" "));
     }
+    let is_checkable = el.checked.is_some()
+        || matches!(
+            el.type_name.as_str(),
+            "CheckBox" | "RadioButton" | "ToggleButton" | "ToggleSwitch" | "ToggleSplitButton"
+        );
+    let is_scrollable = matches!(
+        el.type_name.as_str(),
+        "ScrollViewer" | "ScrollView" | "ListBox" | "ListView" | "GridView" | "TreeView" | "TreeDataGrid" | "TableView"
+    );
+    let is_password = el.type_name == "PasswordBox"
+        || el.classes.iter().any(|c| c.eq_ignore_ascii_case("revealPasswordButton"));
+    let is_clickable = el.enabled
+        && el.visible
+        && (el.hittable
+            || matches!(
+                el.type_name.as_str(),
+                "Button"
+                    | "ToggleButton"
+                    | "RepeatButton"
+                    | "HyperlinkButton"
+                    | "DropDownButton"
+                    | "SplitButton"
+                    | "CheckBox"
+                    | "RadioButton"
+                    | "ToggleSwitch"
+                    | "MenuItem"
+                    | "TabItem"
+                    | "TabViewItem"
+                    | "NavigationViewItem"
+            ));
+    let is_focusable = el.enabled && (el.focused || is_clickable || el.type_name.contains("Text") || el.type_name.contains("Box"));
+    push_attr(out, "checkable", if is_checkable { "true" } else { "false" });
+    push_attr(out, "clickable", if is_clickable { "true" } else { "false" });
+    push_attr(out, "long-clickable", if is_clickable { "true" } else { "false" });
+    push_attr(out, "focusable", if is_focusable { "true" } else { "false" });
+    push_attr(out, "scrollable", if is_scrollable { "true" } else { "false" });
+    push_attr(out, "password", if is_password { "true" } else { "false" });
+    push_attr(out, "accessible", if el.visible { "true" } else { "false" });
     push_attr(out, "enabled", if el.enabled { "true" } else { "false" });
     push_attr(out, "visible", if el.visible { "true" } else { "false" });
     push_attr(out, "displayed", if el.visible { "true" } else { "false" });

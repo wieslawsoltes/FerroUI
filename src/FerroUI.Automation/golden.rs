@@ -274,6 +274,49 @@ impl GoldenReport {
         Ok(())
     }
 
+    /// Writes standard JUnit XML (`golden_junit.xml`) so CI systems surface every Golden result.
+    pub fn write_junit_xml(&self, path: impl AsRef<Path>) -> Result<()> {
+        if let Some(p) = path.as_ref().parent() {
+            std::fs::create_dir_all(p)?;
+        }
+        let mut xml = String::with_capacity(2048);
+        xml.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+        xml.push_str(&format!(
+            "<testsuite name=\"FerroUI.Golden.{}\" tests=\"{}\" failures=\"{}\" errors=\"0\" skipped=\"0\">\n",
+            xml_escape_attr(&self.platform),
+            self.records.len(),
+            self.failed_count()
+        ));
+        for r in &self.records {
+            let class = format!("golden.{}", r.theme.as_deref().unwrap_or("default"));
+            xml.push_str(&format!(
+                "  <testcase classname=\"{}\" name=\"{}\">",
+                xml_escape_attr(&class),
+                xml_escape_attr(&r.name)
+            ));
+            if matches!(r.status, GoldenStatus::Failed | GoldenStatus::MissingBaseline) {
+                let msg = r
+                    .message
+                    .as_deref()
+                    .unwrap_or("golden visual regression failure");
+                xml.push_str(&format!(
+                    "\n    <failure message=\"{}\">size={}x{} mismatch={:.4}% ({} px) ssim={:.4} baseline={}</failure>\n  ",
+                    xml_escape_attr(msg),
+                    r.width,
+                    r.height,
+                    r.mismatch_ratio * 100.0,
+                    r.diff_pixels,
+                    r.ssim,
+                    xml_escape_attr(&r.baseline_rel_path)
+                ));
+            }
+            xml.push_str("</testcase>\n");
+        }
+        xml.push_str("</testsuite>\n");
+        std::fs::write(path, xml)?;
+        Ok(())
+    }
+
     /// Generates a GitHub Actions `$GITHUB_STEP_SUMMARY`-compatible Markdown summary table.
     pub fn to_github_markdown(&self) -> String {
         let mut md = String::new();
@@ -596,13 +639,16 @@ impl GoldenSuite {
     }
 
     /// Writes `golden_results.json`, `golden_report.html` (interactive 4-mode review workbench),
-    /// `golden_summary.md` (CI step summary), and updates `manifest.json` when baselines changed.
+    /// `golden_summary.md` (CI step summary), `golden_junit.xml` (CI JUnit ingestion), and updates
+    /// `manifest.json` when baselines changed.
     pub fn finish(&self) -> Result<&GoldenReport> {
         std::fs::create_dir_all(&self.output_dir)?;
         self.report
             .write_json(self.output_dir.join("golden_results.json"))?;
         self.report
             .write_html(self.output_dir.join("golden_report.html"))?;
+        self.report
+            .write_junit_xml(self.output_dir.join("golden_junit.xml"))?;
         std::fs::write(
             self.output_dir.join("golden_summary.md"),
             self.report.to_github_markdown(),
@@ -709,6 +755,20 @@ pub fn compare_images(
                 let dimmed = (u16::from(lum) / 3 + 170).min(255) as u8;
                 diff_buf.pixels[idx..idx + 4].copy_from_slice(&[dimmed, dimmed, dimmed, 255]);
             }
+        }
+    }
+
+    // Draw mask border + optional mask label on the diff buffer for visual clarity.
+    for m in &opts.masks {
+        diff_buf.stroke_rect(m.rect, Rgba::CYAN, 2);
+        if let Some(ref lbl) = m.label {
+            diff_buf.draw_text(
+                m.rect.x.round() as i32 + 4,
+                m.rect.y.round() as i32 + 4,
+                &format!("MASK: {lbl}"),
+                Rgba::WHITE,
+                1,
+            );
         }
     }
 
@@ -1309,6 +1369,23 @@ render();
         mode = report.mode,
         data_json = data_json,
     )
+}
+
+fn xml_escape_attr(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            '\n' | '\r' | '\t' => out.push(' '),
+            c if (c as u32) < 0x20 => {}
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 fn sanitize_golden_name(raw: &str) -> String {

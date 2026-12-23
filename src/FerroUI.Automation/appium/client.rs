@@ -350,6 +350,34 @@ impl AppiumDriver {
         Ok(())
     }
 
+    pub fn close_window(&self) -> Result<Vec<String>> {
+        let val = self
+            .transport
+            .request("DELETE", &self.spath("window"), Value::Null)?;
+        Ok(val
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(ToOwned::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
+    pub fn new_window(&self, window_type: &str) -> Result<String> {
+        let val = self.transport.request(
+            "POST",
+            &self.spath("window/new"),
+            json!({ "type": window_type }),
+        )?;
+        Ok(val
+            .get("handle")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned())
+    }
+
     pub fn window_rect(&self) -> Result<Rect> {
         let val = self
             .transport
@@ -551,6 +579,78 @@ impl AppiumDriver {
         Ok(())
     }
 
+    pub fn long_press_keycode(&self, keycode: u32) -> Result<()> {
+        let _ = self.transport.request(
+            "POST",
+            &self.spath("appium/device/long_press_keycode"),
+            json!({ "keycode": keycode }),
+        )?;
+        Ok(())
+    }
+
+    pub fn system_time(&self) -> Result<String> {
+        let val = self.transport.request(
+            "GET",
+            &self.spath("appium/device/system_time"),
+            Value::Null,
+        )?;
+        Ok(val.as_str().unwrap_or_default().to_owned())
+    }
+
+    pub fn app_state(&self, app_id: &str) -> Result<u32> {
+        let val = self.transport.request(
+            "POST",
+            &self.spath("appium/device/app_state"),
+            json!({ "appId": app_id }),
+        )?;
+        Ok(val.as_u64().unwrap_or(0) as u32)
+    }
+
+    pub fn lock(&self) -> Result<()> {
+        let _ = self
+            .transport
+            .request("POST", &self.spath("appium/device/lock"), json!({}))?;
+        Ok(())
+    }
+
+    pub fn unlock(&self) -> Result<()> {
+        let _ = self
+            .transport
+            .request("POST", &self.spath("appium/device/unlock"), json!({}))?;
+        Ok(())
+    }
+
+    pub fn is_locked(&self) -> Result<bool> {
+        let val = self.transport.request(
+            "POST",
+            &self.spath("appium/device/is_locked"),
+            json!({}),
+        )?;
+        Ok(val.as_bool().unwrap_or(false))
+    }
+
+    /// Explicit Selenium/Appium `WebDriverWait`-style polling wait until `predicate` returns `Ok(Some(T))`.
+    pub fn wait_until<T>(
+        &self,
+        timeout: Duration,
+        poll_interval: Duration,
+        mut predicate: impl FnMut(&Self) -> Result<Option<T>>,
+    ) -> Result<T> {
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            if let Some(val) = predicate(self)? {
+                return Ok(val);
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err(AutomationError::timeout(format!(
+                    "AppiumDriver::wait_until timed out after {}ms",
+                    timeout.as_millis()
+                )));
+            }
+            std::thread::sleep(poll_interval.max(Duration::from_millis(10)));
+        }
+    }
+
     pub fn hide_keyboard(&self) -> Result<()> {
         let _ = self.transport.request(
             "POST",
@@ -596,6 +696,15 @@ impl AppiumDriver {
         let _ = self
             .transport
             .request("POST", &self.spath("alert/dismiss"), json!({}))?;
+        Ok(())
+    }
+
+    pub fn send_alert_text(&self, text: &str) -> Result<()> {
+        let _ = self.transport.request(
+            "POST",
+            &self.spath("alert/text"),
+            json!({ "text": text }),
+        )?;
         Ok(())
     }
 
@@ -697,21 +806,24 @@ impl WebElement {
     }
 
     pub fn attribute(&self, name: &str) -> Result<Option<String>> {
+        let enc = percent_encode_segment(name);
         let val = self
             .transport
-            .request("GET", &self.epath(&format!("attribute/{name}")), Value::Null)?;
+            .request("GET", &self.epath(&format!("attribute/{enc}")), Value::Null)?;
         Ok(val.as_str().map(ToOwned::to_owned))
     }
 
     pub fn property(&self, name: &str) -> Result<Value> {
+        let enc = percent_encode_segment(name);
         self.transport
-            .request("GET", &self.epath(&format!("property/{name}")), Value::Null)
+            .request("GET", &self.epath(&format!("property/{enc}")), Value::Null)
     }
 
     pub fn css_value(&self, name: &str) -> Result<String> {
+        let enc = percent_encode_segment(name);
         let val = self
             .transport
-            .request("GET", &self.epath(&format!("css/{name}")), Value::Null)?;
+            .request("GET", &self.epath(&format!("css/{enc}")), Value::Null)?;
         Ok(val.as_str().unwrap_or_default().to_owned())
     }
 
@@ -720,6 +832,42 @@ impl WebElement {
             .transport
             .request("GET", &self.epath("rect"), Value::Null)?;
         Ok(serde_json::from_value(val)?)
+    }
+
+    pub fn location(&self) -> Result<(f64, f64)> {
+        let val = self
+            .transport
+            .request("GET", &self.epath("location"), Value::Null)?;
+        Ok((
+            val.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+            val.get("y").and_then(Value::as_f64).unwrap_or(0.0),
+        ))
+    }
+
+    pub fn size(&self) -> Result<(f64, f64)> {
+        let val = self
+            .transport
+            .request("GET", &self.epath("size"), Value::Null)?;
+        Ok((
+            val.get("width").and_then(Value::as_f64).unwrap_or(0.0),
+            val.get("height").and_then(Value::as_f64).unwrap_or(0.0),
+        ))
+    }
+
+    pub fn submit(&self) -> Result<()> {
+        let _ = self
+            .transport
+            .request("POST", &self.epath("submit"), json!({}))?;
+        Ok(())
+    }
+
+    /// Returns `true` if the server reports `stale element reference` for this element handle.
+    pub fn is_stale(&self) -> bool {
+        match self.transport.request("GET", &self.epath("enabled"), Value::Null) {
+            Err(AutomationError::Protocol(msg)) if msg.contains("stale element reference") => true,
+            Err(AutomationError::NotFound(_)) => true,
+            _ => false,
+        }
     }
 
     pub fn is_selected(&self) -> Result<bool> {
@@ -880,6 +1028,7 @@ fn http_json_request(
         .unwrap_or(500);
 
     let mut content_len: Option<usize> = None;
+    let mut is_chunked = false;
     loop {
         let mut hline = String::new();
         if reader.read_line(&mut hline)? == 0 || hline.trim().is_empty() {
@@ -888,12 +1037,33 @@ fn http_json_request(
         if let Some((k, v)) = hline.split_once(':') {
             if k.eq_ignore_ascii_case("content-length") {
                 content_len = v.trim().parse().ok();
+            } else if k.eq_ignore_ascii_case("transfer-encoding")
+                && v.to_ascii_lowercase().contains("chunked")
+            {
+                is_chunked = true;
             }
         }
     }
 
     let mut resp_bytes = Vec::new();
-    if let Some(len) = content_len {
+    if is_chunked {
+        loop {
+            let mut sz_line = String::new();
+            if reader.read_line(&mut sz_line)? == 0 {
+                break;
+            }
+            let hex = sz_line.trim().split(';').next().unwrap_or("0");
+            let chunk_sz = usize::from_str_radix(hex, 16).unwrap_or(0);
+            if chunk_sz == 0 {
+                break;
+            }
+            let start = resp_bytes.len();
+            resp_bytes.resize(start + chunk_sz, 0);
+            reader.read_exact(&mut resp_bytes[start..])?;
+            let mut crlf = [0u8; 2];
+            let _ = reader.read_exact(&mut crlf);
+        }
+    } else if let Some(len) = content_len {
         resp_bytes.resize(len, 0);
         reader.read_exact(&mut resp_bytes)?;
     } else {
@@ -901,4 +1071,16 @@ fn http_json_request(
     }
     let body: Value = serde_json::from_slice(&resp_bytes).unwrap_or(Value::Null);
     Ok(HttpResponse { status, body })
+}
+
+fn percent_encode_segment(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }

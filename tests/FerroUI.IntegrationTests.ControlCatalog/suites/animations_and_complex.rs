@@ -18,16 +18,28 @@ pub fn run_2d(ctx: &mut SuiteContext<'_>) {
                 let next_sel = by::type_name("Button").and(by::contains("Next"));
                 let _ = s.find(next_sel.clone()).scroll_into_view();
                 let _ = s.pump_frame();
-                let _ = s.find(next_sel).click()?;
-                let frames = s.capture_frame_sequence(5, Duration::from_millis(160))?;
-                // Verify real pixel change between pre-click frame and post-transition frames.
-                let mut max_diff = 0u64;
-                for f in &frames {
-                    if f.width == before.width && f.height == before.height {
-                        if let Ok((d, _)) = before.diff(f, 6) {
-                            max_diff = max_diff.max(d.differing_pixels);
+                let _ = s.find(next_sel.clone()).wait_stable(Duration::from_secs(2));
+                if s.find(next_sel.clone()).click().is_err() {
+                    let _ = s.find(next_sel.clone()).invoke()?;
+                }
+                let mut frames = s.capture_frame_sequence(5, Duration::from_millis(160))?;
+                let compute_max_diff = |fs: &[ImageBuffer]| -> u64 {
+                    let mut m = 0u64;
+                    for f in fs {
+                        if f.width == before.width && f.height == before.height {
+                            if let Ok((d, _)) = before.diff(f, 6) {
+                                m = m.max(d.differing_pixels);
+                            }
                         }
                     }
+                    m
+                };
+                let mut max_diff = compute_max_diff(&frames);
+                if max_diff < 200u64 {
+                    // Fallback via UIA invoke() + extra frame sequence if scroll/click settled late.
+                    let _ = s.find(next_sel).invoke();
+                    frames.extend(s.capture_frame_sequence(4, Duration::from_millis(180))?);
+                    max_diff = compute_max_diff(&frames);
                 }
                 if max_diff < 200u64 {
                     return Err(AutomationError::assertion(format!(

@@ -396,7 +396,7 @@ pub struct LogEntry {
     pub message: String,
 }
 
-/// Standard W3C WebDriver error codes & HTTP status mapping (W3C WebDriver §6.6).
+    /// Standard W3C WebDriver error codes & HTTP status mapping (W3C WebDriver §6.6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WebDriverErrorCode {
     ElementClickIntercepted,
@@ -407,12 +407,18 @@ pub enum WebDriverErrorCode {
     JavascriptError,
     MoveTargetOutOfBounds,
     NoSuchAlert,
+    NoSuchCookie,
     NoSuchElement,
+    NoSuchFrame,
+    NoSuchShadowRoot,
     NoSuchWindow,
+    ScriptTimeout,
     SessionNotCreated,
     StaleElementReference,
     Timeout,
     UnableToCaptureScreen,
+    UnableToSetCookie,
+    UnexpectedAlertOpen,
     UnknownCommand,
     UnknownError,
     UnknownMethod,
@@ -430,12 +436,18 @@ impl WebDriverErrorCode {
             Self::JavascriptError => "javascript error",
             Self::MoveTargetOutOfBounds => "move target out of bounds",
             Self::NoSuchAlert => "no such alert",
+            Self::NoSuchCookie => "no such cookie",
             Self::NoSuchElement => "no such element",
+            Self::NoSuchFrame => "no such frame",
+            Self::NoSuchShadowRoot => "no such shadow root",
             Self::NoSuchWindow => "no such window",
+            Self::ScriptTimeout => "script timeout",
             Self::SessionNotCreated => "session not created",
             Self::StaleElementReference => "stale element reference",
             Self::Timeout => "timeout",
             Self::UnableToCaptureScreen => "unable to capture screen",
+            Self::UnableToSetCookie => "unable to set cookie",
+            Self::UnexpectedAlertOpen => "unexpected alert open",
             Self::UnknownCommand => "unknown command",
             Self::UnknownError => "unknown error",
             Self::UnknownMethod => "unknown method",
@@ -451,16 +463,22 @@ impl WebDriverErrorCode {
             | Self::InvalidSelector => 400,
             Self::InvalidSessionId
             | Self::NoSuchAlert
+            | Self::NoSuchCookie
             | Self::NoSuchElement
+            | Self::NoSuchFrame
+            | Self::NoSuchShadowRoot
             | Self::NoSuchWindow
             | Self::StaleElementReference
             | Self::UnknownCommand => 404,
             Self::UnknownMethod => 405,
             Self::JavascriptError
             | Self::MoveTargetOutOfBounds
+            | Self::ScriptTimeout
             | Self::SessionNotCreated
             | Self::Timeout
             | Self::UnableToCaptureScreen
+            | Self::UnableToSetCookie
+            | Self::UnexpectedAlertOpen
             | Self::UnknownError
             | Self::UnsupportedOperation => 500,
         }

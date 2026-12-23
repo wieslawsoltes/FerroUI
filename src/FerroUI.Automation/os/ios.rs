@@ -1,9 +1,14 @@
-//! iOS Simulator OS-level interaction and screen capture backend over `xcrun simctl` plus
-//! macOS Quartz `CGEventPost` canvas injection into `Simulator.app`.
+//! Full iOS Simulator OS-level automation driver over official Apple `xcrun simctl` plus
+//! native macOS Quartz `CGEventPost` & `AXUIElement` `Simulator.app` canvas injection:
+//! - Real touch tap, double-tap, long-press, swipe, and 2-finger pinch (Option-drag in `Simulator.app`)
+//! - Full keyboard, chords & Unicode typing routed into `Simulator.app`
+//! - Native clipboard (`xcrun simctl pbcopy` / `pbpaste`), dark/light appearance (`simctl ui appearance`)
+//! - Orientation rotation (`Cmd+Right` / `Cmd+Left`), deep links (`simctl openurl`), privacy & app lifecycle
+//! - Native framebuffer capture (`xcrun simctl io screenshot`) and `Simulator.app` window/AX tree inspection
 
 use crate::annotation::ImageBuffer;
 use crate::error::{AutomationError, Result};
-use crate::os::{OsInteraction, OsWindowRect};
+use crate::os::{OsCapabilities, OsInteraction, OsScreenInfo, OsWindowInfo, OsWindowRect};
 use crate::protocol::{Modifiers, MouseButton, PointF};
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -81,6 +86,44 @@ impl IosSimctlBackend {
         Ok(())
     }
 
+    /// Launches an installed iOS bundle identifier inside the booted simulator.
+    pub fn launch_app(&self, bundle_id: &str) -> Result<()> {
+        let status = Command::new("xcrun")
+            .args(["simctl", "launch", &self.udid, bundle_id])
+            .status()
+            .map_err(|e| AutomationError::transport(format!("xcrun simctl launch failed: {e}")))?;
+        if !status.success() {
+            return Err(AutomationError::transport("xcrun simctl launch failed"));
+        }
+        Ok(())
+    }
+
+    /// Terminates a running iOS bundle identifier inside the booted simulator.
+    pub fn terminate_app(&self, bundle_id: &str) -> Result<()> {
+        let status = Command::new("xcrun")
+            .args(["simctl", "terminate", &self.udid, bundle_id])
+            .status()
+            .map_err(|e| {
+                AutomationError::transport(format!("xcrun simctl terminate failed: {e}"))
+            })?;
+        if !status.success() {
+            return Err(AutomationError::transport("xcrun simctl terminate failed"));
+        }
+        Ok(())
+    }
+
+    /// Grants an iOS Simulator TCC privacy permission (e.g. `"photos"`, `"camera"`, `"location"`).
+    pub fn grant_privacy(&self, service: &str, bundle_id: &str) -> Result<()> {
+        let status = Command::new("xcrun")
+            .args(["simctl", "privacy", &self.udid, "grant", service, bundle_id])
+            .status()
+            .map_err(|e| AutomationError::transport(format!("xcrun simctl privacy failed: {e}")))?;
+        if !status.success() {
+            return Err(AutomationError::transport("xcrun simctl privacy grant failed"));
+        }
+        Ok(())
+    }
+
     /// Ensures `Simulator.app` is launched and focused on the macOS host so Quartz HID events hit it.
     pub fn focus_simulator(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
@@ -129,6 +172,21 @@ impl OsInteraction for IosSimctlBackend {
         "ios-simctl"
     }
 
+    fn capabilities(&self) -> OsCapabilities {
+        OsCapabilities {
+            mouse: cfg!(target_os = "macos"),
+            keyboard: cfg!(target_os = "macos"),
+            touch: cfg!(target_os = "macos"),
+            multi_touch: cfg!(target_os = "macos"),
+            window_management: cfg!(target_os = "macos"),
+            clipboard: true,
+            native_dialogs: cfg!(target_os = "macos"),
+            accessibility_tree: cfg!(target_os = "macos"),
+            appearance: true,
+            orientation: cfg!(target_os = "macos"),
+        }
+    }
+
     fn check_ready(&self) -> Result<()> {
         let out = Command::new("xcrun")
             .args(["simctl", "list", "devices", "booted"])
@@ -148,6 +206,21 @@ impl OsInteraction for IosSimctlBackend {
         }
     }
 
+    fn screen_info(&self) -> Result<OsScreenInfo> {
+        let shot = self.capture_screen()?;
+        let scale = if shot.width >= 1100 { 3.0 } else { 2.0 };
+        Ok(OsScreenInfo {
+            width: shot.width,
+            height: shot.height,
+            scale,
+            orientation: if shot.height > shot.width {
+                "portrait".to_owned()
+            } else {
+                "landscape".to_owned()
+            },
+        })
+    }
+
     fn mouse_move(&self, point: PointF) -> Result<()> {
         #[cfg(target_os = "macos")]
         {
@@ -156,6 +229,34 @@ impl OsInteraction for IosSimctlBackend {
         #[cfg(not(target_os = "macos"))]
         {
             let _ = point;
+            Err(AutomationError::unsupported(
+                "iOS Simulator pointer injection requires macOS",
+            ))
+        }
+    }
+
+    fn mouse_down(&self, point: PointF, button: MouseButton) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        {
+            crate::os::macos::MacOsBackend.mouse_down(point, button)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (point, button);
+            Err(AutomationError::unsupported(
+                "iOS Simulator pointer injection requires macOS",
+            ))
+        }
+    }
+
+    fn mouse_up(&self, point: PointF, button: MouseButton) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        {
+            crate::os::macos::MacOsBackend.mouse_up(point, button)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (point, button);
             Err(AutomationError::unsupported(
                 "iOS Simulator pointer injection requires macOS",
             ))
@@ -210,6 +311,34 @@ impl OsInteraction for IosSimctlBackend {
         }
     }
 
+    fn key_down(&self, key: &str) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        {
+            crate::os::macos::MacOsBackend.key_down(key)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = key;
+            Err(AutomationError::unsupported(
+                "iOS Simulator keyboard injection requires macOS",
+            ))
+        }
+    }
+
+    fn key_up(&self, key: &str) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        {
+            crate::os::macos::MacOsBackend.key_up(key)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = key;
+            Err(AutomationError::unsupported(
+                "iOS Simulator keyboard injection requires macOS",
+            ))
+        }
+    }
+
     fn key_press(&self, key: &str, modifiers: Modifiers) -> Result<()> {
         #[cfg(target_os = "macos")]
         {
@@ -238,6 +367,30 @@ impl OsInteraction for IosSimctlBackend {
         }
     }
 
+    fn touch_pinch(
+        &self,
+        center: PointF,
+        start_radius: f64,
+        end_radius: f64,
+        duration_ms: u32,
+    ) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        {
+            // Simulator.app translates Option-held drag symmetrically around the window center into a 2-finger pinch.
+            let steps = (duration_ms / 16).clamp(6, 24);
+            let from = PointF::new(center.x + start_radius, center.y);
+            let to = PointF::new(center.x + end_radius, center.y);
+            crate::os::macos::option_drag(from, to, steps)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (center, start_radius, end_radius, duration_ms);
+            Err(AutomationError::unsupported(
+                "iOS Simulator pinch requires macOS",
+            ))
+        }
+    }
+
     fn capture_screen(&self) -> Result<ImageBuffer> {
         let tmp = std::env::temp_dir().join(format!(
             "ferroui-ios-sim-{}-{}.png",
@@ -262,6 +415,21 @@ impl OsInteraction for IosSimctlBackend {
         ImageBuffer::from_png(&bytes)
     }
 
+    fn list_windows(&self) -> Result<Vec<OsWindowInfo>> {
+        let rect = self.window_rect_for_pid(0)?;
+        Ok(vec![OsWindowInfo {
+            id: 1,
+            pid: 0,
+            title: self
+                .device_name
+                .clone()
+                .unwrap_or_else(|| self.udid.clone()),
+            bounds: rect,
+            focused: true,
+            minimized: false,
+        }])
+    }
+
     fn window_rect_for_pid(&self, _pid: u32) -> Result<OsWindowRect> {
         #[cfg(target_os = "macos")]
         {
@@ -277,6 +445,102 @@ impl OsInteraction for IosSimctlBackend {
 
     fn focus_window_for_pid(&self, _pid: u32) -> Result<()> {
         self.focus_simulator()
+    }
+
+    fn move_window_for_pid(&self, _pid: u32, x: f64, y: f64) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        {
+            let pid = crate::os::macos::pid_by_owner_name("Simulator").ok_or_else(|| {
+                AutomationError::not_found("Simulator.app process not found")
+            })?;
+            crate::os::macos::MacOsBackend.move_window_for_pid(pid, x, y)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (x, y);
+            Err(AutomationError::unsupported(
+                "iOS Simulator window move requires macOS",
+            ))
+        }
+    }
+
+    fn resize_window_for_pid(&self, _pid: u32, width: f64, height: f64) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        {
+            let pid = crate::os::macos::pid_by_owner_name("Simulator").ok_or_else(|| {
+                AutomationError::not_found("Simulator.app process not found")
+            })?;
+            crate::os::macos::MacOsBackend.resize_window_for_pid(pid, width, height)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (width, height);
+            Err(AutomationError::unsupported(
+                "iOS Simulator window resize requires macOS",
+            ))
+        }
+    }
+
+    fn get_clipboard(&self) -> Result<String> {
+        IosSimctlBackend::get_clipboard(self)
+    }
+
+    fn set_clipboard(&self, text: &str) -> Result<()> {
+        IosSimctlBackend::set_clipboard(self, text)
+    }
+
+    fn click_native_dialog_button(&self, _pid: u32, button_label: &str) -> Result<bool> {
+        #[cfg(target_os = "macos")]
+        {
+            if let Some(pid) = crate::os::macos::pid_by_owner_name("Simulator") {
+                return crate::os::macos::MacOsBackend
+                    .click_native_dialog_button(pid, button_label);
+            }
+            Ok(false)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = button_label;
+            Ok(false)
+        }
+    }
+
+    fn native_accessibility_summary(&self, _pid: u32) -> Result<String> {
+        #[cfg(target_os = "macos")]
+        {
+            let pid = crate::os::macos::pid_by_owner_name("Simulator").ok_or_else(|| {
+                AutomationError::not_found("Simulator.app process not found")
+            })?;
+            crate::os::macos::MacOsBackend.native_accessibility_summary(pid)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            Err(AutomationError::unsupported(
+                "iOS Simulator AX inspection requires macOS",
+            ))
+        }
+    }
+
+    fn set_appearance(&self, dark: bool) -> Result<()> {
+        IosSimctlBackend::set_appearance(self, dark)
+    }
+
+    fn set_orientation(&self, landscape: bool) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        {
+            self.focus_simulator()?;
+            let key = if landscape { "Right" } else { "Left" };
+            let mut mods = Modifiers::NONE;
+            mods.meta = true;
+            crate::os::macos::MacOsBackend.key_press(key, mods)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = landscape;
+            Err(AutomationError::unsupported(
+                "iOS Simulator orientation requires macOS",
+            ))
+        }
     }
 }
 

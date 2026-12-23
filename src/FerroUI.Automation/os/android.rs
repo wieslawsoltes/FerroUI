@@ -1,9 +1,13 @@
-//! Android OS-level interaction and screen capture backend over `adb`
-//! (`adb shell input tap/swipe/text/keyevent` and `adb exec-out screencap -p`).
+//! Full Android OS-level automation driver over official Android SDK `adb`:
+//! - Real touch tap, double-tap, long-press, swipe, and full keyboard/keycombination chords
+//! - Real `uiautomator dump` Android Accessibility tree & native `AlertDialog`/permission button tap
+//! - Display metrics (`wm size`, `wm density`), orientation (`user_rotation`), dark mode (`cmd uimode`)
+//! - Native clipboard (`cmd clipboard`), framebuffer capture (`adb exec-out screencap -p`)
+//! - App lifecycle (`am start`, `am force-stop`, notifications, hardware Back/Home)
 
 use crate::annotation::ImageBuffer;
 use crate::error::{AutomationError, Result};
-use crate::os::{OsInteraction, OsWindowRect};
+use crate::os::{OsCapabilities, OsInteraction, OsScreenInfo, OsWindowInfo, OsWindowRect};
 use crate::protocol::{Modifiers, MouseButton, PointF};
 use std::path::PathBuf;
 use std::process::Command;
@@ -56,6 +60,40 @@ impl AndroidAdbBackend {
         Ok((w, h, scale))
     }
 
+    /// Starts an Android Activity component (e.g. `"org.ferroui.controlcatalog/org.ferroui.android.FerroMainActivity"`).
+    pub fn launch_activity(&self, component: &str) -> Result<()> {
+        self.adb_status(&["shell", "am", "start", "-W", "-n", component])
+    }
+
+    /// Force-stops an Android application package.
+    pub fn force_stop(&self, package: &str) -> Result<()> {
+        self.adb_status(&["shell", "am", "force-stop", package])
+    }
+
+    /// Opens the Android system notification shade.
+    pub fn open_notifications(&self) -> Result<()> {
+        self.adb_status(&["shell", "cmd", "statusbar", "expand-notifications"])
+    }
+
+    /// Presses the Android hardware/system Back button.
+    pub fn press_back(&self) -> Result<()> {
+        self.adb_status(&["shell", "input", "keyevent", "4"])
+    }
+
+    /// Presses the Android system Home button.
+    pub fn press_home(&self) -> Result<()> {
+        self.adb_status(&["shell", "input", "keyevent", "3"])
+    }
+
+    /// Dumps the live Android system Accessibility XML via `uiautomator dump`.
+    pub fn dump_uiautomator_xml(&self) -> Result<String> {
+        let remote = "/data/local/tmp/ferroui_uidump.xml";
+        self.adb_status(&["shell", "uiautomator", "dump", remote])?;
+        let xml = self.adb_output(&["shell", "cat", remote])?;
+        let _ = self.adb_status(&["shell", "rm", "-f", remote]);
+        Ok(xml)
+    }
+
     fn adb_status(&self, args: &[&str]) -> Result<()> {
         let out = Command::new(&self.adb_bin)
             .args(["-s", &self.serial])
@@ -96,6 +134,21 @@ impl OsInteraction for AndroidAdbBackend {
         "android-adb"
     }
 
+    fn capabilities(&self) -> OsCapabilities {
+        OsCapabilities {
+            mouse: true,
+            keyboard: true,
+            touch: true,
+            multi_touch: false,
+            window_management: false,
+            clipboard: true,
+            native_dialogs: true,
+            accessibility_tree: true,
+            appearance: true,
+            orientation: true,
+        }
+    }
+
     fn check_ready(&self) -> Result<()> {
         let state = self.adb_output(&["get-state"])?;
         if state.trim() == "device" {
@@ -109,8 +162,21 @@ impl OsInteraction for AndroidAdbBackend {
         }
     }
 
+    fn screen_info(&self) -> Result<OsScreenInfo> {
+        let (w, h, scale) = self.display_metrics()?;
+        Ok(OsScreenInfo {
+            width: w,
+            height: h,
+            scale,
+            orientation: if h > w {
+                "portrait".to_owned()
+            } else {
+                "landscape".to_owned()
+            },
+        })
+    }
+
     fn mouse_move(&self, _point: PointF) -> Result<()> {
-        // Android touch-first devices do not require a separate pointer hover move before tap.
         Ok(())
     }
 
@@ -134,11 +200,34 @@ impl OsInteraction for AndroidAdbBackend {
         self.touch_swipe(point, to, 180)
     }
 
-    fn key_press(&self, key: &str, _modifiers: Modifiers) -> Result<()> {
+    fn key_press(&self, key: &str, modifiers: Modifiers) -> Result<()> {
         let code = android_keycode(key).ok_or_else(|| {
             AutomationError::invalid_input(format!("unsupported Android keyevent '{key}'"))
         })?;
+        let mut codes: Vec<String> = Vec::new();
+        if modifiers.ctrl {
+            codes.push("113".to_owned()); // KEYCODE_CTRL_LEFT
+        }
+        if modifiers.alt {
+            codes.push("57".to_owned()); // KEYCODE_ALT_LEFT
+        }
+        if modifiers.shift {
+            codes.push("59".to_owned()); // KEYCODE_SHIFT_LEFT
+        }
+        if modifiers.meta {
+            codes.push("117".to_owned()); // KEYCODE_META_LEFT
+        }
         let code_str = code.to_string();
+        if !codes.is_empty() {
+            codes.push(code_str.clone());
+            let mut args: Vec<&str> = vec!["shell", "input", "keycombination"];
+            for c in &codes {
+                args.push(c.as_str());
+            }
+            if self.adb_status(&args).is_ok() {
+                return Ok(());
+            }
+        }
         self.adb_status(&["shell", "input", "keyevent", &code_str])
     }
 
@@ -146,7 +235,6 @@ impl OsInteraction for AndroidAdbBackend {
         if text.is_empty() {
             return Ok(());
         }
-        // `adb shell input text` treats `%s` as space and requires shell-safe escaping.
         let mut escaped = String::with_capacity(text.len() * 2);
         for ch in text.chars() {
             match ch {
@@ -178,6 +266,11 @@ impl OsInteraction for AndroidAdbBackend {
         self.adb_status(&["shell", "input", "tap", &x, &y])
     }
 
+    fn touch_long_press(&self, point: PointF, duration_ms: u32) -> Result<()> {
+        let dur = duration_ms.clamp(350, 4000);
+        self.touch_swipe(point, point, dur)
+    }
+
     fn touch_swipe(&self, from: PointF, to: PointF, duration_ms: u32) -> Result<()> {
         let x1 = format!("{}", from.x.round() as i32);
         let y1 = format!("{}", from.y.round() as i32);
@@ -198,6 +291,24 @@ impl OsInteraction for AndroidAdbBackend {
         ImageBuffer::from_png(&out.stdout)
     }
 
+    fn list_windows(&self) -> Result<Vec<OsWindowInfo>> {
+        let (w, h, scale) = self.display_metrics()?;
+        Ok(vec![OsWindowInfo {
+            id: 1,
+            pid: 0,
+            title: self.serial.clone(),
+            bounds: OsWindowRect {
+                x: 0.0,
+                y: 0.0,
+                width: f64::from(w),
+                height: f64::from(h),
+                input_scale: scale,
+            },
+            focused: true,
+            minimized: false,
+        }])
+    }
+
     fn window_rect_for_pid(&self, _pid: u32) -> Result<OsWindowRect> {
         let (w, h, scale) = self.display_metrics()?;
         Ok(OsWindowRect {
@@ -208,6 +319,80 @@ impl OsInteraction for AndroidAdbBackend {
             input_scale: scale,
         })
     }
+
+    fn set_clipboard(&self, text: &str) -> Result<()> {
+        self.adb_status(&["shell", "cmd", "clipboard", "set-text", text])
+    }
+
+    fn get_clipboard(&self) -> Result<String> {
+        let raw = self.adb_output(&["shell", "cmd", "clipboard", "get-text"])?;
+        Ok(raw.trim().to_owned())
+    }
+
+    fn click_native_dialog_button(&self, _pid: u32, button_label: &str) -> Result<bool> {
+        let xml = self.dump_uiautomator_xml()?;
+        if let Some(center) = find_uiautomator_node_center(&xml, button_label) {
+            self.touch_tap(center)?;
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    fn native_accessibility_summary(&self, _pid: u32) -> Result<String> {
+        self.dump_uiautomator_xml()
+    }
+
+    fn set_appearance(&self, dark: bool) -> Result<()> {
+        let mode = if dark { "yes" } else { "no" };
+        self.adb_status(&["shell", "cmd", "uimode", "night", mode])
+    }
+
+    fn set_orientation(&self, landscape: bool) -> Result<()> {
+        self.adb_status(&["shell", "settings", "put", "system", "accelerometer_rotation", "0"])?;
+        let rot = if landscape { "1" } else { "0" };
+        self.adb_status(&["shell", "settings", "put", "system", "user_rotation", rot])
+    }
+}
+
+/// Extracts the center point of the first Android `uiautomator` XML `<node>` whose `text` or
+/// `content-desc` matches `label` case-insensitively.
+fn find_uiautomator_node_center(xml: &str, label: &str) -> Option<PointF> {
+    let want = label.trim().to_ascii_lowercase();
+    for segment in xml.split("<node ") {
+        let tag_end = segment.find('>')?;
+        let attrs = &segment[..tag_end];
+        let text = extract_xml_attr(attrs, "text").unwrap_or_default();
+        let desc = extract_xml_attr(attrs, "content-desc").unwrap_or_default();
+        if text.trim().eq_ignore_ascii_case(&want) || desc.trim().eq_ignore_ascii_case(&want) {
+            if let Some(bounds) = extract_xml_attr(attrs, "bounds") {
+                if let Some(pt) = parse_android_bounds(&bounds) {
+                    return Some(pt);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn extract_xml_attr(attrs: &str, name: &str) -> Option<String> {
+    let pat = format!("{name}=\"");
+    let start = attrs.find(&pat)? + pat.len();
+    let rest = &attrs[start..];
+    let end = rest.find('"')?;
+    Some(rest[..end].to_owned())
+}
+
+fn parse_android_bounds(raw: &str) -> Option<PointF> {
+    // Format: "[x1,y1][x2,y2]"
+    let (left, right) = raw.strip_prefix('[')?.split_once("][")?;
+    let right = right.strip_suffix(']')?;
+    let (x1s, y1s) = left.split_once(',')?;
+    let (x2s, y2s) = right.split_once(',')?;
+    let x1: f64 = x1s.parse().ok()?;
+    let y1: f64 = y1s.parse().ok()?;
+    let x2: f64 = x2s.parse().ok()?;
+    let y2: f64 = y2s.parse().ok()?;
+    Some(PointF::new((x1 + x2) * 0.5, (y1 + y2) * 0.5))
 }
 
 fn android_keycode(key: &str) -> Option<u32> {
@@ -221,13 +406,39 @@ fn android_keycode(key: &str) -> Option<u32> {
         "DpadCenter" => 23,
         "VolumeUp" => 24,
         "VolumeDown" => 25,
+        "Power" => 26,
+        "Camera" => 27,
         "Tab" => 61,
         "Space" | " " => 62,
         "Return" | "Enter" => 66,
         "BackSpace" | "Backspace" => 67,
         "Menu" => 82,
+        "Notification" => 83,
+        "Search" => 84,
+        "PageUp" => 92,
+        "PageDown" => 93,
         "Escape" | "Esc" => 111,
         "Delete" => 112,
+        "Control" | "Ctrl" => 113,
+        "Alt" | "Option" => 57,
+        "Shift" | "ShiftLeft" => 59,
+        "Meta" | "Super" => 117,
+        "MoveHome" => 122,
+        "End" | "MoveEnd" => 123,
+        "Insert" => 124,
+        "F1" => 131,
+        "F2" => 132,
+        "F3" => 133,
+        "F4" => 134,
+        "F5" => 135,
+        "F6" => 136,
+        "F7" => 137,
+        "F8" => 138,
+        "F9" => 139,
+        "F10" => 140,
+        "F11" => 141,
+        "F12" => 142,
+        "AppSwitch" => 187,
         s if s.len() == 1 => {
             let ch = s.chars().next().unwrap().to_ascii_uppercase();
             match ch {

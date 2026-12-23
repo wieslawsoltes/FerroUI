@@ -452,7 +452,91 @@ pub struct ActionsState {
     pub touch_active: HashMap<String, i64>,
     pub next_touch_id: i64,
     pub pen_active: HashMap<String, bool>,
+    pub pressed_keys: Vec<String>,
+    pub pressed_mouse_buttons: Vec<(String, MouseButton)>,
     pub modifiers: Modifiers,
+}
+
+/// Releases all held keys, mouse buttons, touch contacts, and pen contacts in reverse order
+/// per W3C WebDriver §15.7 ("Release Actions", `DELETE /session/:id/actions`).
+pub fn release_w3c_actions(state: &mut ActionsState, host: &mut dyn ActionsHost) -> Result<()> {
+    // 1. Release active touch contacts cleanly.
+    let mut end_contacts = Vec::new();
+    for (src_id, touch_id) in state.touch_active.drain() {
+        if state.pointer_buttons.get(&src_id).copied().unwrap_or(0) != 0 {
+            let pos = state.pointer_positions.get(&src_id).copied().unwrap_or_default();
+            end_contacts.push(TouchContact {
+                id: touch_id,
+                phase: TouchPhase::End,
+                position: pos,
+                pressure: 0.0,
+                contact_width: 18.0,
+                contact_height: 18.0,
+            });
+        }
+    }
+    if !end_contacts.is_empty() {
+        let _ = host.dispatch_input(
+            None,
+            InputCommand::TouchSequence {
+                contacts: end_contacts,
+            },
+        );
+    }
+
+    // 2. Lift any active pen contacts.
+    for (src_id, down) in state.pen_active.drain() {
+        if down {
+            let pos = state.pointer_positions.get(&src_id).copied().unwrap_or_default();
+            let _ = host.dispatch_input(
+                None,
+                InputCommand::PenSequence {
+                    pointer_id: 9101,
+                    samples: vec![PenSample {
+                        phase: PenPhase::Up,
+                        position: pos,
+                        pressure: 0.0,
+                        x_tilt: 0.0,
+                        y_tilt: 0.0,
+                        twist: 0.0,
+                        barrel_button: false,
+                        eraser: false,
+                        inverted: false,
+                    }],
+                },
+            );
+        }
+    }
+
+    // 3. Release held mouse buttons in reverse press order.
+    while let Some((src_id, button)) = state.pressed_mouse_buttons.pop() {
+        let pos = state.pointer_positions.get(&src_id).copied().unwrap_or_default();
+        let _ = host.dispatch_input(
+            None,
+            InputCommand::MouseUp {
+                position: pos,
+                button,
+                modifiers: state.modifiers,
+            },
+        );
+    }
+
+    // 4. Release held keys in reverse press order.
+    while let Some(key) = state.pressed_keys.pop() {
+        update_modifier(&mut state.modifiers, &key, false);
+        let _ = host.dispatch_input(
+            None,
+            InputCommand::KeyUp {
+                key,
+                physical_key: None,
+                modifiers: state.modifiers,
+                device: KeyDeviceKind::Keyboard,
+            },
+        );
+    }
+
+    *state = ActionsState::default();
+    Ok(())
 }
 
 /// Context passed to [`execute_w3c_actions`] for resolving element centers and dispatching input.
@@ -500,6 +584,13 @@ pub fn execute_w3c_actions(
                     let is_down = action_type == "keyDown";
                     if let Some(special) = Keys::decode_pua(ch) {
                         update_modifier(&mut state.modifiers, special, is_down);
+                        if is_down {
+                            if !state.pressed_keys.iter().any(|k| k == special) {
+                                state.pressed_keys.push(special.to_owned());
+                            }
+                        } else {
+                            state.pressed_keys.retain(|k| k != special);
+                        }
                         let cmd = if is_down {
                             InputCommand::KeyDown {
                                 key: special.to_owned(),
@@ -518,6 +609,9 @@ pub fn execute_w3c_actions(
                         host.dispatch_input(None, cmd)?;
                     } else if is_down {
                         let key_name = ch.to_uppercase().to_string();
+                        if !state.pressed_keys.iter().any(|k| k == &key_name) {
+                            state.pressed_keys.push(key_name.clone());
+                        }
                         let _ = host.dispatch_input(
                             None,
                             InputCommand::KeyDown {
@@ -537,6 +631,7 @@ pub fn execute_w3c_actions(
                         }
                     } else {
                         let key_name = ch.to_uppercase().to_string();
+                        state.pressed_keys.retain(|k| k != &key_name);
                         let _ = host.dispatch_input(
                             None,
                             InputCommand::KeyUp {
@@ -638,6 +733,17 @@ pub fn execute_w3c_actions(
                                         contact_height,
                                     });
                                 }
+                                "pointerCancel" => {
+                                    state.pointer_buttons.insert(seq.id.clone(), 0);
+                                    touch_batch.push(TouchContact {
+                                        id: touch_id,
+                                        phase: TouchPhase::Cancel,
+                                        position: cur,
+                                        pressure: 0.0,
+                                        contact_width,
+                                        contact_height,
+                                    });
+                                }
                                 _ => {}
                             }
                         }
@@ -652,16 +758,34 @@ pub fn execute_w3c_actions(
                                 .and_then(Value::as_f64)
                                 .map(|v| v as f32)
                                 .unwrap_or(0.6);
-                            let x_tilt = action
-                                .get("tiltX")
-                                .and_then(Value::as_f64)
-                                .map(|v| v as f32)
-                                .unwrap_or(0.0);
-                            let y_tilt = action
-                                .get("tiltY")
-                                .and_then(Value::as_f64)
-                                .map(|v| v as f32)
-                                .unwrap_or(0.0);
+                            let (x_tilt, y_tilt) = if action.get("tiltX").is_some()
+                                || action.get("tiltY").is_some()
+                            {
+                                (
+                                    action
+                                        .get("tiltX")
+                                        .and_then(Value::as_f64)
+                                        .map(|v| v as f32)
+                                        .unwrap_or(0.0),
+                                    action
+                                        .get("tiltY")
+                                        .and_then(Value::as_f64)
+                                        .map(|v| v as f32)
+                                        .unwrap_or(0.0),
+                                )
+                            } else if let (Some(alt), Some(az)) = (
+                                action.get("altitudeAngle").and_then(Value::as_f64),
+                                action.get("azimuthAngle").and_then(Value::as_f64),
+                            ) {
+                                // Pointer Events Level 3 spherical-to-tilt conversion (radians -> degrees).
+                                let cos_alt = alt.cos();
+                                let sin_alt = alt.sin().max(1e-6);
+                                let tx = (cos_alt * az.cos() / sin_alt).atan().to_degrees() as f32;
+                                let ty = (cos_alt * az.sin() / sin_alt).atan().to_degrees() as f32;
+                                (tx.clamp(-90.0, 90.0), ty.clamp(-90.0, 90.0))
+                            } else {
+                                (0.0, 0.0)
+                            };
                             let twist = action
                                 .get("twist")
                                 .and_then(Value::as_f64)
@@ -784,6 +908,13 @@ pub fn execute_w3c_actions(
                                         action.get("button").and_then(Value::as_u64).unwrap_or(0),
                                     );
                                     *mask |= bit;
+                                    if !state
+                                        .pressed_mouse_buttons
+                                        .iter()
+                                        .any(|(id, b)| id == &seq.id && *b == btn)
+                                    {
+                                        state.pressed_mouse_buttons.push((seq.id.clone(), btn));
+                                    }
                                     host.dispatch_input(
                                         None,
                                         InputCommand::MouseDown {
@@ -803,6 +934,9 @@ pub fn execute_w3c_actions(
                                         action.get("button").and_then(Value::as_u64).unwrap_or(0),
                                     );
                                     *mask &= !bit;
+                                    state
+                                        .pressed_mouse_buttons
+                                        .retain(|(id, b)| !(id == &seq.id && *b == btn));
                                     host.dispatch_input(
                                         None,
                                         InputCommand::MouseUp {

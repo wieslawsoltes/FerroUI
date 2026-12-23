@@ -9,9 +9,9 @@ use ferroui_automation::appium::AppiumServer;
 use ferroui_automation::driver::{BrowserLaunchConfig, LaunchConfig};
 use ferroui_automation::golden::{
     approve_from_results, compare_images, prune_orphaned_baselines, verify_manifest, GoldenOptions,
-    GoldenReport,
+    GoldenReport, MaskRegion,
 };
-use ferroui_automation::protocol::TreeKind;
+use ferroui_automation::protocol::{RectF, TreeKind};
 use ferroui_automation::report::{CaseStatus, TestReport};
 use ferroui_automation::script::ScriptSuite;
 use ferroui_automation::session::Session;
@@ -30,16 +30,19 @@ fn print_usage() {
            ferroui-auto screenshot <out.png> [TARGET]\n\
            ferroui-auto audit [TARGET]\n\
            ferroui-auto serve [--port <4723>]\n\
-           ferroui-auto golden compare <expected.png> <actual.png> [--diff <out.png>] [--sbs <out.png>] [--threshold <0.002>] [--min-ssim <0.985>] [--no-aa]\n\
+           ferroui-auto golden compare <expected.png> <actual.png> [--diff <out.png>] [--sbs <out.png>] [--threshold <0.002>] [--color-threshold <0.10>] [--min-ssim <0.985>] [--mask x,y,w,h] [--no-aa]\n\
            ferroui-auto golden approve --results <golden_results.json> --baselines <dir> [--filter <substr>]\n\
            ferroui-auto golden report --results <golden_results.json> --out <golden_report.html>\n\
+           ferroui-auto golden summary --results <golden_results.json>\n\
            ferroui-auto golden prune --results <golden_results.json> --baselines <dir> [--apply]\n\
            ferroui-auto golden check-manifest --baselines <dir>\n\
          \n\
          TARGETS:\n\
            --connect <host:port> [--token <hex>]\n\
            --launch <executable> [--arg <arg>]...\n\
-           --browser-site <dir> [--query <qs>]\n"
+           --browser-site <dir> [--query <qs>]\n\
+           --android <serial> [--port <9335>] [--token <hex>]\n\
+           --ios <udid> [--bundle-id <id>] [--port <9335>] [--token <hex>]\n"
     );
 }
 
@@ -63,6 +66,10 @@ fn main() -> ExitCode {
     let mut launch_args: Vec<String> = Vec::new();
     let mut browser_site: Option<PathBuf> = None;
     let mut browser_query = String::new();
+    let mut android_serial: Option<String> = None;
+    let mut ios_udid: Option<String> = None;
+    let mut bundle_id = "org.ferroui.control-catalog".to_owned();
+    let mut mobile_port: u16 = 9335;
     let mut out_dir = PathBuf::from("target/ferroui-auto");
     let mut depth: usize = 8;
     let mut positional: Vec<String> = Vec::new();
@@ -96,6 +103,26 @@ fn main() -> ExitCode {
                 i += 1;
                 browser_query = args.get(i).cloned().unwrap_or_default();
             }
+            "--android" => {
+                i += 1;
+                android_serial = args.get(i).cloned();
+            }
+            "--ios" => {
+                i += 1;
+                ios_udid = args.get(i).cloned();
+            }
+            "--bundle-id" => {
+                i += 1;
+                if let Some(b) = args.get(i) {
+                    bundle_id = b.clone();
+                }
+            }
+            "--port" => {
+                i += 1;
+                if let Some(p) = args.get(i).and_then(|v| v.parse().ok()) {
+                    mobile_port = p;
+                }
+            }
             "--out" => {
                 i += 1;
                 if let Some(d) = args.get(i) {
@@ -123,8 +150,13 @@ fn main() -> ExitCode {
         Session::launch_desktop(cfg)
     } else if let Some(site) = browser_site {
         Session::launch_browser(BrowserLaunchConfig::new(site).query(browser_query))
+    } else if let Some(serial) = android_serial {
+        let adb = std::env::var("ADB").unwrap_or_else(|_| "adb".to_owned());
+        Session::connect_android(adb, serial, mobile_port, token, Duration::from_secs(30))
+    } else if let Some(udid) = ios_udid {
+        Session::connect_ios(udid, bundle_id, mobile_port, token, Duration::from_secs(30))
     } else {
-        eprintln!("error: specify --connect, --launch, or --browser-site");
+        eprintln!("error: specify --connect, --launch, --browser-site, --android, or --ios");
         return ExitCode::from(2);
     };
 
@@ -293,6 +325,27 @@ fn run_golden(args: &[String]) -> ExitCode {
                             opts.max_mismatch_ratio = v;
                         }
                     }
+                    "--color-threshold" => {
+                        i += 1;
+                        if let Some(v) = rest.get(i).and_then(|s| s.parse().ok()) {
+                            opts.color_threshold = v;
+                        }
+                    }
+                    "--mask" => {
+                        i += 1;
+                        if let Some(spec) = rest.get(i) {
+                            let nums: Vec<f64> = spec
+                                .split(',')
+                                .filter_map(|p| p.trim().parse::<f64>().ok())
+                                .collect();
+                            if nums.len() == 4 {
+                                opts.masks.push(MaskRegion::new(
+                                    RectF::new(nums[0], nums[1], nums[2], nums[3]),
+                                    "cli",
+                                ));
+                            }
+                        }
+                    }
                     "--min-ssim" => {
                         i += 1;
                         if let Some(v) = rest.get(i).and_then(|s| s.parse().ok()) {
@@ -434,6 +487,41 @@ fn run_golden(args: &[String]) -> ExitCode {
                     eprintln!("error: {e}");
                     ExitCode::FAILURE
                 }
+            }
+        }
+        "summary" => {
+            let mut results: Option<PathBuf> = None;
+            let mut i = 0;
+            while i < rest.len() {
+                if rest[i] == "--results" {
+                    i += 1;
+                    results = rest.get(i).map(PathBuf::from);
+                }
+                i += 1;
+            }
+            let Some(res) = results else {
+                eprintln!("usage: ferroui-auto golden summary --results <golden_results.json>");
+                return ExitCode::from(2);
+            };
+            let text = match std::fs::read_to_string(&res) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error reading {}: {e}", res.display());
+                    return ExitCode::FAILURE;
+                }
+            };
+            let rep: GoldenReport = match serde_json::from_str(&text) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("error parsing {}: {e}", res.display());
+                    return ExitCode::FAILURE;
+                }
+            };
+            print!("{}", rep.to_github_markdown());
+            if rep.failed_count() == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
             }
         }
         "prune" => {

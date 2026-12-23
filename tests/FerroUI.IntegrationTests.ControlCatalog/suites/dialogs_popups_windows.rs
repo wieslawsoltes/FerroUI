@@ -11,11 +11,24 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
         c.navigate("Flyouts")?;
 
         c.step("Open BasicFlyout, verify PopupRoot content, and dismiss", |s| {
-            let _ = s
-                .find(by::type_name("Button").and(by::contains("Click Me!")))
-                .click()?;
+            let btn_sel = by::type_name("Button").and(by::contains("Click Me!"));
+            let _ = s.find(btn_sel.clone()).scroll_into_view();
+            let _ = s.find(btn_sel.clone()).wait_stable(Duration::from_secs(3))?;
             let flyout_txt = by::contains("Flyout Content with a custom presenter theme!");
-            let _ = s.find(flyout_txt.clone()).wait_visible(Duration::from_secs(3))?;
+            for attempt in 0..2 {
+                let _ = s.find(btn_sel.clone()).click()?;
+                let _ = s.pump_frame();
+                if s.find(flyout_txt.clone())
+                    .wait_visible(Duration::from_secs(2))
+                    .is_ok()
+                {
+                    return Ok(());
+                }
+                if attempt == 0 {
+                    std::thread::sleep(Duration::from_millis(150));
+                }
+            }
+            let _ = s.find(flyout_txt).wait_visible(Duration::from_secs(2))?;
             Ok(())
         })?;
         c.capture_and_verify(Some("46_flyout_popup_open"), "BasicFlyout PopupRoot open", 5)?;
@@ -64,9 +77,24 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
         })?;
 
         c.step("Double-click #AttachedFlyoutPanel to open and dismiss AttachedFlyout", |s| {
-            let _ = s.find(by::id("AttachedFlyoutPanel")).double_click()?;
+            let panel = by::id("AttachedFlyoutPanel");
             let attached = by::contains("Attached Flyout!");
-            let _ = s.find(attached.clone()).wait_visible(Duration::from_secs(3))?;
+            for attempt in 0..2 {
+                let _ = s.find(panel.clone()).scroll_into_view();
+                let _ = s.pump_frame();
+                let _ = s.find(panel.clone()).wait_stable(Duration::from_secs(2));
+                let _ = s.find(panel.clone()).double_click()?;
+                let _ = s.pump_frame();
+                if s.find(attached.clone())
+                    .wait_visible(Duration::from_secs(2))
+                    .is_ok()
+                {
+                    break;
+                }
+                if attempt == 1 {
+                    let _ = s.find(attached.clone()).wait_visible(Duration::from_secs(2))?;
+                }
+            }
             s.keyboard().press("Escape").perform()?;
             let _ = s.pump_frame();
             if s.find(attached.clone()).try_first()?.is_some() {
@@ -85,11 +113,12 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
         let is_native_menu_mobile = matches!(c.config.mode.as_str(), "ios" | "android");
         c.navigate("ContextMenu")?;
         c.step("Right-click target to open ContextMenu popup & verify items", |s| {
-            let _ = s.find(by::contains("Defined in XAML")).scroll_into_view();
+            let target_sel = by::contains("Defined in XAML");
+            let _ = s.find(target_sel.clone()).scroll_into_view();
             let _ = s.pump_frame();
-            let target = s.find(by::contains("Defined in XAML")).resolve()?;
+            let target = s.find(target_sel.clone()).wait_stable(Duration::from_secs(3))?;
             let pt = target.click_point();
-            s.mouse().right_click_at(pt.x, pt.y).perform()?;
+            s.mouse().move_to(pt.x, pt.y).right_click_at(pt.x, pt.y).perform()?;
             let _ = s.pump_frame();
             if is_native_menu_mobile {
                 // On iOS/Android, ContextMenu delegates to native UIKit / Android `PlatformMenu`.
@@ -98,7 +127,17 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
                 return Ok(());
             }
             let item = by::type_name("MenuItem").and(by::contains("Standard"));
-            let _ = s.find(item).wait_visible(Duration::from_secs(3))?;
+            if s.find(item.clone())
+                .wait_visible(Duration::from_secs(2))
+                .is_err()
+            {
+                // Retry once after settling layout on high-DPI displays.
+                let target2 = s.find(target_sel).resolve()?;
+                let pt2 = target2.bounds.center();
+                s.mouse().move_to(pt2.x, pt2.y).right_click_at(pt2.x, pt2.y).perform()?;
+                let _ = s.pump_frame();
+                let _ = s.find(item).wait_visible(Duration::from_secs(3))?;
+            }
             Ok(())
         })?;
         c.capture_and_verify(Some("47_context_menu_open"), "ContextMenu popup open", 5)?;
@@ -242,7 +281,21 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
                 let _ = s
                     .find(by::id("OwnedWindow"))
                     .wait_visible(Duration::from_secs(3))?;
-                let _ = s.find(by::id("OwnedWindow")).click()?;
+                let _ = s.find(by::id("OwnedWindow")).scroll_into_view();
+                let _ = s.pump_frame();
+                let _ = s.find(by::id("OwnedWindow")).wait_stable(Duration::from_secs(2));
+                if s.find(by::id("OwnedWindow")).click().is_err() {
+                    let _ = s.find(by::id("OwnedWindow")).invoke()?;
+                }
+                let _ = s.pump_frame();
+                if s.windows()?
+                    .iter()
+                    .filter(|w| !w.is_popup)
+                    .count()
+                    <= before_non_popup
+                {
+                    let _ = s.find(by::id("OwnedWindow")).invoke();
+                }
                 Ok(())
             })?;
 

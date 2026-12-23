@@ -6,9 +6,10 @@
 
 use crate::annotation::ImageBuffer;
 use crate::error::{AutomationError, Result};
-use crate::os::{OsInteraction, OsWindowRect};
+use crate::os::{OsCapabilities, OsInteraction, OsScreenInfo, OsWindowInfo, OsWindowRect};
 use crate::protocol::{Modifiers, MouseButton, PointF};
 use std::ffi::{c_char, c_void, CStr};
+use std::io::Write;
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -87,11 +88,18 @@ extern "C" {
         value: *mut CFTypeRef,
     ) -> i32;
     fn AXUIElementPerformAction(element: AXUIElementRef, action: CFStringRef) -> i32;
+    fn AXValueCreate(value_type: u32, value_ptr: *const c_void) -> CFTypeRef;
     fn AXValueGetValue(value: CFTypeRef, value_type: u32, value_ptr: *mut c_void) -> u8;
 }
 
 #[link(name = "CoreGraphics", kind = "framework")]
 extern "C" {
+    fn CGMainDisplayID() -> u32;
+    fn CGDisplayPixelsWide(display: u32) -> usize;
+    fn CGDisplayPixelsHigh(display: u32) -> usize;
+    fn CGDisplayCopyDisplayMode(display: u32) -> *const c_void;
+    fn CGDisplayModeGetPixelWidth(mode: *const c_void) -> usize;
+    fn CGDisplayModeRelease(mode: *const c_void);
     fn CGEventCreateMouseEvent(
         source: CGEventSourceRef,
         mouse_type: u32,
@@ -125,6 +133,7 @@ extern "C" {
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
     static kCFBooleanTrue: CFTypeRef;
+    static kCFBooleanFalse: CFTypeRef;
     fn CFRelease(cf: CFTypeRef);
     fn CFArrayGetCount(the_array: CFArrayRef) -> isize;
     fn CFArrayGetValueAtIndex(the_array: CFArrayRef, idx: isize) -> CFTypeRef;
@@ -275,6 +284,21 @@ impl OsInteraction for MacOsBackend {
         "macos-cgevent"
     }
 
+    fn capabilities(&self) -> OsCapabilities {
+        OsCapabilities {
+            mouse: true,
+            keyboard: true,
+            touch: false,
+            multi_touch: false,
+            window_management: true,
+            clipboard: true,
+            native_dialogs: true,
+            accessibility_tree: true,
+            appearance: false,
+            orientation: false,
+        }
+    }
+
     fn check_ready(&self) -> Result<()> {
         let trusted = unsafe { AXIsProcessTrusted() } != 0;
         if !trusted {
@@ -285,9 +309,50 @@ impl OsInteraction for MacOsBackend {
         Ok(())
     }
 
+    fn screen_info(&self) -> Result<OsScreenInfo> {
+        unsafe {
+            let display = CGMainDisplayID();
+            let logical_w = CGDisplayPixelsWide(display) as u32;
+            let logical_h = CGDisplayPixelsHigh(display) as u32;
+            let mut scale = 1.0_f64;
+            let mode = CGDisplayCopyDisplayMode(display);
+            if !mode.is_null() {
+                let phys_w = CGDisplayModeGetPixelWidth(mode) as f64;
+                if logical_w > 0 && phys_w > 0.0 {
+                    scale = (phys_w / f64::from(logical_w)).clamp(1.0, 4.0);
+                }
+                CGDisplayModeRelease(mode);
+            }
+            Ok(OsScreenInfo {
+                width: logical_w,
+                height: logical_h,
+                scale,
+                orientation: if logical_h > logical_w {
+                    "portrait".to_owned()
+                } else {
+                    "landscape".to_owned()
+                },
+            })
+        }
+    }
+
     fn mouse_move(&self, point: PointF) -> Result<()> {
         self.check_ready()?;
         Self::post_mouse(K_CG_EVENT_MOUSE_MOVED, point, K_CG_MOUSE_BUTTON_LEFT, None)
+    }
+
+    fn mouse_down(&self, point: PointF, button: MouseButton) -> Result<()> {
+        self.check_ready()?;
+        let (down_ty, _, _, btn) = Self::button_events(button);
+        Self::post_mouse(K_CG_EVENT_MOUSE_MOVED, point, btn, None)?;
+        thread::sleep(Duration::from_millis(6));
+        Self::post_mouse(down_ty, point, btn, Some(1))
+    }
+
+    fn mouse_up(&self, point: PointF, button: MouseButton) -> Result<()> {
+        self.check_ready()?;
+        let (_, _, up_ty, btn) = Self::button_events(button);
+        Self::post_mouse(up_ty, point, btn, Some(1))
     }
 
     fn mouse_click(&self, point: PointF, button: MouseButton) -> Result<()> {
@@ -357,6 +422,38 @@ impl OsInteraction for MacOsBackend {
                 return Err(AutomationError::transport(
                     "CGEventCreateScrollWheelEvent failed",
                 ));
+            }
+            CGEventPost(K_CG_HID_EVENT_TAP, ev);
+            CFRelease(ev);
+        }
+        Ok(())
+    }
+
+    fn key_down(&self, key: &str) -> Result<()> {
+        self.check_ready()?;
+        let vk = macos_virtual_keycode(key).ok_or_else(|| {
+            AutomationError::invalid_input(format!("unsupported macOS virtual key '{key}'"))
+        })?;
+        unsafe {
+            let ev = CGEventCreateKeyboardEvent(std::ptr::null_mut(), vk, 1);
+            if ev.is_null() {
+                return Err(AutomationError::transport("CGEventCreateKeyboardEvent failed"));
+            }
+            CGEventPost(K_CG_HID_EVENT_TAP, ev);
+            CFRelease(ev);
+        }
+        Ok(())
+    }
+
+    fn key_up(&self, key: &str) -> Result<()> {
+        self.check_ready()?;
+        let vk = macos_virtual_keycode(key).ok_or_else(|| {
+            AutomationError::invalid_input(format!("unsupported macOS virtual key '{key}'"))
+        })?;
+        unsafe {
+            let ev = CGEventCreateKeyboardEvent(std::ptr::null_mut(), vk, 0);
+            if ev.is_null() {
+                return Err(AutomationError::transport("CGEventCreateKeyboardEvent failed"));
             }
             CGEventPost(K_CG_HID_EVENT_TAP, ev);
             CFRelease(ev);
@@ -448,6 +545,91 @@ impl OsInteraction for MacOsBackend {
         ImageBuffer::from_png(&bytes)
     }
 
+    fn capture_window_for_pid(&self, pid: u32) -> Result<ImageBuffer> {
+        let win_id = self
+            .list_windows_for_pid(pid)?
+            .into_iter()
+            .find(|w| w.id > 0)
+            .map(|w| w.id);
+        let Some(wid) = win_id else {
+            return self.capture_screen();
+        };
+        let tmp = std::env::temp_dir().join(format!(
+            "ferroui-macos-win-{}-{}.png",
+            pid,
+            Instant::now().elapsed().as_nanos()
+        ));
+        let wid_s = wid.to_string();
+        let status = Command::new("screencapture")
+            .args(["-x", "-o", "-l", &wid_s, "-t", "png"])
+            .arg(&tmp)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        if let Ok(st) = status {
+            if st.success() {
+                if let Ok(bytes) = std::fs::read(&tmp) {
+                    let _ = std::fs::remove_file(&tmp);
+                    if let Ok(img) = ImageBuffer::from_png(&bytes) {
+                        return Ok(img);
+                    }
+                }
+            }
+        }
+        let _ = std::fs::remove_file(&tmp);
+        self.capture_screen()
+    }
+
+    fn list_windows(&self) -> Result<Vec<OsWindowInfo>> {
+        let mut out = Vec::new();
+        unsafe {
+            let list = CGWindowListCopyWindowInfo(
+                K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY | K_CG_WINDOW_LIST_EXCLUDE_DESKTOP_ELEMENTS,
+                0,
+            );
+            if list.is_null() {
+                return Ok(out);
+            }
+            let _owned = CfOwned(list);
+            let count = CFArrayGetCount(list);
+            for i in 0..count {
+                let dict = CFArrayGetValueAtIndex(list, i);
+                if dict.is_null() {
+                    continue;
+                }
+                if dict_i64(dict, "kCGWindowLayer").unwrap_or(0) != 0 {
+                    continue;
+                }
+                let Some(rect) = dict_bounds(dict) else {
+                    continue;
+                };
+                if rect.size.width < 32.0 || rect.size.height < 32.0 {
+                    continue;
+                }
+                let id = dict_i64(dict, "kCGWindowNumber").unwrap_or(0).max(0) as u64;
+                let pid = dict_i64(dict, "kCGWindowOwnerPID").unwrap_or(0).max(0) as u32;
+                let title = dict_string(dict, "kCGWindowName")
+                    .or_else(|| dict_string(dict, "kCGWindowOwnerName"))
+                    .unwrap_or_default();
+                out.push(OsWindowInfo {
+                    id,
+                    pid,
+                    title,
+                    bounds: OsWindowRect {
+                        x: rect.origin.x,
+                        y: rect.origin.y,
+                        width: rect.size.width,
+                        height: rect.size.height,
+                        input_scale: 1.0,
+                    },
+                    focused: i == 0,
+                    minimized: false,
+                });
+            }
+        }
+        Ok(out)
+    }
+
     fn window_rect_for_pid(&self, pid: u32) -> Result<OsWindowRect> {
         unsafe {
             let list = CGWindowListCopyWindowInfo(
@@ -514,6 +696,129 @@ impl OsInteraction for MacOsBackend {
         }
         thread::sleep(Duration::from_millis(120));
         Ok(())
+    }
+
+    fn move_window_for_pid(&self, pid: u32, x: f64, y: f64) -> Result<()> {
+        self.check_ready()?;
+        with_first_ax_window(pid, |win| unsafe {
+            let pt = CGPoint { x, y };
+            let val = AXValueCreate(K_AX_VALUE_CGPOINT_TYPE, (&pt as *const CGPoint).cast());
+            if val.is_null() {
+                return Err(AutomationError::transport("AXValueCreate(CGPoint) failed"));
+            }
+            let _owned = CfOwned(val);
+            let attr = cf_str("AXPosition");
+            let rc = AXUIElementSetAttributeValue(win, attr.0, val);
+            if rc != 0 {
+                return Err(AutomationError::transport(format!(
+                    "AXUIElementSetAttributeValue(AXPosition) failed ({rc})"
+                )));
+            }
+            Ok(())
+        })
+    }
+
+    fn resize_window_for_pid(&self, pid: u32, width: f64, height: f64) -> Result<()> {
+        self.check_ready()?;
+        with_first_ax_window(pid, |win| unsafe {
+            let sz = CGSize { width, height };
+            let val = AXValueCreate(K_AX_VALUE_CGSIZE_TYPE, (&sz as *const CGSize).cast());
+            if val.is_null() {
+                return Err(AutomationError::transport("AXValueCreate(CGSize) failed"));
+            }
+            let _owned = CfOwned(val);
+            let attr = cf_str("AXSize");
+            let rc = AXUIElementSetAttributeValue(win, attr.0, val);
+            if rc != 0 {
+                return Err(AutomationError::transport(format!(
+                    "AXUIElementSetAttributeValue(AXSize) failed ({rc})"
+                )));
+            }
+            Ok(())
+        })
+    }
+
+    fn minimize_window_for_pid(&self, pid: u32) -> Result<()> {
+        self.check_ready()?;
+        with_first_ax_window(pid, |win| unsafe {
+            let attr = cf_str("AXMinimized");
+            let _ = AXUIElementSetAttributeValue(win, attr.0, kCFBooleanTrue);
+            Ok(())
+        })
+    }
+
+    fn maximize_window_for_pid(&self, pid: u32) -> Result<()> {
+        self.check_ready()?;
+        with_first_ax_window(pid, |win| unsafe {
+            if let Some(btn) = ax_copy_attr(win, "AXZoomButton") {
+                let press = cf_str("AXPress");
+                let _ = AXUIElementPerformAction(btn.0 as AXUIElementRef, press.0);
+            }
+            Ok(())
+        })
+    }
+
+    fn restore_window_for_pid(&self, pid: u32) -> Result<()> {
+        self.check_ready()?;
+        with_first_ax_window(pid, |win| unsafe {
+            let attr = cf_str("AXMinimized");
+            let _ = AXUIElementSetAttributeValue(win, attr.0, kCFBooleanFalse);
+            let raise = cf_str("AXRaise");
+            let _ = AXUIElementPerformAction(win, raise.0);
+            Ok(())
+        })
+    }
+
+    fn close_window_for_pid(&self, pid: u32) -> Result<()> {
+        self.check_ready()?;
+        with_first_ax_window(pid, |win| unsafe {
+            if let Some(btn) = ax_copy_attr(win, "AXCloseButton") {
+                let press = cf_str("AXPress");
+                let _ = AXUIElementPerformAction(btn.0 as AXUIElementRef, press.0);
+            }
+            Ok(())
+        })
+    }
+
+    fn get_clipboard(&self) -> Result<String> {
+        let out = Command::new("pbpaste")
+            .output()
+            .map_err(|e| AutomationError::transport(format!("pbpaste failed: {e}")))?;
+        if !out.status.success() {
+            return Err(AutomationError::transport("pbpaste returned non-zero status"));
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).to_string())
+    }
+
+    fn set_clipboard(&self, text: &str) -> Result<()> {
+        let mut child = Command::new("pbcopy")
+            .stdin(Stdio::piped())
+            .spawn()
+            .map_err(|e| AutomationError::transport(format!("pbcopy failed: {e}")))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            stdin.write_all(text.as_bytes())?;
+        }
+        let st = child.wait()?;
+        if !st.success() {
+            return Err(AutomationError::transport("pbcopy returned non-zero status"));
+        }
+        Ok(())
+    }
+
+    fn native_accessibility_summary(&self, pid: u32) -> Result<String> {
+        self.check_ready()?;
+        let mut out = String::new();
+        unsafe {
+            let app = AXUIElementCreateApplication(pid as i32);
+            if app.is_null() {
+                return Err(AutomationError::transport(
+                    "AXUIElementCreateApplication failed",
+                ));
+            }
+            let _owned = CfOwned(app.cast());
+            ax_dump_summary(app, 0, 4, &mut out);
+        }
+        Ok(out)
     }
 
     fn click_native_dialog_button(&self, pid: u32, button_label: &str) -> Result<bool> {
@@ -600,6 +905,103 @@ unsafe fn ax_press_button_recursive(el: AXUIElementRef, label: &str, depth: usiz
         }
     }
     false
+}
+
+fn with_first_ax_window<T>(pid: u32, f: impl FnOnce(AXUIElementRef) -> Result<T>) -> Result<T> {
+    unsafe {
+        let app = AXUIElementCreateApplication(pid as i32);
+        if app.is_null() {
+            return Err(AutomationError::transport("AXUIElementCreateApplication failed"));
+        }
+        let _owned_app = CfOwned(app.cast());
+        let wins = ax_copy_attr(app, "AXWindows").ok_or_else(|| {
+            AutomationError::not_found(format!("no AXWindows found for pid {pid}"))
+        })?;
+        if CFArrayGetCount(wins.0) <= 0 {
+            return Err(AutomationError::not_found(format!(
+                "empty AXWindows list for pid {pid}"
+            )));
+        }
+        let win = CFArrayGetValueAtIndex(wins.0, 0) as AXUIElementRef;
+        if win.is_null() {
+            return Err(AutomationError::not_found(format!(
+                "null AXWindow for pid {pid}"
+            )));
+        }
+        f(win)
+    }
+}
+
+unsafe fn ax_dump_summary(el: AXUIElementRef, depth: usize, max_depth: usize, out: &mut String) {
+    if depth > max_depth || out.len() > 16_384 {
+        return;
+    }
+    let role = ax_copy_attr(el, "AXRole")
+        .and_then(|v| cf_string_to_rust(v.0))
+        .unwrap_or_else(|| "AXElement".to_owned());
+    let title = ax_copy_attr(el, "AXTitle")
+        .or_else(|| ax_copy_attr(el, "AXDescription"))
+        .and_then(|v| cf_string_to_rust(v.0))
+        .unwrap_or_default();
+    for _ in 0..depth {
+        out.push_str("  ");
+    }
+    out.push_str(&role);
+    if !title.is_empty() {
+        out.push_str(" \"");
+        out.push_str(&title);
+        out.push('"');
+    }
+    out.push('\n');
+    if let Some(children) = ax_copy_attr(el, "AXChildren") {
+        let count = CFArrayGetCount(children.0).min(32);
+        for i in 0..count {
+            let child = CFArrayGetValueAtIndex(children.0, i) as AXUIElementRef;
+            if !child.is_null() {
+                ax_dump_summary(child, depth + 1, max_depth, out);
+            }
+        }
+    }
+}
+
+/// Performs an Option-held drag on macOS (used by `Simulator.app` for native 2-finger pinch).
+pub(crate) fn option_drag(from: PointF, to: PointF, steps: u32) -> Result<()> {
+    MacOsBackend.check_ready()?;
+    let steps = steps.max(4);
+    unsafe {
+        let post_opt = |ty: u32, pt: PointF| -> Result<()> {
+            let ev = CGEventCreateMouseEvent(
+                std::ptr::null_mut(),
+                ty,
+                CGPoint { x: pt.x, y: pt.y },
+                K_CG_MOUSE_BUTTON_LEFT,
+            );
+            if ev.is_null() {
+                return Err(AutomationError::transport("CGEventCreateMouseEvent failed"));
+            }
+            CGEventSetFlags(ev, K_CG_EVENT_FLAG_MASK_ALTERNATE);
+            CGEventPost(K_CG_HID_EVENT_TAP, ev);
+            CFRelease(ev);
+            Ok(())
+        };
+        post_opt(K_CG_EVENT_MOUSE_MOVED, from)?;
+        thread::sleep(Duration::from_millis(12));
+        post_opt(K_CG_EVENT_LEFT_MOUSE_DOWN, from)?;
+        thread::sleep(Duration::from_millis(16));
+        for s in 1..=steps {
+            let t = f64::from(s) / f64::from(steps);
+            let pt = PointF::new(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+            post_opt(K_CG_EVENT_LEFT_MOUSE_DRAGGED, pt)?;
+            thread::sleep(Duration::from_millis(12));
+        }
+        post_opt(K_CG_EVENT_LEFT_MOUSE_UP, to)?;
+    }
+    Ok(())
+}
+
+/// Returns the PID of a running macOS application by `kCGWindowOwnerName`.
+pub(crate) fn pid_by_owner_name(owner_name: &str) -> Option<u32> {
+    find_pid_by_owner_name(owner_name)
 }
 
 /// Finds the PID of a running macOS application by `kCGWindowOwnerName` and activates it via AXUIElement.
@@ -833,6 +1235,33 @@ fn macos_virtual_keycode(key: &str) -> Option<u16> {
         "k" | "K" => 40,
         "n" | "N" => 45,
         "m" | "M" => 46,
+        "-" | "Minus" => 27,
+        "=" | "Equal" => 24,
+        "[" | "BracketLeft" => 33,
+        "]" | "BracketRight" => 30,
+        "\\" | "Backslash" => 42,
+        ";" | "Semicolon" => 41,
+        "'" | "Quote" => 39,
+        "," | "Comma" => 43,
+        "." | "Period" => 47,
+        "/" | "Slash" => 44,
+        "`" | "Grave" => 50,
+        "F1" => 122,
+        "F2" => 120,
+        "F3" => 99,
+        "F4" => 118,
+        "F5" => 96,
+        "F6" => 97,
+        "F7" => 98,
+        "F8" => 100,
+        "F9" => 101,
+        "F10" => 109,
+        "F11" => 103,
+        "F12" => 111,
+        "Shift" | "ShiftLeft" => 56,
+        "Control" | "Ctrl" => 59,
+        "Alt" | "Option" => 58,
+        "Meta" | "Command" | "Cmd" => 55,
         _ => return None,
     })
 }

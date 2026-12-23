@@ -93,7 +93,7 @@ pub mod prelude {
     #[cfg(all(feature = "headless", not(target_arch = "wasm32")))]
     pub use crate::headless::HeadlessDriver;
     #[cfg(all(feature = "os", not(target_arch = "wasm32")))]
-    pub use crate::os::{OsInteraction, OsWindowRect};
+    pub use crate::os::{OsCapabilities, OsInteraction, OsScreenInfo, OsWindowInfo, OsWindowRect};
     #[cfg(all(feature = "appium", not(target_arch = "wasm32")))]
     pub use crate::appium::{
         ActionChains, ActionSequence, AppiumDriver, AppiumServer, By, Capabilities, KeyInput, Keys,
