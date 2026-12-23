@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import tempfile
 import unittest
@@ -219,7 +221,7 @@ class CountTests(unittest.TestCase):
 
     @staticmethod
     def rows(base: gate.Side, candidate: gate.Side) -> dict[str, gate.Row]:
-        return {row.key: row for row in [*gate.compare(base, candidate, 0.05), *gate.follow_rows(base, candidate)]}
+        return {row.key: row for row in gate.Judge(base, candidate, 0.05, {}, False, lambda *_: None).rows()}
 
     def ui(self, *counts: int) -> list[dict[str, object]]:
         return [{"ui_instructions_per_frame": count} for count in counts]
@@ -242,7 +244,7 @@ class CountTests(unittest.TestCase):
         rows = self.rows(self.side("base", *self.ui(1_000_000)), self.side("candidate", *self.ui(1_009_000)))
         self.assertEqual("ok", rows["frames/wall ui_instructions"].verdict)
 
-    def test_every_round_has_to_count_more(self) -> None:
+    def test_the_rounds_have_to_lie_apart(self) -> None:
         rows = self.rows(self.side("base", *self.ui(100_000, 101_000, 130_000)), self.side("candidate", *self.ui(110_000, 112_000, 111_000)))
         self.assertEqual("within the spread of its rounds", rows["frames/wall ui_instructions"].verdict)
         self.assertFalse(rows["frames/wall ui_instructions"].regressed)
@@ -261,9 +263,14 @@ class CountTests(unittest.TestCase):
         )
         self.assertFalse(rows["frames/wall render_instructions"].regressed)
 
-    def test_the_old_rules_of_the_times_stay(self) -> None:
-        rows = self.rows(self.side("base", {"ui_ms_per_frame": 1.0}), self.side("candidate", {"ui_ms_per_frame": 1.2}))
-        self.assertTrue(rows["frames/wall ui_ms_per_frame"].regressed)
+    def test_a_time_alone_is_a_remark(self) -> None:
+        rows = self.rows(self.side("base", {"ui_ms_per_frame": 1.0}), self.side("candidate", {"ui_ms_per_frame": 1.2, "wall_p99_ms": 9.0}))
+        self.assertEqual("slower (time alone)", rows["frames/wall ui_ms_per_frame"].verdict)
+        self.assertFalse(rows["frames/wall ui_ms_per_frame"].regressed)
+        # Where nothing is counted the time is all there is.
+        uncounted = lambda name, time: self.side(name, {"ui_ms_per_frame": time, "instructions_per_frame": None})
+        rows = self.rows(uncounted("base", 1.0), uncounted("candidate", 1.2))
+        self.assertEqual("REGRESSED", rows["frames/wall ui_ms_per_frame"].verdict)
 
     @staticmethod
     def operation(name: str, size: int, follows: str, ui: int, **fields: object) -> dict[str, object]:
@@ -311,6 +318,125 @@ class CountTests(unittest.TestCase):
         rows = self.rows(side("base", filled), side("candidate", filled))
         self.assertFalse(any(row.regressed for row in rows.values()))
         self.assertEqual({}, gate.late_growth({"footprint_growth_mb": 20.0}))
+
+
+def of_a_scene(bench: str, **rounds: list[object]) -> list[str]:
+    """The lines of a scene, one a round, from the values of each field in each round."""
+    count = len(next(iter(rounds.values())))
+    return [
+        "GATE " + json.dumps({"bench": bench, "frames": 240, "rendered": 240, **{name: values[round_index] for name, values in rounds.items()}})
+        for round_index in range(count)
+    ]
+
+
+def growing(*late: float) -> list[object]:
+    """Timelines of the memory whose second half adds `late`."""
+    return [[100.0, 105.0, 110.0, 110.0 + more / 2, 110.0 + more] for more in late]
+
+
+class RecordedTests(unittest.TestCase):
+    """Rounds that were measured: what this branch lost against main has to be reported, main against main must not be."""
+
+    # A round of a side: what main says of itself, and what the branch said, of runs on a quiet and on a busy machine.
+    MAIN_GROWTH = [21.2, 19.9, 24.1, 21.2, 24.4, 22.1, 21.3, 47.3, 21.9, 22.5, 23.8, 22.7, 24.3, 23.1, 50.1, 21.7]
+    MAIN_LATE = [4.4, 2.2, 5.8, 4.2, 6.0, 4.3, 4.2, 24.3, 3.8, 5.7, 4.1, 4.2, 5.8, 4.3, 4.3, 4.1]
+    BRANCH_GROWTH = [46.7, 41.9, 46.9, 44.4, 41.0, 41.4, 41.3, 43.0, 40.1, 44.6, 42.6, 42.3, 42.4, 45.6, 50.9, 51.3]
+    BRANCH_LATE = [14.0, 15.6, 18.4, 18.1, 14.5, 14.3, 14.5, 15.8, 16.6, 14.3, 17.7, 14.4, 14.1, 17.4, 14.9, 18.7]
+
+    @staticmethod
+    def judge(base: list[str], candidate: list[str], first: int = 3) -> tuple[gate.Judge, int]:
+        """The sides after `first` of their rounds, and as many more as the gate asks for."""
+        sides = [gate.Side(name, Path("."), Path("."), name) for name in ("base", "candidate")]
+        suite_of: dict[str, str] = {}
+
+        def measure(index: int, *_: object) -> None:
+            for side, lines in zip(sides, (base, candidate)):
+                line = lines[index % len(lines)]
+                found = gate.parse_gate(line)
+                gate.record(side, found, gate.parse_gate_instructions(line), gate.parse_gate_timelines(line))
+                suite_of.update((metric.key, "frames") for metric, _ in found)
+
+        for index in range(first):
+            measure(index)
+        judge = gate.Judge(*sides, 0.05, suite_of, False, measure)
+        with contextlib.redirect_stdout(io.StringIO()):
+            return judge, judge.confirm(first, 9)
+
+    def reported(self, base: list[str], candidate: list[str]) -> set[str]:
+        judge, _ = self.judge(base, candidate)
+        return {row.key for row in judge.rows() if row.regressed}
+
+    def test_the_memory_that_the_frames_of_patchwork_leave(self) -> None:
+        main = of_a_scene("patchwork/17", footprint_growth_mb=self.MAIN_GROWTH, footprint_timeline_mb=growing(*self.MAIN_LATE))
+        branch = of_a_scene("patchwork/17", footprint_growth_mb=self.BRANCH_GROWTH, footprint_timeline_mb=growing(*self.BRANCH_LATE))
+        both = {"patchwork/17 footprint_growth_mb", "patchwork/17 late_growth_mb"}
+        for turn in range(len(main)):
+            # One round in which the system took memory back does not hide the loss, whichever it is.
+            self.assertEqual(both, self.reported(main[turn:] + main[:turn], branch), turn)
+            self.assertEqual(set(), self.reported(main[turn:] + main[:turn], main[8:] + main[:8]), turn)
+
+    def test_the_memory_that_the_frames_of_the_gauntlet_leave(self) -> None:
+        main = of_a_scene("gauntlet/16", footprint_growth_mb=[4.1, 4.1, 4.3, 3.8, 4.4], footprint_timeline_mb=growing(1.6, 1.5, 1.8, 1.5, 1.7))
+        branch = of_a_scene("gauntlet/16", footprint_growth_mb=[9.3, 9.4, 9.8, 12.4, 9.7], footprint_timeline_mb=growing(3.8, 3.7, 3.9, 6.2, 3.6))
+        self.assertEqual({"gauntlet/16 footprint_growth_mb", "gauntlet/16 late_growth_mb"}, self.reported(main, branch))
+        self.assertEqual(set(), self.reported(main, main[2:] + main[:2]))
+
+    def test_the_pointer_over_a_wall(self) -> None:
+        def wall(bench: str, still: int, moved: int) -> list[str]:
+            return of_a_scene(bench, ui_instructions_per_frame=[still]) + of_a_scene(bench + "+pointer", ui_instructions_per_frame=[moved])
+
+        def reported(bench: str, main: tuple[int, int], branch: tuple[int, int]) -> set[str]:
+            join = lambda counts: ["\n".join(wall(bench, *counts))] * 3
+            return self.reported(join(main), join(branch))
+
+        # The wall became cheaper by what the pointer became dearer: in the sum of the two nobody sees it.
+        self.assertEqual({"frames/wall+pointer alone ui_instructions"}, reported("frames/wall", (101_941, 128_370), (89_368, 129_100)))
+        self.assertIn("wall/20+pointer alone ui_instructions", reported("wall/20", (96_974, 245_531), (92_000, 339_000)))
+        self.assertEqual(set(), reported("frames/wall", (101_941, 128_370), (102_400, 129_300)))
+        self.assertEqual(set(), reported("wall/20", (96_974, 245_531), (90_193, 101_831)))
+
+    def test_the_content_of_a_start(self) -> None:
+        main = of_a_scene("startup/tiles", content_instructions=[213_340_597, 216_865_214, 215_996_108], startup_instructions=[9_700_000_000] * 3)
+        branch = of_a_scene("startup/tiles", content_instructions=[383_668_605, 389_536_389, 387_063_126], startup_instructions=[8_600_000_000] * 3)
+        self.assertEqual({"startup/tiles content_instructions"}, self.reported(main, branch))
+        self.assertEqual(set(), self.reported(main, main[1:] + main[:1]))
+
+    def test_the_threads_of_the_scenes(self) -> None:
+        for bench, name, main, branch in (
+            ("frames/reorder", "render_instructions", 13_900_000, 16_700_000),
+            ("gauntlet/16", "ui_instructions", 56_500_000, 58_300_000),
+            ("gauntlet/16", "render_instructions", 373_000_000, 379_000_000),
+            ("patchwork/17", "render_instructions", 598_000_000, 606_000_000),
+        ):
+            field = name + "_per_frame"
+            self.assertEqual({f"{bench} {name}"}, self.reported(of_a_scene(bench, **{field: [main] * 3}), of_a_scene(bench, **{field: [branch] * 3})))
+
+    def test_pictures_in_which_nothing_changed(self) -> None:
+        # A card that is replaced has to be seen: main leaves such steps out, and a branch that leaves out more is worse.
+        left_out = lambda rendered: of_a_scene("frames/cards", rendered=[rendered] * 3, every_frame=[True] * 3)
+        self.assertEqual({"frames/cards missed pictures"}, self.reported(left_out(240), left_out(210)))
+        self.assertEqual(set(), self.reported(left_out(210), left_out(240)))
+        # `frames/width` drew every frame of the clock instead of the few that differ; `frames/cards` of main draws a few more or less.
+        self.assertEqual({"frames/width pictures"}, self.reported(of_a_scene("frames/width", rendered=[12] * 3), of_a_scene("frames/width", rendered=[240] * 3)))
+        drawn = [211, 210, 210, 210, 213, 210, 211, 210, 211, 220]
+        for turn in range(len(drawn)):
+            turned = drawn[turn:] + drawn[:turn]
+            self.assertEqual(set(), self.reported(of_a_scene("frames/cards", rendered=drawn), of_a_scene("frames/cards", rendered=turned)), turn)
+
+    def test_the_noise_of_a_build_counted_twice(self) -> None:
+        for name, first, second in (
+            ("ui_instructions_per_frame", 98_551, 101_000), ("render_instructions_per_frame", 373_000_000, 375_238_000),
+            ("startup_instructions", 2_695_000_000, 2_730_000_000), ("frames_mb", 474.0, 482.0), ("footprint_growth_mb", 47.1, 48.4),
+        ):
+            for base, candidate in ((first, second), (second, first)):
+                self.assertEqual(set(), self.reported(of_a_scene("wall/20", **{name: [base] * 3}), of_a_scene("wall/20", **{name: [candidate] * 3})), name)
+
+    def test_what_is_found_is_measured_again_and_nothing_else(self) -> None:
+        same = of_a_scene("frames/wall", ui_instructions_per_frame=[100_000] * 9, ui_ms_per_frame=[0.1] * 9, instructions_per_frame=[4_000_000] * 9)
+        slow = of_a_scene("frames/wall", ui_instructions_per_frame=[100_000] * 9, ui_ms_per_frame=[0.9] * 9, instructions_per_frame=[4_000_000] * 9)
+        more = of_a_scene("frames/wall", ui_instructions_per_frame=[120_000] * 9, ui_ms_per_frame=[0.1] * 9, instructions_per_frame=[4_020_000] * 9)
+        self.assertEqual(3, self.judge(same, slow)[1], "a time alone is not worth another round")
+        self.assertEqual(gate.CONFIRM_ROUNDS, self.judge(same, more)[1])
 
 
 if __name__ == "__main__":
