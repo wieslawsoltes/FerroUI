@@ -5687,6 +5687,32 @@ fn composition_work_of_children_that_come_and_leave_is_theirs() {
     }) <= 4);
 }
 
+/// A list whose items change in every frame has the room for them from the frame before, and gives it back when far fewer change.
+#[test]
+fn the_room_for_changed_items_is_kept_while_as_many_change() {
+    const TILES: usize = 300;
+    let s = CompositorCanvas::new();
+    let tiles: Vec<_> = (0..TILES).map(|index| TestBorder::filled((index % 40) as f64 * 5.0, (index / 40) as f64 * 5.0, 4.0, 4.0)).collect();
+    tiles.iter().for_each(|tile| s.canvas.add(tile));
+    s.run_jobs();
+    let holder = item_of(&tiles[0]).holder().expect("in a list");
+    let room = || holder.draw_items().expect("a list").room_for_changes();
+    let recolor = |count: usize, brush: Rc<dyn IBrush>| {
+        tiles[..count].iter().for_each(|tile| tile.set_background(Some(brush.clone())));
+        s.run_jobs();
+        room()
+    };
+
+    let first = recolor(TILES, Brushes::blue());
+    assert!((TILES..=4 * TILES).contains(&first), "room for {first}");
+    // As many, and somewhat fewer: nothing grows.
+    assert_eq!(first, recolor(TILES, Brushes::red()));
+    assert_eq!(first, recolor(TILES / 2, Brushes::blue()));
+    // One: the room is given back.
+    assert!(recolor(1, Brushes::red()) <= 4);
+    assert_shows_what_is_below(&s, &s.root);
+}
+
 /// The children that are to be listed again are found in a long panel by no more than two walks over it, however many they are and in which order
 /// they changed, also where nothing says where they are: a row that draws nothing itself gets something below it (section 9.134).
 #[test]

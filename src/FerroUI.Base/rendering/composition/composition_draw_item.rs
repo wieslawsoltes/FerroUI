@@ -294,9 +294,8 @@ impl CompositionDrawItem {
         let Some(holder) = self.holder() else { return };
         let Some(list) = holder.draw_items() else { return };
         // It may be hit elsewhere, and what is in its clip with it.
-        match self.below() as usize {
-            0 => list.invalidate_hit_bounds(self.index.get()),
-            below => list.invalidate_hit_bounds_of(self.index.get() as usize, self.index.get() as usize + 1 + below),
+        if list.hit_bounds.is_some() {
+            list.invalidate_hit_bounds(self.index.get() as usize, self.below() as usize);
         }
         if bits & DRAW_ITEM_BELOW != 0 {
             list.scopes_changed.set(true);
@@ -549,10 +548,14 @@ impl DrawItemList {
         self.hit_bounds.is_some()
     }
 
-    /// The item at `index` draws something else, or elsewhere.
-    fn invalidate_hit_bounds(&self, index: u32) {
+    /// The item at `index`, whose clip cuts the `below` ones after it, draws something else, or elsewhere.
+    #[inline(never)]
+    fn invalidate_hit_bounds(&self, index: usize, below: usize) {
+        if below != 0 {
+            return self.invalidate_hit_bounds_of(index, index + 1 + below);
+        }
         if let Some(mut blocks) = self.hit_bounds.take() {
-            blocks.forget(index as usize);
+            blocks.forget(index);
             self.hit_bounds.set(Some(blocks));
         }
     }
@@ -827,7 +830,7 @@ impl DrawItemList {
         }
 
         // An item that left the list, or was written whole above, has nothing to update.
-        let updated = std::mem::take(&mut *self.updated.borrow_mut());
+        let mut updated = self.updated.take();
         let mut count = 0u32;
         for item in &updated {
             let pending = item.pending.get();
@@ -852,5 +855,17 @@ impl DrawItemList {
             writer.write(bits);
             write_item(&**item, bits, writer);
         }
+        // The next frame mostly changes about as many: it finds the room for them, unless this one needed far less than there is.
+        let is_fitting = updated.capacity() <= 4 * updated.len();
+        updated.clear();
+        if is_fitting && self.updated.borrow().is_empty() {
+            self.updated.replace(updated);
+        }
+    }
+
+    /// How many changed items there is room for.
+    #[cfg(test)]
+    pub(crate) fn room_for_changes(&self) -> usize {
+        self.updated.borrow().capacity()
     }
 }

@@ -9880,6 +9880,8 @@ and new items. A box that goes to the end is two runs, 28 bytes for 6,000 items.
   its own, shuffled, costs less than the same list written whole.
 - **What else changed** of an item that stays is an update with the parts that changed, as for any other item. A new item is an update with all parts:
   there is one way to write an item and one to read it.
+- **The room for the changed items** stays with the list from one frame to the next, as a scene that moves changes about as many again, and is given back
+  after a frame that needed less than a quarter of it.
 
 On the render thread the items of a run are the ones that are there. Which runs moved in the order follows from where they start: those with the fewest
 items that leave the rest in order (`find_moved`, which the child visuals of section 9.136 use too), and only these are drawn again. The search for the
