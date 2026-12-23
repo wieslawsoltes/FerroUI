@@ -21,6 +21,7 @@
 //! (`ends`: expressions that are ended, `current`: values set over others, `weaker`: values with a priority, `parent`: another templated parent,
 //! `resources`: those of templates, `tree`: elements that leave the tree, `twice`: a second value of a template for a property).
 
+mod cases;
 mod smallest;
 
 use super::test_support::*;

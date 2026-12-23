@@ -729,6 +729,8 @@ impl PartialEq for StateRef {
 pub(crate) enum Place {
     /// Where it stands.
     Here,
+    /// Before every setter: of a value that the element has beside its rules.
+    Front,
     /// Of a setter: the rule, as its distance from the strongest, and the setter in it.
     Of(u32, u32),
     /// Of a property without a value: its number, as the distance from the largest.

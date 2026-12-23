@@ -61470,7 +61470,7 @@
     {
       "id": "base.layers_told.effects_before_the_next_that_is_heard",
       "file": "src/FerroUI.Base/property_store/style_part.rs",
-      "pattern": "if waiting_effects != 0 \\{\\s*crate::language_binding::apply_effects\\(owner, std::mem::take\\(&mut waiting_effects\\)\\);\\s*\\}\\s*let change = &edge\\.changes\\[index\\];",
+      "pattern": "if waiting_effects != 0 \\{\\s*crate::language_binding::apply_effects\\(owner, std::mem::take\\(&mut waiting_effects\\)\\);\\s*\\}\\s*going\\.told\\.set\\(next\\);\\s*going\\.at\\.set\\(place\\);\\s*let Some\\(change\\) = edge\\.changes\\.get\\(index\\) else",
       "law": "FerroLean.Src.FerroUIBase.LayersTold.effects_wait_unseen"
     },
     {

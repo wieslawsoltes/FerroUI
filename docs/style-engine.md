@@ -127,6 +127,12 @@ gives the value, the change is told as without it; where it is stronger, or no r
 any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
 to a look at the property.
 
+**A template that names a missing resource.** Its expression has nothing to tell when it begins, and gives
+its property the default value from the next look at every property on: over the value of a style, and over
+an inherited one. The store notes that such an expression came (`note_unasked`, one bit of the element); the
+next step to another state asks for it at its place (`take_unasked`), and the bit is cleared. An element
+without one reads that bit where it has a frame of its own, and nothing otherwise.
+
 **What a template gives a part.** Most parts have a few fixed values and a few one-way template bindings
 from their template, all at the priority of a template. They are one list of the part (`TemplatePart`):
 for each property its value in a box shared with whoever has it (the setter of the style that gave it to

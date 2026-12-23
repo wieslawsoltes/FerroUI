@@ -1,0 +1,153 @@
+//! The shortest histories in which the engines once differed, each named after what holds in both. The engine with frames, the one that shares states and,
+//! with a language binding, the one that shares resources too run each case, and tell the same.
+
+use super::*;
+use crate::controls::ResourceDictionary;
+
+/// A control below a root, with a part of its template that says what it is told.
+struct Part {
+    root: Ref<TestRoot>,
+    control: Ref<Class2>,
+    part: Ref<Class1>,
+    told: Rc<RefCell<Vec<String>>>,
+}
+
+impl Part {
+    fn new() -> Self {
+        let (root, control, part) = (TestRoot::new(), Class2::new(), Class1::new());
+        let told: Rc<RefCell<Vec<String>>> = Rc::default();
+        let log = told.clone();
+        part.property_changed(move |change| {
+            if (0..4).any(|index| int_property(index).as_property().id() == change.property().id()) {
+                let (old, new) = (change.get_old_value::<i32>(), change.get_new_value::<i32>());
+                log.borrow_mut().push(format!("{} {} to {new} {:?}", change.property().name(), old.unwrap_or(-1), change.priority()));
+            }
+        })
+        .detach();
+        control.logical_children().add(part.clone().upcast::<StyledElement>());
+        part.set_templated_parent(control.clone().upcast::<FerroObject>());
+        Self { root, control, part, told }
+    }
+
+    /// A style for the part at the root: what it sets, and on which class.
+    fn style(&self, class: Option<&str>, setters: &[(&'static StyledProperty<i32>, i32)]) {
+        let of_type = Selectors::of_type::<Class1>();
+        let selector = match class {
+            Some(class) => of_type.class(class),
+            None => of_type,
+        };
+        self.root.styles().add(Style::with_setters(selector, setters.iter().map(|(property, value)| Setter::new(*property, *value))));
+    }
+
+    fn follows(&self, property: &'static StyledProperty<i32>, key: &'static str) {
+        let _ = self.part.bind_binding(property.as_property(), &TemplateResource(key));
+    }
+
+    fn attach(&self) {
+        self.root.logical_children().add(self.control.clone().upcast::<StyledElement>());
+        self.part.apply_styling();
+    }
+
+    /// What the part was told since the last call, and what it has now.
+    fn is(&self, property: &'static StyledProperty<i32>, value: i32, priority: data::BindingPriority, told: &[&str]) {
+        let now = (self.part.get_value(property), self.part.values().get_priority(property.as_property()));
+        let told: Vec<String> = told.iter().map(ToString::to_string).collect();
+        assert_eq!((self.told.take(), now), (told, (value, priority)));
+    }
+}
+
+fn resource(of: &ResourceDictionary, key: &'static str, value: i32) {
+    of.set(key, Some(Rc::new(value)));
+}
+
+fn in_each_engine(case: impl Fn(&Part)) {
+    let ways: &[(bool, bool)] = if cfg!(feature = "language-binding") { &[(false, true), (true, true), (true, false)] } else { &[(false, true), (true, true)] };
+    for (shares, alone) in ways {
+        println!("shares states: {shares}, looks each resource up: {alone}");
+        testing::use_new_engine(*shares);
+        #[cfg(feature = "language-binding")]
+        engine::found::ALONE.with(|by| by.set(*alone));
+        case(&Part::new());
+    }
+}
+
+use data::BindingPriority::{Inherited, StyleTrigger, Template, Unset};
+
+/// The first look at every property gives a property that follows a missing resource its default, over the value of a style.
+#[test]
+fn a_missing_resource_of_a_template_gives_the_default_over_a_style() {
+    in_each_engine(|of| {
+        of.style(None, &[(plain(), 10)]);
+        of.follows(plain(), "first");
+        of.is(plain(), 3, Unset, &[]);
+        of.attach();
+        of.is(plain(), 3, Template, &[]);
+        // The resource comes and goes.
+        resource(&of.root.resources(), "first", 1000);
+        of.is(plain(), 1000, Template, &["DiffPlain 3 to 1000 Template"]);
+        of.root.resources().remove(&"first".into());
+        of.is(plain(), 3, Template, &["DiffPlain 1000 to 3 Template"]);
+    });
+}
+
+/// The same for a value that the property would inherit, and the theme and the place of the element decide what the resource is.
+#[test]
+fn a_missing_resource_of_a_template_gives_the_default_over_an_inherited_value() {
+    in_each_engine(|of| {
+        of.style(None, &[(other(), 10)]);
+        of.control.set_value(inherited(), 9);
+        of.follows(inherited(), "first");
+        of.is(inherited(), 9, Inherited, &["DiffInherited 1 to 9 Inherited"]);
+        of.attach();
+        of.is(inherited(), 1, Template, &["DiffInherited 9 to 1 Template", "DiffOther 4 to 10 Style"]);
+        let has_theme = |variant: ThemeVariant| of.root.set_value(ThemeVariant::actual_theme_variant_property(), Some(variant));
+        has_theme(ThemeVariant::light());
+        for (variant, value) in [(ThemeVariant::light(), 1001), (ThemeVariant::dark(), 1002)] {
+            let dictionary = ResourceDictionary::new();
+            resource(&dictionary, "first", value);
+            of.root.resources().set_theme_dictionary(variant, &dictionary);
+        }
+        of.is(inherited(), 1001, Template, &["DiffInherited 1 to 1001 Template"]);
+        has_theme(ThemeVariant::dark());
+        of.is(inherited(), 1002, Template, &["DiffInherited 1001 to 1002 Template"]);
+        // Below another control, with a resource of its own.
+        let near = Class2::new();
+        resource(&near.resources(), "first", 1003);
+        of.root.logical_children().add(near.clone().upcast::<StyledElement>());
+        of.control.logical_children().remove(&of.part.clone().upcast::<StyledElement>());
+        near.logical_children().add(of.part.clone().upcast::<StyledElement>());
+        of.part.apply_styling();
+        assert_eq!((of.part.get_value(inherited()), of.part.values().get_priority(inherited().as_property())), (1003, Template));
+    });
+}
+
+/// A style that has nothing to do with the property brings the look all the same; an element without one has none.
+#[test]
+fn a_missing_resource_waits_for_the_first_look_at_every_property() {
+    in_each_engine(|of| {
+        of.follows(plain(), "first");
+        of.attach();
+        of.is(plain(), 3, Unset, &[]);
+        of.style(None, &[(other(), 10)]);
+        of.part.apply_styling();
+        of.is(plain(), 3, Template, &["DiffOther 4 to 10 Style"]);
+    });
+}
+
+/// An element that is styled already gets the default when a rule with several setters turns, and not when one with another property alone does.
+#[test]
+fn a_resource_that_is_missing_after_the_styles_came_waits_for_the_next_look() {
+    in_each_engine(|of| {
+        of.style(None, &[(inherited(), 20)]);
+        of.style(Some("one"), &[(other(), 11)]);
+        of.style(Some("two"), &[(other(), 12), (coerced(), 13)]);
+        of.attach();
+        of.is(inherited(), 20, data::BindingPriority::Style, &["DiffInherited 1 to 20 Style"]);
+        of.follows(inherited(), "first");
+        of.part.classes().add("one");
+        of.is(inherited(), 20, data::BindingPriority::Style, &["DiffOther 4 to 11 StyleTrigger"]);
+        of.part.classes().add("two");
+        of.is(inherited(), 1, Template, &["DiffOther 11 to 12 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffInherited 20 to 1 Template"]);
+        of.is(other(), 12, StyleTrigger, &[]);
+    });
+}
