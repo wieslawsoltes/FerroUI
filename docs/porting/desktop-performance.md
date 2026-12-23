@@ -9695,3 +9695,18 @@ visual that paints what is behind it reads that beyond its own bounds; where a t
 
 `every_pixel_that_changed_is_drawn_again` compares pictures after random changes and left out the changes that only move child visuals between items; it has
 them now. `what_an_item_and_a_child_visual_that_change_places_cover_is_drawn_again` asks for exactly the common area.
+
+### 9.137 A clip with other corners is drawn again
+
+A visual that clips to its bounds compares the rectangle of its clip with the one it had, and is drawn again with all that is under it when it is another one.
+The corners are not in that rectangle: they belong to the content of a border, which took the new radius and told nobody. A border that draws something
+itself was drawn again for its own drawing, over all its bounds. One that only clips showed the old corners until something under it changed. The content
+says it now (`ServerCompositionVisual::clip_shape_changed`), and only for another radius, as the radius is sent again with every later change of the visual.
+The material and the corners of an acrylic visual were taken without a word in the same way.
+
+`a_clip_with_other_corners_is_shown` compares the pixels with those of a new window, for a clip that is an item (section 9.115) and for one that is a
+composition visual; `an_acrylic_visual_with_other_corners_is_drawn_again` asks for the area.
+
+The histories of random changes in the same file are of two kinds. Without a rounded corner every pixel is that of a new window. With rounded corners the
+renderer may round the pixels of a curved edge in another way when another clip is around it (the calls of the library alone do that, see
+`held_drawing_tests.rs`): eight pixels may be 32 steps apart, and only in the squares of the rounded corners and a pixel around them.
