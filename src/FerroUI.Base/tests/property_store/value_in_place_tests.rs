@@ -4,7 +4,6 @@ use super::super::Subject;
 use crate::data::{BindingPriority, BindingValue};
 use crate::property_store::{FixedValueEntry, FrameType, ValueFrame, ValueFrameBase};
 use crate::styling::test_support::Class1;
-use crate::*;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
