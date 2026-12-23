@@ -1,6 +1,6 @@
 //! The animation clock of the media context.
 
-use super::media_context::MediaContext;
+use super::media_context::{MediaContext, ANIMATION_INTERVAL};
 use crate::animation::{IClock, IGlobalClock, PlayState, SignedDuration};
 use crate::reactive::{Disposable, IDisposable, IObservable, IObserver};
 use std::cell::{Cell, RefCell};
@@ -13,11 +13,13 @@ type AnimationFrame = Box<dyn FnOnce(SignedDuration)>;
 /// with the time elapsed since the media context started.
 ///
 /// Subscribing schedules a render pass, so that the clock keeps ticking
-/// while anything observes it.
+/// while anything observes it that is not paused.
 pub struct MediaContextClock {
     this: Weak<MediaContextClock>,
     parent: Weak<MediaContext>,
     observers: RefCell<Vec<Rc<dyn IObserver<SignedDuration>>>>,
+    /// How many of the observers are paused: no frame is asked for on their behalf.
+    resting: Cell<usize>,
     new_observers: RefCell<Vec<Rc<dyn IObserver<SignedDuration>>>>,
     queued_animation_frames: RefCell<VecDeque<AnimationFrame>>,
     current_animation_timestamp: Cell<SignedDuration>,
@@ -29,6 +31,7 @@ impl MediaContextClock {
             this: this.clone(),
             parent,
             observers: RefCell::new(Vec::new()),
+            resting: Cell::new(0),
             new_observers: RefCell::new(Vec::new()),
             queued_animation_frames: RefCell::new(VecDeque::new()),
             current_animation_timestamp: Cell::new(SignedDuration::ZERO),
@@ -40,9 +43,9 @@ impl MediaContextClock {
         !self.new_observers.borrow().is_empty()
     }
 
-    /// Whether anything is waiting for the next pulse.
+    /// Whether anything is waiting for the next pulse: an observer that is not paused, or an animation frame.
     pub fn has_subscriptions(&self) -> bool {
-        !self.observers.borrow().is_empty() || !self.queued_animation_frames.borrow().is_empty()
+        self.observers.borrow().len() > self.resting.get() || !self.queued_animation_frames.borrow().is_empty()
     }
 
     /// Runs `action` with the frame time on the next pulse.
@@ -108,6 +111,21 @@ impl IClock for MediaContextClock {
 
     fn set_play_state(&self, _value: PlayState) {
         crate::refuse!(State, return, "The play state of the global clock cannot be changed.");
+    }
+
+    fn subscriber_rests(&self) {
+        self.resting.set(self.resting.get() + 1);
+    }
+
+    fn subscriber_goes_on(&self) -> Option<SignedDuration> {
+        let had_subscriptions = self.has_subscriptions();
+        self.resting.set(self.resting.get().saturating_sub(1));
+        let parent = self.parent.upgrade()?;
+        if !had_subscriptions && self.has_subscriptions() {
+            parent.schedule_render(false);
+        }
+        // The frames there would have been came at most an interval apart.
+        Some(SignedDuration::from(parent.elapsed()) - SignedDuration::from(ANIMATION_INTERVAL))
     }
 }
 

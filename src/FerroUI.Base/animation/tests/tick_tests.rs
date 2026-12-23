@@ -1,0 +1,306 @@
+//! What a tick of the clock costs, and what asks for one: runs that end, begin or stand still while the clock tells the others.
+
+use super::*;
+use crate::animation::{Animation, Clock, Cue, FillMode, KeyFrame, PlaybackBehavior};
+use crate::media::MediaContext;
+use crate::styling::Setter;
+use crate::threading::{
+    CancellationToken, Dispatcher, DispatcherImplEvent, IDispatcherImpl, IDispatcherSignal, UnitTestDispatcherScope,
+};
+
+/// The platform of a dispatcher whose time the test sets.
+struct SetTime {
+    now: Cell<i64>,
+    signaled: DispatcherImplEvent,
+    timer: DispatcherImplEvent,
+}
+
+impl IDispatcherImpl for SetTime {
+    fn current_thread_is_loop_thread(&self) -> bool {
+        true
+    }
+
+    fn signal(&self) {}
+
+    fn signal_handle(&self) -> std::sync::Arc<dyn IDispatcherSignal> {
+        struct NoSignal;
+        impl IDispatcherSignal for NoSignal {
+            fn signal(&self) {}
+        }
+        std::sync::Arc::new(NoSignal)
+    }
+
+    fn signaled(&self) -> &DispatcherImplEvent {
+        &self.signaled
+    }
+
+    fn timer(&self) -> &DispatcherImplEvent {
+        &self.timer
+    }
+
+    fn now(&self) -> i64 {
+        self.now.get()
+    }
+
+    fn update_timer(&self, _due_time_in_ms: Option<i64>) {}
+}
+
+/// A media context whose clock is the global one, on a time the test sets.
+struct Frames {
+    context: Rc<MediaContext>,
+    platform: Rc<SetTime>,
+    locator: Rc<dyn IDisposable>,
+    _dispatcher: UnitTestDispatcherScope,
+}
+
+impl Frames {
+    fn new() -> Frames {
+        let dispatcher = Dispatcher::unit_test_scope();
+        let locator = FerroLocator::enter_scope();
+        let platform =
+            Rc::new(SetTime { now: Cell::new(0), signaled: DispatcherImplEvent::new(), timer: DispatcherImplEvent::new() });
+        Dispatcher::new(Some(platform.clone()));
+        let context = MediaContext::instance();
+        FerroLocator::current_mutable().bind::<dyn IGlobalClock>().to_constant(context.clock());
+        Frames { context, platform, locator, _dispatcher: dispatcher }
+    }
+
+    /// Lets the time go to `until` (in milliseconds) as the loop of a platform does; how often the thread woke up for it.
+    fn go_to(&self, until: i64) -> usize {
+        let ui = Dispatcher::ui_thread();
+        ui.run_jobs(None);
+        let mut turns = 0;
+        while let Some(due) = Self::due().filter(|due| *due <= until) {
+            self.platform.now.set(due.max(self.platform.now.get()));
+            self.platform.timer.raise();
+            ui.run_jobs(None);
+            turns += 1;
+        }
+        self.platform.now.set(until);
+        turns
+    }
+
+    fn due() -> Option<i64> {
+        Dispatcher::snapshot_timers_for_unit_tests().iter().map(|timer| timer.due_time_in_ms()).min()
+    }
+
+    /// Whether nothing brings another frame.
+    fn is_at_rest(&self) -> bool {
+        !self.context.is_render_scheduled() && !self.context.media_context_clock().has_subscriptions() && Self::due().is_none()
+    }
+}
+
+impl Drop for Frames {
+    fn drop(&mut self) {
+        self.locator.dispose();
+    }
+}
+
+/// The width from 0 to 1000 in ten seconds: 0.1 in a millisecond.
+fn growing() -> Ref<Animation> {
+    let animation = Animation::new();
+    animation.set_duration(seconds(10.0));
+    animation.set_playback_behavior(PlaybackBehavior::OnlyIfVisible);
+    animation.children().add(KeyFrame::with_cue(Cue::new(0.0), [Setter::new(Layoutable::width_property(), 0.0) as _]));
+    animation.children().add(KeyFrame::with_cue(Cue::new(1.0), [Setter::new(Layoutable::width_property(), 1000.0) as _]));
+    animation
+}
+
+/// One frame of the clock is at most this wide.
+const FRAME: f64 = 1.6;
+
+#[test]
+fn an_animation_that_is_not_visible_asks_for_no_frames_and_goes_on_where_it_was() {
+    // With another animation the frames go on, as they do for every animation that is visible: both must show the same then.
+    let widths = [false, true].map(|has_company| {
+        let frames = Frames::new();
+        let (border, other) = (Border::new(), Border::new());
+        let _root = TestRoot::with_child(&border);
+        let company = has_company.then(|| {
+            let longer = growing();
+            longer.set_duration(seconds(100.0));
+            longer.run_async(&other, CancellationToken::none())
+        });
+        drop(growing().run_async(&border, CancellationToken::none()));
+        assert!(frames.go_to(1000) >= 60, "a visible animation has its frames");
+        let width = border.width();
+        assert_close(width, 100.0, FRAME);
+
+        border.set_is_visible(false);
+        frames.go_to(1100);
+        let turns = frames.go_to(11_000);
+        if has_company {
+            assert!(turns >= 600, "the frames of the other one go on: {turns}");
+        } else {
+            assert_eq!(turns, 0, "nobody needs a frame");
+            assert!(frames.is_at_rest());
+        }
+        assert_eq!(border.width(), width, "the time stands still");
+
+        border.set_is_visible(true);
+        frames.go_to(11_000);
+        assert_close(border.width(), width, 2.0 * FRAME);
+        assert!(frames.go_to(12_000) >= 60, "the frames are back");
+        drop(company);
+        border.width() - width
+    });
+    // Ten seconds passed meanwhile and count in neither: one more second does, and at most a frame more.
+    assert_close(widths[1], 100.0, 2.0 * FRAME);
+    assert_close(widths[0], widths[1], FRAME);
+}
+
+#[test]
+fn an_animation_that_starts_while_it_is_not_visible_begins_when_it_is_shown() {
+    let frames = Frames::new();
+    let border = Border::new();
+    let _root = TestRoot::with_child(&border);
+    border.set_is_visible(false);
+    drop(growing().run_async(&border, CancellationToken::none()));
+    frames.go_to(100);
+    assert_eq!(frames.go_to(5000), 0);
+    assert!(frames.is_at_rest());
+
+    border.set_is_visible(true);
+    frames.go_to(6000);
+    assert_close(border.width(), 100.0, 2.0 * FRAME);
+}
+
+#[test]
+fn an_animation_that_ends_while_it_is_not_visible_leaves_the_frames_to_the_others() {
+    let frames = Frames::new();
+    let (border, other) = (Border::new(), Border::new());
+    let _root = TestRoot::with_child(&border);
+    let source = CancellationToken::new();
+    drop(growing().run_async(&border, source.clone()));
+    frames.go_to(500);
+    border.set_is_visible(false);
+    frames.go_to(600);
+    source.cancel();
+    assert!(border.width().is_nan(), "it is gone");
+    frames.go_to(700);
+    assert!(frames.is_at_rest());
+
+    // It is not counted as one that rests any more: the next one has its frames.
+    drop(growing().run_async(&other, CancellationToken::none()));
+    assert!(frames.go_to(1700) >= 60);
+    assert_close(other.width(), 100.0, FRAME);
+}
+
+#[test]
+fn a_paused_clock_asks_its_parent_for_no_frames() {
+    let frames = Frames::new();
+    let border = Border::new();
+    let clock = Clock::new();
+    drop(growing().run_async_with_clock(&border, Some(clock.clone()), CancellationToken::none()));
+    frames.go_to(1000);
+    let width = border.width();
+    clock.set_play_state(PlayState::Pause);
+    clock.set_play_state(PlayState::Pause);
+    frames.go_to(1100);
+    assert_eq!(frames.go_to(5000), 0);
+    clock.set_play_state(PlayState::Run);
+    clock.set_play_state(PlayState::Run);
+    assert!(frames.go_to(6000) >= 60);
+    assert_close(border.width(), width + 100.0, 2.0 * FRAME);
+
+    // A clock that stopped is not counted, whatever is said to it afterwards.
+    clock.set_play_state(PlayState::Pause);
+    clock.set_play_state(PlayState::Stop);
+    frames.go_to(6100);
+    assert!(frames.is_at_rest());
+    clock.set_play_state(PlayState::Pause);
+    let shown = Border::new();
+    drop(growing().run_async(&shown, CancellationToken::none()));
+    assert!(frames.go_to(7100) >= 60);
+}
+
+/// A clock that tells all its subscribers the time the test gives.
+#[derive(Default)]
+struct Ticks {
+    all: crate::reactive::LightweightSubject<SignedDuration>,
+    state: Cell<PlayState>,
+}
+
+impl Ticks {
+    fn at(&self, time: f64) {
+        self.all.on_next(seconds(time));
+    }
+}
+
+impl IObservable<SignedDuration> for Ticks {
+    fn subscribe(&self, observer: Rc<dyn IObserver<SignedDuration>>) -> Rc<dyn IDisposable> {
+        self.all.subscribe(observer)
+    }
+}
+
+impl IClock for Ticks {
+    fn play_state(&self) -> PlayState {
+        self.state.get()
+    }
+
+    fn set_play_state(&self, value: PlayState) {
+        self.state.set(value)
+    }
+}
+
+fn run_on(clock: &Rc<Ticks>, border: &Ref<Border>, token: CancellationToken) {
+    drop(growing().run_async_with_clock(border, Some(clock.clone()), token));
+}
+
+#[test]
+fn a_run_leaves_the_clock_when_it_ends_and_not_a_tick_later() {
+    let clock = Rc::new(Ticks::default());
+    let border = Border::new();
+    run_on(&clock, &border, CancellationToken::none());
+    clock.at(0.0);
+    clock.at(5.0);
+    assert_eq!(border.width(), 500.0);
+    assert!(clock.all.has_observers());
+    clock.at(10.0);
+    assert!(!clock.all.has_observers());
+}
+
+#[test]
+fn a_run_that_another_one_ends_gets_no_tick() {
+    let clock = Rc::new(Ticks::default());
+    let (one, other) = (Border::new(), Border::new());
+    let source = CancellationToken::new();
+    let ends = source.clone();
+    let subscription = one.property_changed_for(Layoutable::width_property().id(), move |change| {
+        if change.get_new_value::<f64>() >= 200.0 {
+            ends.cancel();
+        }
+    });
+    run_on(&clock, &one, CancellationToken::none());
+    run_on(&clock, &other, source);
+    clock.at(0.0);
+    clock.at(1.0);
+    assert_eq!((one.width(), other.width()), (100.0, 100.0));
+    clock.at(2.0);
+    assert_eq!(one.width(), 200.0);
+    assert!(other.width().is_nan());
+    clock.at(3.0);
+    assert_eq!(one.width(), 300.0);
+    assert!(other.width().is_nan());
+    drop(subscription);
+}
+
+#[test]
+fn a_value_set_below_a_run_is_there_when_it_ends() {
+    for fill in [FillMode::None, FillMode::Forward] {
+        let clock = Rc::new(Ticks::default());
+        let border = Border::new();
+        border.set_width(7.0);
+        let animation = growing();
+        animation.set_fill_mode(fill);
+        drop(animation.run_async_with_clock(&border, Some(clock.clone()), CancellationToken::none()));
+        clock.at(0.0);
+        clock.at(1.0);
+        border.set_width(8.0);
+        assert_eq!((border.width(), border.get_base_value(Layoutable::width_property())), (100.0, Some(8.0)));
+        clock.at(2.0);
+        assert_eq!((border.width(), border.get_base_value(Layoutable::width_property())), (200.0, Some(8.0)));
+        clock.at(20.0);
+        assert_eq!(border.width(), if fill == FillMode::None { 8.0 } else { 1000.0 });
+    }
+}
