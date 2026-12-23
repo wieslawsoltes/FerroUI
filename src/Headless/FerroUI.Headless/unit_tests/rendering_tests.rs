@@ -4,6 +4,7 @@
 use super::oneshot;
 use super::test_application::ferro_fact;
 use crate::HeadlessWindowExtensions;
+use ferroui_base::input::InputElement;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{
     Brushes, CombinedGeometry, Geometry, GeometryCollection, GeometryCombineMode, GeometryGroup, RectangleGeometry,
@@ -11,7 +12,7 @@ use ferroui_base::media::{
 };
 use ferroui_base::rendering::composition::ElementComposition;
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{Rect, Ref, Thickness};
+use ferroui_base::{Point, Rect, Ref, Thickness};
 use ferroui_controls::{Border, ContentControl, Control, ItemsSource, ListBox, PathIcon, SizeToContent, Window};
 
 /// The window of the first four tests: a content control around `content`,
@@ -166,3 +167,31 @@ fn should_keep_client_size_after_scaling_change() {
     assert_eq!(client_size_before.height, window.client_size().height);
 }
 ferro_fact!(should_keep_client_size_after_scaling_change);
+
+/// Not from upstream. Input of a window is hit from the root of its visual tree, from what the last frame drew: there
+/// is no target before the first frame. An element without a composition visual, as the window is here, answers from
+/// its layout as soon as its drawing is recorded (docs/porting/desktop-performance.md, sections 9.42 and 9.115), so
+/// that asking it does not say that input has a target yet: a render thread may still be drawing the first frame.
+fn input_has_a_target_from_the_first_frame_on() {
+    let border = Border::new();
+    border.set_background(Some(Brushes::white()));
+    let window = Window::new();
+    window.set_width(200.0);
+    window.set_height(150.0);
+    window.set_content(Some(Control::boxed(border.clone())));
+    window.show();
+    // Records the drawing and commits it, without a tick of the render timer.
+    Dispatcher::ui_thread().run_jobs(None);
+
+    let root = window.presentation_source().root_visual().expect("the root of the shown window");
+    let point = Point::new(50.0, 50.0);
+    let is_target = |from: &Ref<InputElement>| from.input_hit_test(point).is_some_and(|hit| hit == border);
+    println!("before the first frame: window {}, root {}", is_target(&window.clone().upcast()), is_target(&root));
+    assert!(!is_target(&root), "input has a target before the first frame");
+
+    window.capture_rendered_frame();
+
+    assert!(is_target(&window.clone().upcast()));
+    assert!(is_target(&root));
+}
+ferro_fact!(input_has_a_target_from_the_first_frame_on);

@@ -477,15 +477,16 @@ fn main() {
 }
 
 /// Whether a point of the view is hit by input: the view itself or what is
-/// in it, and not the window around it, which may be drawn a frame earlier
-/// and takes no files. A test waits for it before it sends input: with a
-/// render thread the first frame comes after the view exists, and the view
-/// is hit from what the last frame drew.
+/// in it. It is asked at the root of the visual tree, where the input of the
+/// page starts, and not at the top-level: the root is hit from what its last
+/// frame drew, and with a render thread the first frame comes after the view
+/// exists, while an element without a composition visual is hit from its
+/// layout before there is a frame. A test waits for it before it sends input.
 #[wasm_bindgen(js_name = storageViewIsHit)]
 pub fn storage_view_is_hit(x: f64, y: f64) -> bool {
     MAIN_VIEW
         .with(|view| view.borrow().clone())
-        .and_then(|view| Some((TopLevel::get_top_level(Some(&view))?, view)))
-        .and_then(|(top_level, view)| Some((top_level.input_hit_test(ferroui_base::Point::new(x, y))?, view)))
+        .and_then(|view| Some((TopLevel::get_top_level(Some(&view))?.presentation_source().root_visual()?, view)))
+        .and_then(|(root, view)| Some((root.input_hit_test(ferroui_base::Point::new(x, y))?, view)))
         .is_some_and(|(hit, view)| hit == view || view.is_visual_ancestor_of(&hit))
 }
