@@ -178,7 +178,7 @@ impl Cells {
         self.rows = if self.rows.is_empty() { from..to + 1 } else { self.rows.start.min(from)..self.rows.end.max(to + 1) };
         for row in from..=to {
             let span = &mut self.spans[row];
-            *span = if span.is_empty() { first..last + 1 } else { span.start.min(first)..span.end.max(last + 1) };
+            *span = if span.start == span.end { first..last + 1 } else { span.start.min(first)..span.end.max(last + 1) };
             let corner = row as i32 * CELL;
             let (up, down) = ((top - corner).max(0) as u8, (bottom - corner).min(CELL) as u8);
             match &mut self.cells[row * self.columns..][first..=last] {
