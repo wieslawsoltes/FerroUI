@@ -130,6 +130,8 @@ fn a_binding_an_observable_and_a_selector_are_told_in_their_turn() {
     handler(&item, "fourth", Some(double.id()));
     let tell = tells("source");
     data.property_changed.add(Rc::new(move |_: &str| tell()));
+    // The binding gave the property its first value while one handler was there.
+    assert_eq!(told.take(), ["first"]);
 
     item.set_current_value(double, 5.0);
     assert_eq!((data.double_value(), other.double(), item.foo()), (5.0, 5.0, "five".to_string()));

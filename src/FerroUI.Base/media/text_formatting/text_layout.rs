@@ -1160,6 +1160,11 @@ impl TextLayout {
             .is_some_and(|value| value.text_end_of_line().is_some())
     }
 
+    /// Whether no shaped runs are left after `line`: the next one is formatted from the text.
+    fn ends_runs(line: &Rc<dyn TextLine>) -> bool {
+        !line.text_line_break().is_some_and(|line_break| line_break.is_split())
+    }
+
     fn create_text_lines(&mut self) -> SmallVec<[Rc<dyn TextLine>; 1]> {
         // Preserve the existing zero-constraint contract: an empty line is
         // measurable even though no text can be displayed.
@@ -1188,8 +1193,10 @@ impl TextLayout {
         self.text_source_length = 0;
         self.line_placements.clear();
         let mut previous_line: Option<Rc<dyn TextLine>> = None;
-        // The paragraph that is laid out: where it starts, its first line, and its lines when the
-        // layout before had them.
+        // The paragraph of the run cache that is laid out: where it starts, its first line, and its
+        // lines when the layout before had them. It ends with the line that leaves nothing of its
+        // runs for another one, whatever ends that line: a line does not count each character that
+        // ends a paragraph as a new line.
         let (mut paragraph_start, mut first_line) = (0, 0);
         let mut kept_lines: Option<Rc<[Rc<dyn TextLine>]>> = None;
         let mut style = self.paragraph_style_at(0).cloned();
@@ -1199,8 +1206,10 @@ impl TextLayout {
             let first_in_paragraph = previous_line.as_ref().is_none_or(|line| Self::required_break(&**line));
             if first_in_paragraph {
                 style = self.paragraph_style_at(self.text_source_length).cloned();
+            }
+            if let Some(layout) = layout.as_ref().filter(|_| previous_line.as_ref().is_none_or(Self::ends_runs)) {
                 (paragraph_start, first_line) = (self.text_source_length, text_lines.len());
-                kept_lines = layout.as_ref().and_then(|layout| layout.lines_of_paragraph(paragraph_start));
+                kept_lines = layout.lines_of_paragraph(paragraph_start);
             }
             let kept_line = kept_lines.as_ref().and_then(|lines| lines.get(text_lines.len() - first_line));
             let properties = style.as_ref().map_or_else(|| self.paragraph_properties.clone(),
@@ -1231,10 +1240,6 @@ impl TextLayout {
             };
 
             let Some(mut line) = candidate else {
-                if let Some(layout) = layout.as_ref().filter(|_| !closed_paragraph && kept_lines.is_none()) {
-                    // The text ends without the end of its last paragraph.
-                    layout.keep_lines_of_paragraph(paragraph_start, &text_lines[first_line..]);
-                }
                 if previous_line.as_ref().is_none_or(|line| line.new_line_length() > 0) {
                     let line_indent = TextFormatterImpl::get_line_indent(&*properties, previous_line_break.as_ref());
                     let line = TextFormatterImpl::create_indented_empty_text_line(
@@ -1290,7 +1295,7 @@ impl TextLayout {
             closed_paragraph = Self::required_break(&*line);
             if closed_paragraph { self.metrics.height += after; }
             text_lines.push(line.clone());
-            if let Some(layout) = layout.as_ref().filter(|_| closed_paragraph && kept_lines.is_none()) {
+            if let Some(layout) = layout.as_ref().filter(|_| kept_lines.is_none() && Self::ends_runs(&line)) {
                 layout.keep_lines_of_paragraph(paragraph_start, &text_lines[first_line..]);
             }
             previous_line = Some(line.clone());

@@ -733,6 +733,41 @@ mod edits {
         cache.dispose();
     }
 
+    /// Whatever character ends the paragraphs, the kept lines of one are its own: a line does not
+    /// count a paragraph separator as a new line.
+    #[test]
+    fn the_kept_lines_of_a_paragraph_end_with_it() {
+        let _scope = TextTestScope::new();
+        for wrapping in [TextWrapping::Wrap, TextWrapping::NoWrap, TextWrapping::WrapWithOverflow] {
+            for end in ["\n", "\r\n", "\r", "\u{B}", "\u{C}", "\u{85}", "\u{2028}", "\u{2029}"] {
+                let properties = paragraph_properties(&default_properties(), wrapping);
+                let mut text = paragraphs(20);
+                let cache = Rc::new(TextRunCache::new());
+                let mut last: Option<TextLayout> = None;
+                for changed in [None, Some(8), Some(9), Some(0), Some(19), Some(8)] {
+                    if let Some(changed) = changed {
+                        text[changed].push('s');
+                    }
+                    let whole = text.join(end);
+                    let length = whole.encode_utf16().count() as i32;
+                    cache.retire();
+                    let edited = lay_out(&whole, None, &properties, 150.0, Some(&cache));
+                    let fresh = lay_out(&whole, None, &properties, 150.0, None);
+                    assert_eq!(picture(&edited, length), picture(&fresh, length), "{wrapping:?}, {end:?}, {changed:?}");
+                    if let Some(last) = last.take() {
+                        // The lines themselves, but for those of the paragraph that changed.
+                        let lines = edited.text_lines();
+                        let kept = lines.iter().filter(|line| last.text_lines().iter().any(|last| Rc::ptr_eq(line, last)));
+                        let before = changed.map_or(0, |changed| lines.len() / 20 * changed);
+                        assert!(kept.count() >= before, "{wrapping:?}, {end:?}, {changed:?}");
+                    }
+                    last = Some(edited);
+                }
+                cache.dispose();
+            }
+        }
+    }
+
     #[test]
     fn a_change_of_the_overrides_shapes_the_paragraphs_with_other_ones() {
         let scope = TextTestScope::new();
@@ -764,11 +799,11 @@ mod edits {
         let line = text.find('\n').unwrap() as i32 + 1;
 
         assert_eq!(calls(None), 40);
-        // Within the first paragraph: before, in and after the selection.
-        assert_eq!(calls(selection(3, 7)), 3);
-        assert_eq!(calls(selection(3, 9)), 3);
+        // Within the first paragraph: what differs in the brush alone is shaped in one piece.
+        assert_eq!(calls(selection(3, 7)), 1);
+        assert_eq!(calls(selection(3, 9)), 1);
         // Up to the second one, which is in it from its start to its end.
-        assert_eq!(calls(selection(3, line)), 2);
+        assert_eq!(calls(selection(3, line)), 1);
         assert_eq!(calls(selection(3, 2 * line)), 1);
         assert_eq!(calls(selection(3, 2 * line)), 0);
         // The whole text, and none again.
@@ -799,7 +834,8 @@ mod edits {
         assert_eq!(calls(&of(colored(&brush(0xFF000000), 12.0), FlowDirection::LeftToRight)), 0);
         assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 12.0), FlowDirection::LeftToRight)), 20);
         assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::LeftToRight)), 20);
-        assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::RightToLeft)), 20);
+        // From right to left the end of each line but the last has a level, and a run, of its own.
+        assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::RightToLeft)), 20 + 19);
         assert_eq!(calls(&of(colored(&brush(0xFF0000FF), 13.0), FlowDirection::RightToLeft)), 0);
         cache.dispose();
     }
