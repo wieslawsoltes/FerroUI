@@ -7,7 +7,7 @@ use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl, LayoutableImplExt, VerticalAlignment};
 use ferroui_base::media::text_formatting::{
-    FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, TextCharacters,
+    GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, LastStyleRun, TextCharacters,
     TextEndOfParagraph, TextLayout, TextLineImpl, TextParagraphProperties, TextRun, TextRunCache,
     TextRunProperties,
 };
@@ -2074,6 +2074,10 @@ impl ITextSource for SimpleTextSource {
 pub struct InlinesTextSource {
     text_runs: Rc<Vec<Rc<dyn TextRun>>>,
     text_modifier: Option<Rc<[ValueSpan<Rc<dyn TextRunProperties>>]>>,
+    /// The run that was asked for last and the position it starts at: a formatter that asks for
+    /// the runs from the start of the text to its end goes over them once.
+    last_run: Cell<(usize, i32)>,
+    last_style_run: LastStyleRun,
 }
 
 impl InlinesTextSource {
@@ -2081,7 +2085,7 @@ impl InlinesTextSource {
         text_runs: Rc<Vec<Rc<dyn TextRun>>>,
         text_modifier: Option<Rc<[ValueSpan<Rc<dyn TextRunProperties>>]>>,
     ) -> Self {
-        Self { text_runs, text_modifier }
+        Self { text_runs, text_modifier, last_run: Cell::default(), last_style_run: LastStyleRun::default() }
     }
 
     /// Rebinds page-local objects while retaining the logical formatting spans.
@@ -2097,9 +2101,12 @@ impl InlinesTextSource {
 
 impl ITextSource for InlinesTextSource {
     fn get_text_run(&self, text_source_index: i32) -> Option<Rc<dyn TextRun>> {
-        let mut current_position = 0;
+        let (mut first_run, mut current_position) = self.last_run.get();
+        if text_source_index < current_position {
+            (first_run, current_position) = (0, 0);
+        }
 
-        for text_run in self.text_runs.iter() {
+        for (index, text_run) in self.text_runs.iter().enumerate().skip(first_run) {
             if text_run.length() == 0 {
                 continue;
             }
@@ -2110,12 +2117,14 @@ impl ITextSource for InlinesTextSource {
                 continue;
             }
 
+            self.last_run.set((index, current_position));
+
             if let Some(text_characters) = text_run.downcast_ref::<TextCharacters>() {
                 let skip = (text_source_index - current_position).max(0) as usize;
 
                 let text = text_run.text().slice_from(skip);
 
-                let text_style_run = FormattedTextSource::create_text_style_run(
+                let text_style_run = self.last_style_run.next(
                     text.span(),
                     text_source_index,
                     text_characters.run_properties(),

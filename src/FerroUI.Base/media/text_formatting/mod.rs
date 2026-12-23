@@ -123,7 +123,7 @@ pub use generic_text_run_properties::GenericTextRunProperties;
 pub use glyph_info::GlyphInfo;
 pub use i_text_drawing_sink::ITextDrawingSink;
 pub use i_text_source::ITextSource;
-pub use formatted_text_source::FormattedTextSource;
+pub use formatted_text_source::{FormattedTextSource, LastStyleRun};
 pub use font_family_line_metrics::FontFamilyLineMetrics;
 // Internal upstream; public so the Skia unit tests reach it.
 pub use formatting_object_pool::{FormattingObjectPool, ListPool, RentedList};
