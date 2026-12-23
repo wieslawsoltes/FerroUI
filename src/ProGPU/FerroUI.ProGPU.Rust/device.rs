@@ -1297,6 +1297,7 @@ impl ProGpuEngine {
                 .unwrap_or([0.0, 0.0, 0.0, 0.0]),
             preserve_target: preserve,
             damage_rect: None,
+            band_preculled: false,
         };
         eng.render_scene_borrowed(&frame, stream, view, texture)
             .map_err(|e| format!("{e:?}"))?;
@@ -1330,6 +1331,7 @@ impl ProGpuEngine {
             clear_color: [0.0, 0.0, 0.0, 0.0],
             preserve_target: preserve,
             damage_rect: None,
+            band_preculled: false,
         };
         eng.render_scene_by_id(scene_id, &frame, view, texture)
             .map_err(|e| format!("{e:?}"))?;
@@ -1363,6 +1365,7 @@ impl ProGpuEngine {
                 .unwrap_or([0.0, 0.0, 0.0, 0.0]),
             preserve_target: preserve,
             damage_rect: None,
+            band_preculled: false,
         };
         let is_delta = stream.get(16..20).is_some_and(|b| {
             u32::from_le_bytes([b[0], b[1], b[2], b[3]]) & PROGPU_NATIVE_SCENE_FLAG_GROUP_DELTA != 0
@@ -1429,6 +1432,7 @@ impl ProGpuEngine {
             clear_color: [clear_color.r, clear_color.g, clear_color.b, clear_color.a],
             preserve_target: preserve,
             damage_rect: None,
+            band_preculled: false,
         };
         eng.render_scene_by_id(scene_id, &frame, view, texture)
             .map_err(|e| format!("{e:?}"))?;
