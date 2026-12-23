@@ -938,6 +938,18 @@ impl CompositingRenderer {
         }
     }
 
+    /// What `visual`, which has no composition visual, drew follows it (section 9.42), and so do the composition visuals below.
+    fn follow_in_pass(&self, visual: &Visual) {
+        let moved = {
+            let mut placements = self.item_placements.borrow_mut();
+            visual.synchronize_composition_item(&mut placements);
+            visual.move_composition_offsets_below(&mut placements)
+        };
+        if !moved {
+            self.materialize_in_pass(visual);
+        }
+    }
+
     fn update_core(&self) {
         crate::start_time!(Record);
         self.queued_update.set(false);
@@ -996,6 +1008,7 @@ impl CompositingRenderer {
                 if visual.has_deferred_offscreen_parent() {
                     visual.set_deferred_offscreen(true);
                     self.release_stale_retained_draw_data(visual);
+                    self.follow_in_pass(visual);
                     continue;
                 }
                 if visual.is_offscreen_in_clip(&mut self.item_placements.borrow_mut(), &mut holder_clips) {
@@ -1010,6 +1023,8 @@ impl CompositingRenderer {
                         }
                     }
                     self.release_stale_retained_draw_data(visual);
+                    // What it drew is not left where it was.
+                    self.follow_in_pass(visual);
                     continue;
                 }
             }
@@ -1147,16 +1162,7 @@ impl CompositingRenderer {
                 self.materialize_in_pass(visual);
             } else {
                 self.list_around_when_clip_changed(visual);
-                // What it drew follows it (section 9.42), and so do the composition visuals
-                // below.
-                let moved = {
-                    let mut placements = self.item_placements.borrow_mut();
-                    visual.synchronize_composition_item(&mut placements);
-                    visual.move_composition_offsets_below(&mut placements)
-                };
-                if !moved {
-                    self.materialize_in_pass(visual);
-                }
+                self.follow_in_pass(visual);
             }
         }
         self.place_late_in_pass();

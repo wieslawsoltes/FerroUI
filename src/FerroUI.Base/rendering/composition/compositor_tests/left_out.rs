@@ -68,6 +68,26 @@ fn what_another_clip_leaves_out_is_drawn_when_it_comes_near() {
     s.assert_hit_test_first(5.0, 105.0, None, Some(&last));
 }
 
+/// What moves far outside is not shown where it was, also when it has another size there and so another drawing.
+#[test]
+fn what_moves_far_outside_is_not_shown_where_it_was() {
+    for size in [50.0, 60.0] {
+        let s = CompositorCanvas::new();
+        let viewport = viewport(&s);
+        let tile = TestBorder::filled(0.0, 0.0, 50.0, 50.0);
+        let child = TestBorder::filled(5.0, 5.0, 20.0, 20.0);
+        tile.add(&child);
+        viewport.add(&tile);
+        s.run_jobs();
+        assert_eq!(2, server_items(&s, &viewport).len());
+        tile.set_bounds(Rect::new(0.0, 5000.0, size, size));
+        s.run_jobs();
+        let items = server_items(&s, &viewport);
+        let shown: Vec<_> = items.iter().map(|item| item.position(&items)).filter(|(_, y)| *y < 200.0).collect();
+        assert_eq!(shown, [], "with the size {size}");
+    }
+}
+
 /// A visual with a composition visual and one without that change places are drawn in the other order, though neither changed itself, and what
 /// they did not pass is not drawn again.
 #[test]
