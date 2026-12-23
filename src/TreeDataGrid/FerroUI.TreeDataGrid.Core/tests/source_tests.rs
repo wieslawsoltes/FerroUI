@@ -8,8 +8,8 @@ use super::support::{
 use crate::accessor::{Accessor, TreeModel};
 use crate::model_collection::{list, observable, ModelCollection, Models};
 use crate::models::{
-    as_hierarchical_row, ColumnList, ColumnRef, HierarchicalExpanderColumn, HierarchicalRow, IColumn, IRows,
-    ListSortDirection, RowEventArgs, RowRef, RowsChangedArgs, TextColumn, ValueColumn,
+    as_hierarchical_row, ColumnList, ColumnRef, HierarchicalExpanderColumn, HierarchicalRow, HierarchicalRows, IColumn,
+    IRows, ListSortDirection, RowEventArgs, RowRef, RowsChangedArgs, TextColumn, ValueColumn,
 };
 use crate::selection::{IReadOnlyList, TreeSelectionModelBase, TreeSelectionModelSourceResetEventArgs};
 use crate::{
@@ -1489,6 +1489,142 @@ fn equal_single_index_paths_have_equal_hash_codes() {
     assert_eq!(encoded, from_array);
     assert_eq!(hash_code(&encoded), hash_code(&from_array));
     assert!(paths.contains(&from_array));
+}
+
+/// Not from the reference tests: the row of a model is found without a look at the rows before it.
+#[test]
+fn the_way_to_a_row_does_not_go_over_the_rows_before_it() {
+    for size in [10, 100] {
+        let roots: Vec<Rc<Node>> =
+            (0..size).map(|_| Node::with_children("Root", (0..size).map(|_| Node::new("Child")).collect())).collect();
+        let source = HierarchicalTreeDataGridSource::new(array(roots.clone()));
+        add_node_expander(&source);
+        source.expand_all();
+        let rows = source.typed_rows();
+        let last = size as i32 - 1;
+        let all = size * (size + 1);
+        assert_eq!(all, rows.count());
+
+        let looked_at = |step: &dyn Fn(), count: usize| {
+            rows.rows_looked_at.set(0);
+            step();
+            assert_eq!(count, rows.count());
+            let looked_at = rows.rows_looked_at.get();
+            assert!((1..64).contains(&looked_at), "{looked_at} of {all} rows");
+        };
+        let last_children = roots[size - 1].children();
+        looked_at(&|| assert_eq!(all as i32 - 1, rows.model_index_to_row_index(&index_path![last, last])), all);
+        looked_at(&|| assert_eq!(Some(all as i32 - 1), rows.try_get_row_index(&index_path![last, last], size)), all);
+        looked_at(&|| last_children.add(Node::new("New")), all + 1);
+        looked_at(&|| last_children.insert(size / 2, Node::new("New")), all + 2);
+        looked_at(&|| last_children.move_item(0, size), all + 2);
+        looked_at(&|| last_children.remove_at(size / 2), all + 1);
+        looked_at(&|| last_children.remove_at(size), all);
+        looked_at(&|| source.collapse(&IndexPath::new(last)), all - size);
+        looked_at(&|| source.expand(&IndexPath::new(last)), all);
+    }
+}
+
+/// Not from the reference tests: the rows shown are those of the levels after each of many changes,
+/// the changes tell of them, and a search finds what a look at all of them finds.
+#[test]
+fn the_rows_shown_are_found_after_every_change() {
+    for seed in 0..6u32 {
+        let state = Cell::new(seed);
+        let random = |below: usize| {
+            state.set(state.get().wrapping_mul(1_664_525).wrapping_add(1_013_904_223));
+            (state.get() >> 8) as usize % below.max(1)
+        };
+        let leaf = || Node::new(&random(20).to_string());
+        let branch = || Node::with_children(&random(20).to_string(), (0..random(4)).map(|_| leaf()).collect());
+        let tree = || Node::with_children(&random(20).to_string(), (0..random(5)).map(|_| branch()).collect());
+
+        let roots = observable((0..4).map(|_| tree()).collect::<Vec<_>>());
+        let source = HierarchicalTreeDataGridSource::new(roots.clone() as Models<Node>);
+        let column = add_node_expander(&source) as ColumnRef<Node>;
+        let rows = source.typed_rows();
+
+        let told: Rc<RefCell<Vec<RowRef>>> = Rc::new(RefCell::new(rows.to_vec()));
+        {
+            let (told, rows) = (told.clone(), rows.clone());
+            source.rows().add_collection_changed(Rc::new(move |e: &RowsChangedArgs<'_>| {
+                let mut told = told.borrow_mut();
+                match e.action {
+                    NotifyCollectionChangedAction::Add => {
+                        let at = e.new_starting_index as usize;
+                        told.splice(at..at, e.new_items.iter().cloned());
+                    }
+                    NotifyCollectionChangedAction::Remove => {
+                        let at = e.old_starting_index as usize;
+                        let gone: Vec<RowRef> = told.splice(at..at + e.old_items.len(), []).collect();
+                        assert_same_items(e.old_items, &gone);
+                    }
+                    _ => *told = rows.to_vec(),
+                }
+                assert_same_items(&told, &rows.to_vec());
+                for row in told.iter().step_by(5) {
+                    let path = hierarchical_row::<Node>(row).model_index_path();
+                    assert_eq!(index_by_reading(&rows, &path), rows.model_index_to_row_index(&path), "{path}");
+                }
+            }));
+        }
+
+        for step in 0..500 {
+            let mut path = Vec::new();
+            let mut items = roots.clone();
+            while items.count() > 0 && random(3) > 0 {
+                let index = random(items.count());
+                path.push(index as i32);
+                items = items.get(index).children();
+            }
+            let count = items.count();
+            let change = random(16);
+            match change {
+                0..=2 => items.insert(random(count + 1), branch()),
+                3 => items.insert_range(random(count + 1), [branch(), leaf()]),
+                4 | 5 if count > 0 => items.remove_at(random(count)),
+                6 if count > 2 => items.remove_range(random(count - 2), 2),
+                7 if count > 1 => items.move_item(random(count), random(count)),
+                8 if count > 0 => items.set(random(count), branch()),
+                9 if count > 0 => items.get(random(count)).set_name(random(20).to_string()),
+                10 => match random(3) {
+                    0 => source.sort(None),
+                    1 => assert!(source.sort_by_column(&column, ListSortDirection::Ascending)),
+                    _ => assert!(source.sort_by_column(&column, ListSortDirection::Descending)),
+                },
+                11 => source.collapse(&IndexPath::from_indexes(&path)),
+                _ => source.expand(&IndexPath::from_indexes(&path)),
+            }
+
+            let shown = rows.to_vec_typed();
+            let mut expected = Vec::new();
+            add_rows_of_levels(&rows.root_rows(), &mut expected);
+            assert_same_items(&expected, &shown);
+            assert_same_items(&shown, &told.borrow());
+            for (index, row) in shown.iter().enumerate() {
+                let path = row.model_index_path();
+                assert_eq!(index as i32, rows.model_index_to_row_index(&path), "seed {seed}, step {step}, change {change}");
+            }
+            path.push(random(count + 1) as i32);
+            let path = IndexPath::from_indexes(&path);
+            assert_eq!(index_by_reading(&rows, &path), rows.model_index_to_row_index(&path), "seed {seed}, step {step}");
+        }
+    }
+}
+
+/// The rows of a level and of the levels below its expanded rows.
+fn add_rows_of_levels(level: &[Rc<HierarchicalRow<Node>>], rows: &mut Vec<Rc<HierarchicalRow<Node>>>) {
+    for row in level {
+        rows.push(row.clone());
+        if let Some(children) = row.children() {
+            add_rows_of_levels(&children, rows);
+        }
+    }
+}
+
+/// The index of the first row shown that has the path, or -1.
+fn index_by_reading(rows: &HierarchicalRows<Node>, path: &IndexPath) -> i32 {
+    rows.to_vec_typed().iter().position(|row| row.model_index_path() == *path).map_or(-1, |index| index as i32)
 }
 
 fn counter() -> Rc<Cell<i32>> {
