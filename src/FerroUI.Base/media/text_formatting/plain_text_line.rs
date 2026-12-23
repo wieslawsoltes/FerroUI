@@ -195,6 +195,16 @@ impl PlainTextLine {
         )
     }
 
+    /// The list of the glyphs of a line that is about to be written over.
+    pub fn take_glyphs(&mut self) -> Vec<GlyphInfo> {
+        std::mem::take(&mut self.glyphs)
+    }
+
+    #[cfg(test)]
+    pub fn room_for_glyphs(&self) -> usize {
+        self.glyphs.capacity()
+    }
+
     /// Releases the platform glyph run.
     pub fn dispose(&self) {
         release_platform_impl(self.platform_impl.borrow_mut().take());

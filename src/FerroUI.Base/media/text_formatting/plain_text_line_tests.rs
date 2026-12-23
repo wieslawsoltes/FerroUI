@@ -10,6 +10,7 @@ use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::text_formatting::testing::{
     paragraph_properties, run_properties, SingleBufferTextSource, TextTestScope, CJK_FAMILY,
 };
+use crate::media::text_formatting::text_layout_cache::IDLE_CAPACITY;
 use crate::media::text_formatting::{
     GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource, ShapedTextRun, TextLayout,
     TextParagraphProperties,
@@ -276,7 +277,9 @@ fn a_line_in_one_piece_answers_as_the_line_of_the_formatter() {
     let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Colors::RED));
     let other: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Colors::BLUE));
     let mut random = Random(0x9E37_79B9_7F4A_7C15);
-    let (mut in_one_piece, mut trimmed) = (0, 0);
+    let (mut in_one_piece, mut trimmed, mut in_place) = (0, 0, 0);
+    fill_the_cache();
+    let mut retired: Option<Rc<TextLayout>> = None;
 
     for case in 0..3000 {
         let text = random.text();
@@ -293,9 +296,12 @@ fn a_line_in_one_piece_answers_as_the_line_of_the_formatter() {
         let source = || -> Rc<dyn ITextSource> {
             Rc::new(SingleBufferTextSource::new(&text, properties.default_text_run_properties().clone()))
         };
-        let layout = TextLayout::shared_plain(
-            &text, source, &properties, &trimming, max_width, max_height, max_lines, None,
+        // Each layout is written where the last one was, whatever text that had.
+        let place = retired.as_ref().map(Rc::as_ptr);
+        let layout = TextLayout::shared_plain_in_place(
+            retired.take(), &text, source, &properties, &trimming, max_width, max_height, max_lines, None,
         );
+        in_place += usize::from(place == Some(Rc::as_ptr(&layout)));
         let expected = TextLayout::from_text_source(
             source(), properties.clone(), Some(trimming), max_width, max_height, max_lines, None,
         );
@@ -316,10 +322,21 @@ fn a_line_in_one_piece_answers_as_the_line_of_the_formatter() {
         assert_eq!(shown(&layout, &other), shown(&expected, &other), "{what}, with its line");
         layout.dispose();
         expected.dispose();
+        retired = TextLayout::is_replaceable(&layout).then_some(layout);
     }
 
     assert!(in_one_piece > 1000, "{in_one_piece} of 3000 texts were lines in one piece");
     assert!(trimmed > 50, "{trimmed} of 3000 texts were trimmed");
+    assert!(in_place > 500, "{in_place} of 3000 layouts were written in the place of the last one");
+}
+
+/// Texts that are asked for once, until the cache keeps a layout only from its second request.
+fn fill_the_cache() {
+    let properties = paragraph_properties(&run_properties(12.0), TextWrapping::NoWrap);
+    for index in 0..2 * IDLE_CAPACITY {
+        drop(plain(&format!("once {index}"), &properties));
+    }
+    assert!(!plain("full", &properties).is_shared());
 }
 
 fn plain(text: &str, properties: &Rc<dyn TextParagraphProperties>) -> Rc<TextLayout> {
@@ -333,6 +350,81 @@ fn plain(text: &str, properties: &Rc<dyn TextParagraphProperties>) -> Rc<TextLay
         0,
         None,
     )
+}
+
+/// The layout of `text` in the place of `retired`.
+fn plain_in(retired: Rc<TextLayout>, text: &str, properties: &Rc<dyn TextParagraphProperties>) -> Rc<TextLayout> {
+    TextLayout::shared_plain_in_place(
+        Some(retired),
+        text,
+        || -> Rc<dyn ITextSource> { unreachable!("a line in one piece needs no source") },
+        properties,
+        &<dyn TextTrimming>::none(),
+        f64::INFINITY,
+        f64::INFINITY,
+        0,
+        None,
+    )
+}
+
+#[test]
+fn a_layout_is_written_over_only_when_nothing_else_holds_it() {
+    let _scope = TextTestScope::new();
+    fill_the_cache();
+    let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Colors::RED));
+    let properties = paragraph_properties(&run_properties(12.0), TextWrapping::NoWrap);
+    let drawn = |layout: &Rc<TextLayout>| {
+        let mut drawing = Drawing::default();
+        layout.draw_with_foreground(&mut drawing, Point::default(), Some(&brush));
+        drawing.glyph_runs.pop().expect("the text was drawn")
+    };
+
+    // Nothing holds the layout: the next one is where it was. What was drawn of the old text
+    // (a recording, the render thread) keeps its own glyph run.
+    let first = plain("12.34", &properties);
+    let (place, old_run) = (Rc::as_ptr(&first), drawn(&first));
+    let (old_bounds, old_shown) = (old_run.bounds(), shown(&first, &brush));
+    first.dispose();
+    assert!(TextLayout::is_replaceable(&first));
+    let second = plain_in(first, "5,678.90", &properties);
+    assert_eq!(Rc::as_ptr(&second), place);
+    let new_run = drawn(&second);
+    assert!(!Arc::ptr_eq(&old_run, &new_run));
+    assert_eq!(old_run.bounds(), old_bounds);
+    assert_eq!(shown(&second, &brush), shown(&plain("5,678.90", &properties), &brush));
+    assert_ne!(shown(&second, &brush), old_shown);
+
+    // Something holds it: it stays as it is.
+    let held = second.clone();
+    let held_shown = shown(&held, &brush);
+    second.dispose();
+    assert!(!TextLayout::is_replaceable(&second));
+    let third = plain_in(second, "9", &properties);
+    assert!(!Rc::ptr_eq(&third, &held));
+    assert_eq!(shown(&held, &brush), held_shown);
+    assert_eq!(shown(&third, &brush), shown(&plain("9", &properties), &brush));
+
+    // So does a line that was asked for: the layout goes, the line does not.
+    let line = third.text_lines()[0].clone();
+    let width = line.width();
+    let fourth = plain_in(third, "a longer text than that", &properties);
+    assert_eq!(line.width(), width);
+    assert_ne!(fourth.width(), width);
+
+    // A layout that others share is never written over.
+    let shared = plain("a longer text than that", &properties);
+    assert!(shared.is_shared() && !TextLayout::is_replaceable(&shared));
+}
+
+#[test]
+fn the_room_of_a_long_text_does_not_stay_with_a_short_one() {
+    let _scope = TextTestScope::new();
+    fill_the_cache();
+    let properties = paragraph_properties(&run_properties(12.0), TextWrapping::NoWrap);
+    let long = plain(&"8".repeat(120), &properties);
+    let short = plain_in(long, "8", &properties);
+    assert!(short.is_in_one_piece());
+    assert!(short.room_for_glyphs() <= 18, "room for {} glyphs", short.room_for_glyphs());
 }
 
 #[test]

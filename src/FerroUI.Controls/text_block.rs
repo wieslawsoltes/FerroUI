@@ -77,6 +77,10 @@ pub struct TextBlock {
     /// valid for layout and is repainted via `draw_with_foreground` without re-measuring or
     /// re-shaping.
     text_layout_foreground_dirty: Cell<bool>,
+    /// Whether `text_layout` is a layout the block has let go of, kept for the next one to be
+    /// written in its place (docs/porting/desktop-performance.md, section 9.143): the block has no
+    /// layout then ([`current_text_layout`](TextBlock::current_text_layout)).
+    text_layout_retired: Cell<bool>,
 }
 
 ferro_class! {
@@ -248,7 +252,7 @@ impl VisualImpl for TextBlock {
         {
             return true;
         }
-        let Some(text_layout) = this.text_layout.get() else { return true };
+        let Some(text_layout) = this.current_text_layout() else { return true };
         let text_height = text_layout.height();
         old.height < text_height || new.height < text_height
     }
@@ -277,6 +281,8 @@ impl VisualImpl for TextBlock {
         Self::parent_on_detached_from_visual_tree(this, e);
 
         this.dispose_text_layout();
+        // It may be long until there is a next one.
+        drop(this.take_retired_text_layout());
     }
 }
 
@@ -298,7 +304,7 @@ impl LayoutableImpl for TextBlock {
         if this.has_embedded_controls() || this.layout_text_alignment.get() != TextAlignment::Left {
             return None;
         }
-        let text_layout = this.text_layout.get()?;
+        let text_layout = this.current_text_layout()?;
         let mut padding = this.padding();
         if this.use_layout_rounding() {
             let scale = LayoutHelper::get_layout_scale(this);
@@ -572,7 +578,8 @@ impl TextBlockImpl for TextBlock {
                 max_size.width
             };
 
-            let text_layout = TextLayout::shared_plain(
+            let text_layout = TextLayout::shared_plain_in_place(
+                this.take_retired_text_layout(),
                 text,
                 || Rc::new(SimpleTextSource::new(this.utf16_text(text), default_properties)),
                 &paragraph_properties,
@@ -1090,6 +1097,7 @@ impl TextBlock {
         font_features_subscription: OptionCell::new(),
         is_text_trimmed: Cell::new(false),
         text_layout_foreground_dirty: Cell::new(false),
+        text_layout_retired: Cell::new(false),
     });
 
     /// Deviation (DEVIATIONS.md, Text block): upstream does not lay the text out again
@@ -1114,7 +1122,7 @@ impl TextBlock {
     /// invoking its formatter. Embedded rich objects use the rendered origin,
     /// including padding and the existing layout-rounding placement policy.
     pub(crate) fn cached_text_baseline(&self) -> Option<f64> {
-        let layout = self.text_layout.get()?;
+        let layout = self.current_text_layout()?;
         let mut padding = self.padding();
         let mut scale = None;
         if self.use_layout_rounding() {
@@ -1159,7 +1167,7 @@ impl TextBlock {
     /// Takes the state of the layout of the last measure or arrange. The common case, nothing
     /// changed, is a comparison: the change and the event happen only when the state flips.
     fn update_is_text_trimmed(&self) {
-        let trimmed = self.text_layout.get().is_some_and(|layout| layout.has_collapsed_lines());
+        let trimmed = self.current_text_layout().is_some_and(|layout| layout.has_collapsed_lines());
         if trimmed == self.is_text_trimmed.get() {
             return;
         }
@@ -1178,9 +1186,9 @@ impl TextBlock {
     /// the control or its constraint changes.
     pub fn text_layout(&self) -> Rc<TextLayout> {
         if self.text_layout_foreground_dirty.replace(false) {
-            self.text_layout.set(None);
+            self.set_text_layout(None);
         }
-        if let Some(text_layout) = self.text_layout.get() {
+        if let Some(text_layout) = self.current_text_layout() {
             return text_layout;
         }
 
@@ -1190,7 +1198,7 @@ impl TextBlock {
         self.layout_text_alignment.set(self.resolve_text_alignment(text_alignment));
 
         let text_layout = self.create_text_layout_core();
-        self.text_layout.set(Some(text_layout.clone()));
+        self.set_text_layout(Some(text_layout.clone()));
         text_layout
     }
 
@@ -1198,7 +1206,7 @@ impl TextBlock {
     /// color-only theme switches draw with the new foreground brush without rebuilding or
     /// re-shaping the layout.
     fn text_layout_for_render(&self) -> Rc<TextLayout> {
-        if let Some(text_layout) = self.text_layout.get() {
+        if let Some(text_layout) = self.current_text_layout() {
             return text_layout;
         }
         self.text_layout()
@@ -1815,7 +1823,35 @@ impl TextBlock {
     }
 
     pub(crate) fn has_text_layout(&self) -> bool {
-        self.text_layout.is_some()
+        self.text_layout.is_some() && !self.text_layout_retired.get()
+    }
+
+    /// The layout the block has.
+    fn current_text_layout(&self) -> Option<Rc<TextLayout>> {
+        if self.text_layout_retired.get() {
+            None
+        } else {
+            self.text_layout.get()
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn keeps_retired_text_layout(&self) -> bool {
+        self.text_layout_retired.get()
+    }
+
+    fn set_text_layout(&self, text_layout: Option<Rc<TextLayout>>) {
+        self.text_layout_retired.set(false);
+        self.text_layout.set(text_layout);
+    }
+
+    /// The layout the block let go of last, to write the next one in its place.
+    fn take_retired_text_layout(&self) -> Option<Rc<TextLayout>> {
+        if self.text_layout_retired.replace(false) {
+            self.text_layout.take()
+        } else {
+            None
+        }
     }
 
     /// Lets go of the layout the block has, which layout makes again, and says that the block
@@ -1841,7 +1877,7 @@ impl TextBlock {
     /// one it was created for, or for any height it fits when it was created
     /// without a maximum height.
     fn keeps_text_layout_for(&self, constraint: Size) -> bool {
-        let Some(text_layout) = self.text_layout.get() else {
+        let Some(text_layout) = self.current_text_layout() else {
             return false;
         };
 
@@ -1918,9 +1954,16 @@ impl TextBlock {
 
     fn dispose_text_layout(&self) {
         self.text_layout_foreground_dirty.set(false);
+        if self.text_layout_retired.get() {
+            return;
+        }
         let text_layout = self.text_layout.take();
         if let Some(text_layout) = text_layout {
             text_layout.dispose();
+            if TextLayout::is_replaceable(&text_layout) {
+                self.text_layout_retired.set(true);
+                self.text_layout.set(Some(text_layout));
+            }
         }
     }
 

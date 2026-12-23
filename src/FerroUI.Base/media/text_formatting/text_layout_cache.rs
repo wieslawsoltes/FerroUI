@@ -450,14 +450,16 @@ impl TextLayoutCache {
     /// kept, unless the cache is full and is asked for the text for the first time: then the
     /// layout is its caller's alone. `create` makes the layout of the text of the request in
     /// one run of the default run properties of its paragraph properties, with its trimming
-    /// and constraint.
+    /// and constraint. A layout that is made is written where `retired` was, if it can be
+    /// ([`TextLayout::create_in`]).
     pub(crate) fn get_or_create(
         &self,
         request: &PlainTextLayoutRequest<'_>,
-        create: impl FnOnce() -> TextLayout,
+        retired: Option<Rc<TextLayout>>,
+        create: impl FnOnce(Vec<GlyphInfo>) -> TextLayout,
     ) -> Rc<TextLayout> {
         if !request.is_shareable() {
-            return Rc::new(create());
+            return TextLayout::create_in(retired, create);
         }
 
         let hash = request.hash();
@@ -488,13 +490,13 @@ impl TextLayoutCache {
             if state.full && !state.seen_before(hash) {
                 drop(state);
                 crate::perf_count!(TextLayoutCacheFirstRequests);
-                return Rc::new(create());
+                return TextLayout::create_in(retired, create);
             }
         }
 
         // Not borrowed while the layout is made: making it can load fonts.
         crate::perf_count!(TextLayoutCacheMisses);
-        let layout = Rc::new(create().into_shared());
+        let layout = TextLayout::create_in(retired, |glyphs| create(glyphs).into_shared());
 
         let mut state = self.state.borrow_mut();
         if state.generation != crate::media::font_manager::glyph_typeface_generation() {

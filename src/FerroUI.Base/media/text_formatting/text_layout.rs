@@ -7,7 +7,7 @@ use crate::media::text_formatting::plain_text_line::{PlainTextLine, PlainTextWid
 use crate::media::text_formatting::text_line_impl::LineBox;
 use crate::media::text_formatting::{
     FormattedTextSource, FormattingObjectPool, GenericTextParagraphProperties, GenericTextRunProperties,
-    ITextDrawingSink, ITextSource, InterWordJustification, LaidOutText, PlainTextLayoutRequest, ShapedTextRun,
+    GlyphInfo, ITextDrawingSink, ITextSource, InterWordJustification, LaidOutText, PlainTextLayoutRequest, ShapedTextRun,
     TextCollapsingProperties, TextEndOfParagraph, TextFormatter, TextFormatterImpl, TextLine, TextLineBreak,
     TextLineImpl, TextLineMetricsMode, TextParagraphProperties, TextParagraphStyle, TextParagraphStyles, TextRun,
     TextRunCache, TextRunCacheLayout, TextRunProperties, TextShaper, TextShaperOptions,
@@ -265,6 +265,7 @@ impl TextLayout {
     /// `split_text_runs`, while producing metrics, line runs, and `TextEndOfParagraph` identical
     /// to [`from_text_source`](Self::from_text_source). A text that is drawn as its glyphs alone
     /// is held in one piece, and its line is made when it is asked for ([`PlainTextLine`]).
+    /// `glyphs` is a list to write its glyphs into, whatever it holds.
     #[allow(clippy::too_many_arguments)]
     fn try_create_single_line_ascii(
         text: &str,
@@ -274,6 +275,7 @@ impl TextLayout {
         max_height: f64,
         max_lines: i32,
         text_run_cache: &Option<Rc<TextRunCache>>,
+        mut glyphs: Vec<GlyphInfo>,
     ) -> Option<Self> {
         const MAX_FAST_ASCII_LEN: usize = 128;
         let bytes = text.as_bytes();
@@ -320,7 +322,12 @@ impl TextLayout {
             None,
         );
 
-        let mut glyphs = Vec::with_capacity(bytes.len());
+        glyphs.clear();
+        if glyphs.capacity() > 2 * bytes.len() + 16 {
+            // The room of a much longer text.
+            glyphs = Vec::new();
+        }
+        glyphs.reserve_exact(bytes.len());
         TextShaper::current().shape_ascii(bytes, &shaper_options, &mut glyphs);
         // With ligatures or marks among the glyphs the line adds the widths up by clusters.
         let is_plain = text_run_cache.is_none()
@@ -428,7 +435,36 @@ impl TextLayout {
         max_lines: i32,
         text_run_cache: Option<Rc<TextRunCache>>,
     ) -> Rc<Self> {
-        let create = || {
+        Self::shared_plain_in_place(
+            None,
+            text,
+            text_source,
+            paragraph_properties,
+            text_trimming,
+            max_width,
+            max_height,
+            max_lines,
+            text_run_cache,
+        )
+    }
+
+    /// [`shared_plain`](Self::shared_plain) for a text that takes the place of another one: the
+    /// layout is written where `retired`, the disposed layout of that text, was, if nothing else
+    /// holds that (docs/porting/desktop-performance.md, section 9.143).
+    #[doc(hidden)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn shared_plain_in_place(
+        retired: Option<Rc<Self>>,
+        text: &str,
+        text_source: impl FnOnce() -> Rc<dyn ITextSource>,
+        paragraph_properties: &Rc<dyn TextParagraphProperties>,
+        text_trimming: &Rc<dyn TextTrimming>,
+        max_width: f64,
+        max_height: f64,
+        max_lines: i32,
+        text_run_cache: Option<Rc<TextRunCache>>,
+    ) -> Rc<Self> {
+        let create = |glyphs: Vec<GlyphInfo>| {
             if let Some(layout) = Self::try_create_single_line_ascii(
                 text,
                 paragraph_properties,
@@ -437,6 +473,7 @@ impl TextLayout {
                 max_height,
                 max_lines,
                 &text_run_cache,
+                glyphs,
             ) {
                 return layout;
             }
@@ -453,7 +490,7 @@ impl TextLayout {
 
         // Without a font manager there is nothing the layouts could belong to.
         let Some(font_manager) = FontManager::registered() else {
-            return Rc::new(create());
+            return Self::create_in(retired, create);
         };
 
         let request = PlainTextLayoutRequest {
@@ -465,7 +502,27 @@ impl TextLayout {
             max_lines,
         };
 
-        font_manager.text_layouts().get_or_create(&request, create)
+        font_manager.text_layouts().get_or_create(&request, retired, create)
+    }
+
+    /// The layout `create` makes, in the place of `retired` if nothing else holds that, else in a
+    /// block of its own. `create` gets the list the glyphs of the retired one were in.
+    pub(crate) fn create_in(retired: Option<Rc<Self>>, create: impl FnOnce(Vec<GlyphInfo>) -> Self) -> Rc<Self> {
+        if let Some(mut place) = retired {
+            if let Some(retired) = Rc::get_mut(&mut place) {
+                let glyphs = retired.plain_line.as_mut().map_or_else(Vec::new, PlainTextLine::take_glyphs);
+                *retired = create(glyphs);
+                return place;
+            }
+        }
+        Rc::new(create(Vec::new()))
+    }
+
+    /// Whether the layout, which its only holder disposed, is worth keeping for the next one to
+    /// be written in its place: a line in one piece that nothing else holds.
+    #[doc(hidden)]
+    pub fn is_replaceable(this: &Rc<Self>) -> bool {
+        this.plain_line.is_some() && !this.shared && Rc::strong_count(this) == 1 && Rc::weak_count(this) == 0
     }
 
     /// Whether the font manager keeps this layout for the next use of its text
@@ -478,6 +535,12 @@ impl TextLayout {
     #[cfg(test)]
     pub(crate) fn is_in_one_piece(&self) -> bool {
         self.plain_line.is_some() && self.text_lines.get().is_none()
+    }
+
+    /// How many glyphs the list of a layout in one piece has room for.
+    #[cfg(test)]
+    pub(crate) fn room_for_glyphs(&self) -> usize {
+        self.plain_line.as_ref().map_or(0, PlainTextLine::room_for_glyphs)
     }
 
     /// The layout as one its font manager keeps. The shaped runs it was made with are its
