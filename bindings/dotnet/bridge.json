@@ -1483,6 +1483,14 @@
       "answers": "i32"
     },
     {
+      "class": "Visual",
+      "slot": "concerns",
+      "name": "Concerns",
+      "told": "AvaloniaProperty.OfNumber(number).IsHeardBy(this)",
+      "given": "number: i32",
+      "answers": "bool"
+    },
+    {
       "class": "InputElement",
       "slot": "next_element",
       "name": "NextElement",

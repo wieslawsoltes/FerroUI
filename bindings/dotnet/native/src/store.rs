@@ -8,6 +8,8 @@
 use crate::backend::cached_solid_brush;
 use crate::changes::Answers;
 use crate::managed::{leaf, managed_of, original, peer_data};
+use crate::managed_events::MEMBER_VISUAL_CONCERNS;
+use crate::managed_input::asked_with;
 use crate::managed_object::{Beside, ManagedObject};
 use crate::managed_reports::given_back;
 use crate::managed_resources::managed_object;
@@ -17,10 +19,10 @@ use crate::shown::{self, Sides};
 use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, Room};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
+use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
+use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, Visual, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
 use ferroui_controls::templates::IDataTemplate;
 use ferroui_controls::{Page, ToolTip};
@@ -1051,9 +1053,33 @@ pub(crate) fn changed_slot(this: &FerroObject, change: &FerroPropertyChangedEven
         is_told = give_back(this, change);
         (original(this).on_property_changed_core)(this, change);
     }
-    if !is_told {
+    if is_told {
+        return;
+    }
+    if is_for_listeners(this, change) {
+        after_handlers(tell);
+    } else {
         tell(this, change);
     }
+}
+
+/// Whether .NET has a change for those alone who listen to the property or to the object, while FerroUI has handlers for the property. Upstream a class adds
+/// its handlers before anybody can listen, so who listens finds done what they do: a tool tip that opens has its popup then. A class of .NET that
+/// does something with the change itself hears it before them, and who listens with it.
+fn is_for_listeners(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
+    let property = change.property();
+    if !change.is_effective_value_change() || !property.changed().has_observers() || crate::managed_trees::hears_place(this, property) {
+        return false;
+    }
+    let Some(record) = record_of(this).filter(|record| record.class() != 0) else { return false };
+    let known = KNOWN.with(|known| {
+        let known = known.borrow();
+        known.get(property.id() as usize).filter(|known| known.number != 0 && known.own.is_none()).and_then(|known| Some((known.number, known.answers?)))
+    });
+    let Some((number, answers)) = known.filter(|(_, answers)| answers.is_listened_to() || record.is_heard(property.id())) else { return false };
+    // .NET says it of a class with the first value it writes there. Where FerroUI is first, it asks.
+    let ask = || this.downcast_ref::<Visual>().and_then(|_| asked_with(this, MEMBER_VISUAL_CONCERNS, (number,)));
+    !answers.concerns(record.class()).or_else(ask).unwrap_or(true)
 }
 
 /// [`changed_slot`] for an object whose table is not one of .NET, as that of an element FerroUI made: a handler of the object, after its class.

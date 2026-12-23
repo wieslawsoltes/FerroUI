@@ -17,7 +17,7 @@ def placesOf : Area → Places
       code := [⟨"src/FerroUI.Base/property_store/value_store.rs", "StoreLayout"⟩, native "slots" "ferro_avalonia_slot_write", native "slots" "ferro_avalonia_slot_over",
         native "store" "tell", native "store" "deliver", native "store" "deliver_all", native "store" "second_half", native "store" "settled", native "shown" "own_changed", native "shown" "ferro_avalonia_told_value", interop "Generated/FerroSharedCode.g" "SlotOf", interop "Generated/FerroSharedCode.g" "Inherited", interop "Generated/FerroSharedCode.g" "Add",
         ⟨"src/FerroUI.Base/language_binding.rs", "effects_on"⟩, ⟨"src/FerroUI.Base/language_binding.rs", "CellPlace"⟩, native "cells" "ferro_avalonia_cells", base "AvaloniaObject" "ValueChanged"]
-      tests := ["TestPropertySystem", "TestQuietWrites", "TestAuthenticDefaultsAndInheritance", "TestInheritedValues", "TestWhoGivesAValue", "TestRefusedValues", "TestThemesAreHeard"]
+      tests := ["TestPropertySystem", "TestQuietWrites", "TestAuthenticDefaultsAndInheritance", "TestInheritedValues", "TestWhoGivesAValue", "TestRefusedValues", "TestThemesAreHeard", "TestHeardAfterFerro"]
       laws := [``SlotReading.every_read_agrees, ``SlotReading.exact_flag_is_right_and_calls_less, ``SlotReading.slots_may_be_compared_first,
         ``SlotReading.current_value_has_no_slot, ``SlotReading.clearing_an_unseen_property_changes_nothing,
         ``DirectWrite.put_is_the_write_of_the_store, ``DirectWrite.what_is_put_is_read, ``DirectWrite.frames_above_have_to_be_asked,
@@ -28,6 +28,7 @@ def placesOf : Area → Places
         ``FerroLean.Src.FerroUIBase.LanguageBinding.an_answer_has_the_effect_of_every_handler, ``FerroLean.Src.FerroUIBase.LanguageBinding.a_listener_has_its_bit,
         ``FerroLean.Src.FerroUIBase.CompactSlotWrites.every_store_is_sound,
         ``AnswerRecords.waiting_is_no_difference, ``AnswerRecords.an_answer_is_a_callback, ``AnswerRecords.a_value_after_the_event_is_seen,
+        ``AnswerRecords.who_listens_finds_done_what_the_handlers_do,
         ``FirstElements.told_in_the_order_they_happened, ``FirstElements.the_child_is_held_at_each_moment, ``FirstElements.what_waits_names_no_object_that_may_be_gone,
         ``SecondHalves.each_change_is_heard_once_and_in_order, ``SecondHalves.waiting_is_heard_by_nobody, ``SecondHalves.both_have_the_corrected_value,
         ``SecondHalves.without_the_order_the_older_value_is_heard_last, ``SecondHalves.an_unmarked_change_undoes_the_correction,

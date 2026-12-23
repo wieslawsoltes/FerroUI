@@ -326,7 +326,7 @@ namespace Avalonia
         }
 
         /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
-        private bool IsHeardBy(AvaloniaObject target) => target.HearsInApplication || target.OverridesMemberFor(this) || target.ReactsTo(Name);
+        internal bool IsHeardBy(AvaloniaObject target) => target.HearsInApplication || target.OverridesMemberFor(this) || target.ReactsTo(Name);
 
         /// <summary>What a property gets for a value of any type: false for one that takes its value away, or none.</summary>
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "A conversion that is gone is one the value does not have.")]
