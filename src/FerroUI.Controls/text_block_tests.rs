@@ -1887,11 +1887,9 @@ fn a_changed_text_is_laid_out_in_the_place_of_the_last_one() {
     let target = text_block("12.34");
     panel.children().add(&target);
     let root = TestRoot::with_child(panel.clone());
-    let lay_out = || {
-        root.measure(infinity());
-        root.arrange(Rect::from_size(root.desired_size()));
-    };
-    lay_out();
+    root.execute_initial_layout_pass();
+    // The measure of the root stays valid when a text changes: the layout manager measures the block.
+    let lay_out = || root.layout_manager().execute_layout_pass();
     let place = Rc::as_ptr(&target.text_layout());
 
     target.set_text(Some("123.45"));

@@ -293,8 +293,10 @@ fn a_line_in_one_piece_answers_as_the_line_of_the_formatter() {
         let max_height = random.one_of(&[f64::INFINITY, f64::INFINITY, 10.0]);
         let max_lines = random.one_of(&[0, 0, 1]);
 
+        // The end of the text is the end of a paragraph, as in the source of a text block.
         let source = || -> Rc<dyn ITextSource> {
-            Rc::new(SingleBufferTextSource::new(&text, properties.default_text_run_properties().clone()))
+            let run_properties = properties.default_text_run_properties().clone();
+            Rc::new(SingleBufferTextSource::with_end_of_paragraph(&text, run_properties, true))
         };
         // Each layout is written where the last one was, whatever text that had.
         let place = retired.as_ref().map(Rc::as_ptr);

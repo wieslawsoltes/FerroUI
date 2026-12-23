@@ -417,7 +417,8 @@ impl TextLayout {
     /// (a FerroUI addition, docs/porting/desktop-performance.md, section 9.29).
     ///
     /// `text_source` is asked for the source when the layout has to be made; it gives exactly
-    /// `text` in runs of the default run properties. `text_run_cache` is used while the layout
+    /// `text` in runs of the default run properties and then the end of the paragraph
+    /// ([`TextEndOfParagraph`]), which the line counts. `text_run_cache` is used while the layout
     /// is made.
     ///
     /// The font manager of the thread keeps the layout, so [`dispose`](Self::dispose) leaves
