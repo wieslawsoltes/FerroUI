@@ -104,6 +104,12 @@ pub mod themes_macos;
 #[cfg(feature = "motion")]
 #[path = "generated/motion.rs"]
 pub mod motion;
+#[cfg(feature = "physics")]
+#[path = "generated/physics.rs"]
+pub mod physics;
+#[cfg(feature = "nodegraph")]
+#[path = "generated/nodegraph.rs"]
+pub mod nodegraph;
 #[cfg(feature = "inspect")]
 #[path = "generated/inspect.rs"]
 pub mod inspect;
@@ -252,6 +258,12 @@ mod themes_macos_tests;
 #[cfg(all(test, feature = "motion"))]
 #[path = "generated/motion_tests.rs"]
 mod motion_tests;
+#[cfg(all(test, feature = "physics"))]
+#[path = "generated/physics_tests.rs"]
+mod physics_tests;
+#[cfg(all(test, feature = "nodegraph"))]
+#[path = "generated/nodegraph_tests.rs"]
+mod nodegraph_tests;
 #[cfg(all(test, feature = "inspect"))]
 #[path = "generated/inspect_tests.rs"]
 mod inspect_tests;
