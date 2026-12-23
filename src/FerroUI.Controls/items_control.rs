@@ -41,6 +41,12 @@ use smallvec::SmallVec;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
+#[cfg(test)]
+thread_local! {
+    /// How often a control was searched among the logical children of an items control.
+    pub(crate) static LOGICAL_CHILDREN_SEARCHED: Cell<usize> = const { Cell::new(0) };
+}
+
 /// Gives a container a value it has none of its own for. What a language binding has beside it goes with it: the value it has where the last argument says.
 macro_rules! give_if_unset {
     ($target:expr, $property:expr, $value:expr, template of $owner:expr) => {
@@ -858,14 +864,26 @@ impl ItemsControl {
 
     pub(crate) fn add_logical_child(&self, c: &Ref<Control>) {
         let child: Ref<StyledElement> = c.clone().upcast();
-        if !self.logical_children().contains(&child) {
+        if self.logical_child_index(&child).is_none() {
             self.logical_children().add(child);
         }
     }
 
+    /// The index of `child` among the logical children. A new container is not searched among
+    /// all of them, and one beside the last one is found from there.
+    fn logical_child_index(&self, child: &Ref<StyledElement>) -> Option<usize> {
+        if !child.may_be_logical_child() {
+            return None;
+        }
+        #[cfg(test)]
+        LOGICAL_CHILDREN_SEARCHED.set(LOGICAL_CHILDREN_SEARCHED.get() + 1);
+        self.logical_children().index_of_distinct(child)
+    }
+
     pub(crate) fn remove_logical_child(&self, c: &Ref<Control>) {
-        let child: Ref<StyledElement> = c.clone().upcast();
-        self.logical_children().remove(&child);
+        if let Some(index) = self.logical_child_index(&c.clone().upcast()) {
+            self.logical_children().remove_at(index);
+        }
     }
 
     /// Called by [`ItemsPresenter`] to register with the [`ItemsControl`].
@@ -979,7 +997,7 @@ impl ItemsControl {
         for i in items {
             if let Some(control) = i.as_ref().and_then(Control::from_boxed) {
                 let control: Ref<StyledElement> = control.upcast();
-                if !self.logical_children().contains(&control) {
+                if self.logical_child_index(&control).is_none() {
                     to_add.get_or_insert_with(Vec::new).push(control);
                 }
             }
