@@ -52,7 +52,7 @@ mod layout_manager_look_tests;
 mod layout_queue_tests;
 #[cfg(test)]
 mod layout_cost_tests;
-#[cfg(all(test, feature = "language-binding"))]
+#[cfg(test)]
 mod layout_ways_tests;
 #[cfg(all(test, feature = "language-binding"))]
 mod own_layout_tests;

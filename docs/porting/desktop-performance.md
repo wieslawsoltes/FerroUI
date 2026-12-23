@@ -9231,33 +9231,32 @@ section 9.114.
 
 Measured with the sections around it: the table of section 9.132.
 
-### 9.119 Elements beside each other go to the root once
-
-This is in the library of a language binding only (`language-binding`): a program in Rust has the
-code of upstream.
+### 9.119 The elements of a layout share the way to the root
 
 An element that becomes invalid asks the layout manager for a layout and the renderer to draw it, and
 the manager goes from each element of its queues to the root, since an element above it that is
 invalid comes first. When a class of an application turns a value of 1,000 elements on, that is 1,000
-times the same way, with the same answer: all of it is visible and valid.
+times the same way, with the same answer: all of it is visible and valid. And when an element gets
+another size, everything above it is invalid too and stands in the queue behind it: each of those
+goes to the root, so an element 50 levels deep looked at 50 + 49 + 48 ... elements.
 
 - **Asking.** A presentation source that is its own layout root lends its layout manager and its
   renderer (`IPresentationSource::layout_and_renderer`), so an element looks its source up once and
   counts no reference to either. That the element is in the tree of the manager is known then, and
   not asked. Any other source is asked as before.
 - **The queue.** An element is looked up once when it is queued, not twice.
-- **The way to the root.** The manager remembers from which element it went to the root last without
-  finding anything to do there (`WayUp`), one for the measure and one for the arrangement. The next
-  element with the same parent does not go there again. What could make the answer another one is
-  counted: each element that asks for a layout, each one that is shown or hidden, each one that
-  leaves the tree, and each pass that begins. A way is good as long as the count is the same.
+- **The way to the root.** The manager keeps the way it went last: elements above one another, the
+  root first, all of them visible, in its tree and valid. Each knows by a bit that it is on the way.
+  The next element of the queue goes up to the first one that is, and not on from there. What makes
+  the answer another one takes elements off: one that is to be laid out leaves the way with all below
+  it, and nothing is left of it when an element is shown, hidden or taken from the tree. With the pass
+  the way ends.
 
 The order in which elements are measured and arranged, and what each is given, are the same. The law
 is `formal/FerroLean/Src/FerroUIBase/LayoutWays.lean`: for any tree and any queue the shared way does
-what it does when each element goes to the root. `layout_ways_tests.rs` lays 300 trees out while they
-change, also from within the layout, and compares every call with those of a manager that does not share.
-
-Measured with the sections around it: the table of section 9.132.
+what it does when each element goes to the root. `layout_ways_tests.rs` lays trees out while they
+change, also from within the layout and with elements that go to another window, and compares every
+call with those of a manager that does not share.
 
 ### 9.120 The values, the styles and the resources of an element take less memory
 

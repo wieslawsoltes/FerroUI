@@ -379,7 +379,6 @@ fn bump_deferred_geometry_version() {
 }
 
 /// Elements were shown or hidden, or left the tree: the layout goes to the root from the next element it comes to.
-#[cfg(feature = "language-binding")]
 fn ways_changed(source: &dyn IPresentationSource) {
     if let Some((manager, _)) = source.layout_and_renderer() {
         manager.ways_changed();
@@ -488,7 +487,6 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
         }
 
         if change.is_for(HANDLER, Self::is_visible_property().as_property()) {
-            #[cfg(feature = "language-binding")]
             if let Some(source) = this.presentation_source() {
                 ways_changed(&*source);
             }
@@ -3403,7 +3401,6 @@ impl Visual {
             );
             let e = VisualTreeAttachmentEventArgs::new(None, current);
             self.on_detached_from_visual_tree_core(&e);
-            #[cfg(feature = "language-binding")]
             ways_changed(&**e.presentation_source());
         }
 
@@ -3482,7 +3479,6 @@ impl Visual {
         if let (Some(source), Some(old)) = (self.presentation_source(), &old) {
             let e = VisualTreeAttachmentEventArgs::new(Some(old.clone()), source);
             self.on_detached_from_visual_tree_core(&e);
-            #[cfg(feature = "language-binding")]
             ways_changed(&**e.presentation_source());
             // A parent without a composition visual does not show its children itself: the
             // visual above it that does is told that one left (section 9.41).

@@ -55601,13 +55601,13 @@
       "id": "src.ferro_ui_base.layout_manager_way_gone",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "law": "FerroLean.Src.FerroUIBase.LayoutWays.a_shared_way_does_the_same",
-      "pattern": "let gone = way\\.from\\.get\\(\\) == std::ptr::from_ref\\(from\\)\\.addr\\(\\) && way\\.changes\\.get\\(\\) == self\\.changes\\.get\\(\\);"
+      "pattern": "let place = self\\.place_on_way\\(&above\\);\\s*if let Some\\(place\\) = place \\{\\s*known = place \\+ 1;"
     },
     {
       "id": "src.ferro_ui_base.layout_manager_way_kept",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "law": "FerroLean.Src.FerroUIBase.LayoutWays.a_layout_does_the_same",
-      "pattern": "MeasureResult::Valid => self\\.keep_way\\(&self\\.measured_below, &parent\\),[\\s\\S]*?ArrangeResult::Valid => self\\.keep_way\\(&self\\.arranged_below, &parent\\),"
+      "pattern": "leaves_way = way\\.len\\(\\) == known && !self\\.ways_changed\\.get\\(\\) && element\\.is_laid_out\\(flags\\);"
     },
     {
       "id": "src.ferro_ui_base.layout_manager_reentrant_guard",
