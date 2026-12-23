@@ -53,6 +53,10 @@ type Block = [u64; BLOCK as usize];
 /// A set of pixels of the canvas, in blocks that exist where a pixel is in the set.
 #[derive(Default)]
 struct Coverage {
+    /// The size of the canvas.
+    width: i32,
+    height: i32,
+    /// How many blocks there are beside and below each other.
     columns: i32,
     rows: i32,
     /// For each block of the canvas its place in `blocks` plus one, or 0.
@@ -66,8 +70,9 @@ struct Coverage {
 impl Coverage {
     /// Makes it the empty set for a canvas of `width` by `height` pixels.
     fn resize(&mut self, width: i32, height: i32) {
-        let columns = (width.max(1) + BLOCK - 1) / BLOCK;
-        let rows = (height.max(1) + BLOCK - 1) / BLOCK;
+        (self.width, self.height) = (width.max(1), height.max(1));
+        let columns = (self.width + BLOCK - 1) / BLOCK;
+        let rows = (self.height + BLOCK - 1) / BLOCK;
         if (columns, rows) != (self.columns, self.rows) {
             (self.columns, self.rows) = (columns, rows);
             self.places.clear();
@@ -87,7 +92,7 @@ impl Coverage {
     /// The part of `pixels` on the canvas.
     #[inline]
     fn on_canvas(&self, pixels: &DeviceRect) -> DeviceRect {
-        pixels.intersect(&DeviceRect { left: 0, top: 0, right: self.columns * BLOCK, bottom: self.rows * BLOCK })
+        pixels.intersect(&DeviceRect { left: 0, top: 0, right: self.width, bottom: self.height })
     }
 
     /// The columns of `pixels` in the block column `column`, as bits.

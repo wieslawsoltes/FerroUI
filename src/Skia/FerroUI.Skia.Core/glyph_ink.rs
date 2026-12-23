@@ -117,7 +117,9 @@ impl Ink {
     /// draws hinted text, which on Apple's systems means smoothed, a little bolder: by 0.27 pixels along and 0.53
     /// across the baseline at 48 and more pixels to the em, and in proportion below (the test
     /// `the_masks_of_glyphs_stay_within_their_ink` measures it). The hinting of the other scalers moves an edge to
-    /// the next pixel, and their filter for subpixels blurs over one more.
+    /// the next pixel, and their filter for subpixels blurs over one more. From macOS 27 on CoreText does so too, across
+    /// the baseline and with any hinting: by up to 0.72 pixels from 7 to 17 pixels to the em, and not from 20 on. An
+    /// edge on its way to a whole pixel goes less than one.
     pub(crate) fn reach(&self, options: TextOptions, size: f32) -> [f64; 2] {
         let step = if options.text_rendering_mode == TextRenderingMode::Alias { 0.5 } else { 0.125 };
         let outside = if !self.outlines || size > LARGEST_MASK {
@@ -128,9 +130,13 @@ impl Ink {
             let hinted = if options.text_hinting_mode == TextHintingMode::None { 0.1 } else { 1.25 };
             hinted + if options.text_rendering_mode == TextRenderingMode::SubpixelAntialias { 1.0 } else { 0.0 }
         };
-        [outside + step, outside]
+        let across = if cfg!(target_vendor = "apple") && size < SNAPPED_BELOW { outside.max(1.0) } else { outside };
+        [outside + step, across]
     }
 }
+
+/// The size below which CoreText may move the edges of a glyph to whole pixels across the baseline.
+const SNAPPED_BELOW: f32 = 24.0;
 
 /// The size from which on glyphs may be drawn as paths or distance fields, on no whole pixel.
 const LARGEST_MASK: f32 = 128.0;
