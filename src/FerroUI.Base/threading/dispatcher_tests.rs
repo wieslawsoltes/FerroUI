@@ -1254,6 +1254,43 @@ fn dispatcher_timer_ticks_when_due() {
     assert_eq!(ticks.get(), 1);
 }
 
+/// A timer that is started anew all the time while another one is due first leaves no entry for each start, and each timer ticks when it is due.
+#[test]
+fn timers_started_anew_leave_nothing_behind() {
+    let _t = DispatcherTests::new();
+    let impl_ = SimpleDispatcherImpl::new(SimpleKind::Simple);
+    Dispatcher::reset_for_unit_tests();
+    let dispatcher = Dispatcher::new(Some(impl_.clone()));
+    impl_.set_now(100);
+
+    let ticks = Rc::new(RefCell::new(Vec::new()));
+    let timer = |name: &'static str, interval: u64| {
+        let timer = DispatcherTimer::with_interval(Duration::from_millis(interval), DispatcherPriority::NORMAL, &dispatcher);
+        let ticks = ticks.clone();
+        timer.tick(move |timer| { ticks.borrow_mut().push(name); timer.stop(); }).detach();
+        timer.start();
+        timer
+    };
+    let (_first, idle, tip) = (timer("first", 50), timer("idle", 60_000), timer("tip", 400));
+    let entries = || Dispatcher::current_thread_local().unwrap().timer_heap.borrow().len();
+    for start in 0..10_000 {
+        idle.set_interval(Duration::from_millis(60_000 + start % 7));
+        tip.stop();
+        tip.start();
+        assert!(entries() <= 2 * 3 + 64 + 1, "{} entries of 3 timers", entries());
+    }
+    assert_eq!(Dispatcher::snapshot_timers_for_unit_tests().len(), 3);
+    let due = |timer: &DispatcherTimer| timer.due_time_in_ms();
+    assert_eq!((due(&tip), due(&idle)), (500, 60_100 + 9_999 % 7));
+    for (now, expected) in [(150, 1), (499, 1), (500, 2), (60_099, 2), (70_000, 3)] {
+        impl_.set_now(now);
+        dispatcher.promote_timers();
+        dispatcher.run_jobs(None);
+        assert_eq!(ticks.borrow().len(), expected, "at {now}");
+    }
+    assert_eq!(*ticks.borrow(), ["first", "tip", "idle"]);
+}
+
 #[test]
 fn dropping_the_tick_guard_removes_the_handler() {
     // #1911: the guard of `tick` removes the handler when it is dropped.

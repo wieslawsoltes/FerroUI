@@ -1038,6 +1038,41 @@ internal static partial class Program
         window.Close();
     }
 
+    private sealed class Hovered : Border { }
+
+    /// <summary>Who listens to a property or to an object finds done what FerroUI does by the change, whoever makes it, also the first one on objects of a class.</summary>
+    private static void TestHeardAfterFerro()
+    {
+        var tip = new ToolTip { Content = "tip" };
+        var owner = new Hovered { Width = 50, Height = 50, Background = Brushes.Red };
+        ToolTip.SetTip(owner, tip);
+        ToolTip.SetShowDelay(owner, 0);
+        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { owner } } };
+        window.Show();
+        var heard = new List<string>();
+        void Heard(string wanted)
+        {
+            Assert(string.Join(", ", heard) == wanted, $"Heard '{string.Join(", ", heard)}' and not '{wanted}'");
+            heard.Clear();
+        }
+        void Note(string who, bool isOpen) => heard.Add($"{who} {isOpen} {tip.Classes.Contains(":open")}");
+        owner.PropertyChanged += (_, e) => { if (e.Property == ToolTip.IsOpenProperty) Note("object", (bool)e.NewValue!); };
+        using (ToolTip.IsOpenProperty.Changed.Subscribe(new Each<AvaloniaPropertyChangedEventArgs<bool>>(e => Note("property", e.NewValue.Value))))
+        {
+            window.MouseMove(new Point(25, 25));
+            Heard("property True True, object True True");
+            window.MouseMove(new Point(200, 200));
+            Heard("property False False, object False False");
+            ToolTip.SetIsOpen(owner, true);
+            Heard("property True True, object True True");
+            ToolTip.SetIsOpen(owner, false);
+            Heard("property False False, object False False");
+        }
+        ToolTip.SetIsOpen(owner, true);
+        Heard("object True True");
+        window.Close();
+    }
+
     private sealed class Each<T>(Action<T> next) : IObserver<T>
     {
         public void OnCompleted() { }

@@ -5,7 +5,7 @@ use crate::data::model::INotifyPropertyChanged;
 use crate::data::{BindingError, BindingExpressionBase, BindingMode, BindingPriority, BindingValueType};
 use crate::logging::{LogArea, LogEventLevel, Logger};
 use crate::property_store::{ImmediateValueFrame, IValueEntry};
-use crate::reactive::{IDisposable, Subscription};
+use crate::reactive::IDisposable;
 use crate::utilities::BooleanBoxes;
 use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, PropertyValue, StyledElement, WeakRef};
 use std::any::Any;
@@ -499,7 +499,9 @@ struct BindingController {
     is_running: Cell<bool>,
     produce_value: Cell<bool>,
     should_update_one_time_binding_target: Cell<bool>,
-    target_subscription: RefCell<Option<Subscription>>,
+    /// What the binding hears of its target: the data context, and its own property where it writes to the source. The
+    /// tokens of the subscriptions, 0 for none.
+    heard: Cell<[u64; 2]>,
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     reload_paused: Cell<bool>,
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
@@ -518,20 +520,28 @@ impl BindingController {
             reload_paused: Cell::new(false),
             #[cfg(all(debug_assertions, feature = "hot-reload"))]
             reload_pending: Cell::new(false),
-            target_subscription: RefCell::new(None),
+            heard: Cell::new([0; 2]),
             should_update_one_time_binding_target: Cell::new(mode == BindingMode::OneTime),
         }
     }
 
     fn start_core(&self, host: &dyn BindingHost) {
-        let (Some(target), Some(_)) = (self.target.owner(), self.target.property.get()) else { return };
+        let (Some(target), Some(property)) = (self.target.owner(), self.target.property.get()) else { return };
         let weak = host.weak_host();
-        let sub = target.property_changed(move |e| {
+        let handler: Rc<dyn Fn(&crate::FerroPropertyChangedEventArgs<'_>)> = Rc::new(move |e| {
             if let Some(host) = weak.upgrade() {
                 host.controller().on_target_property_changed(&*host, e);
             }
         });
-        self.target_subscription.replace(Some(sub));
+        // Those two alone: what listens to every property has each change of the target told and every inherited value
+        // that passes by raised on it.
+        let data_context = StyledElement::data_context_property().id();
+        let writes = matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource) && property.id() != data_context;
+        let first = target.add_property_changed_handler_for(data_context, handler.clone());
+        self.heard.set([first, 0]);
+        if writes {
+            self.heard.set([first, target.add_property_changed_handler_for(property.id(), handler)]);
+        }
         let data_context = target.downcast_ref::<StyledElement>().and_then(|e| e.data_context());
         host.refresh_source(data_context);
     }
@@ -595,14 +605,22 @@ impl BindingController {
     }
 
     fn stop_core(&self, host: &dyn BindingHost) {
-        let subscription = self.target_subscription.borrow_mut().take();
-        if let Some(s) = subscription {
-            s.dispose();
-        }
+        self.stop_hearing();
         if self.target.owner().is_some() {
             host.refresh_source(None);
         } else {
             host.disconnect_source();
+        }
+    }
+
+    fn stop_hearing(&self) {
+        let heard = self.heard.take();
+        if heard == [0; 2] {
+            return;
+        }
+        let Some(target) = self.target.owner() else { return };
+        for token in heard.into_iter().filter(|token| *token != 0) {
+            target.remove_property_changed_handler(token);
         }
     }
 
@@ -1069,9 +1087,7 @@ impl ErasedTypedBindingCore {
 impl Drop for ErasedTypedBindingCore {
     fn drop(&mut self) {
         self.disconnect_source();
-        if let Some(s) = self.controller.target_subscription.get_mut().take() {
-            s.dispose();
-        }
+        self.controller.stop_hearing();
     }
 }
 

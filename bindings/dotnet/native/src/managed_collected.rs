@@ -48,16 +48,23 @@ pub extern "C" fn ferro_avalonia_elements_add(handle: FerroHandle, peer: isize) 
     ferroui_capi::object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
 }
 
-/// As [`ferro_avalonia_elements_add`], for objects [`ferro_avalonia_make`](crate::managed::ferro_avalonia_make) made, whose records have their weak
-/// handles. The objects of .NET come later: the class in the record of one is 0 until it is there. Any thread.
+/// As [`ferro_avalonia_elements_add`], for objects [`ferro_avalonia_make`](crate::managed::ferro_avalonia_make) made without a weak handle, whose records
+/// have those .NET made for them by now. The others are in the list since they were made. Any thread.
 ///
 /// # Safety
 /// `made` has `count` of them.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_elements_made(made: *const Made, count: i32) {
     if count > 0 {
-        // SAFETY: the caller's; a record lives as long as the process.
-        let made = unsafe { std::slice::from_raw_parts(made, count as usize) };
+        // SAFETY: the caller's.
+        add_made(unsafe { std::slice::from_raw_parts(made, count as usize) });
+    }
+}
+
+/// .NET has objects for these from now on, whose records have their weak handles. They come later: the class in the record of one is 0 until it is there.
+pub(crate) fn add_made(made: &[Made]) {
+    if !made.is_empty() {
+        // SAFETY: a record lives as long as the process.
         elements().young.extend(made.iter().map(|one| Released { handle: one.handle, peer: unsafe { (*one.record).data.get() } as isize, record: one.record }));
     }
 }
@@ -139,24 +146,35 @@ impl Elements {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::managed::ferro_avalonia_make;
     use crate::managed::tests::{class, make};
-    use crate::records::record_of;
+    use crate::managed_released::{ferro_avalonia_release_now, ferro_avalonia_unused_weak, reuse};
+    use crate::records::{alive, record_of};
+    use std::ffi::c_void;
+
+    /// One look as .NET does it: `found` says what it finds of each. The handles of those in the list.
+    fn look(is_full: bool, found: &dyn Fn(&Released) -> usize) -> Vec<FerroHandle> {
+        let mut count = 0;
+        // SAFETY: the list has so many, until the look ends.
+        let seen = unsafe { std::slice::from_raw_parts_mut(ferro_avalonia_elements_look(is_full, &mut count), count as usize) };
+        for one in seen.iter_mut() {
+            let found = found(one);
+            one.record = one.record.map_addr(|record| record | found);
+        }
+        let seen = seen.iter().map(|one| one.handle).collect::<Vec<_>>();
+        assert!(!ferro_avalonia_elements_looked(is_full, i64::MAX, 0));
+        seen
+    }
+
+    /// The next objects are made without a weak handle.
+    fn use_all_weak_handles() {
+        while !ferro_avalonia_unused_weak().is_null() {}
+    }
 
     /// `FinalizerOwner.lean`: each element is given back once, by the look after its object is gone. Called by the test of what needs the UI thread.
     pub(crate) fn an_element_is_in_one_list_until_its_object_is_gone() {
         let border = class("Border", 0);
-        let look = |is_full: bool, found: &dyn Fn(&Released) -> usize| {
-            let mut count = 0;
-            // SAFETY: the list has so many, until the look ends.
-            let seen = unsafe { std::slice::from_raw_parts_mut(ferro_avalonia_elements_look(is_full, &mut count), count as usize) };
-            for one in seen.iter_mut() {
-                let found = found(one);
-                one.record = one.record.map_addr(|record| record | found);
-            }
-            let seen = seen.iter().map(|one| one.handle).collect::<Vec<_>>();
-            assert!(!ferro_avalonia_elements_looked(is_full, i64::MAX, 0));
-            seen
-        };
+        use_all_weak_handles();
         let others = (look(false, &|_| 0).len(), look(true, &|_| 0).len());
         let made: Vec<_> = (0..6).map(|_| make(border)).collect();
         let handles: Vec<FerroHandle> = made.iter().map(|one| ferroui_capi::known_handle(&one.object).unwrap()).collect();
@@ -173,14 +191,39 @@ pub(crate) mod tests {
             [0, GROWN, GONE, 0].get(which(one).unwrap_or(0)).copied().unwrap_or(0)
         });
         assert_eq!(seen.len(), others.0 + 4);
-        crate::managed_released::ferro_avalonia_release_now();
+        ferro_avalonia_release_now();
         assert!(record_of(&made[2].object).is_none() && made.iter().filter(|one| record_of(&one.object).is_some()).count() == 5);
         assert_eq!(look(true, &|one| if which(one).is_some() { GONE } else { 0 }).len(), others.1 + 1);
-        crate::managed_released::ferro_avalonia_release_now();
+        ferro_avalonia_release_now();
         assert!(record_of(&made[1].object).is_none());
         assert_eq!(look(true, &|_| 0).len(), others.1);
         assert_eq!(look(false, &|one| if which(one).is_some() { GONE } else { 0 }).len(), others.0 + 4);
-        crate::managed_released::ferro_avalonia_release_now();
+        ferro_avalonia_release_now();
         assert!(made.iter().all(|one| record_of(&one.object).is_none()) && look(false, &|_| 0).len() == others.0);
+        those_with_a_weak_handle_are_in_it_at_once(border);
+    }
+
+    /// Of objects made together the first ones have the weak handles nobody uses, and are in the list with no other call. .NET adds the rest. Each is in it once.
+    fn those_with_a_weak_handle_are_in_it_at_once(border: *const ferroui_base::TypeInfo) {
+        const UNUSED: usize = 3;
+        use_all_weak_handles();
+        let (others, records) = (look(false, &|_| 0), alive());
+        let new = || look(false, &|_| 0).into_iter().filter(|handle| !others.contains(handle)).collect::<Vec<_>>();
+        (1..=UNUSED).for_each(|weak| reuse((weak * 8) as *mut c_void));
+        let mut made = Vec::<Made>::with_capacity(8);
+        // SAFETY: there is room for so many, and all are written.
+        unsafe {
+            assert_eq!(ferro_avalonia_make(border, 8, made.as_mut_ptr()), 8);
+            made.set_len(8);
+        }
+        let handles: Vec<FerroHandle> = made.iter().map(Made::handle).collect();
+        assert_eq!(new(), handles[..UNUSED]);
+        made.iter().enumerate().skip(UNUSED).for_each(|(place, one)| one.take(((place + 1) * 8) as *mut c_void));
+        // SAFETY: as many as there are.
+        unsafe { ferro_avalonia_elements_made(made[UNUSED..].as_ptr(), (made.len() - UNUSED) as i32) };
+        assert_eq!(new(), handles);
+        look(false, &|one| if handles.contains(&one.handle) { GONE } else { 0 });
+        ferro_avalonia_release_now();
+        assert!(new().is_empty() && alive() == records, "each is given back once");
     }
 }

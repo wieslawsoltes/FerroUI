@@ -572,8 +572,8 @@ together:
 | Tier | For | Run | About |
 |---|---|---|---|
 | 0 | docs, scripts, CI, a change whose runtime code is byte-equal (a build-time decision that only removes unreached code: compare the generated files or the executables) | no gate; the size run | 0 |
-| 1 | a narrow change, a part of a stack | `--quick` (2 rounds, a third only for a metric within the spread of its rounds; 120 frames a scene) with `--frames-filter` (scene names or prefixes ending in `*`; a filter that names no scene stops the gate) and a `--framework-filter` of the classes it can move | 15 to 20 minutes |
-| 2 | the stacks that are ready, merged into one temporary branch; a change of a hot path everywhere (the property store, layout, rendering) | `--batch`: every scene in 3 timed rounds, every class in 1 round | about 25 minutes |
+| 1 | a narrow change, a part of a stack | `--quick` (2 rounds, up to 5 for what is over its tolerance; 120 frames a scene) with `--frames-filter` (scene names or prefixes ending in `*`; a filter that names no scene stops the gate) and a `--framework-filter` of the classes it can move | 15 to 20 minutes |
+| 2 | the stacks that are ready, merged into one temporary branch; a change of a hot path everywhere (the property store, layout, rendering) | `--batch`: every scene in 3 rounds, every class in 1 round | about 25 minutes |
 | 3 | a release | every scene and class in 3 timed rounds (`--profile dist --rounds 3 --max-rounds 4`) with `window` and `tdg`, on every platform (section 8.3) | hours |
 
 Tiers 1 and 2 build with `release`, for short builds and symbols to sample. Tier 3 measures `dist`, the build that ships: fat LTO in one code generation unit can inline differently, so a line can move there that did not move in `release`. Its first run in a target folder builds native Skia there, and a device build keeps `release`.
@@ -582,12 +582,10 @@ A regression that a tier 1 gate did not look for is found by the tier 2 gate of 
 the stacks are merged. When a batch fails, the failing lines are measured on each stack alone
 (tier 1, with their scenes and classes as filters) to find the one that adds them.
 
-**The batch gate.** A micro-benchmark line is decided by its instructions. One that takes more is
-measured again alone, up to 3 rounds, so that a benchmark whose count differs from one process to
-the next does not stop the gate; if it still takes more it fails. A time that moved with the same
-instructions is reported as `time alone (does not block)`. Instructions do not see the memory
-caches, a contended lock or the GPU, so the frame scenes stay timed and can fail the gate on time,
-and the tier 3 gate before a release decides on the time of every line. The first round of the
+**The batch gate.** Every scene runs in 3 rounds and every class in 1. A micro-benchmark line that
+takes more instructions is measured again alone, up to 5 rounds, so that a benchmark whose count
+differs from one process to the next does not stop the gate; if it still takes more it fails. A
+time that moved with the same instructions is a remark, here as in every other gate. The first round of the
 base's micro-benchmarks is kept under `<scratch>/base-cache`, by commit and compiler, and the next
 batch on the same base does not measure it again (`--no-base-cache` measures it; a base that runs
 the candidate's copy of the benchmarks never reuses it).
@@ -598,14 +596,38 @@ delete), builds the base and the candidate (this checkout as it is, uncommitted 
 with a target folder each, then runs them alternately for `--rounds` rounds (default 3), and
 compares the medians of the rounds. The side that runs first changes with the round (base then
 candidate in the first, candidate then base in the second): what a run leaves behind, the caches
-of the system and the heat of the machine, is then not always the start of the same side. A metric over its tolerance by less than the
-spread of its own rounds on either side is not decided yet: one disturbed round can move a median
-of three that far (a still wall run beside a busy machine went from 1.7 to 2.2 ms on one side
-only). The gate then measures another round of the scenes and classes of those metrics, alternately again, until the change is
-larger than the spread or `--max-rounds` (default 9) is reached, and decides on the medians of all
-the rounds. Two things end a run sooner than its rounds. A line that takes more instructions, or a
-scaling pair over its limit, after the first round takes them in every round: the gate stops there
-and says so, a third of the way in (`--keep-going` measures the other rounds all the same). And a
+of the system and the heat of the machine, is then not always the start of the same side. What
+is over its tolerance is measured again, alternately and only its scenes and classes, until each
+side has 5 rounds of it (`CONFIRM_ROUNDS`; `--max-rounds`, default 9, is the end in any case), and
+fails when the rounds of the two sides lie apart: the lower quartile of the candidate above the
+upper quartile of the base. One round in which the system took memory back, or drew three frames
+more, then neither fails the gate nor hides a loss.
+
+Counts decide first: the instructions of each thread and of each part of a start, the frames that
+were drawn, and the memory. What no count sees is a loss all the same: work of the GPU, a lock that
+another thread holds, a memory cache that misses, a thread that waits. Only the time shows it, so a
+time of a scene is judged as a count is, and against its own scatter besides. With the instructions
+of the base it fails the gate as `REGRESSED (time)` when four things hold: it is over its tolerance
+and more than 10 % over the base (`TIME_TOLERANCE`), each side has its 5 rounds, those rounds lie
+apart, and the medians lie further apart than the scatter of the scene, which is the widest two
+rounds of one and the same program in that very run. The tail percentiles, the worst window, the
+drift ratio and the spike rate are judged the same way. What does not pass all four is printed as
+`slower (time alone)` and fails nothing. The scatter is taken from the run and not from a table
+because it is that of the machine at that hour: the rounds of one build lie 4 to 9 % apart on a
+quiet machine (the median of the scenes) and 12 to 37 % on a busy one. A wait of 15 % of a frame of
+`gauntlet/16` is therefore found on a quiet machine and is a remark on a busy one, and one round
+that took twice its time hides a smaller loss in the four others: a remark that comes back is
+worth a run on a quiet machine. The times alone of stored rounds of main, dealt to two sides in turns a thousand
+times, had about ten remarks a gate; 13 % of the gates failed a time where only four different rounds a side
+were at hand, and 4 in a thousand among the five scenes with five and more.
+Where nothing is counted (the window and the browser suite, the C ABI, a system that does not count
+instructions) a time decides by its median, and is measured again as long as its change is smaller
+than the spread of its rounds.
+
+Two things end a run sooner than its rounds. A micro-benchmark that takes more instructions, or a
+scaling pair over its limit, in the first round and in those that confirm it takes them in every
+round: the gate stops there and says so (`--keep-going` measures the other rounds all the same).
+The counts of a scene move with the frames that were drawn together, so all rounds judge them. And a
 run that measures prints a line for each benchmark or scene it finishes; one that prints nothing
 for six minutes is stuck (a process that cannot read its own program back from a drive that
 faulted spins there for ever), and is stopped and started once more, where the whole gate used to
@@ -654,8 +676,8 @@ What it measures:
   `early_mean_ms` -> `late_mean_ms` `drift_ratio`, `spike_count` / `spike_pct`, and a 24-bucket
   sequential `timeline_ms` of `[bucket_mean_ms, bucket_max_ms]`). Because averages alone miss
   periodic cache/atlas flushes and progressive over-time drops (such as `patchwork/17`),
-  `scripts/perf/gate.py` gates on tail percentiles, worst rolling window, drift ratio, and spike
-  rate in addition to the mean, prints shared-scale terminal sparklines, embeds Mermaid
+  `scripts/perf/gate.py` shows the tail percentiles, the worst rolling window, the drift ratio and
+  the spike rate beside the mean (each confirmed as every time of a scene that is counted), prints shared-scale terminal sparklines, embeds Mermaid
   `xychart-beta` over-time graphs in `--markdown`, and writes a standalone multi-panel SVG when
   `--graph <path.svg>` is passed. Set `GATE_SAMPLES_JSON=<path>` to dump raw per-frame
   wall/UI/render timings when pinpointing the exact frame index of a spike. Alone:
@@ -809,26 +831,33 @@ more than 5 %. The verdicts of a benchmark with the count:
 - `REGRESSED (instructions)`: the instructions are over their tolerance and the time is not.
   The change does more work that this machine hides. The instructions are over their tolerance
   when the median of the candidate is 2 % and more than one instruction an operation over that
-  of the base, and every round of the candidate counted more than every round of the base: a
+  of the base, and every round of the candidate counted more than every round of the base, 5 of
+  each: a
   few benchmarks count differently from one process to the next, because the order of a hash
   table follows a seed the process draws (`trees::Propagation.styles_changed` counted 13.70 to
   14.51 million instructions in four runs of one build), and rounds that overlap say nothing.
-- `REGRESSED (time alone)`: the time is over its tolerance and the instructions are not. The
+- `slower (time alone)`: the time is over its tolerance and the instructions are not. The
   work is the same. What is left is how the processor runs it: the alignment of a loop, the
   cache lines of the data a benchmark walks, a branch the predictor loses, all of which move
   with any change of a build, in code the change does not touch as well
   (`styling_subsystem::SelectorMatch.none`, measured by the gate at +10.7 % for a change that
   touched no styling code, retired 0.95 % fewer instructions).
 
-Each of the three fails the gate. A benchmark that took less time with the instructions of the
-base is `faster (time alone)`: a quieter round, or memory and code that lie better, and not
+The first two fail the gate, the third is a remark. A frame scene has a fourth, `REGRESSED (time)`,
+which fails it: the instructions are the same and five rounds confirm the time. A benchmark that took less time with the
+instructions of the base is `faster (time alone)`: a quieter round, or memory and code that lie better, and not
 less work.
 
-The frame scenes are counted as well (#783). A scene prints the instructions of a frame
-(`instructions_per_frame` in its `GATE` line: those the process retired over the measured
-frames, of every thread, read as the harness of the benchmarks reads them), and the gate
-judges the three times of a frame of the scene with them, so a scene whose UI thread took
-longer for the same work says `time alone`, and one that does more work says so at 2 %. The
+The frame scenes are counted as well (#783). A scene prints the instructions of a frame, those of
+every thread of the process (`instructions_per_frame` in its `GATE` line, read as the harness of the
+benchmarks reads them), those the UI thread retired and those the render thread retired
+(`ui_instructions_per_frame`, `render_instructions_per_frame`), and each is a metric of its own. The
+UI thread of a still screen takes a hundred thousand instructions a frame beside the millions of the
+render thread, so in their sum nobody sees that it takes twice as many. The pointer has a metric
+too: what `wall+pointer` counts over `wall` (`wall+pointer alone`), because a wall that became
+cheaper hides a pointer that became dearer. And so do the frames that were drawn: a scene that draws
+frames in which nothing changed looks faster in every other number (`pictures`); of a scene in which
+every frame is another picture those that were left out are counted (`missed pictures`). The
 count is the steadier of the two by far: five runs of one build gave `frames/text` 97.62 to
 97.89 million instructions a frame (0.3 %) and 4.13 to 4.66 ms on the UI thread (13 %),
 `frames/reorder` 40.08 to 40.15 million (0.2 %) and 1.76 to 1.93 ms, `frames/wall` 21.904 to
@@ -849,8 +878,9 @@ disk. A scene of the start prints the instructions of its build, of the taking o
 of its show and of its first frame, and their sum (`build_instructions`,
 `content_instructions`, `show_instructions`, `first_frame_instructions`,
 `startup_instructions`, of every thread of the process); a frame scene prints those of its
-build and its show. The gate judges `build_ms`, `show_ms`, `first_frame_ms` and `startup_ms`
-with them. Three starts of one build: `startup/tiles` 20.735, 20.740 and 20.754 billion
+build and its show. Each is a metric of its own, beside the times: the
+content has no time of its own, and in the sum of a start of nine billion instructions it took
+twice as many (213 and 384 million) without a line that said so. Three starts of one build: `startup/tiles` 20.735, 20.740 and 20.754 billion
 instructions from the build to the first frame (0.09 %) with 1,655 to 1,790 ms (8 %);
 `startup/controls` 2.695 to 2.714 billion (0.7 %, the first start of a new file the largest)
 with 243 to 340 ms.
@@ -870,12 +900,20 @@ the candidate is not further over than the tolerance of the instructions: that i
 it is fixed. The pairs need the instructions, so they are there where the system counts them.
 Section 9.80 has the pairs of the main branch.
 
-Tolerances. A metric regresses when the candidate is slower than the base by more than
+Tolerances. A metric is over its tolerance when the candidate is slower than the base by more than
 `--tolerance` (default 5 %) times the factor of the metric, and by more than a floor below which
 the measurement resolves nothing (0.05 ms a frame, 2 ns an operation):
 
 | Metric | Factor | Why |
 |---|---:|---|
+| Instructions of a frame on the UI thread and on the render thread | 1 % whatever `--tolerance` is | a build counted twice differs by up to 0.6 % on the render thread and by up to 2,449 instructions on the UI thread, whose frames take a hundred thousand in the small scenes (floor 3,000) |
+| Instructions of a frame, all threads | 2 % whatever `--tolerance` is | the same with the workers |
+| The pointer alone | 10 % whatever `--tolerance` is | the difference of two counts has the noise of both (floor 5,000, and 1 % of the scene) |
+| Instructions of a part of a start | 3 % whatever `--tolerance` is | counted once a run; two runs differ by up to 1.3 %, a few by more, so it has to rise by more than its scatter as well (floor 50,000) |
+| Frames drawn, or left out | 1 % | one frame more or less is no change (floor 1.5 frames) |
+| Memory after the frames of a scene (`frames_mb`) | 2 % whatever `--tolerance` is | the rounds of a build differ by 0.2 to 0.4 % (the median of the scenes); a few scenes have two sizes, so it has to rise by more than its scatter as well (floor 2 MB) |
+| A time of a scene with the instructions of the base | 10 %, or the factor of the time where that is more | the scatter of the scene in the same run decides beside it |
+| Growth of the memory in those frames, and in the second half of them | 6; 12 | what the system takes back and gives again moves it; what is kept of every frame doubles it (floors 2 and 1.5 MB) |
 | UI thread and wall time of a frame | 1 | hundreds of frames of a deterministic CPU workload |
 | Render thread time of a frame | 1.5 | it runs beside the UI thread and moves with core placement and glyph cache state |
 | UI thread, render thread and wall time of a frame benchmark | as above | compared for a frame the surface received, not for a frame of the clock |
@@ -890,12 +928,11 @@ the measurement resolves nothing (0.05 ms a frame, 2 ns an operation):
 | Window: first frame and time a frame | 2 | a real process: the display, the system compositor, the disk and the shader caches (floors 20 ms and 0.5 ms) |
 
 A regression the gate reports after its extra rounds is a real one; a change that is meant to
-cost time says so in the pull request, with the table. A benchmark that regressed in time alone
-is looked at before the pull request goes up: its counts on the two sides, the sizes of the
-objects it uses (`sizes/...`), and a second run of it. When the counts and the sizes are those of
+cost work says so in the pull request, with the table. A benchmark that is slower in time alone
+does not fail the gate, and one that is slower by a lot, or in two gates, is looked at: its counts on
+the two sides, the sizes of the objects it uses (`sizes/...`), and a second run of it. When the counts and the sizes are those of
 the base and the code the benchmark runs is not what the change touches, the time is that of
-where this build put the code and the data; the pull request shows the line with its counts and
-says so. The gate is not told to pass it. Where the line stays over its tolerance in the second
+where this build put the code and the data. Where the line stays over its tolerance in the second
 run, a third check settles it: the candidate built once more with a few bytes in front of the
 code of the libraries (`core::arch::global_asm!(".section __TEXT,__text,regular,pure_instructions",
 ".space 36", ".p2align 2");` at the end of the `lib.rs` of the benchmark crate, not committed),
@@ -9231,33 +9268,32 @@ section 9.114.
 
 Measured with the sections around it: the table of section 9.132.
 
-### 9.119 Elements beside each other go to the root once
-
-This is in the library of a language binding only (`language-binding`): a program in Rust has the
-code of upstream.
+### 9.119 The elements of a layout share the way to the root
 
 An element that becomes invalid asks the layout manager for a layout and the renderer to draw it, and
 the manager goes from each element of its queues to the root, since an element above it that is
 invalid comes first. When a class of an application turns a value of 1,000 elements on, that is 1,000
-times the same way, with the same answer: all of it is visible and valid.
+times the same way, with the same answer: all of it is visible and valid. And when an element gets
+another size, everything above it is invalid too and stands in the queue behind it: each of those
+goes to the root, so an element 50 levels deep looked at 50 + 49 + 48 ... elements.
 
 - **Asking.** A presentation source that is its own layout root lends its layout manager and its
   renderer (`IPresentationSource::layout_and_renderer`), so an element looks its source up once and
   counts no reference to either. That the element is in the tree of the manager is known then, and
   not asked. Any other source is asked as before.
 - **The queue.** An element is looked up once when it is queued, not twice.
-- **The way to the root.** The manager remembers from which element it went to the root last without
-  finding anything to do there (`WayUp`), one for the measure and one for the arrangement. The next
-  element with the same parent does not go there again. What could make the answer another one is
-  counted: each element that asks for a layout, each one that is shown or hidden, each one that
-  leaves the tree, and each pass that begins. A way is good as long as the count is the same.
+- **The way to the root.** The manager keeps the way it went last: elements above one another, the
+  root first, all of them visible, in its tree and valid. Each knows by a bit that it is on the way.
+  The next element of the queue goes up to the first one that is, and not on from there. What makes
+  the answer another one takes elements off: one that is to be laid out leaves the way with all below
+  it, and nothing is left of it when an element is shown, hidden or taken from the tree. With the pass
+  the way ends.
 
 The order in which elements are measured and arranged, and what each is given, are the same. The law
 is `formal/FerroLean/Src/FerroUIBase/LayoutWays.lean`: for any tree and any queue the shared way does
-what it does when each element goes to the root. `layout_ways_tests.rs` lays 300 trees out while they
-change, also from within the layout, and compares every call with those of a manager that does not share.
-
-Measured with the sections around it: the table of section 9.132.
+what it does when each element goes to the root. `layout_ways_tests.rs` lays trees out while they
+change, also from within the layout and with elements that go to another window, and compares every
+call with those of a manager that does not share.
 
 ### 9.120 The values, the styles and the resources of an element take less memory
 
@@ -9679,6 +9715,74 @@ two numbers yet.
 
 The turns of the UI thread that have no job are neither timed nor counted since then. Over all scenes this is up to 0.16 million instructions a frame in the
 large scenes and up to 0.024 million in the still ones, on both sides alike; no scene changed its place against main by it.
+
+### 9.134 A list is told which of its children changed
+
+The list of a composition visual is made by a walk over everything below it, and the walk ran in full when one child came or left (`DrawItemList::set`
+compared the result with what was there and told only the difference). For a canvas with 6,000 boxes, of which 94 leave and come back at the end in each frame, that is 6,000
+visuals looked at for 188 that changed. A panel whose rows come and go while it scrolls did the same for all of its rows.
+
+The list is a sequence of what the children of the visual show, one child after another. So it is enough to know which children changed:
+
+- **Notes.** A child that comes, and one that shows something else (it draws now, or no more; something below it does; its clip began or
+  ended), is noted at the list of the composition visual that shows it, with about where it is among the children. An item whose visual leaves is noted with its place in
+  the list. `Visual::note_shown_again` goes up to the composition visual and notes the child of it that it came from.
+- **The pass** lists the noted children again and puts what they show between what their neighbours show (`Visual::list_noted_children`,
+  `DrawItemList::set_ranges`). The items of all others are not looked at, keep their place among each other, and keep their clips.
+- **The whole list** is made where the notes do not say enough: a composition visual comes, leaves, or is needed; the children have the order of a Z index; more than half
+  of the children are noted. A child that is listed by itself is looked at with its neighbours, about two visuals for one, so from there on the notes would save nothing. Both ways
+  give the same list.
+- **One notice instead of two.** The renderer was told of a change of the visual children by the visual that changed, and once more by the collection of the logical children.
+  The order and the number of what is shown are those of the visual children. They say so themselves (`IRenderer::children_reordered`), and the second notice is gone.
+
+In a debug build every list that was made from notes is compared with the whole one.
+`composition_work_of_children_that_come_and_leave_is_theirs` counts the visuals that are looked at, and
+`what_is_shown_is_what_is_below_after_children_come_and_leave` compares both threads with a walk of the tree after random changes.
+
+### 9.135 The place below a parent is found once
+
+Where a visual without a composition visual is shown (section 9.47) is the place below its parent and its own bounds. A visual that is recorded asks
+for it up to three times: whether it is far outside, where its item is, and what moves with it. Each question went into the map of the places by the parent. The
+entries of the map got larger with the second place of section 9.130, and so did the price of a question.
+
+The answer for the parent that was asked for last is kept beside the map. The three questions of a visual and those of the visuals beside it, which mostly come
+one after another, compare a handle and add the bounds. The map is for the way up from a new parent. The two versions that say whether anything moved are one
+thread-local value, as each question compares both. `the_places_of_the_visuals_below_one_parent_are_found_with_one_search` counts the searches.
+
+### 9.134 An animation that stands still asks for no frames, and many end in as many steps
+
+**Hidden on the UI thread.** The animation of a style is paused while its element is not visible. It stayed on the clock, and the clock
+asked for a frame every 16 ms as long as anybody was on it: a progress bar in a collapsed panel kept the UI thread awake. A paused animation keeps its
+place among the observers and tells the clock that it rests (`IClock::subscriber_rests`), and the clock asks for frames only on behalf of those that do not.
+It gets each pulse that comes for another reason, so the order of the ticks is the one it was. When it is shown again its time goes on from where it stood:
+the ten seconds it was hidden count as the one frame there would have been before it was shown, with and without other animations that keep the clock going.
+`an_animation_that_is_not_visible_asks_for_no_frames_and_goes_on_where_it_was` has both cases and compares them.
+
+Not treated: an element of opacity 0 or outside of the view of a scroller is visible as far as this goes, and its animations run on. A clock an
+application made and subscribed to the global one rests with it when it is paused itself, not when all that is on it is.
+
+**Paused on the render thread.** The same holds for an animation of the compositor under a controller that is paused, has a rate of 0, or went back to its start: it
+stays on the clock of the compositor and needs no tick (`AnimationControllerClock::stands_still`). What moves it, a batch or an animation of the progress,
+brings a tick itself. `animations/clock_tests.rs` has the paused one, the one moved by its progress, and those that go away while they rest.
+
+**As many steps as animations.** A tick of the compositor put each animated object into a queue, and looked through the queue for it first: 5,000 animated
+visuals compared 12.5 million pointers a frame. The object knows whether it is queued. The two clocks copied the list of their observers for each
+tick, one reference counted up and down for each; they go through a snapshot of a `HandlerList` now, which is copied only where the list changes meanwhile.
+Those that end leave it by their number: before, each of N transitions that end in one tick looked through the N rows.
+
+**What a run needs.** Each run of a key frame animation had a clock of its own on the clock of its element, with a list of observers for one observer. It keeps
+its time itself (`ClockTime`). And it listened to all properties of its element to hear the one it animates, which made each inherited value that
+changed above the element a change that is told on it (section 9.101); it listens to that one.
+
+**Considered, not built: transitions the render thread runs alone.** A transition of the opacity could be sent to the compositor as one key frame animation, and the UI thread
+could sleep until its end. Opacity is the case for it: a change of it records no drawing and starts no layout. A transform of operations would need an
+interpolation of operations on the render thread; a brush would need recorded drawings that name a brush of the compositor; sizes and corner radii need
+layout or a new drawing in each frame. A read of the property would have to give the value of the moment, which makes a second source of truth for a value: the
+value store would calculate it from the ends, the easing and the time of the last pulse, and .NET, which reads values from shared memory, would have to be sent to
+it. Whoever hears the property (a handler, a binding, a style) needs the change of each frame, so such a transition would have to run as it does now, and go
+back to that when somebody starts to listen. Two numbers decide whether this is worth its price: the part of a frame of the UI thread that transitions take,
+and the share of the transitions of opacity in real pages that nobody hears. An application has this for its own elements today, with the transitions of the
+composition facades (`visual/composition_facades.rs`).
 
 ### 9.136 An item and a child visual that pass one another
 

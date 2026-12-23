@@ -1,20 +1,16 @@
+use super::recording_block::RecordingBlock;
 use super::render_op_arena;
 use super::{IRenderDataPayload, RenderDataOpcode};
 use crate::rendering::composition::transport::BatchValue;
 use std::marker::PhantomData;
-use std::ptr::NonNull;
 
 #[derive(Debug, Default)]
 enum WriterStorage {
     #[default]
     Empty,
     Heap(Vec<u8>),
-    /// Direct pointer into a fixed-address `SharedSlab` pinned by a live refcount on `chunk_idx`.
-    /// Eliminates atomic `SHARED_SLAB_TABLE` lookups on every `written()` read.
-    Arena {
-        chunk_idx: u32,
-        ptr: NonNull<u8>,
-    },
+    /// A finished recording, in a block of its length.
+    Block(RecordingBlock),
 }
 
 const _: () = assert!(std::mem::size_of::<WriterStorage>() <= 32);
@@ -23,9 +19,8 @@ const _: () = assert!(std::mem::size_of::<WriterStorage>() <= 32);
 ///
 /// While recording, bytes are appended to a recycled scratch buffer; once finalized
 /// ([`seal_into_arena`](Self::seal_into_arena) or [`reserve_exact_in_arena`](Self::reserve_exact_in_arena)),
-/// streams up to [`render_op_arena::MAX_SLICE_BYTES`] are packed into a compact
-/// [`RenderSlice`](super::RenderSlice) inside [`RenderOpArena`](super::RenderOpArena), eliminating
-/// per-visual heap allocations (Modernization Track 4).
+/// streams up to [`render_op_arena::MAX_SLICE_BYTES`] are kept in a block of their length, which
+/// a thread takes from the blocks it freed before (`recording_block`).
 #[derive(Debug, Default)]
 pub struct RenderDataWriter {
     storage: WriterStorage,
@@ -53,18 +48,14 @@ impl RenderDataWriter {
         match &self.storage {
             WriterStorage::Empty => &[],
             WriterStorage::Heap(buffer) => &buffer[..self.length],
-            WriterStorage::Arena { ptr, .. } => {
-                // SAFETY: `self` owns a live refcount on the fixed-address slab for `&self`, and
-                // `self.length` does not exceed the allocated slice length.
-                unsafe { std::slice::from_raw_parts(ptr.as_ptr(), self.length) }
-            }
+            WriterStorage::Block(block) => &block.bytes()[..self.length],
         }
     }
 
-    /// Returns whether this writer's recorded bytes currently reside in the slab-pooled `RenderOpArena`.
+    /// Returns whether this writer's recorded bytes are those of a finished recording, in a block of their length.
     #[inline]
     pub fn is_arena_backed(&self) -> bool {
-        matches!(self.storage, WriterStorage::Arena { .. })
+        matches!(self.storage, WriterStorage::Block(_))
     }
 
     /// Ensures mutable heap backing (reusing a thread-local scratch buffer when empty) and
@@ -80,16 +71,9 @@ impl RenderDataWriter {
                 buf.clear();
                 self.storage = WriterStorage::Heap(buf);
             }
-            WriterStorage::Arena { chunk_idx, ptr } => {
-                let (chunk_idx, ptr) = (*chunk_idx, *ptr);
+            WriterStorage::Block(block) => {
                 let mut buf = render_op_arena::take_scratch_buffer();
-                buf.clear();
-                if self.length > 0 {
-                    // SAFETY: `self` owns a refcount on `chunk_idx` until `release_chunk` below.
-                    let existing = unsafe { std::slice::from_raw_parts(ptr.as_ptr(), self.length) };
-                    buf.extend_from_slice(existing);
-                }
-                render_op_arena::release_chunk(chunk_idx);
+                buf.extend_from_slice(&block.bytes()[..self.length]);
                 self.storage = WriterStorage::Heap(buf);
             }
         }
@@ -113,22 +97,23 @@ impl RenderDataWriter {
         self.advance(count)
     }
 
-    /// Reserves `count` bytes for a single-shot deserialization directly in [`RenderOpArena`] when
-    /// the writer is empty and `count <= MAX_SLICE_BYTES`, avoiding any scratch `Vec` allocation.
+    /// Reserves `count` bytes for a single-shot deserialization directly in a block when the writer
+    /// is empty and `count <= MAX_SLICE_BYTES`, avoiding any scratch `Vec` allocation. The caller
+    /// writes all of them: they hold anything before.
     pub(crate) fn reserve_exact_in_arena(&mut self, count: usize) -> &mut [u8] {
-        if self.length == 0 && count > 0 && count <= render_op_arena::MAX_SLICE_BYTES {
-            self.release_storage();
-            if let Some((slice, ptr)) = render_op_arena::alloc_zeroed(count) {
-                self.storage = WriterStorage::Arena { chunk_idx: slice.chunk_idx, ptr };
-                self.length = count;
-                // SAFETY: `ptr` owns `count` disjoint initialized bytes in the slab for `&mut self`.
-                return unsafe { std::slice::from_raw_parts_mut(ptr.as_ptr(), count) };
-            }
+        if self.length != 0 || count == 0 || count > render_op_arena::MAX_SLICE_BYTES {
+            return self.reserve(count);
         }
-        self.reserve(count)
+        self.release_storage();
+        self.storage = WriterStorage::Block(RecordingBlock::new(count));
+        self.length = count;
+        match &mut self.storage {
+            WriterStorage::Block(block) => &mut block.bytes_mut()[..count],
+            _ => unreachable!(),
+        }
     }
 
-    /// Packs a finalized heap-backed recording into [`RenderOpArena`] and returns the freed
+    /// Copies a finalized heap-backed recording into a block of its length and returns the freed
     /// scratch `Vec<u8>` directly to the caller (avoiding TLS scratch bouncing in hot update paths).
     pub(crate) fn seal_into_arena_taking_scratch(&mut self) -> Option<Vec<u8>> {
         if self.length == 0 {
@@ -145,17 +130,12 @@ impl RenderDataWriter {
                 return None;
             }
         };
-        if let Some((slice, ptr)) = render_op_arena::alloc_copy_with_ptr(&existing[..self.length]) {
-            self.storage = WriterStorage::Arena { chunk_idx: slice.chunk_idx, ptr };
-            Some(existing)
-        } else {
-            self.storage = WriterStorage::Heap(existing);
-            None
-        }
+        self.storage = WriterStorage::Block(RecordingBlock::copy_of(&existing[..self.length]));
+        Some(existing)
     }
 
-    /// Packs a finalized heap-backed recording into the thread-local [`RenderOpArena`] and returns
-    /// the scratch `Vec<u8>` to the pool.
+    /// Copies a finalized heap-backed recording into a block of its length and returns the scratch
+    /// `Vec<u8>` to the pool.
     pub(crate) fn seal_into_arena(&mut self) {
         if let Some(scratch) = self.seal_into_arena_taking_scratch() {
             render_op_arena::return_scratch_buffer(scratch);
@@ -187,9 +167,8 @@ impl RenderDataWriter {
 
     fn release_storage(&mut self) {
         match std::mem::take(&mut self.storage) {
-            WriterStorage::Empty => {}
+            WriterStorage::Empty | WriterStorage::Block(_) => {}
             WriterStorage::Heap(buf) => render_op_arena::return_scratch_buffer(buf),
-            WriterStorage::Arena { chunk_idx, .. } => render_op_arena::release_chunk(chunk_idx),
         }
     }
 
@@ -226,7 +205,7 @@ impl RenderDataWriter {
                     buffer.clear();
                 }
             }
-            WriterStorage::Arena { .. } => {
+            WriterStorage::Block(_) => {
                 self.release_storage();
                 if let Some(mut buf) = scratch {
                     if buf.capacity() <= Self::KEPT_CAPACITY {

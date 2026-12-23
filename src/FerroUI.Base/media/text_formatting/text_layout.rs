@@ -1,8 +1,10 @@
 use std::rc::Rc;
 
+use smallvec::SmallVec;
+
 use crate::media::text_formatting::{
     FormattedTextSource, FormattingObjectPool, GenericTextParagraphProperties, GenericTextRunProperties,
-    ITextDrawingSink, ITextSource, InterWordJustification, PlainTextLayoutRequest, ShapedTextRun,
+    ITextDrawingSink, ITextSource, InterWordJustification, LaidOutText, PlainTextLayoutRequest, ShapedTextRun,
     TextCollapsingProperties, TextEndOfParagraph, TextFormatter, TextFormatterImpl, TextLine, TextLineBreak,
     TextLineImpl, TextLineMetricsMode, TextParagraphProperties, TextParagraphStyle, TextParagraphStyles, TextRun,
     TextRunCache, TextRunCacheLayout, TextRunProperties, TextShaper, TextShaperOptions,
@@ -77,9 +79,9 @@ pub struct TextLayout {
     text_source: Option<Rc<dyn ITextSource>>,
     paragraph_properties: Rc<dyn TextParagraphProperties>,
     text_trimming: Rc<dyn TextTrimming>,
-    text_lines: Vec<Rc<dyn TextLine>>,
+    text_lines: SmallVec<[Rc<dyn TextLine>; 1]>,
     paragraph_styles: Option<TextParagraphStyles>,
-    line_placements: Vec<LinePlacement>,
+    line_placements: SmallVec<[LinePlacement; 1]>,
     metrics: CachedMetrics,
     /// The ink metrics of the layout, measured when first asked for: they need the platform
     /// glyph runs of the lines (step 3 of docs/porting/text-layout-performance.md).
@@ -103,6 +105,18 @@ pub struct TextLayout {
     /// Whether the layout belongs to the layouts its font manager keeps
     /// ([`shared_plain`](Self::shared_plain)): its holders do not release it.
     shared: bool,
+    /// Whether a text run cache keeps lines of the layout for the next one.
+    lines_are_kept: bool,
+}
+
+crate::ferro_thread_local! {
+    /// The end of a text without a line break and the break after it, which say the same in every
+    /// layout of one line.
+    static END_OF_TEXT: (Rc<dyn TextRun>, Rc<TextLineBreak>) = {
+        let end: Rc<dyn TextRun> = Rc::new(TextEndOfParagraph::new());
+        let line_break = TextLineBreak::new_rc(Some(end.clone()), FlowDirection::LeftToRight, false);
+        (end, line_break)
+    };
 }
 
 /// How far inside its exact bounds a width hold is kept: the formatter compares widths with a
@@ -209,9 +223,9 @@ impl TextLayout {
             text_source: Some(text_source),
             paragraph_properties,
             text_trimming: text_trimming.unwrap_or_else(<dyn TextTrimming>::none),
-            text_lines: Vec::new(),
+            text_lines: SmallVec::new(),
             paragraph_styles: TextParagraphStyle::normalize(paragraph_styles),
-            line_placements: Vec::new(),
+            line_placements: SmallVec::new(),
             metrics: CachedMetrics::default(),
             ink: std::cell::Cell::new(None),
             widest_line: None,
@@ -224,6 +238,7 @@ impl TextLayout {
             truncated_by_height: false,
             truncated_by_max_lines: false,
             shared: false,
+            lines_are_kept: false,
         };
 
         text_layout.text_lines = text_layout.create_text_lines();
@@ -282,11 +297,7 @@ impl TextLayout {
             return None;
         }
 
-        let mut utf16 = Vec::with_capacity(bytes.len());
-        for &b in bytes {
-            utf16.push(u16::from(b));
-        }
-        let utf16_mem = ReadOnlyMemory::from_vec(utf16);
+        let utf16_mem = ReadOnlyMemory::new(bytes.iter().map(|&b| u16::from(b)).collect());
 
         let shaper_options = TextShaperOptions::with_all(
             glyph_typeface,
@@ -305,13 +316,12 @@ impl TextLayout {
             return None;
         }
 
-        let _layout_guard = text_run_cache.as_ref().map(TextRunCacheLayout::begin);
+        let _layout_guard = text_run_cache.as_ref().map(|cache| TextRunCacheLayout::begin(cache, None));
         let shaped_run = ShapedTextRun::new(shaped_buffer, run_properties.clone());
         shaped_run.set_tab_presence(false);
         let shaped_run_rc: Rc<dyn TextRun> = Rc::new(shaped_run);
-        let eop: Rc<dyn TextRun> = Rc::new(TextEndOfParagraph::new());
+        let (eop, line_break) = END_OF_TEXT.with(|end| end.clone());
         let text_source_length = bytes.len() as i32 + eop.length();
-        let next_line_break = Some(TextLineBreak::new_rc(Some(eop.clone()), FlowDirection::LeftToRight, false));
 
         let text_line = TextLineImpl::new(
             vec![shaped_run_rc, eop],
@@ -320,7 +330,7 @@ impl TextLayout {
             max_width,
             paragraph_properties.clone(),
             FlowDirection::LeftToRight,
-            next_line_break,
+            Some(line_break),
             false,
         );
         if let Some(cache) = text_run_cache.as_deref() {
@@ -351,13 +361,13 @@ impl TextLayout {
             text_source: None,
             paragraph_properties: paragraph_properties.clone(),
             text_trimming: text_trimming.clone(),
-            text_lines: vec![line_dyn],
+            text_lines: SmallVec::from_buf([line_dyn]),
             paragraph_styles: None,
-            line_placements: vec![LinePlacement {
+            line_placements: SmallVec::from_buf([LinePlacement {
                 origin: Point::default(),
                 width: max_width,
                 properties: paragraph_properties.clone(),
-            }],
+            }]),
             metrics,
             ink: std::cell::Cell::new(None),
             widest_line,
@@ -370,6 +380,7 @@ impl TextLayout {
             truncated_by_height: false,
             truncated_by_max_lines: false,
             shared: false,
+            lines_are_kept: false,
         })
     }
 
@@ -453,6 +464,14 @@ impl TextLayout {
 
     /// Releases the text lines of a layout the font manager kept, when it lets it go.
     pub(crate) fn release_shared(&self) {
+        self.dispose_lines();
+    }
+
+    /// Releases the lines, unless a text run cache keeps lines of them for another layout.
+    fn dispose_lines(&self) {
+        if self.lines_are_kept {
+            return;
+        }
         for line in &self.text_lines {
             line.dispose();
         }
@@ -771,38 +790,37 @@ impl TextLayout {
         sink.into_complete_geometry()
     }
 
+    /// The number of lines whose end is before the position `ends_before` is asked for. Each line
+    /// starts where the one before it ends.
+    fn lines_before(&self, ends_before: impl Fn(i32) -> bool) -> usize {
+        let lines = &self.text_lines;
+        count_before(lines.len(), |index| ends_before(lines[index].first_text_source_index() + lines[index].length()))
+    }
+
     /// Get the pixel location relative to the top-left of the layout box given the text position.
     ///
     /// * `text_position` — the text position.
     pub fn hit_test_text_position(&self, mut text_position: i32) -> Rect {
-        if self.text_lines.is_empty() {
+        let Some(last) = self.text_lines.len().checked_sub(1) else {
             return Rect::default();
-        }
+        };
 
         if text_position < 0 {
             text_position = self.text_source_length;
         }
 
-        for (i, text_line) in self.text_lines.iter().enumerate() {
-            let end = text_line.first_text_source_index() + text_line.length();
+        let index = self.lines_before(|end| end <= text_position).min(last);
+        let text_line = &self.text_lines[index];
+        let character_hit = CharacterHit::new(text_position);
 
-            if end <= text_position && i + 1 < self.text_lines.len() {
-                continue;
-            }
+        let start_x = text_line.get_distance_from_character_hit(character_hit);
 
-            let character_hit = CharacterHit::new(text_position);
+        let next_character_hit = text_line.get_next_caret_character_hit(character_hit);
 
-            let start_x = text_line.get_distance_from_character_hit(character_hit);
+        let end_x = text_line.get_distance_from_character_hit(next_character_hit);
 
-            let next_character_hit = text_line.get_next_caret_character_hit(character_hit);
-
-            let end_x = text_line.get_distance_from_character_hit(next_character_hit);
-
-            let origin = self.line_origin(i);
-            return Rect::new(origin.x + start_x, origin.y, end_x - start_x, text_line.height());
-        }
-
-        Rect::default()
+        let origin = self.line_origin(index);
+        Rect::new(origin.x + start_x, origin.y, end_x - start_x, text_line.height())
     }
 
     /// Gets the bounding rectangles of a range of text, relative to the
@@ -812,9 +830,10 @@ impl TextLayout {
             return Vec::new();
         }
 
-        let mut result: Vec<Rect> = Vec::with_capacity(self.text_lines.len());
+        let mut result: Vec<Rect> = Vec::new();
+        let first = self.lines_before(|end| end <= start);
 
-        for (index, text_line) in self.text_lines.iter().enumerate() {
+        for (index, text_line) in self.text_lines.iter().enumerate().skip(first) {
             let origin = self.line_origin(index);
             // Current line isn't covered.
             if text_line.first_text_source_index() + text_line.length() <= start {
@@ -858,13 +877,11 @@ impl TextLayout {
     /// box. Positions outside the layout resolve to its nearest end line.
     pub fn line_index_at_y(&self, y: f64) -> Option<usize> {
         let last = self.text_lines.len().checked_sub(1)?;
-        Some(
-            self.text_lines
-                .iter()
-                .enumerate()
-                .find(|(index, line)| self.line_origin(*index).y + line.height() > y)
-                .map_or(last, |(index, _)| index),
-        )
+        // The lines go down the layout: the first one whose bottom is below `y`.
+        Some(count_before(last, |index| {
+            let ends_below = self.line_origin(index).y + self.text_lines[index].height() > y;
+            !ends_below
+        }))
     }
 
     /// Gets the character hit of a point relative to the top-left of the layout box.
@@ -889,11 +906,11 @@ impl TextLayout {
             return self.text_lines.len() as i32 - 1;
         }
 
-        for (index, text_line) in self.text_lines.iter().enumerate() {
-            if text_line.first_text_source_index() + text_line.length() < char_index {
-                continue;
-            }
+        // The line that ends at the position does not contain it unless the edge is trailing: the
+        // one after it does.
+        let first = self.lines_before(|end| end < char_index);
 
+        for (index, text_line) in self.text_lines.iter().enumerate().skip(first) {
             if char_index >= text_line.first_text_source_index()
                 && char_index
                     <= text_line.first_text_source_index() + text_line.length() - if trailing_edge { 0 } else { 1 }
@@ -1030,26 +1047,49 @@ impl TextLayout {
             .is_some_and(|value| value.text_end_of_line().is_some())
     }
 
-    fn create_text_lines(&mut self) -> Vec<Rc<dyn TextLine>> {
-        // The lines take the platform glyph runs the run cache kept of the layout before.
-        let _layout = self.text_run_cache.as_ref().map(TextRunCacheLayout::begin);
+    fn create_text_lines(&mut self) -> SmallVec<[Rc<dyn TextLine>; 1]> {
+        // Preserve the existing zero-constraint contract: an empty line is
+        // measurable even though no text can be displayed.
+        let zero_constraint = MathUtilities::is_zero(self.max_width) || MathUtilities::is_zero(self.max_height);
+
+        let text_formatter = <dyn TextFormatter>::current();
+        // The paragraphs the text has in common with the one before keep their shaping, and their
+        // lines at the same width; the other lines take the platform glyph runs the run cache kept
+        // of the layout before.
+        let layout = self.text_run_cache.as_ref().filter(|_| !zero_constraint).map(|cache| {
+            // A paragraph style can give a paragraph other properties than those of the text.
+            let source = self.text_source.as_ref().filter(|_| self.paragraph_styles.is_none());
+            let text = source.and_then(|source| source.source_text());
+            let keeps_lines = self.is_trimming_none()
+                && self.paragraph_properties.text_alignment() != TextAlignment::Justify
+                && text_formatter.is_default_formatter();
+            let text = text.and_then(|text| {
+                LaidOutText::new(text, &*self.paragraph_properties, keeps_lines.then_some(self.max_width))
+            });
+            TextRunCacheLayout::begin(cache, text)
+        });
+        self.lines_are_kept = layout.as_ref().is_some_and(TextRunCacheLayout::keeps_lines);
         let object_pool = FormattingObjectPool::instance();
         let mut first = true;
         let mut text_lines = object_pool.text_lines.rent();
         self.text_source_length = 0;
         self.line_placements.clear();
         let mut previous_line: Option<Rc<dyn TextLine>> = None;
-        let text_formatter = <dyn TextFormatter>::current();
+        // The paragraph that is laid out: where it starts, its first line, and its lines when the
+        // layout before had them.
+        let (mut paragraph_start, mut first_line) = (0, 0);
+        let mut kept_lines: Option<Rc<[Rc<dyn TextLine>]>> = None;
         let mut style = self.paragraph_style_at(0).cloned();
         let mut closed_paragraph = false;
 
-        // Preserve the existing zero-constraint contract: an empty line is
-        // measurable even though no text can be displayed.
-        let zero_constraint = MathUtilities::is_zero(self.max_width) || MathUtilities::is_zero(self.max_height);
-
         loop {
             let first_in_paragraph = previous_line.as_ref().is_none_or(|line| Self::required_break(&**line));
-            if first_in_paragraph { style = self.paragraph_style_at(self.text_source_length).cloned(); }
+            if first_in_paragraph {
+                style = self.paragraph_style_at(self.text_source_length).cloned();
+                (paragraph_start, first_line) = (self.text_source_length, text_lines.len());
+                kept_lines = layout.as_ref().and_then(|layout| layout.lines_of_paragraph(paragraph_start));
+            }
+            let kept_line = kept_lines.as_ref().and_then(|lines| lines.get(text_lines.len() - first_line));
             let properties = style.as_ref().map_or_else(|| self.paragraph_properties.clone(),
                 |style| style.properties(&self.paragraph_properties, first_in_paragraph));
             let before = if first_in_paragraph {
@@ -1066,7 +1106,9 @@ impl TextLayout {
                 self.metrics.height + before);
             let after = style.as_ref().map_or(0.0, |style| TextParagraphStyle::nonnegative(style.space_after));
             let previous_line_break = previous_line.as_ref().and_then(|line| line.text_line_break());
-            let candidate: Option<Rc<dyn TextLine>> = if zero_constraint {
+            let candidate: Option<Rc<dyn TextLine>> = if kept_line.is_some() {
+                kept_line.cloned()
+            } else if zero_constraint {
                 Some(TextFormatterImpl::create_empty_text_line(0, width, &properties))
             } else {
                 let text_source = self.text_source.as_deref().expect("text source present during layout");
@@ -1076,6 +1118,10 @@ impl TextLayout {
             };
 
             let Some(mut line) = candidate else {
+                if let Some(layout) = layout.as_ref().filter(|_| !closed_paragraph && kept_lines.is_none()) {
+                    // The text ends without the end of its last paragraph.
+                    layout.keep_lines_of_paragraph(paragraph_start, &text_lines[first_line..]);
+                }
                 if previous_line.as_ref().is_none_or(|line| line.new_line_length() > 0) {
                     let line_indent = TextFormatterImpl::get_line_indent(&*properties, previous_line_break.as_ref());
                     let line = TextFormatterImpl::create_indented_empty_text_line(
@@ -1131,6 +1177,9 @@ impl TextLayout {
             closed_paragraph = Self::required_break(&*line);
             if closed_paragraph { self.metrics.height += after; }
             text_lines.push(line.clone());
+            if let Some(layout) = layout.as_ref().filter(|_| closed_paragraph && kept_lines.is_none()) {
+                layout.keep_lines_of_paragraph(paragraph_start, &text_lines[first_line..]);
+            }
             previous_line = Some(line.clone());
             let end_of_source = line.text_line_break().is_some_and(|value| value.text_end_of_line()
                 .is_some_and(|value| value.is::<TextEndOfParagraph>()));
@@ -1151,7 +1200,7 @@ impl TextLayout {
             self.settle_ink(&text_lines);
             line.justify(&InterWordJustification::new(placement.width));
         }
-        let result = text_lines.to_vec();
+        let result = text_lines.iter().cloned().collect();
         object_pool.text_lines.return_list(text_lines);
         result
     }
@@ -1244,10 +1293,23 @@ impl TextLayout {
             text_run_cache.keep_drawn_glyph_runs();
         }
 
-        for line in &self.text_lines {
-            line.dispose();
+        self.dispose_lines();
+    }
+}
+
+/// How many of `count` things in a row `is_before` is true for: it is for the first ones and not
+/// for the others. Few of them are asked about.
+pub(super) fn count_before(count: usize, is_before: impl Fn(usize) -> bool) -> usize {
+    let (mut low, mut high) = (0, count);
+    while low < high {
+        let middle = low + (high - low) / 2;
+        if is_before(middle) {
+            low = middle + 1;
+        } else {
+            high = middle;
         }
     }
+    low
 }
 
 /// The metrics of a layout that come from the ink of its lines.

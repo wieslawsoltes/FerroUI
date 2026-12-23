@@ -9,6 +9,7 @@ mod i_composition_render_resource;
 mod i_render_data_geometry;
 mod i_render_data_visitor;
 mod immediate_render_data_scene_brush_content;
+mod recording_block;
 mod render_data_drawing_context;
 mod render_data_opcode;
 mod render_data_payloads;

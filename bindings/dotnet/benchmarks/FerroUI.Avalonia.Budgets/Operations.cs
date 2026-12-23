@@ -93,6 +93,19 @@ internal static partial class Operations
     private static void Follow(Window window)
         => window.Styles.Add(new Style(static x => x.OfType<Border>()) { Setters = { new Setter(Border.BackgroundProperty, new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("paint")) } });
 
+    /// <summary>What gives all borders the white brush and the black one in turns, once it was seen to do so: where the brush does not come, a time is
+    /// one of a walk past all of them.</summary>
+    private static Action Painted(Border[] borders, Action turn)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            turn();
+            var color = (s_value & 1) == 0 ? Colors.White : Colors.Black;
+            if (borders.Any(border => (border.Background as ISolidColorBrush)?.Color != color)) throw new InvalidOperationException("The brush did not come to every border.");
+        }
+        return turn;
+    }
+
     /// <summary>Elements that come into a window whose style gives them values, and leave it.</summary>
     private static (Action, Action) Attach(int n, params Setter[] setters)
     {
@@ -143,18 +156,20 @@ internal static partial class Operations
             window.Resources["there"] = Brushes.Red;
             return () => { foreach (var b in borders) if (b.TryFindResource("there", b.ActualThemeVariant, out object? found)) s_sink++; };
         })),
-        new("a brush from the variant, at another one", static n => InWindow(n, static (window, _, _) =>
+        new("a brush from the variant, at another one", static n => InWindow(n, static (window, _, borders) =>
         {
             Follow(window);
             window.Resources.ThemeDictionaries[ThemeVariant.Light] = new ResourceDictionary { ["paint"] = Brushes.White };
             window.Resources.ThemeDictionaries[ThemeVariant.Dark] = new ResourceDictionary { ["paint"] = Brushes.Black };
             Dispatcher.UIThread.RunJobs();
-            return () => { s_value++; window.RequestedThemeVariant = (s_value & 1) == 0 ? ThemeVariant.Light : ThemeVariant.Dark; };
+            return Painted(borders, () => { s_value++; window.RequestedThemeVariant = (s_value & 1) == 0 ? ThemeVariant.Light : ThemeVariant.Dark; });
         })),
-        new("a brush that is a resource, replaced", static n => InWindow(n, static (window, _, _) =>
+        new("a brush that is a resource, replaced", static n => InWindow(n, static (window, _, borders) =>
         {
+            window.Resources["paint"] = Brushes.Red;
             Follow(window);
-            return () => { s_value++; window.Resources["paint"] = (s_value & 1) == 0 ? Brushes.White : Brushes.Black; };
+            Dispatcher.UIThread.RunJobs();
+            return Painted(borders, () => { s_value++; window.Resources["paint"] = (s_value & 1) == 0 ? Brushes.White : Brushes.Black; });
         })),
         new("a binding to a number, updated", static n => InWindow(n, static (_, _, borders) =>
         {

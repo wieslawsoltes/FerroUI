@@ -129,7 +129,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for SelectableTextBlock {
             }
             this.raise_direct_property_changed(Self::selected_text_property(), &String::new(), &String::new());
             this.update_command_states();
-            this.invalidate_text_layout();
+            this.invalidate_selection();
         } else if change.property() == Self::selection_foreground_brush_property().as_property() {
             this.invalidate_text_layout();
         }
@@ -677,6 +677,19 @@ impl SelectableTextBlock {
 
     pub fn set_selection_brush(&self, value: Option<Rc<dyn IBrush>>) {
         self.set_value(Self::selection_brush_property(), value)
+    }
+
+    /// The selection is drawn behind the text, whose runs do not know of it unless it has a
+    /// foreground of its own: the text is drawn again and not laid out again. A derived class
+    /// that makes the layout by itself may make it with the selection.
+    fn invalidate_selection(&self) {
+        if self.selection_foreground_brush().is_none()
+            && std::ptr::eq(self.get_type(), <SelectableTextBlock as ferroui_base::StaticType>::TYPE)
+        {
+            self.invalidate_visual();
+        } else {
+            self.invalidate_text_layout();
+        }
     }
 
     /// The brush that is used for the foreground of selected text.

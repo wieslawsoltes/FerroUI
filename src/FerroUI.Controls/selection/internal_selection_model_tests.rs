@@ -264,6 +264,68 @@ fn preserves_selection_on_source_changed() {
     assert_eq!(target.writable_selected_items().to_vec(), items(&["bar"]));
 }
 
+// Not from the reference tests: the items that leave the selection are found by their place. A list
+// somebody else listens to is changed item by item, as in the reference.
+#[test]
+fn kept_items_are_those_of_a_list_that_tells_of_every_item() {
+    for single_select in [false, true] {
+        let source = Rc::new(FerroList::from_items(0..40));
+        let [kept, listed, heard] =
+            [(); 3].map(|()| create_target_with(single_select, Some(ItemsSource::from(source.clone())), false));
+        listed.writable_selected_items();
+        heard.writable_selected_items().add_collection_changed(Rc::new(|_| {}));
+        let targets = [&kept, &listed, &heard];
+
+        let mut seed = 7u32;
+        let mut random = |below: usize| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (seed >> 16) as usize % below
+        };
+        let mut new_items = 40..;
+        for step in 0..3_000 {
+            if source.is_empty() {
+                source.add_range(new_items.by_ref().take(30));
+            }
+            let count = source.count();
+            let (at, to) = (random(count), random(count));
+            let select = |change: &dyn Fn(&InternalSelectionModel)| targets.iter().for_each(|target| change(target));
+            match random(20) {
+                0..=2 => select(&|target| target.select(at as i32)),
+                3..=4 => select(&|target| target.deselect(at as i32)),
+                5..=7 if !single_select => select(&|target| target.select_range(at as i32, to as i32)),
+                8 if !single_select => select(&|target| target.deselect_range(at as i32, to as i32)),
+                9 if !single_select => select(&|target| target.select_all()),
+                10 => select(&|target| target.set_selected_index(at as i32)),
+                11 => select(&|target| {
+                    target.begin_batch_update();
+                    target.deselect(to as i32);
+                    target.select(at as i32);
+                    target.end_batch_update();
+                }),
+                12 => source.insert(at, new_items.next().unwrap()),
+                13 => source.insert_range(at, new_items.by_ref().take(3)),
+                14 => source.remove_at(at),
+                15 => source.remove_range(at, (count - at).min(5)),
+                16 => source.move_item(at, to),
+                17 => source.set(at, new_items.next().unwrap()),
+                18 if at < 4 => {
+                    let left: Vec<_> = source.to_vec().into_iter().rev().step_by(2).chain(new_items.by_ref().take(5)).collect();
+                    source.replace_all(left);
+                }
+                19 if at < 4 => source.clear(),
+                _ => {}
+            }
+
+            let expected = heard.items_in_selection_order();
+            for target in [&kept, &listed] {
+                assert_eq!(target.items_in_selection_order(), expected, "step {step}, single select: {single_select}");
+                assert!(target.knows_places());
+                assert_eq!(target.items_before_reset(), ISelectionModel::selected_items(&**target).to_vec(), "step {step}");
+            }
+        }
+    }
+}
+
 /// A list that only notifies of resets.
 struct ResettingCollection {
     items: RefCell<Vec<Option<BoxedValue>>>,

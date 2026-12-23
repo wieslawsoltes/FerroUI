@@ -1123,8 +1123,8 @@ macro_rules! laid_together {
 
 laid_together! { (A) (A B) (A B C) (A B C D) (A B C D E) }
 
-/// The numbers the room of a call has: four elements there may be none of, and a value beside them.
-pub(crate) const ROOM: usize = 9;
+/// The numbers the room of a call has: those of the place of a popup, which is the largest.
+pub(crate) const ROOM: usize = 13;
 
 /// As [`asked_member`], for a member that takes values or answers with one that is no `bool` (`given` and `answers` in `members`). `None`: there is no object, or
 /// it gave no answer.

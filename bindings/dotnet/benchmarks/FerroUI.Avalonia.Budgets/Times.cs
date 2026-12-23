@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace FerroUI.Avalonia.Budgets;
@@ -10,8 +11,26 @@ namespace FerroUI.Avalonia.Budgets;
 /// <summary>What an operation may cost for each thing, for a small and a larger number of them.</summary>
 internal sealed record Budget(double Calls, double Callbacks, double Bytes);
 
-/// <summary>The time of an operation for each thing: the fastest round, the middle one, and the middle half of them.</summary>
-internal sealed record Timed(double Least, double Middle, double Quarter, double ThreeQuarters, double Bytes);
+/// <summary>The time of an operation for each thing: the fastest round, the middle one, and the middle half of them. And the instructions the thread ran for
+/// it: the fewest of a round, and those of all rounds together, which have the collections and what is given back after them.</summary>
+internal sealed record Timed(double Least, double Middle, double Quarter, double ThreeQuarters, double Bytes, double FewestInstructions = 0, double Instructions = 0);
+
+/// <summary>The instructions the calling thread ran up to now, where the system counts them for a thread (macOS on Apple silicon), else 0. What else the machine
+/// does changes a time and not this count.</summary>
+internal static class Retired
+{
+    /// <summary>Asks for the pair of the instructions and the cycles.</summary>
+    private const int InstructionsAndCycles = 1;
+    private static readonly ulong[] s_counts = new ulong[2];
+    private static readonly bool s_isCounted = OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+    /// <summary>What asking takes itself.</summary>
+    private static readonly ulong s_own = Enumerable.Range(0, 200).Min(static _ => { ulong before = Now(); return Now() - before; });
+
+    [DllImport("libSystem.dylib")] private static extern int thread_selfcounts(int kind, [Out] ulong[] counts, nint bytes);
+
+    public static ulong Now() => s_isCounted && thread_selfcounts(InstructionsAndCycles, s_counts, 2 * sizeof(ulong)) == 0 ? s_counts[0] : 0;
+    public static double Since(ulong before) => Now() is not 0 and var now ? Math.Max(0, (double)(now - before) - s_own) : 0;
+}
 
 /// <summary>Times each operation in turns and compares it with the times of a file. A difference counts when the middle halves do not meet and the
 /// fastest rounds differ by a twentieth. Times are for judging: they fail nothing.</summary>
@@ -23,7 +42,7 @@ internal static class Times
     {
         var known = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Timed>>(File.ReadAllText(file))! : [];
         var results = Sample((only is null ? Operations.All : Operations.Every.Where(o => o.Name.Contains(only, StringComparison.OrdinalIgnoreCase))).ToArray(), seconds);
-        Console.WriteLine($"{"ns for each thing, of " + Size,-66} {"least",10} {"middle",10} {"middle half",20} {"bytes",8}   before");
+        Console.WriteLine($"{"ns for each thing, of " + Size,-66} {"least",10} {"middle",10} {"middle half",20} {"bytes",8} {"instructions",13} {"in all",9}   before");
         foreach (var (name, samples) in results)
         {
             var now = samples.Timed;
@@ -34,14 +53,15 @@ internal static class Times
                 bool isReal = isApart && Math.Abs(now.Least / before.Least - 1) > .05;
                 note = $"{before.Least,10:0.0}  {(now.Least / before.Least - 1) * 100:+0;-0;0} %{(isReal ? now.Least > before.Least ? " SLOWER" : " faster" : " within the noise")}";
             }
-            Console.WriteLine($"{name,-66} {now.Least,10:0.0} {now.Middle,10:0.0} {$"{now.Quarter:0.0} to {now.ThreeQuarters:0.0}",20} {now.Bytes,8:0}   {note}");
+            Console.WriteLine($"{name,-66} {now.Least,10:0.0} {now.Middle,10:0.0} {$"{now.Quarter:0.0} to {now.ThreeQuarters:0.0}",20} {now.Bytes,8:0} {now.FewestInstructions,13:0.0} {now.Instructions,9:0.0}   {note}");
             if (write) known[name] = now;
         }
         if (write) File.WriteAllText(file, JsonSerializer.Serialize(known, s_format) + "\n");
         return 0;
     }
 
-    private const int Size = 1000;
+    /// <summary>How many things an operation is done to: fewer of them lie in the nearest memory of the processor, with all that belongs to them.</summary>
+    public static int Size { get; set; } = 1000;
 
     /// <summary>Times the operations in turns for a number of seconds.</summary>
     public static SortedDictionary<string, Samples> Sample(Operation[] operations, double seconds)
@@ -71,9 +91,12 @@ internal static class Times
                 do
                 {
                     made.Before();
-                    long bytes = GC.GetAllocatedBytesForCurrentThread(), from = Stopwatch.GetTimestamp();
+                    long bytes = GC.GetAllocatedBytesForCurrentThread();
+                    ulong instructions = Retired.Now();
+                    long from = Stopwatch.GetTimestamp();
                     made.Run();
                     double took = Stopwatch.GetElapsedTime(from).TotalNanoseconds;
+                    results[operation.Name].Instructions.Add(Retired.Since(instructions) / (Size * operation.Per));
                     results[operation.Name].Times.Add(took / (Size * operation.Per));
                     results[operation.Name].Bytes.Add((GC.GetAllocatedBytesForCurrentThread() - bytes) / (Size * operation.Per));
                 } while (++rounds < 3 || rounds < 50 && Stopwatch.GetTimestamp() < burst);
@@ -90,7 +113,7 @@ internal static class Times
     {
         var all = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Samples>>(File.ReadAllText(file))! : [];
         foreach (var (name, samples) in Sample(Operations.Every.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray(), seconds))
-            if (all.TryGetValue(name, out var before)) { before.Times.AddRange(samples.Times); before.Bytes.AddRange(samples.Bytes); }
+            if (all.TryGetValue(name, out var before)) { before.Times.AddRange(samples.Times); before.Bytes.AddRange(samples.Bytes); before.Instructions.AddRange(samples.Instructions); }
             else all[name] = samples;
         File.WriteAllText(file, JsonSerializer.Serialize(all));
         return 0;
@@ -102,14 +125,14 @@ internal static class Times
         static SortedDictionary<string, T> Read<T>(string file) => JsonSerializer.Deserialize<SortedDictionary<string, T>>(File.ReadAllText(file))!;
         var (mine, theirs, counted) = (Read<Samples>(ours), Read<Samples>(official), Read<Budget>(counts));
         var slower = new List<(double Factor, string Line)>();
-        Console.WriteLine($"{"for each thing, of " + Size,-62} {"least ns",10} {"middle",10} {"calls",7} {"of .NET",8} {"bytes",8} | {"official",10} {"middle",10} {"bytes",8}");
+        Console.WriteLine($"{"for each thing, of " + Size,-62} {"least ns",10} {"middle",10} {"calls",7} {"of .NET",8} {"bytes",8} | {"official",10} {"middle",10} {"bytes",8} | {"instructions",13} {"in all",9} | {"official",9} {"in all",9}");
         foreach (var operation in Operations.Every.Where(o => mine.ContainsKey(o.Name) && theirs.ContainsKey(o.Name)))
         {
             var (now, other) = (mine[operation.Name].Timed, theirs[operation.Name].Timed);
             counted.TryGetValue($"{operation.Name} ({Size})", out var budget);
             double factor = other.Least / now.Least;
             string words = factor >= 1.05 ? $"{factor:0.0}x faster" : factor > .95 ? "the same" : $"{factor:0.0#}x slower";
-            string line = $"{operation.Name,-62} {now.Least,10:0} {now.Middle,10:0} {budget?.Calls,7:0.#} {budget?.Callbacks,8:0.#} {now.Bytes,8:0} | {other.Least,10:0} {other.Middle,10:0} {other.Bytes,8:0}   {words}";
+            string line = $"{operation.Name,-62} {now.Least,10:0} {now.Middle,10:0} {budget?.Calls,7:0.#} {budget?.Callbacks,8:0.#} {now.Bytes,8:0} | {other.Least,10:0} {other.Middle,10:0} {other.Bytes,8:0} | {now.FewestInstructions,13:0} {now.Instructions,9:0} | {other.FewestInstructions,9:0} {other.Instructions,9:0}   {words}";
             Console.WriteLine(line);
             if (factor <= .95) slower.Add((factor, line));
         }
@@ -122,6 +145,8 @@ internal static class Times
 /// <summary>What the rounds of an operation took and allocated, for each thing.</summary>
 internal sealed record Samples(List<double> Times, List<double> Bytes)
 {
+    public List<double> Instructions { get; init; } = [];
+
     [System.Text.Json.Serialization.JsonIgnore]
     public Timed Timed
     {
@@ -129,7 +154,7 @@ internal sealed record Samples(List<double> Times, List<double> Bytes)
         {
             Times.Sort();
             Bytes.Sort();
-            return new(Times[0], Times[Times.Count / 2], Times[Times.Count / 4], Times[Times.Count * 3 / 4], Bytes[Bytes.Count / 2]);
+            return new(Times[0], Times[Times.Count / 2], Times[Times.Count / 4], Times[Times.Count * 3 / 4], Bytes[Bytes.Count / 2], Instructions.DefaultIfEmpty().Min(), Instructions.DefaultIfEmpty().Average());
         }
     }
 }

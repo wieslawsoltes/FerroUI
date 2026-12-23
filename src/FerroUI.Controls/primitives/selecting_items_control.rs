@@ -3,7 +3,7 @@ use crate::assigned_binding::AssignedBinding;
 use crate::items_source::{items_equal, ItemsChangedEventArgs};
 use crate::navigable_containers::as_navigable_container;
 use crate::selection::{
-    ISelectionModel, InternalSelectionModel, SelectionModelExtensions, SelectionModelSelectionChangedEventArgs,
+    ISelectionModel, IndexRange, InternalSelectionModel, SelectionModelExtensions, SelectionModelSelectionChangedEventArgs,
 };
 use crate::utils::BindingEvaluator;
 use crate::{
@@ -932,9 +932,26 @@ impl SelectingItemsControl {
     }
 
     fn on_items_view_pre_collection_changed(&self, e: &ItemsChangedEventArgs<'_>) {
-        if e.action == NotifyCollectionChangedAction::Reset && !self.state.selected_items_snapshot.borrow().is_empty() {
-            let snapshot = self.state.selected_items_snapshot.borrow().clone();
-            *self.state.selected_items_before_reset.borrow_mut() = Some(snapshot);
+        if e.action != NotifyCollectionChangedAction::Reset || self.is_told() {
+            return;
+        }
+        let mut items = self.state.selected_items_snapshot.borrow().clone();
+        if items.is_empty() {
+            let selection = self.selection.borrow().clone();
+            let own = selection.as_ref().and_then(|selection| selection.as_internal_selection_model());
+            items = own.map(|own| own.items_before_reset()).unwrap_or_default();
+        }
+        if !items.is_empty() {
+            *self.state.selected_items_before_reset.borrow_mut() = Some(items);
+        }
+    }
+
+    /// Keeps the selected items for a reset of the source, after which it does not have them any more: the own model has them.
+    fn keep_selected_items(&self, model: &dyn ISelectionModel) {
+        let mut snapshot = self.state.selected_items_snapshot.borrow_mut();
+        snapshot.clear();
+        if !model.as_internal_selection_model().is_some_and(|own| own.knows_places()) {
+            snapshot.extend(model.selected_items().iter());
         }
     }
 
@@ -1289,16 +1306,28 @@ impl SelectingItemsControl {
     fn on_selection_model_selection_changed(
         &self,
         e: &dyn SelectionModelSelectionChangedEventArgs,
-        visit_indexes: &dyn Fn(bool, &mut dyn FnMut(i32)),
+        visit_ranges: &dyn Fn(bool, &mut dyn FnMut(IndexRange)),
     ) {
-        let mark = |index: i32, selected: bool| {
-            if let Some(container) = self.container_from_index(index) {
-                self.mark_container_selected(&container, selected);
+        // Of the items that changed only those with a container are asked for one: everything
+        // selected, in a list that shows twenty of its items, is twenty containers.
+        let with_container = self.indexes_with_container();
+        let mark = |range: IndexRange, selected: bool| {
+            let mark = |index: i32| {
+                if let Some(container) = self.container_from_index(index) {
+                    self.mark_container_selected(&container, selected);
+                }
+            };
+            match &with_container {
+                Some(indexes) => {
+                    let first = indexes.partition_point(|&index| index < range.begin());
+                    indexes[first..].iter().copied().take_while(|&index| index <= range.end()).for_each(mark);
+                }
+                None => (range.begin()..=range.end()).for_each(mark),
             }
         };
 
-        visit_indexes(true, &mut |index| mark(index, true));
-        visit_indexes(false, &mut |index| mark(index, false));
+        visit_ranges(true, &mut |range| mark(range, true));
+        visit_ranges(false, &mut |range| mark(range, false));
 
         if self.is_told() {
             if self.is_heard() {
@@ -1311,12 +1340,7 @@ impl SelectingItemsControl {
             self.update_selected_value_from_item();
         }
 
-        {
-            let selected_items = self.selection().selected_items();
-            let mut snapshot = self.state.selected_items_snapshot.borrow_mut();
-            snapshot.clear();
-            snapshot.extend(selected_items.iter());
-        }
+        self.keep_selected_items(&*self.selection());
         *self.state.selected_items_before_reset.borrow_mut() = None;
 
         self.raise_selection_changed(
@@ -1627,7 +1651,7 @@ impl SelectingItemsControl {
         let subscription = match model.as_internal_selection_model() {
             Some(own) => own.model().selection_changed(move |e| {
                 if let Some(this) = weak.upgrade() {
-                    this.on_selection_model_selection_changed(e, &|is_selected, mark| e.visit_indexes(is_selected, mark));
+                    this.on_selection_model_selection_changed(e, &|is_selected, mark| e.visit_ranges(is_selected, mark));
                     #[cfg(feature = "language-binding")]
                     if this.tell_change(|model, tell| e.tell(model.is_committing_change(), tell)) {
                         this.verify_selected_index();
@@ -1638,7 +1662,7 @@ impl SelectingItemsControl {
                 if let Some(this) = weak.upgrade() {
                     this.on_selection_model_selection_changed(e, &|is_selected, mark| {
                         let indexes = if is_selected { e.selected_indexes() } else { e.deselected_indexes() };
-                        (0..indexes.count()).for_each(|place| mark(indexes.get(place)));
+                        (0..indexes.count()).for_each(|place| mark(IndexRange::from_index(indexes.get(place))));
                     });
                     if this.is_told() {
                         this.verify_selected_index();
@@ -1685,10 +1709,7 @@ impl SelectingItemsControl {
         self.state.old_selected_index.set(model.selected_index());
         *self.state.old_selected_item.borrow_mut() = model.selected_item();
         if !self.is_told() {
-            let selected_items = model.selected_items();
-            let mut snapshot = self.state.selected_items_snapshot.borrow_mut();
-            snapshot.clear();
-            snapshot.extend(selected_items.iter());
+            self.keep_selected_items(&**model);
         }
 
         if self.state.update_state.borrow().is_none() && self.always_selected() && model.count() == 0 {

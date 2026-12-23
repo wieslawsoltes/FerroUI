@@ -1463,7 +1463,7 @@
       "class": "Visual",
       "slot": "implemented",
       "name": "Implemented",
-      "told": "(this is Input.IFocusScope ? 1 : 0) | (this is Input.ICustomKeyboardNavigation ? 2 : 0) | (this is Rendering.ICustomHitTest ? 4 : 0)",
+      "told": "(this is Input.IFocusScope ? 1 : 0) | (this is Input.ICustomKeyboardNavigation ? 2 : 0) | (this is Rendering.ICustomHitTest ? 4 : 0) | (this is Input.ICommandSource ? 8 : 0)",
       "answers": "i32"
     },
     {
@@ -1483,12 +1483,33 @@
       "answers": "i32"
     },
     {
+      "class": "Visual",
+      "slot": "concerns",
+      "name": "Concerns",
+      "told": "AvaloniaProperty.OfNumber(number).AnswerFor(this, 0)",
+      "given": "number: i32"
+    },
+    {
       "class": "InputElement",
       "slot": "next_element",
       "name": "NextElement",
       "told": "((ICustomKeyboardNavigation)this).GetNext(element, direction)",
       "given": "element: IInputElement, direction: NavigationDirection",
       "answers": "(bool, IInputElement?)"
+    },
+    {
+      "class": "InputElement",
+      "slot": "command_can_run",
+      "name": "CommandCanRun",
+      "told": "this is ICommandSource { Command: { } command } source && command.CanExecute(source.CommandParameter)",
+      "answers": "bool"
+    },
+    {
+      "class": "InputElement",
+      "slot": "command_runs",
+      "name": "CommandRuns",
+      "told": "if (this is ICommandSource { Command: { } command } source) command.Execute(source.CommandParameter)",
+      "given": ""
     },
     {
       "class": "TopLevel",
@@ -1505,6 +1526,27 @@
       "told": "PlatformImpl?.PointToClient(point) ?? default",
       "given": "point: PixelPoint",
       "answers": "Point"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_create_popup",
+      "name": "PlatformCreatePopup",
+      "told": "(_popupOfPlatform = PlatformImpl?.CreatePopup()) is not null",
+      "answers": "bool"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_give_popup",
+      "name": "PlatformGivePopup",
+      "told": "GivePopup(root as Primitives.PopupRoot)",
+      "given": "root: Control?"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_place_popup",
+      "name": "PlatformPlacePopup",
+      "told": "(PlatformImpl as global::Avalonia.Platform.IPopupImpl)?.PopupPositioner?.Update(new() { Size = size, Deflate = deflate, AnchorRectangle = anchor, Offset = offset, Anchor = (Primitives.PopupPositioning.PopupAnchor)(how & 15), Gravity = (Primitives.PopupPositioning.PopupGravity)(how >> 4 & 15), ConstraintAdjustment = (Primitives.PopupPositioning.PopupPositionerConstraintAdjustment)(how >> 8) })",
+      "given": "size: Size, deflate: Thickness, anchor: Rect, offset: Point, how: i32"
     },
     {
       "class": "Panel",
@@ -3829,6 +3871,7 @@
     "has_resources": "",
     "hit_test": "",
     "initialized": "",
+    "jobs_fire": "",
     "jobs_run": "",
     "layout_pass_done": "",
     "list_change": "operation",

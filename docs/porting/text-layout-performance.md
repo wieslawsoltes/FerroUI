@@ -265,8 +265,21 @@ changes behavior upstream defines.
      so the layout of a short text allocates and looks up nothing for this (the local gate
      measured 5 % more instructions on `trees::Propagation.font_family`, 2,000 short texts
      laid out again, while every text had a table; 0.5 % now).
-   The run cache of a text block keeps the shaped runs of its previous text for this, and the
-   comparison of the two texts (a common prefix and suffix, compared as memory) is the edit.
+   - **Paragraphs.** A paragraph is shaped as a text of its own, so an edit in one leaves the
+     shaped runs of the others as they are, wherever they are in the text after it. The next
+     layout takes them over at their new places: those before and after the changed range that
+     start and end at the same required breaks and have the same properties in all their parts.
+     A key in a text box shapes its paragraph again, a change of a selection with a foreground
+     of its own those it goes through, and a line break or its removal the two at that place.
+     Each paragraph of such a text has its characters for itself, so that a kept one does not
+     hold the text before.
+   - **Lines.** The lines of a kept paragraph are kept with it when the next layout has the same
+     width and the same properties of a paragraph and neither trims nor justifies, and none of
+     them has tab stops: a line that only moves in the text has another first index and nothing
+     else. A layout that is let go leaves its lines to the cache then.
+   The run cache of a text block and of a text box keeps the shaped runs of its previous text for
+   this, and the comparison of the two texts (a common prefix and suffix, compared as memory) is
+   the edit. A text of less than 256 units is laid out again whole.
 
    Measured on the `paragraph` scene (UI thread, a frame): 5.37 ms before, 3.80 ms with the
    shaped runs kept, 2.71 ms with the break opportunities kept as well, 1.84 ms with the scan

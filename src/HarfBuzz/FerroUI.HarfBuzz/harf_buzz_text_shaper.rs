@@ -485,8 +485,7 @@ impl PlainAsciiTable {
 
         let text_scale = font_rendering_em_size / self.scale_x as f64;
         let count = slice.len();
-        let shaped_buffer = ShapedBuffer::new(text.clone(), count, glyph_typeface.clone(), font_rendering_em_size, bidi_level);
-        for i in 0..count {
+        let glyph = |i: usize| {
             let a = (slice[i] as usize) - ASCII_FIRST;
             let s = self.singles[a];
             let kern = if i + 1 < count {
@@ -497,9 +496,10 @@ impl PlainAsciiTable {
             };
             let advance = (s.x_advance + kern) as f64 * text_scale + letter_spacing;
             let offset = Vector::new(s.x_offset as f64 * text_scale, -(s.y_offset as f64) * text_scale);
-            shaped_buffer.set(i, GlyphInfo::with_offset(s.glyph_id, i as i32, advance, offset));
-        }
-        Some(shaped_buffer)
+            GlyphInfo::with_offset(s.glyph_id, i as i32, advance, offset)
+        };
+        let glyphs = (0..count).map(glyph).collect();
+        Some(ShapedBuffer::from_glyphs(text.clone(), glyphs, glyph_typeface.clone(), font_rendering_em_size, bidi_level))
     }
 }
 
@@ -746,17 +746,13 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                     && entry.language == language
                     && *entry.text == *slice
                 {
-                    let shaped_buffer = ShapedBuffer::new(
+                    return ShapedBuffer::from_glyphs(
                         text.clone(),
-                        entry.glyphs.len(),
+                        entry.glyphs.to_vec(),
                         glyph_typeface.clone(),
                         font_rendering_em_size,
                         bidi_level,
                     );
-                    for (index, &info) in entry.glyphs.iter().enumerate() {
-                        shaped_buffer.set(index, info);
-                    }
-                    return shaped_buffer;
                 }
                 Some((slot, hash))
             } else {
@@ -806,9 +802,7 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
 
             let buffer_length = buffer.len();
 
-            let shaped_buffer =
-                ShapedBuffer::new(text.clone(), buffer_length, glyph_typeface.clone(), font_rendering_em_size, bidi_level);
-
+            let mut glyphs = Vec::with_capacity(buffer_length);
             let glyph_infos = buffer.glyph_infos();
             let glyph_positions = buffer.glyph_positions();
 
@@ -837,8 +831,11 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                     }
                 }
 
-                shaped_buffer.set(i, GlyphInfo::with_offset(glyph_index, glyph_cluster, glyph_advance, glyph_offset));
+                glyphs.push(GlyphInfo::with_offset(glyph_index, glyph_cluster, glyph_advance, glyph_offset));
             }
+
+            let shaped_buffer =
+                ShapedBuffer::from_glyphs(text.clone(), glyphs, glyph_typeface.clone(), font_rendering_em_size, bidi_level);
 
             if options.produce_concat_flags() {
                 let flags: Rc<[u8]> = glyph_infos

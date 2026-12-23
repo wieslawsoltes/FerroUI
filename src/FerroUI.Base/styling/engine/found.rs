@@ -12,13 +12,12 @@
 //! listen from then on. Mostly that is the order of a look, and nothing is written down. An element whose classes turned since, or whose template or local
 //! value hid one of the setters, has the state of a set that knows the order ([`History`]), which it shares with those that came the same way.
 
-use super::set::{is_on, set_on, Edge, EntryKind, On, Rule, RuleEntry, StateRef, StyleSet, StyleState};
+use super::set::{is_on, set_on, Edge, On, Rule, RuleEntry, StateRef, StyleSet, StyleState};
 use crate::controls::resource_preview;
 use crate::controls::shared_lookups::{version, Looked};
 use crate::data::{BindingBase, ResourceFound};
 use crate::media::IBrush;
 use crate::property_store::IValueEntry;
-use crate::styling::SetterValue;
 use crate::{BoxedValue, FerroObject, FerroProperty, StyledElement};
 use std::any::Any;
 use std::cell::RefCell;
@@ -46,11 +45,7 @@ pub(crate) struct Resource {
 
 impl Resource {
     pub(super) fn of(rule: u32, place: u32, entry: &RuleEntry) -> Option<Self> {
-        let EntryKind::Own(setter) = &entry.kind else { return None };
-        match setter.value()? {
-            SetterValue::BindingBase(binding) if binding.is_resource_reference() => Some(Self { rule, place, property: entry.property, binding }),
-            _ => None,
-        }
+        Some(Self { rule, place, property: entry.property, binding: entry.resource()? })
     }
 
     /// What the setter gives an element: the resource it finds, converted for the property, or the default value where it finds none.
@@ -319,6 +314,11 @@ impl StyleState {
         all
     }
 
+    /// Whether a setter of a resource gives a property its value.
+    pub fn follows_resource(&self, id: u32) -> bool {
+        self.set().has_found() && self.follows.1 & crate::property_store::bloom_bit(id) != 0 && self.giver(id).is_some()
+    }
+
     /// The setter of a resource that gives a property its value.
     fn giver(&self, id: u32) -> Option<u32> {
         let resources = self.set().resources.iter().enumerate();
@@ -501,8 +501,8 @@ impl StyleState {
     }
 }
 
-/// The set for an element that gets these rules now.
-pub(crate) fn for_element(set: Rc<StyleSet>) -> Rc<StyleSet> {
+/// The set for an element that gets these rules now. `is_alone`: it keeps what its setters find by itself, whatever others do.
+pub(crate) fn for_element(set: Rc<StyleSet>, is_alone: bool) -> Rc<StyleSet> {
     let is_crowded = set.mixes || !set.resources.is_empty() && set.made.borrow().len() >= MOST_SETS && {
         let mut made = set.made.borrow_mut();
         made.retain(|set| set.strong_count() > 0);
@@ -510,15 +510,24 @@ pub(crate) fn for_element(set: Rc<StyleSet>) -> Rc<StyleSet> {
     };
     #[cfg(test)]
     let is_crowded = is_crowded || ALONE.with(std::cell::Cell::get);
-    if !is_crowded || set.resources.is_empty() {
-        return set;
-    }
+    if !is_alone && !is_crowded || set.resources.is_empty() { set } else { alone(&set) }
+}
+
+/// The set with these rules whose elements keep what their setters find by themselves.
+fn alone(set: &Rc<StyleSet>) -> Rc<StyleSet> {
     let known = set.alone.borrow().upgrade();
     known.unwrap_or_else(|| {
         let alone = set.make_with(Found::Alone(set.clone()));
         *set.alone.borrow_mut() = Rc::downgrade(&alone);
         alone
     })
+}
+
+/// The state with the same rules on, for an element that keeps what its setters find by itself.
+pub(crate) fn alone_state(state: &StateRef) -> StateRef {
+    let set = alone(&state.set_rc().base());
+    let alone = set.state_with(state.on.clone());
+    StateRef::new(&set, alone)
 }
 
 /// The state with the resources the element finds, for one whose rules are on and whose resources are not all found.

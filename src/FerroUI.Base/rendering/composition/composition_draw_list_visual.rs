@@ -1,4 +1,4 @@
-use super::composition_draw_item::{CompositionDrawItem, DrawItemList};
+use super::composition_draw_item::{CompositionDrawItem, DrawItemList, ReplacedItems};
 use super::drawing::CompositionRenderData;
 use super::generated::{
     CompositionContainerVisualProps, CompositionExperimentalAcrylicVisualHooks,
@@ -321,6 +321,13 @@ impl CompositionDrawListVisual {
         }
         let list = data.items.get_or_init(Default::default);
         if list.set(&self.0, items, positions) {
+            self.0.register_for_serialization();
+        }
+    }
+
+    /// Has other drawings in ranges of the list of [`set_draw_items`](Self::set_draw_items), and the rest of it as it is.
+    pub(crate) fn set_draw_item_ranges(&self, edits: Vec<ReplacedItems>) {
+        if self.draw_items().is_some_and(|list| list.set_ranges(&self.0, edits, self.0.children().count())) {
             self.0.register_for_serialization();
         }
     }

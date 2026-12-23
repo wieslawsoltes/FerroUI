@@ -148,7 +148,7 @@
         "ferro_avalonia_pointer_points", "ferro_avalonia_pointer_type", "ferro_avalonia_popup_flyout_base_hide_core",
         "ferro_avalonia_popup_flyout_base_show_at_core", "ferro_avalonia_render_scaling", "ferro_avalonia_request_animation_frame",
         "ferro_avalonia_root_lay_out_with", "ferro_avalonia_scroll_invalidated", "ferro_avalonia_set_theme", "ferro_avalonia_take_at", "ferro_avalonia_text_client_changed",
-        "ferro_avalonia_text_client_text", "ferro_avalonia_textblock_set_inlines", "ferro_avalonia_theme_type",
+        "ferro_avalonia_text_client_text", "ferro_avalonia_textblock_set_inlines", "ferro_avalonia_theme_type", "ferro_avalonia_timer_at",
         "ferro_avalonia_top_level_handle_closed", "ferro_avalonia_top_level_handle_lost_focus", "ferro_avalonia_top_level_handle_resized",
         "ferro_avalonia_top_level_handle_scaling_changed", "ferro_avalonia_top_level_has_platform", "ferro_avalonia_top_level_input_pane_changed",
         "ferro_avalonia_top_level_layout_manager", "ferro_avalonia_top_level_safe_area_changed", "ferro_avalonia_transition_run",
@@ -492,7 +492,7 @@
       "ferro_avalonia_immediate_lends", "ferro_avalonia_transition_start"
     ],
     "takes a dispatcher or a timer by an address that .NET alone has, and gives back itself": [
-      "ferro_avalonia_jobs_free", "ferro_avalonia_jobs_has_loops", "ferro_avalonia_jobs_new", "ferro_avalonia_jobs_post", "ferro_avalonia_jobs_run",
+      "ferro_avalonia_jobs_fire", "ferro_avalonia_jobs_free", "ferro_avalonia_jobs_has_loops", "ferro_avalonia_jobs_new", "ferro_avalonia_jobs_post", "ferro_avalonia_jobs_run",
       "ferro_avalonia_jobs_timer", "ferro_avalonia_jobs_wake"
     ],
     "takes the address of pixels as a number, in which nothing but null can be wrong": [

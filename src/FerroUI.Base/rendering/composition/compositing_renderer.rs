@@ -79,12 +79,16 @@ struct VisualSets {
 
 impl VisualSets {
     /// The bits of a word below its epoch: one for each set, one more for each that marks a
-    /// visual already kept while a list is compacted, and `REDRAW`.
-    const BITS: u32 = 2 * Self::SETS as u32 + 1;
+    /// visual already kept while a list is compacted, `REDRAW` and `TOLD`.
+    const BITS: u32 = 2 * Self::SETS as u32 + 2;
 
     /// The bit of a visual of the dirty set whose area is drawn again whatever it draws: it
     /// was invalidated itself, not only with its layout (section 9.53).
     const REDRAW: u64 = 1 << (2 * Self::SETS as u64);
+
+    /// The bit of a visual whose children are to be synchronized, where what shows them was told which of
+    /// them changed: the rest of its list stays (section 9.134).
+    const TOLD: u64 = Self::REDRAW << 1;
 
     /// The number of sets.
     const SETS: usize = 4;
@@ -123,7 +127,26 @@ impl VisualSets {
         // before the pass that takes this set.
         if matches!(set, VisualSet::RecalculateChildren | VisualSet::ChildrenFirst) {
             visual.forget_composition_children();
+            self.set_bits(visual, self.bits(visual) & !Self::TOLD);
         }
+        self.put(set, visual);
+    }
+
+    /// Adds `visual` to `set`, one of those for the child composition visuals. What shows them was told what changed.
+    fn add_told(&mut self, set: VisualSet, visual: &Visual) {
+        let bits = self.bits(visual);
+        if bits & (1 << VisualSet::RecalculateChildren as u64 | 1 << VisualSet::ChildrenFirst as u64) == 0 {
+            self.set_bits(visual, bits | Self::TOLD);
+        }
+        self.put(set, visual);
+    }
+
+    /// Whether what shows the children of `visual` was told each change of them.
+    fn is_told(&self, visual: &Visual) -> bool {
+        self.bits(visual) & Self::TOLD != 0
+    }
+
+    fn put(&mut self, set: VisualSet, visual: &Visual) {
         let (bits, bit) = (self.bits(visual), 1 << set as u64);
         if bits & bit == 0 {
             self.set_bits(visual, bits | bit);
@@ -752,9 +775,14 @@ impl CompositingRenderer {
     /// clips it to its bounds since it was listed, or does not any more (section 9.115).
     fn list_around_when_clip_changed(&self, visual: &Visual) {
         if visual.clip_is_not_as_listed() {
-            if let Some(holder) = visual.nearest_composition_ancestor() {
-                self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
-            }
+            self.list_again(visual);
+        }
+    }
+
+    /// What `visual` shows, which has no composition visual, is another item than before, or is none any more.
+    fn list_again(&self, visual: &Visual) {
+        if let Some(holder) = visual.note_shown_again() {
+            self.sets.borrow_mut().add_told(VisualSet::ChildrenFirst, &holder);
         }
     }
 
@@ -822,7 +850,7 @@ impl CompositingRenderer {
             (_, item) => {
                 if item.is_some() {
                     visual.release_composition_item();
-                    self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
+                    self.list_again(visual);
                 }
                 None
             }
@@ -833,7 +861,7 @@ impl CompositingRenderer {
             visual.set_composition_item_clip(&item, clip);
             // A new one, and one that another composition visual showed, is listed.
             if !item.is_held_by(&holder_visual) {
-                self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
+                self.list_again(visual);
             }
         }
         visual.mark_seen_without_composition_visual();
@@ -1201,9 +1229,7 @@ impl CompositingRenderer {
                     }
                     Some(_) => {
                         visual.release_composition_item();
-                        if let Some(holder) = visual.nearest_composition_ancestor() {
-                            self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
-                        }
+                        self.list_again(visual);
                     }
                     None => {}
                 }
@@ -1271,7 +1297,11 @@ impl CompositingRenderer {
             if visual.needs_own_composition_visual() {
                 self.materialize_in_pass(visual);
             } else if let Some(ancestor) = visual.nearest_composition_ancestor() {
-                self.sets.borrow_mut().add(VisualSet::RecalculateChildren, &ancestor);
+                let mut sets = self.sets.borrow_mut();
+                match sets.is_told(visual) {
+                    true => sets.add_told(VisualSet::RecalculateChildren, &ancestor),
+                    false => sets.add(VisualSet::RecalculateChildren, &ancestor),
+                }
             }
         }
         self.place_late_in_pass();
@@ -1280,26 +1310,17 @@ impl CompositingRenderer {
         // visuals, then of the visuals whose drawing changed, then of the others.
         let children_first: Vec<Ref<Visual>> = self.sets.borrow_mut().snapshot(VisualSet::ChildrenFirst);
         for visual in &children_first {
-            visual.synchronize_composition_child_visuals();
+            visual.update_composition_children();
         }
         for visual in &dirty {
-            let (first, recalculate) = {
-                let sets = self.sets.borrow();
-                (sets.contains(VisualSet::ChildrenFirst, visual), sets.contains(VisualSet::RecalculateChildren, visual))
-            };
-            if first {
+            if self.sets.borrow().contains(VisualSet::ChildrenFirst, visual) {
                 continue;
             }
             // Not upstream (section 9.42): a visual that is drawn again and has below it what
             // it had when its child composition visuals and its items were listed keeps the
             // lists. Listing them walks the visuals below down to the nearest composition
             // visuals, which for a holder of many items is most of its tree.
-            if !recalculate && visual.composition_children_listed() {
-                #[cfg(all(debug_assertions, not(feature = "perf-counters")))]
-                visual.assert_composition_children_listed();
-                continue;
-            }
-            visual.synchronize_composition_child_visuals();
+            visual.update_composition_children();
         }
         let recalculate: Vec<Ref<Visual>> = self.sets.borrow_mut().snapshot(VisualSet::RecalculateChildren);
         for visual in &recalculate {
@@ -1308,7 +1329,7 @@ impl CompositingRenderer {
                 sets.contains(VisualSet::Dirty, visual) || sets.contains(VisualSet::ChildrenFirst, visual)
             };
             if !synchronized {
-                visual.synchronize_composition_child_visuals();
+                visual.update_composition_children();
             }
         }
         // A composition visual asked for while the children were synchronized (the shadow of a
@@ -1481,13 +1502,20 @@ impl IRenderer for CompositingRenderer {
         }
     }
 
-    fn children_reordered(&self, _visual: &Visual) {
+    fn children_reordered(&self, visual: &Visual) {
         if self.is_disposed.get() {
             return;
         }
         if self.updating.get() {
             crate::refuse!(State, return, "Visual was invalidated during the render pass");
         }
+        if self.is_pre_first_frame_construction() {
+            if visual.is_attached_to_visual_tree() {
+                self.first_frame_root_dirty.set(true);
+            }
+            return;
+        }
+        self.sets.borrow_mut().add_told(VisualSet::RecalculateChildren, visual);
         self.queue_update();
     }
 

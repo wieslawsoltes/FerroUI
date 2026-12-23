@@ -92,8 +92,8 @@ use ferroui_skia_core::{
 use skia_safe::gpu::graphite::mtl::backend_textures;
 use skia_safe::gpu::graphite::{self, InsertRecordingInfo};
 use skia_safe::{
-    AlphaType, BlendMode, Canvas, ClipOp, Color, ColorType, IRect, Paint, Picture, Point, Rect,
-    SamplingOptions, Surface, SurfaceProps,
+    AlphaType, BlendMode, Canvas, ClipOp, Color, ColorType, IRect, Image, Paint, Picture, Point, Rect,
+    SamplingOptions, Surface, SurfaceProps, TileMode,
 };
 use std::cell::{Cell, RefCell};
 #[cfg(all(target_vendor = "apple", feature = "metal"))]
@@ -1634,8 +1634,6 @@ struct PipelinedLayer {
     balance: RefCell<BandBalance>,
     /// The frame the threads are playing.
     pending: RefCell<Option<PendingFrame>>,
-    /// The paint of a blit that replaces the target's pixels (`BlendMode::Src`), made once.
-    src_paint: Paint,
     /// The rows the next frame can change, as the compositor tells them
     /// (`ISkiaSurface::set_frame_dirty_rows`); taken by the frame when it begins.
     dirty_rows: Cell<Option<(i32, i32)>>,
@@ -1651,12 +1649,12 @@ struct PipelinedLayer {
 
 impl PipelinedLayer {
     /// Draws the layer onto the canvas, which draws with the recorder of the context: the texture
-    /// itself is drawn, not a copy of it, over the canvas (`SrcOver`) or, with `paint`, as the
-    /// paint blends. The draw is inserted with the recording of that recorder by the next flush,
-    /// and a frame the threads are playing is inserted after that flush.
-    fn blit(&self, canvas: &Canvas, paint: Option<&Paint>) {
+    /// itself is drawn, not a copy of it, by `draw`, which gets the canvas in device pixels and says
+    /// whether it drew. The draw is inserted with the recording of that recorder by the next flush, and
+    /// a frame the threads are playing is inserted after that flush. `false`: nothing was drawn.
+    fn blit(&self, canvas: &Canvas, draw: impl FnOnce(&Canvas, Image) -> bool) -> bool {
         let Some(mut surface) = self.surface.borrow().clone() else {
-            return;
+            return false;
         };
         let image = match graphite::surfaces::as_image(&surface) {
             Some(image) => image,
@@ -1665,8 +1663,9 @@ impl PipelinedLayer {
         self.context.note_layer_blit();
         let old_matrix = canvas.local_to_device();
         canvas.reset_matrix();
-        canvas.draw_image_with_sampling_options(image, Point::new(0.0, 0.0), SamplingOptions::default(), paint);
+        let drawn = draw(canvas, image);
         canvas.set_matrix(&old_matrix);
+        drawn
     }
 
     fn release(&self) {
@@ -2123,11 +2122,6 @@ impl PipelinedLayerSurface {
             clips_scratch: RefCell::new(Vec::new()),
             leases: RefCell::new(None),
             draw_rows: RefCell::new(Vec::new()),
-            src_paint: {
-                let mut paint = Paint::default();
-                paint.set_blend_mode(BlendMode::Src);
-                paint
-            },
         })))
     }
 }
@@ -2176,15 +2170,29 @@ impl ISkiaSurface for PipelinedLayerSurface {
     /// is inserted with the recording of that recorder by the next flush,
     /// and a frame the threads are playing is inserted after that flush.
     fn blit(&self, canvas: &Canvas) {
-        self.0.blit(canvas, None);
+        self.0.blit(canvas, |canvas, image| {
+            canvas.draw_image_with_sampling_options(image, Point::new(0.0, 0.0), SamplingOptions::default(), None);
+            true
+        });
     }
 
-    /// The full-window layer replaces the pixels of the window's canvas: with the `Src` blend mode
-    /// (its cached paint) the GPU does not read the target, which a tile-based GPU otherwise loads,
-    /// and the clear before it is left out.
+    /// The full-window layer replaces the pixels of the window's canvas, and the clear before it is
+    /// left out.
+    ///
+    /// The layer is the shader of a paint that fills the canvas, not an image that is drawn onto it.
+    /// Graphite begins a render pass without the pixels the target had when a paint that blends
+    /// nothing floods it, and only then (`overwritesAllPixels` in `Device::drawGeometry`): an image is
+    /// a rectangle to it, whatever it covers, and a tile-based GPU then reads the whole target into
+    /// its tiles before the image replaces every pixel of it. Both are the same step with the same
+    /// shading, so the same pipeline and the same pixels.
     fn blit_replacing(&self, canvas: &Canvas) -> bool {
-        self.0.blit(canvas, Some(&self.0.src_paint));
-        true
+        self.0.blit(canvas, |canvas, image| {
+            let layer = image.to_shader((TileMode::Clamp, TileMode::Clamp), SamplingOptions::default(), None);
+            let Some(layer) = layer else { return false };
+            let mut paint = Paint::default();
+            canvas.draw_paint(paint.set_blend_mode(BlendMode::Src).set_shader(layer));
+            true
+        })
     }
 
     fn set_frame_dirty_rows(&self, rows: Option<(i32, i32)>) {

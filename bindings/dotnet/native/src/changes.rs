@@ -120,6 +120,8 @@ const ALWAYS: i64 = 1 << 36;
 /// The property of FerroUI beside the one of .NET takes brushes, and a change of it has effects only, or it is the text of a text block: it may get
 /// a color or a text when FerroUI looks.
 const BESIDE: i64 = 1 << 37;
+/// The class in .NET does something with the change itself, whoever listens.
+const OF_CLASS: i64 = 1 << 38;
 
 impl Answers {
     pub(crate) fn new() -> &'static Self {
@@ -140,6 +142,16 @@ impl Answers {
     /// Whether a change on the objects of a class is told though nobody hears it, as far as .NET was asked: the object of a value is kept there.
     pub(crate) fn is_only_kept_by(&self, class: u32) -> bool {
         !self.is_heard.load(Ordering::Acquire) && self.room.borrow().get(class as usize).is_some_and(|answer| answer & (TOLD | ALWAYS) == ALWAYS)
+    }
+
+    /// Whether somebody listens to the changes on all objects.
+    pub(crate) fn is_listened_to(&self) -> bool {
+        self.is_heard.load(Ordering::Acquire)
+    }
+
+    /// Whether .NET does something with a change on the objects of a class beside telling those who listen, `None` where it was not asked.
+    pub(crate) fn concerns(&self, class: u32) -> Option<bool> {
+        self.room.borrow().get(class as usize).filter(|answer| **answer != 0).map(|answer| answer & (OF_CLASS | ALWAYS) != 0)
     }
 
     /// Keeps the answer `make` gives for a class, which it tells whether somebody listens to all objects.
@@ -187,7 +199,8 @@ pub unsafe extern "C" fn ferro_avalonia_heard(answers: *const Answers) {
 /// Whether .NET may write a property of the objects of the class of `object` itself: negative where a change has to be heard at once, else
 /// its effects in the lowest byte, and from bit 16 the meta word of a new slot, with bit 32 set where .NET may make one, and bit 33 in any case.
 /// From bit 40: how many members an enumeration has, which .NET writes as their numbers. Bit 35 says that somebody in .NET hears the change, and
-/// bit 37 that the property of FerroUI beside this one may get the color of a brush, or a text, with the effects (`Place` in `managed_object.rs`).
+/// bit 37 that the property of FerroUI beside this one may get the color of a brush, or a text, with the effects (`Place` in `managed_object.rs`), and
+/// bit 38 that it is the class of the object that hears it.
 /// The answer stays in `answers` for the class. `property` is null for one only .NET has; `about` has 1 where the class of .NET hears the
 /// property, 2 where .NET refuses what FerroUI does, and 4 where it has to be told every change. UI thread only.
 ///
@@ -212,7 +225,7 @@ pub unsafe extern "C" fn ferro_avalonia_quiet(
     // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
     let quietly = quietly.filter(|quiet| !quiet.is_validated || about & 2 != 0);
     answers.keep(record_of(object).map_or(0, Record::class), |is_heard| {
-        let told = if about & 1 != 0 || is_heard { TOLD } else { 0 } | if about & 4 != 0 { ALWAYS } else { 0 };
+        let told = if about & 1 != 0 { TOLD | OF_CLASS } else if is_heard { TOLD } else { 0 } | if about & 4 != 0 { ALWAYS } else { 0 };
         match quietly {
             Some(quiet) => {
                 told | beside
@@ -360,6 +373,8 @@ mod tests {
         answers.keep(301, |_| i64::MIN | ALWAYS);
         answers.keep(302, |_| i64::MIN | ALWAYS | TOLD);
         assert_eq!([3, 4, 300, 301, 302].map(|class| answers.is_only_kept_by(class)), [false, false, false, true, false]);
+        answers.keep(303, |_| i64::MIN | TOLD | OF_CLASS);
+        assert_eq!([3, 4, 300, 301, 303].map(|class| answers.concerns(class)), [Some(false), None, Some(false), Some(true), Some(true)]);
         assert_eq!((seen(answers, 3), seen(answers, 300)), (Some(1 << 33), Some(1 << 33 | TOLD)));
         assert!(!answers.is_unheard_by(300) && !answers.is_unheard_by(301));
         // An object of no class .NET told has none.

@@ -16,15 +16,16 @@ use ferroui_base::controls::{
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingPriority};
+use ferroui_base::input::IInputManager;
 use ferroui_base::language_binding::ClassesChange;
 use ferroui_base::media::{IBrush, ITransform};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};
 use ferroui_base::utilities::HandlerList;
-use ferroui_base::{AnyValue, BoxedValue, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
+use ferroui_base::{AnyValue, BoxedValue, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty, LocatorExtensions, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
 use ferroui_capi::{call, handle_of, shim, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK};
-use ferroui_controls::{Application, IGlobalDataTemplates, TopLevel};
+use ferroui_controls::{Application, IGlobalDataTemplates, IToolTipService, ToolTipService, TopLevel};
 use ferroui_markup_xaml::converters::ColorToBrushConverter;
 use ferroui_markup_xaml::data::ResourceAdapter;
 use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
@@ -697,6 +698,18 @@ fn is_own(object: &FerroObject) -> bool {
 /// The name an application of .NET has until somebody gives it another one.
 const NAME: &str = "Avalonia Application";
 
+/// The tool tips of an application begin with it: its first one comes after its delay, however lately the application before closed one.
+fn begin_tool_tips() {
+    if let Some(before) = FerroLocator::current().get_service::<dyn IToolTipService>() {
+        if let Some(service) = before.as_tool_tip_service() {
+            service.dispose();
+        }
+    }
+    if let Some(input) = FerroLocator::current().get_service::<dyn IInputManager>() {
+        FerroLocator::current_mutable().bind::<dyn IToolTipService>().to_constant(ToolTipService::new(&input));
+    }
+}
+
 /// Takes an object .NET made as the application; what the one before it had goes. It has a variant and a name from then on.
 pub(crate) fn begin(object: &FerroObject) {
     forget_answers();
@@ -722,6 +735,7 @@ pub(crate) fn begin(object: &FerroObject) {
     }
     application.set_requested_theme_variant(Some(ThemeVariant::default()));
     application.set_name(Some(NAME.to_string()));
+    begin_tool_tips();
     drop(before.subscriptions);
     variant_in(&application);
     if let Some(application) = application_of(object) {
@@ -1542,6 +1556,14 @@ pub(crate) mod tests {
             let known = crate::shared::resources::answered(ferro_avalonia_resource_answers(), element, question);
             (known != 0).then(|| (*(known as usize as *const ValueForm)).value)
         }
+    }
+
+    /// Needs an application of FerroUI that runs: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn an_application_begins_with_tool_tips_of_its_own() {
+        let service = || FerroLocator::current().get_service::<dyn IToolTipService>().expect("the application has tool tips");
+        let (before, own) = (service(), Application::new());
+        begin((*own).upcast());
+        assert!(!Rc::ptr_eq(&before, &service()));
     }
 
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
