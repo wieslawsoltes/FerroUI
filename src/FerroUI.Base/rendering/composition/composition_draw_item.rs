@@ -165,6 +165,11 @@ impl CompositionDrawItem {
         self.index.get()
     }
 
+    /// Where the item is in the list it is in, if it is in one.
+    pub(crate) fn index_in_list(&self) -> Option<usize> {
+        self.holder.is_some().then(|| self.index.get() as usize)
+    }
+
     /// Whether the visual left its tree and the item is kept for its return: it is neither
     /// drawn nor hit until then.
     pub(crate) fn is_departed(&self) -> bool {
@@ -387,8 +392,9 @@ impl ReplacedItems {
 /// 9.134): the rest of the list stays.
 #[derive(Default)]
 pub(crate) struct NotedChanges {
-    /// The visual children that came, or have something else to show, themselves or below them; each with about where it is among the children.
-    pub(crate) children: Vec<(WeakRef<Visual>, usize)>,
+    /// The visual children that came, or have something else to show, themselves or below them; each with about where it is among the children, if
+    /// that is known.
+    pub(crate) children: Vec<(WeakRef<Visual>, Option<usize>)>,
     /// The items whose visuals left, and where they are in the list.
     pub(crate) left: Vec<(Rc<CompositionDrawItem>, usize)>,
 }
@@ -577,8 +583,8 @@ impl DrawItemList {
         self.child_positions.borrow().get(child).map_or(count, |position| (*position as usize).min(count))
     }
 
-    /// Notes that a visual child of the visual of the list came, or shows something else, and about where it is among the children.
-    pub(crate) fn note_child(&self, child: &Ref<Visual>, near: usize) {
+    /// Notes that a visual child of the visual of the list came, or shows something else, and about where it is among the children, if that is known.
+    pub(crate) fn note_child(&self, child: &Ref<Visual>, near: Option<usize>) {
         self.note(|noted| noted.children.push((child.downgrade(), near)));
     }
 

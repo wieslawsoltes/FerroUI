@@ -353,6 +353,8 @@ crate::ferro_class_info!(Visual { new: Visual::new });
 crate::ferro_thread_local! {
     /// How many visuals were looked at to list what a composition visual shows.
     pub(crate) static LISTED_FOR_TESTS: Cell<usize> = const { Cell::new(0) };
+    /// How many children were looked at to find where the noted ones are.
+    pub(crate) static SEARCHED_FOR_TESTS: Cell<usize> = const { Cell::new(0) };
 }
 
 crate::ferro_thread_local! {
@@ -2437,7 +2439,8 @@ impl Visual {
         loop {
             let parent = child.visual_parent()?;
             if parent.has_composition_visual() {
-                let near = child.composition_item().map_or(0, |item| item.index() as usize);
+                // Its item is about as far in the list as it is among the children, where each of them draws one thing.
+                let near = child.composition_item().and_then(|item| item.index_in_list());
                 parent.note_shown_child(&child, near);
                 return Some(parent);
             }
@@ -2452,12 +2455,13 @@ impl Visual {
             return;
         }
         for (near, child) in (e.new_starting_index.max(0) as usize..).zip(e.new_items) {
-            self.note_shown_child(child, near);
+            self.note_shown_child(child, Some(near));
         }
     }
 
-    /// `child`, a visual child of this visual that is about the one at `near`, is to be listed again by the composition visual of this visual.
-    fn note_shown_child(&self, child: &Ref<Visual>, near: usize) {
+    /// `child`, a visual child of this visual that is about the one at `near` if that is known, is to be listed again by the composition visual of
+    /// this visual.
+    fn note_shown_child(&self, child: &Ref<Visual>, near: Option<usize>) {
         if !self.composition_children_listed() {
             return;
         }
@@ -2492,28 +2496,7 @@ impl Visual {
             return None;
         }
 
-        // Where the noted children are.
-        let mut places = Vec::with_capacity(noted.children.len());
-        let mut next = 0;
-        for (child, near) in &noted.children {
-            // One that left again is not among them, and its items are noted.
-            let is_here = |child: &Ref<Visual>| child.visual_parent().is_some_and(|parent| std::ptr::eq(&*parent, self));
-            let Some(child) = child.upgrade().filter(is_here) else { continue };
-            let place = [next, *near].into_iter().find(|place| children.get(*place) == Some(&child));
-            let place = match place {
-                Some(place) => place,
-                // Children came or left before it since it was noted.
-                None => {
-                    let (before, after) = children.split_at((*near).min(children.len()));
-                    let before = before.iter().rposition(|other| *other == child);
-                    before.or_else(|| Some(near + after.iter().position(|other| *other == child)?))?
-                }
-            };
-            places.push(place);
-            next = place + 1;
-        }
-        places.sort_unstable();
-        places.dedup();
+        let places = self.places_of_noted(&children, &noted.children)?;
 
         let index_of = |entry: &CompositionEntry| match entry {
             CompositionEntry::Item(_, item) => {
@@ -2590,6 +2573,54 @@ impl Visual {
         crate::perf_count!(CompositionChildrenListed);
         shown.set_draw_item_ranges(edits);
         Some(())
+    }
+
+    /// Where the `noted` children are among `children`, in their order. A child is looked for from the one before it on, and around the place it was
+    /// noted with, as others came or left before it since. Together that is as many looks as there are children, and those that are not found by then
+    /// are found by one more walk over all of them.
+    fn places_of_noted(&self, children: &[Ref<Visual>], noted: &[(WeakRef<Visual>, Option<usize>)]) -> Option<Vec<usize>> {
+        let mut places = Vec::with_capacity(noted.len());
+        // The ones that are not found, by their addresses.
+        let mut missing: Vec<usize> = Vec::new();
+        let address = |child: &Ref<Visual>| std::ptr::from_ref::<Visual>(child) as usize;
+        let (mut looks, mut next) = (children.len(), 0);
+        for (child, near) in noted {
+            // One that left again is not among them, and its items are noted.
+            let is_here = |child: &Ref<Visual>| child.visual_parent().is_some_and(|parent| std::ptr::eq(&*parent, self));
+            let Some(child) = child.upgrade().filter(is_here) else { continue };
+            let from = |look: usize| match (*near, look % 3) {
+                (None, _) => next + look,
+                (Some(_), 0) => next + look / 3,
+                (Some(near), 1) => near + look / 3,
+                (Some(near), _) => near.wrapping_sub(look / 3 + 1),
+            };
+            let most = if near.is_some() { looks } else { looks.min(children.len() - next) };
+            let found = (0..most).map(from).position(|place| children.get(place) == Some(&child));
+            looks -= found.map_or(most, |look| look + 1);
+            match found.map(from) {
+                Some(place) => {
+                    places.push(place);
+                    next = place + 1;
+                }
+                None => missing.push(address(&child)),
+            }
+        }
+        #[cfg(test)]
+        SEARCHED_FOR_TESTS.set(SEARCHED_FOR_TESTS.get() + children.len() - looks);
+        if !missing.is_empty() {
+            missing.sort_unstable();
+            missing.dedup();
+            let found = places.len();
+            places.extend((0..children.len()).filter(|place| missing.binary_search(&address(&children[*place])).is_ok()));
+            #[cfg(test)]
+            SEARCHED_FOR_TESTS.set(SEARCHED_FOR_TESTS.get() + children.len());
+            if places.len() - found != missing.len() {
+                return None;
+            }
+        }
+        places.sort_unstable();
+        places.dedup();
+        Some(places)
     }
 
     /// The first entry that a list has for `children`; `Some(None)` where they show nothing. `None` where that is not the order of the tree, or

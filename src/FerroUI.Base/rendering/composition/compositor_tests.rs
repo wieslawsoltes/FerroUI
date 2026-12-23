@@ -5687,6 +5687,42 @@ fn composition_work_of_children_that_come_and_leave_is_theirs() {
     }) <= 4);
 }
 
+/// The children that are to be listed again are found in a long panel by no more than two walks over it, however many they are and in which order
+/// they changed, also where nothing says where they are: a row that draws nothing itself gets something below it (section 9.134).
+#[test]
+fn children_that_change_in_a_long_panel_are_found_together() {
+    use crate::visual::{LISTED_FOR_TESTS, SEARCHED_FOR_TESTS};
+
+    const ROWS: usize = 3000;
+    const CHANGED: usize = ROWS / 5;
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::new();
+    panel.set_bounds(Rect::new(0.0, 0.0, 400.0, 100.0));
+    let rows: Vec<_> = (0..ROWS).map(|_| TestBorder::new()).collect();
+    for (index, row) in rows.iter().enumerate() {
+        row.set_bounds(Rect::new((index % 100) as f64 * 4.0, (index / 100) as f64 * 3.0, 3.0, 3.0));
+    }
+    panel.visual_children().add_range(rows.iter().map(|row| row.clone().upcast()));
+    s.canvas.add(&panel);
+    s.run_jobs();
+
+    let add_below = |changed: &mut dyn Iterator<Item = usize>| {
+        SEARCHED_FOR_TESTS.set(0);
+        LISTED_FOR_TESTS.set(0);
+        for row in changed {
+            rows[row].visual_children().add(TestBorder::filled(0.0, 0.0, 2.0, 2.0).upcast());
+        }
+        s.run_jobs();
+        assert!(LISTED_FOR_TESTS.get() < ROWS, "the whole list was made again");
+        assert!(SEARCHED_FOR_TESTS.get() <= 2 * ROWS, "{} looks", SEARCHED_FOR_TESTS.get());
+        assert_shows_what_is_below(&s, &panel);
+    };
+    // From the first to the last one, from the last to the first one, and in no order at all.
+    add_below(&mut (0..CHANGED).map(|index| index * 5));
+    add_below(&mut (0..CHANGED).rev().map(|index| index * 5));
+    add_below(&mut (0..CHANGED).map(|index| index * 1001 % ROWS));
+}
+
 /// A hidden visual that clips from now on, or does not any more, is listed again like one that is seen: the list has an item for a clip, and what
 /// else changes in it is put where the list says it is (section 9.134).
 #[test]

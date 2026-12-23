@@ -9729,6 +9729,9 @@ The list is a sequence of what the children of the visual show, one child after 
   the list. `Visual::note_shown_again` goes up to the composition visual and notes the child of it that it came from.
 - **The pass** lists the noted children again and puts what they show between what their neighbours show (`Visual::list_noted_children`,
   `DrawItemList::set_ranges`). The items of all others are not looked at, keep their place among each other, and keep their clips.
+- **Where the noted children are** is mostly known: a child is behind the one noted before it, or about where it was noted. One that is not found there costs
+  looks at the others, and all of them together have as many looks as there are children. What is left then is found in one walk (`Visual::places_of_noted`), so
+  finding them never costs more than two walks over the children.
 - **The whole list** is made where the notes do not say enough: a composition visual comes, leaves, or is needed; the children have the order of a Z index; more than half
   of the children are noted. A child that is listed by itself is looked at with its neighbours, about two visuals for one, so from there on the notes would save nothing. Both ways
   give the same list.
@@ -9736,8 +9739,8 @@ The list is a sequence of what the children of the visual show, one child after 
   The order and the number of what is shown are those of the visual children. They say so themselves (`IRenderer::children_reordered`), and the second notice is gone.
 
 In a debug build every list that was made from notes is compared with the whole one.
-`composition_work_of_children_that_come_and_leave_is_theirs` counts the visuals that are looked at, and
-`what_is_shown_is_what_is_below_after_children_come_and_leave` compares both threads with a walk of the tree after random changes.
+`composition_work_of_children_that_come_and_leave_is_theirs` and `children_that_change_in_a_long_panel_are_found_together` count the visuals that are looked at,
+and `what_is_shown_is_what_is_below_after_children_come_and_leave` compares both threads with a walk of the tree after random changes.
 
 ### 9.135 The place below a parent is found once
 
