@@ -800,6 +800,13 @@ fn counted_field(name: &str, from: Option<u64>, to: Option<u64>) -> String {
     from.zip(to).map(|(from, to)| format!(",\"{name}\":{}", to.saturating_sub(from))).unwrap_or_default()
 }
 
+/// The scenes in which most frames change nothing that is seen, and of how many frames one may be drawn. The times of a frame are those of a
+/// frame that was drawn (`presented_frames` of the gate), so a scene that draws what it need not looks faster there, not slower.
+const FEW_PICTURES: [(&str, u32); 1] = [("width", 10)];
+
+/// The scenes in which every frame is another picture: one more of them drawn is one less left out.
+const EVERY_FRAME_CHANGES: [&str; 1] = ["cards"];
+
 /// Shows the scene, runs the warm-up frames and the measured ones, and prints the line of the gate
 /// and a summary.
 fn measure(scene: &Scene) {
@@ -828,6 +835,10 @@ fn measure(scene: &Scene) {
         + &counted_field("startup_instructions", at_start, at_shown);
     let counters = ferroui_base::diagnostics::perf_counters::snapshot().since(&counters);
     assert!(run.rendered > 0, "{bench}: the surface received no frame");
+    if let Some((_, one_in)) = FEW_PICTURES.iter().find(|(name, _)| *name == scene.name) {
+        let most = run.frames.div_ceil(*one_in);
+        assert!(run.rendered <= most, "{bench}: {} of {} frames were drawn, and at most {most} show something else", run.rendered, run.frames);
+    }
 
     let per_frame = |time: Duration| time.as_secs_f64() * 1000.0 / f64::from(run.frames);
     let (ui, render, wall) = (per_frame(run.ui), per_frame(run.render), per_frame(run.wall));
@@ -837,7 +848,8 @@ fn measure(scene: &Scene) {
     } else {
         String::new()
     };
-    let memory = format!(",\"frames_mb\":{:.1}", resident_megabytes());
+    let every_frame = if EVERY_FRAME_CHANGES.contains(&scene.name) { ",\"every_frame\":true" } else { "" };
+    let memory = format!("{every_frame},\"frames_mb\":{:.1}", resident_megabytes());
     let milliseconds = |time: Duration| time.as_secs_f64() * 1000.0;
     let (build, show) = (milliseconds(gate.build), milliseconds(gate.show));
     println!(

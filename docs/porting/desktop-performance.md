@@ -9558,10 +9558,16 @@ the elements that clip in it (section 9.115), the window of a dense application 
 things of a frame are as long as that list: listing it when a child comes or goes anywhere in the window, the render thread's look at every
 range, the map of the places of the items (section 9.47), and the search for what a dirty area meets.
 
-- **A visual with more than 128 children, or with more than 256 entries below it, has a composition visual of its own.** The first is
+- **A visual with more than 48 children, or with more than 48 visuals below it in all, has a composition visual of its own.** The first is
   known when the visual is recorded, before anything below it is placed; the second when it is listed, and what was found below it is one entry of
-  the list from there on. A window is a tree of lists of some hundred entries, and a change makes one of them. The cost is one composition visual
-  for that many entries.
+  the list from there on. A window is a tree of short lists, and a change makes one of them. The cost is one composition visual for that many
+  visuals. The visuals are counted, not the entries: those that draw nothing are looked at, too, when a list is made.
+- **The limits.** They were 128 children and 256 entries first. A row of 20 tiles is 140 visuals with 100 entries, so the rows of a scrolled list
+  were all in the list of their panel. With each row that came or went the UI thread looked at the visuals of every row, and the render
+  thread got the items of all rows anew, because the list differs at both ends then. In the patchwork at tier 17, whose UI thread took 3.45 ms for
+  a frame before section 9.115, that made 4.69 ms. Counting visuals gives 2.32 ms with a limit of 256, 2.29 with 128, 2.27 with 64, 2.23 with 48
+  and 2.30 with 32 (two rounds each); the scenes of the frame benchmarks are the same within their noise with all five, as is the memory. The
+  limit is 48, that of a move (section 9.41), since it bounds the work of a change the most without lists of a few entries.
 - **What is far outside of a clip stays unrecorded below such a visual.** Whether a drawing is near the viewport was asked of the composition
   visual that shows it, which had to be the one that clips. The way goes on to the one that clips now, through composition visuals that are
   there for their size or their moves alone. A scrolled panel gets its composition visual at its first move, and until now everything
@@ -9594,3 +9600,21 @@ from the composition visual where there is none:
 
 `the_places_of_what_clips_cut_are_told_after_any_changes` compares the places of both threads with the sums of the bounds in the tree after 2,400
 steps of random changes: moves, clips that come and go, children that come and go, and elements that get a composition visual.
+
+### 9.131 Another size is drawn where it is seen
+
+A composition visual that got another size was drawn again with everything in it, whatever it showed: `Size` counts as a change of the fields,
+of the transform and of the bounds of a visual, and each of them says that it is drawn again. Panels that draw nothing had no composition
+visual (section 9.41), so it was seen only where a scroll viewer or a page got another size. Since section 9.129 a panel with many children has one. The
+scene `width` narrows such a panel of 300 cards in every frame, and the cards move in 12 of 240 frames; all 240 were drawn.
+
+The size of a visual is seen in four things. Its clip and its transform are computed again, as before, and compared with what they were. A mask, an
+effect, a backdrop or a clip object may be of its size: with one of these it is drawn again, as before. And its content may draw by the size: a content
+says so (`IServerVisualContent::draws_by_size`, yes unless it says no). The list of drawings and the plain container do not: what an element
+draws in another size it records again. What is left is a visual that is the same on the screen, and nothing is drawn.
+
+**The gate did not see it.** Its times are those of a frame that was drawn, because a scene that leaves out frames would look fast otherwise. A scene
+that draws frames it need not looked faster, too: 0.46 ms of the UI thread for each of 12 frames before, 0.06 ms for each of 240 after. The gate
+has a line for the frames that were drawn of a hundred now, and the scene `width` fails where more than one frame of ten is drawn.
+
+`another_size_is_drawn_where_it_is_seen` has a panel with a background, a clip, a mask and a rotation, and without.

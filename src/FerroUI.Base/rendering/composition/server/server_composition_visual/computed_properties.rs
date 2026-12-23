@@ -176,14 +176,19 @@ impl ServerCompositionVisual {
             // With the WinUI members (the relative adjustments, the rotation
             // axis, pixel snapping) applied; a visual with a
             // `ParentForTransform` is completed by the adorner pass.
-            self.set_own_transform(self.compute_own_transform_from_properties(self.transform_matrix()));
+            let transform = self.compute_own_transform_from_properties(self.transform_matrix());
+            let is_same = self.transform_dirty_by_size.replace(false) && self.own_transform.get() == transform;
+            self.set_own_transform(transform);
             if self.parent_for_transform().is_some() {
                 self.adorner_helper_enqueue_for_adorner_update();
             }
 
-            set_dirty_for_render = true;
-            set_dirty_bounds = true;
+            if !is_same {
+                set_dirty_for_render = true;
+                set_dirty_bounds = true;
+            }
 
+            // Told for a new size, too: an adorner is clipped to that of the visual it is for.
             self.att_helper_combined_transform_changed();
         }
 

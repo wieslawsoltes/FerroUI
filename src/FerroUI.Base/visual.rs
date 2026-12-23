@@ -58,11 +58,12 @@ const ELIDED_MOVE_NODES: u32 = 48;
 /// How many visuals may be under one that clips to its bounds and has no composition visual:
 /// more of them are found, drawn and left out as one by a composition visual (section 9.115).
 const CLIPPED_NODES: u32 = 32;
-/// How many visual children, and how many entries of the list of a composition visual, may be below a visual that has no composition visual
-/// of its own (section 9.129): with more it gets one. A list is then made of a part of the window, and what changes in that part makes that
-/// list again, not the list of all that is in the window.
-pub(crate) const LISTED_CHILDREN: usize = 128;
-const LISTED_ENTRIES: usize = 256;
+/// How many visual children, and how many visuals in all, may be below a visual that has no composition visual of its own (section 9.129): with
+/// more it gets one. A list is then made of a small part of the window, and what changes in that part makes that list again, not the list of all
+/// that is in the window. A row of a scrolled list is such a part: when it comes or goes, the list around it has one entry more or less.
+/// The visuals are counted, not the entries: those that draw nothing are looked at, too, when a list is made.
+pub(crate) const LISTED_CHILDREN: usize = 48;
+pub(crate) const LISTED_VISUALS: usize = 48;
 
 /// The padded rectangle outside of which nothing that a composition visual shows is seen, in the space of that visual, and the visual whose
 /// clip it is.
@@ -2392,15 +2393,17 @@ impl Visual {
     /// told how many of the entries after theirs they clip, and one that draws nothing gets an
     /// item for its clip (section 9.115). `needed` are the visuals that clip more than an item
     /// can, or have more below them than a list is to have (section 9.129): `out` has each of them
-    /// as the composition visual it is to get.
-    fn list_composition_entries(&self, out: &mut Vec<CompositionEntry>, needed: &mut Vec<Ref<Visual>>) {
-        self.for_each_shown_child(&mut |child| child.list_composition_entry(out, needed));
+    /// as the composition visual it is to get. Returns how many visuals were looked at.
+    fn list_composition_entries(&self, out: &mut Vec<CompositionEntry>, needed: &mut Vec<Ref<Visual>>) -> usize {
+        let mut visuals = 0;
+        self.for_each_shown_child(&mut |child| visuals += child.list_composition_entry(out, needed));
+        visuals
     }
 
-    fn list_composition_entry(&self, out: &mut Vec<CompositionEntry>, needed: &mut Vec<Ref<Visual>>) {
+    fn list_composition_entry(&self, out: &mut Vec<CompositionEntry>, needed: &mut Vec<Ref<Visual>>) -> usize {
         if self.has_composition_visual() {
             out.push(CompositionEntry::Visual(self.to_ref()));
-            return;
+            return 1;
         }
         let item = self.composition_item.get().filter(|item| !item.is_departed());
         let at = out.len();
@@ -2408,7 +2411,7 @@ impl Visual {
             out.push(CompositionEntry::Item(self.to_ref(), item.clone()));
         }
         let first = out.len();
-        self.list_composition_entries(out, needed);
+        let visuals = self.list_composition_entries(out, needed);
         let below = out.len() - first;
 
         let clips = self.composition_styled_inputs().clip_to_bounds;
@@ -2416,16 +2419,17 @@ impl Visual {
         if (state & ELIDED_CLIPS != 0) != clips {
             self.elided_state.set(state ^ ELIDED_CLIPS);
         }
-        let is_long = below > LISTED_ENTRIES;
+        let is_long = below != 0 && visuals > LISTED_VISUALS;
         if is_long || (clips && below != 0 && !Self::an_item_clips(&out[first..])) {
             // It is one entry of this list, and shows what is below it itself.
             needed.push(self.to_ref());
             out.truncate(at);
             out.push(CompositionEntry::Visual(self.to_ref()));
-            return;
+            return 1;
         }
+        let visuals = visuals + 1;
         if !clips || below == 0 {
-            let Some(item) = item else { return };
+            let Some(item) = item else { return visuals };
             if item.has_data() {
                 if item.holds_others() {
                     item.set_below(0);
@@ -2436,7 +2440,7 @@ impl Visual {
                 out.remove(at);
                 self.release_composition_item();
             }
-            return;
+            return visuals;
         }
         let item = item.unwrap_or_else(|| {
             let offset = self.composition_item_offset(true);
@@ -2455,6 +2459,7 @@ impl Visual {
         if !held {
             self.place_composition_items_below();
         }
+        visuals
     }
 
     /// Whether `entries` are few enough, and drawings alone, so that an item clips them (section 9.115).

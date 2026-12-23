@@ -874,10 +874,9 @@ fn hit_test_uses_the_child_index_for_many_children() {
     s.canvas.remove(&overlapping);
     s.assert_hit_test(10.0, 10.0, None, &[&borders[0]]);
 
-    // The canvas draws nothing and has no composition visual: the borders are children of the
-    // composition visual of the root (section 9.41).
-    assert!(!s.canvas.has_composition_visual());
-    let canvas_visual = own_visual(&borders[0]).parent().expect("the composition visual of the root");
+    // The canvas draws nothing, and has a composition visual for its many children (section 9.129).
+    let canvas_visual = own_visual(&borders[0]).parent().expect("the composition visual of the canvas");
+    assert!(Rc::ptr_eq(&canvas_visual, &own_visual(&s.canvas)));
     let tree = canvas_visual.hit_test_children.borrow();
     let tree = tree.as_ref().expect("the children are indexed");
     tree.validate();
@@ -4560,9 +4559,9 @@ fn the_items_of_a_holder_with_many_are_hit_through_the_bounds_of_their_chunks() 
     let overlapping = TestBorder::filled(0.0, 0.0, 40.0, 40.0);
     s.canvas.add(&overlapping);
     s.run_jobs();
-    let holder = own_visual(&s.root);
-    let list = || holder.draw_items().expect("the root shows items");
-    assert_eq!(101, item_elements(&s.root).len());
+    let holder = own_visual(&s.canvas);
+    let list = || holder.draw_items().expect("the canvas shows items");
+    assert_eq!(101, item_elements(&s.canvas).len());
 
     s.assert_hit_test(10.0, 10.0, None, &[&overlapping, &items[0]]);
     s.assert_hit_test_first(10.0, 10.0, None, Some(&overlapping));
@@ -4622,7 +4621,7 @@ fn the_items_of_a_holder_with_many_are_hit_through_the_bounds_of_their_chunks() 
     }
     s.assert_hit_test(10.0, 10.0, None, &[&items[0]]);
     s.assert_hit_test(910.0, 910.0, None, &[&added]);
-    assert_eq!(20, item_elements(&s.root).len());
+    assert_eq!(20, item_elements(&s.canvas).len());
     assert!(!list().has_hit_bounds());
 }
 
@@ -4817,6 +4816,7 @@ fn the_places_that_are_kept_are_not_more_than_a_few_hundred() {
 #[test]
 fn composition_work_of_a_change_is_the_list_of_its_part_of_the_window() {
     use crate::diagnostics::perf_counters::{self, PerfCounter};
+    use crate::visual::{LISTED_CHILDREN, LISTED_VISUALS};
 
     let s = CompositorCanvas::new();
     let panel = |children: usize, below: usize| {
@@ -4832,7 +4832,8 @@ fn composition_work_of_a_change_is_the_list_of_its_part_of_the_window() {
         panel
     };
     // Few children with little below them, many children, and few children with much below them in all.
-    let (small, wide, tall) = (panel(100, 1), panel(129, 0), panel(100, 2));
+    let few = LISTED_VISUALS / 2 - 3;
+    let (small, wide, tall) = (panel(few, 1), panel(LISTED_CHILDREN + 1, 0), panel(few, 2));
     let around = TestBorder::new();
     around.set_bounds(Rect::new(0.0, 0.0, 500.0, 500.0));
     for panel in [&small, &wide, &tall] {
@@ -4842,9 +4843,9 @@ fn composition_work_of_a_change_is_the_list_of_its_part_of_the_window() {
     s.run_jobs();
     assert!(!around.has_composition_visual() && !small.has_composition_visual());
     assert!(wide.has_composition_visual() && tall.has_composition_visual());
-    assert_eq!(200, server_items(&s, &s.root).len());
+    assert_eq!(2 * few, server_items(&s, &s.root).len());
     assert_eq!(2, own_visual(&s.root).children().count());
-    for (panel, count) in [(&wide, 129), (&tall, 300)] {
+    for (panel, count) in [(&wide, LISTED_CHILDREN + 1), (&tall, 3 * few)] {
         assert_eq!(count, server_items(&s, panel).len());
         assert_shows_what_is_below(&s, panel);
     }
@@ -4857,11 +4858,11 @@ fn composition_work_of_a_change_is_the_list_of_its_part_of_the_window() {
     if perf_counters::ENABLED {
         assert_eq!(1, perf_counters::snapshot().since(&before).get(PerfCounter::CompositionChildrenListed));
     }
-    assert_eq!(130, server_items(&s, &wide).len());
+    assert_eq!(LISTED_CHILDREN + 2, server_items(&s, &wide).len());
     s.assert_hit_test_first(205.0, 205.0, None, Some(&added));
 
     // One that grows is found when it is listed.
-    for _ in 0..30 {
+    for _ in 0..LISTED_CHILDREN {
         small.add(&TestBorder::filled(300.0, 300.0, 10.0, 10.0));
     }
     s.run_jobs();
@@ -4869,6 +4870,94 @@ fn composition_work_of_a_change_is_the_list_of_its_part_of_the_window() {
     assert_eq!(0, server_items(&s, &s.root).len());
     assert_shows_what_is_below(&s, &small);
     assert_shows_what_is_below(&s, &s.root);
+}
+
+/// A row that leaves a list at one end while another comes in at the other end is a change of the list of rows and the list of the new row: what
+/// the rows between show is neither looked at nor told again.
+#[test]
+fn a_row_that_comes_is_one_entry_of_the_list_around_it() {
+    use crate::visual::LISTED_VISUALS;
+
+    let s = CompositorCanvas::new();
+    let row = |index: usize| {
+        let row = TestBorder::new();
+        row.set_bounds(Rect::new(0.0, index as f64 * 10.0, 400.0, 10.0));
+        for tile in 0..LISTED_VISUALS / 2 {
+            let tile = TestBorder::filled(tile as f64 * 10.0, 0.0, 9.0, 9.0);
+            tile.visual_children().add(TestBorder::filled(1.0, 1.0, 3.0, 3.0).upcast());
+            row.visual_children().add(tile.upcast());
+        }
+        // One more than a list may have below one of its entries.
+        row.visual_children().add(TestBorder::filled(390.0, 0.0, 5.0, 5.0).upcast());
+        row
+    };
+    let rows: Vec<_> = (0..8).map(row).collect();
+    let list = TestBorder::new();
+    list.set_bounds(Rect::new(0.0, 0.0, 400.0, 100.0));
+    rows.iter().for_each(|row| list.visual_children().add(row.clone().upcast()));
+    s.canvas.add(&list);
+    s.run_jobs();
+    assert!(rows.iter().all(|row| row.has_composition_visual()) && !list.has_composition_visual());
+    let kept = server_items(&s, &rows[3]);
+    assert_eq!(2 * (LISTED_VISUALS / 2) + 1, kept.len());
+
+    list.remove(&rows[0]);
+    let last = row(8);
+    list.add(&last);
+    s.run_jobs();
+    assert!(last.has_composition_visual());
+    assert_eq!(8, own_visual(&s.root).children().count());
+    assert!(server_items(&s, &rows[3]).iter().zip(&kept).all(|(now, before)| Rc::ptr_eq(now, before)));
+    assert_shows_what_is_below(&s, &last);
+    assert_shows_what_is_below(&s, &s.root);
+}
+
+/// A panel that draws nothing and gets another size, while nothing in it moves, has nothing drawn again, though it has a composition visual (section
+/// 9.131). What its size does show is drawn: its background, its clip and the mask over it.
+#[test]
+fn another_size_is_drawn_where_it_is_seen() {
+    use crate::visual::LISTED_CHILDREN;
+
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::new();
+    let size = |width: f64| panel.set_bounds(Rect::new(10.0, 10.0, width, 50.0));
+    size(300.0);
+    let children: Vec<_> = (0..=LISTED_CHILDREN).map(|index| TestBorder::filled(index as f64 * 2.0, 0.0, 1.0, 10.0)).collect();
+    children.iter().for_each(|child| panel.add(child));
+    s.canvas.add(&panel);
+    s.run_jobs();
+    assert!(panel.has_composition_visual());
+    let drawn = |change: &dyn Fn()| {
+        s.events.rects.borrow_mut().clear();
+        change();
+        s.run_jobs();
+        let rects = s.events.rects.borrow().clone();
+        rects
+    };
+    assert!(!drawn(&|| panel.set_background(Some(Brushes::red()))).is_empty());
+    assert!(!drawn(&|| size(290.0)).is_empty(), "its background is narrower");
+    assert!(!drawn(&|| panel.set_background(None)).is_empty());
+    for width in [280.0, 310.0, 50.0] {
+        assert_eq!(drawn(&|| size(width)), [], "nothing of it is seen");
+        assert_shows_what_is_below(&s, &panel);
+    }
+    // It is where it is with any size, and a child that moves is drawn with it.
+    s.assert_hit_test_first(12.5, 15.0, None, Some(&children[1]));
+    assert!(!drawn(&|| children[1].set_bounds(Rect::new(2.0, 5.0, 1.0, 10.0))).is_empty());
+
+    assert!(!drawn(&|| panel.set_clip_to_bounds(true)).is_empty());
+    assert!(!drawn(&|| size(60.0)).is_empty(), "its clip is wider");
+    assert!(!drawn(&|| panel.set_clip_to_bounds(false)).is_empty());
+    assert_eq!(drawn(&|| size(70.0)), []);
+    assert!(!drawn(&|| panel.set_opacity_mask(Some(Brushes::red()))).is_empty());
+    assert!(!drawn(&|| size(80.0)).is_empty(), "its mask is of its size");
+    assert!(!drawn(&|| panel.set_opacity_mask(None)).is_empty());
+
+    // Turned around its middle, it is elsewhere with another size.
+    let turned = Matrix::create_rotation(std::f64::consts::FRAC_PI_2);
+    panel.set_render_transform(Some(Rc::new(crate::media::immutable::ImmutableTransform::new(turned))));
+    s.run_jobs();
+    assert!(!drawn(&|| size(90.0)).is_empty(), "its middle is elsewhere");
 }
 
 /// What is far outside the clip above is drawn when it comes near: also below a visual that has a composition visual for the number of its

@@ -64,6 +64,10 @@ impl IServerVisualContent for ServerCompositionDrawListVisual {
         ServerCompositionDrawListVisual::draw_items(self)
     }
 
+    fn draws_by_size(&self) -> bool {
+        false
+    }
+
     fn deserialize_changes_core(
         &self,
         visual: &ServerCompositionVisual,
