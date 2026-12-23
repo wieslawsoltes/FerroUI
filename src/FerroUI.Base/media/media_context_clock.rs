@@ -3,6 +3,7 @@
 use super::media_context::{MediaContext, ANIMATION_INTERVAL};
 use crate::animation::{IClock, IGlobalClock, PlayState, SignedDuration};
 use crate::reactive::{Disposable, IDisposable, IObservable, IObserver};
+use crate::utilities::HandlerList;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
@@ -17,7 +18,7 @@ type AnimationFrame = Box<dyn FnOnce(SignedDuration)>;
 pub struct MediaContextClock {
     this: Weak<MediaContextClock>,
     parent: Weak<MediaContext>,
-    observers: RefCell<Vec<Rc<dyn IObserver<SignedDuration>>>>,
+    observers: HandlerList<dyn IObserver<SignedDuration>>,
     /// How many of the observers are paused: no frame is asked for on their behalf.
     resting: Cell<usize>,
     new_observers: RefCell<Vec<Rc<dyn IObserver<SignedDuration>>>>,
@@ -30,7 +31,7 @@ impl MediaContextClock {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             parent,
-            observers: RefCell::new(Vec::new()),
+            observers: HandlerList::default(),
             resting: Cell::new(0),
             new_observers: RefCell::new(Vec::new()),
             queued_animation_frames: RefCell::new(VecDeque::new()),
@@ -45,7 +46,7 @@ impl MediaContextClock {
 
     /// Whether anything is waiting for the next pulse: an observer that is not paused, or an animation frame.
     pub fn has_subscriptions(&self) -> bool {
-        self.observers.borrow().len() > self.resting.get() || !self.queued_animation_frames.borrow().is_empty()
+        self.observers.len() > self.resting.get() || !self.queued_animation_frames.borrow().is_empty()
     }
 
     /// Runs `action` with the frame time on the next pulse.
@@ -67,14 +68,14 @@ impl MediaContextClock {
             callback(now);
         }
 
-        let observers = self.observers.borrow().clone();
-        for observer in observers {
+        // One that leaves meanwhile still gets this pulse, one that comes gets the next.
+        for (_, observer) in self.observers.snapshot().iter() {
             observer.on_next(self.current_animation_timestamp.get());
         }
     }
 
     pub(crate) fn pulse_new_subscriptions(&self) {
-        let new_observers = self.new_observers.borrow().clone();
+        let new_observers = self.new_observers.take();
         for observer in new_observers {
             observer.on_next(self.current_animation_timestamp.get());
         }
@@ -88,18 +89,15 @@ impl IObservable<SignedDuration> for MediaContextClock {
             parent.schedule_render(false);
             parent.verify_access();
         }
-        self.observers.borrow_mut().push(observer.clone());
-        self.new_observers.borrow_mut().push(observer.clone());
+        let token = self.observers.add(observer.clone());
+        self.new_observers.borrow_mut().push(observer);
         let weak = self.this.clone();
         Disposable::create(move || {
             let Some(this) = weak.upgrade() else { return };
             if let Some(parent) = this.parent.upgrade() {
                 parent.verify_access();
             }
-            let mut observers = this.observers.borrow_mut();
-            if let Some(index) = observers.iter().position(|o| Rc::ptr_eq(o, &observer)) {
-                observers.remove(index);
-            }
+            this.observers.remove(token);
         })
     }
 }

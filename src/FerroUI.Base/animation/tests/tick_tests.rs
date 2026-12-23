@@ -304,3 +304,65 @@ fn a_value_set_below_a_run_is_there_when_it_ends() {
         assert_eq!(border.width(), if fill == FillMode::None { 8.0 } else { 1000.0 });
     }
 }
+
+/// An observer of the clock that writes its number and the time down, and does something once.
+struct Observer {
+    number: u32,
+    told: Rc<RefCell<Vec<(u32, SignedDuration)>>>,
+    once: RefCell<Option<Box<dyn FnOnce()>>>,
+}
+
+impl IObserver<SignedDuration> for Observer {
+    fn on_next(&self, value: SignedDuration) {
+        self.told.borrow_mut().push((self.number, value));
+        let once = self.once.borrow_mut().take();
+        if let Some(once) = once {
+            once();
+        }
+    }
+}
+
+#[test]
+fn a_pulse_is_for_the_observers_that_were_there_when_it_began() {
+    let frames = Frames::new();
+    let clock = frames.context.media_context_clock().clone();
+    let told: Rc<RefCell<Vec<(u32, SignedDuration)>>> = Rc::default();
+    let observer = |number: u32| Rc::new(Observer { number, told: told.clone(), once: RefCell::new(None) });
+    let first = observer(0);
+    let kept = clock.subscribe(first.clone());
+    let mut others: Vec<_> = (1..100).map(|number| (observer(number), Disposable::empty())).collect();
+    for (observer, subscription) in &mut others {
+        *subscription = clock.subscribe(observer.clone());
+    }
+    let last = others.last().expect("there are some").0.clone();
+    let late: Rc<RefCell<Option<Rc<dyn IDisposable>>>> = Rc::default();
+    let (comes, place, starts) = (observer(200), late.clone(), clock.clone());
+    clock.pulse(SignedDuration::ZERO);
+    assert_eq!(told.take().len(), 100);
+    let counted = Rc::new(Cell::new(0));
+    let (counts, of) = (counted.clone(), last.clone());
+    *first.once.borrow_mut() = Some(Box::new(move || {
+        counts.set(Rc::strong_count(&of));
+        others.drain(..98).for_each(|(_, subscription)| subscription.dispose());
+        *place.borrow_mut() = Some(starts.subscribe(comes));
+    }));
+
+    let held = Rc::strong_count(&last);
+    let numbers = |told: Vec<(u32, SignedDuration)>| told.into_iter().map(|(number, _)| number).collect::<Vec<_>>();
+    clock.pulse(seconds(1.0));
+    assert_eq!(numbers(told.take()), (0..100).collect::<Vec<_>>(), "those that left get this pulse");
+    assert_eq!(counted.get(), held, "a pulse makes no copy of the list");
+    // The one that came gets the time of this pulse apart from it.
+    assert!(clock.has_new_subscriptions());
+    clock.pulse_new_subscriptions();
+    assert_eq!(told.take(), [(200, seconds(1.0))]);
+    assert!(!clock.has_new_subscriptions());
+    clock.pulse(seconds(2.0));
+    assert_eq!(told.take(), [(0, seconds(2.0)), (99, seconds(2.0)), (200, seconds(2.0))]);
+
+    kept.dispose();
+    kept.dispose();
+    late.take().expect("it came").dispose();
+    clock.pulse(seconds(3.0));
+    assert_eq!(numbers(told.take()), [99]);
+}
