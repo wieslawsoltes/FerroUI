@@ -93,13 +93,13 @@ namespace Avalonia.UnitTests
 
     public class TestServices
     {
-        public static TestServices StyledWindow => new(theme: () => new SimpleTheme());
+        public static TestServices StyledWindow => new(theme: () => new SimpleTheme(), windowingPlatform: new MockWindowingPlatform());
         public static TestServices MockPlatformRenderInterface => new();
         public static TestServices MockPlatformWrapper => new();
         public static TestServices MockThreadingInterface => new();
-        public static TestServices MockWindowingPlatform => new();
+        public static TestServices MockWindowingPlatform => new(windowingPlatform: new MockWindowingPlatform());
         public static TestServices RealFocus => new();
-        public static TestServices FocusableWindow => new(theme: () => new SimpleTheme());
+        public static TestServices FocusableWindow => new(theme: () => new SimpleTheme(), windowingPlatform: new MockWindowingPlatform());
         public static TestServices TextServices => new();
 
         public TestServices(
