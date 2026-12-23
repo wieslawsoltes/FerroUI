@@ -517,7 +517,7 @@ pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty)
 
 /// The priority of the expression that gives a property its value, or of the setter of a style that gives it a resource.
 pub fn expression_priority(object: &FerroObject, property: &'static FerroProperty) -> Option<BindingPriority> {
-    object.get_expression(property).map(|expression| expression.priority())
+    object.values().expression(object, property, false).map(|expression| expression.priority())
 }
 
 /// What the answers for all objects of a class go by ([`InheritedHearing::of`]).

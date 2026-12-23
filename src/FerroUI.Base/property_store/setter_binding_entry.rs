@@ -202,6 +202,7 @@ impl IBindingExpressionSink for SetterBindingEntry {
     fn on_completed(&self, instance: &Rc<dyn BindingExpressionBase>) {
         if let Some(owner) = self.owner.upgrade() {
             owner.values().on_expression_completed(&owner, instance);
+            owner.values().note_ended();
         }
     }
 }
