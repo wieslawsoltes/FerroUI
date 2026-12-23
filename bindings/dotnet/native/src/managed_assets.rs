@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use url::Url;
 
 /// The resource with the assets of a project.
 const ASSETS: &str = "!AvaloniaResources";
@@ -250,6 +251,28 @@ fn answer(address: &str, base: &str, question: *mut c_void, what: i32) -> Outcom
         }
     }
     Ok(())
+}
+
+/// The addresses of the documents among the assets of an assembly of .NET.
+pub(crate) fn documents_in(assembly: &str) -> Vec<Url> {
+    let Ok(place) = UriRef::parse(&format!("avares://{}", assembly.replace(' ', "%20"))) else { return Vec::new() };
+    let mut all = Question::new(Box::new(Resolver(std::ptr::null_mut())), None).assets(&place, None);
+    all.retain(|address| address.path().to_ascii_lowercase().ends_with("xaml"));
+    all
+}
+
+/// The text of the document at an address, which is in UTF-8, or in UTF-16 where its first two bytes say so.
+pub(crate) fn document_at(address: &Url) -> Option<String> {
+    let (_, asset) = Question::new(Box::new(Resolver(std::ptr::null_mut())), None).asset(&address.clone().into(), None)?;
+    let wide = |bytes: &[u8], unit: fn([u8; 2]) -> u16| {
+        let units: Vec<u16> = bytes.chunks_exact(2).map(|pair| unit([pair[0], pair[1]])).collect();
+        String::from_utf16_lossy(&units)
+    };
+    Some(match asset.bytes() {
+        [0xFF, 0xFE, rest @ ..] => wide(rest, u16::from_le_bytes),
+        [0xFE, 0xFF, rest @ ..] => wide(rest, u16::from_be_bytes),
+        [0xEF, 0xBB, 0xBF, rest @ ..] | rest => String::from_utf8_lossy(rest).into_owned(),
+    })
 }
 
 /// Forgets the assembly of a name, or with null all of them: the next question has .NET find them again. Any thread.

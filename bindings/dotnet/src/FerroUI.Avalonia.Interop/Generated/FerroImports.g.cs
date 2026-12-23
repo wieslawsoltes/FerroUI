@@ -3886,18 +3886,18 @@ public static unsafe partial class FerroImports
     public static partial void MarkupHost(MarkupCalls* host);
 
     /// <summary>Builds content that was left for later, by its handle, or, with 0 for one, loads the
-    /// documents <c>texts</c> has (<c>load</c>). For content, <c>given</c> are the services it is built with
-    /// and the object it sets up, or nothing; the handles of all are this side's. The result is an object of
-    /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
-    /// from.</summary>
+    /// documents <c>texts</c> has (<c>load</c>), or, without a text, sets up an object from the document of
+    /// its class (<c>set_up</c>). For content and for a class, <c>given</c> are the services and the object
+    /// that is set up, or nothing; the handles of all are this side's. The result is an object of .NET or a
+    /// number, or the exception to throw when it fails. On the thread the handle is from.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_build")]
     public static partial int MarkupBuild(ulong content, byte* texts, long length, ValueForm* given, int count, ValueForm* result);
 
     /// <summary>Builds content that was left for later, by its handle, or, with 0 for one, loads the
-    /// documents <c>texts</c> has (<c>load</c>). For content, <c>given</c> are the services it is built with
-    /// and the object it sets up, or nothing; the handles of all are this side's. The result is an object of
-    /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
-    /// from.</summary>
+    /// documents <c>texts</c> has (<c>load</c>), or, without a text, sets up an object from the document of
+    /// its class (<c>set_up</c>). For content and for a class, <c>given</c> are the services and the object
+    /// that is set up, or nothing; the handles of all are this side's. The result is an object of .NET or a
+    /// number, or the exception to throw when it fails. On the thread the handle is from.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int MarkupBuild(ulong content, string? texts, ValueForm* given, int count, ValueForm* result)
     {

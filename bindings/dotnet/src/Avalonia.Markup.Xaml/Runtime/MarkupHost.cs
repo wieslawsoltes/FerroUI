@@ -93,9 +93,14 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             else *form = new() { What = 13, Value = (ulong)GCHandle.ToIntPtr(GCHandle.Alloc(value)), Fourth = (ulong)Number(value.GetType()) };
         }
 
-        /// <summary>Has FerroUI build content, or, with none, the documents <paramref name="texts"/> has, and throws what it, or .NET meanwhile, could not do.</summary>
+        private static readonly bool s_hasMetadata = typeof(object).Assembly.TryGetRawMetadata(out _, out _);
+
+        /// <summary>Has FerroUI build content, or the documents <paramref name="texts"/> has, or, with none of both, set up an object from the document of its class, and
+        /// throws what it, or .NET meanwhile, could not do.</summary>
         internal static object? Build(FerroOwned? content, string? texts, params ReadOnlySpan<object?> given)
         {
+            // First, and here: the linker leaves the loader out of a program with the library in it.
+            if (FerroNative.IsLinked || !s_hasMetadata) throw new XamlLoadException("A program that is compiled ahead of time has no metadata to load a document with: compile its documents with it (docs/dotnet-build-configuration.md).");
             var forms = stackalloc ValueForm[given.Length + 1];
             for (int i = 0; i < given.Length; i++) Write(given[i], forms + i);
             var built = forms + given.Length;
@@ -109,13 +114,12 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     }
 
     /// <summary>Content FerroUI builds when somebody asks for it, by its handle: that of a template or of a resource, with what is around it, or a document
-    /// in place of the one of a class, whose object it sets up.</summary>
+    /// in place of the compiled one of a class, whose object it sets up.</summary>
     internal sealed class MarkupContent(long content)
     {
         private readonly FerroOwned _content = new((ulong)content);
         public object Build(IServiceProvider services) => MarkupHost.Build(_content, null, services, null)!;
-        public void Populate(object target) => Populate(target, null);
-        public void Populate(object target, IServiceProvider? services) => MarkupHost.Build(_content, null, services, target);
+        public void Populate(object target) => MarkupHost.Build(_content, null, null, target);
     }
 
     /// <summary>A method as a compiled path calls it, with the values it always gets after or before those of the path.</summary>
