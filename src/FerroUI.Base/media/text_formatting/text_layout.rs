@@ -771,38 +771,37 @@ impl TextLayout {
         sink.into_complete_geometry()
     }
 
+    /// The number of lines whose end is before the position `ends_before` is asked for. Each line
+    /// starts where the one before it ends.
+    fn lines_before(&self, ends_before: impl Fn(i32) -> bool) -> usize {
+        let lines = &self.text_lines;
+        count_before(lines.len(), |index| ends_before(lines[index].first_text_source_index() + lines[index].length()))
+    }
+
     /// Get the pixel location relative to the top-left of the layout box given the text position.
     ///
     /// * `text_position` — the text position.
     pub fn hit_test_text_position(&self, mut text_position: i32) -> Rect {
-        if self.text_lines.is_empty() {
+        let Some(last) = self.text_lines.len().checked_sub(1) else {
             return Rect::default();
-        }
+        };
 
         if text_position < 0 {
             text_position = self.text_source_length;
         }
 
-        for (i, text_line) in self.text_lines.iter().enumerate() {
-            let end = text_line.first_text_source_index() + text_line.length();
+        let index = self.lines_before(|end| end <= text_position).min(last);
+        let text_line = &self.text_lines[index];
+        let character_hit = CharacterHit::new(text_position);
 
-            if end <= text_position && i + 1 < self.text_lines.len() {
-                continue;
-            }
+        let start_x = text_line.get_distance_from_character_hit(character_hit);
 
-            let character_hit = CharacterHit::new(text_position);
+        let next_character_hit = text_line.get_next_caret_character_hit(character_hit);
 
-            let start_x = text_line.get_distance_from_character_hit(character_hit);
+        let end_x = text_line.get_distance_from_character_hit(next_character_hit);
 
-            let next_character_hit = text_line.get_next_caret_character_hit(character_hit);
-
-            let end_x = text_line.get_distance_from_character_hit(next_character_hit);
-
-            let origin = self.line_origin(i);
-            return Rect::new(origin.x + start_x, origin.y, end_x - start_x, text_line.height());
-        }
-
-        Rect::default()
+        let origin = self.line_origin(index);
+        Rect::new(origin.x + start_x, origin.y, end_x - start_x, text_line.height())
     }
 
     /// Gets the bounding rectangles of a range of text, relative to the
@@ -812,9 +811,10 @@ impl TextLayout {
             return Vec::new();
         }
 
-        let mut result: Vec<Rect> = Vec::with_capacity(self.text_lines.len());
+        let mut result: Vec<Rect> = Vec::new();
+        let first = self.lines_before(|end| end <= start);
 
-        for (index, text_line) in self.text_lines.iter().enumerate() {
+        for (index, text_line) in self.text_lines.iter().enumerate().skip(first) {
             let origin = self.line_origin(index);
             // Current line isn't covered.
             if text_line.first_text_source_index() + text_line.length() <= start {
@@ -858,13 +858,11 @@ impl TextLayout {
     /// box. Positions outside the layout resolve to its nearest end line.
     pub fn line_index_at_y(&self, y: f64) -> Option<usize> {
         let last = self.text_lines.len().checked_sub(1)?;
-        Some(
-            self.text_lines
-                .iter()
-                .enumerate()
-                .find(|(index, line)| self.line_origin(*index).y + line.height() > y)
-                .map_or(last, |(index, _)| index),
-        )
+        // The lines go down the layout: the first one whose bottom is below `y`.
+        Some(count_before(last, |index| {
+            let ends_below = self.line_origin(index).y + self.text_lines[index].height() > y;
+            !ends_below
+        }))
     }
 
     /// Gets the character hit of a point relative to the top-left of the layout box.
@@ -889,11 +887,11 @@ impl TextLayout {
             return self.text_lines.len() as i32 - 1;
         }
 
-        for (index, text_line) in self.text_lines.iter().enumerate() {
-            if text_line.first_text_source_index() + text_line.length() < char_index {
-                continue;
-            }
+        // The line that ends at the position does not contain it unless the edge is trailing: the
+        // one after it does.
+        let first = self.lines_before(|end| end < char_index);
 
+        for (index, text_line) in self.text_lines.iter().enumerate().skip(first) {
             if char_index >= text_line.first_text_source_index()
                 && char_index
                     <= text_line.first_text_source_index() + text_line.length() - if trailing_edge { 0 } else { 1 }
@@ -1254,6 +1252,21 @@ impl TextLayout {
             line.dispose();
         }
     }
+}
+
+/// How many of `count` things in a row `is_before` is true for: it is for the first ones and not
+/// for the others. Few of them are asked about.
+pub(super) fn count_before(count: usize, is_before: impl Fn(usize) -> bool) -> usize {
+    let (mut low, mut high) = (0, count);
+    while low < high {
+        let middle = low + (high - low) / 2;
+        if is_before(middle) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    low
 }
 
 /// The metrics of a layout that come from the ink of its lines.
