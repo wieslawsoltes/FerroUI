@@ -2306,10 +2306,14 @@ What is kept and where:
   time cost 14.0 % more than without a cache, and costs 3.8 % less with this rule (alternating
   runs against the commit before section 9.27; the texts that repeat went from 10.8 % to
   13.6 % less). The cache remembers the
-  texts it was asked for and did not keep by sixteen bits of the hash of the request, four to
-  a slot of 16,384 (128 KiB, made when the cache is first full); a text that looks like one of
-  them is kept at its first request, which is what happens to every text while there is room.
-  A program with fewer texts than the cache keeps never sees any of this.
+  4,096 texts it was asked for last and did not keep, as many as it keeps layouts nothing holds,
+  by sixteen bits of the hash of the request, four to a slot of 1,024 (8 KiB, made when the
+  cache is first full); a text that looks like one of them is kept at its first request, which
+  is what happens to every text while there is room. A text that comes back after more others
+  than that (a price that swings around its base) is not kept: its layout would be let go
+  before the text came back once more. A table of 65,536 texts
+  that forgets none by age kept the prices of the gauntlet from their second swing on: 177
+  layouts a frame, each only to be let go, for no more hits. A program with fewer texts than the cache keeps never sees any of this.
 - Every change of the fonts of a thread (a font collection added or removed, glyph typefaces
   invalidated: the generation the glyph typeface lookups already follow) lets all kept layouts
   go, so no layout shaped with a font that is gone is found. A layout that is still shown stays
@@ -2330,6 +2334,7 @@ Tests: `text_layout_cache_tests.rs` (`the_same_text_with_the_same_properties_is_
 `disposing_a_shared_layout_leaves_it_to_its_other_holders`,
 `the_layouts_nothing_holds_are_let_go_from_the_oldest`,
 `a_full_cache_keeps_a_text_from_its_second_request`,
+`a_text_that_comes_back_after_more_others_than_the_cache_keeps_is_not_kept`,
 `long_texts_nothing_holds_are_let_go_by_their_length`,
 `a_change_of_the_fonts_lets_every_layout_go`) and `text_block_tests.rs`
 (`text_blocks_that_show_the_same_text_the_same_way_share_a_layout`,
