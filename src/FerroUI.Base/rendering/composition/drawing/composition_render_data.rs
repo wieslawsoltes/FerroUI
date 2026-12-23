@@ -22,17 +22,18 @@ pub struct CompositionRenderData {
 }
 
 impl CompositionRenderData {
+    /// The render data of a recording. `resources` is emptied, and keeps its storage for the next recording.
     pub(crate) fn new(
         compositor: &Rc<Compositor>,
         mut stream: RenderDataStream,
-        resources: Vec<RecordedResource>,
+        resources: &mut Vec<RecordedResource>,
     ) -> Rc<CompositionRenderData> {
         stream.seal_into_arena();
         let server = compositor.create_server_object(|server_compositor, _| ServerCompositionRenderData::new(server_compositor));
         Rc::new(CompositionRenderData {
             compositor: Rc::downgrade(compositor),
             stream: RefCell::new(stream),
-            resources: RefCell::new(SmallVec::from_vec(resources)),
+            resources: RefCell::new(resources.drain(..).collect()),
             items_sent: Cell::new(false),
             disposed: Cell::new(false),
             server,
@@ -58,12 +59,12 @@ impl CompositionRenderData {
     /// it held, emptied for another recording. The server-side render data stays: it receives
     /// the recording with the next batch, as it received the first one, where a new render data
     /// would be created for the recording and this one disposed (FerroUI addition,
-    /// desktop-performance.md, section 9.28). The caller registers the render data for
-    /// serialization and has the visual drawn again.
+    /// desktop-performance.md, section 9.28). `resources` is emptied as in [`Self::new`]. The
+    /// caller registers the render data for serialization and has the visual drawn again.
     pub(crate) fn replace_recording(
         &self,
         mut stream: RenderDataStream,
-        resources: Vec<RecordedResource>,
+        resources: &mut Vec<RecordedResource>,
     ) -> RenderDataStream {
         let mut held = self.stream.borrow_mut();
         let scratch = stream.seal_in_place_of(&mut held);
@@ -77,7 +78,7 @@ impl CompositionRenderData {
         self.items_sent.set(false);
         // The new recording took its references while it was recorded, so a resource of both
         // recordings stays referenced while those of the old one are released.
-        let old_resources = self.resources.replace(SmallVec::from_vec(resources));
+        let old_resources = self.resources.replace(resources.drain(..).collect());
         if let Some(compositor) = self.compositor.upgrade() {
             for resource in old_resources {
                 resource.with_resource(|r| r.release_on_compositor(&compositor));

@@ -231,7 +231,7 @@ impl RenderDataStream {
         server_brush: Option<RenderDataResource>,
         glyph_run: Option<std::sync::Arc<dyn IGlyphRunImpl>>,
     ) {
-        let glyph_run = glyph_run.map(|glyph_run| RenderDataResource::GlyphRun(Arc::new(glyph_run)));
+        let glyph_run = glyph_run.map(RenderDataResource::GlyphRun);
         let payload = DrawGlyphRunPayload {
             server_brush: self.resources.intern(server_brush),
             glyph_run: self.resources.intern(glyph_run),
@@ -350,6 +350,14 @@ impl RenderDataStream {
                         .unwrap_or_else(|| panic!("The pen is not compatible with composition"));
                     writer.write_object(BatchObject::value(shared));
                 }
+                RenderDataResource::SharedBrush(v) => {
+                    writer.write(TAG_BRUSH);
+                    writer.write_object(BatchObject::value(v.clone()));
+                }
+                RenderDataResource::SharedPen(v) => {
+                    writer.write(TAG_PEN);
+                    writer.write_object(BatchObject::value(v.clone()));
+                }
                 RenderDataResource::GeometryImpl(v) => {
                     writer.write(TAG_GEOMETRY_IMPL);
                     writer.write_object(BatchObject::value(v.clone()));
@@ -425,8 +433,8 @@ impl RenderDataStream {
         for _ in 0..resource_count {
             let resource = match reader.read::<u8>() {
                 TAG_NOT_SENT => RenderDataResource::NotSent,
-                TAG_BRUSH => RenderDataResource::Brush(Rc::new(value::<crate::media::SharedBrush>(reader))),
-                TAG_PEN => RenderDataResource::Pen(Rc::new(value::<crate::media::SharedPen>(reader))),
+                TAG_BRUSH => RenderDataResource::SharedBrush(value(reader)),
+                TAG_PEN => RenderDataResource::SharedPen(value(reader)),
                 TAG_GEOMETRY_IMPL => RenderDataResource::GeometryImpl(value(reader)),
                 TAG_GLYPH_RUN => RenderDataResource::GlyphRun(value(reader)),
                 TAG_BITMAP => RenderDataResource::Bitmap(value(reader)),
