@@ -545,6 +545,20 @@ fn create_root(child: Option<Ref<Control>>, client_size: Option<Size>, styles: &
     root
 }
 
+/// A list of `count` texts in a window of 300 by 400, with the scroll viewer around it and its items: what `layout_work_tests` counts.
+#[cfg(feature = "perf-counters")]
+pub(crate) fn list_of_texts(count: usize) -> (Ref<TestRoot>, Ref<ScrollViewer>, Rc<FerroList<String>>) {
+    let items = Rc::new(FerroList::from_items((0..count).map(|x| format!("Item {x}"))));
+    let source: ItemsSource = items.clone().into();
+    let list = create_unrooted_target(|o| {
+        o.items = Some(source);
+        o.item_template = Some(None);
+    });
+    let root = create_root(Some(list.items_control.clone().upcast()), Some(Size::new(300.0, 400.0)), &[]);
+    root.execute_initial_layout_pass();
+    (root, list.scroll, items)
+}
+
 fn create_is_visible_binding_style() -> Ref<Style> {
     Style::with_setters(
         Selectors::of_type::<ContentPresenter>(),
