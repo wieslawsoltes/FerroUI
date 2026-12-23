@@ -1171,8 +1171,9 @@ impl ValueStore {
                 // Lower-precedence frames cannot override an inline LocalValue slot.
             } else {
                 match self.get_or_promote_effective_value(owner, property) {
-                    // A value set over that of a rule that is off by now.
-                    Some(existing) if existing.is_overriden_current_value() && self.has_style() && self.waits_for_its_rule(entry) => {}
+                    // A value set over that of another rule, where this one is off.
+                    Some(existing)
+                        if existing.is_overriden_current_value() && self.has_style() && !self.is_giving(entry) && self.waits_for_its_rule(entry) => {}
                     Some(existing) => {
                         if priority <= existing.base_priority() {
                             // Fast path: when `entry` is already the active winning entry at this
@@ -1405,6 +1406,8 @@ impl ValueStore {
         self.record_current_write(property);
         self.value_changes(owner);
         let effective = self.get_or_add_effective_value(owner, property);
+        #[cfg(feature = "language-binding")]
+        self.is_set_over(owner, property);
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
 

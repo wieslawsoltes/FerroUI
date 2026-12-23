@@ -1865,7 +1865,7 @@ impl ValueStore {
     }
 
     /// Whether an entry the element made for itself is what gives its property the value now, or the one under an animation.
-    fn is_giving(&self, entry: &Rc<dyn IValueEntry>) -> bool {
+    pub(crate) fn is_giving(&self, entry: &Rc<dyn IValueEntry>) -> bool {
         let Some(value) = self.get_rare_effective_value(entry.property()) else { return false };
         let is_it = |giver: Rc<dyn IValueEntry>| std::ptr::addr_eq(Rc::as_ptr(&giver), Rc::as_ptr(entry));
         value.value_entry().is_some_and(is_it) || value.base_value_entry().is_some_and(is_it)
@@ -2175,6 +2175,18 @@ impl ValueStore {
         }
         self.rebuild_bloom_mask();
         next
+    }
+
+    /// A value is set over the one of a style (`set_current_value`). Where that follows a resource, the element keeps what its setters find by itself from now
+    /// on: a look may give the property the value of a weaker setter, and that one then hears its resource, as an expression listens while it gives the value.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn is_set_over(&self, owner: &FerroObject, property: &FerroProperty) {
+        if !self.style_now().is_some_and(|state| state.follows_resource(property.id())) {
+            return;
+        }
+        if let Some(state) = self.rare.state() {
+            self.keep_found_alone(owner, state);
+        }
     }
 
     #[cfg(feature = "language-binding")]

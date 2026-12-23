@@ -314,6 +314,11 @@ impl StyleState {
         all
     }
 
+    /// Whether a setter of a resource gives a property its value.
+    pub fn follows_resource(&self, id: u32) -> bool {
+        self.set().has_found() && self.follows.1 & crate::property_store::bloom_bit(id) != 0 && self.giver(id).is_some()
+    }
+
     /// The setter of a resource that gives a property its value.
     fn giver(&self, id: u32) -> Option<u32> {
         let resources = self.set().resources.iter().enumerate();

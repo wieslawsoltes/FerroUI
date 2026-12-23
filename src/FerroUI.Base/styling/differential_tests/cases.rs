@@ -208,3 +208,67 @@ fn an_ended_expression_of_a_style_does_not_tell_its_resource() {
         of.is(plain(), 1002, data::BindingPriority::Style, &told);
     });
 }
+
+/// A value set over that of a rule stays when the resource of a rule changes that does not give the property its value.
+#[test]
+fn a_current_value_stays_when_the_resource_of_a_weaker_rule_changes() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        resource(&resources, "second", 1001);
+        of.style_of(None, plain(), "first");
+        of.style_of(Some("one"), plain(), "second");
+        of.attach();
+        of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 3 to 1000 Style"]);
+        of.part.classes().add("one");
+        of.is(plain(), 1001, StyleTrigger, &["DiffPlain 1000 to 1001 StyleTrigger"]);
+        of.part.set_current_value(plain(), 60);
+        of.is(plain(), 60, StyleTrigger, &["DiffPlain 1001 to 60 StyleTrigger"]);
+        resource(&resources, "first", 1002);
+        of.is(plain(), 60, StyleTrigger, &[]);
+        resource(&resources, "second", 1003);
+        of.is(plain(), 1003, StyleTrigger, &["DiffPlain 60 to 1003 StyleTrigger"]);
+    });
+}
+
+/// A look over a value that was set over that of a rule gives the property the value of the next rule of the same priority, and that one is heard from then on.
+#[test]
+fn the_rule_that_follows_a_current_value_hears_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        resource(&resources, "second", 1001);
+        of.style_of(None, plain(), "first");
+        of.style_of(None, plain(), "second");
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.attach();
+        of.is(plain(), 1001, data::BindingPriority::Style, &["DiffPlain 3 to 1001 Style"]);
+        of.part.set_current_value(plain(), 60);
+        of.is(plain(), 60, data::BindingPriority::Style, &["DiffPlain 1001 to 60 Style"]);
+        of.part.classes().add("one");
+        let told = ["DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 60 to 1000 Style"];
+        of.is(plain(), 1000, data::BindingPriority::Style, &told);
+        resource(&resources, "second", 1002);
+        of.is(plain(), 1000, data::BindingPriority::Style, &[]);
+        resource(&resources, "first", 1003);
+        of.is(plain(), 1003, data::BindingPriority::Style, &["DiffPlain 1000 to 1003 Style"]);
+    });
+}
+
+/// A value set over that of a rule that is off by now is replaced by what the resource of that rule becomes: the property has no other giver.
+#[test]
+fn a_current_value_hears_the_resource_of_its_rule_that_is_off() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(Some("one"), plain(), "first");
+        of.attach();
+        of.part.classes().add("one");
+        of.part.set_current_value(plain(), 60);
+        of.is(plain(), 60, StyleTrigger, &["DiffPlain 3 to 1000 StyleTrigger", "DiffPlain 1000 to 60 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 60, StyleTrigger, &[]);
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, StyleTrigger, &["DiffPlain 60 to 1001 StyleTrigger"]);
+    });
+}
