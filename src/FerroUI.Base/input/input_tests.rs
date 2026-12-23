@@ -1,6 +1,7 @@
 //! Tests for the input core: input elements, focus, devices, pointer-over
 //! tracking, gestures and hit testing.
 
+use super::navigation::TreeWalk;
 use super::raw::*;
 use super::*;
 use crate::interactivity::{Interactive, InteractiveImpl, RoutedEventArgs, RoutingStrategies};
@@ -28,6 +29,8 @@ struct TestControl {
     /// When set, the children the control names in tab order
     /// (`children_in_tab_focus_order`).
     tab_focus_order: RefCell<Option<Vec<Ref<InputElement>>>>,
+    /// How often the children were asked for by the navigation.
+    children_read: Cell<usize>,
 }
 
 ferro_class!(TestControl: InputElement);
@@ -49,6 +52,7 @@ impl InputElementImpl for TestControl {
     }
 
     fn children_in_tab_focus_order(this: &Self) -> Option<Vec<Ref<InputElement>>> {
+        this.children_read.set(this.children_read.get() + 1);
         this.tab_focus_order.borrow().clone()
     }
 
@@ -77,6 +81,7 @@ impl TestControl {
             should_enable: Cell::new(true),
             custom_navigation: RefCell::new(None),
             tab_focus_order: RefCell::new(None),
+            children_read: Cell::new(0),
         })
     }
 
@@ -3057,6 +3062,89 @@ fn next_continue_returns_child_of_top_level() {
 fn next_continue_wraps() {
     let t = two_stacks(None, None);
     assert_eq!(next_of(&t.b[5], Next), Some("b1"));
+}
+
+#[test]
+fn a_tab_key_reads_the_children_of_a_panel_once() {
+    let (before, after) = (button("before"), button("after"));
+    let texts: Vec<_> = (0..300).map(|_| TestControl::new("text")).collect();
+    let panel = stack(&texts.iter().collect::<Vec<_>>());
+    let _top = stack_with(KeyboardNavigationMode::Cycle, &[&before, &panel, &after]);
+
+    // Over the panel and around the ends of the group, both ways.
+    for (from, direction, to) in
+        [(&before, Next, "after"), (&after, Previous, "before"), (&after, Next, "before"), (&before, Previous, "after")]
+    {
+        panel.children_read.set(0);
+        assert_eq!(next_of(from, direction), Some(to));
+        assert_eq!(panel.children_read.get(), 1, "from {} to {to}", from.label);
+    }
+}
+
+#[test]
+fn a_tab_key_reads_the_children_of_a_panel_of_groups_once() {
+    let (before, after) = (button("before"), button("after"));
+    let groups: Vec<_> = (0..300).map(|_| stack_with(KeyboardNavigationMode::Local, &[])).collect();
+    let panel = stack(&groups.iter().collect::<Vec<_>>());
+    let _top = stack_with(KeyboardNavigationMode::Cycle, &[&before, &panel, &after]);
+
+    for (from, direction, to) in [(&before, Next, "after"), (&after, Previous, "before")] {
+        panel.children_read.set(0);
+        assert_eq!(next_of(from, direction), Some(to));
+        assert_eq!(panel.children_read.get(), 1, "from {} to {to}", from.label);
+    }
+}
+
+/// Each step of a walk that goes on is the step of a walk that begins there, which knows nothing of the way: over
+/// trees with groups, hidden and disabled elements, and scopes that remember the element that had their focus.
+#[test]
+fn a_walk_that_goes_on_visits_what_walks_that_begin_anew_visit() {
+    let _keyboard = real_focus();
+    let mut seed = 7_u32;
+    let mut random = move |below: usize| {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (seed >> 16) as usize % below
+    };
+    let modes = [
+        KeyboardNavigationMode::None,
+        KeyboardNavigationMode::Once,
+        KeyboardNavigationMode::Local,
+        KeyboardNavigationMode::Contained,
+    ];
+    let mut steps = 0;
+    for _ in 0..30 {
+        let mut all = vec![stack_with(KeyboardNavigationMode::Cycle, &[])];
+        for _ in 0..50 {
+            let child = if random(6) == 0 { TestControl::scope("scope") } else { TestControl::new("child") };
+            child.set_focusable(random(3) == 0);
+            child.set_is_visible(random(8) != 0);
+            child.set_is_enabled(random(8) != 0);
+            if random(6) == 0 {
+                KeyboardNavigation::set_tab_navigation(&child, modes[random(modes.len())]);
+            }
+            all[random(all.len())].add_child(&child);
+            all.push(child);
+        }
+        let root = TestRoot::with_child(&all[0]);
+        for control in all.iter().filter(|control| control.focusable()) {
+            root.focus_manager().focus(Some(&element(control)), NavigationMethod::Unspecified, KeyModifiers::NONE);
+        }
+
+        let top = element(&all[0]);
+        for start in &all {
+            for step in [TreeWalk::next, TreeWalk::previous] {
+                let (mut goes_on, mut at) = (TreeWalk::default(), element(start));
+                for _ in 0..all.len() * 2 {
+                    let anew = step(&mut TreeWalk::default(), &at, &top);
+                    assert!(step(&mut goes_on, &at, &top) == anew);
+                    let Some(next) = anew else { break };
+                    at = next;
+                    steps += 1;
+                }
+            }
+        }
+    }
+    assert!(steps > 10_000, "only {steps} steps");
 }
 
 #[test]
