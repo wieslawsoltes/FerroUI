@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for over-time frame gating, parsing, and graph rendering in scripts/perf/gate.py."""
+"""Unit tests for over-time frame gating, counts of work, parsing, and graph rendering in scripts/perf/gate.py."""
 
 from __future__ import annotations
 
@@ -192,9 +192,113 @@ class PicturesTests(unittest.TestCase):
         rows = self.rows(self.side("base", "frames/deep", 239), self.side("candidate", "frames/deep", 241))
         self.assertFalse(rows["frames/deep pictures"].regressed)
 
-    def test_a_scene_in_which_every_frame_differs_has_no_such_line(self) -> None:
+    def test_a_scene_in_which_every_frame_differs_counts_those_left_out(self) -> None:
+        # The candidate draws every frame, the base left thirty out: no picture too many.
+        fast = self.side("candidate", "frames/cards", 240, every_frame=True)
+        slow = self.side("base", "frames/cards", 210, every_frame=True)
+        self.assertEqual("less work", self.rows(slow, fast)["frames/cards missed pictures"].verdict)
+        self.assertTrue(self.rows(fast, slow)["frames/cards missed pictures"].regressed)
+
+    def test_a_base_that_does_not_say_so_has_no_such_line(self) -> None:
         rows = self.rows(self.side("base", "frames/cards", 210), self.side("candidate", "frames/cards", 240, every_frame=True))
-        self.assertEqual(["frames/cards ui_ms_per_frame"], list(rows))
+        self.assertNotIn("frames/cards pictures", rows)
+        self.assertFalse(rows["frames/cards missed pictures"].regressed)
+
+
+class CountTests(unittest.TestCase):
+    """What a thread retires is judged by itself: the time of a frame and the instructions of the process say nothing of a few microseconds."""
+
+    @staticmethod
+    def side(name: str, *rounds: dict[str, object]) -> gate.Side:
+        side = gate.Side(name, Path("."), Path("."), name)
+        for fields in rounds:
+            line = {"bench": "frames/wall", "frames": 240, "rendered": 240, "ui_ms_per_frame": 0.0136, "instructions_per_frame": 22_000_000, **fields}
+            output = "GATE " + json.dumps(line)
+            gate.record(side, gate.parse_gate(output), gate.parse_gate_instructions(output))
+        return side
+
+    @staticmethod
+    def rows(base: gate.Side, candidate: gate.Side) -> dict[str, gate.Row]:
+        return {row.key: row for row in [*gate.compare(base, candidate, 0.05), *gate.follow_rows(base, candidate)]}
+
+    def ui(self, *counts: int) -> list[dict[str, object]]:
+        return [{"ui_instructions_per_frame": count} for count in counts]
+
+    def test_five_microseconds_of_the_ui_thread_are_a_regression(self) -> None:
+        base = self.side("base", {"ui_instructions_per_frame": 41_000, "render_instructions_per_frame": 21_900_000})
+        worse = self.side("candidate", {"ui_instructions_per_frame": 61_000, "render_instructions_per_frame": 21_880_000, "ui_ms_per_frame": 0.0188})
+        rows = self.rows(base, worse)
+        self.assertFalse(rows["frames/wall ui_ms_per_frame"].regressed, "the floor of the times hides them")
+        self.assertEqual("REGRESSED (instructions)", rows["frames/wall ui_instructions"].verdict)
+        self.assertFalse(rows["frames/wall render_instructions"].regressed)
+
+    def test_a_faster_frame_with_more_instructions_is_one_as_well(self) -> None:
+        rows = self.rows(self.side("base", *self.ui(400_000)), self.side("candidate", {"ui_instructions_per_frame": 410_000, "ui_ms_per_frame": 0.001}))
+        self.assertTrue(rows["frames/wall ui_instructions"].regressed)
+
+    def test_the_floor_and_the_share(self) -> None:
+        rows = self.rows(self.side("base", *self.ui(10_000)), self.side("candidate", *self.ui(11_900)))
+        self.assertEqual("ok", rows["frames/wall ui_instructions"].verdict)
+        rows = self.rows(self.side("base", *self.ui(1_000_000)), self.side("candidate", *self.ui(1_009_000)))
+        self.assertEqual("ok", rows["frames/wall ui_instructions"].verdict)
+
+    def test_every_round_has_to_count_more(self) -> None:
+        rows = self.rows(self.side("base", *self.ui(100_000, 101_000, 130_000)), self.side("candidate", *self.ui(110_000, 112_000, 111_000)))
+        self.assertEqual("within the spread of its rounds", rows["frames/wall ui_instructions"].verdict)
+        self.assertFalse(rows["frames/wall ui_instructions"].regressed)
+
+    def test_the_render_thread_is_judged_by_the_frames_of_the_clock(self) -> None:
+        # Twice the frames drawn, each for the same count.
+        rows = self.rows(
+            self.side("base", {"rendered": 120, "render_instructions_per_frame": 500_000}),
+            self.side("candidate", {"rendered": 240, "render_instructions_per_frame": 1_000_000}),
+        )
+        self.assertTrue(rows["frames/wall render_instructions"].regressed)
+        # Where every frame is another picture, those that were left out are no work saved.
+        rows = self.rows(
+            self.side("base", {"rendered": 210, "render_instructions_per_frame": 875_000, "every_frame": True}),
+            self.side("candidate", {"rendered": 240, "render_instructions_per_frame": 1_000_000, "every_frame": True}),
+        )
+        self.assertFalse(rows["frames/wall render_instructions"].regressed)
+
+    def test_the_old_rules_of_the_times_stay(self) -> None:
+        rows = self.rows(self.side("base", {"ui_ms_per_frame": 1.0}), self.side("candidate", {"ui_ms_per_frame": 1.2}))
+        self.assertTrue(rows["frames/wall ui_ms_per_frame"].regressed)
+
+    @staticmethod
+    def operation(name: str, size: int, follows: str, ui: int, **fields: object) -> dict[str, object]:
+        bench = f"operations/{name}[{size}]"
+        return {"bench": bench, "operation": name, "size": size, "follows": follows, "ui_instructions_per_frame": ui, **fields}
+
+    def test_a_change_costs_the_same_in_every_size(self) -> None:
+        def side(name: str, large: int) -> gate.Side:
+            return self.side(name, self.operation("a text", 1_000, "change", 40_000), self.operation("a text", 100_000, "change", large))
+
+        rows = self.rows(side("base", 41_000), side("candidate", 90_000))
+        self.assertEqual("REGRESSED (follows the size)", rows["follows/a text[1000..100000] ui_instructions"].verdict)
+        rows = self.rows(side("base", 90_000), side("candidate", 91_000))
+        self.assertEqual("over its limit (as the base)", rows["follows/a text[1000..100000] ui_instructions"].verdict)
+        rows = self.rows(side("base", 41_000), side("candidate", 41_000))
+        self.assertEqual("ok", rows["follows/a text[1000..100000] ui_instructions"].verdict)
+
+    def test_what_follows_the_size_follows_it_once(self) -> None:
+        def side(name: str, large: int) -> gate.Side:
+            return self.side(name, self.operation("a theme", 20, "size", 1_000_000), self.operation("a theme", 80, "size", large))
+
+        rows = self.rows(side("base", 4_000_000), side("candidate", 9_000_000))
+        self.assertTrue(rows["follows/a theme[20..80] ui_instructions"].regressed)
+        rows = self.rows(side("base", 4_000_000), side("candidate", 4_300_000))
+        self.assertFalse(rows["follows/a theme[20..80] ui_instructions"].regressed)
+
+    def test_memory_that_grows_and_memory_that_is_left(self) -> None:
+        def side(name: str, growth: int, left: int) -> gate.Side:
+            return self.side(name, self.operation("a content", 1_000, "size", 1_000_000, growth_bytes_per_frame=growth, left_bytes=left))
+
+        rows = self.rows(side("base", -200, 10_000), side("candidate", 5_000, 2_000_000))
+        self.assertEqual("REGRESSED (memory)", rows["operations/a content[1000] growth_bytes_per_frame"].verdict)
+        self.assertEqual("REGRESSED (memory)", rows["operations/a content[1000] left_bytes"].verdict)
+        rows = self.rows(side("base", -200, 10_000), side("candidate", 300, 60_000))
+        self.assertFalse(any(row.regressed for row in rows.values()))
 
 
 if __name__ == "__main__":
