@@ -82,11 +82,23 @@ struct RaisedEntry {
     handler: RaisedCallback,
 }
 
+impl RaisedEntry {
+    /// The routes the handler runs on: a class handler runs on the direct route whatever its own routes are, and who subscribed to
+    /// [`RoutedEventObservable`] itself hears every route.
+    #[inline]
+    fn routes(&self) -> RoutingStrategies {
+        self.filter.as_ref().map_or(RoutingStrategies::all(), |filter| filter.routes | RoutingStrategies::DIRECT)
+    }
+}
+
 /// The stream of `(sender, args)` notifications of a routed event: one for
 /// every element on the route of every raise. This is what class handlers
 /// are built on.
 pub struct RoutedEventObservable {
     handlers: HandlerList<RaisedEntry>,
+    /// The routes any of the handlers runs on; empty without a handler. It follows `handlers`, so that a route none of them runs on is
+    /// left out without a look at them (desktop-performance.md, section 9.28).
+    routes: Cell<RoutingStrategies>,
     /// The handlers of classes and of interactives together ([`RoutedEvent::listeners`]).
     listeners: Cell<u32>,
 }
@@ -103,10 +115,13 @@ impl RoutedEventObservable {
     }
 
     fn add_entry(&'static self, entry: RaisedEntry) -> Subscription {
+        self.routes.set(self.routes.get() | entry.routes());
         let token = self.handlers.add(Rc::new(entry));
         self.listeners.set(self.listeners.get() + 1);
         Subscription::new(Disposable::create(move || {
             self.handlers.remove(token);
+            let left = self.handlers.snapshot();
+            self.routes.set(left.iter().fold(RoutingStrategies::empty(), |routes, (_, entry)| routes | entry.routes()));
             self.listeners.set(self.listeners.get().saturating_sub(1));
         }))
     }
@@ -119,7 +134,7 @@ impl RoutedEventObservable {
 
     #[inline]
     fn notify(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) {
-        if self.handlers.is_empty() {
+        if !self.routes.get().intersects(e.route()) {
             return;
         }
         for (_, entry) in self.handlers.snapshot().iter() {
@@ -250,7 +265,11 @@ fn create_inner<TEventArgs: IRoutedEventArgs>(
         event_args_type_name: crate::type_names::stored_name::<TEventArgs>(),
         event_args_is: TEventArgs::is_args_type,
         owner_type,
-        raised: RoutedEventObservable { handlers: HandlerList::new(), listeners: Cell::new(0) },
+        raised: RoutedEventObservable {
+            handlers: HandlerList::new(),
+            routes: Cell::new(RoutingStrategies::empty()),
+            listeners: Cell::new(0),
+        },
         route_finished: RouteFinishedObservable { handlers: HandlerList::new() },
         instance_handlers: Cell::new(0),
     }))
@@ -404,6 +423,12 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
             filter: Some(ClassFilter { target_type, routes, handled_events_too }),
             handler: RaisedCallback::from_fn(handler),
         })
+    }
+
+    /// The routes a class handler of the event runs on now.
+    #[inline]
+    pub(crate) fn class_handler_routes(&self) -> RoutingStrategies {
+        self.inner.raised.routes.get()
     }
 
     #[inline]
