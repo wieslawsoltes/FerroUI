@@ -46,6 +46,17 @@ pub(crate) enum EntryKind {
     Own(Rc<Setter>),
 }
 
+impl RuleEntry {
+    /// The binding of a setter that follows a resource.
+    pub fn resource(&self) -> Option<Rc<dyn crate::data::BindingBase>> {
+        let EntryKind::Own(setter) = &self.kind else { return None };
+        match setter.value()? {
+            crate::styling::SetterValue::BindingBase(binding) if binding.is_resource_reference() => Some(binding),
+            _ => None,
+        }
+    }
+}
+
 /// A style as it applies to elements: where it comes from, when it is on, and what it gives.
 pub(crate) struct Rule {
     pub style: WeakRef<StyleBase>,
@@ -461,7 +472,7 @@ impl StyleSet {
         if let Some((_, state)) = self.states.borrow().iter().find(|(known, _)| *known == key) {
             return StateRef::new(self, *state);
         }
-        let has = |is_parent: bool, test: &ClassTest| {
+        let has = |_: &Rule, is_parent: bool, test: &ClassTest| {
             let (mask, of) = if is_parent { (key.parent, OF_PARENT) } else { (key.own, 0) };
             !test.is_twice && mask & test.mask == test.mask && test.high.iter().all(|class| key.high.contains(&(class | of)))
         };
@@ -478,11 +489,11 @@ impl StyleSet {
     }
 
     /// The state where `has` tells of the classes, one test after the other: for lists that have a class twice.
-    pub fn state_by_tests(self: &Rc<Self>, open: &[u64], has: &dyn Fn(bool, &ClassTest) -> bool) -> StateRef {
+    pub fn state_by_tests(self: &Rc<Self>, open: &[u64], has: &dyn Fn(&Rule, bool, &ClassTest) -> bool) -> StateRef {
         StateRef::new(self, self.state_where(open, has))
     }
 
-    fn state_where(self: &Rc<Self>, open: &[u64], has: &dyn Fn(bool, &ClassTest) -> bool) -> NonNull<StyleState> {
+    fn state_where(self: &Rc<Self>, open: &[u64], has: &dyn Fn(&Rule, bool, &ClassTest) -> bool) -> NonNull<StyleState> {
         let mut on: On = smallvec::smallvec![0; self.rules.len().div_ceil(64).max(1)];
         for (index, rule) in self.rules.iter().enumerate() {
             let is = match &rule.when {
@@ -491,7 +502,7 @@ impl StyleSet {
                     let place = self.open.binary_search(&(index as u32)).expect("the rule is open");
                     open[place / 64] >> (place % 64) & 1 != 0
                 }
-                Some(when) => when.holds(has),
+                Some(when) => when.holds(&|is_parent, test| has(rule, is_parent, test)),
             };
             if is {
                 set_on(&mut on, index, true);
@@ -729,6 +740,8 @@ impl PartialEq for StateRef {
 pub(crate) enum Place {
     /// Where it stands.
     Here,
+    /// Before every setter: of a value that the element has beside its rules.
+    Front,
     /// Of a setter: the rule, as its distance from the strongest, and the setter in it.
     Of(u32, u32),
     /// Of a property without a value: its number, as the distance from the largest.

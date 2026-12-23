@@ -137,7 +137,14 @@ first time. An edge also keeps, per place, the presence bits of the values still
 in a frame. Such a frame has a fixed rank against the rules: where it is weaker than the rule that
 gives the value, the change is told as without it; where it is stronger, or no rule gives the property
 any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
-to a look at the property.
+to a look at the property. Each change is told at the place where a look would meet its giver, a frame
+included (`place_of_frame`), so that what follows a handler goes on from there.
+
+**A template that names a missing resource.** Its expression has nothing to tell when it begins, and gives
+its property the default value from the next look at every property on: over the value of a style, and over
+an inherited one. The store notes that such an expression came (`note_unasked`, one bit of the element); the
+next step to another state asks for it at its place (`take_unasked`), and the bit is cleared. An element
+without one reads that bit where it has a frame of its own, and nothing otherwise.
 
 **What a template gives a part.** Most parts have a few fixed values and a few one-way template bindings
 from their template, all at the priority of a template. They are one list of the part (`TemplatePart`):
@@ -269,6 +276,14 @@ animated rules, and the values it looked up by key.
     animation counts as given;
   - where a look at every property follows, the look says when each setter gives its value; the order is
     not foretold (`reached`, `by_looks`), as a handler may have led the element to another state by then.
+- **What happened to one element alone** is not shared. An element keeps its found values by itself from then
+  on, for as long as it has rules (`keep_found_alone`), where somebody asks for the expression of a setter
+  that names a resource, as who has it may update or end it, and where a value is set over that of such a
+  setter (`set_current_value`): a look may give the property the value of a weaker setter then, which hears
+  its resource from that moment.
+- **The classes of the templated parent** (`ParentClasses`) are those of the control the rules came with. A
+  part that is given to another control asks the former one for the rules it had, until they are applied
+  anew, and the new one for those that come.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns. Where several are told together, those of
   styles that always hold come first, in the order of the document, then the others from the strongest

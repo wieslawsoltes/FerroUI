@@ -393,7 +393,6 @@ impl dyn EffectiveValueDyn {
     }
 
     /// Puts `next` in the place of `entry`, which gives the same.
-    #[cfg(feature = "language-binding")]
     pub(crate) fn give_instead(&self, entry: &Rc<dyn IValueEntry>, next: Rc<dyn IValueEntry>) {
         let state = self.state();
         for giver in [&state.value_entry, &state.base_value_entry] {

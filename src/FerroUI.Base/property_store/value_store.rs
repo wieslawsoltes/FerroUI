@@ -189,6 +189,8 @@ struct ValueStoreRareExt {
     below: OptionCell<Rc<inherited_record::InheritedRecord>>,
     /// Moves when a frame is added or removed.
     frames_changed: Cell<u32>,
+    /// A frame has an entry that gives its property a value and that nobody asked for it (`note_unasked`).
+    has_unasked: Cell<bool>,
     /// What the element keeps beside its state, when its styles need it.
     style_extra: RefCell<Option<style_part::StyleExtra>>,
     /// The state of an element that has this part; without it the store has the state itself.
@@ -987,9 +989,19 @@ impl ValueStore {
             frame.add_binding_expression(source.clone());
             if existing_priority.is_none_or(|p| priority <= p) {
                 source.start(true);
+                self.note_unasked(property, priority);
             }
         }
         source
+    }
+
+    /// An expression that found nothing when it began, as one of a resource that is missing, told nothing, and gives its property the default value from the
+    /// next look at every property on. An element that has such a one goes to its next state with a look at it (`take_unasked`).
+    fn note_unasked(&self, property: &FerroProperty, priority: BindingPriority) {
+        let is_given = |value: EffectiveValueRef| value.priority() <= priority || value.base_priority() <= priority;
+        if !self.get_rare_effective_value(property).is_some_and(is_given) {
+            self.rare().has_unasked.set(true);
+        }
     }
 
     /// A binding expression of the store that reads the templated parent of the owner started:
@@ -1159,8 +1171,9 @@ impl ValueStore {
                 // Lower-precedence frames cannot override an inline LocalValue slot.
             } else {
                 match self.get_or_promote_effective_value(owner, property) {
-                    // A value set over that of a rule that is off by now.
-                    Some(existing) if existing.is_overriden_current_value() && self.has_style() && self.waits_for_its_rule(entry) => {}
+                    // A value set over that of another rule, where this one is off.
+                    Some(existing)
+                        if existing.is_overriden_current_value() && self.has_style() && !self.is_giving(entry) && self.waits_for_its_rule(entry) => {}
                     Some(existing) => {
                         if priority <= existing.base_priority() {
                             if self.changes_in_place(&existing, property, entry, priority) {
@@ -1382,6 +1395,8 @@ impl ValueStore {
         self.record_current_write(property);
         self.value_changes(owner);
         let effective = self.get_or_add_effective_value(owner, property);
+        #[cfg(feature = "language-binding")]
+        self.is_set_over(owner, property);
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
 
