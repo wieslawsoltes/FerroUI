@@ -9623,3 +9623,24 @@ has a line for the frames that were drawn of a hundred now, and the scene `width
 
 `another_size_is_drawn_where_it_is_seen` has a panel with a background, a clip, a mask and a rotation, and without, and
 `a_visual_surface_follows_the_size_of_its_source` a surface of a source that draws nothing by its size.
+
+### 9.133 A still frame costs what changed in it
+
+The big still wall (58,696 tiles, a clock text that changes in every frame) took 0.019 ms of the UI thread for a frame where main took 0.014 ms, and the gate said
+nothing: it ignores differences under 0.05 ms, and the instructions it compares were those of the process, in which the 3.7 million of the render thread
+cover the 90,000 of the UI thread. Two places did work that followed the size of the tree.
+
+**A table the size of the first frame.** The set of the objects that wait for a commit has the places of the biggest commit it ever had, here half a
+million, and `HashSet::clear` writes a byte for each of them, for the three objects of a still frame. Buffers are given back after a burst only beyond 4 MB (section
+9.98). Main has more objects in the first frame of this wall and went beyond that limit; with fewer composition visuals the set stayed just below it, and
+kept its size for the life of the window. A set with few items for its places loses them one by one now (`utilities::clear_items`), whatever the
+limit does. The set of the brushes, pens and geometries of a recording is emptied the same way.
+
+**A list the size of the panel.** With the pointer in the window each frame has a hit test. A tile that clips was a composition visual, found through the
+index of the children; as an item (section 9.115) it is in one list with all that is under it, 235,000 items. The list had bounds for every 32 items, and a
+hit test looked at each of these 7,300 bounds. The blocks have levels now (`item_blocks.rs`): 32 items, 32 blocks of them, and so on, and a pass over the
+list leaves out the biggest block it misses. An item whose clip is missed is left out with everything the clip cuts, and where the clips around an item
+are is asked once for neighbours, not for each item through its holder.
+
+**The gate counts each thread.** The lines of the frame gates have the instructions of the UI thread and of the render thread (`thread_selfcounts` on macOS).
+They repeat within 0.3 %, whatever else the machine does, and a rise of 1 % on either thread is a failure, however short the time is.
