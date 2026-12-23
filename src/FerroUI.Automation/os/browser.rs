@@ -534,6 +534,10 @@ impl OsInteraction for BrowserCdpOsBackend {
         }])
     }
 
+    fn list_windows_for_pid(&self, _pid: u32) -> Result<Vec<OsWindowInfo>> {
+        self.list_windows()
+    }
+
     fn window_rect_for_pid(&self, _pid: u32) -> Result<OsWindowRect> {
         let (w, h) = self.viewport.lock().map(|g| *g).unwrap_or((1280, 800));
         Ok(OsWindowRect {

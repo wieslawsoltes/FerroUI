@@ -803,16 +803,16 @@ fn split_keyword_op<'a>(s: &'a str, kw: &str) -> Option<(&'a str, &'a str)> {
             ')' => paren = paren.saturating_sub(1),
             '[' => bracket += 1,
             ']' => bracket = bracket.saturating_sub(1),
-            _ if paren == 0 && bracket == 0 => {
-                if bytes[i..].len() >= kw_bytes.len()
-                    && bytes[i..i + kw_bytes.len()].eq_ignore_ascii_case(kw_bytes)
-                {
-                    let prev_ok = i == 0 || bytes[i - 1].is_ascii_whitespace() || bytes[i - 1] == b')' || bytes[i - 1] == b']';
-                    let next_idx = i + kw_bytes.len();
-                    let next_ok = next_idx >= bytes.len() || bytes[next_idx].is_ascii_whitespace() || bytes[next_idx] == b'(' || bytes[next_idx] == b'[';
-                    if prev_ok && next_ok && i > 0 && next_idx < bytes.len() {
-                        return Some((s[..i].trim(), s[next_idx..].trim()));
-                    }
+            _ if paren == 0
+                && bracket == 0
+                && bytes[i..].len() >= kw_bytes.len()
+                && bytes[i..i + kw_bytes.len()].eq_ignore_ascii_case(kw_bytes) =>
+            {
+                let prev_ok = i == 0 || bytes[i - 1].is_ascii_whitespace() || bytes[i - 1] == b')' || bytes[i - 1] == b']';
+                let next_idx = i + kw_bytes.len();
+                let next_ok = next_idx >= bytes.len() || bytes[next_idx].is_ascii_whitespace() || bytes[next_idx] == b'(' || bytes[next_idx] == b'[';
+                if prev_ok && next_ok && i > 0 && next_idx < bytes.len() {
+                    return Some((s[..i].trim(), s[next_idx..].trim()));
                 }
             }
             _ => {}

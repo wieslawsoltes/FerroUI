@@ -141,7 +141,7 @@ impl OsInteraction for AndroidAdbBackend {
             touch: true,
             multi_touch: false,
             window_management: false,
-            clipboard: true,
+            clipboard: false,
             native_dialogs: true,
             accessibility_tree: true,
             appearance: true,
@@ -309,6 +309,10 @@ impl OsInteraction for AndroidAdbBackend {
         }])
     }
 
+    fn list_windows_for_pid(&self, _pid: u32) -> Result<Vec<OsWindowInfo>> {
+        self.list_windows()
+    }
+
     fn window_rect_for_pid(&self, _pid: u32) -> Result<OsWindowRect> {
         let (w, h, scale) = self.display_metrics()?;
         Ok(OsWindowRect {
@@ -321,11 +325,24 @@ impl OsInteraction for AndroidAdbBackend {
     }
 
     fn set_clipboard(&self, text: &str) -> Result<()> {
-        self.adb_status(&["shell", "cmd", "clipboard", "set-text", text])
+        let out = self.adb_output(&["shell", "cmd", "clipboard", "set-text", text])?;
+        if out.contains("Unknown command") || out.contains("Can't find service") || out.contains("Error") {
+            return Err(AutomationError::unsupported(format!(
+                "adb cmd clipboard unavailable on this Android build: {}",
+                out.trim()
+            )));
+        }
+        Ok(())
     }
 
     fn get_clipboard(&self) -> Result<String> {
         let raw = self.adb_output(&["shell", "cmd", "clipboard", "get-text"])?;
+        if raw.contains("Unknown command") || raw.contains("Can't find service") || raw.contains("Error") {
+            return Err(AutomationError::unsupported(format!(
+                "adb cmd clipboard unavailable on this Android build: {}",
+                raw.trim()
+            )));
+        }
         Ok(raw.trim().to_owned())
     }
 

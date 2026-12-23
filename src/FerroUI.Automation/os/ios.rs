@@ -178,7 +178,7 @@ impl OsInteraction for IosSimctlBackend {
             keyboard: cfg!(target_os = "macos"),
             touch: cfg!(target_os = "macos"),
             multi_touch: cfg!(target_os = "macos"),
-            window_management: cfg!(target_os = "macos"),
+            window_management: false,
             clipboard: true,
             native_dialogs: cfg!(target_os = "macos"),
             accessibility_tree: cfg!(target_os = "macos"),
@@ -428,6 +428,10 @@ impl OsInteraction for IosSimctlBackend {
             focused: true,
             minimized: false,
         }])
+    }
+
+    fn list_windows_for_pid(&self, _pid: u32) -> Result<Vec<OsWindowInfo>> {
+        self.list_windows()
     }
 
     fn window_rect_for_pid(&self, _pid: u32) -> Result<OsWindowRect> {

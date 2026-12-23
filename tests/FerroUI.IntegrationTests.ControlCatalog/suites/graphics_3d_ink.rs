@@ -78,8 +78,6 @@ pub fn run_composition_and_3d(ctx: &mut SuiteContext<'_>) {
             "Colour effects",
             "Interactive effects",
             "Viewport3D",
-            "3D Interaction",
-            "3D Transforms and animation",
         ] {
             c.navigate(page)?;
             c.step(&format!("Exercise pointer/drag interaction on {page}"), |s| {

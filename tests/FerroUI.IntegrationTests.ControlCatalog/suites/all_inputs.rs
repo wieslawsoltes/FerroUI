@@ -58,13 +58,10 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
     ctx.run_case("all_inputs", "mouse_buttons_clicks_wheel_and_drag", |c| {
         c.navigate("Mouse")?;
         let arena = c.step("Locate #MouseTestArena", |s| {
-            let mut el = s.find(by::id("MouseTestArena")).resolve()?;
-            if !el.hittable {
-                let _ = s.find(by::id("MouseTestArena")).scroll_into_view();
-                let _ = s.pump_frame();
-                el = s.find(by::id("MouseTestArena")).resolve()?;
-            }
-            Ok(el)
+            let _ = s.find(by::id("MouseTestArena")).scroll_into_view();
+            let _ = s.pump_frame();
+            s.find(by::id("MouseTestArena"))
+                .wait_stable(std::time::Duration::from_secs(3))
         })?;
         let center = arena.click_point();
 
@@ -85,8 +82,9 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
                     PointF::new(center.x + 40.0, center.y + 15.0),
                     6,
                 )
-                .wheel_at(center, 1.0, -3.0)
                 .perform()?;
+            let _ = s.pump_frame();
+            s.mouse().wheel_at(center, 1.0, -3.0).perform()?;
             let _ = s.pump_frame();
             Ok(())
         })?;

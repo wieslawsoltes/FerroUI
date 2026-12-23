@@ -299,14 +299,9 @@ impl OsInteraction for WindowsOsBackend {
             0,
             MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
         )?;
-        thread::sleep(Duration::from_millis(18));
-        send_mouse(
-            fx,
-            fy,
-            mdata,
-            MOUSEEVENTF_MOVE | down | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
-        )?;
-        thread::sleep(Duration::from_millis(24));
+        thread::sleep(Duration::from_millis(20));
+        send_mouse(fx, fy, mdata, down)?;
+        thread::sleep(Duration::from_millis(32));
         for s in 1..=steps {
             let t = f64::from(s) / f64::from(steps);
             let pt = PointF::new(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
@@ -317,15 +312,11 @@ impl OsInteraction for WindowsOsBackend {
                 0,
                 MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
             )?;
-            thread::sleep(Duration::from_millis(16));
+            thread::sleep(Duration::from_millis(18));
         }
         let (tx, ty) = to_absolute(to);
-        send_mouse(
-            tx,
-            ty,
-            mdata,
-            MOUSEEVENTF_MOVE | up | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
-        )
+        thread::sleep(Duration::from_millis(16));
+        send_mouse(tx, ty, mdata, up)
     }
 
     fn mouse_wheel(&self, point: PointF, delta_x: f64, delta_y: f64) -> Result<()> {
@@ -961,7 +952,12 @@ unsafe fn capture_dc_dib(
         let count = (width as usize) * (height as usize);
         let raw = std::slice::from_raw_parts(bits as *const u8, count * 4);
         let mut pixels = vec![0u8; count * 4];
-        for (dst, src) in pixels.chunks_exact_mut(4).zip(raw.chunks_exact(4)) {
+        for (dst, src) in pixels
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(raw.as_chunks::<4>().0)
+        {
             dst[0] = src[2];
             dst[1] = src[1];
             dst[2] = src[0];

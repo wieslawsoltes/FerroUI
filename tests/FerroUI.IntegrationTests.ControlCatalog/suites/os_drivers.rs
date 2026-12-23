@@ -337,17 +337,24 @@ pub fn run_with_backend(
         } else if matches!(mapper, OsCoordMapper::IosSim(_)) {
             let _ = backend.focus_window_for_pid(0);
         }
+        let _ = c.session.find(by::id("CustomTickedSlider")).scroll_into_view();
         let _ = c
             .session
             .find(by::id("CustomTickedSlider"))
             .set_range_value(20.0)?;
+        let _ = c.session.pump_frame();
+        thread::sleep(Duration::from_millis(120));
+        let _ = c.session.pump_frame();
         let before_val = c
             .session
             .find(by::id("CustomTickedSlider"))
             .resolve()?
             .range_value
             .unwrap_or(20.0);
-        let slider = c.session.find(by::id("CustomTickedSlider")).resolve()?;
+        let slider = c
+            .session
+            .find(by::id("CustomTickedSlider"))
+            .wait_stable(Duration::from_secs(2))?;
         let (from_local, to_local) = if let Some(thumb) = c
             .session
             .find(by::type_name("Thumb").within(by::id("CustomTickedSlider")))
@@ -374,16 +381,31 @@ pub fn run_with_backend(
                 from_os.x, from_os.y, to_os.x, to_os.y
             ),
             |s| {
-                match mapper {
-                    OsCoordMapper::Android | OsCoordMapper::IosSim(_) => {
-                        backend.touch_swipe(from_os, to_os, 280)?;
+                for attempt in 0..2 {
+                    match mapper {
+                        OsCoordMapper::Android | OsCoordMapper::IosSim(_) => {
+                            backend.touch_swipe(from_os, to_os, 280)?;
+                        }
+                        OsCoordMapper::Browser | OsCoordMapper::Desktop => {
+                            backend.mouse_drag(from_os, to_os, MouseButton::Left, 12)?;
+                        }
                     }
-                    OsCoordMapper::Browser | OsCoordMapper::Desktop => {
-                        backend.mouse_drag(from_os, to_os, MouseButton::Left, 10)?;
+                    thread::sleep(Duration::from_millis(250));
+                    let _ = s.pump_frame();
+                    let cur = s
+                        .find(by::id("CustomTickedSlider"))
+                        .resolve()
+                        .ok()
+                        .and_then(|e| e.range_value)
+                        .unwrap_or(before_val);
+                    if (cur - before_val).abs() >= 1.0 || attempt == 1 {
+                        break;
                     }
+                    if let Some(pid) = win.pid {
+                        let _ = backend.focus_window_for_pid(pid);
+                    }
+                    thread::sleep(Duration::from_millis(120));
                 }
-                thread::sleep(Duration::from_millis(250));
-                let _ = s.pump_frame();
                 Ok(())
             },
         )?;

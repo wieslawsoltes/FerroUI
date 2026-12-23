@@ -801,8 +801,10 @@ impl OsInteraction for LinuxX11Backend {
                                 let _ = (libs.translate_coordinates)(
                                     dpy, win, root, 0, 0, &mut rx, &mut ry, &mut child,
                                 );
+                                #[allow(clippy::unnecessary_cast)]
+                                let id = win as u64;
                                 out.push(OsWindowInfo {
-                                    id: win as u64,
+                                    id,
                                     pid,
                                     title,
                                     bounds: OsWindowRect {

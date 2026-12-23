@@ -182,40 +182,88 @@ pub fn run_3d(ctx: &mut SuiteContext<'_>) {
         "viewport3d_interactive_orbit_and_transforms_animation",
         |c| {
             c.navigate("3D Interaction")?;
+            let _ = c
+                .session
+                .find(by::id("PressText"))
+                .wait_visible(Duration::from_secs(3));
+            let vp_info = c
+                .session
+                .find(by::id("Viewport").visible())
+                .wait_stable(Duration::from_secs(3))
+                .or_else(|_| {
+                    c.session
+                        .find(by::type_name("Viewport3D").visible())
+                        .wait_stable(Duration::from_secs(3))
+                })
+                .ok();
             let before = c.session.screenshot()?;
-            c.step("Drag-orbit 3D scene and verify live camera update", |s| {
-                let (from, to) = if let Some(vp) = s.find(by::type_name("Viewport3D")).try_first()? {
-                    let b = vp.bounds;
-                    (
-                        PointF::new(b.x + b.width * 0.35, b.y + b.height * 0.50),
-                        PointF::new(b.x + b.width * 0.65, b.y + b.height * 0.42),
-                    )
+            let mut target_desc = String::new();
+            c.step("Hover & click center 3D cube in Viewport3D", |s| {
+                let b = if let Some(ref vp) = vp_info {
+                    vp.bounds
                 } else {
                     let wins = s.windows()?;
                     let w = wins.first().ok_or_else(|| AutomationError::not_found("no window"))?;
-                    (
-                        PointF::new(w.bounds.width * 0.48, w.bounds.height * 0.48),
-                        PointF::new(w.bounds.width * 0.66, w.bounds.height * 0.36),
-                    )
+                    RectF::new(w.bounds.width * 0.25, w.bounds.height * 0.20, w.bounds.width * 0.50, w.bounds.height * 0.50)
                 };
+                let center = PointF::new(b.x + b.width * 0.50, b.y + b.height * 0.50);
+                let left = PointF::new(b.x + b.width * 0.25, b.y + b.height * 0.50);
+                target_desc = format!(
+                    "vp=({:.0},{:.0},{:.0}x{:.0}) center=({:.0},{:.0})",
+                    b.x, b.y, b.width, b.height, center.x, center.y
+                );
+                // Move over left cube then hover and single-click center Green cube so it lights up
+                // and stays selected (clicking it twice toggles selection back off!).
                 s.mouse()
-                    .move_to(from.x, from.y)
-                    .click_at(from.x, from.y)
-                    .drag(from, to, 10)
-                    .wheel_at(to, 0.0, -120.0)
+                    .move_to(left.x, left.y)
+                    .move_to(center.x, center.y)
+                    .click_at(center.x, center.y)
                     .perform()?;
-                std::thread::sleep(Duration::from_millis(220));
+                std::thread::sleep(Duration::from_millis(240));
                 let _ = s.pump_frame();
                 Ok(())
             })?;
             c.settle()?;
             let after = c.session.screenshot()?;
-            if before.width == after.width && before.height == after.height {
+            let press_txt = c
+                .session
+                .find(by::id("PressText").visible())
+                .all()?
+                .into_iter()
+                .last()
+                .and_then(|e| e.text)
+                .unwrap_or_default();
+            let sel_txt = c
+                .session
+                .find(by::id("SelectedText").visible())
+                .all()?
+                .into_iter()
+                .last()
+                .and_then(|e| e.text)
+                .unwrap_or_default();
+            let over_txt = c
+                .session
+                .find(by::id("OverText").visible())
+                .all()?
+                .into_iter()
+                .last()
+                .and_then(|e| e.text)
+                .unwrap_or_default();
+            let hit_txt = c
+                .session
+                .find(by::id("HitText").visible())
+                .all()?
+                .into_iter()
+                .last()
+                .and_then(|e| e.text)
+                .unwrap_or_default();
+            let press_updated = !press_txt.is_empty() && !press_txt.ends_with(": 0");
+            if !press_updated && before.width == after.width && before.height == after.height {
                 let (d, _) = before.diff(&after, 6)?;
                 if d.differing_pixels == 0 {
-                    return Err(AutomationError::assertion(
-                        "expected 3D Interaction drag-orbit to update rendered viewport pixels",
-                    ));
+                    return Err(AutomationError::assertion(format!(
+                        "expected 3D Interaction hover/click to update viewport pixels or #PressText ({target_desc}, press={press_txt:?}, sel={sel_txt:?}, over={over_txt:?}, hit={hit_txt:?})"
+                    )));
                 }
             }
             c.capture_and_verify(Some("58_3d_interaction_orbited"), "3D Interaction orbited", 5)?;

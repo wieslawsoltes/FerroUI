@@ -5,8 +5,8 @@
 It gives teams BOTH:
 1. **100% W3C WebDriver & Appium 2/3 API parity** (`AppiumServer`, `AppiumDriver`, `WebElement`, `By`, `ActionChains`, `Keys`, pure-Rust XPath 1.0, Appium XML Page Source, `ferroui-auto serve`) so standard Appium / WebDriver clients in Rust, Python (`appium-python-client`), Node.js (`webdriverio`), Java, C#, or Appium Inspector work out of the box with zero hacks.
 2. **An ultra-fast fluent FerroUI Rust DSL & portable `.fauto`/JSON scripting layer** (`Session`, `Locator`, `Expect`, `MouseBuilder`, `KeyboardBuilder`, `TouchBuilder`, `PenBuilder`, `GamepadBuilder`, `ferroui-auto run`).
-3. **Real zero-hack native OS automation drivers across all 6 platforms**: macOS CoreGraphics/AX (`macos-cgevent`), Windows Win32 (`windows-sendinput`), Linux runtime-loaded X11/XTest (`linux-xtest`), Browser Chrome DevTools Protocol (`browser-cdp-input`), Android `adb` (`android-adb`), and iOS Simulator `xcrun simctl` + Quartz canvas injection (`ios-simctl`).
-4. **Industry state-of-the-art Golden Visual Regression Testing** (`golden` feature): YIQ perceptual color distance, Vysniauskas anti-aliasing edge detection, 8×8 SSIM, selector-driven dynamic region masking, platform/theme/DPI baseline hierarchy, SHA-256 `manifest.json`, 3-panel `side_by_side.png` + `diff.png` artifacts, interactive 4-mode HTML Review Workbench (Side-by-Side, Wipe Slider, Onion-Skin, Blink), `ferroui-auto golden` CLI, and GitHub Actions Step Summary CI integration.
+3. **Full zero-hack native OS automation drivers across all 6 platforms**: macOS CoreGraphics/AX (`macos-cgevent`), Windows Win32 `SendInput` + `InjectTouchInput` + `SetWindowPos` + Clipboard (`windows-sendinput`), Linux runtime-loaded X11/XTest/EWMH (`linux-xtest`), Browser Chrome DevTools Protocol (`browser-cdp-input`), Android `adb` + `uiautomator` (`android-adb`), and iOS Simulator `xcrun simctl` + Quartz/AX `Simulator.app` (`ios-simctl`).
+4. **Industry state-of-the-art Golden Visual Regression Testing** (`golden` feature): YIQ perceptual color distance, Vysniauskas anti-aliasing edge detection, 8×8 SSIM, selector-driven dynamic region masking (with visual `MASK: <label>` diff borders), platform/theme/DPI baseline hierarchy, SHA-256 `manifest.json`, 3-panel `side_by_side.png` + `diff.png` artifacts, interactive 4-mode HTML Review Workbench (Side-by-Side, Wipe Slider, Onion-Skin, Blink), **JUnit XML (`golden_junit.xml`)**, `ferroui-auto golden` CLI (`compare`, `approve`, `report`, `prune`, `check-manifest`, `summary`), and GitHub Actions Step Summary CI integration.
 
 ---
 
@@ -129,7 +129,12 @@ let _audit = driver.execute_script("ferroui: visualAudit", vec![])?;
 driver.quit()?;
 ```
 
-Supported W3C WebDriver & Appium endpoints include `/status`, `/sessions`, `/session` (`POST`/`GET`/`DELETE`), `/timeouts`, `/title`, `/url`, `/back`, `/forward`, `/refresh`, `/source`, `/window`, `/window/handles`, `/window/rect`, `/window/{maximize,minimize,fullscreen}`, `/context`, `/contexts`, `/orientation`, `/appium/settings`, `/element`, `/elements`, `/element/active`, `/element/:eid/{element,elements,selected,attribute/:name,property/:name,css/:prop,text,name,rect,enabled,displayed,computedrole,computedlabel,click,clear,value,screenshot}`, `/actions` (`POST`/`DELETE`), `/screenshot`, `/appium/{start_recording_screen,stop_recording_screen}`, `/appium/device/{set_clipboard,get_clipboard,press_keycode,long_press_keycode,hide_keyboard,is_keyboard_shown,system_time,display_density,system_bars,app_state}`, `/alert/{text,accept,dismiss}`, `/execute/{sync,async}`, and `/se/log{/types}`.
+Supported W3C WebDriver Level 1/2 & Appium 2/3 endpoints & standards include:
+- **HTTP/1.1 & Appium Inspector Interop**: Full CORS headers (`Access-Control-Allow-Origin: *`), `OPTIONS` 204 preflight handling, `Transfer-Encoding: chunked` request/response decoding, URL path percent-encoding, and enriched Appium Inspector XML attributes (`index`, `package`, `class`, `clickable`, `checkable`, `long-clickable`, `focusable`, `scrollable`, `password`, `accessible`) honoring `appium:settings["snapshotMaxDepth"]`.
+- **Strict W3C Error Semantics**: Real detached-visual `stale element reference` (`404`), `element not interactable` (`400`), strict `no such alert` (`404`), `no such shadow root` (`404`), `no such frame` (`404`), `invalid session id` (`404`), `script timeout` (`500`), and `unexpected alert open` (`500`).
+- **Complete Route Surface**: `/status`, `/sessions`, `/session` (`POST`/`GET`/`DELETE`, including mobile Android/iOS capability session creation), `/timeouts`, `/title`, `/url`, `/back`, `/forward`, `/refresh`, `/source`, `/window`, `/window/new`, `/window/handles`, `/window/rect`, `/window/{maximize,minimize,fullscreen}`, `/frame`, `/frame/parent`, `/context`, `/contexts`, `/orientation`, `/appium/settings`, `/element`, `/elements`, `/element/active`, `/element/:eid/{element,elements,selected,attribute/:name,property/:name,css/:prop,text,name,rect,location,location_in_view,size,shadow,enabled,displayed,computedrole,computedlabel,click,clear,value,submit,screenshot}`, `/actions` (`POST` + real `DELETE` releasing held keys/buttons/contacts, `pointerCancel`, and Pointer Events Level 3 `altitudeAngle`/`azimuthAngle`), `/screenshot`, `/appium/{start_recording_screen,stop_recording_screen}`, `/appium/device/{set_clipboard,get_clipboard,press_keycode,long_press_keycode,hide_keyboard,is_keyboard_shown,system_time,display_density,system_bars,app_state,current_activity,current_package,lock,unlock,is_locked,terminate_app}`, `/alert/{text,accept,dismiss}` (with native OS alert button fallback when `os` is enabled), `/execute/{sync,async}`, and `/se/log{/types}`.
+- **Full `mobile:*` & `ferroui:*` Script Extensions**: `mobile: tap`, `mobile: doubleClickGesture`, `mobile: longClickGesture`, `mobile: swipeGesture` (directional + bounding-box or coordinate), `mobile: dragGesture`, `mobile: flingGesture`, `mobile: scroll`, `mobile: pinchOpenGesture`/`pinchCloseGesture`, `mobile: penStroke`, `mobile: gamepadPress`, `mobile: type`, `mobile: pressKey`, `mobile: hideKeyboard`, `mobile: isKeyboardShown`, `mobile: deviceInfo`, `mobile: deviceScreenInfo`, `mobile: activeAppInfo`, `mobile: listWindows`, `mobile: switchWindow`, `mobile: closeWindow`, `mobile: clickNativeDialogButton`, `mobile: queryAppState`, `mobile: activateApp`, `mobile: terminateApp`, `mobile: lock`/`unlock`/`isLocked`, `mobile: getClipboard`/`setClipboard`, plus `ferroui: action`, `ferroui: invokePattern`, `ferroui: visualAudit`, and `ferroui: frameStats`.
+- **Client Ergonomics**: `AppiumDriver::wait_until` (`WebDriverWait`-style explicit wait), `WebElement::{location, size, submit, is_stale}`, and full W3C/ARIA attribute mapping (`disabled`, `aria-*`, `clickable`, `checkable`, `focusable`, `scrollable`, `bounds`).
 
 ---
 
@@ -163,17 +168,19 @@ session.assert_element_golden(&mut goldens, by::id("DemoButton"), "demo_button",
 let report = goldens.finish()?;
 // Produces:
 // - golden_results.json          (machine-readable metrics + SHA-256)
+// - golden_junit.xml             (standard JUnit XML for CI test-result parsers)
 // - golden_report.html           (interactive 4-mode Review Workbench: Side-by-Side / Wipe Slider / Onion-Skin / Blink)
 // - golden_summary.md            (GitHub Actions $GITHUB_STEP_SUMMARY Markdown table)
-// - golden_artifacts/<name>/{expected,actual,diff,side_by_side}.png
+// - golden_artifacts/<name>/{expected,actual,diff,side_by_side}.png (with visual MASK borders)
 // - tests/goldens/manifest.json  (SHA-256 baseline integrity manifest)
 ```
 
 ### Golden CLI Tooling (`ferroui-auto golden`)
 
 ```sh
-# Compare two PNGs directly with YIQ + AA + SSIM and emit diff + side-by-side strip
-ferroui-auto golden compare expected.png actual.png --diff diff.png --sbs sbs.png --threshold 0.002 --min-ssim 0.985
+# Compare two PNGs directly with YIQ + AA + SSIM, optional color threshold & mask rects
+ferroui-auto golden compare expected.png actual.png --diff diff.png --sbs sbs.png \
+  --threshold 0.002 --color-threshold 0.10 --min-ssim 0.985 --mask 0,0,120,32
 
 # Approve failed/new actuals from a CI run into your golden baselines & update manifest.json
 ferroui-auto golden approve --results target/automation-reports/golden_results.json --baselines tests/goldens --filter buttons
@@ -181,27 +188,34 @@ ferroui-auto golden approve --results target/automation-reports/golden_results.j
 # Rebuild interactive 4-mode HTML Review Workbench from golden_results.json
 ferroui-auto golden report --results golden_results.json --out golden_report.html
 
+# Print GitHub Actions Markdown summary table directly to stdout (pipe into $GITHUB_STEP_SUMMARY)
+ferroui-auto golden summary --results golden_results.json
+
 # Detect (or --apply remove) orphaned baseline PNGs no longer referenced by any test
 ferroui-auto golden prune --results golden_results.json --baselines tests/goldens [--apply]
 
 # Verify every baseline in manifest.json exists and matches its SHA-256 checksum (CI gate)
 ferroui-auto golden check-manifest --baselines tests/goldens
+
+# CLI also connects directly to mobile Android (--android <serial>) and iOS Simulator (--ios <udid>)
+ferroui-auto --android emulator-5554 inspect
+ferroui-auto --ios <SIMULATOR_UDID> screenshot out.png
 ```
 
 ---
 
-## 5. Zero-Hack Native OS Automation Drivers (`os` feature)
+## 5. Full Zero-Hack Native OS Automation Drivers (`os` feature)
 
-Every platform provides a real `OsInteraction` driver with `mouse_move`, `mouse_click`, `mouse_double_click`, `mouse_drag`, `mouse_wheel`, `key_press`, `type_text`, `touch_tap`, `touch_swipe`, `capture_screen`, `capture_window_for_pid`, `window_rect_for_pid`, and `focus_window_for_pid`:
+Every platform implements the complete `OsInteraction` trait: `capabilities`, `screen_info`, `mouse_move`/`down`/`up`/`click`/`double_click`/`drag`/`wheel`, `key_down`/`up`/`press`/`chord`/`type_text`, `touch_tap`/`double_tap`/`long_press`/`swipe`/`pinch`, `capture_screen`, `capture_window_for_pid`, `list_windows`, `list_windows_for_pid`, `window_rect_for_pid`, `focus_window_for_pid`, `move_window_for_pid`, `resize_window_for_pid`, `minimize`/`maximize`/`restore`/`close_window_for_pid`, `get_clipboard`/`set_clipboard`, `click_native_dialog_button`, `native_accessibility_summary`, `set_appearance`, and `set_orientation`.
 
-| Platform | Backend | Underlying Native API |
+| Platform | Backend | Native OS APIs & Validated Capabilities |
 |---|---|---|
-| **Desktop macOS** | `os::macos::MacOsBackend` (`macos-cgevent`) | Pure CoreGraphics `CGEventPost` + `CGWindowListCopyWindowInfo` + ApplicationServices `AXIsProcessTrusted`/`AXUIElement` (`AXSheets`/`AXPress` native `NSAlert` dismissal) + `screencapture` (zero AppleScript) |
-| **Desktop Windows** | `os::windows::WindowsOsBackend` (`windows-sendinput`) | Pure Win32 `SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)` + `SendInput` + `EnumWindows`/`GetClientRect`/`ClientToScreen`/`SetForegroundWindow` + GDI `BitBlt` & `PrintWindow` (`PW_RENDERFULLCONTENT`) |
-| **Desktop Linux** | `os::linux::LinuxX11Backend` (`linux-xtest`) | Runtime `dlopen` of `libX11.so.6` + `libXtst.so.6` (`XTestFake*`, `XGetImage`, `_NET_WM_PID`, `XTranslateCoordinates`, `XRaiseWindow`, `XSetInputFocus`) — zero build-time X11 link deps; works on X11 & Xvfb |
-| **Browser WASM** | `os::browser::BrowserCdpOsBackend` (`browser-cdp-input`) | Chrome DevTools Protocol `Input.dispatchMouseEvent`, `Input.dispatchKeyEvent`, `Input.dispatchTouchEvent`, `Page.captureScreenshot` (routed through Chrome Blink's native input pipeline) |
-| **Mobile Android** | `os::android::AndroidAdbBackend` (`android-adb`) | Official Android SDK `adb shell input tap/swipe/text/keyevent`, `wm size`/`density`, `adb exec-out screencap -p` |
-| **Mobile iOS Simulator** | `os::ios::IosSimctlBackend` (`ios-simctl`) | Official `xcrun simctl` (`io screenshot`, `ui appearance`, `pbcopy`/`pbpaste`, `openurl`) + native CoreGraphics/AX `Simulator.app` canvas `CGEventPost` injection |
+| **Desktop macOS** | `os::macos::MacOsBackend` (`macos-cgevent`) | Pure CoreGraphics (`CGEventPost`, `CGMainDisplayID`, `CGWindowListCopyWindowInfo`, F1–F12 + chords) + ApplicationServices (`AXIsProcessTrusted`, `AXValueCreate` window move/resize/min/max/close, `AXUIElement` tree dump, `AXSheets` `NSAlert` `AXPress`) + `screencapture` (full + per-window `-l`) + `pbcopy`/`pbpaste` (zero AppleScript) |
+| **Desktop Windows** | `os::windows::WindowsOsBackend` (`windows-sendinput`) | Pure Win32 FFI (`SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)`, `GetDpiForSystem`, 5-button `SendInput`, F1–F12 + chords, real Win32 `InitializeTouchInjection` + `InjectTouchInput` multi-touch 2-finger pinch/long-press/swipe, `EnumWindows`/`SetWindowPos`/`SW_*`/`WM_CLOSE`, GDI `BitBlt` & `PrintWindow`, pure Win32 `CF_UNICODETEXT` clipboard, `#32770` dialog `BM_CLICK`, HWND+child accessibility tree) |
+| **Desktop Linux** | `os::linux::LinuxX11Backend` (`linux-xtest`) | Runtime `dlopen` of `libX11.so.6` + `libXtst.so.6` (zero build-time X11 link deps; works on X11 & Xvfb): `XTestFake*`, `XGetImage` full + per-window capture, `XDisplayWidthMM` DPI metrics, EWMH `_NET_WM_PID`/`_NET_WM_NAME`/`_NET_WM_STATE_MAXIMIZED_*`/`_NET_CLOSE_WINDOW`, `XMoveWindow`/`XResizeWindow`/`XIconifyWindow`, `WM_TRANSIENT_FOR` dialog handling, X11 accessibility hierarchy, `xclip`/`xsel`/`wl-copy` clipboard |
+| **Browser WASM** | `os::browser::BrowserCdpOsBackend` (`browser-cdp-input`) | Chrome DevTools Protocol: `Input.dispatchMouseEvent` (down/up/click/drag/wheel), `Input.dispatchKeyEvent` (F1–F12 + chords), real simultaneous 2-finger `Input.dispatchTouchEvent` (`touch_pinch` + `touch_long_press`), `Page.captureScreenshot`, `Emulation.setDeviceMetricsOverride` (resize/orientation), `Emulation.setEmulatedMedia` (dark/light), `Browser.setWindowBounds`, `Browser.grantPermissions` + `navigator.clipboard`, `Page.handleJavaScriptDialog`, `Accessibility.getFullAXTree` |
+| **Mobile Android** | `os::android::AndroidAdbBackend` (`android-adb`) | Official Android SDK `adb`: `wm size`/`density`, `input tap/swipe/text/keyevent/keycombination`, `touch_long_press`, `adb exec-out screencap -p`, **real `uiautomator dump` XML accessibility tree & `AlertDialog` button bounds parsing + tap**, `cmd uimode night`, `user_rotation` orientation, `launch_activity`/`force_stop`/`open_notifications`/`press_back`/`press_home` |
+| **Mobile iOS Simulator** | `os::ios::IosSimctlBackend` (`ios-simctl`) | Official `xcrun simctl` (`io screenshot`, `ui appearance`, `pbcopy`/`pbpaste`, `openurl`, `launch`/`terminate`/`privacy grant`) + macOS Quartz/AX `Simulator.app` canvas injection (`CGEventPost` tap/swipe/kbd/chord, **real 2-finger Option-drag `touch_pinch`**, `Cmd+Right/Left` orientation, `Simulator.app` `AXUIElement` tree & native alert `AXPress`) |
 
 ---
 
@@ -217,6 +231,13 @@ session.find(by::id("ClickStatus")).expect().has_text_containing("1")?;
 session.touch().pinch(PointF::new(300.0, 300.0), 25.0, 80.0, 8).perform()?;
 session.pen().tilt(18.0, -10.0).twist(30.0).stroke_line(PointF::new(120.0, 240.0), PointF::new(360.0, 260.0), 0.85, 10).perform()?;
 session.gamepad().dpad_down().a().perform()?;
+
+// Playwright-grade auto-waiting & flake-free stability helpers
+session.wait_idle(2, Duration::from_millis(30), Duration::from_secs(3))?;
+session.find(by::id("DemoButton")).wait_stable(Duration::from_secs(3))?;
+session.find(by::id("DemoButton")).wait_enabled(Duration::from_secs(3))?;
+session.find(by::id("ClickStatus")).wait_text_contains("1", Duration::from_secs(3))?;
+let _ = session.wait_until(Duration::from_secs(3), |s| Ok(s.find(by::id("DemoButton")).try_first()?))?;
 
 // Multi-window, PopupRoot inspection & live animation progression
 let popups = session.popups()?;
@@ -289,4 +310,4 @@ cargo test -p ferroui-integration-tests-control-catalog --no-default-features --
   --token ferroui-ios-test --all-pages --video --os-checks --out target/automation-reports/ios
 ```
 
-All outputs default under `target/automation-reports/` (gitignored) and include `report.html`, `report.json`, `junit.xml`, `golden_report.html`, `golden_results.json`, `golden_summary.md`, `screenshots/*.png`, and `videos/catalog_tour.apng`.
+All outputs default under `target/automation-reports/` (gitignored) and include `report.html`, `report.json`, `junit.xml`, `golden_report.html`, `golden_results.json`, `golden_junit.xml`, `golden_summary.md`, `screenshots/*.png`, and `videos/catalog_tour.apng`.
