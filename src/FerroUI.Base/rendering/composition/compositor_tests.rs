@@ -5687,6 +5687,32 @@ fn composition_work_of_children_that_come_and_leave_is_theirs() {
     }) <= 4);
 }
 
+/// A hidden visual lets go of a drawing that holds a brush, and the list it was in keeps what the others show (section 9.134).
+#[test]
+fn a_hidden_visual_that_lets_its_drawing_go_leaves_the_rest_of_the_list() {
+    use crate::visual::{LISTED_CHILDREN, LISTED_FOR_TESTS};
+
+    let s = CompositorCanvas::new();
+    let geometry = RectangleGeometry::with_rect(Rect::new(0.0, 0.0, 10.0, 10.0));
+    let brush = DrawingBrush::with_drawing(&rectangle_drawing(Brushes::red(), &geometry));
+    let tiles: Vec<_> = (0..10 * LISTED_CHILDREN)
+        .map(|index| TestBorder::filled((index % 40) as f64 * 5.0, (index / 40) as f64 * 5.0, 4.0, 4.0))
+        .collect();
+    tiles.iter().for_each(|tile| s.canvas.add(tile));
+    let hidden = &tiles[70];
+    hidden.set_background(Some((&brush).into()));
+    s.run_jobs();
+    assert!(item_of(hidden).data().is_some_and(|data| data.has_retained_resources()));
+
+    LISTED_FOR_TESTS.set(0);
+    hidden.set_is_visible(false);
+    hidden.invalidate_visual();
+    s.run_jobs();
+    assert!(LISTED_FOR_TESTS.get() <= 1);
+    assert!(hidden.composition_item().is_none());
+    assert_shows_what_is_below(&s, &s.root);
+}
+
 /// A list whose items change in every frame has the room for them from the frame before, and gives it back when far fewer change.
 #[test]
 fn the_room_for_changed_items_is_kept_while_as_many_change() {
