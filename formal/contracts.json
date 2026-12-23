@@ -64939,6 +64939,66 @@
       "file": "src/Skia/FerroUI.Skia/lib.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract",
       "pattern": "is_bitmap_cpu_readable"
+    },
+    {
+      "id": "src.ferro_ui_base.plain_text_line_one_glyph_a_character",
+      "file": "src/FerroUI.Base/media/text_formatting/plain_text_line.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlainTextLine.the_glyphs_are_the_text",
+      "pattern": "glyphs\\.len\\(\\)\\ ==\\ length\\ \\&\\&\\ glyphs\\.iter\\(\\)\\.enumerate\\(\\)\\.all\\(\\|\\(index,\\ glyph\\)\\|\\ glyph\\.glyph_cluster\\ ==\\ index\\ as\\ i32\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.plain_text_line_characters_of_the_text",
+      "file": "src/FerroUI.Base/media/text_formatting/plain_text_line.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlainTextLine.the_line_has_the_characters_of_the_text",
+      "pattern": "ReadOnlyMemory::new\\(text\\.iter\\(\\)\\.map\\(\\|\\&byte\\|\\ u16::from\\(byte\\)\\)\\.collect\\(\\)\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.item_blocks_forget_ends_at_the_first_unknown",
+      "file": "src/FerroUI.Base/rendering/composition/item_blocks.rs",
+      "law": "FerroLean.Src.FerroUIBase.ItemBlocks.forget_is_right",
+      "pattern": "Some\\(block\\)\\ if\\ !matches!\\(block,\\ BlockBounds::Unknown\\)\\ =>\\ \\*block\\ =\\ BlockBounds::Unknown,"
+    },
+    {
+      "id": "src.ferro_ui_base.item_blocks_goes_by_a_missed_block",
+      "file": "src/FerroUI.Base/rendering/composition/item_blocks.rs",
+      "law": "FerroLean.Src.FerroUIBase.ItemBlocks.goes_by_nothing_that_is_met",
+      "pattern": "if\\ !self\\.bounds\\(level,\\ block,\\ count,\\ of_item\\)\\.is_some_and\\(meets\\)\\ \\{\\s*return\\ block\\ \\*\\ items;"
+    },
+    {
+      "id": "src.ferro_ui_base.item_runs_stay_in_the_run_there_is",
+      "file": "src/FerroUI.Base/rendering/composition/item_runs.rs",
+      "law": "FerroLean.Src.FerroUIBase.ItemRuns.the_runs_are_the_list_after_every_change",
+      "pattern": "push\\(runs,\\ before\\[index\\]\\.part\\(from,\\ count\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.item_runs_written_range",
+      "file": "src/FerroUI.Base/rendering/composition/item_runs.rs",
+      "law": "FerroLean.Src.FerroUIBase.ItemRuns.the_server_has_the_list",
+      "pattern": "writer\\.write\\(first\\);\\s*writer\\.write\\(self\\.sent\\ \\-\\ first\\ \\-\\ last\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.child_order_number_now",
+      "file": "src/FerroUI.Base/rendering/composition/server/child_order.rs",
+      "law": "FerroLean.Src.FerroUIBase.ChildOrder.the_child_at_its_number_is_the_same_one",
+      "pattern": "return\\ \\(before\\ \\-\\ self\\.last\\.0\\ <\\ self\\.count_last\\)\\.then\\(\\|\\|\\ self\\.last\\.1\\ \\+\\ before\\ \\-\\ self\\.last\\.0\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.child_order_find_moved_rows",
+      "file": "src/FerroUI.Base/rendering/composition/server/child_order.rs",
+      "law": "FerroLean.Src.FerroUIBase.FewestMoved.no_choice_moves_fewer",
+      "pattern": "let\\ at\\ =\\ rows\\.partition_point\\(\\|\\(last,\\ \\.\\.\\)\\|\\ \\*last\\ <\\ start\\);"
+    },
+    {
+      "id": "src.ferro_ui_controls.selected_places_after_an_insertion",
+      "file": "src/FerroUI.Controls/selection/selected_places.rs",
+      "law": "FerroLean.Src.FerroUIControls.SelectedPlaces.places_after_an_insertion",
+      "pattern": "self\\.push\\(IndexRange::new\\(run\\.begin\\(\\)\\.max\\(index\\)\\ \\+\\ count,\\ run\\.end\\(\\)\\ \\+\\ count\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_controls.selected_places_told_when_removed",
+      "file": "src/FerroUI.Controls/selection/selected_places.rs",
+      "law": "FerroLean.Src.FerroUIControls.SelectedPlacesRemoved.what_is_removed_is_told_by_its_places",
+      "pattern": "removed\\(place\\.\\.place\\ \\+\\ left_out\\.count\\(\\)\\ as\\ usize\\);"
     }
   ]
 }
