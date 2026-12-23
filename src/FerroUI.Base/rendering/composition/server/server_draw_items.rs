@@ -460,8 +460,24 @@ impl ServerDrawItem {
         self.data.get()
     }
 
-    /// Where the item is in the clip around it, or in the holder.
+    /// Where the item is in the composition visual that shows it. What is added for the clips of other items around it, in which it is placed
+    /// (section 9.130), comes from the numbers of the items they cut: it is right before the clips are placed too.
     pub fn offset(&self) -> (f64, f64) {
+        let offset = self.offset.get();
+        let Some(holder) = self.holder.upgrade() else { return offset };
+        let Some(list) = holder.content().draw_items() else { return offset };
+        let (items, index) = (list.items.borrow(), self.index.get() as usize);
+        if !items.get(index).is_some_and(|item| std::ptr::eq(&**item, self)) {
+            return offset;
+        }
+        let around = items[..index].iter().enumerate().filter(|(at, item)| at + item.below() as usize >= index);
+        let offsets = around.map(|(_, item)| item.offset.get()).chain([offset]);
+        offsets.fold((0.0, 0.0), |(x, y), (left, top)| (x + left, y + top))
+    }
+
+    /// Where the item is in the clip around it, or in the holder.
+    #[cfg(test)]
+    pub(crate) fn place_in_clip(&self) -> (f64, f64) {
         self.offset.get()
     }
 

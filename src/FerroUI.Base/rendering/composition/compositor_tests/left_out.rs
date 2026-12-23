@@ -49,3 +49,25 @@ fn an_item_that_passes_a_child_visual_among_as_many_items_is_drawn_again() {
     s.assert_hit_test_first(45.0, 65.0, None, Some(&layer));
     assert_eq!(vec!["Red", "Blue"], drawn(&log));
 }
+
+/// Where an item is in the composition visual that shows it is what `ServerDrawItem::offset` says, however many clips of other items are around it.
+#[test]
+fn the_offset_of_an_item_is_the_one_in_the_composition_visual_that_shows_it() {
+    let s = CompositorCanvas::new();
+    let clip = |x, y| {
+        let border = TestBorder::filled(x, y, 60.0, 60.0);
+        border.set_clip_to_bounds(true);
+        border
+    };
+    let (outer, middle) = (clip(30.0, 50.0), clip(5.0, 2.0));
+    let inner = TestBorder::filled(3.0, 4.0, 10.0, 10.0);
+    middle.add(&inner);
+    outer.add(&middle);
+    s.canvas.add(&outer);
+    s.run_jobs();
+    let offsets = || server_items(&s, &s.root).iter().map(|item| item.offset()).collect::<Vec<_>>();
+    assert_eq!(vec![(30.0, 50.0), (35.0, 52.0), (38.0, 56.0)], offsets());
+    outer.set_bounds(Rect::new(40.0, 50.0, 60.0, 60.0));
+    s.run_jobs();
+    assert_eq!(vec![(40.0, 50.0), (45.0, 52.0), (48.0, 56.0)], offsets());
+}
