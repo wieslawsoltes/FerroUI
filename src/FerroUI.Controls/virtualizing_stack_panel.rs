@@ -55,6 +55,8 @@ struct VirtualizingStackPanelState {
     is_in_layout: Cell<bool>,
     is_waiting_for_viewport_update: Cell<bool>,
     last_estimated_element_size_u: Cell<f64>,
+    /// The estimate the size of the last measure was made with.
+    measured_estimate: Cell<f64>,
     /// The ancestor that implements the scroll anchor provider contract.
     scroll_anchor_provider: RefCell<Option<WeakRef<Visual>>>,
     /// Whether the realized elements in the viewport are anchor candidates of that ancestor, so
@@ -80,6 +82,9 @@ struct VirtualizingStackPanelState {
     items_control_property_changed: RefCell<Option<Subscription>>,
     /// What a derived panel draws around its items (the group headers of `ItemsStackPanel`).
     item_spacing: RefCell<Option<Rc<dyn IItemSpacing>>>,
+    /// Measures for every viewport, for the test that compares the two.
+    #[cfg(test)]
+    measures_every_viewport: Cell<bool>,
 }
 
 /// The space a panel keeps around one item for what it draws there itself (#1258).
@@ -834,6 +839,7 @@ impl VirtualizingStackPanel {
                 is_in_layout: Cell::new(false),
                 is_waiting_for_viewport_update: Cell::new(false),
                 last_estimated_element_size_u: Cell::new(25.0),
+                measured_estimate: Cell::new(f64::NAN),
                 scroll_anchor_provider: RefCell::new(None),
                 anchors_items: Cell::new(true),
                 recycle_pool: RefCell::new(HashMap::new()),
@@ -849,6 +855,8 @@ impl VirtualizingStackPanel {
                 last_known_extended_viewport: Cell::new(Rect::default()),
                 items_control_property_changed: RefCell::new(None),
                 item_spacing: RefCell::new(None),
+                #[cfg(test)]
+                measures_every_viewport: Cell::new(false),
             }),
             measure_elements: RefCell::new(None),
             realized_elements: RefCell::new(None),
@@ -868,6 +876,12 @@ impl VirtualizingStackPanel {
         for element in &elements {
             self.unregister_anchor_candidate(element);
         }
+    }
+
+    /// Measures for every viewport from now on, as upstream does (`is_measured_for`).
+    #[cfg(test)]
+    pub(crate) fn measure_every_viewport(&self) {
+        self.state.measures_every_viewport.set(true);
     }
 
     /// Sets what keeps space around the items, and lays them out again.
@@ -1180,10 +1194,12 @@ impl VirtualizingStackPanel {
     fn calculate_desired_size(&self, orientation: Orientation, item_count: i32, viewport: &MeasureViewport) -> Size {
         let mut size_u = 0.0;
         let size_v = viewport.measured_v;
+        let estimate = self.state.last_estimated_element_size_u.get();
+        self.state.measured_estimate.set(estimate);
 
         if viewport.last_index >= 0 {
             let remaining = item_count - viewport.last_index - 1;
-            size_u = viewport.realized_end_u + (remaining as f64 * self.state.last_estimated_element_size_u.get());
+            size_u = viewport.realized_end_u + (remaining as f64 * estimate);
         }
 
         if orientation == Orientation::Horizontal {
@@ -1868,6 +1884,7 @@ impl VirtualizingStackPanel {
         let vertical = self.orientation() == Orientation::Vertical;
         let old_viewport = self.viewport.get();
         let old_extended_viewport = self.state.last_measured_extended_viewport.get();
+        let was_waiting = self.state.is_waiting_for_viewport_update.get();
         let old_viewport_start = if vertical { old_viewport.top() } else { old_viewport.left() };
         let old_viewport_end = if vertical { old_viewport.bottom() } else { old_viewport.right() };
         let old_extended_viewport_start =
@@ -1968,8 +1985,96 @@ impl VirtualizingStackPanel {
             // externally-triggered measures (e.g. from `on_items_changed`),
             // ensuring enough items are realized.
             self.state.last_measured_extended_viewport.set(extended_viewport);
-            self.invalidate_measure();
+            if was_waiting || !self.is_measured_for(vertical, new_extended_viewport_start, new_extended_viewport_end) {
+                self.invalidate_measure();
+            }
         }
+    }
+
+    /// Whether a measure for the viewport from `viewport_start` to `viewport_end` would leave the
+    /// panel as it is: no element comes into view and none leaves, and the size is made with the
+    /// estimate of before. Most steps of a scrolled list are smaller than an item, and upstream
+    /// measures, arranges and registers all that is in view again for each of them.
+    ///
+    /// The conditions are those of `get_or_estimate_anchor_element_for_viewport` and of
+    /// `realize_elements`. With a cache the panel measures once for many viewports by itself, and
+    /// the elements that come into view are registered as anchors by the arrange that follows.
+    fn is_measured_for(&self, vertical: bool, viewport_start: f64, viewport_end: f64) -> bool {
+        let state = &self.state;
+        #[cfg(test)]
+        if state.measures_every_viewport.get() {
+            return false;
+        }
+        if !self.is_measure_valid()
+            || state.buffer_factor.get() != 0.0
+            || state.scroll_to_index.get() >= 0
+            || state.focus_trail.get() != (false, false)
+            || state.item_spacing.borrow().is_some()
+        {
+            return false;
+        }
+        let Some(realized_elements) = self.realized_elements.borrow().clone() else {
+            return false;
+        };
+        let (first, last) = (realized_elements.first_index(), realized_elements.last_index());
+        let last_item = self.items().count() as i32 - 1;
+        let start = realized_elements.start_u();
+        if first < 0 || start.is_nan() {
+            return false;
+        }
+
+        // The element the measure starts with is the first one.
+        if MathUtilities::is_zero(viewport_start) {
+            if first != 0 || start != 0.0 {
+                return false;
+            }
+        } else {
+            let size = self.bounds().size();
+            let end = if vertical { size.height } else { size.width };
+            if start >= viewport_end
+                || !state.has_reached_end.get() && MathUtilities::greater_than_or_close(viewport_end, end)
+            {
+                return false;
+            }
+        }
+        // None is missing before it.
+        if start > viewport_start && first > 0 {
+            return false;
+        }
+
+        // Each of the others is needed, each has the size it had, and none is missing after them.
+        let orientation = if vertical { Orientation::Vertical } else { Orientation::Horizontal };
+        let mut u = start;
+        for (i, element) in realized_elements.elements().iter().enumerate() {
+            let Some(element) = element.as_ref().filter(|element| element.is_measure_valid()) else {
+                return false;
+            };
+            if i > 0 && u >= viewport_end {
+                return false;
+            }
+            let index = first + i as i32;
+            let size_u = self.element_size_u(element, index, orientation);
+            if size_u != realized_elements.size_u_at(i) {
+                return false;
+            }
+            u += size_u;
+            if i == 0 && u <= viewport_start {
+                return false;
+            }
+        }
+        if u < viewport_end && last < last_item {
+            return false;
+        }
+
+        // The focus is not in the first or the last one with another beside it (the focus trail).
+        if let Some(focused) = self.index_of_keyboard_focus(&realized_elements) {
+            if (focused == first && first > 0) || (focused == last && last < last_item) {
+                return false;
+            }
+        }
+
+        let estimate = self.estimate_element_size_u();
+        last >= last_item || estimate == state.measured_estimate.get()
     }
 
     fn on_items_control_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
