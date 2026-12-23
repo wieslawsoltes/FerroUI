@@ -377,7 +377,10 @@ MEMORY_FACTORS = {"build_mb": 2.0, "show_mb": 2.0, "first_frame_mb": 2.0, "start
                   "frames_mb": 2.0,
                   # What the measured frames added to it: what is kept of every frame shows here long
                   # before it is a share of the memory of the process.
-                  "footprint_growth_mb": 4.0}
+                  "footprint_growth_mb": 4.0,
+                  # What the second half of them added (`late_growth`): a scene that fills its caches
+                  # levels off, one that keeps something of every frame does not.
+                  "late_growth_mb": 4.0}
 MEMORY_FLOOR_MB = 1.0
 # - The sizes of the objects an element is made of (`SIZES {...}`): exact, so any growth is one.
 SIZE_FACTOR = 0.0
@@ -609,6 +612,14 @@ def operation_counts(record: dict) -> list[tuple[Metric, float]]:
     ]
 
 
+def late_growth(record: dict) -> dict[str, float]:
+    """By how much the memory of the process grew in the second half of the measured frames."""
+    timeline = record.get("footprint_timeline_mb")
+    if not isinstance(timeline, list) or len(timeline) < 4:
+        return {}
+    return {"late_growth_mb": float(timeline[-1]) - float(timeline[len(timeline) // 2])}
+
+
 def parse_gate(output: str) -> list[tuple[Metric, float]]:
     """The metrics of the `GATE {...}` and `SIZES {...}` lines of the frame gate."""
     found = []
@@ -641,10 +652,11 @@ def parse_gate(output: str) -> list[tuple[Metric, float]]:
             if name in record:
                 metric = Metric(f"{bench} {name}", "ms", factor, STARTUP_FLOOR_MS)
                 found.append((metric, float(record[name])))
+        memory = {**record, **late_growth(record)}
         for name, factor in MEMORY_FACTORS.items():
-            if name in record:
+            if name in memory:
                 metric = Metric(f"{bench} {name}", "MB", factor, MEMORY_FLOOR_MB)
-                found.append((metric, float(record[name])))
+                found.append((metric, float(memory[name])))
     return found
 
 
