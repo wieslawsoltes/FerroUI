@@ -259,6 +259,13 @@ impl TestPanel {
         self.provider.handlers.len()
     }
 
+    /// Children came or went by the list of `of`: a panel tells who listens to the places of its children, as one with a handler of the list does.
+    pub fn children_changed(of: &Ref<StyledElement>) {
+        if let Some(panel) = of.cast::<TestPanel>() {
+            panel.raise(&ChildIndexChangedEventArgs::child_indexes_reset());
+        }
+    }
+
     fn raise(&self, e: &ChildIndexChangedEventArgs) {
         for (_, handler) in self.provider.handlers.snapshot().iter() {
             handler(e);

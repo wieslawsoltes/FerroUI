@@ -670,6 +670,7 @@ impl World {
                 if let Some(parent) = element.parent() {
                     if self.has("tree") {
                         parent.logical_children().remove(&element);
+                        TestPanel::children_changed(&parent);
                     }
                     let mut above = self.elements.borrow()[self.below(count)].clone();
                     let mut walk = Some(above.clone());
@@ -682,6 +683,7 @@ impl World {
                     }
                     if self.has("tree") {
                         above.logical_children().add(element.clone());
+                        TestPanel::children_changed(&above);
                     }
                 }
             }
@@ -752,6 +754,7 @@ impl World {
                 }
                 self.tell(|| format!("{count} is below {at}"));
                 element.logical_children().add(new);
+                TestPanel::children_changed(&element);
             }
             _ => {
                 self.tell(|| "DiffCoerced is coerced".to_string());
