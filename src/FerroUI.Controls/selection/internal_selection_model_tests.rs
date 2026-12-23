@@ -268,8 +268,9 @@ fn preserves_selection_on_source_changed() {
 // somebody else listens to is changed item by item, as in the reference.
 #[test]
 fn kept_items_are_those_of_a_list_that_tells_of_every_item() {
-    for single_select in [false, true] {
-        let source = Rc::new(FerroList::from_items(0..40));
+    // All items are different, or some are equal.
+    for (single_select, kinds) in [(false, i32::MAX), (true, i32::MAX), (false, 60), (true, 60), (false, 3)] {
+        let source = Rc::new(FerroList::from_items((0..40).map(|item| item % kinds)));
         let [kept, listed, heard] =
             [(); 3].map(|()| create_target_with(single_select, Some(ItemsSource::from(source.clone())), false));
         listed.writable_selected_items();
@@ -281,7 +282,7 @@ fn kept_items_are_those_of_a_list_that_tells_of_every_item() {
             seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
             (seed >> 16) as usize % below
         };
-        let mut new_items = 40..;
+        let mut new_items = (40..).map(|item| item % kinds);
         for step in 0..3_000 {
             if source.is_empty() {
                 source.add_range(new_items.by_ref().take(30));
@@ -318,9 +319,11 @@ fn kept_items_are_those_of_a_list_that_tells_of_every_item() {
 
             let expected = heard.items_in_selection_order();
             for target in [&kept, &listed] {
-                assert_eq!(target.items_in_selection_order(), expected, "step {step}, single select: {single_select}");
-                assert!(target.knows_places());
-                assert_eq!(target.items_before_reset(), ISelectionModel::selected_items(&**target).to_vec(), "step {step}");
+                assert_eq!(target.items_in_selection_order(), expected, "step {step}, single select: {single_select}, {kinds} kinds");
+                assert!(target.knows_places() || kinds < i32::MAX);
+                if target.knows_places() {
+                    assert_eq!(target.items_before_reset(), ISelectionModel::selected_items(&**target).to_vec(), "step {step}");
+                }
             }
         }
     }

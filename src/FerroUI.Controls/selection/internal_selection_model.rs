@@ -40,7 +40,8 @@ pub struct InternalSelectionModel {
     /// Whether there is a list, of no items too. One item that can be selected at a time has none until something is done to the list.
     has_list: Cell<bool>,
     /// Where each item of the list is in the source: what leaves the selection is found in the list by it, not by a search for every
-    /// item, and the items are known in the order of the source. `None` where others changed the list.
+    /// item, and the items are known in the order of the source. `None` where others changed the list, or where two of its items are equal
+    /// and the one that left the selection was not the first.
     places: RefCell<Option<SelectedPlaces>>,
     /// Where the items are in the list that left the source, until the change of the selection is told.
     gone_places: RefCell<SmallVec<[Range<usize>; 1]>>,
@@ -432,6 +433,7 @@ impl InternalSelectionModel {
         let writable_selected_items = self.writable_selected_items.borrow().clone();
         let Some(items) = writable_selected_items else {
             let mut items = self.kept_items.take();
+            places = places.filter(|_| Self::are_first(&items, &leaving));
             if places.is_some() {
                 for left in leaving {
                     items.drain(left);
@@ -458,7 +460,8 @@ impl InternalSelectionModel {
         // Who else hears of the list hears of its items one by one.
         let own_handlers = usize::from(self.selected_items_subscription.get().is_some());
         let is_heard = items.collection_changed_handler_count() > own_handlers || items.property_changed().has_handlers();
-        if places.is_some() && !is_heard {
+        places = places.filter(|_| !is_heard && Self::are_first(&items.snapshot(), &leaving));
+        if places.is_some() {
             for left in leaving {
                 items.remove_range(left.start, left.len());
             }
@@ -479,6 +482,27 @@ impl InternalSelectionModel {
         }
         items.add_range(selected);
         self.keep_places(places, e);
+    }
+
+    /// Whether the items at `leaving`, each place without the items before it, are those that leave the list: of items that are equal
+    /// the first one does, so none of what stays before them is equal to one of them.
+    fn are_first(items: &[Option<BoxedValue>], leaving: &[Range<usize>]) -> bool {
+        let mut staying = SmallVec::<[&[Option<BoxedValue>]; 2]>::new();
+        let (mut rest, mut count) = (items, 0);
+        for left in leaving {
+            // The source changed twice before it was told, the second time further to the front.
+            let Some(between) = left.start.checked_sub(count) else { return false };
+            let (stays, after) = rest.split_at(between);
+            let (leaves, after) = after.split_at(left.len());
+            if !stays.is_empty() {
+                staying.push(stays);
+            }
+            if leaves.iter().any(|item| staying.iter().any(|stays| stays.contains(item))) {
+                return false;
+            }
+            (rest, count) = (after, left.start);
+        }
+        true
     }
 
     /// The items a change selected are the last of the list.

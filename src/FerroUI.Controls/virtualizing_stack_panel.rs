@@ -2007,7 +2007,9 @@ impl VirtualizingStackPanel {
             // externally-triggered measures (e.g. from `on_items_changed`),
             // ensuring enough items are realized.
             self.state.last_measured_extended_viewport.set(extended_viewport);
-            if was_waiting || !self.is_measured_for(vertical, new_extended_viewport_start, new_extended_viewport_end) {
+            // A viewport of another size is measured for.
+            let is_moved = !was_waiting && MathUtilities::are_close(old_viewport_end - old_viewport_start, viewport_size);
+            if !is_moved || !self.is_measured_for(vertical, new_extended_viewport_start, new_extended_viewport_end) {
                 self.invalidate_measure();
             }
         }

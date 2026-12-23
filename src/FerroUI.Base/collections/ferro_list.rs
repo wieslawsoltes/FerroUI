@@ -553,11 +553,15 @@ impl<T: Clone> FerroList<T> {
         if count == 0 {
             return;
         }
+        let items = self.0.items.borrow();
+        let removed = &items[index..index + count];
         // One item needs no list of its own.
-        if count == 1 {
+        if removed.len() == 1 {
+            drop(items);
             return self.remove_at(index);
         }
-        let removed: Vec<T> = self.0.items.borrow()[index..index + count].to_vec();
+        let removed = removed.to_vec();
+        drop(items);
         self.modify(|items| {
             items.drain(index..index + count);
         });
