@@ -571,7 +571,7 @@ impl ServerDrawItems {
 
     /// Draws the items of `range` onto `canvas`, whose transform is `transform`, that of the
     /// holder: the ones that meet `clip` and the dirty region. Returns whether the transform of
-    /// the canvas is another one now.
+    /// the canvas is another one now and how many items were replayed.
     pub(super) fn render(
         &self,
         range: Range<usize>,
@@ -580,7 +580,7 @@ impl ServerDrawItems {
         clip: LtrbRect,
         dirty_rects: Option<&dyn IDirtyRectTracker>,
         mut batch_accumulator: Option<&mut super::PrimitiveBatchAccumulator>,
-    ) -> bool {
+    ) -> (bool, u32) {
         let items = self.items.borrow();
         let meets = |bounds: LtrbRect| {
             let world = bounds.transform_to_aabb(transform);
@@ -592,6 +592,7 @@ impl ServerDrawItems {
         let mut moved = false;
         // The items whose clips are pushed now, from the outermost.
         let mut open: SmallVec<[u32; 8]> = SmallVec::new();
+        let mut drawn = 0u32;
         let mut next = range.start.min(range.end);
         while next < range.end {
             // The items of `range` that are of one range of kept bounds: none of them is drawn
@@ -610,6 +611,7 @@ impl ServerDrawItems {
                 }
                 let Some(data) = item.data.get() else { continue };
                 crate::perf_count!(RenderItemsDrawn);
+                drawn = drawn.saturating_add(1);
                 // The clip of an item that cuts others is pushed for them all.
                 let clips_others = item.below() != 0;
                 let scope = if clips_others { index as u32 } else { item.scope.get() };
@@ -662,7 +664,7 @@ impl ServerDrawItems {
         for _ in open {
             canvas.pop_clip();
         }
-        moved
+        (moved, drawn)
     }
 
     /// Pops the clips of `open` that do not cut what is in the clip of the item `scope`, and

@@ -153,6 +153,35 @@ theorem visual_opacity_and_visibility_cull_sound (visible : Bool) (op : Nat) :
     visualShouldCull true 1000 = false := by
   cases visible <;> simp [visualShouldCull]
 
+/-- Automatic kept GPU surface promotion & VRAM budget guard (`server_composition_visual_cache.rs`, #821):
+    each kept surface is capped at `maxSingle = 4 MiB`, the pool total is capped at
+    `maxTotal = 16 MiB`, and LRU eviction drops existing layers until `remaining + incoming ≤ maxTotal`. -/
+def keptSurfaceFits (vramBytes incomingBytes maxSingle maxTotal : Nat) : Bool :=
+  decide (incomingBytes ≤ maxSingle ∧ vramBytes + incomingBytes ≤ maxTotal)
+
+def keptSurfaceAdmit (vramBytes incomingBytes maxSingle maxTotal : Nat) : Nat :=
+  if keptSurfaceFits vramBytes incomingBytes maxSingle maxTotal then
+    vramBytes + incomingBytes
+  else
+    vramBytes
+
+theorem kept_surface_pool_vram_invariant
+    (vramBytes incomingBytes maxSingle maxTotal : Nat)
+    (hInv : vramBytes ≤ maxTotal) :
+    keptSurfaceAdmit vramBytes incomingBytes maxSingle maxTotal ≤ maxTotal := by
+  unfold keptSurfaceAdmit keptSurfaceFits
+  split
+  · rename_i h
+    simp only [decide_eq_true_eq] at h
+    exact h.2
+  · exact hInv
+
+theorem kept_surface_pool_evict_preserves_cap
+    (vramBytes evictedBytes maxTotal : Nat)
+    (hInv : vramBytes ≤ maxTotal) :
+    vramBytes - evictedBytes ≤ maxTotal := by
+  omega
+
 /-- Per-band picture recording vertical cull inflation (`server_composition_target.rs:923-988`, #1364):
     inflating a band strip `[top, bottom)` vertically by 1 px (`[top - 1, bottom + 1)`) over-approximates
     the exact band bounds so every pixel in the band and every draw intersecting the band is preserved

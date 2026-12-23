@@ -1,14 +1,23 @@
+use super::server_composition_visual_cache::KeptSurfacePool;
 use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
 use super::ServerCompositionVisual;
 use crate::media::{EffectExtensions, RenderOptions, TextOptions};
-use crate::platform::{IDrawingContextImpl, LtrbRect};
+use crate::platform::{IDrawingContextImpl, IPlatformRenderInterfaceContext, LtrbRect};
 use crate::rendering::composition::effects::{pop_custom_effect_graph_with, push_custom_effect_graph_with};
 use crate::rendering::composition::server::{
-    render_scope, CompositorPools, IDirtyRectTracker, LitContent, ServerDrawItems, ServerVisualRenderContext,
+    render_scope, CompositorPools, IDirtyRectTracker, LitContent, ServerCompositionTarget, ServerDrawItems,
+    ServerVisualRenderContext,
 };
-use crate::{Matrix, Vector};
+use crate::{Matrix, PixelSize, Vector};
 use smallvec::SmallVec;
 use std::rc::Rc;
+
+struct KeptTrackFrame {
+    start_draws: u32,
+    clean_ancestor: bool,
+    ineligible_subtree: bool,
+    child_cached: bool,
+}
 
 pub(super) struct RenderContext<'a> {
     pub(super) canvas: &'a mut dyn IDrawingContextImpl,
@@ -53,6 +62,14 @@ pub(super) struct RenderContext<'a> {
     /// Stack of active 8-bit band masks saved/restored across visual subgraphs (#1364).
     band_mask_stack: SmallVec<[u8; 16]>,
     active_band_mask: u8,
+    /// Target + GPU render context for automatic kept surfaces (#821); `None` when
+    /// disabled, rendering into a cache, doing a backdrop replay, or on non-GPU backends.
+    kept_target: Option<Rc<ServerCompositionTarget>>,
+    kept_render_context: Option<Rc<dyn IPlatformRenderInterfaceContext>>,
+    kept_scale: f64,
+    kept_max_size: PixelSize,
+    draws_replayed: u32,
+    kept_stack: Vec<KeptTrackFrame>,
 }
 
 impl<'a> RenderContext<'a> {
@@ -95,6 +112,29 @@ impl<'a> RenderContext<'a> {
         } else {
             ((1u16 << band_y_bounds.len()) - 1) as u8
         };
+        let (kept_target, kept_render_context, kept_scale, kept_max_size) =
+            if !rendering_to_bitmap_cache && !lights_registered {
+                root_visual
+                    .root()
+                    .filter(|t| t.kept_surfaces().is_enabled())
+                    .and_then(|target| {
+                        let compositor = root_visual.compositor()?;
+                        let mgr = compositor.render_interface();
+                        let ctx = mgr.value();
+                        let max_size = match ctx.max_offscreen_render_target_pixel_size() {
+                            Some(size) => size,
+                            None if mgr.gpu_context().is_some() || mgr.platform_graphics().is_some() => {
+                                PixelSize::new(16384, 16384)
+                            }
+                            None => return None,
+                        };
+                        let scale = target.scaling();
+                        Some((Some(target), Some(ctx), scale, max_size))
+                    })
+                    .unwrap_or((None, None, 1.0, PixelSize::default()))
+            } else {
+                (None, None, 1.0, PixelSize::default())
+            };
 
         Self {
             canvas,
@@ -114,6 +154,12 @@ impl<'a> RenderContext<'a> {
             band_y_bounds,
             band_mask_stack: SmallVec::new(),
             active_band_mask: all_bands_mask,
+            kept_target,
+            kept_render_context,
+            kept_scale,
+            kept_max_size,
+            draws_replayed: 0,
+            kept_stack: Vec::new(),
             walk_context: TreeWalkContext::new(pools, matrix, clip),
             opacity: 1.0,
             opacity_stack: pools.double_stack_pool.rent(),
@@ -244,9 +290,10 @@ impl<'a> RenderContext<'a> {
         let canvas = &mut *self.canvas;
         let dirty_rects = self.dirty_rects.as_deref();
         let batch_acc = if lit.is_none() { self.batch_accumulator.as_mut() } else { None };
-        let moved = render_scope::with_painting_visual(holder, || {
+        let (moved, drawn) = render_scope::with_painting_visual(holder, || {
             items.render(range, canvas, transform, clip, dirty_rects, batch_acc)
         });
+        self.draws_replayed = self.draws_replayed.saturating_add(drawn);
         if moved {
             crate::perf_count!(RenderVisualTransformsSet);
             self.canvas.set_transform(transform);
@@ -467,8 +514,51 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 self.visited_visuals += visited;
                 self.rendered_visuals += rendered;
                 self.used_cache = true;
+                if let Some(parent) = self.kept_stack.last_mut() {
+                    parent.child_cached = true;
+                }
                 return false;
             }
+
+            // Automatic kept GPU surface for settled expensive subtrees (#821).
+            if self.stop_at.is_none() && !Rc::ptr_eq(visual, &self.root_visual) {
+                if let (Some(target), Some(render_context)) = (&self.kept_target, &self.kept_render_context) {
+                    if let Some((visited, rendered)) = target.kept_surfaces().try_draw_or_promote(
+                        visual,
+                        self.canvas,
+                        self.walk_context.transform,
+                        self.kept_scale,
+                        self.kept_max_size,
+                        render_context,
+                    ) {
+                        self.visited_visuals += visited;
+                        self.rendered_visuals += rendered;
+                        self.used_cache = true;
+                        if let Some(parent) = self.kept_stack.last_mut() {
+                            parent.child_cached = true;
+                        }
+                        return false;
+                    }
+                }
+            }
+        }
+
+        if self.stop_at.is_none() && self.kept_target.is_some() {
+            let parent_clean = self.kept_stack.last().is_some_and(|f| f.clean_ancestor);
+            let self_ineligible = visual.backdrop_effect().is_some()
+                || visual.adorned_visual().is_some()
+                || visual.content.has_update_pass_content_bounds();
+            let self_clean_eligible = !Rc::ptr_eq(visual, &self.root_visual)
+                && !self_ineligible
+                && !visual.is_kept_surface_dirty()
+                && KeptSurfacePool::transform_eligible(self.walk_context.transform, self.kept_scale)
+                && KeptSurfacePool::visual_eligible(visual, self.kept_scale, self.kept_max_size);
+            self.kept_stack.push(KeptTrackFrame {
+                start_draws: self.draws_replayed,
+                clean_ancestor: parent_clean || self_clean_eligible,
+                ineligible_subtree: self_ineligible,
+                child_cached: false,
+            });
         }
 
         if visual.render_options() != RenderOptions::default() {
@@ -509,6 +599,9 @@ impl IServerTreeVisitor for RenderContext<'_> {
         render_scope::with_painting_visual(visual, || {
             visual.render_core(&mut ServerVisualRenderContext::new(canvas), clip);
         });
+        if visual.own_content_bounds.get().is_some() {
+            self.draws_replayed = self.draws_replayed.saturating_add(1);
+        }
         if let Some(lit) = lit {
             lit.end(self.canvas);
         }
@@ -563,6 +656,31 @@ impl IServerTreeVisitor for RenderContext<'_> {
 
             if visual.render_options() != RenderOptions::default() {
                 self.canvas.pop_render_options();
+            }
+
+            if self.stop_at.is_none() && self.kept_target.is_some() {
+                if let Some(frame) = self.kept_stack.pop() {
+                    let parent_was_clean = self.kept_stack.last().is_some_and(|p| p.clean_ancestor);
+                    if let Some(parent) = self.kept_stack.last_mut() {
+                        parent.ineligible_subtree |= frame.ineligible_subtree;
+                        parent.child_cached |= frame.child_cached;
+                    }
+                    if !Rc::ptr_eq(visual, &self.root_visual) && !parent_was_clean {
+                        if let Some(target) = &self.kept_target {
+                            let draws = self.draws_replayed.saturating_sub(frame.start_draws);
+                            let eligible = !frame.ineligible_subtree
+                                && !frame.child_cached
+                                && KeptSurfacePool::transform_eligible(self.walk_context.transform, self.kept_scale);
+                            target.kept_surfaces().observe_rendered_subtree(
+                                visual,
+                                draws,
+                                eligible,
+                                self.kept_scale,
+                                self.kept_max_size,
+                            );
+                        }
+                    }
+                }
             }
         }
 

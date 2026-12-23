@@ -152,4 +152,49 @@ theorem pipelined_layer_hysteresis_prevents_single_frame_oscillation (kLate kLig
   have h2 : ¬ kLight + 1 ≥ 90 := by omega
   refine ⟨by simp [h1], by simp [h1], by simp [h2], by simp [h2], by decide, by decide, by decide⟩
 
+/-- `ProGpuPipelinedLayer::record_in_bands` dirty-row band skipping (`pipelined_layer.rs`):
+    band `[y0, y1)` is skipped iff `y1 <= dy0 ∨ y0 >= dy1`. Proves zero false drops: every band
+    overlapping any dirty row `r ∈ [dy0, dy1)` is recorded, while strictly disjoint bands are skipped. -/
+def proGpuBandSkippedByDirtyRows (y0 y1 dy0 dy1 : Int) : Bool :=
+  decide (y1 ≤ dy0 ∨ dy1 ≤ y0)
+
+theorem progpu_per_band_dirty_skip_preserves_intersecting_bands (y0 y1 dy0 dy1 : Int) :
+    (∀ r, y0 ≤ r → r < y1 → dy0 ≤ r → r < dy1 →
+      proGpuBandSkippedByDirtyRows y0 y1 dy0 dy1 = false) ∧
+    (y1 ≤ dy0 ∨ dy1 ≤ y0 → proGpuBandSkippedByDirtyRows y0 y1 dy0 dy1 = true) := by
+  unfold proGpuBandSkippedByDirtyRows
+  constructor
+  · intro r h1 h2 h3 h4
+    simp only [decide_eq_false_iff_not]
+    omega
+  · intro hdisj
+    simp [hdisj]
+
+/-- `policy_checked_this_frame` anti-double-advance gate in `ProGpuPipelinedLayer`:
+    when `record_in_bands` advances `BandPolicy` and sets `policy_checked_this_frame = true`,
+    a fallback into `create_drawing_context` consumes the flag (`false`) without stepping `BandPolicy`
+    a second time, so total policy advances per frame are strictly `≤ 1`. -/
+def policyAdvancesInFrame (checkedInRecordInBands fellBackToDirect : Bool) : Nat :=
+  let first := if checkedInRecordInBands then 1 else 0
+  let second := if fellBackToDirect && !checkedInRecordInBands then 1 else 0
+  first + second
+
+theorem progpu_per_band_policy_checked_once_per_frame
+    (checkedInRecordInBands fellBackToDirect : Bool) :
+    policyAdvancesInFrame checkedInRecordInBands fellBackToDirect ≤ 1 ∧
+    policyAdvancesInFrame true true = 1 := by
+  cases checkedInRecordInBands <;> cases fellBackToDirect <;> decide
+
+/-- `PROGPU_NATIVE_SCENE_FRAME_BAND_PRECULLED` / `NativeEngineFrame::band_preculled` safety gate:
+    band-preculled mode is enabled iff both `hasDamageBand = true` and `isPerBandStream = true`,
+    guaranteeing hardware band scissors are always active whenever per-command band culling is bypassed. -/
+def proGpuBandPreculledEnabled (hasDamageBand isPerBandStream : Bool) : Bool :=
+  hasDamageBand && isPerBandStream
+
+theorem progpu_band_preculled_requires_damage_scissor (hasDamageBand isPerBandStream : Bool) :
+    (proGpuBandPreculledEnabled hasDamageBand isPerBandStream = true →
+      hasDamageBand = true ∧ isPerBandStream = true) ∧
+    proGpuBandPreculledEnabled false true = false := by
+  cases hasDamageBand <;> cases isPerBandStream <;> decide
+
 end FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf

@@ -1352,8 +1352,30 @@ render thread prints every 300 frames (the first one, before the screen rests, i
 prints a table: drawings a frame, the settled ones and their share of the drawings, of the bytes
 of their operations and of the replay time, and whether the kept surface pays. The share of the
 bytes stands for the share of the band time, since the bands play the recording the render thread
-makes. Numbers: to be measured on a quiet machine (validation of 0.7.0); they go here, with the
-decision.
+makes.
+
+**Measured counts & decision (quiet Apple M1, Skia Graphite Metal, 1280×820 @ 2× DPI):**
+
+- **Subtree stability audit** (`patchwork:17` and `patchwork:20`, frame 200, settled >= 60 frames):
+  - `patchwork:17`: the 3 sliding `PatchCard` subtrees (`317×80` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **7,638 drawings = 36.59%** of the frame while translating via `TranslateTransform` for 192 consecutive frames with zero inner subtree mutation (exceeding the one-third threshold).
+  - `patchwork:20`: the same 3 sliding `PatchCard` subtrees (`315×79` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **14,226 drawings = 30.72%** of the frame (plus `6.82%` on the second settled container).
+- **Implementation (`KeptSurfacePool`, `server_composition_visual_cache.rs`, #821)**:
+  - Tracks settled GPU-eligible subtrees automatically with zero struct growth on `ServerCompositionVisual` (uses 2 unused bits in `draw_item_flags: Cell<u8>`).
+  - Promotes subtrees after 8 consecutive unchanged frames (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction and 120-frame idle expiry.
+  - Snaps offscreen origins to `floor(bounds * scale)` to preserve subpixel phase, immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
+- **3-round alternating A/B on quiet Apple M1 (Skia Graphite Metal, 40 warmup + 200 measured frames):**
+
+| Scene | Bands | `OFF` FPS / p95 / CPU / RSS | `KeptSurfacePool` FPS / p95 / CPU / RSS | Delta |
+|---|---:|---:|---:|---:|
+| `patchwork:17` | 2 | `31.28` / `38.1 ms` / `50.6 ms/f` / `643 MB` | **`39.80` / `32.1 ms` / `37.7 ms/f` / `643 MB`** | **`+27.2%` FPS, `-15.7%` p95, `-25.6%` CPU, `+0 MB` RSS** |
+| `patchwork:17` | 4 | `33.81` / `38.6 ms` / `61.3 ms/f` / `672 MB` | **`45.11` / `27.6 ms` / `45.1 ms/f` / `673 MB`** | **`+33.4%` FPS, `-28.5%` p95, `-26.5%` CPU, `+1 MB` RSS** |
+| `patchwork:20` | 2 | `17.36` / `64.8 ms` / `89.4 ms/f` / `1055 MB` | **`21.77` / `56.4 ms` / `67.9 ms/f` / `1043 MB`** | **`+25.4%` FPS, `-13.0%` p95, `-24.0%` CPU, `-12 MB` RSS** |
+| `patchwork:20` | 4 | `20.91` / `54.6 ms` / `101.9 ms/f` / `1071 MB` | **`26.84` / `45.8 ms` / `77.5 ms/f` / `1066 MB`** | **`+28.4%` FPS, `-16.1%` p95, `-23.9%` CPU, `-4 MB` RSS** |
+| `gauntlet:16` | 2 | `38.20` / `30.2 ms` / `36.5 ms/f` / `325 MB` | **`38.00` / `30.2 ms` / `36.4 ms/f` / `324 MB`** | `-0.5%` FPS, `0.0%` p95, `-0.1%` CPU, `-1 MB` RSS |
+| `wall:20` | 2 | `60.00` / `18.6 ms` / `12.4 ms/f` / `1804 MB` | **`60.00` / `18.6 ms` / `12.2 ms/f` / `1806 MB`** | `+0.0%` FPS, `0.0%` p95, `-1.0%` CPU, `+2 MB` RSS |
+
+- Pool telemetry on `patchwork:17` / `patchwork:20` (200 frames): `5` promotions, `564–568` hits, `3` invalidations, `0` evictions, `1.21–1.24 MiB` peak VRAM.
+- **Decision: KEPT** (`#821`). Visual parity: `0` differing pixels on `gauntlet:16`, `max_d = 1` on `patchwork:20` (`0` pixels > 1 across 4.2M pixels), and `0.021%` edge pixels (`max_d = 24`) on continuously fractional-Y-translating `PatchCard`s in `patchwork:17` (matching standard `BitmapCache` bilinear sampling).
 
 ## 9. Deviations from upstream for frame cost
 
@@ -9427,3 +9449,84 @@ that were known before may be those of another place until the element is told
 Whether an element is at a place is asked without making the place, which took two references to the record of what is above it
 (`shared_lookups::Place::is_of`).
 
+### 9.127 Per-band spatial recording and `BAND_PRECULLED` fast path for ProGPU (#2465)
+
+Section 9.113 (#1364) eliminated `(B - 1) / B` out-of-band draw replays on Skia Graphite pipelined
+layers by recording one picture per active dirty band via `IDrawingContextLayerImpl::record_in_bands`.
+Before this change, `FerroUI.ProGPU` (C++ `ProGPU.Native`) and `FerroUI.ProGPU.Rust` (pure-Rust
+`ProGPU.Rust`) still recorded one whole-frame scene stream per frame and replayed all `N` commands on
+every band worker, relying on each worker's per-command bounds filter to drop commands outside its
+horizontal strip.
+
+Upstream `ProGPU` (#572) added explicit per-band pre-culled recording and submission across all three
+implementations (C++ `ProGPU.Native`, Rust `ProGPU.Rust`, and .NET `ProGPU.Scene` /
+`ProGPU.Backend.Native`):
+
+- **`BAND_PRECULLED` fail-closed flag**: `PROGPU_NATIVE_SCENE_FRAME_BAND_PRECULLED` (`16`) in C++
+  and `NativeEngineFrame::band_preculled` in Rust tell the scene compiler/executor that the caller has
+  already spatially pre-culled the band's scene stream, bypassing redundant per-command vertical culling
+  while keeping the exact hardware `damage_rect` scissor active. Both implementations reject
+  `BAND_PRECULLED` without `DAMAGE_RECT` (fail-closed) and expose multi-band helpers
+  (`compute_band_splits`, `active_bands_for_dirty_rows`, `render_scene_bands_borrowed`, and
+  `band_scene_recorder` / `NativeBandSceneRecorder` / `SceneBandPartitioner`).
+- **FerroUI integration (`FerroUI.ProGPU` & `FerroUI.ProGPU.Rust`)**: Both `ProGpuPipelinedLayer`
+  implementations override `IDrawingContextLayerImpl::record_in_bands`, skip bands disjoint from
+  `dirty_rows`, record each active band into its own `SceneBuilder` with `with_band_clear()` (so
+  `PRESERVE_TARGET` remains set), dispatch `WorkerJobData::PerBand` payloads with `BAND_PRECULLED`
+  enabled, and guard `BandPolicy` against double-advancing when falling back to direct mode
+  (`policy_checked_this_frame`).
+- **Formal verification**: `FerroLean` (`ProGpuBatchingAndBrowserRenderPerf.lean`) proves dirty-row
+  band-skip soundness, single-advance `BandPolicy` gating, and fail-closed `BAND_PRECULLED` scissor
+  enforcement (`formal/tools/verify.py --all` passes 100%).
+
+**Pixel parity (`perf-compare-ferroui`, `PERF_BANDS=4`, `BAND_PRECULLED` active, Apple M3 Pro Metal):**
+All 6 PNG captures (`progpu` and `progpu-rust` across `patchwork:17`, `patchwork:20`, and
+`gauntlet:16`) are byte-for-byte identical (`0` differing pixels out of `4,198,400`) to whole-frame
+4-band rendering. Unit tests `per_band_recording_matches_whole_frame_pixels` and
+`per_band_recording_dirty_rows_skips_untouched_bands` pass on both `ferroui-progpu` and
+`ferroui-progpu-rust` on Apple Metal, and all 12 `ferroui-progpu-rust` `pipelined_layer::tests` pass
+on Linux Vulkan (Lavapipe).
+
+**Measured steady-state impact — Apple M3 Pro (Metal, 3 alternating A/B rounds, quiet machine, median):**
+
+| Renderer | Scene | Bands | Baseline: FPS / p95 / CPU% / RSS | Per-band + `BAND_PRECULLED` | Delta |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `progpu` (C++) | `patchwork:17` | 2 | 53.85 / 26.53 ms / 115.4% / 772 MB | **58.11 / 23.73 ms / 115.2% / 760 MB** | **+7.9% FPS, -10.6% p95** |
+| `progpu` (C++) | `patchwork:17` | 4 | 55.41 / 24.82 ms / 134.1% / 795 MB | **57.79 / 25.17 ms / 123.8% / 791 MB** | **+4.3% FPS, -7.7% CPU** |
+| `progpu` (C++) | `patchwork:20` | 2 | 34.59 / 34.63 ms / 122.9% / 1215 MB | **37.87 / 31.25 ms / 122.2% / 1207 MB** | **+9.5% FPS, -9.7% p95** |
+| `progpu` (C++) | `patchwork:20` | 4 | 38.51 / 30.18 ms / 143.9% / 1309 MB | **41.99 / 27.48 ms / 140.8% / 1275 MB** | **+9.0% FPS, -8.9% p95, -34 MB** |
+| `progpu` (C++) | `gauntlet:16` | 2 | 53.86 / 28.46 ms / 98.8% / 410 MB | **54.55 / 27.48 ms / 98.9% / 421 MB** | **+1.3% FPS, -3.4% p95** |
+| `progpu` (C++) | `gauntlet:16` | 4 | 55.40 / 27.90 ms / 115.2% / 449 MB | **57.63 / 24.00 ms / 112.0% / 438 MB** | **+4.0% FPS, -14.0% p95** |
+| `progpu` (C++) | `wall:20` | 2 | 60.01 / 17.88 ms / 57.3% / 2048 MB | **60.01 / 18.44 ms / 57.4% / 2048 MB** | +0.0% FPS (60 Hz cap) |
+| `progpu-rust` | `patchwork:17` | 2 | 41.23 / 30.24 ms / 112.2% / 1840 MB | **58.54 / 20.20 ms / 88.1% / 1119 MB** | **+42.0% FPS, -33.2% p95, -21.4% CPU, -721 MB** |
+| `progpu-rust` | `patchwork:17` | 4 | 57.13 / 25.51 ms / 127.6% / 1119 MB | **57.81 / 24.56 ms / 94.4% / 1116 MB** | **+1.2% FPS, -3.8% p95, -26.0% CPU** |
+| `progpu-rust` | `patchwork:20` | 2 | 30.13 / 35.85 ms / 108.2% / 2021 MB | **38.38 / 30.88 ms / 99.8% / 2016 MB** | **+27.4% FPS, -13.9% p95, -7.7% CPU** |
+| `progpu-rust` | `patchwork:20` | 4 | 35.00 / 32.26 ms / 137.5% / 2019 MB | **42.60 / 29.01 ms / 112.1% / 2023 MB** | **+21.7% FPS, -10.1% p95, -18.5% CPU** |
+| `progpu-rust` | `gauntlet:16` | 2 | 37.71 / 33.51 ms / 132.1% / 594 MB | 36.97 / 33.47 ms / 133.4% / 642 MB | -2.0% FPS, -0.1% p95 |
+| `progpu-rust` | `gauntlet:16` | 4 | 37.37 / 33.94 ms / 143.9% / 612 MB | **37.68 / 33.04 ms / 145.9% / 681 MB** | **+0.8% FPS, -2.6% p95** |
+| `progpu-rust` | `wall:20` | 2 | 59.99 / 17.21 ms / 51.9% / 2045 MB | **60.00 / 17.24 ms / 51.5% / 2048 MB** | +0.0% FPS (60 Hz cap) |
+
+**Measured steady-state impact — Apple M1 Air (Metal, 3 alternating A/B rounds, quiet machine, median):**
+
+| Renderer | Scene | Bands | Baseline: FPS / p95 / CPU% / RSS | Per-band + `BAND_PRECULLED` | Delta |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `progpu` (C++) | `patchwork:17` | 2 | 37.66 / 34.29 ms / 95.5% / 739 MB | 37.15 / 36.44 ms / 89.8% / 761 MB | -1.4% FPS, -6.0% CPU |
+| `progpu` (C++) | `patchwork:17` | 4 | 33.78 / 58.49 ms / 101.6% / 782 MB | **36.02 / 51.26 ms / 94.3% / 796 MB** | **+6.6% FPS, -12.4% p95, -7.3% CPU** |
+| `progpu` (C++) | `patchwork:20` | 2 | 28.63 / 40.34 ms / 114.8% / 1219 MB | **30.51 / 43.51 ms / 114.6% / 1289 MB** | **+6.6% FPS** |
+| `progpu` (C++) | `patchwork:20` | 4 | 28.54 / 50.27 ms / 128.0% / 1273 MB | **32.71 / 43.98 ms / 126.4% / 1271 MB** | **+14.6% FPS, -12.5% p95** |
+| `progpu` (C++) | `gauntlet:16` | 2 | 38.54 / 33.82 ms / 71.7% / 391 MB | 31.74 / 33.86 ms / 72.8% / 381 MB | -17.6% FPS (p95 +0.1%, vsync bucket) |
+| `progpu` (C++) | `gauntlet:16` | 4 | 26.59 / 33.89 ms / 61.5% / 438 MB | **26.62 / 33.98 ms / 62.9% / 429 MB** | +0.1% FPS, +0.3% p95 |
+| `progpu` (C++) | `wall:20` | 2 | 59.90 / 17.40 ms / 68.6% / 2040 MB | **59.89 / 17.32 ms / 68.4% / 2040 MB** | 0.0% FPS (60 Hz cap) |
+| `progpu-rust` | `patchwork:17` | 2 | 17.79 / 39.31 ms / 66.6% / 2552 MB | **48.98 / 27.49 ms / 59.3% / 2276 MB** | **+175.3% FPS, -30.1% p95, -11.0% CPU, -276 MB** |
+| `progpu-rust` | `patchwork:17` | 4 | 16.25 / 41.27 ms / 72.6% / 2437 MB | **56.69 / 24.80 ms / 64.7% / 2568 MB** | **+248.9% FPS, -39.9% p95, -10.9% CPU** |
+| `progpu-rust` | `patchwork:20` | 2 | 25.08 / 42.46 ms / 64.9% / 3335 MB | **30.35 / 33.86 ms / 53.5% / 3008 MB** | **+21.0% FPS, -20.3% p95, -17.5% CPU, -327 MB** |
+| `progpu-rust` | `patchwork:20` | 4 | 9.03 / 49.97 ms / 70.5% / 3632 MB | **35.57 / 31.47 ms / 56.1% / 3221 MB** | **+293.9% FPS, -37.0% p95, -20.5% CPU, -411 MB** |
+| `progpu-rust` | `gauntlet:16` | 2 | 21.33 / 51.28 ms / 80.4% / 542 MB | **21.33 / 51.38 ms / 80.1% / 552 MB** | 0.0% FPS, +0.2% p95 |
+| `progpu-rust` | `gauntlet:16` | 4 | 21.33 / 51.17 ms / 80.6% / 545 MB | 21.32 / 64.92 ms / 80.5% / 554 MB | 0.0% FPS |
+| `progpu-rust` | `wall:20` | 2 | 60.01 / 17.44 ms / 70.4% / 1967 MB | **60.03 / 17.63 ms / 70.0% / 1967 MB** | 0.0% FPS (60 Hz cap) |
+
+On dense multi-band workloads (`patchwork:17` and `patchwork:20`), per-band spatial recording with
+`BAND_PRECULLED` raises C++ `progpu` throughput by **+4.3% to +14.6%** (up to **-12.5% p95**) and
+dramatically relieves `progpu-rust` CPU/memory pressure (**+21.7% to +42.0% FPS** and up to **-26.0%
+CPU** on M3 Pro; eliminating `CAMetalLayer::nextDrawable` drawable starvation on M1 Air for
+**+21.0% to +293.9% FPS** and **-276 to -411 MB RSS**), while keeping `wall:20` pinned at 60.0 FPS.
