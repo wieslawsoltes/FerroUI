@@ -3985,7 +3985,10 @@ fn an_item_is_clipped_to_the_size_of_a_visual_that_clips_to_its_bounds() {
     assert_eq!(None, inner_item.clip());
     assert_eq!(0, inner_item.scope());
     assert_eq!(1, server_items(&s, &s.root)[0].below());
-    assert_eq!(0, server_items(&s, &s.root)[1].scope());
+    let inner_there = server_items(&s, &s.root)[1].clone();
+    assert_eq!(0, inner_there.scope());
+    assert_eq!((5.0, 2.0), inner_there.place_in_clip());
+    assert_eq!((35.0, 52.0), inner_there.offset());
     s.assert_hit_test(27.0, 47.0, None, &[]);
     s.assert_hit_test(36.0, 53.0, None, &[&inner, &border]);
     // Of the drawing below what the clip leaves is hit.
@@ -4222,7 +4225,8 @@ fn assert_items_are_told(s: &CompositorCanvas, visual: &Visual, step: &str) {
     let here: Vec<_> = (0..list.count()).filter_map(|index| list.item_at(index)).collect();
     let there = server_items(s, visual);
     let of_here: Vec<_> = here.iter().map(|item| (item.offset(), item.clip(), item.below(), item.scope())).collect();
-    let of_there: Vec<_> = there.iter().map(|item| (item.offset(), item.clip(), item.below(), item.scope())).collect();
+    let of_there: Vec<_> =
+        there.iter().map(|item| (item.place_in_clip(), item.clip(), item.below(), item.scope())).collect();
     assert_eq!(of_here, of_there, "{step}");
     for (item, there_item) in here.iter().zip(&there) {
         let (mut x, mut y, mut at) = (0.0, 0.0, item.element());
@@ -4233,6 +4237,7 @@ fn assert_items_are_told(s: &CompositorCanvas, visual: &Visual, step: &str) {
         let position = item.position();
         assert!((position.0 - x).abs() < 1e-9 && (position.1 - y).abs() < 1e-9, "{step}: {position:?}, laid out at {x}, {y}");
         assert_eq!(position, there_item.position(&there), "{step}");
+        assert_eq!(position, there_item.offset(), "{step}");
     }
 }
 
@@ -5292,7 +5297,8 @@ fn assert_shows_what_is_below(s: &CompositorCanvas, holder: &Visual) {
         assert!(Rc::ptr_eq(item, &listed), "the item {index} is another one");
         assert_eq!(index as u32, item.index());
         let there = &on_server[index];
-        assert_eq!((item.offset(), item.clip()), (there.offset(), there.clip()), "the item {index}");
+        assert_eq!((item.offset(), item.clip()), (there.place_in_clip(), there.clip()), "the item {index}");
+        assert_eq!(item.position(), there.offset(), "where the item {index} is");
         assert_eq!((item.below(), item.scope()), (there.below(), there.scope()), "the clips around the item {index}");
         // The nearest item before it that says it cuts it.
         let around = (0..index).rev().find(|&around| around + items[around].below() as usize >= index);
