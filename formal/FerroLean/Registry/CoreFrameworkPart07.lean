@@ -268,7 +268,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.MadeAhead.who_asks_first_makes_it" "coreFramework" "src/FerroUI.Base/utilities/made_ahead.rs" "L49-L84" "A value somebody asked for before it was promised is not made ahead any more.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.StartTimes.each_moment_counts_once" "coreFramework" "src/FerroUI.Base/diagnostics/start_times.rs" "L170-L181" "A part of the start that begins inside itself or beside itself is told with the time during which any of it went on.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.StartTimes.timed_each_for_itself_it_is_more" "coreFramework" "src/FerroUI.Base/diagnostics/start_times.rs" "L170-L181" "Counterexample: timed each for itself, the two parts are longer than the time that went by.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.StartTimes.begun_at_once_is_not_never_begun" "coreFramework" "src/FerroUI.Base/diagnostics/start_times.rs" "L170-L181" "A part that begins with the first call is told from one that never began."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StartTimes.begun_at_once_is_not_never_begun" "coreFramework" "src/FerroUI.Base/diagnostics/start_times.rs" "L170-L181" "A part that begins with the first call is told from one that never began.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.RecordingBlocks.a_block_is_in_one_place" "coreFramework" "src/FerroUI.Base/rendering/composition/drawing/recording_block.rs" "L36-L92" "The block of a recording is that of no other one, and in the lists of no thread, whatever threads make and drop recordings.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.RecordingBlocks.what_a_thread_keeps_has_an_end" "coreFramework" "src/FerroUI.Base/rendering/composition/drawing/recording_block.rs" "L117-L161" "What a thread keeps of dropped recordings is never more than its limit.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.RecordingBlocks.memory_follows_the_recordings" "coreFramework" "src/FerroUI.Base/rendering/composition/drawing/recording_block.rs" "L117-L161" "The memory of the recordings is their own blocks and the limit of each thread at most, however many recordings there were."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart07
