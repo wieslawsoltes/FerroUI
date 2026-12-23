@@ -69,6 +69,8 @@ impl AutomationDriver for HeadlessDriver {
                 | Command::Focus { .. }
                 | Command::SetWindowBounds { .. }
                 | Command::SetWindowState { .. }
+                | Command::ActivateWindow { .. }
+                | Command::CloseWindow { .. }
                 | Command::InvokeAction { .. }
                 | Command::PumpFrame { .. }
         );

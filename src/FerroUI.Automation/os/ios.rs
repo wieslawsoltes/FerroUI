@@ -153,17 +153,9 @@ impl IosSimctlBackend {
         ios_height: f64,
     ) -> Result<PointF> {
         let rect = self.window_rect_for_pid(0)?;
-        if ios_width <= 1.0 || ios_height <= 1.0 || rect.width <= 1.0 || rect.height <= 1.0 {
-            return Err(AutomationError::unsupported(
-                "invalid iOS Simulator canvas geometry",
-            ));
-        }
-        let sx = rect.width / ios_width;
-        let sy = rect.height / ios_height;
-        Ok(PointF::new(
-            rect.x + ios_point.x * sx,
-            rect.y + ios_point.y * sy,
-        ))
+        crate::os::map_ios_canvas_point(ios_point, ios_width, ios_height, rect).ok_or_else(|| {
+            AutomationError::unsupported("invalid iOS Simulator canvas geometry")
+        })
     }
 }
 

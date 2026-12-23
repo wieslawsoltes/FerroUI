@@ -1097,9 +1097,10 @@ fn to_absolute(point: PointF) -> (i32, i32) {
         let vy = f64::from(GetSystemMetrics(SM_YVIRTUALSCREEN));
         let vw = f64::from(GetSystemMetrics(SM_CXVIRTUALSCREEN).max(1));
         let vh = f64::from(GetSystemMetrics(SM_CYVIRTUALSCREEN).max(1));
-        let dx = (((point.x - vx + 0.5) * 65536.0) / vw).floor() as i32;
-        let dy = (((point.y - vy + 0.5) * 65536.0) / vh).floor() as i32;
-        (dx.clamp(0, 65535), dy.clamp(0, 65535))
+        (
+            crate::os::normalize_win32_absolute(point.x, vx, vw),
+            crate::os::normalize_win32_absolute(point.y, vy, vh),
+        )
     }
 }
 

@@ -128,6 +128,19 @@ ferroui_base::ferro_thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
+/// Maximum NDJSON wire request line size accepted by [`AutomationServer`] (64 MiB).
+pub const MAX_WIRE_LINE_BYTES: usize = 64 * 1024 * 1024;
+
+/// Constant-time byte-slice equality check preventing bearer-token timing side channels.
+pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff: u8 = if a.len() == b.len() { 0 } else { 1 };
+    let n = a.len().min(b.len());
+    for i in 0..n {
+        diff |= a[i] ^ b[i];
+    }
+    diff == 0
+}
+
 fn generate_token() -> io::Result<String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(|e| io::Error::other(e.to_string()))?;
@@ -189,6 +202,15 @@ fn handle_client(
         line.clear();
         match reader.read_line(&mut line) {
             Ok(0) => break,
+            Ok(n) if n > MAX_WIRE_LINE_BYTES => {
+                let response = WireResponse::err(0, "wire request exceeds 64 MiB safety limit");
+                if let Ok(encoded) = serde_json::to_string(&response) {
+                    let _ = writer.write_all(encoded.as_bytes());
+                    let _ = writer.write_all(b"\n");
+                    let _ = writer.flush();
+                }
+                break;
+            }
             Ok(_) => {
                 let trimmed = line.trim();
                 if trimmed.is_empty() {
@@ -198,7 +220,11 @@ fn handle_client(
                     Err(err) => WireResponse::err(0, format!("malformed request JSON: {err}")),
                     Ok(req) => {
                         if let Some(expected) = &expected_token {
-                            if req.token.as_deref() != Some(expected.as_str()) {
+                            let authorized = req
+                                .token
+                                .as_deref()
+                                .is_some_and(|presented| constant_time_eq(presented.as_bytes(), expected.as_bytes()));
+                            if !authorized {
                                 WireResponse::err(req.id, "unauthorized: invalid or missing token")
                             } else {
                                 dispatch_to_ui(&dispatcher, &stop, timeout, req)

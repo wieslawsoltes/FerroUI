@@ -373,10 +373,12 @@ impl OsInteraction for AndroidAdbBackend {
 
 /// Extracts the center point of the first Android `uiautomator` XML `<node>` whose `text` or
 /// `content-desc` matches `label` case-insensitively.
-fn find_uiautomator_node_center(xml: &str, label: &str) -> Option<PointF> {
+pub(crate) fn find_uiautomator_node_center(xml: &str, label: &str) -> Option<PointF> {
     let want = label.trim().to_ascii_lowercase();
-    for segment in xml.split("<node ") {
-        let tag_end = segment.find('>')?;
+    for segment in xml.split("<node ").skip(1) {
+        let Some(tag_end) = segment.find('>') else {
+            continue;
+        };
         let attrs = &segment[..tag_end];
         let text = extract_xml_attr(attrs, "text").unwrap_or_default();
         let desc = extract_xml_attr(attrs, "content-desc").unwrap_or_default();
@@ -399,8 +401,8 @@ fn extract_xml_attr(attrs: &str, name: &str) -> Option<String> {
     Some(rest[..end].to_owned())
 }
 
-fn parse_android_bounds(raw: &str) -> Option<PointF> {
-    // Format: "[x1,y1][x2,y2]"
+pub(crate) fn parse_android_bounds(raw: &str) -> Option<PointF> {
+    // Format: "[x1,y1][x2,y2]" with x1 <= x2 and y1 <= y2.
     let (left, right) = raw.strip_prefix('[')?.split_once("][")?;
     let right = right.strip_suffix(']')?;
     let (x1s, y1s) = left.split_once(',')?;
@@ -409,6 +411,9 @@ fn parse_android_bounds(raw: &str) -> Option<PointF> {
     let y1: f64 = y1s.parse().ok()?;
     let x2: f64 = x2s.parse().ok()?;
     let y2: f64 = y2s.parse().ok()?;
+    if !x1.is_finite() || !y1.is_finite() || !x2.is_finite() || !y2.is_finite() || x2 < x1 || y2 < y1 {
+        return None;
+    }
     Some(PointF::new((x1 + x2) * 0.5, (y1 + y2) * 0.5))
 }
 

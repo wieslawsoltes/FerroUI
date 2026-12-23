@@ -8,6 +8,7 @@ import FerroLean.Src.FerroUIBase.DispatcherPriorityAtomicity
 import FerroLean.Src.FerroUIView.AsyncDataStaleImmunity
 import FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors
 import FerroLean.Src.FerroUIView.RootPart01
+import FerroLean.Src.FerroUIAutomation
 
 /-!
   # FerroLean Conformance Vector Exporter (`ExportConformance.lean`)
@@ -121,6 +122,20 @@ private def formatJson : String := Id.run do
     let eo := eagerOffset st rem ins aff off
     s!"      \{\"start\": {st}, \"rem\": {rem}, \"ins\": {ins}, \"after\": {boolJson afterAff}, \"offset\": {off}, \"newOffset\": {lo}, \"matchesEager\": {boolJson (lo == eo)}}"
 
+  -- 8. FerroUI.Automation W3C WebDriver 1/2, Appium 2/3 & OS Drivers conformance vectors
+  let autoW3cErrCnt := FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.allW3cErrorCodes.length
+  let autoExecCnt := FerroLean.Src.FerroUIAutomation.W3cWebDriverProtocol.allExecuteExtensions.length
+  let autoLocCnt := FerroLean.Src.FerroUIAutomation.AppiumLocatorsAndXml.allLocatorStrategies.length
+  let autoTransCnt := FerroLean.Src.FerroUIAutomation.TransportDrivers.allTransportDrivers.length
+  let autoOsCnt := FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.allOsBackends.length
+  let autoStdChecks := FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.allAutomationStandardChecks
+  let autoScriptCnt := FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.allScriptActions.length
+  let autoAllComplete := autoStdChecks.all FerroLean.Src.FerroUIAutomation.SessionScriptAndStandardsCatalog.StandardRequirement.isComplete
+  let autoWin32Mid := FerroLean.Src.FerroUIAutomation.OsDriverCoreAndDesktop.win32NormalizeAbs 960 0 1920
+  let autoCdpAll := FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.cdpModifiersMask true true true true
+  let autoAndroidOk := FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.androidBoundsCenter 40 80 160 240
+  let autoAndroidInv := FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.androidBoundsCenter 200 100 50 120
+
   return "{\n" ++
     "  \"suite\": \"FerroLean\",\n" ++
     "  \"schemaVersion\": 1,\n" ++
@@ -179,6 +194,20 @@ private def formatJson : String := Id.run do
     "  \"ropeCrlfAndArenaAnchors\": {\n" ++
     "    \"crlfBoundaryCases\": [\n" ++ String.intercalate ",\n" crlfRows ++ "\n    ],\n" ++
     "    \"anchorOffsetCases\": [\n" ++ String.intercalate ",\n" anchorRows ++ "\n    ]\n" ++
+    "  },\n" ++
+    "  \"automationStandards\": {\n" ++
+    s!"    \"w3cErrorCodeCount\": {autoW3cErrCnt},\n" ++
+    s!"    \"executeExtensionCount\": {autoExecCnt},\n" ++
+    s!"    \"locatorStrategyCount\": {autoLocCnt},\n" ++
+    s!"    \"transportDriverCount\": {autoTransCnt},\n" ++
+    s!"    \"osBackendCount\": {autoOsCnt},\n" ++
+    s!"    \"standardsRequirementCount\": {autoStdChecks.length},\n" ++
+    s!"    \"scriptActionCount\": {autoScriptCnt},\n" ++
+    s!"    \"allStandardsComplete\": {boolJson autoAllComplete},\n" ++
+    s!"    \"win32MidAbs\": {autoWin32Mid},\n" ++
+    s!"    \"cdpAllModifiersMask\": {autoCdpAll},\n" ++
+    s!"    \"androidBoundsValidOk\": {boolJson autoAndroidOk.isSome},\n" ++
+    s!"    \"androidBoundsInvertedRejected\": {boolJson autoAndroidInv.isNone}\n" ++
     "  }\n" ++
     "}\n"
 

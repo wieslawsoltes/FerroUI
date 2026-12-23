@@ -88,5 +88,19 @@
       {"start": 5, "rem": 4, "ins": 2, "after": false, "offset": 12, "newOffset": 10, "matchesEager": true},
       {"start": 5, "rem": 4, "ins": 2, "after": false, "offset": 2, "newOffset": 2, "matchesEager": true}
     ]
+  },
+  "automationStandards": {
+    "w3cErrorCodeCount": 28,
+    "executeExtensionCount": 45,
+    "locatorStrategyCount": 13,
+    "transportDriverCount": 5,
+    "osBackendCount": 6,
+    "standardsRequirementCount": 32,
+    "scriptActionCount": 27,
+    "allStandardsComplete": true,
+    "win32MidAbs": 32785,
+    "cdpAllModifiersMask": 15,
+    "androidBoundsValidOk": true,
+    "androidBoundsInvertedRejected": true
   }
 }

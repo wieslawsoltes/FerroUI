@@ -197,6 +197,38 @@ fn verify_full_appium_parity(driver: &AppiumDriver, settle: Duration) -> Result<
             "mobile: listWindows returned empty array",
         ));
     }
+    let battery = driver.execute_script("mobile: batteryInfo", vec![])?;
+    if battery.get("level").is_none() || battery.get("state").is_none() {
+        return Err(AutomationError::assertion(
+            "mobile: batteryInfo missing level/state",
+        ));
+    }
+    let vp_shot = driver.execute_script("mobile: viewportScreenshot", vec![])?;
+    if vp_shot.as_str().is_none_or(str::is_empty) {
+        return Err(AutomationError::assertion(
+            "mobile: viewportScreenshot returned empty base64",
+        ));
+    }
+    // W3C §14 Cookie Store CRUD
+    driver.add_cookie(&ferroui_automation::appium::Cookie {
+        name: "ferroui_session".to_owned(),
+        value: "verified".to_owned(),
+        ..Default::default()
+    })?;
+    let ck = driver.cookie("ferroui_session")?;
+    if ck.value != "verified" {
+        return Err(AutomationError::assertion(format!(
+            "cookie roundtrip mismatch: got '{}'",
+            ck.value
+        )));
+    }
+    driver.delete_cookie("ferroui_session")?;
+    if driver.cookie("ferroui_session").is_ok() {
+        return Err(AutomationError::assertion(
+            "deleted cookie was still returned by GET /cookie/:name",
+        ));
+    }
+    driver.delete_all_cookies()?;
     let audit = driver.execute_script("ferroui: visualAudit", vec![])?;
     if audit.get("inspected_nodes").is_none() {
         return Err(AutomationError::assertion(

@@ -130,6 +130,52 @@ pub fn parse_key_chord(gesture: &str) -> (String, Modifiers) {
     (main_key, mods)
 }
 
+/// Normalizes a virtual-screen pixel coordinate into Win32 `SendInput` `MOUSEEVENTF_ABSOLUTE`
+/// `[0, 65535]` space (shared across Windows backend & cross-platform formal verification).
+pub fn normalize_win32_absolute(coord: f64, origin: f64, extent: f64) -> i32 {
+    let span = extent.max(1.0);
+    let raw = (((coord - origin + 0.5) * 65536.0) / span).floor() as i32;
+    raw.clamp(0, 65535)
+}
+
+/// Maps an iOS logical point inside `(ios_width, ios_height)` onto the live macOS `Simulator.app`
+/// canvas rectangle `rect`. Returns `None` if either geometry has non-positive extents.
+pub fn map_ios_canvas_point(
+    ios_point: PointF,
+    ios_width: f64,
+    ios_height: f64,
+    rect: OsWindowRect,
+) -> Option<PointF> {
+    if ios_width <= 1.0 || ios_height <= 1.0 || rect.width <= 1.0 || rect.height <= 1.0 {
+        return None;
+    }
+    let sx = rect.width / ios_width;
+    let sy = rect.height / ios_height;
+    Some(PointF::new(
+        rect.x + ios_point.x * sx,
+        rect.y + ios_point.y * sy,
+    ))
+}
+
+/// Computes Chrome DevTools Protocol `Input.dispatchKeyEvent` modifier bitmask
+/// (`Alt = 1`, `Ctrl = 2`, `Meta = 4`, `Shift = 8`).
+pub fn cdp_modifiers_mask(mods: Modifiers) -> u32 {
+    let mut m = 0u32;
+    if mods.alt {
+        m |= 1;
+    }
+    if mods.ctrl {
+        m |= 2;
+    }
+    if mods.meta {
+        m |= 4;
+    }
+    if mods.shift {
+        m |= 8;
+    }
+    m
+}
+
 /// Cross-platform full native OS-level input, windowing, clipboard, accessibility & capture trait.
 pub trait OsInteraction {
     /// Name of the active OS backend (e.g., `"macos-cgevent"`, `"windows-sendinput"`,

@@ -951,6 +951,11 @@ pub fn execute_w3c_actions(
                         }
                     }
                 }
+                "none" => {
+                    return Err(AutomationError::invalid_input(format!(
+                        "W3C 'none' action source only permits 'pause' actions, got '{action_type}'"
+                    )));
+                }
                 other => {
                     return Err(AutomationError::invalid_input(format!(
                         "unsupported W3C action source type '{other}'"

@@ -4,6 +4,7 @@ import FerroLean.Src.Browser
 import FerroLean.Src.Dock
 import FerroLean.Src.FerroUI
 import FerroLean.Src.FerroUIAnimatedVisuals
+import FerroLean.Src.FerroUIAutomation
 import FerroLean.Src.FerroUIBase
 import FerroLean.Src.FerroUIBuildScan
 import FerroLean.Src.FerroUIBuildTasks

@@ -28,6 +28,9 @@ use serde_json::{json, Map, Value};
 /// Standard W3C WebDriver element identifier key (`element-6066-11e4-a52e-4f735466cecf`).
 pub const W3C_ELEMENT_KEY: &str = "element-6066-11e4-a52e-4f735466cecf";
 
+/// Standard W3C WebDriver Level 2 shadow root identifier key (`shadow-6066-11e4-a52e-4f735466cecf`).
+pub const W3C_SHADOW_KEY: &str = "shadow-6066-11e4-a52e-4f735466cecf";
+
 /// Legacy JSON Wire Protocol element key (returned alongside W3C key for legacy Appium clients).
 pub const LEGACY_ELEMENT_KEY: &str = "ELEMENT";
 
@@ -173,6 +176,22 @@ impl Keys {
     pub const DELETE: &'static str = "\u{E017}";
     pub const SEMICOLON: &'static str = "\u{E018}";
     pub const EQUALS: &'static str = "\u{E019}";
+    pub const NUMPAD0: &'static str = "\u{E01A}";
+    pub const NUMPAD1: &'static str = "\u{E01B}";
+    pub const NUMPAD2: &'static str = "\u{E01C}";
+    pub const NUMPAD3: &'static str = "\u{E01D}";
+    pub const NUMPAD4: &'static str = "\u{E01E}";
+    pub const NUMPAD5: &'static str = "\u{E01F}";
+    pub const NUMPAD6: &'static str = "\u{E020}";
+    pub const NUMPAD7: &'static str = "\u{E021}";
+    pub const NUMPAD8: &'static str = "\u{E022}";
+    pub const NUMPAD9: &'static str = "\u{E023}";
+    pub const MULTIPLY: &'static str = "\u{E024}";
+    pub const ADD: &'static str = "\u{E025}";
+    pub const SEPARATOR: &'static str = "\u{E026}";
+    pub const SUBTRACT: &'static str = "\u{E027}";
+    pub const DECIMAL: &'static str = "\u{E028}";
+    pub const DIVIDE: &'static str = "\u{E029}";
     pub const F1: &'static str = "\u{E031}";
     pub const F2: &'static str = "\u{E032}";
     pub const F3: &'static str = "\u{E033}";
@@ -188,9 +207,11 @@ impl Keys {
     pub const META: &'static str = "\u{E03D}";
     pub const COMMAND: &'static str = "\u{E03D}";
 
-    /// Maps a W3C PUA codepoint character to its FerroUI key name, if special.
+    /// Maps a W3C PUA codepoint character (W3C WebDriver §15.4.2) to its FerroUI key name, if special.
     pub fn decode_pua(ch: char) -> Option<&'static str> {
         Some(match ch {
+            '\u{E001}' => "Cancel",
+            '\u{E002}' => "Help",
             '\u{E003}' => "Back",
             '\u{E004}' => "Tab",
             '\u{E005}' => "Clear",
@@ -211,6 +232,24 @@ impl Keys {
             '\u{E015}' | '\u{E05B}' => "Down",
             '\u{E016}' | '\u{E05C}' => "Insert",
             '\u{E017}' | '\u{E05D}' => "Delete",
+            '\u{E018}' => "OemSemicolon",
+            '\u{E019}' => "OemPlus",
+            '\u{E01A}' => "NumPad0",
+            '\u{E01B}' => "NumPad1",
+            '\u{E01C}' => "NumPad2",
+            '\u{E01D}' => "NumPad3",
+            '\u{E01E}' => "NumPad4",
+            '\u{E01F}' => "NumPad5",
+            '\u{E020}' => "NumPad6",
+            '\u{E021}' => "NumPad7",
+            '\u{E022}' => "NumPad8",
+            '\u{E023}' => "NumPad9",
+            '\u{E024}' => "Multiply",
+            '\u{E025}' => "Add",
+            '\u{E026}' => "Separator",
+            '\u{E027}' => "Subtract",
+            '\u{E028}' => "Decimal",
+            '\u{E029}' => "Divide",
             '\u{E031}' => "F1",
             '\u{E032}' => "F2",
             '\u{E033}' => "F3",
@@ -396,12 +435,35 @@ pub struct LogEntry {
     pub message: String,
 }
 
-    /// Standard W3C WebDriver error codes & HTTP status mapping (W3C WebDriver §6.6).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Standard W3C WebDriver Level 1 & Level 2 cookie payload (§14).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Cookie {
+    pub name: String,
+    pub value: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain: Option<String>,
+    #[serde(default)]
+    pub secure: bool,
+    #[serde(rename = "httpOnly", default)]
+    pub http_only: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expiry: Option<u64>,
+    #[serde(rename = "sameSite", default, skip_serializing_if = "Option::is_none")]
+    pub same_site: Option<String>,
+}
+
+/// Standard W3C WebDriver Level 1 & Level 2 error codes & HTTP status mapping (W3C WebDriver §6.6, all 28 codes).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum WebDriverErrorCode {
+    DetachedShadowRoot,
     ElementClickIntercepted,
     ElementNotInteractable,
+    InsecureCertificate,
     InvalidArgument,
+    InvalidCookieDomain,
+    InvalidElementState,
     InvalidSelector,
     InvalidSessionId,
     JavascriptError,
@@ -426,11 +488,47 @@ pub enum WebDriverErrorCode {
 }
 
 impl WebDriverErrorCode {
+    /// Complete ordered list of all 28 standard W3C WebDriver Level 1 & Level 2 §6.6 error codes.
+    pub const ALL: [Self; 28] = [
+        Self::DetachedShadowRoot,
+        Self::ElementClickIntercepted,
+        Self::ElementNotInteractable,
+        Self::InsecureCertificate,
+        Self::InvalidArgument,
+        Self::InvalidCookieDomain,
+        Self::InvalidElementState,
+        Self::InvalidSelector,
+        Self::InvalidSessionId,
+        Self::JavascriptError,
+        Self::MoveTargetOutOfBounds,
+        Self::NoSuchAlert,
+        Self::NoSuchCookie,
+        Self::NoSuchElement,
+        Self::NoSuchFrame,
+        Self::NoSuchShadowRoot,
+        Self::NoSuchWindow,
+        Self::ScriptTimeout,
+        Self::SessionNotCreated,
+        Self::StaleElementReference,
+        Self::Timeout,
+        Self::UnableToCaptureScreen,
+        Self::UnableToSetCookie,
+        Self::UnexpectedAlertOpen,
+        Self::UnknownCommand,
+        Self::UnknownError,
+        Self::UnknownMethod,
+        Self::UnsupportedOperation,
+    ];
+
     pub fn as_str(self) -> &'static str {
         match self {
+            Self::DetachedShadowRoot => "detached shadow root",
             Self::ElementClickIntercepted => "element click intercepted",
             Self::ElementNotInteractable => "element not interactable",
+            Self::InsecureCertificate => "insecure certificate",
             Self::InvalidArgument => "invalid argument",
+            Self::InvalidCookieDomain => "invalid cookie domain",
+            Self::InvalidElementState => "invalid element state",
             Self::InvalidSelector => "invalid selector",
             Self::InvalidSessionId => "invalid session id",
             Self::JavascriptError => "javascript error",
@@ -455,13 +553,52 @@ impl WebDriverErrorCode {
         }
     }
 
+    /// Exact inverse of [`Self::as_str`] across all 28 W3C WebDriver §6.6 error codes.
+    pub fn parse_wire(code: &str) -> Option<Self> {
+        Some(match code {
+            "detached shadow root" => Self::DetachedShadowRoot,
+            "element click intercepted" => Self::ElementClickIntercepted,
+            "element not interactable" => Self::ElementNotInteractable,
+            "insecure certificate" => Self::InsecureCertificate,
+            "invalid argument" => Self::InvalidArgument,
+            "invalid cookie domain" => Self::InvalidCookieDomain,
+            "invalid element state" => Self::InvalidElementState,
+            "invalid selector" => Self::InvalidSelector,
+            "invalid session id" => Self::InvalidSessionId,
+            "javascript error" => Self::JavascriptError,
+            "move target out of bounds" => Self::MoveTargetOutOfBounds,
+            "no such alert" => Self::NoSuchAlert,
+            "no such cookie" => Self::NoSuchCookie,
+            "no such element" => Self::NoSuchElement,
+            "no such frame" => Self::NoSuchFrame,
+            "no such shadow root" => Self::NoSuchShadowRoot,
+            "no such window" => Self::NoSuchWindow,
+            "script timeout" => Self::ScriptTimeout,
+            "session not created" => Self::SessionNotCreated,
+            "stale element reference" => Self::StaleElementReference,
+            "timeout" => Self::Timeout,
+            "unable to capture screen" => Self::UnableToCaptureScreen,
+            "unable to set cookie" => Self::UnableToSetCookie,
+            "unexpected alert open" => Self::UnexpectedAlertOpen,
+            "unknown command" => Self::UnknownCommand,
+            "unknown error" => Self::UnknownError,
+            "unknown method" => Self::UnknownMethod,
+            "unsupported operation" => Self::UnsupportedOperation,
+            _ => return None,
+        })
+    }
+
     pub fn http_status(self) -> u16 {
         match self {
             Self::ElementClickIntercepted
             | Self::ElementNotInteractable
+            | Self::InsecureCertificate
             | Self::InvalidArgument
+            | Self::InvalidCookieDomain
+            | Self::InvalidElementState
             | Self::InvalidSelector => 400,
-            Self::InvalidSessionId
+            Self::DetachedShadowRoot
+            | Self::InvalidSessionId
             | Self::NoSuchAlert
             | Self::NoSuchCookie
             | Self::NoSuchElement

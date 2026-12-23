@@ -11,8 +11,8 @@ use crate::appium::actions::{
 };
 use crate::appium::source_xml::to_appium_xml;
 use crate::appium::{
-    By, Capabilities, Keys, Orientation, ScreenRecordingOptions, Timeouts, WebDriverErrorCode,
-    LEGACY_ELEMENT_KEY, W3C_ELEMENT_KEY,
+    By, Capabilities, Cookie, Keys, Orientation, ScreenRecordingOptions, Timeouts,
+    WebDriverErrorCode, LEGACY_ELEMENT_KEY, W3C_ELEMENT_KEY,
 };
 use crate::driver::{
     AndroidAdbDriver, AutomationDriver, BrowserCdpDriver, BrowserLaunchConfig, IosSimDriver,
@@ -38,6 +38,77 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+/// Maximum HTTP request body accepted by [`AppiumServer`] (32 MiB).
+pub const MAX_HTTP_BODY_BYTES: usize = 32 * 1024 * 1024;
+
+/// Canonical W3C WebDriver §6.2 route classification (`Valid`, `405 UnknownMethod`, `404 UnknownCommand`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RouteClass {
+    Valid,
+    UnknownMethod,
+    UnknownCommand,
+}
+
+/// Classifies any normalized W3C WebDriver / Appium 2/3 HTTP `(method, path_segments)` pair.
+pub(crate) fn classify_http_route(method: &str, segs: &[&str]) -> RouteClass {
+    let allowed: Option<&[&str]> = match segs {
+        ["status"] => Some(&["GET"]),
+        ["sessions"] => Some(&["GET"]),
+        ["session"] => Some(&["POST"]),
+        ["session", _] => Some(&["GET", "DELETE"]),
+        ["session", _, rest @ ..] => match rest {
+            ["timeouts"] => Some(&["GET", "POST"]),
+            ["title"] | ["source"] | ["screenshot"] | ["contexts"] => Some(&["GET"]),
+            ["url"] | ["window"] | ["window", "rect"] | ["context"] | ["orientation"]
+            | ["appium", "settings"] | ["alert", "text"] => Some(&["GET", "POST"]),
+            ["back"] | ["forward"] | ["refresh"] | ["window", "new"] | ["frame"]
+            | ["frame", "parent"] | ["window", "maximize"] | ["window", "minimize"]
+            | ["window", "fullscreen"] | ["element"] | ["elements"]
+            | ["element", _, "element"] | ["element", _, "elements"]
+            | ["element", _, "click"] | ["element", _, "submit"] | ["element", _, "clear"]
+            | ["element", _, "value"] | ["shadow", _, "element"] | ["shadow", _, "elements"]
+            | ["appium", "start_recording_screen"] | ["appium", "stop_recording_screen"]
+            | ["appium", "device", "set_clipboard"] | ["appium", "device", "get_clipboard"]
+            | ["appium", "device", "press_keycode"] | ["appium", "device", "long_press_keycode"]
+            | ["appium", "device", "hide_keyboard"] | ["appium", "device", "app_state"]
+            | ["appium", "device", "activate_app"] | ["appium", "device", "background"]
+            | ["appium", "device", "terminate_app"] | ["appium", "device", "lock"]
+            | ["appium", "device", "unlock"] | ["appium", "device", "is_locked"]
+            | ["alert", "accept"] | ["alert", "dismiss"]
+            | ["execute", "sync"] | ["execute", "async"]
+            | ["se", "log"] | ["log"] => Some(&["POST"]),
+            ["window", "handles"] | ["element", "active"] | ["element", _, "selected"]
+            | ["element", _, "enabled"] | ["element", _, "displayed"] | ["element", _, "text"]
+            | ["element", _, "name"] | ["element", _, "rect"] | ["element", _, "location"]
+            | ["element", _, "location_in_view"] | ["element", _, "size"]
+            | ["element", _, "shadow"] | ["element", _, "computedrole"]
+            | ["element", _, "computedlabel"] | ["element", _, "attribute", _]
+            | ["element", _, "property", _] | ["element", _, "css", _]
+            | ["element", _, "screenshot"] | ["appium", "device", "is_keyboard_shown"]
+            | ["appium", "device", "system_time"] | ["appium", "device", "display_density"]
+            | ["appium", "device", "system_bars"] | ["appium", "device", "current_activity"]
+            | ["appium", "device", "current_package"]
+            | ["se", "log", "types"] | ["log", "types"] => Some(&["GET"]),
+            ["actions"] => Some(&["POST", "DELETE"]),
+            ["cookie"] => Some(&["GET", "POST", "DELETE"]),
+            ["cookie", _] => Some(&["GET", "DELETE"]),
+            _ => None,
+        },
+        _ => None,
+    };
+    let Some(methods) = allowed else {
+        return RouteClass::UnknownCommand;
+    };
+    if matches!(segs, ["session", _, "window"]) && method == "DELETE" {
+        return RouteClass::Valid;
+    }
+    if methods.contains(&method) {
+        RouteClass::Valid
+    } else {
+        RouteClass::UnknownMethod
+    }
+}
 
 /// Result of handling one W3C WebDriver / Appium HTTP request.
 #[derive(Clone, Debug)]
@@ -78,6 +149,7 @@ pub(crate) struct ActiveSession<D: ?Sized = dyn AutomationDriver + Send> {
     orientation: Orientation,
     settings: Map<String, Value>,
     clipboard: String,
+    cookies: Vec<Cookie>,
     locked: bool,
     known_elements: HashSet<NodeId>,
     actions_state: ActionsState,
@@ -119,6 +191,7 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
             orientation: Orientation::Landscape,
             settings,
             clipboard: String::new(),
+            cookies: Vec::new(),
             locked: false,
             known_elements: HashSet::new(),
             actions_state: ActionsState::default(),
@@ -349,6 +422,22 @@ impl LocalAppiumDispatcher {
         let path = path_no_q.strip_prefix("/wd/hub").unwrap_or(path_no_q);
         let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
 
+        match classify_http_route(method, &segs) {
+            RouteClass::UnknownCommand => {
+                return HttpResponse::err(
+                    WebDriverErrorCode::UnknownCommand,
+                    format!("unknown WebDriver command: {method} {raw_path}"),
+                );
+            }
+            RouteClass::UnknownMethod => {
+                return HttpResponse::err(
+                    WebDriverErrorCode::UnknownMethod,
+                    format!("HTTP method {method} not allowed for {raw_path}"),
+                );
+            }
+            RouteClass::Valid => {}
+        }
+
         match (method, segs.as_slice()) {
             ("GET", ["status"]) => HttpResponse::ok(json!({
                 "ready": true,
@@ -449,6 +538,22 @@ impl AppiumDispatcher {
         let path = path_no_q.strip_prefix("/wd/hub").unwrap_or(path_no_q);
         let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
 
+        match classify_http_route(method, &segs) {
+            RouteClass::UnknownCommand => {
+                return HttpResponse::err(
+                    WebDriverErrorCode::UnknownCommand,
+                    format!("unknown WebDriver command: {method} {raw_path}"),
+                );
+            }
+            RouteClass::UnknownMethod => {
+                return HttpResponse::err(
+                    WebDriverErrorCode::UnknownMethod,
+                    format!("HTTP method {method} not allowed for {raw_path}"),
+                );
+            }
+            RouteClass::Valid => {}
+        }
+
         match (method, segs.as_slice()) {
             ("GET", ["status"]) => HttpResponse::ok(json!({
                 "ready": true,
@@ -482,7 +587,12 @@ impl AppiumDispatcher {
     }
 
     fn handle_new_session(&self, body: Value) -> HttpResponse {
-        let caps = merge_w3c_capabilities(&body);
+        let caps = match merge_w3c_capabilities(&body) {
+            Ok(c) => c,
+            Err(msg) => {
+                return HttpResponse::err(WebDriverErrorCode::InvalidArgument, msg);
+            }
+        };
         let driver = match create_driver_from_capabilities(&caps) {
             Ok(d) => d,
             Err(err) => {
@@ -566,15 +676,50 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         // ---------------------------------------------------------------------
         ("GET", ["timeouts"]) => Ok(HttpResponse::ok(serde_json::to_value(sess.timeouts)?)),
         ("POST", ["timeouts"]) => {
-            if let Some(v) = body.get("implicit").and_then(Value::as_u64) {
-                sess.timeouts.implicit = v;
+            const MAX_JS_SAFE_INT: u64 = 9_007_199_254_740_991;
+            let Some(obj) = body.as_object() else {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::InvalidArgument,
+                    "POST /timeouts requires a JSON object",
+                ));
+            };
+            let mut next = sess.timeouts;
+            for (k, v) in obj {
+                match k.as_str() {
+                    "implicit" => {
+                        let Some(ms) = v.as_u64().filter(|&n| n <= MAX_JS_SAFE_INT) else {
+                            return Ok(HttpResponse::err(
+                                WebDriverErrorCode::InvalidArgument,
+                                "timeouts.implicit must be a non-negative integer",
+                            ));
+                        };
+                        next.implicit = ms;
+                    }
+                    "pageLoad" => {
+                        let Some(ms) = v.as_u64().filter(|&n| n <= MAX_JS_SAFE_INT) else {
+                            return Ok(HttpResponse::err(
+                                WebDriverErrorCode::InvalidArgument,
+                                "timeouts.pageLoad must be a non-negative integer",
+                            ));
+                        };
+                        next.page_load = ms;
+                    }
+                    "script" => {
+                        if v.is_null() {
+                            next.script = 30_000;
+                        } else if let Some(ms) = v.as_u64().filter(|&n| n <= MAX_JS_SAFE_INT) {
+                            next.script = ms;
+                        } else {
+                            return Ok(HttpResponse::err(
+                                WebDriverErrorCode::InvalidArgument,
+                                "timeouts.script must be null or a non-negative integer",
+                            ));
+                        }
+                    }
+                    _ => {}
+                }
             }
-            if let Some(v) = body.get("pageLoad").and_then(Value::as_u64) {
-                sess.timeouts.page_load = v;
-            }
-            if let Some(v) = body.get("script").and_then(Value::as_u64) {
-                sess.timeouts.script = v;
-            }
+            sess.timeouts = next;
             Ok(HttpResponse::ok(Value::Null))
         }
 
@@ -1001,6 +1146,62 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 WebDriverErrorCode::NoSuchShadowRoot,
                 format!("element '{eid}' has no shadow root"),
             ))
+        }
+        ("POST", ["shadow", sid, "element"]) | ("POST", ["shadow", sid, "elements"]) => {
+            Ok(HttpResponse::err(
+                WebDriverErrorCode::NoSuchShadowRoot,
+                format!("shadow root '{sid}' does not exist"),
+            ))
+        }
+
+        // ---------------------------------------------------------------------
+        // W3C WebDriver §14 Cookies
+        // ---------------------------------------------------------------------
+        ("GET", ["cookie"]) => Ok(HttpResponse::ok(serde_json::to_value(&sess.cookies)?)),
+        ("GET", ["cookie", name]) => {
+            let decoded = url_decode(name);
+            match sess.cookies.iter().find(|c| c.name == decoded) {
+                Some(c) => Ok(HttpResponse::ok(serde_json::to_value(c)?)),
+                None => Ok(HttpResponse::err(
+                    WebDriverErrorCode::NoSuchCookie,
+                    format!("no cookie named '{decoded}'"),
+                )),
+            }
+        }
+        ("POST", ["cookie"]) => {
+            let Some(raw) = body.get("cookie") else {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::InvalidArgument,
+                    "POST /cookie requires `cookie` object",
+                ));
+            };
+            let cookie: Cookie = match serde_json::from_value(raw.clone()) {
+                Ok(c) => c,
+                Err(e) => {
+                    return Ok(HttpResponse::err(
+                        WebDriverErrorCode::InvalidArgument,
+                        format!("invalid cookie object: {e}"),
+                    ));
+                }
+            };
+            if cookie.name.is_empty() {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::InvalidArgument,
+                    "cookie `name` must be non-empty",
+                ));
+            }
+            sess.cookies.retain(|c| c.name != cookie.name);
+            sess.cookies.push(cookie);
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        ("DELETE", ["cookie", name]) => {
+            let decoded = url_decode(name);
+            sess.cookies.retain(|c| c.name != decoded);
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        ("DELETE", ["cookie"]) => {
+            sess.cookies.clear();
+            Ok(HttpResponse::ok(Value::Null))
         }
         ("GET", ["element", eid, "computedrole"]) => {
             let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
@@ -2106,6 +2307,68 @@ fn handle_execute_script<D: AutomationDriver + ?Sized>(
             sess.clipboard = String::from_utf8_lossy(&decoded).to_string();
             Ok(HttpResponse::ok(Value::Null))
         }
+        "mobile: viewportScreenshot" => {
+            let img = sess.driver.capture_screenshot(1.0)?;
+            let png = img.to_png()?;
+            Ok(HttpResponse::ok(Value::String(
+                base64::engine::general_purpose::STANDARD.encode(png),
+            )))
+        }
+        "mobile: batteryInfo" => Ok(HttpResponse::ok(json!({
+            "level": 1.0,
+            "state": 3
+        }))),
+        "mobile: backgroundApp" => Ok(HttpResponse::ok(Value::Null)),
+        "mobile: getOrientation" => {
+            let win = sess.active_window_info()?;
+            let orient = if win.bounds.height > win.bounds.width {
+                Orientation::Portrait
+            } else {
+                Orientation::Landscape
+            };
+            sess.orientation = orient;
+            Ok(HttpResponse::ok(serde_json::to_value(orient)?))
+        }
+        "mobile: setOrientation" => {
+            if let Some(raw) = params.get("orientation").and_then(Value::as_str) {
+                sess.orientation = if raw.eq_ignore_ascii_case("PORTRAIT") {
+                    Orientation::Portrait
+                } else {
+                    Orientation::Landscape
+                };
+            }
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        "mobile: getSettings" => Ok(HttpResponse::ok(Value::Object(sess.settings.clone()))),
+        "mobile: updateSettings" => {
+            let source = params
+                .get("settings")
+                .and_then(Value::as_object)
+                .or_else(|| params.as_object());
+            if let Some(obj) = source {
+                for (k, v) in obj {
+                    sess.settings.insert(k.clone(), v.clone());
+                }
+            }
+            Ok(HttpResponse::ok(Value::Null))
+        }
+        "mobile: startMediaProjectionRecording" => {
+            let opts: ScreenRecordingOptions = serde_json::from_value(params.clone()).unwrap_or_default();
+            sess.recording_opts = opts;
+            sess.recorder = Some(VideoRecorder::new("Appium Media Recording"));
+            sess.maybe_record_frame(Some("Start Recording"));
+            Ok(HttpResponse::ok(Value::Bool(true)))
+        }
+        "mobile: stopMediaProjectionRecording" => {
+            sess.maybe_record_frame(Some("Stop Recording"));
+            let Some(rec) = sess.recorder.take() else {
+                return Ok(HttpResponse::ok(Value::String(String::new())));
+            };
+            let bytes = rec.encode_apng()?;
+            Ok(HttpResponse::ok(Value::String(
+                base64::engine::general_purpose::STANDARD.encode(bytes),
+            )))
+        }
         "ferroui: invokeAction" => {
             let name = params
                 .get("name")
@@ -2311,6 +2574,7 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
             continue;
         }
 
+        let mut body_too_large = false;
         let body_val = if is_chunked {
             let mut buf = Vec::new();
             loop {
@@ -2325,6 +2589,10 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
                     let _ = reader.read_line(&mut trailing);
                     break;
                 }
+                if buf.len().saturating_add(chunk_sz) > MAX_HTTP_BODY_BYTES {
+                    body_too_large = true;
+                    break;
+                }
                 let start = buf.len();
                 buf.resize(start + chunk_sz, 0);
                 if reader.read_exact(&mut buf[start..]).is_err() {
@@ -2334,6 +2602,10 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
                 let _ = reader.read_exact(&mut crlf);
             }
             serde_json::from_slice::<Value>(&buf).unwrap_or(Value::Null)
+        } else if content_length > MAX_HTTP_BODY_BYTES {
+            body_too_large = true;
+            close_conn = true;
+            Value::Null
         } else if content_length > 0 {
             let mut buf = vec![0u8; content_length];
             if reader.read_exact(&mut buf).is_err() {
@@ -2344,7 +2616,14 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
             Value::Null
         };
 
-        let resp = dispatcher.dispatch(&method, &path, body_val);
+        let resp = if body_too_large {
+            HttpResponse::err(
+                WebDriverErrorCode::InvalidArgument,
+                format!("HTTP request body exceeds {MAX_HTTP_BODY_BYTES} byte limit"),
+            )
+        } else {
+            dispatcher.dispatch(&method, &path, body_val)
+        };
         let json_bytes = serde_json::to_vec(&resp.body).unwrap_or_else(|_| b"{}".to_vec());
         let reason = match resp.status {
             200 => "OK",
@@ -2377,7 +2656,7 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>) {
 // Helpers
 // =============================================================================
 
-fn merge_w3c_capabilities(body: &Value) -> Map<String, Value> {
+pub(crate) fn merge_w3c_capabilities(body: &Value) -> std::result::Result<Map<String, Value>, String> {
     let mut merged = Map::new();
     if let Some(desired) = body.get("desiredCapabilities").and_then(Value::as_object) {
         for (k, v) in desired {
@@ -2385,23 +2664,40 @@ fn merge_w3c_capabilities(body: &Value) -> Map<String, Value> {
         }
     }
     if let Some(caps) = body.get("capabilities").and_then(Value::as_object) {
+        let mut always_keys = HashSet::new();
         if let Some(always) = caps.get("alwaysMatch").and_then(Value::as_object) {
             for (k, v) in always {
+                always_keys.insert(k.clone());
                 merged.insert(k.clone(), v.clone());
             }
         }
-        if let Some(first) = caps
-            .get("firstMatch")
-            .and_then(Value::as_array)
-            .and_then(|a| a.first())
-            .and_then(Value::as_object)
-        {
-            for (k, v) in first {
-                merged.insert(k.clone(), v.clone());
+        if let Some(first_arr) = caps.get("firstMatch").and_then(Value::as_array) {
+            if first_arr.is_empty() {
+                return Err("W3C capabilities.firstMatch must be non-empty when present".to_owned());
+            }
+            let mut matched = false;
+            for item in first_arr {
+                let Some(obj) = item.as_object() else {
+                    return Err("W3C capabilities.firstMatch entries must be JSON objects".to_owned());
+                };
+                if obj.keys().any(|k| always_keys.contains(k)) {
+                    continue;
+                }
+                for (k, v) in obj {
+                    merged.insert(k.clone(), v.clone());
+                }
+                matched = true;
+                break;
+            }
+            if !matched {
+                return Err(
+                    "W3C capabilities.firstMatch conflicts with keys already set in alwaysMatch"
+                        .to_owned(),
+                );
             }
         }
     }
-    merged
+    Ok(merged)
 }
 
 fn create_driver_from_capabilities(
@@ -2676,13 +2972,30 @@ fn url_decode(raw: &str) -> String {
     out
 }
 
-fn automation_err_to_w3c(err: AutomationError) -> HttpResponse {
-    let code = match err {
-        AutomationError::NotFound(_) => WebDriverErrorCode::NoSuchElement,
-        AutomationError::InvalidInput(_) => WebDriverErrorCode::InvalidArgument,
-        AutomationError::Timeout(_) => WebDriverErrorCode::Timeout,
-        AutomationError::Unsupported(_) => WebDriverErrorCode::UnsupportedOperation,
-        _ => WebDriverErrorCode::UnknownError,
+pub(crate) fn automation_err_to_w3c(err: AutomationError) -> HttpResponse {
+    let msg = err.to_string();
+    let low = msg.to_ascii_lowercase();
+    let code = if low.contains("stale element reference") {
+        WebDriverErrorCode::StaleElementReference
+    } else if low.contains("not interactable") {
+        WebDriverErrorCode::ElementNotInteractable
+    } else if low.contains("invalid xpath")
+        || low.contains("invalid selector")
+        || low.contains("invalid predicate")
+        || low.contains("invalid uiautomator")
+        || low.contains("invalid class chain")
+        || low.contains("unknown selector key")
+        || low.contains("empty selector")
+    {
+        WebDriverErrorCode::InvalidSelector
+    } else {
+        match err {
+            AutomationError::NotFound(_) => WebDriverErrorCode::NoSuchElement,
+            AutomationError::InvalidInput(_) => WebDriverErrorCode::InvalidArgument,
+            AutomationError::Timeout(_) => WebDriverErrorCode::Timeout,
+            AutomationError::Unsupported(_) => WebDriverErrorCode::UnsupportedOperation,
+            _ => WebDriverErrorCode::UnknownError,
+        }
     };
-    HttpResponse::err(code, err.to_string())
+    HttpResponse::err(code, msg)
 }

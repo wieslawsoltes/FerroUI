@@ -155,3 +155,4 @@ jobs:
           cargo test --locked -p ferroui-base --lib lean_formal_tests -- --nocapture
           cargo test --locked -p ferroui-view --lib lean_formal_tests -- --nocapture
           cargo test --locked -p ferroui-edit-core --lib lean_formal_tests -- --nocapture
+          cargo test --locked -p ferroui-automation --features full --lib lean_formal_tests -- --nocapture

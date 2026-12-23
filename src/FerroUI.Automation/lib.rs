@@ -64,6 +64,17 @@ pub mod session;
 #[cfg(test)]
 mod tests;
 
+#[cfg(all(
+    test,
+    not(target_arch = "wasm32"),
+    feature = "appium",
+    feature = "os",
+    feature = "golden",
+    feature = "server",
+    feature = "client"
+))]
+mod lean_formal_tests;
+
 pub use error::{AutomationError, Result};
 
 /// Convenient imports for writing automation tests and scripts.
@@ -96,9 +107,10 @@ pub mod prelude {
     pub use crate::os::{OsCapabilities, OsInteraction, OsScreenInfo, OsWindowInfo, OsWindowRect};
     #[cfg(all(feature = "appium", not(target_arch = "wasm32")))]
     pub use crate::appium::{
-        ActionChains, ActionSequence, AppiumDriver, AppiumServer, By, Capabilities, KeyInput, Keys,
-        Origin, Orientation, PointerInput, PointerKind, Rect, ScreenRecordingOptions, Timeouts,
-        WebElement, WheelInput,
+        ActionChains, ActionSequence, AppiumDriver, AppiumServer, By, Capabilities, Cookie,
+        KeyInput, Keys, Origin, Orientation, PointerInput, PointerKind, Rect,
+        ScreenRecordingOptions, Timeouts, WebDriverErrorCode, WebElement, WheelInput,
+        W3C_ELEMENT_KEY, W3C_SHADOW_KEY,
     };
     #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
     pub use crate::session::{Expect, Locator, Session};

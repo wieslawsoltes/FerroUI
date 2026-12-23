@@ -11,8 +11,8 @@ use crate::annotation::ImageBuffer;
 use crate::appium::actions::{ActionChains, ActionSequence};
 use crate::appium::server::{HttpResponse, LocalAppiumDispatcher};
 use crate::appium::{
-    By, Capabilities, LogEntry, Orientation, Rect, ScreenRecordingOptions, SessionStatus, Timeouts,
-    LEGACY_ELEMENT_KEY, W3C_ELEMENT_KEY,
+    By, Capabilities, Cookie, LogEntry, Orientation, Rect, ScreenRecordingOptions, SessionStatus,
+    Timeouts, LEGACY_ELEMENT_KEY, W3C_ELEMENT_KEY,
 };
 use crate::driver::AutomationDriver;
 use crate::error::{AutomationError, Result};
@@ -53,13 +53,16 @@ impl Transport {
                 .and_then(Value::as_str)
                 .unwrap_or("WebDriver request failed");
             return Err(match err_code {
-                "no such element" | "no such window" | "no such alert" => {
+                "no such element" | "no such window" | "no such alert" | "no such cookie"
+                | "no such frame" | "no such shadow root" => {
                     AutomationError::not_found(format!("{err_code}: {msg}"))
                 }
                 "invalid argument" | "invalid selector" => {
                     AutomationError::invalid_input(format!("{err_code}: {msg}"))
                 }
-                "timeout" => AutomationError::timeout(format!("{err_code}: {msg}")),
+                "timeout" | "script timeout" => {
+                    AutomationError::timeout(format!("{err_code}: {msg}"))
+                }
                 "unsupported operation" => {
                     AutomationError::unsupported(format!("{err_code}: {msg}"))
                 }
@@ -738,6 +741,47 @@ impl AppiumDriver {
             json!({ "type": log_type }),
         )?;
         Ok(serde_json::from_value(val).unwrap_or_default())
+    }
+
+    // -------------------------------------------------------------------------
+    // W3C WebDriver §14 Cookies
+    // -------------------------------------------------------------------------
+
+    pub fn cookies(&self) -> Result<Vec<Cookie>> {
+        let val = self.transport.request("GET", &self.spath("cookie"), Value::Null)?;
+        Ok(serde_json::from_value(val).unwrap_or_default())
+    }
+
+    pub fn cookie(&self, name: &str) -> Result<Cookie> {
+        let enc = percent_encode_segment(name);
+        let val = self
+            .transport
+            .request("GET", &self.spath(&format!("cookie/{enc}")), Value::Null)?;
+        Ok(serde_json::from_value(val)?)
+    }
+
+    pub fn add_cookie(&self, cookie: &Cookie) -> Result<()> {
+        let _ = self.transport.request(
+            "POST",
+            &self.spath("cookie"),
+            json!({ "cookie": cookie }),
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_cookie(&self, name: &str) -> Result<()> {
+        let enc = percent_encode_segment(name);
+        let _ = self
+            .transport
+            .request("DELETE", &self.spath(&format!("cookie/{enc}")), Value::Null)?;
+        Ok(())
+    }
+
+    pub fn delete_all_cookies(&self) -> Result<()> {
+        let _ = self
+            .transport
+            .request("DELETE", &self.spath("cookie"), Value::Null)?;
+        Ok(())
     }
 }
 

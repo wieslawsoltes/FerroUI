@@ -844,11 +844,17 @@ fn serve_static_conn(stream: &mut TcpStream, root: &Path, isolated: bool) {
     } else {
         clean_path
     };
-    if rel.contains("..") {
+    if !is_confined_static_rel_path(rel) {
         let _ = stream.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         return;
     }
     let full = root.join(rel);
+    if let (Ok(canon_root), Ok(canon_full)) = (std::fs::canonicalize(root), std::fs::canonicalize(&full)) {
+        if !canon_full.starts_with(&canon_root) {
+            let _ = stream.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            return;
+        }
+    }
     match std::fs::read(&full) {
         Ok(bytes) => {
             let mime = mime_type(&full);
@@ -868,6 +874,18 @@ fn serve_static_conn(stream: &mut TcpStream, root: &Path, isolated: bool) {
             let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         }
     }
+}
+
+/// Rejects path traversal (`..`, percent-encoded `%2e%2e`, backslashes, or NUL bytes) in static site requests.
+pub(crate) fn is_confined_static_rel_path(rel: &str) -> bool {
+    if rel.is_empty() || rel.contains('\\') || rel.contains('\0') {
+        return false;
+    }
+    let low = rel.to_ascii_lowercase();
+    if low.contains("..") || low.contains("%2e") || low.contains("%5c") {
+        return false;
+    }
+    !rel.starts_with('/')
 }
 
 fn mime_type(path: &Path) -> &'static str {

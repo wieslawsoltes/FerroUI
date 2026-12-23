@@ -671,20 +671,7 @@ fn cdp_mouse_button(button: MouseButton) -> (&'static str, u32) {
 }
 
 fn cdp_modifiers(m: Modifiers) -> u32 {
-    let mut out = 0;
-    if m.alt {
-        out |= 1;
-    }
-    if m.ctrl {
-        out |= 2;
-    }
-    if m.meta {
-        out |= 4;
-    }
-    if m.shift {
-        out |= 8;
-    }
-    out
+    crate::os::cdp_modifiers_mask(m)
 }
 
 fn map_dom_key(key: &str) -> (String, String, u32, Option<&'static str>) {
