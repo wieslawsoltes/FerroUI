@@ -448,6 +448,7 @@ fn run_headless(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     };
 
     let cfg_owned = cfg.clone();
+    let run_appium = args.appium_checks;
     let run_golden = args.golden_checks;
     let golden_baselines = args.golden_baselines.clone();
     let golden_mode = resolve_golden_mode(args);
@@ -470,11 +471,18 @@ fn run_headless(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
                     .with_timeout(Duration::from_secs(5))
                     .with_poll_interval(Duration::from_millis(5));
 
-                let report = execute_session_suite(&mut session, &cfg_owned, move |ctx| {
+                let mut report = execute_session_suite(&mut session, &cfg_owned, move |ctx| {
                     if run_golden {
                         suites::golden_regression::run(ctx, golden_baselines, golden_mode);
                     }
                 });
+                if run_appium {
+                    suites::appium_parity::run_with_boxed_driver(
+                        &mut report,
+                        &cfg_owned,
+                        session.into_driver(),
+                    );
+                }
                 window.close();
                 Ok(report)
             },
@@ -538,10 +546,11 @@ fn run_browser(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
     let mut session = Session::new(cdp)
         .with_timeout(Duration::from_secs(12))
         .with_poll_interval(Duration::from_millis(40));
+    let run_appium = args.appium_checks;
     let run_golden = args.golden_checks;
     let golden_baselines = args.golden_baselines.clone();
     let golden_mode = resolve_golden_mode(args);
-    Ok(execute_session_suite(&mut session, cfg, move |ctx| {
+    let mut report = execute_session_suite(&mut session, cfg, move |ctx| {
         if run_golden {
             suites::golden_regression::run(ctx, golden_baselines, golden_mode);
         }
@@ -550,7 +559,11 @@ fn run_browser(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {
             &browser_os,
             suites::os_drivers::OsCoordMapper::Browser,
         );
-    }))
+    });
+    if run_appium {
+        suites::appium_parity::run_with_boxed_driver(&mut report, cfg, session.into_driver());
+    }
+    Ok(report)
 }
 
 fn run_android(args: &CliArgs, cfg: &SuiteConfig) -> Result<TestReport> {

@@ -125,6 +125,13 @@ pub trait OsInteraction {
     fn focus_window_for_pid(&self, _pid: u32) -> Result<()> {
         Ok(())
     }
+
+    /// Clicks a button with `button_label` on a native OS modal dialog/sheet owned by `pid`
+    /// (e.g., macOS `NSAlert` sheet via `AXSheets` -> `AXButton` -> `AXPress`).
+    /// Returns `Ok(true)` if a matching native dialog button was found and pressed, `Ok(false)` otherwise.
+    fn click_native_dialog_button(&self, _pid: u32, _button_label: &str) -> Result<bool> {
+        Ok(false)
+    }
 }
 
 /// Returns the native desktop OS interaction backend for the current host OS, if supported.

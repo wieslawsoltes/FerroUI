@@ -86,6 +86,7 @@ extern "C" {
         attribute: CFStringRef,
         value: *mut CFTypeRef,
     ) -> i32;
+    fn AXUIElementPerformAction(element: AXUIElementRef, action: CFStringRef) -> i32;
     fn AXValueGetValue(value: CFTypeRef, value_type: u32, value_ptr: *mut c_void) -> u8;
 }
 
@@ -501,10 +502,104 @@ impl OsInteraction for MacOsBackend {
             let _owned = CfOwned(app.cast());
             let attr = cf_str("AXFrontmost");
             let _ = AXUIElementSetAttributeValue(app, attr.0, kCFBooleanTrue);
+            if let Some(wins) = ax_copy_attr(app, "AXWindows") {
+                if CFArrayGetCount(wins.0) > 0 {
+                    let win = CFArrayGetValueAtIndex(wins.0, 0) as AXUIElementRef;
+                    if !win.is_null() {
+                        let raise = cf_str("AXRaise");
+                        let _ = AXUIElementPerformAction(win, raise.0);
+                    }
+                }
+            }
         }
         thread::sleep(Duration::from_millis(120));
         Ok(())
     }
+
+    fn click_native_dialog_button(&self, pid: u32, button_label: &str) -> Result<bool> {
+        self.check_ready()?;
+        unsafe {
+            let app = AXUIElementCreateApplication(pid as i32);
+            if app.is_null() {
+                return Ok(false);
+            }
+            let _owned_app = CfOwned(app.cast());
+            let Some(wins) = ax_copy_attr(app, "AXWindows") else {
+                return Ok(false);
+            };
+            let wcount = CFArrayGetCount(wins.0);
+            for wi in 0..wcount {
+                let win = CFArrayGetValueAtIndex(wins.0, wi) as AXUIElementRef;
+                if win.is_null() {
+                    continue;
+                }
+                if let Some(sheets) = ax_copy_attr(win, "AXSheets") {
+                    let scount = CFArrayGetCount(sheets.0);
+                    for si in 0..scount {
+                        let sheet = CFArrayGetValueAtIndex(sheets.0, si) as AXUIElementRef;
+                        if !sheet.is_null() && ax_press_button_recursive(sheet, button_label, 0) {
+                            return Ok(true);
+                        }
+                    }
+                }
+                if let Some(children) = ax_copy_attr(win, "AXChildren") {
+                    let ccount = CFArrayGetCount(children.0);
+                    for ci in 0..ccount {
+                        let child = CFArrayGetValueAtIndex(children.0, ci) as AXUIElementRef;
+                        if child.is_null() {
+                            continue;
+                        }
+                        let role = ax_copy_attr(child, "AXRole")
+                            .and_then(|v| cf_string_to_rust(v.0))
+                            .unwrap_or_default();
+                        if matches!(role.as_str(), "AXSheet" | "AXDialog" | "AXWindow")
+                            && ax_press_button_recursive(child, button_label, 0)
+                        {
+                            return Ok(true);
+                        }
+                    }
+                }
+                // Also inspect standalone alert dialog windows (role AXDialog / AXSheet).
+                let subrole = ax_copy_attr(win, "AXSubrole")
+                    .and_then(|v| cf_string_to_rust(v.0))
+                    .unwrap_or_default();
+                if matches!(subrole.as_str(), "AXDialog" | "AXSystemDialog" | "AXSheet")
+                    && ax_press_button_recursive(win, button_label, 0)
+                {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+}
+
+unsafe fn ax_press_button_recursive(el: AXUIElementRef, label: &str, depth: usize) -> bool {
+    if depth > 6 {
+        return false;
+    }
+    let role = ax_copy_attr(el, "AXRole")
+        .and_then(|v| cf_string_to_rust(v.0))
+        .unwrap_or_default();
+    if role == "AXButton" {
+        let title = ax_copy_attr(el, "AXTitle")
+            .and_then(|v| cf_string_to_rust(v.0))
+            .unwrap_or_default();
+        if title.eq_ignore_ascii_case(label) {
+            let press = cf_str("AXPress");
+            return AXUIElementPerformAction(el, press.0) == 0;
+        }
+    }
+    if let Some(children) = ax_copy_attr(el, "AXChildren") {
+        let count = CFArrayGetCount(children.0);
+        for i in 0..count {
+            let child = CFArrayGetValueAtIndex(children.0, i) as AXUIElementRef;
+            if !child.is_null() && ax_press_button_recursive(child, label, depth + 1) {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Finds the PID of a running macOS application by `kCGWindowOwnerName` and activates it via AXUIElement.

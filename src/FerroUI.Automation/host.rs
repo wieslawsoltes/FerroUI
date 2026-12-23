@@ -165,10 +165,34 @@ impl AutomationHost {
                     &root_obj,
                     to_inspect_tree(tree),
                     0,
-                    max_depth.min(64),
+                    max_depth.min(50),
                     &mut seen,
                 );
                 serde_json::to_value(node).map_err(|e| e.to_string())
+            }
+            Command::GetFlatTree {
+                window_id,
+                root_id,
+                tree,
+                max_depth,
+            } => {
+                let top = self.resolve_window(window_id)?;
+                let root_obj = match root_id {
+                    Some(id) => Inspector::shared().borrow().resolve(id)?,
+                    None => top.clone().upcast::<FerroObject>(),
+                };
+                let shared = Inspector::shared();
+                let mut inspector = shared.borrow_mut();
+                let win_id = inspector.node_id(&top);
+                let flat = build_flat_tree(
+                    &mut inspector,
+                    &top,
+                    win_id,
+                    &root_obj,
+                    to_inspect_tree(tree),
+                    max_depth.min(256),
+                );
+                serde_json::to_value(flat).map_err(|e| e.to_string())
             }
             Command::Find {
                 selector,
@@ -398,6 +422,27 @@ impl AutomationHost {
                     Err("top-level is not a desktop Window".to_owned())
                 }
             }
+            Command::ActivateWindow { window_id } => {
+                let top = self.resolve_window(window_id)?;
+                if let Some(wb) = top.cast::<ferroui_controls::WindowBase>() {
+                    wb.activate();
+                    Ok(json!({ "activated": true }))
+                } else {
+                    Err("top-level is not an activatable WindowBase".to_owned())
+                }
+            }
+            Command::CloseWindow { window_id } => {
+                let top = self.resolve_window(window_id)?;
+                if let Some(window) = top.cast::<Window>() {
+                    window.close();
+                    Ok(json!({ "closed": true }))
+                } else if let Some(wb) = top.cast::<ferroui_controls::WindowBase>() {
+                    ferroui_controls::WindowBase::hide(&wb);
+                    Ok(json!({ "closed": true }))
+                } else {
+                    Err("top-level cannot be closed".to_owned())
+                }
+            }
             Command::GetLogs { after_seq } => {
                 let mut cursor = after_seq;
                 let entries: Vec<LogEntryDto> = LogCapture::since(&mut cursor)
@@ -468,7 +513,8 @@ impl AutomationHost {
                 }
             }
         }
-        // Also discover open popups hosted in separate TopLevels.
+        // Also discover open popups hosted in separate TopLevels AND owned child/dialog windows
+        // (ensuring multi-window discovery works identically on both Desktop and Headless).
         let mut idx = 0;
         while idx < roots.len() {
             let popups = roots[idx].opened_popups();
@@ -479,6 +525,14 @@ impl AutomationHost {
                     .map(|r| r.upcast::<TopLevel>())
                 {
                     if !roots.contains(&top) {
+                        roots.push(top);
+                    }
+                }
+            }
+            if let Some(win) = roots[idx].cast::<Window>() {
+                for owned in win.owned_windows() {
+                    let top = owned.upcast::<TopLevel>();
+                    if top.platform_impl().is_some() && !roots.contains(&top) {
                         roots.push(top);
                     }
                 }
@@ -1203,6 +1257,7 @@ fn window_info(inspector: &mut Inspector, top: &Ref<TopLevel>) -> WindowInfo {
     let pid = Some(std::process::id());
     #[cfg(target_arch = "wasm32")]
     let pid = None;
+    let is_popup = top.cast::<ferroui_controls::primitives::PopupRoot>().is_some();
     WindowInfo {
         node_id,
         type_name: top.get_type().name().to_owned(),
@@ -1218,6 +1273,7 @@ fn window_info(inspector: &mut Inspector, top: &Ref<TopLevel>) -> WindowInfo {
             f64::from(screen_pt.x),
             f64::from(screen_pt.y),
         )),
+        is_popup,
     }
 }
 
@@ -1437,6 +1493,32 @@ fn build_tree_node(
     TreeNode { info, children }
 }
 
+fn build_flat_tree(
+    inspector: &mut Inspector,
+    top: &Ref<TopLevel>,
+    window_id: NodeId,
+    root: &Ref<FerroObject>,
+    tree: InspectTreeKind,
+    max_depth: usize,
+) -> Vec<crate::protocol::FlatTreeNode> {
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let mut stack: Vec<(Option<usize>, usize, Ref<FerroObject>)> = vec![(None, 0, root.clone())];
+    while let Some((parent, depth, obj)) = stack.pop() {
+        let info = element_info(inspector, top, window_id, &obj);
+        let my_idx = out.len();
+        let node_id = info.node_id;
+        out.push(crate::protocol::FlatTreeNode { parent, info });
+        if depth < max_depth && seen.insert(node_id) && out.len() < 20_000 {
+            let children = inspector.children(&obj, tree);
+            for child in children.into_iter().rev() {
+                stack.push((Some(my_idx), depth + 1, child));
+            }
+        }
+    }
+    out
+}
+
 fn eval_selector_on_subtree(
     selector: &Selector,
     top: &Ref<TopLevel>,
@@ -1639,6 +1721,20 @@ fn node_texts(object: &Ref<FerroObject>, visual_obj: &Ref<FerroObject>) -> Vec<S
     if let Some(tb) = visual_obj.cast::<TextBlock>() {
         if let Some(t) = tb.text() {
             out.push(t);
+        }
+    }
+    if let Some(hcc) = visual_obj.cast::<ferroui_controls::primitives::HeaderedContentControl>() {
+        if let Some(hdr) = hcc.header() {
+            if let Some(s) = hdr.downcast_ref::<String>() {
+                out.push(s.clone());
+            }
+        }
+    }
+    if let Some(cc) = visual_obj.cast::<ferroui_controls::ContentControl>() {
+        if let Some(content) = cc.content() {
+            if let Some(s) = content.downcast_ref::<String>() {
+                out.push(s.clone());
+            }
         }
     }
     if let Some(styled) = visual_obj.cast::<StyledElement>() {

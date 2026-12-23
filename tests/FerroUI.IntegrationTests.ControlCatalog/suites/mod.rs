@@ -1,11 +1,14 @@
 pub mod all_inputs;
+pub mod animations_and_complex;
 pub mod appium_parity;
 pub mod basic_input;
 pub mod collections;
+pub mod dialogs_popups_windows;
 pub mod golden_regression;
 pub mod graphics_3d_ink;
 pub mod navigation_layout;
 pub mod os_drivers;
+pub mod platform_and_interactions;
 pub mod scripts;
 pub mod shell;
 pub mod sweep;
@@ -31,6 +34,9 @@ pub fn run_all(ctx: &mut SuiteContext<'_>) {
     println!("\n=== 5. Navigation, Menus, Flyouts, Dialogs, Layout & Feedback ===");
     navigation_layout::run(ctx);
 
+    println!("\n=== 5b. Deep Dialogs, Popups, Flyouts, ContextMenus, Notifications, Validation & Multi-Window ===");
+    dialogs_popups_windows::run(ctx);
+
     println!("\n=== 6. InkCanvas (Mouse + Pen + Touch Strokes & Snapshots) ===");
     graphics_3d_ink::run_ink(ctx);
 
@@ -39,6 +45,9 @@ pub fn run_all(ctx: &mut SuiteContext<'_>) {
 
     println!("\n=== 8. Portable Declarative Scripts (.fauto + JSON round-trip) ===");
     scripts::run(ctx);
+
+    println!("\n=== 8b. Deep Platform & Interaction Controls (Focus, DragDrop, Gestures, Progress, Nav, Settings) ===");
+    platform_and_interactions::run(ctx);
 
     if ctx.config.all_pages {
         println!("\n=== 9. Exhaustive ALL-Pages Sweep (Every ControlCatalog Page) ===");
@@ -49,4 +58,7 @@ pub fn run_all(ctx: &mut SuiteContext<'_>) {
 
     println!("\n=== 10. Composition, Custom Effects, Media & 3D ===");
     graphics_3d_ink::run_composition_and_3d(ctx);
+
+    println!("\n=== 10b. Animations, Transitions, Shaders, Lighting, Backdrops & 3D Orbit ===");
+    animations_and_complex::run(ctx);
 }

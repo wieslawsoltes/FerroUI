@@ -145,18 +145,46 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
         })
     }
 
-    fn fetch_tree(&mut self, root_id: Option<NodeId>) -> Result<Vec<TreeNode>> {
-        let val = self.driver.send(Command::GetTree {
-            window_id: self.active_window,
+    fn fetch_flat_one(
+        &mut self,
+        window_id: Option<NodeId>,
+        root_id: Option<NodeId>,
+        max_depth: usize,
+    ) -> Result<Option<TreeNode>> {
+        let val = self.driver.send(Command::GetFlatTree {
+            window_id,
             root_id,
             tree: TreeKind::Visual,
-            max_depth: 64,
+            max_depth,
         })?;
-        if val.is_array() {
-            Ok(serde_json::from_value(val)?)
-        } else {
-            Ok(vec![serde_json::from_value(val)?])
+        let flat: Vec<crate::protocol::FlatTreeNode> = serde_json::from_value(val)?;
+        Ok(TreeNode::from_flat(flat))
+    }
+
+    fn fetch_tree(&mut self, root_id: Option<NodeId>) -> Result<Vec<TreeNode>> {
+        if root_id.is_some() {
+            return Ok(self
+                .fetch_flat_one(self.active_window, root_id, 128)?
+                .into_iter()
+                .collect());
         }
+        let mut roots = Vec::new();
+        if let Some(primary) = self.fetch_flat_one(self.active_window, None, 128)? {
+            let primary_id = Some(primary.info.window_id);
+            roots.push(primary);
+            // Also include any open PopupRoots (flyouts, context menus, tooltips, dropdowns) so
+            // Appium `GET /source`, XPath, UiAutomator, and iOS Predicate inspect popup trees cleanly.
+            if let Ok(wins) = self.windows() {
+                for w in wins {
+                    if w.is_popup && Some(w.node_id) != primary_id {
+                        if let Ok(Some(node)) = self.fetch_flat_one(Some(w.node_id), None, 64) {
+                            roots.push(node);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(roots)
     }
 
     fn find_by_once(&mut self, strategy: &By, root_id: Option<NodeId>) -> Result<Vec<ElementInfo>> {
@@ -582,7 +610,11 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 .map_err(|_| AutomationError::invalid_input(format!("invalid handle '{handle}'")))?;
             let wins = sess.windows()?;
             if wins.iter().any(|w| w.node_id == id) {
+                let _ = sess.driver.send(Command::ActivateWindow {
+                    window_id: Some(id),
+                });
                 sess.active_window = Some(id);
+                sess.pump();
                 Ok(HttpResponse::ok(Value::Null))
             } else {
                 Ok(HttpResponse::err(
@@ -592,6 +624,15 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
             }
         }
         ("DELETE", ["window"]) => {
+            let target = sess
+                .active_window
+                .or_else(|| sess.windows().ok().and_then(|w| w.first().map(|x| x.node_id)));
+            if let Some(id) = target {
+                let _ = sess.driver.send(Command::CloseWindow {
+                    window_id: Some(id),
+                });
+                sess.pump();
+            }
             sess.active_window = None;
             let remaining: Vec<Value> = sess
                 .windows()

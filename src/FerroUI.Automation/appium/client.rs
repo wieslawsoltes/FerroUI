@@ -129,8 +129,16 @@ impl AppiumDriver {
         driver: D,
         capabilities: Capabilities,
     ) -> Result<Self> {
+        Self::from_boxed_driver(Box::new(driver), capabilities)
+    }
+
+    /// Wraps an already-boxed [`AutomationDriver`] directly with the full W3C WebDriver & Appium API.
+    pub fn from_boxed_driver(
+        driver: Box<dyn AutomationDriver>,
+        capabilities: Capabilities,
+    ) -> Result<Self> {
         let dispatcher = Rc::new(LocalAppiumDispatcher::new());
-        let session_id = dispatcher.attach_driver(Box::new(driver), capabilities);
+        let session_id = dispatcher.attach_driver(driver, capabilities);
         let transport = Transport::Direct(dispatcher);
         let caps = transport.request("GET", &format!("/session/{session_id}"), Value::Null)?;
         Ok(Self {

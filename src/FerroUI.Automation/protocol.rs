@@ -381,6 +381,9 @@ pub struct WindowInfo {
     /// Top-left client-area origin `(0, 0)` mapped to OS screen pixels via `Visual::point_to_screen`.
     #[serde(default)]
     pub screen_origin: Option<PointF>,
+    /// True when this top-level is a floating `PopupRoot` (flyout, menu, tooltip, dropdown).
+    #[serde(default)]
+    pub is_popup: bool,
 }
 
 /// Snapshot metadata for a single discovered element in the live UI tree.
@@ -419,12 +422,78 @@ impl ElementInfo {
     }
 }
 
-/// Tree node returned by `GetTree`.
+/// Tree node returned by `GetTree` / reconstructed from `GetFlatTree`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TreeNode {
     pub info: ElementInfo,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<TreeNode>,
+}
+
+/// Wire-safe flat pre-order tree entry (O(1) JSON nesting depth so arbitrarily deep UI visual
+/// trees never exceed `serde_json`'s 128-level recursion limit).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FlatTreeNode {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<usize>,
+    pub info: ElementInfo,
+}
+
+impl TreeNode {
+    /// Flattens this tree into a pre-order [`FlatTreeNode`] array iteratively (O(1) recursion).
+    pub fn to_flat(&self) -> Vec<FlatTreeNode> {
+        let mut out = Vec::new();
+        let mut stack: Vec<(Option<usize>, &TreeNode)> = vec![(None, self)];
+        while let Some((parent, node)) = stack.pop() {
+            let my_idx = out.len();
+            out.push(FlatTreeNode {
+                parent,
+                info: node.info.clone(),
+            });
+            for child in node.children.iter().rev() {
+                stack.push((Some(my_idx), child));
+            }
+        }
+        out
+    }
+
+    /// Reconstructs a [`TreeNode`] hierarchy from a pre-order [`FlatTreeNode`] array iteratively.
+    pub fn from_flat(nodes: Vec<FlatTreeNode>) -> Option<Self> {
+        if nodes.is_empty() {
+            return None;
+        }
+        let n = nodes.len();
+        let mut parents: Vec<Option<usize>> = Vec::with_capacity(n);
+        let mut built: Vec<Option<TreeNode>> = Vec::with_capacity(n);
+        for item in nodes {
+            parents.push(item.parent);
+            built.push(Some(TreeNode {
+                info: item.info,
+                children: Vec::new(),
+            }));
+        }
+        for i in (1..n).rev() {
+            if let Some(p) = parents[i] {
+                if p < i {
+                    if let Some(child) = built[i].take() {
+                        if let Some(parent_node) = built[p].as_mut() {
+                            parent_node.children.push(child);
+                        }
+                    }
+                }
+            }
+        }
+        // Children were pushed in reverse index order; reverse each node's children list.
+        let mut root = built[0].take()?;
+        let mut fix_stack = vec![&mut root];
+        while let Some(node) = fix_stack.pop() {
+            node.children.reverse();
+            for c in &mut node.children {
+                fix_stack.push(c);
+            }
+        }
+        Some(root)
+    }
 }
 
 /// Property entry returned by `GetProperties`.
@@ -554,6 +623,17 @@ pub enum Command {
         #[serde(default = "default_tree_depth")]
         max_depth: usize,
     },
+    /// Flat O(1)-JSON-depth equivalent of `GetTree`, safe for arbitrarily deep visual trees.
+    GetFlatTree {
+        #[serde(default)]
+        window_id: Option<NodeId>,
+        #[serde(default)]
+        root_id: Option<NodeId>,
+        #[serde(default)]
+        tree: TreeKind,
+        #[serde(default = "default_flat_tree_depth")]
+        max_depth: usize,
+    },
     Find {
         selector: Selector,
         #[serde(default)]
@@ -627,6 +707,14 @@ pub enum Command {
         window_id: Option<NodeId>,
         state: WindowStateDto,
     },
+    ActivateWindow {
+        #[serde(default)]
+        window_id: Option<NodeId>,
+    },
+    CloseWindow {
+        #[serde(default)]
+        window_id: Option<NodeId>,
+    },
     GetLogs {
         #[serde(default)]
         after_seq: u64,
@@ -648,6 +736,10 @@ pub enum Command {
 
 fn default_tree_depth() -> usize {
     32
+}
+
+fn default_flat_tree_depth() -> usize {
+    128
 }
 
 fn default_find_limit() -> usize {

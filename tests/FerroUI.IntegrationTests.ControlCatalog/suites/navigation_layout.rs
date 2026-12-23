@@ -48,25 +48,80 @@ pub fn run(ctx: &mut SuiteContext<'_>) {
 
         c.navigate("ContentDialog")?;
         let is_mobile = c.config.mode == "ios" || c.config.mode == "android";
+        let is_macos_desktop = cfg!(target_os = "macos") && c.config.mode == "desktop";
         c.step("Verify and exercise modal ContentDialog", |s| {
             s.find(by::id("ShowDialog")).expect().is_visible()?;
-            // On mobile (iOS/Android), ContentDialog may present a native OS alert sheet
-            // (UIAlertController / AlertDialog) that sits outside FerroUI's input tree.
+            // On mobile (iOS/Android), ContentDialog presents a native OS alert sheet
+            // (UIAlertController / AlertDialog). On macOS Desktop, PlatformDialog presents a
+            // real native NSAlert sheet which we can dismiss via the native macOS OS driver!
             if !is_mobile {
-                let _ = s.find(by::id("ShowDialog")).click()?;
-                let _ = s.pump_frame();
-                if let Some(cancel) = s
-                    .find(by::type_name("Button").and(by::contains("Cancel")))
-                    .try_first()?
-                {
-                    let _ = s
-                        .mouse()
-                        .click_at(cancel.bounds.center().x, cancel.bounds.center().y)
-                        .perform();
-                } else {
-                    s.keyboard().press("Escape").perform()?;
+                let can_dismiss_native_macos = is_macos_desktop
+                    && ferroui_automation::os::native_os()
+                        .is_some_and(|os| os.check_ready().is_ok());
+                if !is_macos_desktop || can_dismiss_native_macos {
+                    let _ = s.find(by::id("ShowDialog")).click()?;
+                    let _ = s.pump_frame();
+                    std::thread::sleep(std::time::Duration::from_millis(250));
+                    let _ = s.pump_frame();
+                    let cancel_sel = by::id("CloseButton")
+                        .or(by::type_name("Button").and(by::contains("Cancel")));
+                    if s.find(cancel_sel.clone()).try_first()?.is_some() {
+                        // Drawn FerroUI OverlayLayer ContentDialog (Headless / Windows / Linux / Browser)
+                        let _ = s.find(cancel_sel.clone()).click()?;
+                        let _ = s.pump_frame();
+                        if s.find(cancel_sel.clone()).try_first()?.is_some() {
+                            let _ = s.find(cancel_sel.clone()).invoke();
+                            let _ = s.keyboard().press("Escape").perform();
+                            let _ = s.pump_frame();
+                        }
+                        s.find(cancel_sel)
+                            .wait_absent(std::time::Duration::from_secs(3))?;
+                        let res_txt = s
+                            .find(by::id("DialogResult"))
+                            .try_first()?
+                            .and_then(|e| e.text)
+                            .unwrap_or_default();
+                        if !res_txt.contains("Cancelled") {
+                            return Err(AutomationError::assertion(format!(
+                                "expected #DialogResult to contain 'Cancelled', got {res_txt:?}"
+                            )));
+                        }
+                    } else if can_dismiss_native_macos {
+                        // Native macOS NSAlert sheet presented by PlatformDialog: press its
+                        // "Cancel" AXButton directly via Apple Accessibility API (`AXSheets` -> `AXPress`)
+                        // and confirm the sheet is dismissed cleanly.
+                        let os = ferroui_automation::os::native_os().ok_or_else(|| {
+                            AutomationError::unsupported("macOS native OS driver unavailable")
+                        })?;
+                        let pid = s
+                            .windows()
+                            .ok()
+                            .and_then(|ws| ws.first().and_then(|w| w.pid))
+                            .unwrap_or(0);
+                        let mut clicked = false;
+                        for _ in 0..10 {
+                            if pid > 0
+                                && os.click_native_dialog_button(pid, "Cancel").unwrap_or(false)
+                            {
+                                clicked = true;
+                                break;
+                            }
+                            std::thread::sleep(std::time::Duration::from_millis(120));
+                        }
+                        if !clicked {
+                            return Err(AutomationError::assertion(
+                                "expected native macOS NSAlert sheet with 'Cancel' button to appear",
+                            ));
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(300));
+                        let _ = s.pump_frame();
+                        if os.click_native_dialog_button(pid, "Cancel").unwrap_or(false) {
+                            return Err(AutomationError::assertion(
+                                "native macOS NSAlert sheet remained open after pressing 'Cancel'",
+                            ));
+                        }
+                    }
                 }
-                let _ = s.pump_frame();
             }
             Ok(())
         })?;

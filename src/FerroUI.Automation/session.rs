@@ -97,6 +97,11 @@ impl Session {
         self.driver.driver_name()
     }
 
+    /// Consumes this session and returns the underlying boxed [`AutomationDriver`].
+    pub fn into_driver(self) -> Box<dyn AutomationDriver> {
+        self.driver
+    }
+
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
         self.default_timeout = timeout;
         self
@@ -145,15 +150,123 @@ impl Session {
         Ok(list)
     }
 
-    /// Returns a snapshot of the visual, logical, or automation tree.
+    /// Lists all currently open floating `PopupRoot` top-levels (flyouts, menus, tooltips, dropdowns).
+    pub fn popups(&mut self) -> Result<Vec<WindowInfo>> {
+        Ok(self.windows()?.into_iter().filter(|w| w.is_popup).collect())
+    }
+
+    /// Activates and switches the session's active target to `window_id`.
+    pub fn activate_window(&mut self, window_id: NodeId) -> Result<()> {
+        let _ = self.driver.send(Command::ActivateWindow {
+            window_id: Some(window_id),
+        })?;
+        self.active_window = Some(window_id);
+        self.pump();
+        Ok(())
+    }
+
+    /// Closes a window or hides a popup by `window_id`.
+    pub fn close_window(&mut self, window_id: NodeId) -> Result<()> {
+        let _ = self.driver.send(Command::CloseWindow {
+            window_id: Some(window_id),
+        })?;
+        if self.active_window == Some(window_id) {
+            self.active_window = None;
+        }
+        self.pump();
+        Ok(())
+    }
+
+    /// Waits until `predicate(&windows)` becomes true or `timeout` elapses.
+    pub fn wait_for_windows(
+        &mut self,
+        predicate: impl Fn(&[WindowInfo]) -> bool,
+        timeout: Duration,
+    ) -> Result<Vec<WindowInfo>> {
+        let deadline = Instant::now() + timeout;
+        loop {
+            self.pump();
+            let list = self.windows()?;
+            if predicate(&list) {
+                return Ok(list);
+            }
+            if Instant::now() >= deadline {
+                return Err(AutomationError::timeout(format!(
+                    "timed out after {}ms waiting for window condition (currently {} windows)",
+                    timeout.as_millis(),
+                    list.len()
+                )));
+            }
+            thread::sleep(self.poll_interval);
+        }
+    }
+
+    /// Captures a time-series of `count` screenshots separated by `interval` (useful for verifying
+    /// animations, transitions, composition shaders, and kinetic physics).
+    pub fn capture_frame_sequence(
+        &mut self,
+        count: usize,
+        interval: Duration,
+    ) -> Result<Vec<ImageBuffer>> {
+        let n = count.max(2);
+        let mut frames = Vec::with_capacity(n);
+        for i in 0..n {
+            if i > 0 {
+                if !interval.is_zero() {
+                    thread::sleep(interval);
+                }
+                let _ = self.pump_frame();
+            }
+            frames.push(self.screenshot()?);
+        }
+        Ok(frames)
+    }
+
+    /// Captures a frame sequence and asserts that at least one consecutive or end-to-end pair
+    /// differs by at least `min_changed_pixels` pixels, verifying live animation/transition rendering.
+    pub fn verify_animation_progress(
+        &mut self,
+        count: usize,
+        interval: Duration,
+        min_changed_pixels: u64,
+    ) -> Result<Vec<ImageBuffer>> {
+        let frames = self.capture_frame_sequence(count, interval)?;
+        let mut max_diff = 0u64;
+        if let (Some(first), Some(last)) = (frames.first(), frames.last()) {
+            if first.width == last.width && first.height == last.height {
+                if let Ok((d, _)) = first.diff(last, 6) {
+                    max_diff = max_diff.max(d.differing_pixels);
+                }
+            }
+        }
+        for pair in frames.windows(2) {
+            if pair[0].width == pair[1].width && pair[0].height == pair[1].height {
+                if let Ok((d, _)) = pair[0].diff(&pair[1], 6) {
+                    max_diff = max_diff.max(d.differing_pixels);
+                }
+            }
+        }
+        if max_diff < min_changed_pixels {
+            return Err(AutomationError::assertion(format!(
+                "expected animation/transition pixel change >= {min_changed_pixels}, observed max {max_diff} pixels across {} frames",
+                frames.len()
+            )));
+        }
+        Ok(frames)
+    }
+
+    /// Returns a snapshot of the visual, logical, or automation tree (using wire-safe flat encoding
+    /// so arbitrarily deep trees never exceed JSON nesting limits).
     pub fn tree(&mut self, tree: TreeKind, max_depth: usize) -> Result<TreeNode> {
-        let val = self.driver.send(Command::GetTree {
+        let val = self.driver.send(Command::GetFlatTree {
             window_id: self.active_window,
             root_id: None,
             tree,
             max_depth,
         })?;
-        Ok(serde_json::from_value(val)?)
+        let flat: Vec<crate::protocol::FlatTreeNode> = serde_json::from_value(val)?;
+        TreeNode::from_flat(flat)
+            .ok_or_else(|| AutomationError::not_found("empty tree snapshot returned by host"))
     }
 
     /// Returns the currently focused element, if any.
@@ -358,8 +471,16 @@ impl Session {
         self.annotations.clear();
     }
 
-    /// Captures a clean (unannotated) screenshot of the application window/viewport.
+    /// Captures a clean (unannotated) screenshot of the active application window/viewport.
     pub fn screenshot(&mut self) -> Result<ImageBuffer> {
+        if let Some(win_id) = self.active_window {
+            let val = self.driver.send(Command::Screenshot {
+                window_id: Some(win_id),
+                node_id: None,
+                scale: 1.0,
+            })?;
+            return crate::driver::decode_screenshot_payload(&val);
+        }
         self.driver.capture_screenshot(1.0)
     }
 

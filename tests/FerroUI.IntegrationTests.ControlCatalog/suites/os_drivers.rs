@@ -110,6 +110,13 @@ pub fn run_with_backend(
         match &mapper {
             OsCoordMapper::Browser => Ok(pt),
             OsCoordMapper::Android => {
+                if let Some(origin) = win.screen_origin {
+                    let scale = win.scale.max(1.0);
+                    return Ok(PointF::new(
+                        origin.x + pt.x * scale,
+                        origin.y + pt.y * scale,
+                    ));
+                }
                 let rect = backend.window_rect_for_pid(0)?;
                 Ok(rect.client_to_os(pt))
             }
@@ -117,26 +124,20 @@ pub fn run_with_backend(
                 ios.map_ios_point_to_host(pt, win.bounds.width, win.bounds.height)
             }
             OsCoordMapper::Desktop => {
+                // `Visual::point_to_screen(0, 0)` returns:
+                // - macOS: top-left Quartz logical points (1:1 with `CGEventPost`)
+                // - Windows: physical virtual-screen pixels (`ClientToScreen`, 1:1 with `SendInput`)
+                // - Linux X11: physical root-window pixels (`XTranslateCoordinates`, 1:1 with `XTest`)
                 let scale = if cfg!(target_os = "macos") {
                     1.0
                 } else {
                     win.scale.max(1.0)
                 };
-                // Prefer FerroUI's own client-area origin (`Visual::point_to_screen(0,0)`) so
-                // native titlebar/frame chrome never introduces an offset, falling back to OS
-                // window rect discovery via PID.
                 if let Some(origin) = win.screen_origin {
-                    let ox = if cfg!(target_os = "macos") && win.scale > 0.0 {
-                        origin.x / win.scale
-                    } else {
-                        origin.x
-                    };
-                    let oy = if cfg!(target_os = "macos") && win.scale > 0.0 {
-                        origin.y / win.scale
-                    } else {
-                        origin.y
-                    };
-                    return Ok(PointF::new(ox + pt.x * scale, oy + pt.y * scale));
+                    return Ok(PointF::new(
+                        origin.x + pt.x * scale,
+                        origin.y + pt.y * scale,
+                    ));
                 }
                 let pid = win.pid.unwrap_or(0);
                 let rect: OsWindowRect = backend.window_rect_for_pid(pid)?;
@@ -167,7 +168,7 @@ pub fn run_with_backend(
             .text
             .unwrap_or_default();
         let btn = c.session.find(by::id("DemoButton")).resolve()?;
-        let os_pt = map_point(&win, btn.bounds.center())?;
+        let os_pt = map_point(&win, btn.click_point())?;
 
         c.step(
             &format!(
