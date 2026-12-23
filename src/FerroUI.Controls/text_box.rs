@@ -473,6 +473,22 @@ impl InputElementImpl for TextBox {
             return;
         }
 
+        // When hosted inside a focus-engagement-enabled control (such as NumberBox) that is not
+        // yet engaged under gamepad/remote XYFocus, leave directional/engagement keys unhandled so
+        // XYFocus moves past the host and A/B can engage/disengage it.
+        if e.key_modifiers.is_empty()
+            && matches!(
+                e.key,
+                Key::Left | Key::Right | Key::Up | Key::Down | Key::Enter | Key::Escape
+            )
+            && ferroui_base::input::navigation::XYFocus::find_engagement_enabled_control(this).is_some_and(|host| {
+                ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement(&host, e.key_device_type)
+                    && !ferroui_base::input::navigation::XYFocus::get_is_focus_engaged(&host)
+            })
+        {
+            return;
+        }
+
         let mut text = this.text_utf16();
         let caret_index = this.caret_index();
         let mut movement = false;
@@ -713,7 +729,9 @@ impl InputElementImpl for TextBox {
                 }
 
                 Key::Tab => {
-                    if this.accepts_tab() {
+                    if this.accepts_tab()
+                        && !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::META)
+                    {
                         if !this.is_read_only() {
                             this.snapshot_undo_redo(true);
                             this.handle_text_input(Some("\t"));

@@ -668,6 +668,16 @@ impl InputElementImpl for RichEditBox {
             }
             return;
         }
+        if ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement(this, event.key_device_type)
+            && !ferroui_base::input::navigation::XYFocus::get_is_focus_engaged(this)
+            && event.key_modifiers.is_empty()
+            && matches!(
+                event.key,
+                Key::Left | Key::Right | Key::Up | Key::Down | Key::Enter | Key::Escape
+            )
+        {
+            return;
+        }
         let keymap = Application::current()
             .and_then(|app| app.platform_settings())
             .map(|settings| settings.hotkey_configuration())
@@ -718,7 +728,12 @@ impl InputElementImpl for RichEditBox {
                         }
                     }
                 }
-                Key::Tab if this.accepts_tab() => {
+                Key::Tab
+                    if this.accepts_tab()
+                        && !event
+                            .key_modifiers
+                            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::META) =>
+                {
                     if !this.is_read_only() {
                         let outdent = event.key_modifiers.contains(KeyModifiers::SHIFT);
                         this.handle_edit(this.insert_tab_or_change_list_level(outdent));
@@ -797,6 +812,8 @@ ferroui_base::ferro_properties! { impl RichEditBox {
     pub fn text_decorations_property() -> StyledProperty<Option<TextDecorationCollection>> { RichTextBlock::text_decorations_property().add_owner::<RichEditBox>() }
     pub fn is_read_only_property() -> StyledProperty<bool> { FerroProperty::register::<RichEditBox, _>("IsReadOnly", false) }
     pub fn accepts_return_property() -> StyledProperty<bool> { FerroProperty::register::<RichEditBox, _>("AcceptsReturn", true) }
+    /// Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a tab or adjust
+    /// list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard focus out of the editor.
     pub fn accepts_tab_property() -> StyledProperty<bool> { FerroProperty::register::<RichEditBox, _>("AcceptsTab", false) }
     pub fn caret_blink_interval_property() -> StyledProperty<Duration> { TextBox::caret_blink_interval_property().add_owner::<RichEditBox>() }
     pub fn max_length_property() -> StyledProperty<i32> { FerroProperty::register_with::<RichEditBox, _>("MaxLength", StyledPropertyOptions::new(0).validate(|value| *value >= 0)) }
@@ -839,6 +856,8 @@ ferroui_base::ferro_properties! { impl RichEditBox {
 impl RichEditBox {
     fn static_constructor() {
         InputElement::focusable_property().override_default_value::<RichEditBox>(true);
+        ferroui_base::input::navigation::XYFocus::is_focus_engagement_enabled_property()
+            .override_default_value::<RichEditBox>(true);
         InputElement::context_requested_event().add_class_handler_with::<RichEditBox>(
             Self::on_context_requested,
             RoutingStrategies::BUBBLE,

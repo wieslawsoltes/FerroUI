@@ -3316,6 +3316,16 @@
       "kind": "trait_method",
       "path": "ferroui_skia::gpu::ISkiaSurface::record_in_bands",
       "reason": "Internal Skia Graphite per-band picture recording hook (#1364) with Rust Option<(i32, i32)> dirty-row range; band recording is driven internally by the Rust compositor."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_view::prelude::AttachedProps::xy_focus_is_focus_engagement_enabled",
+      "reason": "Rust MVU builder extension trait method (`ferroui_view` DSL) for XYFocus.IsFocusEngagementEnabled (#2445); C ABI exposes the attached property directly via ferro_xy_focus_set_is_focus_engagement_enabled."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_view::prelude::AttachedProps::xy_focus_is_focus_engaged",
+      "reason": "Rust MVU builder extension trait method (`ferroui_view` DSL) for XYFocus.IsFocusEngaged (#2445); C ABI exposes the attached property directly via ferro_xy_focus_set_is_focus_engaged."
     }
   ]
 }

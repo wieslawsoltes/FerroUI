@@ -289,7 +289,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -2557767658648850763;
+const api_fingerprint: i64 = -2090864511611357860;
 const selection_fingerprint: i64 = 0;
 
 /// The fields of the event being handled (docs/c-abi.md, section 34).
@@ -5265,7 +5265,9 @@ pub const props = struct {
     pub const accepts_expression = Property(bool, .boolean, 1, &.{"NumberBox", "NumericUpDown"}, false, false);
     /// AcceptsReturn.
     pub const accepts_return = Property(bool, .boolean, 2, &.{"RichEditBox", "TextBox"}, false, false);
-    /// AcceptsTab.
+    /// AcceptsTab. Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a
+    /// tab or adjust list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard focus
+    /// out of the editor.
     pub const accepts_tab = Property(bool, .boolean, 3, &.{"RichEditBox", "TextBox"}, false, false);
     /// AccessKey. Defines the `AccessKey` property: the access key of the command's sources.
     /// Default empty.

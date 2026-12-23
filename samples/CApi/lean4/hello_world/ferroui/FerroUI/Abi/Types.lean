@@ -120,13 +120,13 @@ namespace Abi
 def abiVersion : Int32 := 1
 
 /-- API ID-table fingerprint (`ferro_api_fingerprint`). -/
-def apiFingerprint : Int64 := Int64.ofInt (-2557767658648850763)
+def apiFingerprint : Int64 := Int64.ofInt (-2090864511611357860)
 
 /-- Selection fingerprint (`ferro_selection_fingerprint`). -/
-def selectionFingerprint : Int64 := Int64.ofInt (-2088245244054707281)
+def selectionFingerprint : Int64 := Int64.ofInt (-8696411485830760879)
 
 /-- Model-format-2 fingerprint. -/
-def modelFingerprint : Int64 := Int64.ofInt (-4579155978109273395)
+def modelFingerprint : Int64 := Int64.ofInt (-7493663344253004121)
 
 /-- Canonical status codes from `ferroui.h`. -/
 def statusOk : Status := 0

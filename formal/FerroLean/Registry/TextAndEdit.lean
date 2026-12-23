@@ -319,7 +319,8 @@ def laws : List LawEntry := [
 LawEntry.mk "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.rope_crlf_monoid_homomorphism_exact" "Text/EditCore" "src/FerroUI.Edit.Core/utils/rope.rs" "L8-L65" "UTF-16 AVL rope Metrics::join is an exact CRLF boundary monoid homomorphism with constructive CR+LF naive counterexample.",
   LawEntry.mk "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.lazy_anchor_tree_matches_eager_offset_map" "Text/EditCore" "src/FerroUI.Edit.Core/document/text_anchor_tree.rs" "L218-L277" "Lazy suffix-delta TextAnchorTree matches eager OffsetChangeMapEntry::get_new_offset identically across all edits.",
   LawEntry.mk "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.document_reentrant_rejected_and_end_update_unwind_safe" "Text/EditCore" "src/FerroUI.Edit.Core/document/text_document.rs" "L651-L720" "Re-entrant mutations during in_change fail closed and EndUpdateGuard restores update_depth=0 & history depth on unwind.",
-LawEntry.mk "FerroLean.Src.FerroUIEdit.RootFilesPart04.text_menu_target_select_all_and_readonly_replace_guard" "textAndEdit" "src/FerroUI.Edit/text_menu_target.rs" "L18-L95" "text_menu_target.rs: SelectAll requires non-empty non-full selection and read-only guard refuses Replace."
+LawEntry.mk "FerroLean.Src.FerroUIEdit.RootFilesPart04.text_menu_target_select_all_and_readonly_replace_guard" "textAndEdit" "src/FerroUI.Edit/text_menu_target.rs" "L18-L95" "text_menu_target.rs: SelectAll requires non-empty non-full selection and read-only guard refuses Replace.",
+  LawEntry.mk "FerroLean.Src.FerroUIEdit.RootFilesPart03.text_area_focus_engagement_and_escape_routing" "Text/Edit" "src/FerroUI.Edit/text_area.rs" "L425-L625" "TextArea defers unengaged gamepad/remote directional and engagement keys to XYFocus and leaves gamepad/remote bare Escape unhandled so B releases engagement or navigates back (#2445)."
 ]
 
 end FerroLean.Registry.TextAndEdit

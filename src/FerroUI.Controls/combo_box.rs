@@ -87,6 +87,8 @@ struct ComboBoxState {
     input_text_box: RefCell<Option<Ref<TextBox>>>,
     text_value_binding_evaluator: RefCell<Option<Ref<BindingEvaluator>>>,
     skip_next_text_changed: Cell<bool>,
+    open_focus_method: Cell<Option<NavigationMethod>>,
+    restore_focus_method: Cell<Option<NavigationMethod>>,
     drop_down_closed: HandlerList<dyn Fn()>,
     drop_down_opened: HandlerList<dyn Fn()>,
     text_submitted: HandlerList<dyn Fn(&ComboBoxTextSubmittedEventArgs)>,
@@ -192,7 +194,7 @@ impl InputElementImpl for ComboBox {
             match e.key {
                 Key::Enter => {
                     this.commit_editable_text();
-                    this.set_current_value(Self::is_drop_down_open_property(), false);
+                    this.close_drop_down_with_focus(NavigationMethod::Directional);
                     e.set_handled(true);
                     return;
                 }
@@ -202,12 +204,18 @@ impl InputElementImpl for ComboBox {
         }
 
         if (e.key == Key::F4 && !alt) || ((e.key == Key::Down || e.key == Key::Up) && alt) {
-            this.toggle_drop_down();
+            if this.is_drop_down_open() {
+                this.close_drop_down_with_focus(NavigationMethod::Directional);
+            } else {
+                this.state.open_focus_method.set(Some(NavigationMethod::Directional));
+                this.open_drop_down();
+            }
             e.set_handled(true);
         } else if this.is_drop_down_open() && e.key == Key::Escape {
-            this.set_current_value(Self::is_drop_down_open_property(), false);
+            this.close_drop_down_with_focus(NavigationMethod::Directional);
             e.set_handled(true);
         } else if !this.is_drop_down_open() && !this.is_editable() && (e.key == Key::Enter || e.key == Key::Space) {
+            this.state.open_focus_method.set(Some(NavigationMethod::Directional));
             this.open_drop_down();
             e.set_handled(true);
         } else if this.is_drop_down_open() && e.key == Key::Tab {
@@ -264,6 +272,7 @@ impl InputElementImpl for ComboBox {
             }
         }
 
+        this.state.open_focus_method.set(Some(NavigationMethod::Pointer));
         if this.is_drop_down_open() {
             // When a drop-down is open with the pass through of the overlay
             // dismiss event enabled and the control is pressed, close the
@@ -316,7 +325,7 @@ impl InputElementImpl for ComboBox {
         if this.is_editable() {
             let input_text_box = this.state.input_text_box.borrow().clone();
             if let Some(input_text_box) = input_text_box {
-                input_text_box.focus();
+                input_text_box.focus_with(e.navigation_method, e.key_modifiers);
                 input_text_box.select_all();
             }
         }
@@ -373,6 +382,9 @@ impl ItemsControlImpl for ComboBox {
 impl SelectingItemsControlImpl for ComboBox {
     fn update_selection_from_event(this: &Self, container: &Ref<Control>, event_args: &dyn IRoutedEventArgs) -> bool {
         if Self::parent_update_selection_from_event(this, container, event_args) {
+            if event_args.downcast_ref::<KeyEventArgs>().is_some() {
+                this.restore_focus_before_close(NavigationMethod::Directional);
+            }
             let popup = this.state.popup.borrow().clone();
             if let Some(popup) = popup {
                 popup.close();
@@ -527,6 +539,8 @@ impl ComboBox {
                 input_text_box: RefCell::new(None),
                 text_value_binding_evaluator: RefCell::new(None),
                 skip_next_text_changed: Cell::new(false),
+                open_focus_method: Cell::new(None),
+                restore_focus_method: Cell::new(None),
                 drop_down_closed: HandlerList::new(),
                 drop_down_opened: HandlerList::new(),
                 text_submitted: HandlerList::new(),
@@ -714,10 +728,20 @@ impl ComboBox {
 
     fn popup_closed(&self) {
         self.state.subscriptions_on_open.clear();
+        let restore_method = self.state.restore_focus_method.take();
 
         if self.is_editable() && Self::can_focus(self) {
-            self.focus();
+            if let Some(method) = restore_method {
+                self.focus_with(method, KeyModifiers::NONE);
+            } else if !self.is_keyboard_focus_within() {
+                self.focus();
+            }
+        } else if let Some(method) = restore_method {
+            if !self.is_focused() && Self::can_focus(self) {
+                self.focus_with(method, KeyModifiers::NONE);
+            }
         }
+        self.state.open_focus_method.set(None);
 
         for (_, handler) in self.state.drop_down_closed.snapshot().iter() {
             handler();
@@ -762,16 +786,58 @@ impl ComboBox {
         }
     }
 
+    fn restore_focus_before_close(&self, method: NavigationMethod) {
+        self.state.restore_focus_method.set(Some(method));
+        if self.is_editable() {
+            if let Some(input_text_box) = self.state.input_text_box.borrow().clone() {
+                if Self::can_focus(&input_text_box) {
+                    input_text_box.focus_with(method, KeyModifiers::NONE);
+                    return;
+                }
+            }
+        }
+        if Self::can_focus(self) {
+            self.focus_with(method, KeyModifiers::NONE);
+        }
+    }
+
+    fn close_drop_down_with_focus(&self, method: NavigationMethod) {
+        if self.is_drop_down_open() {
+            self.restore_focus_before_close(method);
+            self.set_current_value(Self::is_drop_down_open_property(), false);
+        }
+    }
+
     fn try_focus_selected_item(&self) {
+        if !self.is_drop_down_open() {
+            return;
+        }
+        let via_keyboard = match self.state.open_focus_method.get() {
+            Some(NavigationMethod::Directional | NavigationMethod::Tab) => true,
+            Some(NavigationMethod::Pointer) => false,
+            _ => self.classes().contains(":focus-visible"),
+        };
+        let method = if via_keyboard { NavigationMethod::Directional } else { NavigationMethod::Unspecified };
         let selected_index = self.selected_index();
-        if self.is_drop_down_open() && selected_index != -1 {
+        if selected_index != -1 {
             self.scroll_into_view(selected_index);
             let container = self.container_from_index(selected_index);
 
             if let Some(container) = container {
                 if Self::can_focus(&container) {
-                    container.focus();
+                    container.focus_with(method, KeyModifiers::NONE);
                 }
+            }
+        } else if via_keyboard && !self.is_editable() && self.item_count() > 0 {
+            let first = (0..self.item_count())
+                .find_map(|index| self.container_from_index(index).filter(|c| Self::can_focus(c)))
+                .or_else(|| {
+                    self.presenter()
+                        .and_then(|presenter| presenter.panel())
+                        .and_then(|panel| panel.children().snapshot().iter().find(|c| Self::can_focus(c)).cloned())
+                });
+            if let Some(first) = first {
+                first.focus_with(NavigationMethod::Directional, KeyModifiers::NONE);
             }
         }
     }

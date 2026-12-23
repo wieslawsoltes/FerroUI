@@ -16482,9 +16482,37 @@ FerroStatus ferro_xy_focus_set_navigation_modes(FerroHandle obj, int32_t value);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xy_focus_get_navigation_modes(FerroHandle obj, int32_t* out);
 
+// Calls `ferroui_base::input::XYFocus::set_is_focus_engagement_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xy_focus_set_is_focus_engagement_enabled(FerroHandle obj, bool value);
+
+// Calls `ferroui_base::input::XYFocus::get_is_focus_engagement_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xy_focus_get_is_focus_engagement_enabled(FerroHandle obj, bool* out);
+
+// Calls `ferroui_base::input::XYFocus::set_is_focus_engaged`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xy_focus_set_is_focus_engaged(FerroHandle obj, bool value);
+
+// Calls `ferroui_base::input::XYFocus::get_is_focus_engaged`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xy_focus_get_is_focus_engaged(FerroHandle obj, bool* out);
+
+// Calls `ferroui_base::input::XYFocus::find_engaged_control`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xy_focus_find_engaged_control(FerroHandle visual, FerroHandle* out);
+
+// Calls `ferroui_base::input::XYFocus::find_engagement_enabled_control`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xy_focus_find_engagement_enabled_control(FerroHandle visual, FerroHandle* out);
+
 // Calls `ferroui_base::input::navigation::XYFocusHelpers::is_allowed_xy_navigation_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xy_focus_helpers_is_allowed_xy_navigation_mode(FerroHandle visual, bool has_key_device_type, int32_t key_device_type, bool* out);
+
+// Calls `ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xy_focus_helpers_should_use_focus_engagement(FerroHandle visual, int32_t key_device_type, bool* out);
 
 // Calls `ferroui_base::input::navigation::XYFocusHelpers::find_xy_search_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

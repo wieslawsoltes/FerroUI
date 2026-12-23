@@ -3582,6 +3582,11 @@ fn fontVariations(value) = AttrText { attrTextProperty: 1179, attrTextValue: val
 // textElementFontVariations(value: string) -> Attr<M>: sets TextElement.FontVariations
 // (TextElement).
 fn textElementFontVariations(value) = AttrText { attrTextProperty: 1180, attrTextValue: value }
+// xyFocusIsFocusEngaged(value: bool) -> Attr<M>: sets XYFocus.IsFocusEngaged (XYFocus).
+fn xyFocusIsFocusEngaged(value) = AttrBool { attrBoolProperty: 1181, attrBoolValue: value }
+// xyFocusIsFocusEngagementEnabled(value: bool) -> Attr<M>: sets
+// XYFocus.IsFocusEngagementEnabled (XYFocus).
+fn xyFocusIsFocusEngagementEnabled(value) = AttrBool { attrBoolProperty: 1182, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

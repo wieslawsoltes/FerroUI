@@ -9,7 +9,7 @@ namespace FerroUI.Avalonia.Interop;
 public static class FerroIds
 {
     public const int AbiVersion = 1;
-    public const long Fingerprint = -2557767658648850763L;
+    public const long Fingerprint = -2090864511611357860L;
 
     public static class Types
     {
@@ -1745,6 +1745,8 @@ public static class FerroIds
         public const long BackdropEffectCache = 1178L;
         public const long FontVariations = 1179L;
         public const long TextElement_FontVariations = 1180L;
+        public const long XYFocus_IsFocusEngaged = 1181L;
+        public const long XYFocus_IsFocusEngagementEnabled = 1182L;
     }
 
     public static class Events
