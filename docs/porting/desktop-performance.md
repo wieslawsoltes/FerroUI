@@ -9751,3 +9751,66 @@ it. Whoever hears the property (a handler, a binding, a style) needs the change 
 back to that when somebody starts to listen. Two numbers decide whether this is worth its price: the part of a frame of the UI thread that transitions take,
 and the share of the transitions of opacity in real pages that nobody hears. An application has this for its own elements today, with the transitions of the
 composition facades (`visual/composition_facades.rs`).
+
+### 9.136 An item and a child visual that pass one another
+
+The items and the child visuals of a composition visual are painted in one order (section 9.42). When an item and a child visual change places, neither is
+another one, and what both of them cover is another picture. The render thread saw it where the items around the child visual were told anew, and
+then drew every item again that stayed behind the first child visual; where the number of items before the child visual was the one thing that changed, it
+drew nothing, and the old order stayed on the screen.
+
+The list notes who passed whom now (`ServerDrawItems::note_passed`): for each child visual the items that stay and are on its other side. The next frame
+draws again what the bounds of such an item and of the child visual have in common, and nothing else. The numbers are at hand when the positions of the child
+visuals are read: outside the replaced range it is the items between the two places of a child visual, and inside it those of which another number of child
+visuals is before them. The search ends at as many pairs as there are items and child visuals together, and then all child visuals are drawn again. A child
+visual that paints what is behind it reads that beyond its own bounds; where a target has one, the whole item counts.
+
+`every_pixel_that_changed_is_drawn_again` compares pictures after random changes and left out the changes that only move child visuals between items; it has
+them now. `what_an_item_and_a_child_visual_that_change_places_cover_is_drawn_again` asks for exactly the common area.
+
+### 9.137 A clip with other corners is drawn again
+
+A visual that clips to its bounds compares the rectangle of its clip with the one it had, and is drawn again with all that is under it when it is another one.
+The corners are not in that rectangle: they belong to the content of a border, which took the new radius and told nobody. A border that draws something
+itself was drawn again for its own drawing, over all its bounds. One that only clips showed the old corners until something under it changed. The content
+says it now (`ServerCompositionVisual::clip_shape_changed`), and only for another radius, as the radius is sent again with every later change of the visual.
+The material and the corners of an acrylic visual were taken without a word in the same way.
+
+`a_clip_with_other_corners_is_shown` compares the pixels with those of a new window, for a clip that is an item (section 9.115) and for one that is a
+composition visual; `an_acrylic_visual_with_other_corners_is_drawn_again` asks for the area.
+
+The histories of random changes in the same file are of two kinds. Without a rounded corner every pixel is that of a new window. With rounded corners the
+renderer may round the pixels of a curved edge in another way when another clip is around it (the calls of the library alone do that, see
+`held_drawing_tests.rs`): eight pixels may be 32 steps apart, and only in the squares of the rounded corners and a pixel around them.
+
+### 9.138 What is left out is recorded when it can be seen
+
+What is far outside a clip is not recorded (section 9.129) and is looked at again when something moves on the way from it to that clip. Four things were
+missed: it stayed blank, or an old picture stayed on the screen.
+
+- **Nothing is left out below a visual that is shown elsewhere than the layout put it**: one with a transform, an effect or state of the composition API, or
+  whose composition visual was given out. This was the rule for what is recorded for the first time; what had been left out before stayed so until the next
+  layout. The renderer looks at it again when it synchronizes such a visual, and the same frame shows it. A composition visual that was given out
+  may be moved by an animation or a simulation of the render thread, of which the UI thread hears nothing. So everything below is recorded at the
+  moment it is given out (`IRenderer::composition_visual_given_out`, called once and only when something was left out), and nothing is left out there
+  afterwards. What the clip of the visual itself cuts stays left out: it moves with that clip. Only a caller that makes the clip larger than the
+  layout by more than 256, on the render thread, sees something missing.
+- **What has a composition visual is not left out**, wherever it is. A clip that ends has what it left out looked at again.
+- **A child is left out with its parent only while it is in the parent**, or cut by it. One that is elsewhere is looked at where it is: a panel at -5000 with a
+  child at 5010 showed nothing. A child may stick out by 4, as many a focus rectangle does.
+- **What moves far outside follows its visual there.** It kept its old place in the list and was seen there.
+- **The marks reach the clip.** A visual that knows of something left out below it was taken to have told the ones above it, up to the clip. That was the clip
+  of that time, which may have been a nearer one than now. The visuals from the one that shows the item up to the clip are marked once in a pass.
+
+What a pass brings in is recorded in a second pass for the same frame; a frame that brings nothing in has one pass as before. The tests are in
+`compositor_tests/left_out.rs`.
+
+### 9.139 The segments of a path are read where they are
+
+The bounds of a stroked line are computed from its segments, for every line that changed in a frame. `skia_safe::path::Iter` gives each segment with a new list
+of its points, so a line of 32 points made 32 blocks and gave them back (the scene `lines` has 600 such lines). A path of lines alone has one point for each move
+and each line, in their order, and the bounds read the points and the verbs of the path itself. What walks through curves as well (the closed version of an
+outline, the path data for printing) takes the segments of `Path::iter`, which are places in the path, too (`for_each_segment`).
+
+`path_segments_tests.rs` compares the segments with those of the library and the bounds with those of the outline it makes, for paths of random contours, and
+counts blocks: a line of 400 segments makes no more than one of four. Its counter is the allocator of all tests of the crate.

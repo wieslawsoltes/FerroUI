@@ -55,6 +55,9 @@ const ELIDED_CLIPS: u8 = 128;
 /// its own instead.
 pub(crate) const ELIDED_MOVE_VISUALS: u32 = 16;
 const ELIDED_MOVE_NODES: u32 = 48;
+/// How far a visual may stick out of the one above it and still be left out with that one. That one is more than 256 outside of the clip,
+/// which is as far as 64 visuals reach that all stick out of one another.
+const LEFT_OUT_OVERHANG: f64 = 4.0;
 /// How many visuals may be under one that clips to its bounds and has no composition visual:
 /// more of them are found, drawn and left out as one by a composition visual (section 9.115).
 const CLIPPED_NODES: u32 = 32;
@@ -65,9 +68,9 @@ const CLIPPED_NODES: u32 = 32;
 pub(crate) const LISTED_CHILDREN: usize = 48;
 pub(crate) const LISTED_VISUALS: usize = 48;
 
-/// The padded rectangle outside of which nothing that a composition visual shows is seen, in the space of that visual, and the visual whose
-/// clip it is.
-pub(crate) type ClipOfHolder = Option<(Ref<Visual>, (f64, f64, f64, f64))>;
+/// The padded rectangle outside of which nothing that a composition visual shows is seen, in the space of that visual, the visual whose
+/// clip it is, and whether something is known to be left out for it, which the visuals up to that one are marked for.
+pub(crate) type ClipOfHolder = Option<(Ref<Visual>, (f64, f64, f64, f64), bool)>;
 
 /// Base class for controls that provides rendering and related visual
 /// properties.
@@ -1363,7 +1366,17 @@ impl Visual {
             .changed()
             .add_class_effect::<Visual>(8, |sender, _| sender.invalidate_composition_properties())
             .detach();
-        Self::clip_to_bounds_property().changed().subscribe(|_| bump_geometry_version()).detach();
+        Self::clip_to_bounds_property()
+            .changed()
+            .subscribe(|change| {
+                bump_geometry_version();
+                // What a clip that ends left out is seen, or another one leaves it out.
+                match change.sender().downcast_ref::<Visual>() {
+                    Some(visual) if !visual.clip_to_bounds() => visual.look_again_at_what_is_left_out(),
+                    _ => {}
+                }
+            })
+            .detach();
         Self::render_transform_origin_property().changed().subscribe(|change| {
             if let Some(visual) = change.sender().downcast_ref::<Visual>() {
                 visual.render_transform_value_changed();
@@ -1494,9 +1507,7 @@ impl Visual {
             return;
         }
         bump_geometry_version();
-        if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
-            bump_deferred_geometry_version();
-        }
+        self.look_again_at_what_is_left_out();
         self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
     }
 
@@ -1521,7 +1532,8 @@ impl Visual {
             });
         if redraws {
             self.invalidate_visual();
-        } else if (self.elided_state.get() & ELIDED_SEEN == 0)
+        } else if self.elided_state.get() & (ELIDED_SEEN | ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED)
+            != ELIDED_SEEN
             || self.own_composition_visual().is_some()
             || self.composition_item().is_some()
             || (self.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
@@ -1545,9 +1557,7 @@ impl Visual {
         if old != new_bounds {
             self.bounds.set(new_bounds);
             bump_geometry_version();
-            if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
-                bump_deferred_geometry_version();
-            }
+            self.look_again_at_what_is_left_out();
             // Directly push the updated offset on the dedicated container visual so even
             // synchronous inspection sees the new offset immediately, then queue a lightweight
             // properties-dirty sync (no re-record, no child walk).
@@ -1864,7 +1874,7 @@ impl Visual {
         };
         // What is given out here may be changed or held by the caller: it is not kept when the
         // visual leaves its tree (section 9.32).
-        self.composition_visual_handed_out.set(true);
+        self.composition_visual_is_given_out();
         self.ensure_parent_composition_visual();
         Some(composition_visual)
     }
@@ -2275,13 +2285,18 @@ impl Visual {
     }
 
     /// For a visual that has a composition visual: the composition visuals below it that were
-    /// positioned through it while it had none are positioned in it (section 9.41).
+    /// positioned through it while it had none are positioned in it (section 9.41). What was left out below it is looked at again when the
+    /// composition visual shows it elsewhere than the layout put it.
     pub(crate) fn settle_composition_offsets(&self) {
         const ELIDED_OFFSET_MASK: u8 = ELIDED_OFFSET_THROUGH | ELIDED_OFFSET_MOVED | ELIDED_SEEN;
         let state = self.elided_state.get();
-        if state & ELIDED_OFFSET_MASK == 0 {
+        if state & (ELIDED_OFFSET_MASK | ELIDED_HAS_DEFERRED) == 0 {
             return;
         }
+        if state & ELIDED_HAS_DEFERRED != 0 && self.is_shown_otherwise() {
+            self.leave_nothing_out_below();
+        }
+        let state = self.elided_state.get();
         self.elided_state.set(state & !ELIDED_OFFSET_MASK);
         if state & ELIDED_OFFSET_THROUGH != 0 {
             let (mut visuals, mut nodes) = (u32::MAX, u32::MAX);
@@ -2537,25 +2552,28 @@ impl Visual {
 
     /// Whether this elided visual lies completely outside its `ClipToBounds` composition holder's
     /// padded viewport, so its `render()` pass can be safely deferred until scroll or layout
-    /// brings it near the viewport. Returns `Some(holder)` when outside.
-    pub(crate) fn offscreen_clip_holder(
+    /// brings it near the viewport. The visuals from the holder up to the one that clips are marked then.
+    pub(crate) fn is_offscreen_in_clip(
         &self,
         placements: &mut CompositionItemPlacements,
         holder_clips: &mut rustc_hash::FxHashMap<usize, ClipOfHolder>,
-    ) -> Option<Ref<Visual>> {
-        let CompositionItemPlacement { holder, position: (x, y), .. } = self.composition_item_placement(placements)?;
+    ) -> bool {
+        let Some(CompositionItemPlacement { holder, position: (x, y), .. }) = self.composition_item_placement(placements)
+        else {
+            return false;
+        };
         let hkey = &*holder as *const Visual as usize;
         let clip = match holder_clips.entry(hkey) {
             std::collections::hash_map::Entry::Occupied(known) => known.into_mut(),
             std::collections::hash_map::Entry::Vacant(entry) => entry.insert(holder.clip_of_holder(placements)),
         };
-        let (clips, (min_x, min_y, max_x, max_y)) = clip.as_ref()?;
+        let Some((clips, (min_x, min_y, max_x, max_y), is_marked)) = clip else { return false };
         let vbounds = self.bounds();
-        if x + vbounds.width < *min_x || x > *max_x || y + vbounds.height < *min_y || y > *max_y {
-            Some(clips.clone())
-        } else {
-            None
+        let is_outside = x + vbounds.width < *min_x || x > *max_x || y + vbounds.height < *min_y || y > *max_y;
+        if is_outside && !std::mem::replace(is_marked, true) {
+            holder.mark_deferred_up_to(clips);
         }
+        is_outside
     }
 
     /// The clip that cuts what the composition visual of this visual shows: its own, or that of the nearest composition visual above it
@@ -2585,12 +2603,67 @@ impl Visual {
         }
         let pad_x = bounds.width.max(256.0);
         let pad_y = bounds.height.max(256.0);
-        Some((holder, (-pad_x - x, -pad_y - y, bounds.width + pad_x - x, bounds.height + pad_y - y)))
+        Some((holder, (-pad_x - x, -pad_y - y, bounds.width + pad_x - x, bounds.height + pad_y - y), false))
     }
 
-    /// Marks ancestors from `self`'s parent up to `holder` with `ELIDED_HAS_DEFERRED` so future
-    /// bounds changes on that path wake deferred offscreen visuals.
-    pub(crate) fn mark_deferred_ancestors(&self, holder: &Ref<Visual>) {
+    /// Marks this visual, which shows others that are left out, and the ones above it up to `clips`, whose clip leaves them out, as
+    /// [`mark_deferred_ancestors`](Self::mark_deferred_ancestors) does. All of them, once for a pass: they were marked before up to the
+    /// clip of that time, which may have been a nearer one.
+    fn mark_deferred_up_to(&self, clips: &Ref<Visual>) {
+        let mut cur = Some(self.to_ref());
+        while let Some(node) = cur {
+            node.elided_state.set(node.elided_state.get() | ELIDED_HAS_DEFERRED);
+            cur = if node.ptr_eq(clips) { None } else { node.visual_parent() };
+        }
+    }
+
+    /// What decides whether the visual, or one below it, is left out changed: the next update pass looks at those again.
+    #[inline]
+    fn look_again_at_what_is_left_out(&self) {
+        if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
+            bump_deferred_geometry_version();
+        }
+    }
+
+    /// Whether the composition visual of the visual may show what is below elsewhere than the layout put it: `clip_of_holder` finds no clip
+    /// through such a visual.
+    fn is_shown_otherwise(&self) -> bool {
+        self.composition_visual_handed_out.get()
+            || self.composition_extras.get().is_some()
+            || self.has_mirror_transform.get()
+            || self.has_manipulation_transform.get()
+            || self.has_render_transform.get()
+            || self.composition_styled_inputs().has_effect
+    }
+
+    /// The visual is shown otherwise than the layout says from here on: what is left out below it is looked at again. What the clip of the
+    /// visual itself cuts stays left out, as it moves with that clip. Whether something was left out.
+    fn leave_nothing_out_below(&self) -> bool {
+        let state = self.elided_state.get();
+        if state & ELIDED_HAS_DEFERRED == 0 || self.clip_to_bounds() {
+            return false;
+        }
+        // Nothing is left out through it any more, until it is shown as the layout says again.
+        self.elided_state.set(state & !ELIDED_HAS_DEFERRED);
+        bump_deferred_geometry_version();
+        true
+    }
+
+    /// The composition visual of the visual is given to something other than the synchronisation of the visual tree. That may move it by an
+    /// animation or a simulation of the render thread, too, of which nothing is heard here: nothing is left out below it from here on, and
+    /// what was is recorded in the next update pass.
+    fn composition_visual_is_given_out(&self) {
+        if !self.composition_visual_handed_out.replace(true) && self.leave_nothing_out_below() {
+            if let Some(source) = self.presentation_source() {
+                source.renderer().composition_visual_given_out(self);
+            }
+        }
+    }
+
+    /// Marks the visuals above `self` with `ELIDED_HAS_DEFERRED`, so that a change of one of them has what is left out looked at again. It
+    /// ends at a marked one: the visual that shows `self` is marked, with all up to the one that clips
+    /// ([`is_offscreen_in_clip`](Self::is_offscreen_in_clip)), and a mark further down was made up to a clip as well.
+    pub(crate) fn mark_deferred_ancestors(&self) {
         let mut cur = self.visual_parent();
         while let Some(node) = cur {
             let state = node.elided_state.get();
@@ -2598,17 +2671,48 @@ impl Visual {
                 break;
             }
             node.elided_state.set(state | ELIDED_HAS_DEFERRED);
-            if node.ptr_eq(holder) {
-                break;
-            }
             cur = node.visual_parent();
         }
     }
 
-    /// Whether an immediate or nearby ancestor already deferred this branch.
+    /// Whether the visual is left out with the one above it: that one is left out, and holds this one, so that this one is not seen before
+    /// that comes near the clip. One that is elsewhere is looked at where it is.
     #[inline]
+    pub(crate) fn is_left_out_with_parent(&self) -> bool {
+        self.visual_parent().is_some_and(|parent| parent.is_deferred_offscreen() && parent.keeps_near(self))
+    }
+
+    /// Whether the one above the visual is left out.
     pub(crate) fn has_deferred_offscreen_parent(&self) -> bool {
-        self.visual_parent().is_some_and(|p| p.is_deferred_offscreen())
+        self.visual_parent().is_some_and(|parent| parent.is_deferred_offscreen())
+    }
+
+    /// Whether something below the visual was left out for itself.
+    #[inline]
+    pub(crate) fn has_deferred_offscreen(&self) -> bool {
+        self.elided_state.get() & ELIDED_HAS_DEFERRED != 0
+    }
+
+    /// Whether `child` is seen only near the visual, which it is in or which clips it.
+    fn keeps_near(&self, child: &Visual) -> bool {
+        let (size, bounds) = (self.bounds().size(), child.bounds());
+        let is_in = bounds.x >= -LEFT_OUT_OVERHANG
+            && bounds.y >= -LEFT_OUT_OVERHANG
+            && bounds.x + bounds.width <= size.width + LEFT_OUT_OVERHANG
+            && bounds.y + bounds.height <= size.height + LEFT_OUT_OVERHANG;
+        is_in || self.clip_to_bounds()
+    }
+
+    /// Something of the visual changed, which is left out and stays so. What the one above does not hold any more, of the visual and those
+    /// directly below it, is not left out with that one from here on: it is added to `out`, with all that is left out with it.
+    pub(crate) fn part_from_what_is_left_out(&self, out: &mut Vec<Ref<Visual>>) {
+        if self.has_deferred_offscreen_parent() && !self.is_left_out_with_parent() {
+            self.wake_deferred_subtree(out);
+        } else if let Some(children) = self.visual_children_snapshot() {
+            for child in children.iter().filter(|child| child.is_deferred_offscreen() && !self.keeps_near(child)) {
+                child.wake_deferred_subtree(out);
+            }
+        }
     }
 
     /// Collects this visual and any descendants marked `ELIDED_DEFERRED_OFFSCREEN` for promotion.
@@ -3096,7 +3200,7 @@ impl Visual {
     pub fn attach_to_compositor(&self, compositor: &Rc<Compositor>) -> CompositionDrawListVisual {
         let had_one = self.has_composition_visual();
         let composition_visual = self.attach_to_compositor_core(compositor, None);
-        self.composition_visual_handed_out.set(true);
+        self.composition_visual_is_given_out();
         if !had_one {
             // A visual in a tree that had no composition visual: its renderer places the new
             // one in the composition tree (section 9.41).
