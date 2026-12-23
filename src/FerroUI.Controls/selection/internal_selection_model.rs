@@ -427,7 +427,10 @@ impl InternalSelectionModel {
         self.has_list.set(true);
         let mut places = self.places.take();
         if let Some(places) = places.as_mut().filter(|_| !e.has_gone()) {
-            e.visit_ranges(false, &mut |range| places.remove(range, |left| leaving.push(left)));
+            let mut ranges = SmallVec::<[IndexRange; 2]>::new();
+            e.visit_ranges(false, &mut |range| ranges.push(range));
+            ranges.sort_unstable_by_key(IndexRange::begin);
+            places.remove(&ranges, |left| leaving.push(left));
         }
 
         let writable_selected_items = self.writable_selected_items.borrow().clone();
