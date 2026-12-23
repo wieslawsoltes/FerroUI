@@ -118,13 +118,25 @@ pub struct RecordedLeases {
     has_pending: Cell<bool>,
     /// Whether the Skia API was leased in the frame.
     used: Cell<bool>,
+    /// Whether the recording is the frame of a layer, whose drawing may wait, and not a picture for an export.
+    of_frame: bool,
 }
 
 impl RecordedLeases {
-    /// The leases of a recording with the given bounds.
+    /// The leases of a frame with the given bounds, which begin at zero.
     #[doc(hidden)]
     pub fn new(bounds: sk::Rect) -> Self {
-        Self { bounds, pending: RefCell::new(Vec::new()), has_pending: Cell::new(false), used: Cell::new(false) }
+        Self { bounds, pending: RefCell::new(Vec::new()), has_pending: Cell::new(false), used: Cell::new(false), of_frame: true }
+    }
+
+    /// The leases of a recording for an export: it may begin anywhere and has every draw and every clip in the order they are given.
+    pub(crate) fn of_export(bounds: sk::Rect) -> Self {
+        Self { of_frame: false, ..Self::new(bounds) }
+    }
+
+    /// Whether the recording is the frame of a layer.
+    pub(crate) fn of_frame(&self) -> bool {
+        self.of_frame
     }
 
     /// Makes the leases of an ended recording those of a new one over the same bounds, keeping the
