@@ -219,7 +219,7 @@ fn disposing_an_orphaned_surface_lease_cannot_change_a_later_frame() {
 
 /// No native GPU is needed to exercise nesting and exclusive ownership. The
 /// mock only advertises a platform context; every drawing target stays raster.
-struct MockGpu;
+pub(crate) struct MockGpu;
 
 impl IOptionalFeatureProvider for MockGpu {
     fn try_get_feature(&self, _: TypeId) -> Option<Rc<dyn Any>> {

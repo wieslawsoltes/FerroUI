@@ -192,7 +192,8 @@ pub(crate) struct ContextCanvas {
     clips: HeldClips,
     /// Whether clips wait for a draw that needs them.
     holds_clips: bool,
-    /// Whether the glyph runs of the context are merged.
+    /// Whether the glyph runs of the context are merged: those of a recorded frame, and those of a surface that
+    /// nothing reads before its end ([`merge_text`](Self::merge_text)).
     merges_text: bool,
     /// Whether the renderer joins the shape of a fill with the clips it is under, so that a clip of the same shape
     /// changes nothing of it: Graphite, which plays the recorded frames. Others would apply the coverage of the
@@ -322,6 +323,12 @@ impl ContextCanvas {
     /// Lets clips and text wait again as they did before [`pause_holding`](Self::pause_holding).
     pub(crate) fn resume_holding(&mut self, (holds_clips, merges_text): (bool, bool)) {
         (self.holds_clips, self.merges_text) = (holds_clips, merges_text);
+    }
+
+    /// Lets the glyph runs of a surface wait, too, where its clips do. For a surface that nothing reads before the
+    /// context has drawn everything: what waits is not on it yet.
+    pub(crate) fn merge_text(&mut self) {
+        self.merges_text = self.holds_clips;
     }
 
     /// Lets clips wait also on a surface of the raster backend, which shows whether a pixel changes.
@@ -558,6 +565,7 @@ impl ContextCanvas {
             let (width, height) = match &self.source {
                 CanvasSource::Recorder { leases: Some(leases), .. }
                 | CanvasSource::BandedRecorders { leases: Some(leases), .. } => leases.size(),
+                CanvasSource::Surface(surface) => (surface.width(), surface.height()),
                 _ => return false,
             };
             self.text.resize_with(self.source.canvases(), || MergedText::take(width, height));

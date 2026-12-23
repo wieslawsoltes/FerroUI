@@ -10,8 +10,10 @@
 
 use crate::composition_effects::rounded_rect_coverage;
 use crate::context_canvas::text_pixels;
-use crate::drawing_context_impl::{set_coverage_clips_on_raster, CanvasSource, CreateInfo, RecordedLeases};
+use crate::drawing_context_impl::{set_coverage_clips_on_raster, CanvasSource, CreateInfo, FrameEnd, RecordedLeases};
+use crate::gpu::ISkiaGpu;
 use crate::held_clips::DeviceTransform;
+use crate::native_lease_tests::MockGpu;
 use super::held_scenes::{draw_scene, runs, Numbers};
 use crate::{DrawingContextImpl, GlyphRunImpl, PictureRenderTarget};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
@@ -20,7 +22,7 @@ use ferroui_base::media::{BaselinePixelAlignment, BoxShadows, Color, TextHinting
 use ferroui_base::platform::IDrawingContextImpl;
 use ferroui_base::{Matrix, Point, Rect, RoundedRect, Vector};
 use skia_safe as sk;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const WIDTH: i32 = 240;
@@ -113,7 +115,7 @@ fn record_with(bands: usize, holds: bool, draw: impl FnOnce(&mut DrawingContextI
 }
 
 #[test]
-fn clips_that_wait_for_a_draw_they_change_give_the_pixels_of_clips_set_at_once() {
+fn clips_and_text_that_wait_on_a_surface_give_the_pixels_of_those_drawn_at_once() {
     let runs = runs();
     let mut same = 0;
     for seed in 1..=300 {
@@ -123,6 +125,7 @@ fn clips_that_wait_for_a_draw_they_change_give_the_pixels_of_clips_set_at_once()
             let canvas = context.context_canvas_for_tests();
             if holds {
                 canvas.hold_clips();
+                canvas.merge_text();
             } else {
                 canvas.hold_nothing();
             }
@@ -519,16 +522,34 @@ fn draw_tiles(context: &mut DrawingContextImpl, [width, height]: [f64; 2]) -> us
 }
 
 /// None of the clips of small numbers in boxes that fit them changes a pixel, so the numbers wait for each other and
-/// are drawn together, here in a frame that is recorded in bands. They only do while the room that is taken around the
-/// ink of a text is not more than its masks need: with a pixel too much no text of an application is inside its box,
-/// and each is drawn alone with a clip.
+/// are drawn together, in a frame that is recorded in bands and in one that is drawn directly. They only do while the
+/// room that is taken around the ink of a text is not more than its masks need: with a pixel too much no text of an
+/// application is inside its box, and each is drawn alone with a clip.
 #[test]
 fn the_numbers_of_a_list_of_tiles_are_drawn_together() {
     for tile in [[7.5, 7.5], [5.0, 4.0], [20.5, 14.5]] {
+        let mut drawn = Vec::new();
         record_with(3, true, |context| {
             let texts = draw_tiles(context, tile);
-            let joined = context.context_canvas_for_tests().waiting_texts();
-            assert!(joined * 10 >= texts * 9, "{joined} of {texts} texts of tiles of {tile:?} are drawn together");
+            drawn.push((texts, context.context_canvas_for_tests().waiting_texts()));
         });
+        let mut context = context(CreateInfo { surface: Some(surface()), ..CreateInfo::default() });
+        context.context_canvas_for_tests().hold_clips();
+        context.context_canvas_for_tests().merge_text();
+        let texts = draw_tiles(&mut context, tile);
+        drawn.push((texts, context.context_canvas_for_tests().waiting_texts()));
+        context.dispose();
+        for (texts, joined) in drawn {
+            assert!(joined * 10 >= texts * 9, "{joined} of {texts} texts of tiles of {tile:?} are drawn together");
+        }
     }
+}
+
+/// The text of a frame waits on a surface that is read when the frame has ended, and not on the render target of an
+/// application, which can be read in between.
+#[test]
+fn text_waits_where_nothing_reads_the_surface_before_the_end() {
+    let frame = |flush_gpu| FrameEnd::Surface { version: Rc::new(Cell::new(1)), drawn: None, flush_gpu };
+    assert!(frame(None).shows_the_surface());
+    assert!(!frame(Some(Rc::new(MockGpu) as Rc<dyn ISkiaGpu>)).shows_the_surface());
 }

@@ -19,7 +19,6 @@
 use crate::drawing_context_impl::{SolidFillState, SolidState};
 use crate::glyph_run_impl::GlyphRunImpl;
 use crate::held_clips::DeviceRect;
-use crate::sk_text_blob_builder_cache::SkTextBlobBuilderCache;
 use ferroui_base::media::TextOptions;
 use skia_safe as sk;
 use std::cell::RefCell;
@@ -341,18 +340,12 @@ impl MergedText {
         let mut paint = sk::Paint::default();
         let mut known = None;
         for mut blob in self.blobs.drain(..) {
-            let mut builder = SkTextBlobBuilderCache::get();
-            let (glyphs, positions) = builder.alloc_run_pos(&blob.font, blob.glyphs.len(), None);
-            glyphs.copy_from_slice(&blob.glyphs);
-            positions.copy_from_slice(&blob.positions);
-            let text = builder.make();
-            SkTextBlobBuilderCache::return_item(builder);
-            if let Some(text) = text {
-                blob.fill.apply(&mut paint, known);
-                known = Some(blob.fill);
-                canvas.set_matrix(&sk::M44::scale(blob.scale[0], blob.scale[1], 1.0));
-                canvas.draw_text_blob(text, (0.0, 0.0), &paint);
-            }
+            blob.fill.apply(&mut paint, known);
+            known = Some(blob.fill);
+            canvas.set_matrix(&sk::M44::scale(blob.scale[0], blob.scale[1], 1.0));
+            // As glyphs and not as a text blob: the blob of a frame is not drawn again, and Skia would keep what it
+            // makes of it for the next time.
+            canvas.draw_glyphs_at(&blob.glyphs[..], &blob.positions[..], (0.0, 0.0), &blob.font, &paint);
             blob.glyphs.clear();
             blob.positions.clear();
             if self.spare.len() < 8 {
