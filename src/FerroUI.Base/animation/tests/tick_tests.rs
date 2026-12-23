@@ -458,16 +458,27 @@ fn transitions_that_end_begin_or_are_disposed_of_in_a_tick() {
     assert_eq!(told.take(), [(0, 1.0), (2, 1.0), (3, 2.0 * third), (9, 0.0)]);
     clock.at(13.0);
     assert_eq!(told.take(), [(3, 1.0), (9, 0.25)]);
+    assert!(clock.all.has_observers());
     clock.at(16.0);
     assert_eq!(told.take(), [(9, 1.0)]);
     assert_eq!(ended.get(), 204);
-    assert!(clock.all.has_observers(), "the clock is left with the next tick");
-    clock.at(17.0);
-    assert!(!clock.all.has_observers());
+    assert!(!clock.all.has_observers(), "the clock is left in the tick in which the last one ends");
 
     // The same clock again, after its rows are gone.
-    drop(make(2.0).subscribe(hears(4)));
+    let last = make(2.0).subscribe(hears(4));
     clock.at(20.0);
     clock.at(21.0);
     assert_eq!(told.take(), [(4, 0.0), (4, 0.0), (4, 0.5)]);
+
+    // One that is disposed of between two ticks leaves the clock with the next one, or to the one that begins before it.
+    last.dispose();
+    assert!(clock.all.has_observers());
+    let last = make(2.0).subscribe(hears(5));
+    clock.at(22.0);
+    clock.at(23.0);
+    assert_eq!(told.take(), [(5, 0.0), (5, 0.0), (5, 0.5)]);
+    last.dispose();
+    clock.at(24.0);
+    assert!(!clock.all.has_observers());
+    assert!(told.take().is_empty());
 }
