@@ -1912,10 +1912,14 @@ impl Visual {
         }
         let Some(source) = self.presentation_source() else { return false };
         let Some(children) = self.visual_children_snapshot() else { return false };
-        // The place in `e` of what moved to the end is that of its last item (`FerroList::move_range`).
+        let count = e.new_items.len();
         let between = match (usize::try_from(e.old_starting_index), usize::try_from(e.new_starting_index)) {
-            (Ok(old), Ok(new)) if new > old => children.get(old..=new),
-            (Ok(old), Ok(new)) => children.get(new..old + e.new_items.len()),
+            (Ok(old), Ok(new)) => {
+                // The place in `e` of what moved towards the end is that of its last item (`FerroList::move_range`). Its first item can be
+                // before the old place even so, where more of them moved than the places in between.
+                let first = if new > old { (new + 1).checked_sub(count) } else { Some(new) };
+                first.and_then(|first| children.get(old.min(first)..old.max(first) + count))
+            }
             // Not said, as for an order that was made anew.
             _ => None,
         };

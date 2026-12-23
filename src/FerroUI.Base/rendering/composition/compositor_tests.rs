@@ -5360,6 +5360,11 @@ fn composition_work_of_children_that_change_places() {
     assert_order(&[5, 0, 2, 1, 3, 4]);
     assert_listed(0, listed(&|| children.move_range(0, 2, 4)));
     assert_order(&[2, 1, 3, 5, 0, 4]);
+    // More of them than the places they move on by: the first of them is before its old place.
+    assert_listed(0, listed(&|| children.move_range(2, 3, 3)));
+    assert_order(&[2, 3, 5, 0, 1, 4]);
+    assert_listed(0, listed(&|| children.move_range(1, 3, 4)));
+    assert_order(&[2, 1, 3, 5, 0, 4]);
     assert_listed(0, listed(&|| {
         children.move_item(0, 1);
         children.move_item(4, 5);
@@ -5433,7 +5438,14 @@ fn what_is_shown_is_what_is_below_after_any_moves() {
                 let count = children.count();
                 match next(&mut seed, 16) {
                     0..=8 if count > 1 => children.move_item(next(&mut seed, count), next(&mut seed, count)),
-                    9 | 10 if count > 2 => children.move_range(next(&mut seed, count - 1), 2, next(&mut seed, 2) * (count - 1)),
+                    9 | 10 if count > 2 => {
+                        let from = next(&mut seed, count - 1);
+                        let (moved, to) = (1 + next(&mut seed, count - from), next(&mut seed, count));
+                        // Towards the end the place is that of the last of them, which has the others before it.
+                        if to <= from || to + 1 >= moved {
+                            children.move_range(from, moved, to);
+                        }
+                    }
                     11 => changed.set_clip_to_bounds(!changed.clip_to_bounds()),
                     12 => changed.set_background(if next(&mut seed, 2) == 0 { None } else { Some(Brushes::blue()) }),
                     13 => changed.set_bounds(Rect::new(next(&mut seed, 60) as f64, 3.0, 40.0, 30.0)),
