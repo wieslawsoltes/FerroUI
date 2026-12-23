@@ -149,22 +149,16 @@ theorem navigation_view_shoulder_navigation_mode_and_gamepad_keys (selectionFoll
   cases selectionFollowsFocus <;>
     simp [shoulderNavActive, androidShoulderKeyCode, shoulderKeyOffset]
 
-/-- `NavigationView` gamepad regional XYFocus, `ItemsControl` inner-focus guard, and
-    `VirtualizingStackPanel` focused-container retention (`navigation_view.rs`, `items_control.rs`,
-    `virtualizing_stack_panel.rs`, #2447):
+/-- `NavigationView` gamepad regional XYFocus and `ItemsControl` inner-focus guard
+    (`navigation_view.rs`, `items_control.rs`, #2447):
     - `itemsControlStepsContainer` only runs container-to-container stepping when the container
       itself is focused, or when the container is focusable outside XYFocus mode; non-focusable
       containers hosting inner controls (like HomePage cards) never trigger container scans.
-    - `vspKeepsContainerOnRecycle` preserves a container whenever `tabOnceActive` or
-      `keyboardFocusWithin` holds, preventing virtualized scrolling from destroying focus.
     - `navViewContentDownChoice` stays within content (returning `inContent` or staying put) and
       never crosses sideways into pane items; `navViewPaneToContentEntry` falls back from aligned
       spatial hit -> last content focus -> cone-free nearest -> first focusable. -/
 def itemsControlStepsContainer (containerFocused containerFocusable xyModeAllowed : Bool) : Bool :=
   containerFocused || (containerFocusable && !xyModeAllowed)
-
-def vspKeepsContainerOnRecycle (tabOnceActive keyboardFocusWithin : Bool) : Bool :=
-  tabOnceActive || keyboardFocusWithin
 
 def navViewContentDownChoice (isGamepadOrRemote : Bool) (inContentTarget : Option Nat) : Option Nat :=
   if isGamepadOrRemote then inContentTarget else none
@@ -173,21 +167,18 @@ def navViewPaneToContentEntry (aligned lastFocus coneFree firstFocusable : Optio
   aligned.orElse fun _ => lastFocus.orElse fun _ => coneFree.orElse fun _ => firstFocusable
 
 theorem navigation_view_gamepad_region_and_items_control_focus_guards
-    (xyModeAllowed tabOnceActive : Bool) (t : Nat) :
+    (xyModeAllowed : Bool) (t : Nat) :
     itemsControlStepsContainer false false xyModeAllowed = false ∧
     itemsControlStepsContainer false true true = false ∧
     itemsControlStepsContainer false true false = true ∧
     itemsControlStepsContainer true false xyModeAllowed = true ∧
-    vspKeepsContainerOnRecycle tabOnceActive true = true ∧
-    vspKeepsContainerOnRecycle true false = true ∧
-    vspKeepsContainerOnRecycle false false = false ∧
     navViewContentDownChoice true (some t) = some t ∧
     navViewContentDownChoice true none = none ∧
     navViewContentDownChoice false (some t) = none ∧
     navViewPaneToContentEntry none none none (some t) = some t ∧
     navViewPaneToContentEntry none (some t) none none = some t := by
-  cases xyModeAllowed <;> cases tabOnceActive <;>
-    simp [itemsControlStepsContainer, vspKeepsContainerOnRecycle, navViewContentDownChoice, navViewPaneToContentEntry]
+  cases xyModeAllowed <;>
+    simp [itemsControlStepsContainer, navViewContentDownChoice, navViewPaneToContentEntry]
 
 /-- Dialog, picker, and `NavigationPage` focus-visibility propagation and column stepping
     (`content_dialog.rs`, `combo_box.rs`, `date_picker.rs`, `time_picker.rs`,
