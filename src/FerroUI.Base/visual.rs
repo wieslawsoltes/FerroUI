@@ -1366,7 +1366,17 @@ impl Visual {
             .changed()
             .add_class_effect::<Visual>(8, |sender, _| sender.invalidate_composition_properties())
             .detach();
-        Self::clip_to_bounds_property().changed().subscribe(|_| bump_geometry_version()).detach();
+        Self::clip_to_bounds_property()
+            .changed()
+            .subscribe(|change| {
+                bump_geometry_version();
+                // What a clip that ends left out is seen, or another one leaves it out.
+                match change.sender().downcast_ref::<Visual>() {
+                    Some(visual) if !visual.clip_to_bounds() => visual.look_again_at_what_is_left_out(),
+                    _ => {}
+                }
+            })
+            .detach();
         Self::render_transform_origin_property().changed().subscribe(|change| {
             if let Some(visual) = change.sender().downcast_ref::<Visual>() {
                 visual.render_transform_value_changed();
@@ -1522,7 +1532,8 @@ impl Visual {
             });
         if redraws {
             self.invalidate_visual();
-        } else if (self.elided_state.get() & ELIDED_SEEN == 0)
+        } else if self.elided_state.get() & (ELIDED_SEEN | ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED)
+            != ELIDED_SEEN
             || self.own_composition_visual().is_some()
             || self.composition_item().is_some()
             || (self.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
@@ -1863,7 +1874,7 @@ impl Visual {
         };
         // What is given out here may be changed or held by the caller: it is not kept when the
         // visual leaves its tree (section 9.32).
-        self.composition_visual_handed_out.set(true);
+        self.composition_visual_is_given_out();
         self.ensure_parent_composition_visual();
         Some(composition_visual)
     }
@@ -2270,13 +2281,18 @@ impl Visual {
     }
 
     /// For a visual that has a composition visual: the composition visuals below it that were
-    /// positioned through it while it had none are positioned in it (section 9.41).
+    /// positioned through it while it had none are positioned in it (section 9.41). What was left out below it is looked at again when the
+    /// composition visual shows it elsewhere than the layout put it.
     pub(crate) fn settle_composition_offsets(&self) {
         const ELIDED_OFFSET_MASK: u8 = ELIDED_OFFSET_THROUGH | ELIDED_OFFSET_MOVED | ELIDED_SEEN;
         let state = self.elided_state.get();
-        if state & ELIDED_OFFSET_MASK == 0 {
+        if state & (ELIDED_OFFSET_MASK | ELIDED_HAS_DEFERRED) == 0 {
             return;
         }
+        if state & ELIDED_HAS_DEFERRED != 0 && self.is_shown_otherwise() {
+            self.leave_nothing_out_below();
+        }
+        let state = self.elided_state.get();
         self.elided_state.set(state & !ELIDED_OFFSET_MASK);
         if state & ELIDED_OFFSET_THROUGH != 0 {
             let (mut visuals, mut nodes) = (u32::MAX, u32::MAX);
@@ -2602,6 +2618,41 @@ impl Visual {
     fn look_again_at_what_is_left_out(&self) {
         if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
             bump_deferred_geometry_version();
+        }
+    }
+
+    /// Whether the composition visual of the visual may show what is below elsewhere than the layout put it: `clip_of_holder` finds no clip
+    /// through such a visual.
+    fn is_shown_otherwise(&self) -> bool {
+        self.composition_visual_handed_out.get()
+            || self.composition_extras.get().is_some()
+            || self.has_mirror_transform.get()
+            || self.has_manipulation_transform.get()
+            || self.has_render_transform.get()
+            || self.composition_styled_inputs().has_effect
+    }
+
+    /// The visual is shown otherwise than the layout says from here on: what is left out below it is looked at again. What the clip of the
+    /// visual itself cuts stays left out, as it moves with that clip. Whether something was left out.
+    fn leave_nothing_out_below(&self) -> bool {
+        let state = self.elided_state.get();
+        if state & ELIDED_HAS_DEFERRED == 0 || self.clip_to_bounds() {
+            return false;
+        }
+        // Nothing is left out through it any more, until it is shown as the layout says again.
+        self.elided_state.set(state & !ELIDED_HAS_DEFERRED);
+        bump_deferred_geometry_version();
+        true
+    }
+
+    /// The composition visual of the visual is given to something other than the synchronisation of the visual tree. That may move it by an
+    /// animation or a simulation of the render thread, too, of which nothing is heard here: nothing is left out below it from here on, and
+    /// what was is recorded in the next update pass.
+    fn composition_visual_is_given_out(&self) {
+        if !self.composition_visual_handed_out.replace(true) && self.leave_nothing_out_below() {
+            if let Some(source) = self.presentation_source() {
+                source.renderer().composition_visual_given_out(self);
+            }
         }
     }
 
@@ -3145,7 +3196,7 @@ impl Visual {
     pub fn attach_to_compositor(&self, compositor: &Rc<Compositor>) -> CompositionDrawListVisual {
         let had_one = self.has_composition_visual();
         let composition_visual = self.attach_to_compositor_core(compositor, None);
-        self.composition_visual_handed_out.set(true);
+        self.composition_visual_is_given_out();
         if !had_one {
             // A visual in a tree that had no composition visual: its renderer places the new
             // one in the composition tree (section 9.41).

@@ -277,7 +277,7 @@ pub struct CompositingRenderer {
     /// pass (section 9.47).
     item_placements: RefCell<CompositionItemPlacements>,
     /// Elided visuals whose `render()` pass was deferred while outside their `ClipToBounds`
-    /// composition holder's padded viewport. Re-checked whenever `geometry_version()` changes.
+    /// composition holder's padded viewport. Re-checked whenever `deferred_geometry_version()` changes.
     deferred_offscreen: RefCell<Vec<WeakRef<Visual>>>,
     /// Last `geometry_version()` at which `deferred_offscreen` was checked.
     deferred_geometry_version: Cell<u64>,
@@ -286,6 +286,9 @@ pub struct CompositingRenderer {
     /// What was left out and is recorded in the next update pass, which is for the same frame: a pass found it in view, or below something
     /// that came into view.
     came_in: RefCell<Vec<Ref<Visual>>>,
+    /// How often it was told that a composition visual was given out.
+    #[cfg(test)]
+    pub(crate) given_out_count: Cell<usize>,
     /// Whether the renderer is placing a composition visual created outside an update pass.
     placing: Cell<bool>,
     queued_update: Cell<bool>,
@@ -343,6 +346,8 @@ impl CompositingRenderer {
             deferred_geometry_version: Cell::new(0),
             lists_below_listed: Cell::new(false),
             came_in: RefCell::new(Vec::new()),
+            #[cfg(test)]
+            given_out_count: Cell::new(0),
             placing: Cell::new(false),
             queued_update: Cell::new(false),
             queued_scene_invalidation: Cell::new(false),
@@ -709,6 +714,13 @@ impl CompositingRenderer {
         visual.attach_to_compositor_core(&self.compositor, Some(self as &dyn IRenderer))
     }
 
+    /// `visual` has a composition visual since this pass: it is not left out any more, wherever it is.
+    fn is_shown_by_itself(&self, visual: &Visual) {
+        if visual.is_deferred_offscreen() {
+            self.came_in.borrow_mut().push(visual.to_ref());
+        }
+    }
+
     /// `visual` was given its composition visual in this pass: its child composition visuals
     /// are synchronized in it, after those of the nearest visual above it that has a
     /// composition visual, which shows the new one in place of what the new one shows now.
@@ -716,6 +728,7 @@ impl CompositingRenderer {
     /// A visual between the two that clips to its bounds gets one as well: an item clips items
     /// only (section 9.115).
     fn created_in_pass(&self, visual: &Visual) {
+        self.is_shown_by_itself(visual);
         let mut ancestor = visual.visual_parent();
         while let Some(above) = ancestor.take_if(|above| !above.has_composition_visual()) {
             if above.clips_visuals() {
@@ -862,6 +875,10 @@ impl CompositingRenderer {
                 sets.add(VisualSet::ChildrenFirst, ancestor);
             }
             sets.add(VisualSet::RecalculateChildren, visual);
+            if visual.is_deferred_offscreen() {
+                // One that has a composition visual is recorded, wherever it is.
+                sets.add_dirty(visual, false);
+            }
             if !seen {
                 sets.add(VisualSet::PropertiesDirty, visual);
             }
@@ -1303,6 +1320,7 @@ impl CompositingRenderer {
             }
             late.retain(|visual| visual.own_composition_visual().is_some());
             for visual in &late {
+                self.is_shown_by_itself(visual);
                 visual.synchronize_composition_properties();
                 visual.settle_composition_offsets();
             }
@@ -1333,7 +1351,9 @@ impl CompositingRenderer {
             came_in.drain(..).for_each(|visual| sets.add_dirty(&visual, false));
             return true;
         }
-        false
+        // A visual of the pass got a transform or the like, and something was left out below it.
+        crate::visual::deferred_geometry_version() != self.deferred_geometry_version.get()
+            && !self.deferred_offscreen.borrow().is_empty()
     }
 
     fn raise_scene_invalidated(&self, e: &SceneInvalidatedEventArgs) {
@@ -1450,6 +1470,15 @@ impl IRenderer for CompositingRenderer {
         }
         self.sets.borrow_mut().add(VisualSet::RecalculateChildren, visual);
         self.queue_update();
+    }
+
+    fn composition_visual_given_out(&self, _visual: &Visual) {
+        #[cfg(test)]
+        self.given_out_count.set(self.given_out_count.get() + 1);
+        // A pass that runs finds at its end that there is something to look at again.
+        if !self.is_disposed.get() && !self.updating.get() {
+            self.queue_update();
+        }
     }
 
     fn children_reordered(&self, _visual: &Visual) {
