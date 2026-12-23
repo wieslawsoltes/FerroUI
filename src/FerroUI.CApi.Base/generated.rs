@@ -38860,6 +38860,21 @@ pub extern "C" fn ferro_i_server_visual_content_size_changed(this: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::server::IServerVisualContent::draws_by_size` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_server_visual_content_draws_by_size(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerVisualContent, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::IServerVisualContent::draws_by_size(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::IServerVisualContent::on_attached_to_root` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_server_visual_content_on_attached_to_root(this: FerroHandle, visual: FerroHandle, target_: FerroHandle) -> FerroStatus {

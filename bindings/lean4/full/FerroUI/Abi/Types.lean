@@ -126,7 +126,7 @@ def apiFingerprint : Int64 := Int64.ofInt (-2557767658648850763)
 def selectionFingerprint : Int64 := Int64.ofNat 0
 
 /-- Model-format-2 fingerprint. -/
-def modelFingerprint : Int64 := Int64.ofNat 3978924832381316447
+def modelFingerprint : Int64 := Int64.ofInt (-4579155978109273395)
 
 /-- Canonical status codes from `ferroui.h`. -/
 def statusOk : Status := 0

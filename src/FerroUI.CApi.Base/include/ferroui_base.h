@@ -12362,6 +12362,10 @@ FerroStatus ferro_i_server_visual_content_compute_own_content_bounds(FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_server_visual_content_size_changed(FerroHandle this, FerroHandle visual);
 
+// Calls `ferroui_base::rendering::composition::server::IServerVisualContent::draws_by_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_server_visual_content_draws_by_size(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::rendering::composition::server::IServerVisualContent::on_attached_to_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_server_visual_content_on_attached_to_root(FerroHandle this, FerroHandle visual, FerroHandle target_);
