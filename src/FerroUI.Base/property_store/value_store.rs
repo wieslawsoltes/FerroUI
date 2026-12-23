@@ -4,7 +4,7 @@ use super::compact_store::{
     meta_with_borrow_count, notify_inline_value_changed, read_soa_pod, replace_soa_value, soa_arena_ptr,
     soa_value_equals, vtable_for, write_soa_value, InlinePropertySlot, Under, INLINE_SLOTS, META_BORROW_MAX,
 };
-use super::effective_value::cast_effective_value;
+use super::effective_value::{cast_effective_value, entry_value};
 use super::{
     entry_ptr_eq, frame_ptr_eq, BindingSource, BoxedBindingEntry, BoxedLocalValueBindingObserver, BoxedSource,
     DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
@@ -1146,11 +1146,11 @@ impl ValueStore {
         } else if has_value_changed {
             if priority == BindingPriority::LocalValue {
                 // What a binding gives is a local value, and has the place of one: in the object, where it is read and laid
-                // out from, and where a language binding writes it itself.
-                let value = if self.get_rare_effective_value(property).is_none() { entry.get_value_boxed() } else { None };
-                match (value.filter(|value| (**value).type_id() == property.property_type()), property.styled_codec_if_any()) {
-                    (Some(value), Some(codec)) => codec.set_local_boxed(owner, value),
-                    _ => self.get_or_add_effective_value(owner, property).set_local_value_and_raise_entry(owner, &**entry),
+                // out from, and where a language binding writes it itself. A typed binding gives it without a box.
+                let codec = property.styled_codec_if_any().filter(|_| self.get_rare_effective_value(property).is_none());
+                let mut give = |out: &mut dyn Any| entry_value(&**entry, out).filter(|value| (**value).type_id() == property.property_type());
+                if !codec.is_some_and(|codec| codec.set_local_given(owner, &mut give)) {
+                    self.get_or_add_effective_value(owner, property).set_local_value_and_raise_entry(owner, &**entry);
                 }
             } else if priority > BindingPriority::LocalValue
                 && !self.has_higher_than_local_frames()
