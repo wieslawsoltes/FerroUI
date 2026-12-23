@@ -1665,6 +1665,8 @@ impl ValueStore {
         read: impl FnOnce(&T) -> R,
     ) -> R {
         let id = property.id();
+        // Without its bit in the mask the object has no value of its own.
+        let mut effective = None;
         if (self.bloom_mask.get() & bloom_bit(id)) != 0 {
             if let Some(idx) = self.find_inline_index(id) {
                 // SAFETY: short read-only copy of metadata & payload word.
@@ -1697,15 +1699,15 @@ impl ValueStore {
                     }
                 }
             }
-        }
-        let effective = self.get_rare_effective_value(property.as_property());
-        if effective.is_none() && !property.inherits() {
-            // The box is held while it is read.
-            if let Some((value, _)) = self.given_value(id) {
-                let value: &dyn Any = (*value).as_any();
-                debug_assert!(value.is::<T>());
-                // SAFETY: what a template or a style gives a property is of the value type of the property.
-                return read(unsafe { &*(value as *const dyn Any as *const T) });
+            effective = self.get_rare_effective_value(property.as_property());
+            if effective.is_none() && !property.inherits() {
+                // The box is held while it is read.
+                if let Some((value, _)) = self.given_value(id) {
+                    let value: &dyn Any = (*value).as_any();
+                    debug_assert!(value.is::<T>());
+                    // SAFETY: what a template or a style gives a property is of the value type of the property.
+                    return read(unsafe { &*(value as *const dyn Any as *const T) });
+                }
             }
         }
         let value = effective.or_else(|| {
