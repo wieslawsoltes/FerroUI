@@ -26,34 +26,37 @@ impl SelectedPlaces {
     /// The items of `range` are selected, after all the others.
     pub fn push(&mut self, range: IndexRange) {
         match self.runs.last_mut() {
-            Some(last) if last.end() + 1 == range.begin() => *last = IndexRange::new(last.begin(), range.end()),
+            Some(last) if last.end().checked_add(1) == Some(range.begin()) => *last = IndexRange::new(last.begin(), range.end()),
             _ => self.runs.push(range),
         }
     }
 
-    /// The items of `range` are not selected any more. `removed` is told where they were among
-    /// the selected items, from the first to the last, each time without those it was told before.
-    pub fn remove(&mut self, range: IndexRange, mut removed: impl FnMut(Range<usize>)) {
-        if !self.runs.iter().any(|run| run.intersects(range)) {
+    /// The items of `ranges`, which are in order, are not selected any more. `removed` is told
+    /// where they were among the selected items, from the first to the last, each time without
+    /// those it was told before.
+    pub fn remove(&mut self, ranges: &[IndexRange], mut removed: impl FnMut(Range<usize>)) {
+        let ranges_from = |run: IndexRange| &ranges[ranges.partition_point(|range| range.end() < run.begin())..];
+        if !self.runs.iter().any(|run| ranges_from(*run).first().is_some_and(|range| run.intersects(*range))) {
             return;
         }
         let mut place = 0;
-        let mut keep = |runs: &mut Self, begin: i32, end: i32| {
-            if begin <= end {
-                place += IndexRange::new(begin, end).count() as usize;
-                runs.push(IndexRange::new(begin, end));
-            }
-            place
-        };
         for run in std::mem::take(&mut self.runs) {
-            if !run.intersects(range) {
-                keep(self, run.begin(), run.end());
-                continue;
+            let mut rest = Some(run);
+            for range in ranges_from(run) {
+                let Some(part) = rest.filter(|part| part.intersects(*range)) else { break };
+                if part.begin() < range.begin() {
+                    let kept = IndexRange::new(part.begin(), range.begin() - 1);
+                    place += kept.count() as usize;
+                    self.push(kept);
+                }
+                let left_out = IndexRange::new(part.begin().max(range.begin()), part.end().min(range.end()));
+                removed(place..place + left_out.count() as usize);
+                rest = (left_out.end() < part.end()).then(|| IndexRange::new(left_out.end() + 1, part.end()));
             }
-            let first = keep(self, run.begin(), range.begin() - 1);
-            let left_out = IndexRange::new(run.begin().max(range.begin()), run.end().min(range.end()));
-            removed(first..first + left_out.count() as usize);
-            keep(self, range.end().saturating_add(1), run.end());
+            if let Some(kept) = rest {
+                place += kept.count() as usize;
+                self.push(kept);
+            }
         }
     }
 
@@ -77,7 +80,7 @@ impl SelectedPlaces {
         if count == 0 {
             return;
         }
-        self.remove(IndexRange::new(index, index + count - 1), removed);
+        self.remove(&[IndexRange::new(index, index + count - 1)], removed);
         if self.runs.iter().all(|run| run.end() < index) {
             return;
         }
@@ -131,14 +134,31 @@ mod tests {
         assert_eq!(runs(&places), [(10, 1_000_009), (0, 4)]);
         assert_eq!(places.in_source_order().take(6).collect::<Vec<_>>(), [1_000_000, 1_000_001, 1_000_002, 1_000_003, 1_000_004, 0]);
 
-        let removed = removed_by(|told| places.remove(IndexRange::new(3, 19), told));
+        let removed = removed_by(|told| places.remove(&[IndexRange::new(3, 19)], told));
         assert_eq!(runs(&places), [(20, 1_000_009), (0, 2)]);
         assert_eq!(removed, [0..10, 999_993..999_995]);
 
-        assert!(removed_by(|told| places.remove(IndexRange::new(3, 19), told)).is_empty());
-        let removed = removed_by(|told| places.remove(IndexRange::new(0, i32::MAX), told));
+        assert!(removed_by(|told| places.remove(&[IndexRange::new(3, 19)], told)).is_empty());
+        let removed = removed_by(|told| places.remove(&[IndexRange::new(0, i32::MAX)], told));
         assert_eq!(removed, [0..999_990, 0..3]);
         assert_eq!(places, SelectedPlaces::default());
+    }
+
+    #[test]
+    fn many_ranges_leave_at_once() {
+        let mut places = SelectedPlaces::default();
+        places.push(IndexRange::new(20, 29));
+        places.push(IndexRange::new(0, 9));
+        places.push(IndexRange::from_index(i32::MAX));
+
+        let ranges = [(2, 3), (5, 5), (9, 21), (25, 25), (29, 40), (i32::MAX, i32::MAX)];
+        let ranges = ranges.map(|(begin, end)| IndexRange::new(begin, end));
+        let mut items: Vec<i32> = (20..30).chain(0..10).chain([i32::MAX]).collect();
+        for left in removed_by(|told| places.remove(&ranges, told)) {
+            items.drain(left);
+        }
+        assert_eq!(items, [22, 23, 24, 26, 27, 28, 0, 1, 4, 6, 7, 8]);
+        assert_eq!(runs(&places), [(22, 24), (26, 28), (0, 1), (4, 4), (6, 8)]);
     }
 
     #[test]

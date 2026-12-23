@@ -791,7 +791,8 @@ impl<T: PropertyValue> SelectionModel<T> {
         for range in self.base.ranges().iter() {
             let mut index = range.begin();
             loop {
-                match except.iter().find(|left_out| left_out.contains(index)) {
+                let left_out = except.partition_point(|left_out| left_out.end() < index);
+                match except.get(left_out).filter(|left_out| left_out.contains(index)) {
                     None => return index,
                     Some(left_out) if left_out.end() >= range.end() => break,
                     Some(left_out) => index = left_out.end() + 1,
