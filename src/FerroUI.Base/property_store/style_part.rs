@@ -46,6 +46,9 @@ struct Runs {
     activators: Vec<(Activated, Rc<RuleTurned>)>,
     /// The animations of the rules that have some, applied to the element.
     animations: Vec<RuleAnimations>,
+    /// The element keeps what its setters find by itself, though it could share it (`ValueStore::keep_found_alone`).
+    #[cfg(feature = "language-binding")]
+    keeps_found: bool,
 }
 
 /// The animations of a rule at an element: they run while the rule is on, as those of a style instance do while it is
@@ -544,7 +547,7 @@ impl ValueStore {
             None => set,
         });
         #[cfg(feature = "language-binding")]
-        let set = set.map(engine::found::for_element);
+        let set = set.map(|set| engine::found::for_element(set, self.keeps_found_alone()));
         #[cfg(feature = "language-binding")]
         let gave = self.gave_by_itself(removed);
         let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated);
@@ -589,7 +592,7 @@ impl ValueStore {
         if is_busy || self.has_style() || self.has_frames() || keeps() {
             return false;
         }
-        let set = engine::found::for_element(set);
+        let set = engine::found::for_element(set, false);
         let own = owner.classes_if_created().map_or(Some(0), |classes| Self::own_of(classes));
         let Some(own) = own.filter(|_| set.is_plain) else { return false };
         let asked = set.asked();
@@ -647,7 +650,11 @@ impl ValueStore {
         }
         let known = self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
         let asks_parent = set.is_some_and(|set| set.asks_parent());
-        let runs = |set: &StyleSet| asks_parent || !set.open.is_empty() || set.animated;
+        #[cfg(feature = "language-binding")]
+        let keeps_found = set.is_some_and(|set| set.is_alone()) && self.keeps_found_alone();
+        #[cfg(not(feature = "language-binding"))]
+        let keeps_found = false;
+        let runs = |set: &StyleSet| asks_parent || !set.open.is_empty() || set.animated || keeps_found;
         // Entries come with the first one that is asked for.
         let needs = set.filter(|set| runs(set) || known && !set.own_entries.is_empty());
         if !known && needs.is_none() {
@@ -671,7 +678,10 @@ impl ValueStore {
                 is_renewed = extra.fit(&layout, removed, |own| own.is_kept && !self.is_giving(&own.entry), &mut ended);
                 std::mem::take(&mut extra.entries)
             });
-            let runs = runs(set).then(|| Box::new(self.runs_of(owner, set, &mut before, removed, activated, &mut ended_animations)));
+            #[cfg_attr(not(feature = "language-binding"), allow(unused_mut))]
+            let mut runs = runs(set).then(|| Box::new(self.runs_of(owner, set, &mut before, removed, activated, &mut ended_animations)));
+            #[cfg(feature = "language-binding")]
+            runs.iter_mut().for_each(|runs| runs.keeps_found = keeps_found);
             StyleExtra { set: layout, entries, runs }
         });
         *self.rare().style_extra.borrow_mut() = next;
@@ -1848,7 +1858,6 @@ impl ValueStore {
     }
 
     /// `next` gives the element from now on what `entry` gave it: a value set over that one stays as if nothing had changed.
-    #[cfg(feature = "language-binding")]
     fn give_instead(&self, entry: &Rc<dyn IValueEntry>, next: Rc<dyn IValueEntry>) {
         if let Some(value) = self.get_rare_effective_value(entry.property()) {
             value.give_instead(entry, next);
@@ -2091,24 +2100,89 @@ impl ValueStore {
                 Giver::Rule(rule, place) => {
                     let entry = self.rule_entry(owner, &state, rule, place);
                     let expression = entry.and_then(|entry| entry.as_binding_expression());
-                    return Some(expression.or_else(|| Self::reference_expression(owner, &state, rule, place)));
+                    return Some(expression.or_else(|| self.expression_of_resource(owner, state, rule, place)));
                 }
             }
         }
         None
     }
 
-    /// The expression of a setter that follows a resource: the element has the resource itself and no expression for it
-    /// (`resource_entry`, `engine::found`), so whoever asks gets one of the binding that was not started.
-    fn reference_expression(owner: &FerroObject, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn BindingExpressionBase>> {
-        let of = &state.set().rules[rule as usize];
+    /// The expression of a setter that follows a resource. The element has the resource itself and no expression for it (`resource_entry`,
+    /// `engine::found`), but for a setter whose expression somebody asks for: that one follows the resource with it from now on, as who has an expression
+    /// may update or end it.
+    fn expression_of_resource(&self, owner: &FerroObject, state: StateRef, rule: u32, place: u32) -> Option<Rc<dyn BindingExpressionBase>> {
+        let of = state.set().rules[rule as usize].clone();
         let entry = &of.entries[place as usize];
-        let EntryKind::Own(setter) = &entry.kind else { return None };
-        let SetterValue::BindingBase(binding) = setter.value()? else { return None };
-        if !binding.is_resource_reference() {
-            return None;
+        let made = SetterBindingEntry::new(owner, entry.property, entry.resource()?, of.priority);
+        #[cfg(feature = "language-binding")]
+        let state = self.keep_found_alone(owner, state);
+        let own = state.set().own_entry(rule, place)?;
+        let before = self.rule_entry(owner, &state, rule, place)?;
+        if self.is_giving(&before) {
+            // It listens from when it is asked for a value.
+            made.has_value();
+            self.give_instead(&before, made.clone());
         }
-        SetterBindingEntry::new(owner, entry.property, binding, of.priority).as_binding_expression()
+        self.keep_entry(&state, OwnEntry { place: own as u32, is_resource: false, is_kept: false, entry: made.clone(), frame: None });
+        made.as_binding_expression()
+    }
+
+    /// Whether the element keeps what its setters find by itself though it could share it (`keep_found_alone`).
+    #[cfg(feature = "language-binding")]
+    fn keeps_found_alone(&self) -> bool {
+        if !self.style_now().is_some_and(|state| state.set().is_alone()) {
+            return false;
+        }
+        let Some(rare) = self.rare.get() else { return false };
+        let extra = rare.style_extra.borrow();
+        extra.as_ref().and_then(|extra| extra.runs.as_ref()).is_some_and(|runs| runs.keeps_found)
+    }
+
+    /// Has the element keep by itself what it shared with others, the values its setters found, as long as it has rules: something happened to one of them at
+    /// this element alone. Each goes on giving the same, and nothing is told.
+    #[cfg(feature = "language-binding")]
+    fn keep_found_alone(&self, owner: &FerroObject, state: StateRef) -> StateRef {
+        if !state.set().has_found() {
+            if state.set().is_alone() {
+                self.stay_alone(&state);
+            }
+            return state;
+        }
+        // On its way to another state it goes on by looks, with what it knows of its rules.
+        let going = self.going().filter(|_| self.flag(FLAG_STYLE_GOING)).map(|going| {
+            let met = going.met.borrow().clone();
+            (going, going.frames.get() == self.change_of_frames(), met.or_else(|| self.divert(owner, going)))
+        });
+        let next = engine::found::alone_state(&state);
+        // What the state gave alone, for a property that some setter gives a resource, has an effective value from now on.
+        for winner in state.winners().iter().filter(|winner| next.set().is_kept(winner.property.id())) {
+            let id = winner.property.id();
+            let is_hidden = self.find_inline_index(id).is_some() || winner.priority > BindingPriority::Template && self.is_under_template(id);
+            if !is_hidden && self.get_rare_effective_value(winner.property).is_none() {
+                self.keep_winner(owner, winner);
+            }
+        }
+        let next = self.with_found(owner, next, 0, &[]);
+        self.stay_alone(&next);
+        self.rare.set_state(Some(next.clone()));
+        self.bump_frame_generation();
+        self.advance_value_generation();
+        if let Some((going, is_same, met)) = going {
+            going.by_looks(Some(&next), met.map(|met| Rc::new(met.carried(&next))));
+            if is_same {
+                going.frames.set(self.change_of_frames());
+            }
+        }
+        self.rebuild_bloom_mask();
+        next
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn stay_alone(&self, state: &StateRef) {
+        self.fit_entries(state);
+        let mut extra = self.rare().style_extra.borrow_mut();
+        let extra = extra.get_or_insert_with(|| StyleExtra::of(state.set_rc()));
+        extra.runs.get_or_insert_with(Box::default).keeps_found = true;
     }
 
     /// `reevaluate_effective_value` for an element with a state.

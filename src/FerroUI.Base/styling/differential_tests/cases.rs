@@ -39,6 +39,13 @@ impl Part {
         self.root.styles().add(Style::with_setters(selector, setters.iter().map(|(property, value)| Setter::new(*property, *value))));
     }
 
+    /// A style for the part at the root that gives a property a resource.
+    fn style_of(&self, class: Option<&str>, property: &'static StyledProperty<i32>, key: &'static str) {
+        let of_type = Selectors::of_type::<Class1>();
+        let selector = class.map_or_else(|| Selectors::of_type::<Class1>(), |class| of_type.class(class));
+        self.root.styles().add(Style::with_setters(selector, [Setter::new_binding_base(property.as_property(), Rc::new(ResourceBinding(key)))]));
+    }
+
     fn follows(&self, property: &'static StyledProperty<i32>, key: &'static str) {
         let _ = self.part.bind_binding(property.as_property(), &TemplateResource(key));
     }
@@ -174,5 +181,30 @@ fn a_handler_does_not_end_the_values_of_a_template_when_the_last_rules_go() {
             .detach();
         of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
         of.is(coerced(), 40, Template, &["DiffOther 10 to 30 Template", "DiffPlain 3 to 80 LocalValue"]);
+    });
+}
+
+/// The expression of a setter that follows a resource is one the element has: it is the same for each question, and who ends it has the property keep its
+/// value until a look at every property asks the setter anew.
+#[test]
+fn an_ended_expression_of_a_style_does_not_tell_its_resource() {
+    in_each_engine(|of| {
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(None, plain(), "first");
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13)]);
+        of.attach();
+        of.is(plain(), 1000, data::BindingPriority::Style, &["DiffPlain 3 to 1000 Style"]);
+        let ask = || expression_of(&of.part, plain().as_property()).expect("the style gives the value");
+        let expression = ask();
+        assert!(Rc::ptr_eq(&expression, &ask()));
+        resource(&resources, "first", 1001);
+        of.is(plain(), 1001, data::BindingPriority::Style, &["DiffPlain 1000 to 1001 Style"]);
+        expression.dispose();
+        resource(&resources, "first", 1002);
+        of.is(plain(), 1001, data::BindingPriority::Style, &[]);
+        of.part.classes().add("one");
+        let told = ["DiffOther 4 to 11 StyleTrigger", "DiffCoerced 2 to 13 StyleTrigger", "DiffPlain 1001 to 1002 Style"];
+        of.is(plain(), 1002, data::BindingPriority::Style, &told);
     });
 }

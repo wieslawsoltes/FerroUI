@@ -290,6 +290,17 @@ pub fn boxed<T: PartialEq + 'static>(value: T) -> BoxedValue {
     Rc::new(value)
 }
 
+thread_local! {
+    /// The elements and properties somebody asked for the expression of.
+    static ASKED: std::cell::RefCell<Vec<(*const StyledElement, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The expression that gives a property its value. The element has one for a setter that follows a resource from then on.
+pub fn expression_of(element: &StyledElement, property: &'static FerroProperty) -> Option<Rc<dyn crate::data::BindingExpressionBase>> {
+    ASKED.with(|asked| asked.borrow_mut().push((element, property.id())));
+    crate::data::BindingOperations::get_binding_expression_base(element, property)
+}
+
 /// The expression of a resource, as the reference has it: from its start it follows the resources and the theme variant of its target.
 struct ResourceExpression {
     this: std::rc::Weak<ResourceExpression>,
@@ -326,9 +337,14 @@ impl crate::data::core::UntypedBindingExpression for ResourceExpression {
     }
 
     fn start_core(&self) {
-        // Whoever asks for the expression of a setter gets one; the style looks the resource up without it.
-        assert!(!super::engine::is_enabled() || self.base.priority() == crate::data::BindingPriority::Template, "a style looks the resource up without an expression");
         let Some(element) = self.base.try_get_target().and_then(|target| target.cast::<StyledElement>()) else { return };
+        // Whoever asks for the expression of a setter gets one; the style looks the resource up without it.
+        let was_asked = || {
+            let id = crate::data::BindingExpressionBase::target_property(self).map(|property| property.id());
+            ASKED.with(|asked| asked.borrow().iter().any(|(of, property)| std::ptr::eq(*of, &*element) && Some(*property) == id))
+        };
+        let may_start = !super::engine::is_enabled() || self.base.priority() == crate::data::BindingPriority::Template || was_asked();
+        assert!(may_start, "a style looks the resource up without an expression");
         let (resources, theme) = (self.this.clone(), self.this.clone());
         let resources = element.add_resources_changed_handler(Rc::new(move |change| {
             let Some(this) = resources.upgrade().filter(|this| change.is_newer_than(this.looked_up_at.get())) else { return };

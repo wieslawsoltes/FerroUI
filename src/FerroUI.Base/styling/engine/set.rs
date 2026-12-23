@@ -46,6 +46,17 @@ pub(crate) enum EntryKind {
     Own(Rc<Setter>),
 }
 
+impl RuleEntry {
+    /// The binding of a setter that follows a resource.
+    pub fn resource(&self) -> Option<Rc<dyn crate::data::BindingBase>> {
+        let EntryKind::Own(setter) = &self.kind else { return None };
+        match setter.value()? {
+            crate::styling::SetterValue::BindingBase(binding) if binding.is_resource_reference() => Some(binding),
+            _ => None,
+        }
+    }
+}
+
 /// A style as it applies to elements: where it comes from, when it is on, and what it gives.
 pub(crate) struct Rule {
     pub style: WeakRef<StyleBase>,

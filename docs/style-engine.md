@@ -264,6 +264,9 @@ animated rules, and the values it looked up by key.
     animation counts as given;
   - where a look at every property follows, the look says when each setter gives its value; the order is
     not foretold (`reached`, `by_looks`), as a handler may have led the element to another state by then.
+- **What happened to one element alone** is not shared. An element keeps its found values by itself from then
+  on, for as long as it has rules (`keep_found_alone`), where somebody asks for the expression of a setter
+  that names a resource: who has it may update or end it.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns. Where several are told together, those of
   styles that always hold come first, in the order of the document, then the others from the strongest

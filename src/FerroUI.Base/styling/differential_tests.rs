@@ -389,7 +389,7 @@ impl World {
             }
             6 => element.clear_value(large()),
             7 => {
-                let expression = data::BindingOperations::get_binding_expression_base(element, self.property(self.below(PROPERTIES + 1)));
+                let expression = expression_of(element, self.property(self.below(PROPERTIES + 1)));
                 let shown = |expression: &Rc<dyn data::BindingExpressionBase>| (expression.priority(), expression.as_untyped().map(|untyped| untyped.description()));
                 self.say(format!(" {:?}", expression.as_ref().map(shown)));
                 if let Some(expression) = expression.filter(|_| self.below(3) == 0 && self.has("ends")) {
