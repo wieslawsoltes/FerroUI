@@ -726,7 +726,7 @@ pub(crate) mod tests {
             timer.stop();
         })
         .detach();
-        let there = || -> Vec<_> { (0..).map(ferro_avalonia_timer_at).take_while(|timer| timer.number != 0).map(|timer| (timer.number.signum(), timer.ticks)).collect() };
+        let there = || -> Vec<_> { (0..).map(|place| ferro_avalonia_timer_at(place)).take_while(|timer| timer.number != 0).map(|timer| (timer.number.signum(), timer.ticks)).collect() };
         let before = there().len();
         own.start();
         // SAFETY: the function lives as long as the process, and the jobs are freed at the end.
