@@ -55,6 +55,7 @@ pub use made_ahead::{MadeAhead, Promise};
 pub use absent_cell::{Absent, AbsentCell};
 pub use option_cell::OptionCell;
 pub use ref_countable::{RefCountable, RefCounted, WeakRefCounted};
+pub(crate) use release_excess::clear_items;
 pub use release_excess::{ReleaseExcess, RETAINED_BUFFER_BYTES};
 pub use resting::{
     register_resting_buffers, release_free_pages, release_resting_buffers, rest_after_burst, ReleaseAtRest,

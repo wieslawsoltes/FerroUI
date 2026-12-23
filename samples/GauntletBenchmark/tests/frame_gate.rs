@@ -346,6 +346,8 @@ struct RenderLoopState {
     stopped: bool,
     /// The time spent inside the ticks so far.
     tick_time: Duration,
+    /// The instructions of the render thread in its ticks.
+    tick_instructions: u64,
 }
 
 /// A render loop ticked by a thread of its own when it is woken: the compositor wakes it for
@@ -381,6 +383,7 @@ impl WokenRenderLoop {
             state.ticking = true;
             drop(state);
 
+            let counted = thread_instructions();
             let start = Instant::now();
             let tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner()).clone();
             let mut wants_next_tick = false;
@@ -388,17 +391,23 @@ impl WokenRenderLoop {
                 wants_next_tick |= task.render();
             }
             let elapsed = start.elapsed();
+            let counted = thread_instructions() - counted;
 
             state = self.state();
             state.ticking = false;
             state.wants_next_tick = wants_next_tick;
             state.tick_time += elapsed;
+            state.tick_instructions += counted;
             self.changed.notify_all();
         }
     }
 
     fn tick_time(&self) -> Duration {
         self.state().tick_time
+    }
+
+    fn tick_instructions(&self) -> u64 {
+        self.state().tick_instructions
     }
 
     /// Waits until a tick ends, for `timeout` at most.
@@ -497,6 +506,9 @@ struct Run {
     rendered: u32,
     ui: Duration,
     render: Duration,
+    /// The instructions the UI thread retired in the jobs of the frames, and the render thread in its ticks.
+    ui_instructions: u64,
+    render_instructions: u64,
     wall: Duration,
     /// Of `render`, the time the frames waited for the device (the Metal surface).
     device_wait: Duration,
@@ -710,6 +722,8 @@ impl Gate {
         let target = first + frames;
         let rendered = self.surface.frames();
         let tick_time = self.render_loop.tick_time();
+        let tick_instructions = self.render_loop.tick_instructions();
+        let mut ui_instructions = 0;
         let waited = self.surface.device_wait();
         let start = Instant::now();
         let mut ui = Duration::ZERO;
@@ -729,9 +743,11 @@ impl Gate {
         let mut frame_ui = Duration::ZERO;
         let mut frame_render_start = tick_time;
         while Clock::frame() < target {
+            let counted = thread_instructions();
             let jobs = Instant::now();
             Dispatcher::ui_thread().run_jobs(None);
             let job_elapsed = jobs.elapsed();
+            ui_instructions += thread_instructions() - counted;
             ui += job_elapsed;
             frame_ui += job_elapsed;
             let frame = Clock::frame();
@@ -767,6 +783,8 @@ impl Gate {
             rendered: self.surface.frames() - rendered,
             ui,
             render: self.render_loop.tick_time().saturating_sub(tick_time),
+            ui_instructions,
+            render_instructions: self.render_loop.tick_instructions().saturating_sub(tick_instructions),
             wall: start.elapsed(),
             device_wait: self.surface.device_wait().saturating_sub(waited),
             frame_wall_ms,
@@ -787,6 +805,40 @@ impl Drop for Gate {
         }
         self.window.close();
     }
+}
+
+/// The instructions the calling thread retired up to now, where the system counts them for a thread
+/// (macOS on Apple silicon), else zero. The UI thread of a still screen takes a few microseconds a
+/// frame beside the milliseconds of the render thread: only a count of its own shows what was added.
+#[cfg(target_os = "macos")]
+fn thread_instructions() -> u64 {
+    /// Asks for the pair of the instructions and the cycles.
+    const INSTRUCTIONS_AND_CYCLES: i32 = 1;
+    unsafe extern "C" {
+        fn thread_selfcounts(kind: i32, buffer: *mut u64, bytes: usize) -> i32;
+    }
+    let mut counts = [0_u64; 2];
+    // SAFETY: the call writes the two 64-bit counts it is asked for, and the buffer has room for both.
+    let status = unsafe { thread_selfcounts(INSTRUCTIONS_AND_CYCLES, counts.as_mut_ptr(), size_of_val(&counts)) };
+    if status == 0 { counts[0] } else { 0 }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn thread_instructions() -> u64 {
+    0
+}
+
+/// The instructions of a frame on each of the two threads, as fields of the line of the gate: nothing where the system does not count them.
+fn thread_fields(run: &Run) -> String {
+    if run.ui_instructions == 0 {
+        return String::new();
+    }
+    let per_frame = |count: u64| count / u64::from(run.frames.max(1));
+    format!(
+        ",\"ui_instructions_per_frame\":{},\"render_instructions_per_frame\":{}",
+        per_frame(run.ui_instructions),
+        per_frame(run.render_instructions)
+    )
 }
 
 /// Shows `screen`, runs the warm-up frames and the measured ones, and prints the line of the gate
@@ -857,8 +909,10 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
     );
     println!(
         "GATE {{\"bench\":\"{bench}\",\"frames\":{},\"warmup\":{warmup},\"ui_ms_per_frame\":{ui:.4},\
-         \"render_ms_per_frame\":{render:.4},\"wall_ms_per_frame\":{wall:.4},\"rendered\":{}{device_wait}{memory}{overtime_fields}}}",
-        run.frames, run.rendered
+         \"render_ms_per_frame\":{render:.4},\"wall_ms_per_frame\":{wall:.4},\"rendered\":{}{device_wait}{memory}{overtime_fields}{}}}",
+        run.frames,
+        run.rendered,
+        thread_fields(&run)
     );
     println!(
         "{bench}: {} frames after {warmup} of warm-up ({} rendered), {} {} x {}, render-thread mode: \

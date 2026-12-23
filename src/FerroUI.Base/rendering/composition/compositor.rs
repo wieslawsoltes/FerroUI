@@ -11,7 +11,7 @@ use crate::reactive::{Disposable, IDisposable, Subscription};
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::{IRenderLoop, IRenderLoopTask};
 use crate::threading::{Dispatcher, DispatcherPriority};
-use crate::utilities::{HandlerList, ReleaseAtRest};
+use crate::utilities::{clear_items, HandlerList, ReleaseAtRest};
 use rustc_hash::FxHashSet;
 use crate::{FerroLocator, LocatorExtensions};
 use ferroui_system::cell::RefCell;
@@ -874,7 +874,8 @@ impl Compositor {
                 // it.
                 let mut burst = self.object_serialization_queue.borrow_mut().release_burst();
                 let mut queued = self.object_serialization_hash_set.borrow_mut();
-                queued.clear();
+                // Every object of the set was in the queue, and is in `serialized` now.
+                clear_items(&mut queued, serialized.iter().map(|object| object.serialization_key()));
                 burst |= queued.release_burst();
                 drop(queued);
                 if burst {
