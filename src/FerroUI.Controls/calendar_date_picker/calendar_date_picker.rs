@@ -430,9 +430,10 @@ impl TemplatedControlImpl for CalendarDatePicker {
             calendar.set_selection_mode(CalendarSelectionMode::SingleDate);
 
             // The calendar handles the arrow keys itself, so the drop-down gives it the focus
-            // without making it a tab stop of the page.
+            // without making it a tab stop of the page or requiring a second A press to engage.
             calendar.set_focusable(true);
             calendar.set_is_tab_stop(false);
+            ferroui_base::input::navigation::XYFocus::set_is_focus_engagement_enabled(calendar, false);
 
             let subscriptions = CompositeDisposable::new();
             let weak = this.to_ref().downgrade();

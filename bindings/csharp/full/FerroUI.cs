@@ -1395,7 +1395,7 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -2557767658648850763L;
+        internal const long ApiFingerprint = -2090864511611357860L;
         internal const long SelectionFingerprint = 0L;
 
         internal static void RegisterTypes()
@@ -16704,7 +16704,7 @@ namespace FerroUI.Bindings
         public static bool AcceptsReturn<T>(this T self) where T : struct, IRichEditBox => Native.GetBool(self.Handle, 2);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T AcceptsReturn<T>(this T self, bool value) where T : struct, IRichEditBox { Native.SetBool(self.Handle, 2, value); return self; }
-        /// <summary>Reads AcceptsTab.</summary>
+        /// <summary>Reads AcceptsTab. Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a tab or adjust list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard focus out of the editor.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool AcceptsTab<T>(this T self) where T : struct, IRichEditBox => Native.GetBool(self.Handle, 3);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]

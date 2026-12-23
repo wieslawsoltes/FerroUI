@@ -568,6 +568,18 @@ impl InputElementImpl for RichTextBlock {
         if e.handled() || !this.is_text_selection_enabled() {
             return;
         }
+        if matches!(
+            e.key_device_type,
+            ferroui_base::input::KeyDeviceType::Gamepad | ferroui_base::input::KeyDeviceType::Remote
+        ) && ferroui_base::input::navigation::XYFocusHelpers::is_allowed_xy_navigation_mode(
+            this,
+            Some(e.key_device_type),
+        ) && ferroui_base::input::navigation::XYFocus::find_engaged_control(this).is_none()
+            && e.key_modifiers.is_empty()
+            && matches!(e.key, Key::Left | Key::Right | Key::Up | Key::Down)
+        {
+            return;
+        }
         let command = e
             .key_modifiers
             .intersects(KeyModifiers::CONTROL | KeyModifiers::META);

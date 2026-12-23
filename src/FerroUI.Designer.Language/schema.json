@@ -44963,6 +44963,26 @@
         "documentation": "XYFocus.NavigationModes: XYFocusNavigationModes",
         "values": [],
         "attached": true
+      },
+      "IsFocusEngagementEnabled": {
+        "name": "IsFocusEngagementEnabled",
+        "type_name": "bool",
+        "documentation": "XYFocus.IsFocusEngagementEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      },
+      "IsFocusEngaged": {
+        "name": "IsFocusEngaged",
+        "type_name": "bool",
+        "documentation": "XYFocus.IsFocusEngaged: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
       }
     },
     "namespace_aliases": [

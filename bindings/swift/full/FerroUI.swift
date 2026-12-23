@@ -337,7 +337,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -2557767658648850763
+let ferroApiFingerprintOfBindings: Int64 = -2090864511611357860
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
@@ -5111,6 +5111,8 @@ public enum FerroProps {
     public static let backdropEffectCache: Int64 = 1178
     public static let fontVariations: Int64 = 1179
     public static let textElementFontVariations: Int64 = 1180
+    public static let xyFocusIsFocusEngaged: Int64 = 1181
+    public static let xyFocusIsFocusEngagementEnabled: Int64 = 1182
 }
 
 public enum FerroEvents {
@@ -18449,7 +18451,9 @@ extension RichEditBoxProtocol {
         get { ferroGetBoolValue(handle, 2) }
         nonmutating set { ferroSetBoolValue(handle, 2, newValue) }
     }
-    /// AcceptsTab.
+    /// AcceptsTab. Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a
+    /// tab or adjust list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard focus
+    /// out of the editor.
     public var acceptsTab: Bool {
         get { ferroGetBoolValue(handle, 3) }
         nonmutating set { ferroSetBoolValue(handle, 3, newValue) }

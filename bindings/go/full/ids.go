@@ -1729,6 +1729,8 @@ const (
 	PropIDBackdropEffectCache int64 = 1178
 	PropIDFontVariations int64 = 1179
 	PropIDTextElementFontVariations int64 = 1180
+	PropIDXyFocusIsFocusEngaged int64 = 1181
+	PropIDXyFocusIsFocusEngagementEnabled int64 = 1182
 	EventIDAccessKey int64 = 1
 	EventIDAccessKeyPressed int64 = 2
 	EventIDBackRequested int64 = 3

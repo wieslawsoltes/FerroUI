@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = -2557767658648850763
+const apiFingerprint int64 = -2090864511611357860
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -12073,7 +12073,9 @@ func (o RichEditBox) AcceptsReturn() bool { return getBool(o.h, 2) }
 // SetAcceptsReturn writes AcceptsReturn.
 func (o RichEditBox) SetAcceptsReturn(value bool) error { return setBool(o.h, 2, value) }
 
-// AcceptsTab reads AcceptsTab.
+// AcceptsTab reads AcceptsTab. Defines the `AcceptsTab` property: when `true`, `Tab` and
+// `Shift+Tab` insert a tab or adjust list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to
+// move keyboard focus out of the editor.
 func (o RichEditBox) AcceptsTab() bool { return getBool(o.h, 3) }
 // SetAcceptsTab writes AcceptsTab.
 func (o RichEditBox) SetAcceptsTab(value bool) error { return setBool(o.h, 3, value) }

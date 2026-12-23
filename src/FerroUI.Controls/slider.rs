@@ -3,7 +3,7 @@ use crate::primitives::{
     RangeBase, ScrollBar, TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt, Thumb, Track,
 };
 use crate::{Button, ControlImpl, HapticFeedback, HapticFeedbackType, TickBar, TickList};
-use ferroui_base::input::navigation::XYFocusHelpers;
+use ferroui_base::input::navigation::{XYFocus, XYFocusHelpers};
 use ferroui_base::input::{
     InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, PointerEventArgs, PointerPoint,
     PointerPressedEventArgs, PointerReleasedEventArgs, VectorEventArgs,
@@ -60,7 +60,6 @@ pub struct Slider {
     base: RangeBase,
     // Slider required parts
     is_dragging: Cell<bool>,
-    is_focus_engaged: Cell<bool>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.107): the parts are read by
     // cloning and written whole, so they are cells without a borrow flag, and the subscriptions
     // of the template (to the buttons and to the moves of the pointer) are one list, made when
@@ -199,18 +198,15 @@ impl InputElementImpl for Slider {
             return;
         }
 
-        let using_xy_navigation = XYFocusHelpers::is_allowed_xy_navigation_mode(this, Some(e.key_device_type));
-        let allow_arrow_keys = this.is_focus_engaged.get() || !using_xy_navigation;
+        let using_engagement = XYFocusHelpers::should_use_focus_engagement(this, e.key_device_type);
+        let is_engaged = XYFocus::get_is_focus_engaged(this);
+        let allow_arrow_keys = is_engaged || !using_engagement;
 
         let mut handled = true;
 
         match e.key {
-            Key::Enter if using_xy_navigation => {
-                this.is_focus_engaged.set(!this.is_focus_engaged.get());
-                handled = true;
-            }
-            Key::Escape if using_xy_navigation => {
-                this.is_focus_engaged.set(false);
+            Key::Enter if using_engagement && is_engaged => {
+                XYFocus::set_is_focus_engaged(this, false);
                 handled = true;
             }
             Key::Down | Key::Left if allow_arrow_keys => {
@@ -356,6 +352,7 @@ impl Slider {
         crate::mixins::PressedMixin::attach::<Slider>();
 
         InputElement::focusable_property().override_default_value::<Slider>(true);
+        XYFocus::is_focus_engagement_enabled_property().override_default_value::<Slider>(true);
         Self::orientation_property().override_default_value::<Slider>(Orientation::Horizontal);
         Thumb::drag_started_event().add_class_handler_with::<Slider>(
             |x, e| x.on_thumb_drag_started(e),
@@ -384,7 +381,6 @@ impl Slider {
         Self {
             base: RangeBase::construct(),
             is_dragging: Cell::new(false),
-            is_focus_engaged: Cell::new(false),
             track: OptionCell::new(),
             decrease_button: OptionCell::new(),
             increase_button: OptionCell::new(),

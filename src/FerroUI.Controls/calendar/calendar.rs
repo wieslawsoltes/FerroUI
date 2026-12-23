@@ -516,6 +516,9 @@ impl Calendar {
     pub(crate) const COLUMNS_PER_YEAR: i32 = 4;
 
     fn static_constructor() {
+        InputElement::focusable_property().override_default_value::<Calendar>(true);
+        ferroui_base::input::navigation::XYFocus::is_focus_engagement_enabled_property()
+            .override_default_value::<Calendar>(true);
         InputElement::is_enabled_property()
             .changed()
             .add_class_handler::<Calendar>(|x, e| x.on_is_enabled_changed(e.get_new_value::<bool>()))
@@ -1905,6 +1908,31 @@ impl Calendar {
     }
 
     pub(crate) fn process_calendar_key(&self, e: &KeyEventArgs) -> bool {
+        if ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement(self, e.key_device_type)
+            && !ferroui_base::input::navigation::XYFocus::get_is_focus_engaged(self)
+        {
+            return false;
+        }
+
+        // Some keys (e.g. Left/Right) need to be translated in RightToLeft mode
+        let invariant_key = e.key;
+        let is_calendar_key = matches!(
+            invariant_key,
+            Key::Up
+                | Key::Down
+                | Key::Left
+                | Key::Right
+                | Key::PageDown
+                | Key::PageUp
+                | Key::Home
+                | Key::End
+                | Key::Enter
+                | Key::Space
+        );
+        if !is_calendar_key {
+            return false;
+        }
+
         if self.display_mode() == CalendarMode::Month {
             if let Some(last_selected_date) = self.last_selected_date() {
                 // If a blackout day is inactive, when clicked on it, the
@@ -1918,9 +1946,6 @@ impl Calendar {
                 }
             }
         }
-
-        // Some keys (e.g. Left/Right) need to be translated in RightToLeft mode
-        let invariant_key = e.key;
 
         let (ctrl, shift) = CalendarExtensions::get_meta_key_state(e.key_modifiers);
 

@@ -425,6 +425,24 @@ impl InputElementImpl for TextArea {
             }
             return;
         }
+        let using_gamepad_xy = matches!(
+            e.key_device_type,
+            ferroui_base::input::KeyDeviceType::Gamepad | ferroui_base::input::KeyDeviceType::Remote
+        ) && ferroui_base::input::navigation::XYFocusHelpers::is_allowed_xy_navigation_mode(
+            this,
+            Some(e.key_device_type),
+        );
+        if ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement(this, e.key_device_type)
+            && !ferroui_base::input::navigation::XYFocus::get_is_focus_engaged(this)
+            && e.key_modifiers.is_empty()
+            && matches!(
+                e.key,
+                Key::Left | Key::Right | Key::Up | Key::Down | Key::Enter | Key::Escape
+            )
+        {
+            Self::parent_on_key_down(this, e);
+            return;
+        }
         let keymap = platform_keymap();
         let modifiers = e.key_modifiers;
         let matches = |gestures: &[ferroui_base::input::KeyGesture]| {
@@ -594,7 +612,9 @@ impl InputElementImpl for TextArea {
                 editor.indent(modifiers == KeyModifiers::SHIFT, true)
             }
             // Search and stacked handlers can act on Escape before this fallback.
-            Key::Escape if modifiers.is_empty() => Ok(()),
+            // For gamepad/remote XYFocus, leave bare Escape unhandled so B disengages
+            // the editor (or navigates back when not engaged).
+            Key::Escape if modifiers.is_empty() && !using_gamepad_xy => Ok(()),
             _ => {
                 Self::parent_on_key_down(this, e);
                 return;
@@ -790,6 +810,8 @@ impl InputElementImpl for TextArea {
 impl TextArea {
     fn static_constructor() {
         InputElement::focusable_property().override_default_value::<TextArea>(true);
+        ferroui_base::input::navigation::XYFocus::is_focus_engagement_enabled_property()
+            .override_default_value::<TextArea>(true);
         Visual::clip_to_bounds_property().override_default_value::<TextArea>(true);
         register_logical_scrollable::<TextArea>();
         Self::register_input_handler_events();

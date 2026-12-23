@@ -46638,6 +46638,74 @@ pub extern "C" fn ferro_swipe_gesture_recognizer_set_is_enabled(object: FerroHan
     })
 }
 
+/// Calls `ferroui_base::input::XYFocus::set_is_focus_engagement_enabled` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_xy_focus_set_is_focus_engagement_enabled(obj: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let obj = shim::object::<::ferroui_base::input::InputElement>(obj)?;
+        ::ferroui_base::input::XYFocus::set_is_focus_engagement_enabled(&obj, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::XYFocus::get_is_focus_engagement_enabled` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xy_focus_get_is_focus_engagement_enabled(obj: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let obj = shim::object::<::ferroui_base::input::InputElement>(obj)?;
+        let result = ::ferroui_base::input::XYFocus::get_is_focus_engagement_enabled(&obj);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::XYFocus::set_is_focus_engaged` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_xy_focus_set_is_focus_engaged(obj: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let obj = shim::object::<::ferroui_base::Visual>(obj)?;
+        ::ferroui_base::input::XYFocus::set_is_focus_engaged(&obj, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::XYFocus::get_is_focus_engaged` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xy_focus_get_is_focus_engaged(obj: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let obj = shim::object::<::ferroui_base::Visual>(obj)?;
+        let result = ::ferroui_base::input::XYFocus::get_is_focus_engaged(&obj);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::XYFocus::find_engaged_control` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xy_focus_find_engaged_control(visual: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        let result = ::ferroui_base::input::XYFocus::find_engaged_control(&visual);
+        out.set(shim::optional_handle(result.as_ref())?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::XYFocus::find_engagement_enabled_control` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xy_focus_find_engagement_enabled_control(visual: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        let result = ::ferroui_base::input::XYFocus::find_engagement_enabled_control(&visual);
+        out.set(shim::optional_handle(result.as_ref())?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::input::navigation::XYFocusHelpers::is_allowed_xy_navigation_mode` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_xy_focus_helpers_is_allowed_xy_navigation_mode(visual: FerroHandle, has_key_device_type: bool, key_device_type: i32, out: *mut bool) -> FerroStatus {
@@ -46646,6 +46714,18 @@ pub unsafe extern "C" fn ferro_xy_focus_helpers_is_allowed_xy_navigation_mode(vi
         let visual = shim::object::<::ferroui_base::input::InputElement>(visual)?;
         let key_device_type = if has_key_device_type { Some(crate::enums::key_device_type_from(key_device_type)?) } else { None };
         let result = ::ferroui_base::input::navigation::XYFocusHelpers::is_allowed_xy_navigation_mode(&visual, key_device_type);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xy_focus_helpers_should_use_focus_engagement(visual: FerroHandle, key_device_type: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = shim::object::<::ferroui_base::input::InputElement>(visual)?;
+        let result = ::ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement(&visual, crate::enums::key_device_type_from(key_device_type)?);
         out.set(result);
         Ok(())
     })

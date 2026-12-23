@@ -3695,6 +3695,86 @@ fn xy_focus_ancestor_override_fires_when_spatial_search_returns_none() {
 }
 
 #[test]
+fn xy_focus_engagement_gamepad_enter_engages_escape_releases_and_scopes_navigation() {
+    let keyboard = real_focus();
+    let left_btn = button("left").at(0.0, 0.0, 50.0, 50.0);
+    let inner_a = button("inner_a").at(0.0, 0.0, 40.0, 40.0);
+    let inner_b = button("inner_b").at(50.0, 0.0, 40.0, 40.0);
+    let host = button("host").at(70.0, 0.0, 100.0, 50.0).with_children(&[&inner_a, &inner_b]);
+    let right_btn = button("right").at(190.0, 0.0, 50.0, 50.0);
+    let outer = TestControl::new("outer")
+        .at(0.0, 0.0, 260.0, 100.0)
+        .with_children(&[&left_btn, &host, &right_btn]);
+    let root = TestRoot::with_child(&outer);
+    XYFocus::set_navigation_modes(&root.root, XYFocusNavigationModes::ENABLED);
+    XYFocus::set_is_focus_engagement_enabled(&host, true);
+    let handler = KeyboardNavigationHandler::new();
+    handler.set_owner(&element(&root.root));
+
+    // should_use_focus_engagement applies only to Gamepad/Remote, never Keyboard even under ENABLED.
+    assert!(navigation::XYFocusHelpers::should_use_focus_engagement(&host, KeyDeviceType::Gamepad));
+    assert!(navigation::XYFocusHelpers::should_use_focus_engagement(&host, KeyDeviceType::Remote));
+    assert!(!navigation::XYFocusHelpers::should_use_focus_engagement(&host, KeyDeviceType::Keyboard));
+
+    let send_gamepad = |key: Key| -> bool {
+        let raw = RawKeyEventArgs::new(
+            keyboard.clone(),
+            0,
+            root.host.input_root(),
+            RawKeyEventType::KeyDown,
+            key,
+            RawInputModifiers::NONE,
+            PhysicalKey::None,
+            None,
+            KeyDeviceType::Gamepad,
+        );
+        keyboard.process_raw_event(&raw);
+        raw.handled()
+    };
+
+    // Unengaged host: gamepad Right moves past host to right_btn.
+    assert!(host.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    assert!(!XYFocus::get_is_focus_engaged(&host));
+    assert!(!host.classes().contains(":focus-engaged"));
+    assert!(send_gamepad(Key::Right));
+    assert!(right_btn.is_focused());
+
+    // Return to host and engage with Gamepad A (Key::Enter).
+    assert!(host.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    assert!(send_gamepad(Key::Enter));
+    assert!(XYFocus::get_is_focus_engaged(&host));
+    assert!(host.classes().contains(":focus-engaged"));
+
+    // Focus an inner button; XYFocus stays scoped inside the engaged host and cannot escape to right_btn.
+    assert!(inner_a.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    assert!(XYFocus::get_is_focus_engaged(&host), "moving focus inside engaged host keeps engagement");
+    assert!(send_gamepad(Key::Right));
+    assert!(inner_b.is_focused(), "engaged XYFocus moves between descendants");
+    assert!(!send_gamepad(Key::Right), "engaged XYFocus cannot leave host for right_btn");
+    assert!(inner_b.is_focused());
+
+    // Gamepad B (Key::Escape) releases host, restores focus to host with :focus-visible, and handles the key.
+    assert!(send_gamepad(Key::Escape));
+    assert!(!XYFocus::get_is_focus_engaged(&host));
+    assert!(!host.classes().contains(":focus-engaged"));
+    assert!(host.is_focused());
+    assert!(host.classes().contains(":focus-visible"));
+
+    // Programmatic focus leaving an engaged subtree auto-disengages.
+    XYFocus::set_is_focus_engaged(&host, true);
+    assert!(XYFocus::get_is_focus_engaged(&host));
+    assert!(left_btn.focus());
+    assert!(!XYFocus::get_is_focus_engaged(&host));
+
+    // Disabling IsFocusEngagementEnabled while engaged auto-disengages.
+    assert!(host.focus());
+    XYFocus::set_is_focus_engaged(&host, true);
+    assert!(XYFocus::get_is_focus_engaged(&host));
+    XYFocus::set_is_focus_engagement_enabled(&host, false);
+    assert!(!XYFocus::get_is_focus_engaged(&host));
+}
+
+#[test]
 #[should_panic(expected = "owner has already been set")]
 fn keyboard_navigation_handler_owner_can_only_be_set_once() {
     let root = TestRoot::new();

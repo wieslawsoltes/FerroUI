@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -2557767658648850763,
+ "fingerprint": -2090864511611357860,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -22015,7 +22015,7 @@
      },
      "default": "false",
      "read_only": false,
-     "doc": ""
+     "doc": "Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a tab or adjust list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard focus out of the editor."
     },
     {
      "owner": "TextBox",
@@ -57209,6 +57209,57 @@
      "doc": "Defines the `FontVariations` property (upstream dfee7f224b): the values of the variation axes of a variable font (`wght=650, wdth=85` in markup), inherited like the other font properties and folded into the [`Typeface`] of the text, so that shaping and drawing use the instance of the font at those values. Each value is clamped to its axis and an axis the font does not have is ignored; `None` gives the design defaults. Animations interpolate it per axis ([`FontVariationSettings::interpolate`])."
     }
    ]
+  },
+  {
+   "id": 1181,
+   "name": "XYFocus.IsFocusEngaged",
+   "words": [
+    "xy",
+    "focus",
+    "is",
+    "focus",
+    "engaged"
+   ],
+   "declarations": [
+    {
+     "owner": "XYFocus",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "false",
+     "read_only": false,
+     "doc": "Defines the `IsFocusEngaged` attached property: whether focus is currently engaged inside the control (coerced to `false` unless `IsFocusEngagementEnabled` is `true`)."
+    }
+   ]
+  },
+  {
+   "id": 1182,
+   "name": "XYFocus.IsFocusEngagementEnabled",
+   "words": [
+    "xy",
+    "focus",
+    "is",
+    "focus",
+    "engagement",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "XYFocus",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "false",
+     "read_only": false,
+     "doc": "Defines the `IsFocusEngagementEnabled` attached property: whether gamepad and remote directional navigation passes over the control until engaged with A (`Key::Enter`) and released with B (`Key::Escape`)."
+    }
+   ]
   }
  ],
  "events": [
@@ -71641,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -7816337635493777070,
+ "model_fingerprint": -8313543154993001947,
  "generated_areas": [
   {
    "name": "base",
@@ -74487,7 +74538,14 @@
     "ferro_swipe_gesture_recognizer_set_is_mouse_enabled",
     "ferro_swipe_gesture_recognizer_is_enabled",
     "ferro_swipe_gesture_recognizer_set_is_enabled",
+    "ferro_xy_focus_set_is_focus_engagement_enabled",
+    "ferro_xy_focus_get_is_focus_engagement_enabled",
+    "ferro_xy_focus_set_is_focus_engaged",
+    "ferro_xy_focus_get_is_focus_engaged",
+    "ferro_xy_focus_find_engaged_control",
+    "ferro_xy_focus_find_engagement_enabled_control",
     "ferro_xy_focus_helpers_is_allowed_xy_navigation_mode",
+    "ferro_xy_focus_helpers_should_use_focus_engagement",
     "ferro_xy_focus_helpers_find_xy_search_root",
     "ferro_key_gesture_format_info_apple",
     "ferro_key_gesture_format_info_invariant",
