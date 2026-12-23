@@ -300,6 +300,18 @@ class CountTests(unittest.TestCase):
         rows = self.rows(side("base", -200, 10_000), side("candidate", 300, 60_000))
         self.assertFalse(any(row.regressed for row in rows.values()))
 
+    def test_memory_that_still_grows_in_the_second_half(self) -> None:
+        """Both add 20 MB: the one fills its caches and levels off, the other adds as much in every frame."""
+        filled = [100.0, 112.0, 118.0, 119.5, 119.6, 119.7, 119.8, 119.9, 120.0]
+        endless = [100.0 + 2.5 * step for step in range(9)]
+        side = lambda name, timeline: self.side(name, *[{"footprint_growth_mb": 20.0, "footprint_timeline_mb": timeline}] * 3)
+        rows = self.rows(side("base", filled), side("candidate", endless))
+        self.assertTrue(rows["frames/wall late_growth_mb"].regressed)
+        self.assertFalse(rows["frames/wall footprint_growth_mb"].regressed)
+        rows = self.rows(side("base", filled), side("candidate", filled))
+        self.assertFalse(any(row.regressed for row in rows.values()))
+        self.assertEqual({}, gate.late_growth({"footprint_growth_mb": 20.0}))
+
 
 if __name__ == "__main__":
     unittest.main()
