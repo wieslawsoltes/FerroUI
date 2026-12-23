@@ -196,8 +196,8 @@ Every platform provides a real `OsInteraction` driver with `mouse_move`, `mouse_
 
 | Platform | Backend | Underlying Native API |
 |---|---|---|
-| **Desktop macOS** | `os::macos::MacOsBackend` (`macos-cgevent`) | Pure CoreGraphics `CGEventPost` + `CGWindowListCopyWindowInfo` + ApplicationServices `AXIsProcessTrusted`/`AXUIElement` + `screencapture` (zero AppleScript) |
-| **Desktop Windows** | `os::windows::WindowsOsBackend` (`windows-sendinput`) | Pure Win32 `SendInput` + `EnumWindows`/`GetClientRect`/`ClientToScreen`/`SetForegroundWindow` + GDI `BitBlt` & `PrintWindow` (`PW_RENDERFULLCONTENT`) |
+| **Desktop macOS** | `os::macos::MacOsBackend` (`macos-cgevent`) | Pure CoreGraphics `CGEventPost` + `CGWindowListCopyWindowInfo` + ApplicationServices `AXIsProcessTrusted`/`AXUIElement` (`AXSheets`/`AXPress` native `NSAlert` dismissal) + `screencapture` (zero AppleScript) |
+| **Desktop Windows** | `os::windows::WindowsOsBackend` (`windows-sendinput`) | Pure Win32 `SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)` + `SendInput` + `EnumWindows`/`GetClientRect`/`ClientToScreen`/`SetForegroundWindow` + GDI `BitBlt` & `PrintWindow` (`PW_RENDERFULLCONTENT`) |
 | **Desktop Linux** | `os::linux::LinuxX11Backend` (`linux-xtest`) | Runtime `dlopen` of `libX11.so.6` + `libXtst.so.6` (`XTestFake*`, `XGetImage`, `_NET_WM_PID`, `XTranslateCoordinates`, `XRaiseWindow`, `XSetInputFocus`) — zero build-time X11 link deps; works on X11 & Xvfb |
 | **Browser WASM** | `os::browser::BrowserCdpOsBackend` (`browser-cdp-input`) | Chrome DevTools Protocol `Input.dispatchMouseEvent`, `Input.dispatchKeyEvent`, `Input.dispatchTouchEvent`, `Page.captureScreenshot` (routed through Chrome Blink's native input pipeline) |
 | **Mobile Android** | `os::android::AndroidAdbBackend` (`android-adb`) | Official Android SDK `adb shell input tap/swipe/text/keyevent`, `wm size`/`density`, `adb exec-out screencap -p` |
@@ -217,6 +217,15 @@ session.find(by::id("ClickStatus")).expect().has_text_containing("1")?;
 session.touch().pinch(PointF::new(300.0, 300.0), 25.0, 80.0, 8).perform()?;
 session.pen().tilt(18.0, -10.0).twist(30.0).stroke_line(PointF::new(120.0, 240.0), PointF::new(360.0, 260.0), 0.85, 10).perform()?;
 session.gamepad().dpad_down().a().perform()?;
+
+// Multi-window, PopupRoot inspection & live animation progression
+let popups = session.popups()?;
+let wins = session.wait_for_windows(|ws| ws.iter().filter(|w| !w.is_popup).count() > 1, Duration::from_secs(3))?;
+session.activate_window(wins[1].node_id)?;
+let _sec_png = session.screenshot()?;
+session.close_window(wins[1].node_id)?;
+session.verify_animation_progress(5, Duration::from_millis(120), 6, 200)?;
+
 session.capture_video_frame("Verified", 400)?;
 session.save_video("target/flow.apng", VideoFormat::Apng)?;
 ```
@@ -239,7 +248,7 @@ step "Navigate and click DemoButton"
 
 ## 7. Running the Full ControlCatalog Integration Suite Across All Platforms
 
-`tests/FerroUI.IntegrationTests.ControlCatalog` (`catalog_suite`) exercises **13 comprehensive suites**: Shell/Themes/Responsive, Basic Input, Text & Rich Editing, Collections/Charts/Maps, Navigation/Dialogs/Feedback, InkCanvas, All-Inputs Live Diagnostics, Portable `.fauto` Scripts, **ALL 171 ControlCatalog Pages Sweep**, Composition/Effects/3D, **Real Native OS Drivers (`--os-checks`)**, **100% Appium W3C WebDriver HTTP Parity**, and **Golden Visual Regression (`--golden-mode`)**.
+`tests/FerroUI.IntegrationTests.ControlCatalog` (`catalog_suite`) exercises **16 comprehensive suites**: Shell/Themes/Responsive, Basic Input, Text & Rich Editing, Collections/Charts/Maps, Navigation/Dialogs/Feedback, **Deep Dialogs, Popups, Flyouts, ContextMenus, Notifications, Validation & Multi-Window**, InkCanvas, All-Inputs Live Diagnostics (Keyboard/IME, 5-button Mouse+Wheel, Multi-Touch Pinch/Rotate, Pen/Stylus Pressure/Tilt/Eraser, Gamepad/XYFocus), Portable `.fauto` Scripts, **Deep Platform & Interaction Controls**, **Live Animations, Transitions, Shaders, Lighting, Backdrops & 3D Orbit**, **ALL 171 ControlCatalog Pages Sweep (with active per-page interactive control probing)**, Composition/Effects/3D, **Real Native OS Drivers (`--os-checks`)**, **100% Appium W3C WebDriver Parity (HTTP + Direct Driver)**, and **Golden Visual Regression (`--golden-mode`)**.
 
 ```sh
 # 1. Headless CI (zero GPU/window server required)
@@ -259,24 +268,25 @@ cargo test -p ferroui-integration-tests-control-catalog --no-default-features --
   --all-pages --video --os-checks --out target/automation-reports/browser
 
 # 4. Android Emulator / Device (ADB + android-adb OS driver)
-scripts/android/apk.sh catalog --no-default-features --features skia-only,automation
-adb -s emulator-5554 install -r target/android/control-catalog-android-arm64-v8a-dev.apk
-adb -s emulator-5554 shell am start -n org.ferroui.controlcatalog/org.ferroui.android.FerroMainActivity \
-  --es FERROUI_AUTOMATION_PORT 9335 --es FERROUI_AUTOMATION_NO_AUTH 1
+scripts/android/apk.sh catalog --features progpu-rust,automation
+adb -s emulator-5554 uninstall org.ferroui.controlcatalog || true
+adb -s emulator-5554 install target/android/catalog-arm64-v8a-debug.apk
+adb -s emulator-5554 shell am start -W -n org.ferroui.controlcatalog/org.ferroui.android.FerroMainActivity \
+  --es FERROUI_AUTOMATION_PORT 9335 --es FERROUI_AUTOMATION_TOKEN ferroui-android-test
 cargo test -p ferroui-integration-tests-control-catalog --no-default-features --test catalog_suite -- \
-  --mode android --serial emulator-5554 --port 9335 --all-pages --video --os-checks \
-  --out target/automation-reports/android
+  --mode android --serial emulator-5554 --port 9335 --token ferroui-android-test \
+  --all-pages --video --os-checks --out target/automation-reports/android
 
 # 5. iOS Simulator (`xcrun simctl` + Quartz Simulator.app OS driver)
 FERROUI_PDFIUM_DOWNLOAD=0 scripts/ios/bundle.sh --package control-catalog-ios --bin control-catalog-ios \
   --bundle-id org.ferroui.control-catalog-auto --name ControlCatalog \
   --no-default-features --features quartz-metal,automation
 xcrun simctl install <UDID> target/ios-bundles/control-catalog-ios.app
-SIMCTL_CHILD_FERROUI_AUTOMATION_PORT=9334 SIMCTL_CHILD_FERROUI_AUTOMATION_NO_AUTH=1 \
+SIMCTL_CHILD_FERROUI_AUTOMATION_PORT=9335 SIMCTL_CHILD_FERROUI_AUTOMATION_TOKEN=ferroui-ios-test \
   xcrun simctl launch <UDID> org.ferroui.control-catalog-auto
 cargo test -p ferroui-integration-tests-control-catalog --no-default-features --test catalog_suite -- \
-  --mode ios --udid <UDID> --bundle-id org.ferroui.control-catalog-auto --port 9334 \
-  --all-pages --video --os-checks --out target/automation-reports/ios
+  --mode ios --udid <UDID> --bundle-id org.ferroui.control-catalog-auto --port 9335 \
+  --token ferroui-ios-test --all-pages --video --os-checks --out target/automation-reports/ios
 ```
 
 All outputs default under `target/automation-reports/` (gitignored) and include `report.html`, `report.json`, `junit.xml`, `golden_report.html`, `golden_results.json`, `golden_summary.md`, `screenshots/*.png`, and `videos/catalog_tour.apng`.
