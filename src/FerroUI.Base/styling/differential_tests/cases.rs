@@ -175,6 +175,61 @@ fn a_resource_that_is_missing_after_the_styles_came_waits_for_the_next_look() {
     });
 }
 
+/// Under a stronger rule it waits, and has its turn when that rule goes off or its style goes: also where a weaker rule gives the same value.
+#[test]
+fn a_missing_resource_of_a_template_waits_under_a_stronger_rule() {
+    in_each_engine(|of| {
+        of.style(None, &[(plain(), 10)]);
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.part.classes().add("one");
+        of.follows(plain(), "first");
+        of.attach();
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+        of.part.classes().add("one");
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.root.styles().remove_at(1);
+        of.part.apply_styling();
+        of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+    });
+}
+
+/// The stronger rule comes in the same step in which the look comes to the resource: the property is told once, with the value of the rule.
+#[test]
+fn a_rule_that_comes_before_a_missing_resource_of_a_template_is_told_once() {
+    in_each_engine(|of| {
+        of.style(None, &[(other(), 11)]);
+        of.part.classes().add("one");
+        of.attach();
+        of.follows(plain(), "first");
+        of.is(plain(), 3, Unset, &["DiffOther 4 to 11 Style"]);
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.part.apply_styling();
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 3 to 10 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+    });
+}
+
+/// The same where the style goes that gave the property its value from the first look on.
+#[test]
+fn a_missing_resource_of_a_template_has_its_turn_when_the_only_style_goes() {
+    in_each_engine(|of| {
+        of.style(None, &[(other(), 11)]);
+        of.style(Some("one"), &[(plain(), 3)]);
+        of.part.classes().add("one");
+        of.follows(plain(), "first");
+        of.attach();
+        of.is(plain(), 3, StyleTrigger, &["DiffOther 4 to 11 Style"]);
+        of.root.styles().remove_at(1);
+        of.part.apply_styling();
+        of.is(plain(), 3, Template, &[]);
+        resource(&of.root.resources(), "first", 1000);
+        of.is(plain(), 1000, Template, &["DiffPlain 3 to 1000 Template"]);
+    });
+}
+
 /// An element loses its last rules, and a handler of the first change writes a value: what is left of the look finds what its template gives.
 #[test]
 fn a_handler_does_not_end_the_values_of_a_template_when_the_last_rules_go() {

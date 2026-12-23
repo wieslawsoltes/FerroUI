@@ -1303,6 +1303,9 @@ impl ValueStore {
                     continue;
                 }
                 let known = self.get_or_promote_effective_value(owner, property);
+                if known.is_none() && self.keep_stronger_winner(owner, property, place) {
+                    continue;
+                }
                 self.reevaluate_effective_value(owner, property, known, None, false);
                 if self.was_diverted(owner, &going, property, place) {
                     return;
@@ -1348,7 +1351,8 @@ impl ValueStore {
     }
 
     /// The properties for which a look at every property, as every change of the rules has one, asks a frame of the element that nobody asked before, each
-    /// with the place where the look comes to it. From then on they have a value like any other.
+    /// with the place where the look comes to it. From then on they have a value like any other: that of the frame, or that of a stronger rule, under which
+    /// the frame waits for its turn.
     fn take_unasked(&self, from: Option<&StyleState>, to: Option<&StyleState>) -> Unasked {
         let mut unasked = Unasked::new();
         let has_rules = |state: Option<&StyleState>| state.is_some_and(|state| !state.set().rules.is_empty());
@@ -1363,7 +1367,6 @@ impl ValueStore {
                 let id = property.id();
                 let is_given = Self::find(&values, id).is_some_and(|at| values[at].1.priority() <= priority || values[at].1.base_priority() <= priority)
                     || priority > BindingPriority::LocalValue && self.find_inline_index(id).is_some()
-                    || to.is_some_and(|to| to.on_for(id).next().is_some_and(|(rule, entry)| Place::of(to, rule, entry) < place))
                     || unasked.iter().any(|(_, known)| known.id() == id);
                 if !is_given {
                     unasked.push((place, property));
@@ -1371,6 +1374,14 @@ impl ValueStore {
             }
         }
         unasked
+    }
+
+    /// Makes the value of a rule before `place` an effective value of the element. Whether there is one: it is told already.
+    fn keep_stronger_winner(&self, owner: &FerroObject, property: &FerroProperty, place: Place) -> bool {
+        let Some(state) = self.rare.state() else { return false };
+        let is_before = state.on_for(property.id()).next().is_some_and(|(rule, entry)| Place::of(&state, rule, entry) < place);
+        let winner = if is_before { state.winner(property.id()) } else { None };
+        winner.map(|winner| self.keep_winner(owner, winner)).is_some()
     }
 
     /// Which of the changes of an edge between two states nobody hears on this element, but for the properties that this element hears itself or has a
