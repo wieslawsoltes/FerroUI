@@ -195,6 +195,14 @@ namespace Avalonia.UnitTests
         }
     }
 
+    /// <summary>What the session of a suite starts: texts are in the font of the test services.</summary>
+    public static class TestAppBuilder
+    {
+        public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<Application>()
+            .With(new FontManagerOptions { DefaultFamilyName = new TestFontManager().GetDefaultFontFamilyName() })
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions());
+    }
+
     /// <summary>The headless platform of the tests. A popup is a window of its own there, unless the platform of a test makes none.</summary>
     internal static class TestPlatform
     {
