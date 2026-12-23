@@ -434,7 +434,7 @@ fn a_weaker_value_does_not_stop_the_resource_of_the_rule_over_it() {
 }
 
 /// The source of a rule that went off before it gave a value goes on: its first value is that of the property, and with the next one the property is looked
-/// at, for which the rule gives nothing.
+/// at, for which the rule gives nothing. When the rule comes on again the property has what the source gave last.
 #[test]
 fn a_source_whose_rule_is_off_gives_the_property_one_value() {
     in_each_engine(|of| {
@@ -450,9 +450,10 @@ fn a_source_whose_rule_is_off_gives_the_property_one_value() {
         source.on_next(Rc::new(101));
         of.is(plain(), 3, Unset, &["DiffPlain 100 to 3 Unset"]);
         of.part.classes().add("one");
+        of.is(plain(), 101, StyleTrigger, &["DiffPlain 3 to 101 StyleTrigger"]);
         source.on_next(Rc::new(102));
         source.on_next(Rc::new(103));
-        of.is(plain(), 103, StyleTrigger, &["DiffPlain 3 to 102 StyleTrigger", "DiffPlain 102 to 103 StyleTrigger"]);
+        of.is(plain(), 103, StyleTrigger, &["DiffPlain 101 to 102 StyleTrigger", "DiffPlain 102 to 103 StyleTrigger"]);
     });
 }
 
