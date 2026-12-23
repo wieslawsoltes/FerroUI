@@ -100,8 +100,8 @@ internal static partial class Operations
         for (int i = 0; i < 2; i++)
         {
             turn();
-            var brush = (s_value & 1) == 0 ? Brushes.White : Brushes.Black;
-            if (borders.Any(border => !ReferenceEquals(border.Background, brush))) throw new InvalidOperationException("The brush did not come to every border.");
+            var color = (s_value & 1) == 0 ? Colors.White : Colors.Black;
+            if (borders.Any(border => (border.Background as ISolidColorBrush)?.Color != color)) throw new InvalidOperationException("The brush did not come to every border.");
         }
         return turn;
     }
