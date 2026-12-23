@@ -125,6 +125,31 @@ fn split_at_zero_yields_empty_leading_with_empty_indices() {
     assert_eq!(split.second.unwrap().glyph_indices().len(), 3);
 }
 
+/// Addition: a write through one of the buffers over one storage shows in the glyph ids of all of
+/// them, asked for before or after it, and in those of no copy.
+#[test]
+fn a_write_shows_in_the_glyph_indices_of_every_part() {
+    let _scope = TextTestScope::new();
+    let buffer = ShapedBuffer::new(utf16("ABCDE"), 5, load_typeface(), 16.0, 0);
+    for (i, glyph) in [10u16, 20, 30, 40, 50].into_iter().enumerate() {
+        buffer.set(i, GlyphInfo::new(glyph, i as i32, 5.0));
+    }
+    let split = buffer.split(2);
+    let (first, second) = (split.first.unwrap(), split.second.unwrap());
+    assert_eq!(*first.glyph_indices(), [10, 20]);
+
+    let copy = buffer.clone_writable();
+    second.set(1, GlyphInfo::new(41, 3, 5.0));
+
+    assert_eq!(*first.glyph_indices(), [10, 20]);
+    assert_eq!(*second.glyph_indices(), [30, 41, 50]);
+    assert_eq!(*buffer.glyph_indices(), [10, 20, 30, 41, 50]);
+    assert_eq!(*copy.glyph_indices(), [10, 20, 30, 40, 50]);
+    copy.set(0, GlyphInfo::new(11, 0, 5.0));
+    assert_eq!(copy.glyph_indices()[0], 11);
+    assert_eq!(buffer.glyph_indices()[0], 10);
+}
+
 // ── shared storage ──
 
 const ASCII_TEXT: &str = "The quick brown fox";

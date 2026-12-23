@@ -1,5 +1,7 @@
 use std::rc::Rc;
 
+use smallvec::SmallVec;
+
 use crate::media::text_formatting::{
     FormattedTextSource, FormattingObjectPool, GenericTextParagraphProperties, GenericTextRunProperties,
     ITextDrawingSink, ITextSource, InterWordJustification, LaidOutText, PlainTextLayoutRequest, ShapedTextRun,
@@ -77,9 +79,9 @@ pub struct TextLayout {
     text_source: Option<Rc<dyn ITextSource>>,
     paragraph_properties: Rc<dyn TextParagraphProperties>,
     text_trimming: Rc<dyn TextTrimming>,
-    text_lines: Vec<Rc<dyn TextLine>>,
+    text_lines: SmallVec<[Rc<dyn TextLine>; 1]>,
     paragraph_styles: Option<TextParagraphStyles>,
-    line_placements: Vec<LinePlacement>,
+    line_placements: SmallVec<[LinePlacement; 1]>,
     metrics: CachedMetrics,
     /// The ink metrics of the layout, measured when first asked for: they need the platform
     /// glyph runs of the lines (step 3 of docs/porting/text-layout-performance.md).
@@ -105,6 +107,16 @@ pub struct TextLayout {
     shared: bool,
     /// Whether a text run cache keeps lines of the layout for the next one.
     lines_are_kept: bool,
+}
+
+crate::ferro_thread_local! {
+    /// The end of a text without a line break and the break after it, which say the same in every
+    /// layout of one line.
+    static END_OF_TEXT: (Rc<dyn TextRun>, Rc<TextLineBreak>) = {
+        let end: Rc<dyn TextRun> = Rc::new(TextEndOfParagraph::new());
+        let line_break = TextLineBreak::new_rc(Some(end.clone()), FlowDirection::LeftToRight, false);
+        (end, line_break)
+    };
 }
 
 /// How far inside its exact bounds a width hold is kept: the formatter compares widths with a
@@ -211,9 +223,9 @@ impl TextLayout {
             text_source: Some(text_source),
             paragraph_properties,
             text_trimming: text_trimming.unwrap_or_else(<dyn TextTrimming>::none),
-            text_lines: Vec::new(),
+            text_lines: SmallVec::new(),
             paragraph_styles: TextParagraphStyle::normalize(paragraph_styles),
-            line_placements: Vec::new(),
+            line_placements: SmallVec::new(),
             metrics: CachedMetrics::default(),
             ink: std::cell::Cell::new(None),
             widest_line: None,
@@ -285,11 +297,7 @@ impl TextLayout {
             return None;
         }
 
-        let mut utf16 = Vec::with_capacity(bytes.len());
-        for &b in bytes {
-            utf16.push(u16::from(b));
-        }
-        let utf16_mem = ReadOnlyMemory::from_vec(utf16);
+        let utf16_mem = ReadOnlyMemory::new(bytes.iter().map(|&b| u16::from(b)).collect());
 
         let shaper_options = TextShaperOptions::with_all(
             glyph_typeface,
@@ -312,9 +320,8 @@ impl TextLayout {
         let shaped_run = ShapedTextRun::new(shaped_buffer, run_properties.clone());
         shaped_run.set_tab_presence(false);
         let shaped_run_rc: Rc<dyn TextRun> = Rc::new(shaped_run);
-        let eop: Rc<dyn TextRun> = Rc::new(TextEndOfParagraph::new());
+        let (eop, line_break) = END_OF_TEXT.with(|end| end.clone());
         let text_source_length = bytes.len() as i32 + eop.length();
-        let next_line_break = Some(TextLineBreak::new_rc(Some(eop.clone()), FlowDirection::LeftToRight, false));
 
         let text_line = TextLineImpl::new(
             vec![shaped_run_rc, eop],
@@ -323,7 +330,7 @@ impl TextLayout {
             max_width,
             paragraph_properties.clone(),
             FlowDirection::LeftToRight,
-            next_line_break,
+            Some(line_break),
             false,
         );
         if let Some(cache) = text_run_cache.as_deref() {
@@ -354,13 +361,13 @@ impl TextLayout {
             text_source: None,
             paragraph_properties: paragraph_properties.clone(),
             text_trimming: text_trimming.clone(),
-            text_lines: vec![line_dyn],
+            text_lines: SmallVec::from_buf([line_dyn]),
             paragraph_styles: None,
-            line_placements: vec![LinePlacement {
+            line_placements: SmallVec::from_buf([LinePlacement {
                 origin: Point::default(),
                 width: max_width,
                 properties: paragraph_properties.clone(),
-            }],
+            }]),
             metrics,
             ink: std::cell::Cell::new(None),
             widest_line,
@@ -1040,7 +1047,7 @@ impl TextLayout {
             .is_some_and(|value| value.text_end_of_line().is_some())
     }
 
-    fn create_text_lines(&mut self) -> Vec<Rc<dyn TextLine>> {
+    fn create_text_lines(&mut self) -> SmallVec<[Rc<dyn TextLine>; 1]> {
         // Preserve the existing zero-constraint contract: an empty line is
         // measurable even though no text can be displayed.
         let zero_constraint = MathUtilities::is_zero(self.max_width) || MathUtilities::is_zero(self.max_height);
@@ -1193,7 +1200,7 @@ impl TextLayout {
             self.settle_ink(&text_lines);
             line.justify(&InterWordJustification::new(placement.width));
         }
-        let result = text_lines.to_vec();
+        let result = text_lines.iter().cloned().collect();
         object_pool.text_lines.return_list(text_lines);
         result
     }
