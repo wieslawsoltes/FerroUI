@@ -3604,6 +3604,7 @@
       "ferro_avalonia_gl_calls",
       "ferro_avalonia_gl_error",
       "ferro_avalonia_gl_extensions",
+      "ferro_avalonia_gl_make",
       "EglConfigured",
       "ferro_avalonia_egl_*"
     ],

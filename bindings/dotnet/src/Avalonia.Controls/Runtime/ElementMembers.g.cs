@@ -732,11 +732,11 @@ namespace Avalonia.Controls
 {
     public partial class MultiPage
     {
-        protected virtual void UpdateActivePage(global::Avalonia.Controls.NavigationType navigationType) { unsafe { double* __room = stackalloc double[9]; *(global::Avalonia.Controls.NavigationType*)__room = navigationType; FerroNative.Check(FerroImports.MemberMultiPageUpdateActivePageWith(FerroHandle, __room)); } }
+        protected virtual void UpdateActivePage(global::Avalonia.Controls.NavigationType navigationType) { unsafe { double* __room = stackalloc double[13]; *(global::Avalonia.Controls.NavigationType*)__room = navigationType; FerroNative.Check(FerroImports.MemberMultiPageUpdateActivePageWith(FerroHandle, __room)); } }
         private System.EventHandler? _currentPageChangedHandlers;
         public event System.EventHandler? CurrentPageChanged { add { if (_currentPageChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 13); _currentPageChangedHandlers += value; } remove => _currentPageChangedHandlers -= value; }
         private System.EventHandler<NotifyCollectionChangedEventArgs>? _pagesChangedHandlers;
-        public event System.EventHandler<NotifyCollectionChangedEventArgs>? PagesChanged { add { if (_pagesChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 141); _pagesChangedHandlers += value; } remove => _pagesChangedHandlers -= value; }
+        public event System.EventHandler<NotifyCollectionChangedEventArgs>? PagesChanged { add { if (_pagesChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 147); _pagesChangedHandlers += value; } remove => _pagesChangedHandlers -= value; }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<global::Avalonia.Controls.NavigationType>)UpdateActivePage) ? FerroHooks.Members : 0);
@@ -756,7 +756,7 @@ namespace Avalonia.Controls
             switch (member & 0xFFFF)
             {
                 case 13: _currentPageChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                case 141: _pagesChangedHandlers?.Invoke(this, _pagesChange!); break;
+                case 147: _pagesChangedHandlers?.Invoke(this, _pagesChange!); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -815,7 +815,7 @@ namespace Avalonia.Controls.Presenters
     public partial class TextPresenter
     {
         protected virtual void InvalidateTextLayout() { FerroElementBridge.Enter(); int status = FerroImports.MemberTextPresenterInvalidateTextLayout(FerroHandle); FerroElementBridge.Leave(); FerroNative.Check(status); }
-        protected virtual global::Avalonia.Media.TextFormatting.TextLayout CreateTextLayout() { unsafe { double* __room = stackalloc double[9]; FerroNative.Check(FerroImports.MemberTextPresenterCreateTextLayout(FerroHandle, __room)); return new global::Avalonia.Media.TextFormatting.TextLayout(*(ulong*)__room); } }
+        protected virtual global::Avalonia.Media.TextFormatting.TextLayout CreateTextLayout() { unsafe { double* __room = stackalloc double[13]; FerroNative.Check(FerroImports.MemberTextPresenterCreateTextLayout(FerroHandle, __room)); return new global::Avalonia.Media.TextFormatting.TextLayout(*(ulong*)__room); } }
         private System.EventHandler? _caretBoundsChangedHandlers;
         public event System.EventHandler? CaretBoundsChanged { add { if (_caretBoundsChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 16); _caretBoundsChangedHandlers += value; } remove => _caretBoundsChangedHandlers -= value; }
 
@@ -851,7 +851,7 @@ namespace Avalonia.Controls.Primitives
         private System.EventHandler? _selectionChangedHandlers;
         public event System.EventHandler? SelectionChanged { add { if (_selectionChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 17); _selectionChangedHandlers += value; } remove => _selectionChangedHandlers -= value; }
         private System.EventHandler? _scrollInvalidatedHandlers;
-        public event System.EventHandler? ScrollInvalidated { add { if (_scrollInvalidatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 142); _scrollInvalidatedHandlers += value; } remove => _scrollInvalidatedHandlers -= value; }
+        public event System.EventHandler? ScrollInvalidated { add { if (_scrollInvalidatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 148); _scrollInvalidatedHandlers += value; } remove => _scrollInvalidatedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
@@ -859,7 +859,7 @@ namespace Avalonia.Controls.Primitives
             switch (member & 0xFFFF)
             {
                 case 17: _selectionChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                case 142: _scrollInvalidatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 148: _scrollInvalidatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -936,8 +936,11 @@ namespace Avalonia.Controls
                 case 131: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); bool __answer = InputPane?.State == global::Avalonia.Controls.Platform.InputPaneState.Open; *(bool*)__room = __answer; } break;
                 case 132: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); global::Avalonia.Rect __answer = InputPane?.OccludedRect ?? default; *(global::Avalonia.Rect*)__room = __answer; } break;
                 case 133: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); int __answer = PlatformImpl is global::Avalonia.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1; *(int*)__room = __answer; } break;
-                case 138: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var point = *(global::Avalonia.Point*)__room; global::Avalonia.PixelPoint __answer = PlatformImpl?.PointToScreen(point) ?? default; *(global::Avalonia.PixelPoint*)__room = __answer; } break;
-                case 139: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var point = *(global::Avalonia.PixelPoint*)__room; global::Avalonia.Point __answer = PlatformImpl?.PointToClient(point) ?? default; *(global::Avalonia.Point*)__room = __answer; } break;
+                case 141: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var point = *(global::Avalonia.Point*)__room; global::Avalonia.PixelPoint __answer = PlatformImpl?.PointToScreen(point) ?? default; *(global::Avalonia.PixelPoint*)__room = __answer; } break;
+                case 142: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var point = *(global::Avalonia.PixelPoint*)__room; global::Avalonia.Point __answer = PlatformImpl?.PointToClient(point) ?? default; *(global::Avalonia.Point*)__room = __answer; } break;
+                case 143: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); bool __answer = (_popupOfPlatform = PlatformImpl?.CreatePopup()) is not null; *(bool*)__room = __answer; } break;
+                case 144: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var root = *__room != 0 ? (global::Avalonia.Controls.Control)At(*(nint*)(__room + 1))! : null; GivePopup(root as Primitives.PopupRoot); } break;
+                case 145: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var size = *(global::Avalonia.Size*)__room; var deflate = *(global::Avalonia.Thickness*)(__room + 2); var anchor = *(global::Avalonia.Rect*)(__room + 6); var offset = *(global::Avalonia.Point*)(__room + 10); var how = *(int*)(__room + 12); (PlatformImpl as global::Avalonia.Platform.IPopupImpl)?.PopupPositioner?.Update(new() { Size = size, Deflate = deflate, AnchorRectangle = anchor, Offset = offset, Anchor = (Primitives.PopupPositioning.PopupAnchor)(how & 15), Gravity = (Primitives.PopupPositioning.PopupGravity)(how >> 4 & 15), ConstraintAdjustment = (Primitives.PopupPositioning.PopupPositionerConstraintAdjustment)(how >> 8) }); } break;
                 default: base.ElementMemberWith(member, values); break;
             }
         }
@@ -1112,7 +1115,7 @@ namespace Avalonia.Controls
     {
         protected virtual void UpdateActivePage() { FerroElementBridge.Enter(); int status = FerroImports.MemberPageUpdateActivePage(FerroHandle); FerroElementBridge.Leave(); FerroNative.Check(status); }
         protected virtual void UpdateContentSafeAreaPadding() { FerroElementBridge.Enter(); int status = FerroImports.MemberPageUpdateContentSafeAreaPadding(FerroHandle); FerroElementBridge.Leave(); FerroNative.Check(status); }
-        protected virtual bool OnSystemBackButtonPressed() { unsafe { double* __room = stackalloc double[9]; FerroNative.Check(FerroImports.MemberPageOnSystemBackButtonPressed(FerroHandle, __room)); return *(bool*)__room; } }
+        protected virtual bool OnSystemBackButtonPressed() { unsafe { double* __room = stackalloc double[13]; FerroNative.Check(FerroImports.MemberPageOnSystemBackButtonPressed(FerroHandle, __room)); return *(bool*)__room; } }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action)UpdateActivePage) || IsOfApplication((System.Action)UpdateContentSafeAreaPadding) || IsOfApplication((System.Func<bool>)OnSystemBackButtonPressed) ? FerroHooks.Members : 0);
@@ -1143,8 +1146,8 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class Track
     {
-        public virtual double ValueFromPoint(global::Avalonia.Point point) { unsafe { double* __room = stackalloc double[9]; *(global::Avalonia.Point*)__room = point; FerroNative.Check(FerroImports.MemberTrackValueFromPoint(FerroHandle, __room)); return *(double*)__room; } }
-        public virtual double ValueFromDistance(double horizontal, double vertical) { unsafe { double* __room = stackalloc double[9]; *(double*)__room = horizontal; *(double*)(__room + 1) = vertical; FerroNative.Check(FerroImports.MemberTrackValueFromDistance(FerroHandle, __room)); return *(double*)__room; } }
+        public virtual double ValueFromPoint(global::Avalonia.Point point) { unsafe { double* __room = stackalloc double[13]; *(global::Avalonia.Point*)__room = point; FerroNative.Check(FerroImports.MemberTrackValueFromPoint(FerroHandle, __room)); return *(double*)__room; } }
+        public virtual double ValueFromDistance(double horizontal, double vertical) { unsafe { double* __room = stackalloc double[13]; *(double*)__room = horizontal; *(double*)(__room + 1) = vertical; FerroNative.Check(FerroImports.MemberTrackValueFromDistance(FerroHandle, __room)); return *(double*)__room; } }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Point, double>)ValueFromPoint) || IsOfApplication((System.Func<double, double, double>)ValueFromDistance) ? FerroHooks.Members : 0);
@@ -1165,7 +1168,7 @@ namespace Avalonia.Controls
 {
     public partial class Expander
     {
-        protected virtual bool OnCoerceIsExpanded(bool value) { unsafe { double* __room = stackalloc double[9]; *(bool*)__room = value; FerroNative.Check(FerroImports.MemberExpanderOnCoerceIsExpanded(FerroHandle, __room)); return *(bool*)__room; } }
+        protected virtual bool OnCoerceIsExpanded(bool value) { unsafe { double* __room = stackalloc double[13]; *(bool*)__room = value; FerroNative.Check(FerroImports.MemberExpanderOnCoerceIsExpanded(FerroHandle, __room)); return *(bool*)__room; } }
         protected virtual void OnCollapsed(RoutedEventArgs eventArgs) => ByEvent(FerroHandle, this, eventArgs, FerroByEvent.Member + 93, CollapsedEvent);
         protected virtual void OnCollapsing(CancelRoutedEventArgs eventArgs) => ByEvent(FerroHandle, this, eventArgs, FerroByEvent.Member + 94, CollapsingEvent);
         protected virtual void OnExpanded(RoutedEventArgs eventArgs) => ByEvent(FerroHandle, this, eventArgs, FerroByEvent.Member + 95, ExpandedEvent);
@@ -1201,7 +1204,7 @@ namespace Avalonia.Controls
 {
     public partial class SplitView
     {
-        protected virtual bool OnCoerceIsPaneOpen(bool value) { unsafe { double* __room = stackalloc double[9]; *(bool*)__room = value; FerroNative.Check(FerroImports.MemberSplitViewOnCoerceIsPaneOpen(FerroHandle, __room)); return *(bool*)__room; } }
+        protected virtual bool OnCoerceIsPaneOpen(bool value) { unsafe { double* __room = stackalloc double[13]; *(bool*)__room = value; FerroNative.Check(FerroImports.MemberSplitViewOnCoerceIsPaneOpen(FerroHandle, __room)); return *(bool*)__room; } }
         protected virtual void OnPaneClosed(RoutedEventArgs args) => ByEvent(FerroHandle, this, args, FerroByEvent.Member + 97, PaneClosedEvent);
         protected virtual void OnPaneClosing(CancelRoutedEventArgs args) => ByEvent(FerroHandle, this, args, FerroByEvent.Member + 98, PaneClosingEvent);
         protected virtual void OnPaneOpened(RoutedEventArgs args) => ByEvent(FerroHandle, this, args, FerroByEvent.Member + 99, PaneOpenedEvent);
@@ -1237,17 +1240,17 @@ namespace Avalonia.Controls
 {
     public partial class NumericUpDown
     {
-        protected virtual decimal OnCoerceIncrement(decimal baseValue) { unsafe { double* __room = stackalloc double[9]; *(decimal*)__room = baseValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnCoerceIncrement(FerroHandle, __room)); return *(decimal*)__room; } }
-        protected virtual decimal OnCoerceMaximum(decimal baseValue) { unsafe { double* __room = stackalloc double[9]; *(decimal*)__room = baseValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnCoerceMaximum(FerroHandle, __room)); return *(decimal*)__room; } }
-        protected virtual decimal OnCoerceMinimum(decimal baseValue) { unsafe { double* __room = stackalloc double[9]; *(decimal*)__room = baseValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnCoerceMinimum(FerroHandle, __room)); return *(decimal*)__room; } }
-        protected virtual decimal? OnCoerceValue(decimal? baseValue) { unsafe { double* __room = stackalloc double[9]; *__room = baseValue is null ? 0 : 1; *(decimal*)(__room + 1) = baseValue ?? 0; FerroNative.Check(FerroImports.MemberNumericUpDownOnCoerceValue(FerroHandle, __room)); return *__room != 0 ? *(decimal*)(__room + 1) : null; } }
-        protected virtual void OnFormatStringChanged(string? oldValue, string? newValue) { unsafe { double* __room = stackalloc double[9]; { var __text = FerroImports.PeerText(oldValue); *(byte**)__room = (byte*)__text->Data; *(long*)(__room + 1) = __text->Whole; } { var __text = FerroImports.PeerText(newValue); *(byte**)(__room + 2) = (byte*)__text->Data; *(long*)((__room + 2) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberNumericUpDownOnFormatStringChanged(FerroHandle, __room)); } }
-        protected virtual void OnIncrementChanged(decimal oldValue, decimal newValue) { unsafe { double* __room = stackalloc double[9]; *(decimal*)__room = oldValue; *(decimal*)(__room + 2) = newValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnIncrementChanged(FerroHandle, __room)); } }
-        protected virtual void OnIsReadOnlyChanged(bool oldValue, bool newValue) { unsafe { double* __room = stackalloc double[9]; *(bool*)__room = oldValue; *(bool*)(__room + 1) = newValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnIsReadOnlyChanged(FerroHandle, __room)); } }
-        protected virtual void OnMaximumChanged(decimal oldValue, decimal newValue) { unsafe { double* __room = stackalloc double[9]; *(decimal*)__room = oldValue; *(decimal*)(__room + 2) = newValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnMaximumChanged(FerroHandle, __room)); } }
-        protected virtual void OnMinimumChanged(decimal oldValue, decimal newValue) { unsafe { double* __room = stackalloc double[9]; *(decimal*)__room = oldValue; *(decimal*)(__room + 2) = newValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnMinimumChanged(FerroHandle, __room)); } }
-        protected virtual void OnTextChanged(string? oldValue, string? newValue) { unsafe { double* __room = stackalloc double[9]; *__room = oldValue is null ? 0 : 1; { var __text = FerroImports.PeerText(oldValue); *(byte**)(__room + 1) = (byte*)__text->Data; *(long*)((__room + 1) + 1) = __text->Whole; } *(__room + 3) = newValue is null ? 0 : 1; { var __text = FerroImports.PeerText(newValue); *(byte**)((__room + 3) + 1) = (byte*)__text->Data; *(long*)(((__room + 3) + 1) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberNumericUpDownOnTextChanged(FerroHandle, __room)); } }
-        protected virtual void OnValueChanged(decimal? oldValue, decimal? newValue) { unsafe { double* __room = stackalloc double[9]; *__room = oldValue is null ? 0 : 1; *(decimal*)(__room + 1) = oldValue ?? 0; *(__room + 3) = newValue is null ? 0 : 1; *(decimal*)((__room + 3) + 1) = newValue ?? 0; FerroNative.Check(FerroImports.MemberNumericUpDownOnValueChanged(FerroHandle, __room)); } }
+        protected virtual decimal OnCoerceIncrement(decimal baseValue) { unsafe { double* __room = stackalloc double[13]; *(decimal*)__room = baseValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnCoerceIncrement(FerroHandle, __room)); return *(decimal*)__room; } }
+        protected virtual decimal OnCoerceMaximum(decimal baseValue) { unsafe { double* __room = stackalloc double[13]; *(decimal*)__room = baseValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnCoerceMaximum(FerroHandle, __room)); return *(decimal*)__room; } }
+        protected virtual decimal OnCoerceMinimum(decimal baseValue) { unsafe { double* __room = stackalloc double[13]; *(decimal*)__room = baseValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnCoerceMinimum(FerroHandle, __room)); return *(decimal*)__room; } }
+        protected virtual decimal? OnCoerceValue(decimal? baseValue) { unsafe { double* __room = stackalloc double[13]; *__room = baseValue is null ? 0 : 1; *(decimal*)(__room + 1) = baseValue ?? 0; FerroNative.Check(FerroImports.MemberNumericUpDownOnCoerceValue(FerroHandle, __room)); return *__room != 0 ? *(decimal*)(__room + 1) : null; } }
+        protected virtual void OnFormatStringChanged(string? oldValue, string? newValue) { unsafe { double* __room = stackalloc double[13]; { var __text = FerroImports.PeerText(oldValue); *(byte**)__room = (byte*)__text->Data; *(long*)(__room + 1) = __text->Whole; } { var __text = FerroImports.PeerText(newValue); *(byte**)(__room + 2) = (byte*)__text->Data; *(long*)((__room + 2) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberNumericUpDownOnFormatStringChanged(FerroHandle, __room)); } }
+        protected virtual void OnIncrementChanged(decimal oldValue, decimal newValue) { unsafe { double* __room = stackalloc double[13]; *(decimal*)__room = oldValue; *(decimal*)(__room + 2) = newValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnIncrementChanged(FerroHandle, __room)); } }
+        protected virtual void OnIsReadOnlyChanged(bool oldValue, bool newValue) { unsafe { double* __room = stackalloc double[13]; *(bool*)__room = oldValue; *(bool*)(__room + 1) = newValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnIsReadOnlyChanged(FerroHandle, __room)); } }
+        protected virtual void OnMaximumChanged(decimal oldValue, decimal newValue) { unsafe { double* __room = stackalloc double[13]; *(decimal*)__room = oldValue; *(decimal*)(__room + 2) = newValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnMaximumChanged(FerroHandle, __room)); } }
+        protected virtual void OnMinimumChanged(decimal oldValue, decimal newValue) { unsafe { double* __room = stackalloc double[13]; *(decimal*)__room = oldValue; *(decimal*)(__room + 2) = newValue; FerroNative.Check(FerroImports.MemberNumericUpDownOnMinimumChanged(FerroHandle, __room)); } }
+        protected virtual void OnTextChanged(string? oldValue, string? newValue) { unsafe { double* __room = stackalloc double[13]; *__room = oldValue is null ? 0 : 1; { var __text = FerroImports.PeerText(oldValue); *(byte**)(__room + 1) = (byte*)__text->Data; *(long*)((__room + 1) + 1) = __text->Whole; } *(__room + 3) = newValue is null ? 0 : 1; { var __text = FerroImports.PeerText(newValue); *(byte**)((__room + 3) + 1) = (byte*)__text->Data; *(long*)(((__room + 3) + 1) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberNumericUpDownOnTextChanged(FerroHandle, __room)); } }
+        protected virtual void OnValueChanged(decimal? oldValue, decimal? newValue) { unsafe { double* __room = stackalloc double[13]; *__room = oldValue is null ? 0 : 1; *(decimal*)(__room + 1) = oldValue ?? 0; *(__room + 3) = newValue is null ? 0 : 1; *(decimal*)((__room + 3) + 1) = newValue ?? 0; FerroNative.Check(FerroImports.MemberNumericUpDownOnValueChanged(FerroHandle, __room)); } }
         protected virtual void OnSpin(SpinEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 77, Spinner.SpinEvent);
         protected virtual void OnNumberFormatChanged(System.Globalization.NumberFormatInfo? oldValue, System.Globalization.NumberFormatInfo? newValue) { FerroElementBridge.Enter(); int status = FerroImports.MemberNumericUpDownOnNumberFormatChanged(FerroHandle); FerroElementBridge.Leave(); FerroNative.Check(status); }
         protected virtual void OnTextConverterChanged(Avalonia.Data.Converters.IValueConverter? oldValue, Avalonia.Data.Converters.IValueConverter? newValue) { FerroElementBridge.Enter(); int status = FerroImports.MemberNumericUpDownOnTextConverterChanged(FerroHandle); FerroElementBridge.Leave(); FerroNative.Check(status); }
@@ -1312,8 +1315,8 @@ namespace Avalonia.Controls
 {
     public partial class NativeControlHost
     {
-        protected virtual global::Avalonia.Platform.IPlatformHandle CreateNativeControlCore(global::Avalonia.Platform.IPlatformHandle parent) { unsafe { double* __room = stackalloc double[9]; PutHandle(__room, parent); FerroNative.Check(FerroImports.MemberNativeControlHostCreateNativeControlCore(FerroHandle, __room)); return HandleAt(__room); } }
-        protected virtual void DestroyNativeControlCore(global::Avalonia.Platform.IPlatformHandle control) { unsafe { double* __room = stackalloc double[9]; PutHandle(__room, control); FerroNative.Check(FerroImports.MemberNativeControlHostDestroyNativeControlCore(FerroHandle, __room)); } }
+        protected virtual global::Avalonia.Platform.IPlatformHandle CreateNativeControlCore(global::Avalonia.Platform.IPlatformHandle parent) { unsafe { double* __room = stackalloc double[13]; PutHandle(__room, parent); FerroNative.Check(FerroImports.MemberNativeControlHostCreateNativeControlCore(FerroHandle, __room)); return HandleAt(__room); } }
+        protected virtual void DestroyNativeControlCore(global::Avalonia.Platform.IPlatformHandle control) { unsafe { double* __room = stackalloc double[13]; PutHandle(__room, control); FerroNative.Check(FerroImports.MemberNativeControlHostDestroyNativeControlCore(FerroHandle, __room)); } }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Platform.IPlatformHandle, global::Avalonia.Platform.IPlatformHandle>)CreateNativeControlCore) || IsOfApplication((System.Action<global::Avalonia.Platform.IPlatformHandle>)DestroyNativeControlCore) ? FerroHooks.Members : 0);
@@ -1334,7 +1337,7 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        protected virtual global::Avalonia.Controls.Control? GetTemplateFocusTarget() { unsafe { double* __room = stackalloc double[9]; FerroNative.Check(FerroImports.MemberControlGetTemplateFocusTarget(FerroHandle, __room)); return *__room != 0 ? (global::Avalonia.Controls.Control)At(*(nint*)(__room + 1))! : null; } }
+        protected virtual global::Avalonia.Controls.Control? GetTemplateFocusTarget() { unsafe { double* __room = stackalloc double[13]; FerroNative.Check(FerroImports.MemberControlGetTemplateFocusTarget(FerroHandle, __room)); return *__room != 0 ? (global::Avalonia.Controls.Control)At(*(nint*)(__room + 1))! : null; } }
 
         internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
@@ -1397,8 +1400,8 @@ namespace Avalonia.Controls
 {
     public partial class GridSplitter
     {
-        protected virtual global::Avalonia.Controls.Grid? GetParentGrid() { unsafe { double* __room = stackalloc double[9]; FerroNative.Check(FerroImports.MemberGridSplitterGetParentGrid(FerroHandle, __room)); return *__room != 0 ? (global::Avalonia.Controls.Grid)At(*(nint*)(__room + 1))! : null; } }
-        protected virtual global::Avalonia.StyledElement GetPropertiesValueSource() { unsafe { double* __room = stackalloc double[9]; FerroNative.Check(FerroImports.MemberGridSplitterGetPropertiesValueSource(FerroHandle, __room)); return (global::Avalonia.StyledElement)At(*(nint*)__room)!; } }
+        protected virtual global::Avalonia.Controls.Grid? GetParentGrid() { unsafe { double* __room = stackalloc double[13]; FerroNative.Check(FerroImports.MemberGridSplitterGetParentGrid(FerroHandle, __room)); return *__room != 0 ? (global::Avalonia.Controls.Grid)At(*(nint*)(__room + 1))! : null; } }
+        protected virtual global::Avalonia.StyledElement GetPropertiesValueSource() { unsafe { double* __room = stackalloc double[13]; FerroNative.Check(FerroImports.MemberGridSplitterGetPropertiesValueSource(FerroHandle, __room)); return (global::Avalonia.StyledElement)At(*(nint*)__room)!; } }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Controls.Grid?>)GetParentGrid) || IsOfApplication((System.Func<global::Avalonia.StyledElement>)GetPropertiesValueSource) ? FerroHooks.Members : 0);
@@ -1419,7 +1422,7 @@ namespace Avalonia.Controls
 {
     public partial class Spinner
     {
-        protected virtual void OnValidSpinDirectionChanged(global::Avalonia.Controls.ValidSpinDirections oldValue, global::Avalonia.Controls.ValidSpinDirections newValue) { unsafe { double* __room = stackalloc double[9]; *(global::Avalonia.Controls.ValidSpinDirections*)__room = oldValue; *(global::Avalonia.Controls.ValidSpinDirections*)(__room + 1) = newValue; FerroNative.Check(FerroImports.MemberSpinnerOnValidSpinDirectionChanged(FerroHandle, __room)); } }
+        protected virtual void OnValidSpinDirectionChanged(global::Avalonia.Controls.ValidSpinDirections oldValue, global::Avalonia.Controls.ValidSpinDirections newValue) { unsafe { double* __room = stackalloc double[13]; *(global::Avalonia.Controls.ValidSpinDirections*)__room = oldValue; *(global::Avalonia.Controls.ValidSpinDirections*)(__room + 1) = newValue; FerroNative.Check(FerroImports.MemberSpinnerOnValidSpinDirectionChanged(FerroHandle, __room)); } }
         protected virtual void OnSpin(SpinEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 73, SpinEvent);
 
         private protected override FerroHooks OverriddenMembers() =>
@@ -1449,7 +1452,7 @@ namespace Avalonia.Controls
 {
     public partial class ButtonSpinner
     {
-        protected virtual void OnAllowSpinChanged(bool oldValue, bool newValue) { unsafe { double* __room = stackalloc double[9]; *(bool*)__room = oldValue; *(bool*)(__room + 1) = newValue; FerroNative.Check(FerroImports.MemberButtonSpinnerOnAllowSpinChanged(FerroHandle, __room)); } }
+        protected virtual void OnAllowSpinChanged(bool oldValue, bool newValue) { unsafe { double* __room = stackalloc double[13]; *(bool*)__room = oldValue; *(bool*)(__room + 1) = newValue; FerroNative.Check(FerroImports.MemberButtonSpinnerOnAllowSpinChanged(FerroHandle, __room)); } }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<bool, bool>)OnAllowSpinChanged) ? FerroHooks.Members : 0);
@@ -1532,7 +1535,7 @@ namespace Avalonia.Controls
 {
     public partial class TextBox
     {
-        protected virtual string? CoerceText(string? value) { unsafe { double* __room = stackalloc double[9]; *__room = value is null ? 0 : 1; { var __text = FerroImports.PeerText(value); *(byte**)(__room + 1) = (byte*)__text->Data; *(long*)((__room + 1) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberTextBoxCoerceText(FerroHandle, __room)); return *__room != 0 ? global::System.Text.Encoding.UTF8.GetString(*(byte**)(__room + 1), (int)*(long*)((__room + 1) + 1)) : null; } }
+        protected virtual string? CoerceText(string? value) { unsafe { double* __room = stackalloc double[13]; *__room = value is null ? 0 : 1; { var __text = FerroImports.PeerText(value); *(byte**)(__room + 1) = (byte*)__text->Data; *(long*)((__room + 1) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberTextBoxCoerceText(FerroHandle, __room)); return *__room != 0 ? global::System.Text.Encoding.UTF8.GetString(*(byte**)(__room + 1), (int)*(long*)((__room + 1) + 1)) : null; } }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<string?, string?>)CoerceText) ? FerroHooks.Members : 0);
@@ -1552,7 +1555,7 @@ namespace Avalonia.Controls
 {
     public partial class Canvas
     {
-        protected virtual void ArrangeChild(global::Avalonia.Controls.Control child, global::Avalonia.Size finalSize) { unsafe { double* __room = stackalloc double[9]; *(ulong*)__room = (child as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0; *(global::Avalonia.Size*)(__room + 1) = finalSize; FerroNative.Check(FerroImports.MemberCanvasArrangeChild(FerroHandle, __room)); } }
+        protected virtual void ArrangeChild(global::Avalonia.Controls.Control child, global::Avalonia.Size finalSize) { unsafe { double* __room = stackalloc double[13]; *(ulong*)__room = (child as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0; *(global::Avalonia.Size*)(__room + 1) = finalSize; FerroNative.Check(FerroImports.MemberCanvasArrangeChild(FerroHandle, __room)); } }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<global::Avalonia.Controls.Control, global::Avalonia.Size>)ArrangeChild) ? FerroHooks.Members : 0);
@@ -1572,7 +1575,7 @@ namespace Avalonia.Controls
 {
     public partial class StackPanel
     {
-        protected virtual global::Avalonia.Input.IInputElement? GetControlInDirection(global::Avalonia.Input.NavigationDirection direction, global::Avalonia.Controls.Control? from) { unsafe { double* __room = stackalloc double[9]; *(global::Avalonia.Input.NavigationDirection*)__room = direction; *(__room + 1) = from is null ? 0 : 1; *(ulong*)((__room + 1) + 1) = (from as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0; FerroNative.Check(FerroImports.MemberStackPanelGetControlInDirection(FerroHandle, __room)); return *__room != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)(__room + 1))! : null; } }
+        protected virtual global::Avalonia.Input.IInputElement? GetControlInDirection(global::Avalonia.Input.NavigationDirection direction, global::Avalonia.Controls.Control? from) { unsafe { double* __room = stackalloc double[13]; *(global::Avalonia.Input.NavigationDirection*)__room = direction; *(__room + 1) = from is null ? 0 : 1; *(ulong*)((__room + 1) + 1) = (from as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0; FerroNative.Check(FerroImports.MemberStackPanelGetControlInDirection(FerroHandle, __room)); return *__room != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)(__room + 1))! : null; } }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Input.NavigationDirection, global::Avalonia.Controls.Control?, global::Avalonia.Input.IInputElement?>)GetControlInDirection) ? FerroHooks.Members : 0);
@@ -1610,8 +1613,8 @@ namespace Avalonia.Controls
 {
     public partial class TextBlock
     {
-        protected virtual global::Avalonia.Media.TextFormatting.TextLayout CreateTextLayout(string? text) { unsafe { double* __room = stackalloc double[9]; *__room = text is null ? 0 : 1; { var __text = FerroImports.PeerText(text); *(byte**)(__room + 1) = (byte*)__text->Data; *(long*)((__room + 1) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberTextBlockCreateTextLayout(FerroHandle, __room)); return new global::Avalonia.Media.TextFormatting.TextLayout(*(ulong*)__room); } }
-        protected virtual void RenderTextLayout(global::Avalonia.Media.DrawingContext context, global::Avalonia.Point origin) { unsafe { double* __room = stackalloc double[9]; FerroChanges.TakeIfPending(); *(long*)__room = (context as global::Avalonia.Media.FerroDrawingContext)?.Drawing ?? 0; *(global::Avalonia.Point*)(__room + 1) = origin; FerroNative.Check(FerroImports.MemberTextBlockRenderTextLayout(FerroHandle, __room)); } }
+        protected virtual global::Avalonia.Media.TextFormatting.TextLayout CreateTextLayout(string? text) { unsafe { double* __room = stackalloc double[13]; *__room = text is null ? 0 : 1; { var __text = FerroImports.PeerText(text); *(byte**)(__room + 1) = (byte*)__text->Data; *(long*)((__room + 1) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberTextBlockCreateTextLayout(FerroHandle, __room)); return new global::Avalonia.Media.TextFormatting.TextLayout(*(ulong*)__room); } }
+        protected virtual void RenderTextLayout(global::Avalonia.Media.DrawingContext context, global::Avalonia.Point origin) { unsafe { double* __room = stackalloc double[13]; FerroChanges.TakeIfPending(); *(long*)__room = (context as global::Avalonia.Media.FerroDrawingContext)?.Drawing ?? 0; *(global::Avalonia.Point*)(__room + 1) = origin; FerroNative.Check(FerroImports.MemberTextBlockRenderTextLayout(FerroHandle, __room)); } }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<string?, global::Avalonia.Media.TextFormatting.TextLayout>)CreateTextLayout) || IsOfApplication((System.Action<global::Avalonia.Media.DrawingContext, global::Avalonia.Point>)RenderTextLayout) ? FerroHooks.Members : 0);
@@ -1664,14 +1667,14 @@ namespace Avalonia.Controls
     public partial class Panel
     {
         private System.EventHandler<LogicalTree.ChildIndexChangedEventArgs>? _childIndexChangedHandlers;
-        event System.EventHandler<LogicalTree.ChildIndexChangedEventArgs>? global::Avalonia.LogicalTree.IChildIndexProvider.ChildIndexChanged { add { if (_childIndexChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 140); _childIndexChangedHandlers += value; } remove => _childIndexChangedHandlers -= value; }
+        event System.EventHandler<LogicalTree.ChildIndexChangedEventArgs>? global::Avalonia.LogicalTree.IChildIndexProvider.ChildIndexChanged { add { if (_childIndexChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 146); _childIndexChangedHandlers += value; } remove => _childIndexChangedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 140: _childIndexChangedHandlers?.Invoke(this, value == 0 ? LogicalTree.ChildIndexChangedEventArgs.ChildIndexesReset : LogicalTree.ChildIndexChangedEventArgs.TotalCountChanged); break;
+                case 146: _childIndexChangedHandlers?.Invoke(this, value == 0 ? LogicalTree.ChildIndexChangedEventArgs.ChildIndexesReset : LogicalTree.ChildIndexChangedEventArgs.TotalCountChanged); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -1683,16 +1686,16 @@ namespace Avalonia.Controls.Primitives
     public partial class CalendarButton
     {
         private System.EventHandler<PointerPressedEventArgs>? _calendarLeftMouseButtonDownHandlers;
-        public event System.EventHandler<PointerPressedEventArgs>? CalendarLeftMouseButtonDown { add { if (_calendarLeftMouseButtonDownHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 143); _calendarLeftMouseButtonDownHandlers += value; } remove => _calendarLeftMouseButtonDownHandlers -= value; }
+        public event System.EventHandler<PointerPressedEventArgs>? CalendarLeftMouseButtonDown { add { if (_calendarLeftMouseButtonDownHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 149); _calendarLeftMouseButtonDownHandlers += value; } remove => _calendarLeftMouseButtonDownHandlers -= value; }
         private System.EventHandler<PointerReleasedEventArgs>? _calendarLeftMouseButtonUpHandlers;
-        public event System.EventHandler<PointerReleasedEventArgs>? CalendarLeftMouseButtonUp { add { if (_calendarLeftMouseButtonUpHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 144); _calendarLeftMouseButtonUpHandlers += value; } remove => _calendarLeftMouseButtonUpHandlers -= value; }
+        public event System.EventHandler<PointerReleasedEventArgs>? CalendarLeftMouseButtonUp { add { if (_calendarLeftMouseButtonUpHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 150); _calendarLeftMouseButtonUpHandlers += value; } remove => _calendarLeftMouseButtonUpHandlers -= value; }
 
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e)
         {
             switch (what - FerroByEvent.Member)
             {
-                case 143: _calendarLeftMouseButtonDownHandlers?.Invoke(this, (PointerPressedEventArgs)e); return true;
-                case 144: _calendarLeftMouseButtonUpHandlers?.Invoke(this, (PointerReleasedEventArgs)e); return true;
+                case 149: _calendarLeftMouseButtonDownHandlers?.Invoke(this, (PointerPressedEventArgs)e); return true;
+                case 150: _calendarLeftMouseButtonUpHandlers?.Invoke(this, (PointerReleasedEventArgs)e); return true;
                 default: return base.ByEvent(what, of, e);
             }
         }
@@ -1704,16 +1707,16 @@ namespace Avalonia.Controls.Primitives
     public partial class CalendarDayButton
     {
         private System.EventHandler<PointerPressedEventArgs>? _calendarDayButtonMouseDownHandlers;
-        public event System.EventHandler<PointerPressedEventArgs>? CalendarDayButtonMouseDown { add { if (_calendarDayButtonMouseDownHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 145); _calendarDayButtonMouseDownHandlers += value; } remove => _calendarDayButtonMouseDownHandlers -= value; }
+        public event System.EventHandler<PointerPressedEventArgs>? CalendarDayButtonMouseDown { add { if (_calendarDayButtonMouseDownHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 151); _calendarDayButtonMouseDownHandlers += value; } remove => _calendarDayButtonMouseDownHandlers -= value; }
         private System.EventHandler<PointerReleasedEventArgs>? _calendarDayButtonMouseUpHandlers;
-        public event System.EventHandler<PointerReleasedEventArgs>? CalendarDayButtonMouseUp { add { if (_calendarDayButtonMouseUpHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 146); _calendarDayButtonMouseUpHandlers += value; } remove => _calendarDayButtonMouseUpHandlers -= value; }
+        public event System.EventHandler<PointerReleasedEventArgs>? CalendarDayButtonMouseUp { add { if (_calendarDayButtonMouseUpHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 152); _calendarDayButtonMouseUpHandlers += value; } remove => _calendarDayButtonMouseUpHandlers -= value; }
 
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e)
         {
             switch (what - FerroByEvent.Member)
             {
-                case 145: _calendarDayButtonMouseDownHandlers?.Invoke(this, (PointerPressedEventArgs)e); return true;
-                case 146: _calendarDayButtonMouseUpHandlers?.Invoke(this, (PointerReleasedEventArgs)e); return true;
+                case 151: _calendarDayButtonMouseDownHandlers?.Invoke(this, (PointerPressedEventArgs)e); return true;
+                case 152: _calendarDayButtonMouseUpHandlers?.Invoke(this, (PointerReleasedEventArgs)e); return true;
                 default: return base.ByEvent(what, of, e);
             }
         }
@@ -1764,7 +1767,7 @@ namespace Avalonia.Controls
 {
     public partial class CarouselPage
     {
-        protected override void ApplySelectedIndex(int index) { unsafe { double* __room = stackalloc double[9]; *(int*)__room = index; FerroNative.Check(FerroImports.MemberSelectingMultiPageApplySelectedIndex(FerroHandle, __room)); } }
+        protected override void ApplySelectedIndex(int index) { unsafe { double* __room = stackalloc double[13]; *(int*)__room = index; FerroNative.Check(FerroImports.MemberSelectingMultiPageApplySelectedIndex(FerroHandle, __room)); } }
     }
 }
 
@@ -1772,7 +1775,7 @@ namespace Avalonia.Controls
 {
     public partial class TabbedPage
     {
-        protected override void ApplySelectedIndex(int index) { unsafe { double* __room = stackalloc double[9]; *(int*)__room = index; FerroNative.Check(FerroImports.MemberSelectingMultiPageApplySelectedIndex(FerroHandle, __room)); } }
+        protected override void ApplySelectedIndex(int index) { unsafe { double* __room = stackalloc double[13]; *(int*)__room = index; FerroNative.Check(FerroImports.MemberSelectingMultiPageApplySelectedIndex(FerroHandle, __room)); } }
     }
 }
 
