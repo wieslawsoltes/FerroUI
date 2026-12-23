@@ -9697,6 +9697,41 @@ has a line for the frames that were drawn of a hundred now, and the scene `width
 `another_size_is_drawn_where_it_is_seen` has a panel with a background, a clip, a mask and a rotation, and without, and
 `a_visual_surface_follows_the_size_of_its_source` a surface of a source that draws nothing by its size.
 
+### 9.132 An animation that stands still asks for no frames, and many end in as many steps
+
+**Hidden on the UI thread.** The animation of a style is paused while its element is not visible. It stayed on the clock, and the clock
+asked for a frame every 16 ms as long as anybody was on it: a progress bar in a collapsed panel kept the UI thread awake. A paused animation keeps its
+place among the observers and tells the clock that it rests (`IClock::subscriber_rests`), and the clock asks for frames only on behalf of those that do not.
+It gets each pulse that comes for another reason, so the order of the ticks is the one it was. When it is shown again its time goes on from where it stood:
+the ten seconds it was hidden count as the one frame there would have been before it was shown, with and without other animations that keep the clock going.
+`an_animation_that_is_not_visible_asks_for_no_frames_and_goes_on_where_it_was` has both cases and compares them.
+
+Not treated: an element of opacity 0 or outside of the view of a scroller is visible as far as this goes, and its animations run on. A clock an
+application made and subscribed to the global one rests with it when it is paused itself, not when all that is on it is.
+
+**Paused on the render thread.** The same holds for an animation of the compositor under a controller that is paused, has a rate of 0, or went back to its start: it
+stays on the clock of the compositor and needs no tick (`AnimationControllerClock::stands_still`). What moves it, a batch or an animation of the progress,
+brings a tick itself. `animations/clock_tests.rs` has the paused one, the one moved by its progress, and those that go away while they rest.
+
+**As many steps as animations.** A tick of the compositor put each animated object into a queue, and looked through the queue for it first: 5,000 animated
+visuals compared 12.5 million pointers a frame. The object knows whether it is queued. The two clocks copied the list of their observers for each
+tick, one reference counted up and down for each; they go through a snapshot of a `HandlerList` now, which is copied only where the list changes meanwhile.
+Those that end leave it by their number: before, each of N transitions that end in one tick looked through the N rows.
+
+**What a run needs.** Each run of a key frame animation had a clock of its own on the clock of its element, with a list of observers for one observer. It keeps
+its time itself (`ClockTime`). And it listened to all properties of its element to hear the one it animates, which made each inherited value that
+changed above the element a change that is told on it (section 9.101); it listens to that one.
+
+**Considered, not built: transitions the render thread runs alone.** A transition of the opacity could be sent to the compositor as one key frame animation, and the UI thread
+could sleep until its end. Opacity is the case for it: a change of it records no drawing and starts no layout. A transform of operations would need an
+interpolation of operations on the render thread; a brush would need recorded drawings that name a brush of the compositor; sizes and corner radii need
+layout or a new drawing in each frame. A read of the property would have to give the value of the moment, which makes a second source of truth for a value: the
+value store would calculate it from the ends, the easing and the time of the last pulse, and .NET, which reads values from shared memory, would have to be sent to
+it. Whoever hears the property (a handler, a binding, a style) needs the change of each frame, so such a transition would have to run as it does now, and go
+back to that when somebody starts to listen. Two numbers decide whether this is worth its price: the part of a frame of the UI thread that transitions take,
+and the share of the transitions of opacity in real pages that nobody hears. An application has this for its own elements today, with the transitions of the
+composition facades (`visual/composition_facades.rs`).
+
 ### 9.133 A still frame costs what changed in it
 
 The big still wall (58,696 tiles, a clock text that changes in every frame) took 0.019 ms of the UI thread for a frame where main took 0.014 ms, and the gate said
@@ -9753,41 +9788,6 @@ entries of the map got larger with the second place of section 9.130, and so did
 The answer for the parent that was asked for last is kept beside the map. The three questions of a visual and those of the visuals beside it, which mostly come
 one after another, compare a handle and add the bounds. The map is for the way up from a new parent. The two versions that say whether anything moved are one
 thread-local value, as each question compares both. `the_places_of_the_visuals_below_one_parent_are_found_with_one_search` counts the searches.
-
-### 9.134 An animation that stands still asks for no frames, and many end in as many steps
-
-**Hidden on the UI thread.** The animation of a style is paused while its element is not visible. It stayed on the clock, and the clock
-asked for a frame every 16 ms as long as anybody was on it: a progress bar in a collapsed panel kept the UI thread awake. A paused animation keeps its
-place among the observers and tells the clock that it rests (`IClock::subscriber_rests`), and the clock asks for frames only on behalf of those that do not.
-It gets each pulse that comes for another reason, so the order of the ticks is the one it was. When it is shown again its time goes on from where it stood:
-the ten seconds it was hidden count as the one frame there would have been before it was shown, with and without other animations that keep the clock going.
-`an_animation_that_is_not_visible_asks_for_no_frames_and_goes_on_where_it_was` has both cases and compares them.
-
-Not treated: an element of opacity 0 or outside of the view of a scroller is visible as far as this goes, and its animations run on. A clock an
-application made and subscribed to the global one rests with it when it is paused itself, not when all that is on it is.
-
-**Paused on the render thread.** The same holds for an animation of the compositor under a controller that is paused, has a rate of 0, or went back to its start: it
-stays on the clock of the compositor and needs no tick (`AnimationControllerClock::stands_still`). What moves it, a batch or an animation of the progress,
-brings a tick itself. `animations/clock_tests.rs` has the paused one, the one moved by its progress, and those that go away while they rest.
-
-**As many steps as animations.** A tick of the compositor put each animated object into a queue, and looked through the queue for it first: 5,000 animated
-visuals compared 12.5 million pointers a frame. The object knows whether it is queued. The two clocks copied the list of their observers for each
-tick, one reference counted up and down for each; they go through a snapshot of a `HandlerList` now, which is copied only where the list changes meanwhile.
-Those that end leave it by their number: before, each of N transitions that end in one tick looked through the N rows.
-
-**What a run needs.** Each run of a key frame animation had a clock of its own on the clock of its element, with a list of observers for one observer. It keeps
-its time itself (`ClockTime`). And it listened to all properties of its element to hear the one it animates, which made each inherited value that
-changed above the element a change that is told on it (section 9.101); it listens to that one.
-
-**Considered, not built: transitions the render thread runs alone.** A transition of the opacity could be sent to the compositor as one key frame animation, and the UI thread
-could sleep until its end. Opacity is the case for it: a change of it records no drawing and starts no layout. A transform of operations would need an
-interpolation of operations on the render thread; a brush would need recorded drawings that name a brush of the compositor; sizes and corner radii need
-layout or a new drawing in each frame. A read of the property would have to give the value of the moment, which makes a second source of truth for a value: the
-value store would calculate it from the ends, the easing and the time of the last pulse, and .NET, which reads values from shared memory, would have to be sent to
-it. Whoever hears the property (a handler, a binding, a style) needs the change of each frame, so such a transition would have to run as it does now, and go
-back to that when somebody starts to listen. Two numbers decide whether this is worth its price: the part of a frame of the UI thread that transitions take,
-and the share of the transitions of opacity in real pages that nobody hears. An application has this for its own elements today, with the transitions of the
-composition facades (`visual/composition_facades.rs`).
 
 ### 9.136 Who is painted before whom, after a batch
 
