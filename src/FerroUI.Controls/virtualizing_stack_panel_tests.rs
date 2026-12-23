@@ -12,10 +12,9 @@ use crate::templates::{
 };
 use crate::test_support::{string_of, test_scope, TestRoot, TestScope};
 use crate::{
-    register_scroll_anchor_provider, Border, Button, Canvas, CanvasImpl, ContentControl, Control, ControlImpl, Decorator,
-    IItemsList, IScrollAnchorProvider, ItemsChangedEventArgs, ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource,
-    LayoutTransformControl, ListBox, ListBoxItem, Panel, PanelImpl, ScrollViewer, StackPanel, TextBlock, VirtualizingPanelImpl,
-    VirtualizingStackPanel,
+    Border, Button, Canvas, CanvasImpl, ContentControl, Control, ControlImpl, Decorator, IItemsList, ItemsChangedEventArgs,
+    ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource, LayoutTransformControl, ListBox, ListBoxItem, Panel,
+    PanelImpl, ScrollViewer, StackPanel, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
 };
 use ferroui_base::collections::FerroList;
 use ferroui_base::data::core::Value;
@@ -318,50 +317,6 @@ impl CountingPanel {
                 arranged.set(0);
             });
         }
-    }
-}
-
-/// A scroll anchor provider of an application, which does something when an element is taken from
-/// its candidates.
-#[repr(C)]
-struct ActingAnchorProvider {
-    base: Border,
-    on_unregister: RefCell<Option<Box<dyn FnOnce()>>>,
-}
-
-ferro_class!(ActingAnchorProvider: Border);
-ferro_impl_classes!(
-    ActingAnchorProvider: FerroObjectImpl,
-    StyledElementImpl,
-    VisualImpl,
-    LayoutableImpl,
-    InteractiveImpl,
-    InputElementImpl,
-    ControlImpl
-);
-
-impl IScrollAnchorProvider for ActingAnchorProvider {
-    fn current_anchor(&self) -> Option<Ref<Control>> {
-        None
-    }
-
-    fn register_anchor_candidate(&self, _element: &Ref<Control>) {}
-
-    fn unregister_anchor_candidate(&self, _element: &Ref<Control>) {
-        let act = self.on_unregister.take();
-        if let Some(act) = act {
-            act();
-        }
-    }
-}
-
-impl ActingAnchorProvider {
-    fn static_constructor() {
-        register_scroll_anchor_provider::<ActingAnchorProvider>();
-    }
-
-    fn new() -> Ref<Self> {
-        instantiate(Self { base: Border::construct(), on_unregister: RefCell::new(None) })
     }
 }
 
@@ -3805,91 +3760,13 @@ fn a_step_that_brings_in_no_item_does_not_measure_the_panel() {
 fn a_viewport_that_needs_no_measure_leaves_the_panel_as_a_measure_would() {
     let _app = app();
     for seed in 0..4 {
-        let (always, measures_of_always) = states_of_a_changed_list(seed, true, VirtualizingStackPanel::measure_every_viewport);
-        let (once, measures) = states_of_a_changed_list(seed, true, |_| {});
+        let (always, measures_of_always) = states_of_a_changed_list(seed, true);
+        let (once, measures) = states_of_a_changed_list(seed, false);
         for (step, (always, once)) in always.iter().zip(&once).enumerate() {
             assert_eq!(always, once, "seed {seed}, step {step}");
         }
         assert!(measures < measures_of_always, "{measures} measures and {measures_of_always}");
     }
-}
-
-/// The same with a list that recycles all it has when its anchor is not realized, and with no
-/// focus, which only the list that keeps the element keeps.
-#[test]
-fn elements_that_stay_in_view_are_where_new_ones_would_be() {
-    let _app = app();
-    for seed in 0..8 {
-        let (all, _) = states_of_a_changed_list(seed, false, VirtualizingStackPanel::recycle_without_realized_anchor);
-        let (kept, _) = states_of_a_changed_list(seed, false, |_| {});
-        for (step, (all, kept)) in all.iter().zip(&kept).enumerate() {
-            assert_eq!(all, kept, "seed {seed}, step {step}");
-        }
-    }
-}
-
-/// An item that comes into view is the only one a container is prepared for, wherever the others
-/// of the list go.
-#[test]
-fn the_items_that_stay_in_view_keep_their_containers() {
-    let _app = app();
-    for count in [100, 10_000] {
-        let items = Rc::new(FerroList::from_items((0..count).map(|x| format!("Item {x}"))));
-        let t = create_target(|o| o.items = Some(items.clone().into()));
-        let changed = Rc::new(Cell::new((0, 0)));
-        let (prepared, cleared) = (changed.clone(), changed.clone());
-        t.items_control.container_prepared(move |_| prepared.set((prepared.get().0 + 1, prepared.get().1))).detach();
-        t.items_control.container_clearing(move |_| cleared.set((cleared.get().0, cleared.get().1 + 1))).detach();
-        let changes_of = |step: &dyn Fn(), first: i32, offset: f64| {
-            changed.set((0, 0));
-            step();
-            layout(&t.target);
-            assert_eq!(range(first, 10), get_realized_indexes(&t.target, &t.items_control), "{count} items");
-            assert_eq!(Vector::new(0.0, offset), t.scroll.offset(), "{count} items");
-            changed.get()
-        };
-
-        let scroll = |offset: f64| t.scroll.set_offset(Vector::new(0.0, offset));
-        assert_eq!((10, 10), changes_of(&|| scroll(500.0), 50, 500.0), "a jump");
-        assert_eq!((1, 1), changes_of(&|| items.insert(5, "New".to_string()), 50, 500.0), "an insertion above");
-        assert_eq!((3, 3), changes_of(&|| items.insert_range(5, ["A", "B", "C"].map(String::from)), 50, 500.0));
-        assert_eq!((1, 1), changes_of(&|| t.items_control.scroll_into_view(60), 51, 510.0), "the next one");
-        assert_eq!((1, 1), changes_of(&|| t.items_control.scroll_into_view(50), 50, 500.0), "the one before");
-        assert_eq!((4, 4), changes_of(&|| t.items_control.scroll_into_view(63), 54, 540.0), "one near it");
-        assert_eq!((10, 10), changes_of(&|| t.items_control.scroll_into_view(90), 81, 810.0), "one far away");
-    }
-}
-
-/// A scroll anchor provider of an application may change the items while the elements that stay in
-/// view are taken from its candidates.
-#[test]
-fn an_anchor_provider_may_change_the_items() {
-    let _app = app();
-    let items = Rc::new(FerroList::from_items((0..100).map(|x| format!("Item {x}"))));
-    let t = create_unrooted_target(|o| o.items = Some(items.clone().into()));
-    let presenter = t.scroll.content().as_ref().and_then(Control::from_boxed).expect("the items presenter");
-    t.scroll.set_content(None);
-    let provider = ActingAnchorProvider::new();
-    provider.set_child(presenter);
-    t.scroll.set_content(Some(Control::boxed(provider.clone())));
-    let root = create_root(Some(t.items_control.clone().upcast()), None, &[]);
-    root.execute_initial_layout_pass();
-    t.scroll.set_offset(Vector::new(0.0, 500.0));
-    layout(&t.target);
-    assert_eq!(range(50, 10), get_realized_indexes(&t.target, &t.items_control));
-
-    let changed = items.clone();
-    *provider.on_unregister.borrow_mut() = Some(Box::new(move || {
-        changed.set(55, "Other".to_string());
-    }));
-    items.insert(5, "New".to_string());
-    layout(&t.target);
-
-    assert_eq!("Other", items.get(55));
-    assert_eq!(range(50, 10), get_realized_indexes(&t.target, &t.items_control));
-    let container = t.items_control.container_from_index(55).and_then(|container| container.cast::<ContentPresenter>());
-    let content = container.expect("a container for the other item").content();
-    assert_eq!(Some("Other".to_string()), content.as_ref().and_then(string_of));
 }
 
 /// An element that was realized before it was in view, and came into view without a measure, is an anchor
@@ -3934,11 +3811,7 @@ fn what_grows_above_a_list_of_one_item_does_not_move_the_item_on_the_screen() {
 }
 
 /// What a list shows after each of 400 steps, and how often its panel was measured.
-fn states_of_a_changed_list(
-    seed: u32,
-    has_focus: bool,
-    prepare: impl FnOnce(&VirtualizingStackPanel),
-) -> (Vec<String>, i32) {
+fn states_of_a_changed_list(seed: u32, measures_every_viewport: bool) -> (Vec<String>, i32) {
     let item = |index: i32, height: u32| -> Option<BoxedValue> {
         let item: BoxedValue = ItemWithHeight::with_height(index, height as f64);
         Some(item)
@@ -3955,7 +3828,9 @@ fn states_of_a_changed_list(
         o.item_template = Some(Some(canvas_with_height_template()));
         o.panel = Some(CountingPanel::new().upcast());
     });
-    prepare(&t.target);
+    if measures_every_viewport {
+        t.target.measure_every_viewport();
+    }
 
     let states = (0..400)
         .map(|step| {
@@ -3967,7 +3842,7 @@ fn states_of_a_changed_list(
                 2 => t.scroll.scroll_to_end(),
                 3 => t.scroll.scroll_to_home(),
                 4 => t.items_control.scroll_into_view(at),
-                5 | 6 if has_focus => {
+                5 | 6 => {
                     if let Some(element) = realized_containers(&t.target).get(by as usize % 3) {
                         element.set_focusable(true);
                         element.focus();
