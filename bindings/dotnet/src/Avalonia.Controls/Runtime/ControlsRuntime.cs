@@ -1,4 +1,6 @@
 #nullable enable
+using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
+
 namespace Avalonia.Controls
 {
     /// <summary>FerroUI makes the containers of the items, places them and uses them again. What an item is, is known here: FerroUI knows the items by their places.</summary>
@@ -216,6 +218,27 @@ namespace Avalonia.Controls
         {
             s_open.Remove(this);
             base.ElementClosed();
+        }
+    }
+}
+
+namespace Avalonia.Controls.ApplicationLifetimes
+{
+    public unsafe partial class ClassicDesktopStyleApplicationLifetime
+    {
+        private bool _hearsPlatform;
+
+        /// <summary>FerroUI hears of the end of the session from a platform of .NET, too, whether an <see cref="AppBuilder"/> gave it the lifetime or that is started by itself.</summary>
+        private void HearPlatform()
+        {
+            if (_hearsPlatform || AvaloniaLocator.Current.GetService<Avalonia.Platform.IPlatformLifetimeEventsImpl>() is not { } platform) return;
+            _hearsPlatform = true;
+            platform.ShutdownRequested += (_, e) =>
+            {
+                byte isCancelled;
+                FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(FerroHandle, (byte)(e.IsOSShutdown ? 1 : 0), &isCancelled));
+                e.Cancel = isCancelled != 0;
+            };
         }
     }
 }
