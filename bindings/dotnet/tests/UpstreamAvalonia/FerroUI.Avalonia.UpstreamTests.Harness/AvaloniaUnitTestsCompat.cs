@@ -243,7 +243,7 @@ namespace Avalonia.UnitTests
             var locatorScope = AvaloniaLocator.EnterScope();
             if (services?.PlatformSettings is { } settings) AvaloniaLocator.CurrentMutable.Bind<IPlatformSettings>().ToConstant(settings);
             var app = new UnitTestApplication(services);
-            if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
+            if (FerroNative.IsAvailable) MockGlobalClock.Use(app.Services.GlobalClock is MockGlobalClock);
             // The keyboard is that of FerroUI, which the test before had, too.
             if (FerroNative.IsAvailable) KeyboardDevice.Instance?.SetFocusedElement(null, NavigationMethod.Unspecified, KeyModifiers.None, false);
             if (FerroNative.IsAvailable) TestPlatform.HasPopups = app.Services.WindowingPlatform is not MockWindowingPlatform { HasPopups: false };
@@ -288,7 +288,6 @@ namespace Avalonia.UnitTests
                 FerroElementBridge.ShowWindow(_host, 0);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
                 Attach();
-                if (MockGlobalClock.IsUsed) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
                 FerroElementBridge.UpdateLayout(_host);
             }
             if (child != null) Child = child;
@@ -673,10 +672,14 @@ namespace Avalonia.UnitTests
         }
     }
 
-    /// <summary>The clock of FerroUI a test advances itself: the roots of the test have it.</summary>
+    /// <summary>The clock of FerroUI a test advances itself: all elements have it as long as the test runs.</summary>
     internal class MockGlobalClock
     {
-        internal static bool IsUsed;
+        internal static void Use(bool isUsed)
+        {
+            FerroNative.Check(FerroImports.AnimationClockManual(isUsed));
+            FerroNative.Check(FerroImports.AnimationClockAttach(0, isUsed));
+        }
         private TimeSpan _now;
         public PlayState PlayState { get; set; } = PlayState.Run;
         public void Pulse(TimeSpan systemTime)
