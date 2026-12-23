@@ -5404,6 +5404,14 @@ heap, where a slot costs nothing; the box is a cost of this port.
 **Tests on the branch.** `batch_stream.rs`: `a_shared_payload_is_its_own_slot`.
 `render_data_tests.rs`: `shared_resources_cross_a_batch_as_its_slots`.
 
+**Since then: a brush and a glyph run.** These two are handles of one and of two words, which
+fit the slot a batch has. They are variants of their own now (`BatchObject::Brush` and
+`BatchObject::GlyphRun`), without a type that is asked for at run time and without a larger
+slot (an assertion at compile time holds the size). The reason is not a shorter frame, which
+the trial above did not find: it is the block that nearly every recording that is sent asked
+for on one thread and freed on the other. A pen, a bitmap, a geometry and an effect cross in a
+box as before. Test: `a_brush_and_a_glyph_run_are_sent_without_a_block`.
+
 ### 9.59 A class names the properties its `on_property_changed` reacts to
 
 A change of a property is told to the object it changed on

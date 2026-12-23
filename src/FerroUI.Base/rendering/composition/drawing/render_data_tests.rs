@@ -334,8 +334,31 @@ fn round_trip_preserves_text_options_and_glyph_runs() {
     assert_eq!(copy.calculate_bounds(), Some(Rect::new(1.0, 2.0, 30.0, 12.0)));
     assert!(copy.hit_test(Point::new(5.0, 5.0)));
     match copy.get_resource(1) {
-        Some(RenderDataResource::GlyphRun(run)) => assert!(std::sync::Arc::ptr_eq(&**run, &glyph_run)),
+        Some(RenderDataResource::GlyphRun(run)) => assert!(std::sync::Arc::ptr_eq(run, &glyph_run)),
         _ => panic!("the glyph run did not survive the round trip"),
+    }
+}
+
+/// One of them is in nearly every recording that is sent, and the other in that of every text.
+#[test]
+fn a_brush_and_a_glyph_run_are_sent_without_a_block() {
+    use crate::rendering::composition::transport::BatchObject;
+    let (brush, glyph_run) = (brush(), MockGlyphRunImpl::new(Rect::new(1.0, 2.0, 30.0, 12.0)));
+    let glyph_run: std::sync::Arc<dyn IGlyphRunImpl> = glyph_run;
+    let mut stream = RenderDataStream::new();
+    stream.draw_glyph_run(b(&brush), Some(glyph_run.clone()));
+
+    let mut data = BatchStreamData::new();
+    stream.serialize_to(&mut BatchStreamWriter::new(&mut data));
+
+    // The handles themselves: those of the brush and of the glyph run that were recorded.
+    let sent: Vec<BatchObject> = std::mem::take(&mut data.objects).into_iter().collect();
+    match sent.as_slice() {
+        [BatchObject::Brush(sent_brush), BatchObject::GlyphRun(sent_run)] => {
+            assert_eq!(brush.to_shared().expect("its shared form").reference_id(), sent_brush.reference_id());
+            assert!(std::sync::Arc::ptr_eq(&glyph_run, sent_run));
+        }
+        _ => panic!("the brush or the glyph run is sent another way"),
     }
 }
 
@@ -424,7 +447,7 @@ fn recording_elides_empty_text_options_scopes_and_glyph_runs_without_foreground(
     );
     // The recorded run is the platform glyph run of the glyph run.
     content.with_stream(|stream| match stream.get_resource(1) {
-        Some(RenderDataResource::GlyphRun(recorded)) => assert!(std::sync::Arc::ptr_eq(&**recorded, &run.platform_impl())),
+        Some(RenderDataResource::GlyphRun(recorded)) => assert!(std::sync::Arc::ptr_eq(recorded, &run.platform_impl())),
         _ => panic!("the glyph run was not recorded"),
     });
 }
@@ -490,6 +513,17 @@ impl Drop for Fixture {
     fn drop(&mut self) {
         self.locator_scope.dispose();
     }
+}
+
+/// Every element that draws has one of the first on the UI thread and one of the second on the render thread, beside the bytes of its operations: a
+/// field for what few drawings have is a field of all of them.
+#[test]
+fn what_a_drawing_takes_beside_its_operations() {
+    use std::mem::size_of;
+    assert!(size_of::<RenderDataResource>() <= 24, "a resource: {}", size_of::<RenderDataResource>());
+    assert!(size_of::<RenderDataStream>() <= 112, "a recording: {}", size_of::<RenderDataStream>());
+    assert!(size_of::<CompositionRenderData>() <= 184, "a drawing: {}", size_of::<CompositionRenderData>());
+    assert!(size_of::<ServerCompositionRenderData>() <= 256, "a drawing, sent: {}", size_of::<ServerCompositionRenderData>());
 }
 
 #[test]
