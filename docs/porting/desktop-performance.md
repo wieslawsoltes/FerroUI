@@ -9613,8 +9613,13 @@ effect, a backdrop or a clip object may be of its size: with one of these it is 
 says so (`IServerVisualContent::draws_by_size`, yes unless it says no). The list of drawings and the plain container do not: what an element
 draws in another size it records again. What is left is a visual that is the same on the screen, and nothing is drawn.
 
+What asks for the size of another visual is told as before: a child with a relative size or offset, an adorner, which is clipped to the visual it is for,
+and a visual surface without a size of its own, which is as large as its source. The surface looked only whether its source had something to draw; it
+compares the size as well now.
+
 **The gate did not see it.** Its times are those of a frame that was drawn, because a scene that leaves out frames would look fast otherwise. A scene
 that draws frames it need not looked faster, too: 0.46 ms of the UI thread for each of 12 frames before, 0.06 ms for each of 240 after. The gate
 has a line for the frames that were drawn of a hundred now, and the scene `width` fails where more than one frame of ten is drawn.
 
-`another_size_is_drawn_where_it_is_seen` has a panel with a background, a clip, a mask and a rotation, and without.
+`another_size_is_drawn_where_it_is_seen` has a panel with a background, a clip, a mask and a rotation, and without, and
+`a_visual_surface_follows_the_size_of_its_source` a surface of a source that draws nothing by its size.
