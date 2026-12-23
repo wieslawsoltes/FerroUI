@@ -106,3 +106,62 @@ changed on purpose.
 - `CancellationToken` and its registrations (phase C4, [idiomatic-rust-async.md](idiomatic-rust-async.md), section 3.7).
 - The column disposal of TreeDataGrid (`IDisposableColumn`): an explicit release by the
   presentation, which is the upstream contract.
+
+## 5. The subscriptions that still kept on drop (#1911)
+
+D4 left five APIs whose handle kept the subscription when it was dropped; each now ends on drop:
+
+| API | Before | Now |
+|---|---|---|
+| `FerroObject::property_changed` | `Rc<dyn IDisposable>` | `Subscription`: dropping it removes the handler |
+| `DispatcherTimer::tick` | `Rc<dyn IDisposable>` | `Subscription`: dropping it removes the handler (the timer itself still runs until `stop`; `DispatcherTimer::run` and `run_once` stop it on drop) |
+| `TopLevel::request_platform_inhibition` | `JoinHandle<Rc<dyn IDisposable>>` | `JoinHandle<Subscription>`: dropping the guard lifts the inhibition |
+| `WriteableBitmap::lock` | the framebuffer stayed locked until `dispose` | the framebuffer is still an `Rc<dyn ILockedFramebuffer>`, and the last reference dropped undisposed unlocks it and commits the pixels (both the framebuffer of the platform bitmap and the bitmap's own memory) |
+| the clipboard data transfer (`PlatformAsyncDataTransfer`, behind `IClipboard::try_get_data_async`) | the platform resources stayed until `dispose` | released once, on `dispose` or when the last reference is dropped |
+
+`Subscription::detach` keeps the old behaviour: it gives the handle back without disposing it. Every
+caller in the workspace that relied on the handle keeping the subscription (451 calls of
+`property_changed` and 49 of `tick`, in the framework, the components, the samples and the tests)
+now calls `.detach()`, so nothing changes for them; the calls that wrapped the handle in
+`Subscription::new` (20) take the guard directly. Code outside the workspace that discards the
+result keeps compiling with a `must_use` warning, and its handler now ends at once: add `.detach()`
+where the handler is meant to live as long as the object or the timer.
+
+Breaking change (0.7.0): the return types of `FerroObject::property_changed`, `DispatcherTimer::tick`
+and `TopLevel::request_platform_inhibition`.
+
+The event methods of the application-facing traits followed in a second step; each returns
+`Subscription`, and an implementation wraps the handle it made (`Subscription::new`):
+
+| Trait method | Implementations updated |
+|---|---|
+| `ICommand::can_execute_changed` (`ferroui-base`) | the commands of the framework (`MethodToCommandConverter`, the markup method commands, `XamlUICommand`, the hot key wrapper), the editor commands, the ReactiveUI adapter, the dock's scroll command, the ribbon's adapters, the samples and the test commands |
+| `IClickableControl::click` | `Button`, `MenuItem`, `SplitButton` |
+| `ICloseable::closed` | `TopLevel::as_closeable`, the application of the developer tools |
+| `IMainMenu::closed` | `Menu` |
+| `IControlledApplicationLifetime::startup`, `exit` | `ClassicDesktopStyleApplicationLifetime`, the Linux framebuffer lifetime, the test lifetimes |
+| `IClassicDesktopStyleApplicationLifetime::shutdown_requested` | `ClassicDesktopStyleApplicationLifetime`, the test lifetimes |
+
+`ICommand::register_can_execute_changed` keeps publishing an `Rc<dyn IDisposable>` (the source
+stores it and disposes it when it unsubscribes); its default takes the handle out of the guard with
+`detach()`. `Application::closed` of the developer tools returns `Subscription` too. The callers that
+dropped the handle and meant the handler to stay (the hot key tests, `run` of the desktop
+extensions, the VNC server's startup handler, the exit handlers of the samples) call `.detach()`.
+
+Breaking change (0.7.0): the return types of these trait methods. An implementation outside the
+workspace returns `Subscription::new(handle)`; a caller that discarded the handle adds `.detach()`.
+
+Audited and left as they are: the reactive libraries (`Observable::create`, the Rx contract, and
+the `ICommand` of `ferroui-reactiveui`, which mirrors the base class library's interface for
+UI-independent view models and is bridged by `ReactiveCommandAdapter`), the weak-event subscriber
+(`IWeakEventSubscriber::event`), the binding contracts (`bind`, `TypedProperty` routes: they return
+the binding, which the owner disposes), the transitions and animations (`ITransition::apply`,
+`IAnimation::apply`: a running animation, not a subscription), and the traits implemented by the
+platform crates (`IPlatformSettings`, `ISystemNavigationManagerImpl`, `IPlatformLifetimeEventsImpl`,
+`IInsetsManager`, `IInputPane`, `ITopLevelNativeMenuExporter`, `IMountedVolumeInfoProvider`,
+`IActivatableApplicationLifetime`, the automation root providers) or used only inside the framework
+by an owner that keeps the handle in a field (`IResourceProvider::owner_changed`,
+`IResourceHost::resources_changed`, `IThemeVariantHost`, `IGlobalStyles`, `IRenderer`,
+`IAffectsRender`, `IMutableTransform`, `IChildIndexProvider`, `ILogicalScrollable`,
+`IScrollSnapPointsInfo`, `ISelectionAdapter`, `ISelectionModel`, `IPopupHost`,
+`IPopupHostProvider`); moving them is a follow-up with the platform crates that implement them.

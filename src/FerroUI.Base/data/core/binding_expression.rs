@@ -113,7 +113,7 @@ pub struct BindingExpression {
     /// Whether a change of the target that the expression makes itself is not written back to
     /// the source ([`ignore_own_target_changes`](Self::ignore_own_target_changes)).
     ignores_own_target_changes: Cell<bool>,
-    /// Set while the expression publishes a value to its target, when it ignores its own changes.
+    /// Set while the expression publishes a value to its target.
     publishing: Cell<bool>,
     writing_change_value_to_source: Cell<bool>,
     publishing_change_value_target: Cell<bool>,
@@ -233,12 +233,14 @@ impl BindingExpression {
     }
 
     /// The culture in which the converter is evaluated: the converter
-    /// culture of the binding, or the current culture when it names none.
+    /// culture of the binding, then the target preview or current culture.
     pub fn converter_culture(&self) -> CultureInfo {
         self.uncommon
             .as_ref()
             .and_then(|uncommon| uncommon.converter_culture.clone())
-            .unwrap_or_else(CultureInfo::current_formatting)
+            .unwrap_or_else(|| {
+                crate::diagnostics::DesignTextEnvironment::formatting_for(|| self.base.try_get_target())
+            })
     }
 
     pub fn converter_parameter(&self) -> Option<&BoxedValue> {
@@ -504,7 +506,7 @@ impl BindingExpression {
             value = self.convert_fallback(fallback_value, "FallbackValue");
         }
 
-        let _publishing = self.ignores_own_target_changes.get().then(|| SnapshotDirectionGuard::new(&self.publishing));
+        let _publishing = SnapshotDirectionGuard::new(&self.publishing);
         if self.uses_change_value_writeback() {
             // A snapshot writeback must not echo a synchronous source
             // notification into the target: that can undo a nested correction.
@@ -519,6 +521,22 @@ impl BindingExpression {
         }
     }
 
+    fn is_published_value(&self) -> bool {
+        // A handler of the change being published can stop the binding.
+        if !self.base.is_running() {
+            return false;
+        }
+        self.base.has_unset_value() || self.target_value().is_some_and(|current| self.base.has_value(current.as_ref()))
+    }
+
+    /// The value of the target property, as the source is written with it; `None` without a
+    /// target.
+    #[inline(never)]
+    fn target_value(&self) -> Option<Option<BoxedValue>> {
+        let (target, property) = self.base.try_get_target().zip(self.base.target_property())?;
+        Some(ValueTypes::normalize(target.get_value_untyped(property)))
+    }
+
     fn write_target_value_to_source(&self) {
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         if self.base.is_reload_paused() { return; }
@@ -529,8 +547,7 @@ impl BindingExpression {
 
         debug_assert!(matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource));
         self.stop_delay_timer();
-        if let (Some(target), Some(property)) = (self.base.try_get_target(), self.base.target_property()) {
-            let value = ValueTypes::normalize(target.get_value_untyped(property));
+        if let Some(value) = self.target_value() {
             self.write_value_to_source(value);
         }
     }
@@ -637,7 +654,11 @@ impl BindingExpression {
 
     fn on_target_property_changed(&self, e: &crate::FerroPropertyChangedEventArgs<'_>) {
         debug_assert!(matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource));
-        if self.publishing.get() {
+        // A value this binding has just published does not go back to the source: the converter
+        // may not round-trip it. That includes the unset marker, for which the target falls back
+        // to its default value. A value the target changed, by coercion for example, differs from
+        // the published one and is still written, unless the expression ignores its own changes.
+        if self.publishing.get() && (self.ignores_own_target_changes.get() || self.is_published_value()) {
             return;
         }
         let delay = self.delay();
@@ -673,7 +694,7 @@ impl BindingExpression {
                     if let Some(this) = weak.upgrade() {
                         this.write_target_value_to_source();
                     }
-                });
+                }).detach();
                 uncommon.delay_tick.replace(Some(Subscription::new(tick)));
                 uncommon.delay_timer.replace(Some(timer.clone()));
                 timer
@@ -837,7 +858,7 @@ impl UntypedBindingExpression for BindingExpression {
                                 this.on_target_property_changed(e);
                             }
                         }
-                    });
+                    }).detach();
                     self.target_subscription.replace(Some(Subscription::new(subscription)));
                 } else if self.update_source_trigger() == UpdateSourceTrigger::LostFocus {
                     if let Some(element) = target.downcast_ref::<InputElement>() {

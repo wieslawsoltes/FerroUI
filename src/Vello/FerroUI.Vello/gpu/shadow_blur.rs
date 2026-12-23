@@ -190,7 +190,7 @@ fn create_pipeline(device: &Arc<VelloWgpuDevice>, kind: PassKind) -> BlurPipelin
         depth_stencil: None,
         multisample: wgpu::MultisampleState::default(),
         multiview_mask: None,
-        cache: None,
+        cache: device.pipeline_cache(),
     });
     let buffer = wgpu_device.create_buffer(&wgpu::BufferDescriptor {
         label,
@@ -228,7 +228,10 @@ fn run_pass(
     floats: &[f32; 24],
 ) -> Arc<VelloDeviceTexture> {
     let output = pooled_texture(device, size.0, size.1);
-    let bytes: Vec<u8> = floats.iter().flat_map(|value| value.to_ne_bytes()).collect();
+    let mut bytes = [0u8; 24 * 4];
+    for (slot, &value) in bytes.chunks_exact_mut(4).zip(floats.iter()) {
+        slot.copy_from_slice(&value.to_ne_bytes());
+    }
     PIPELINES.with(|pipelines| {
         let mut pipelines = pipelines.borrow_mut();
         pipelines.retain(|pipeline| pipeline.device.strong_count() > 0);

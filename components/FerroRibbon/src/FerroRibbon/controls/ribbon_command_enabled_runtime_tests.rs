@@ -62,7 +62,7 @@ fn compare<T: CommandEnabledOwner + StaticType>(
             let (_, value) = event.get_old_and_new_value::<bool>();
             output.borrow_mut().push(value);
         }
-    });
+    }).detach();
     let mut commands = Vec::<Command>::new();
     let mut active = None;
     let mut peer: Option<Ref<RibbonButton>> = None;

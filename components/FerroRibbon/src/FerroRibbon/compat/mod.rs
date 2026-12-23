@@ -4,8 +4,6 @@
 // The icons, `Orientation` and `ContentDialogButton` are the framework's: one type per name in the
 // default XML namespace.
 pub(crate) use ferroui_base::layout::Orientation;
-#[cfg(test)]
-pub(crate) use ferroui_controls::Symbol;
 pub(crate) use ferroui_controls::{
     ContentDialogButton, FontIcon, FontIconSource, IconSource, PathIconSource, SymbolIcon,
     SymbolIconSource,
@@ -32,12 +30,7 @@ pub(crate) mod slider_math;
 mod ribbon_input_slider;
 pub use ribbon_input_slider::RibbonInputSlider;
 
-pub mod data_template_selector;
 pub mod delegates;
-pub(crate) use data_template_selector::register as register_template_selector;
-pub use data_template_selector::{
-    DataTemplateSelector, DataTemplateSelectorExt, DataTemplateSelectorImpl,
-};
 
 mod event_args;
 pub(crate) use event_args::empty_event_args;

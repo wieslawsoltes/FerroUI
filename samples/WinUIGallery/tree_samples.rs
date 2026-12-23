@@ -91,6 +91,7 @@ pub(crate) fn get_data() -> Rc<FerroList<BoxedValue>> {
 }
 
 /// The explorer item of an item of a tree, if it is one.
+#[cfg(test)]
 pub(crate) fn explorer_item(item: &BoxedValue) -> Option<Rc<ExplorerItem>> {
     item.downcast_ref::<Rc<ExplorerItem>>().cloned()
 }

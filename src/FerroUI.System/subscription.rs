@@ -2,6 +2,7 @@
 
 use crate::IDisposable;
 use std::fmt;
+use std::mem::ManuallyDrop;
 use std::rc::Rc;
 
 /// A subscription or resource released when the guard is dropped.
@@ -12,12 +13,12 @@ use std::rc::Rc;
 /// [`detach`](Self::detach), which gives the handle back without disposing it
 /// (dropping an `Rc<dyn IDisposable>` keeps the subscription alive).
 #[must_use = "dropping the guard releases it; call `detach()` to keep it for the life of its source"]
-pub struct Subscription(Option<Rc<dyn IDisposable>>);
+pub struct Subscription(ManuallyDrop<Rc<dyn IDisposable>>);
 
 impl Subscription {
     /// The guard of `handle`.
     pub fn new(handle: Rc<dyn IDisposable>) -> Self {
-        Subscription(Some(handle))
+        Subscription(ManuallyDrop::new(handle))
     }
 
     /// Releases the subscription now, the same as dropping the guard.
@@ -27,16 +28,20 @@ impl Subscription {
 
     /// Keeps the subscription for the life of its source and returns its
     /// handle, which can still dispose it.
-    pub fn detach(mut self) -> Rc<dyn IDisposable> {
-        self.0.take().expect("a guard holds its handle until it is detached or dropped")
+    pub fn detach(self) -> Rc<dyn IDisposable> {
+        // The guard is never dropped from here on, so its handle is moved out once and never
+        // disposed; no unwrap of an `Option` (and its panic path) in every caller.
+        let mut this = ManuallyDrop::new(self);
+        // SAFETY: `this` is not dropped and not used again, so the handle is taken exactly once.
+        unsafe { ManuallyDrop::take(&mut this.0) }
     }
 }
 
 impl Drop for Subscription {
     fn drop(&mut self) {
-        if let Some(handle) = self.0.take() {
-            handle.dispose();
-        }
+        // SAFETY: the handle is taken once, here: `detach` keeps the guard from being dropped.
+        let handle = unsafe { ManuallyDrop::take(&mut self.0) };
+        handle.dispose();
     }
 }
 

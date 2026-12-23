@@ -192,9 +192,12 @@ impl FontFaceSetState {
         let members = &self.members;
         self.loaded.retain(|face| members.iter().any(|(member, _)| member == face));
         self.failed.retain(|face| members.iter().any(|(member, _)| member == face));
+        // FerroLean: font_face_set_clear_retains_css_loading — keep CSS-connected faces in loading.
         if !self.loading.is_empty() {
-            self.loading.clear();
-            self.switch_to_loaded();
+            self.loading.retain(|face| members.iter().any(|(member, _)| member == face));
+            if self.loading.is_empty() {
+                self.switch_to_loaded();
+            }
         }
     }
 

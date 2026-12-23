@@ -21,8 +21,17 @@ crate-type = ["cdylib"]
 test = false
 doctest = false
 
+[features]
+default = ["skia"]
+skia = ["ferroui-android/skia"]
+vulkan = ["skia", "ferroui-android/vulkan"]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
+
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-ferroui-android = { workspace = true }
+ferroui-android = { path = "../../src/Android/FerroUI.Android", default-features = false }
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-frame-benchmarks = { path = "../FerroUI.FrameBenchmarks", default-features = false }

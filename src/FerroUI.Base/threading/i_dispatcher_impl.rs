@@ -126,6 +126,16 @@ pub trait IDispatcherImpl {
     fn as_controlled(&self) -> Option<&dyn IControlledDispatcherImpl> {
         None
     }
+
+    /// Returns `self` when a host that owns the thread can run the loop of
+    /// the implementation one step at a time
+    /// ([`IHostPumpedDispatcherImpl`]). `None` for an implementation whose
+    /// events come through a loop of the system that the host runs anyway
+    /// (the run loop of the main thread on macOS and iOS, the main looper on
+    /// Android, the main context of GLib).
+    fn as_host_pumped(&self) -> Option<&dyn IHostPumpedDispatcherImpl> {
+        None
+    }
 }
 
 pub trait IDispatcherImplWithPendingInput: IDispatcherImpl {
@@ -147,6 +157,30 @@ pub trait IDispatcherImplWithExplicitBackgroundProcessing: IDispatcherImpl {
 pub trait IControlledDispatcherImpl: IDispatcherImplWithPendingInput {
     /// Runs the event loop until `token` is canceled.
     fn run_loop(&self, token: CancellationToken);
+}
+
+/// A dispatcher implementation whose loop a host that owns the thread runs
+/// one step at a time, instead of the loop running until it is canceled
+/// ([`IControlledDispatcherImpl::run_loop`]): the host-driven mode of an
+/// application embedded in another one (#1490). The host calls
+/// [`pump`](Self::pump) from its own loop.
+pub trait IHostPumpedDispatcherImpl: IDispatcherImpl {
+    /// Handles what is ready (the signal, a due timer, events of the
+    /// platform); when nothing is, waits at most `timeout_ms` milliseconds
+    /// (`0`: no wait) for something and handles it. Returns once nothing more
+    /// is ready, or at the latest once `timeout_ms` has passed after the first
+    /// thing it handled.
+    fn pump(&self, timeout_ms: i64);
+
+    /// A file descriptor that becomes readable when the loop has events of
+    /// the platform to handle, for a host that waits with `poll` or an event
+    /// loop of its own; `None` when the implementation has none. Work queued
+    /// from other threads and timers wake the host through the hosted
+    /// dispatcher ([`HostedDispatcherImpl`](super::HostedDispatcherImpl))
+    /// whether or not there is a descriptor.
+    fn wait_handle(&self) -> Option<i64> {
+        None
+    }
 }
 
 /// A signal that wakes nobody up.

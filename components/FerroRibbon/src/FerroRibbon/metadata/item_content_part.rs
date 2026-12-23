@@ -43,14 +43,16 @@ impl MarkupTyped for RibbonItemContentPartMetadata {
                     rust_variant: Some("LabelAndChevron"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(RibbonItemContentPart::from_raw(v)) as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<RibbonItemContentPart>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(RibbonItemContentPart::from_raw(v)) as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<RibbonItemContentPart>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));

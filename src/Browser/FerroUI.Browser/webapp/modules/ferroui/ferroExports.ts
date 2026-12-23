@@ -14,6 +14,7 @@
 // loaded into the worker (scripts/browser/threads/ferroui-worker-attach.js).
 export interface FerroRuntime {
     GL?: any;
+    WebGPU?: any;
     // The memory of the module (Emscripten's `wasmMemory`, a WebAssembly.Memory), read through
     // `FerroExports.heapU8()`.
     wasmMemory?: { readonly buffer: ArrayBufferLike };
@@ -53,7 +54,7 @@ export class FerroExports {
             throw new Error("The module is not attached, or its memory is not exported");
         }
         let heap = FerroExports.heap;
-        if (heap?.buffer !== buffer) {
+        if (heap?.buffer !== buffer || heap.byteLength !== buffer.byteLength) {
             heap = new Uint8Array(buffer);
             FerroExports.heap = heap;
         }
@@ -93,98 +94,159 @@ export class FerroExports {
 
     private static readonly groups: { [key: string]: any } = {};
 
-    // The functions of one group, looked up once per attached module.
-    private static group<T extends { [name: string]: string }>(key: string, names: T): { [K in keyof T]: (...args: any[]) => any } | undefined {
+    private static readonly INPUT_HELPER_NAMES = {
+        OnKeyDown: "InputHelper_OnKeyDown",
+        OnKeyUp: "InputHelper_OnKeyUp",
+        OnGamepadKey: "InputHelper_OnGamepadKey",
+        OnBeforeInput: "InputHelper_OnBeforeInput",
+        OnTextInput: "InputHelper_OnTextInput",
+        OnStandaloneDelete: "InputHelper_OnStandaloneDelete",
+        OnReplacementText: "InputHelper_OnReplacementText",
+        OnCompositionStart: "InputHelper_OnCompositionStart",
+        OnCompositionUpdate: "InputHelper_OnCompositionUpdate",
+        OnCompositionEnd: "InputHelper_OnCompositionEnd",
+        // Not in the original: the textarea of a connection client (textInput.ts).
+        OnConnectionBeforeInput: "InputHelper_OnConnectionBeforeInput",
+        OnConnectionInput: "InputHelper_OnConnectionInput",
+        OnConnectionCompositionStart: "InputHelper_OnConnectionCompositionStart",
+        OnConnectionCompositionUpdate: "InputHelper_OnConnectionCompositionUpdate",
+        OnConnectionCompositionEnd: "InputHelper_OnConnectionCompositionEnd",
+        OnPointerMove: "InputHelper_OnPointerMove",
+        OnPointerDown: "InputHelper_OnPointerDown",
+        // Not in the original: a primary touch retires the touches whose end was lost.
+        OnTouchSequenceStart: "InputHelper_OnTouchSequenceStart",
+        OnPointerUp: "InputHelper_OnPointerUp",
+        OnPointerCancel: "InputHelper_OnPointerCancel",
+        OnPointerLeave: "InputHelper_OnPointerLeave",
+        OnWheel: "InputHelper_OnWheel",
+        OnKeyboardGeometryChange: "InputHelper_OnKeyboardGeometryChange",
+        OnLostFocus: "InputHelper_OnLostFocus",
+        OnDragDrop: "InputHelper_OnDragDrop",
+        // Not in the original: the clipboardchange event of the Clipboard API.
+        OnClipboardChange: "InputHelper_OnClipboardChange"
+    } as const;
+
+    private static readonly ACCESSIBILITY_HELPER_NAMES = {
+        OnFrame: "AccessibilityHelper_OnFrame",
+        OnAction: "AccessibilityHelper_OnAction"
+    } as const;
+
+    private static readonly ELEMENT_BRIDGE_HELPER_NAMES = {
+        OnEvent: "ElementBridgeHelper_OnEvent"
+    } as const;
+
+    private static readonly DOM_HELPER_NAMES = {
+        DarkModeChanged: "DomHelper_DarkModeChanged",
+        // Not in the original (#1833).
+        ContrastChanged: "DomHelper_ContrastChanged",
+        AnimationsEnabledChanged: "DomHelper_AnimationsEnabledChanged",
+        DocumentVisibilityChanged: "DomHelper_DocumentVisibilityChanged",
+        LanguageChanged: "DomHelper_LanguageChanged",
+        ScreensChanged: "DomHelper_ScreensChanged"
+    } as const;
+
+    private static readonly TIMER_HELPER_NAMES = {
+        JsExportOnAnimationFrame: "TimerHelper_JsExportOnAnimationFrame"
+    } as const;
+
+    private static readonly DISPATCHER_HELPER_NAMES = {
+        OnSignaled: "BrowserSingleThreadedDispatcherImpl_OnSignaled",
+        OnReadyForBackgroundProcessing: "BrowserSingleThreadedDispatcherImpl_OnReadyForBackgroundProcessing",
+        OnTimer: "BrowserSingleThreadedDispatcherImpl_OnTimer"
+    } as const;
+
+    private static readonly CANVAS_HELPER_NAMES = {
+        OnSizeChanged: "CanvasHelper_OnSizeChanged",
+        OnRenderTargetRegistered: "CanvasHelper_OnRenderTargetRegistered"
+    } as const;
+
+    private static readonly NAVIGATION_HELPER_NAMES = {
+        OnBackRequested: "NavigationHelper_OnBackRequested",
+        OnHistoryTraversed: "NavigationHelper_OnHistoryTraversed",
+        OnHistoryChanged: "NavigationHelper_OnHistoryChanged"
+    } as const;
+
+    private static readonly WINDOW_HELPER_NAMES = {
+        OnActivated: "WindowHelper_OnActivated",
+        OnDeactivated: "WindowHelper_OnDeactivated",
+        OnPositionChanged: "WindowHelper_OnPositionChanged",
+        OnWindowStateChanged: "WindowHelper_OnWindowStateChanged",
+        OnClosing: "WindowHelper_OnClosing",
+        OnClosed: "WindowHelper_OnClosed",
+        OnGotInputWhenDisabled: "WindowHelper_OnGotInputWhenDisabled",
+        OnHostChanged: "WindowHelper_OnHostChanged",
+        OnPopupBlocked: "WindowHelper_OnPopupBlocked",
+        OnShutdownRequested: "WindowHelper_OnShutdownRequested",
+        OnBeforeUnload: "WindowHelper_OnBeforeUnload",
+        OnWindowVisibilityChanged: "WindowHelper_OnWindowVisibilityChanged"
+    } as const;
+
+    private static readonly COMPLETION_HELPER_NAMES = {
+        OnResolved: "CompletionHelper_OnResolved",
+        OnRejected: "CompletionHelper_OnRejected"
+    } as const;
+
+    // The functions of one group, looked up once per attached module without allocating name tables per access.
+    private static group<T extends { readonly [name: string]: string }>(key: string, names: T): { [K in keyof T]: (...args: any[]) => any } | undefined {
+        const existing = FerroExports.groups[key];
+        if (existing) { return existing; }
         const exports = FerroExports.resolvedExports;
         if (!exports) { return undefined; }
-        let group = FerroExports.groups[key];
-        if (!group) {
-            group = {};
-            for (const name of Object.keys(names)) {
-                group[name] = exports[names[name]];
-            }
-            FerroExports.groups[key] = group;
+        const group: { [name: string]: any } = {};
+        for (const name of Object.keys(names)) {
+            group[name] = exports[names[name]];
         }
-        return group;
+        FerroExports.groups[key] = group;
+        return group as { [K in keyof T]: (...args: any[]) => any };
     }
 
     public static get InputHelper() {
-        return FerroExports.group("InputHelper", {
-            OnKeyDown: "InputHelper_OnKeyDown",
-            OnKeyUp: "InputHelper_OnKeyUp",
-            OnBeforeInput: "InputHelper_OnBeforeInput",
-            OnTextInput: "InputHelper_OnTextInput",
-            OnStandaloneDelete: "InputHelper_OnStandaloneDelete",
-            OnReplacementText: "InputHelper_OnReplacementText",
-            OnCompositionStart: "InputHelper_OnCompositionStart",
-            OnCompositionUpdate: "InputHelper_OnCompositionUpdate",
-            OnCompositionEnd: "InputHelper_OnCompositionEnd",
-            // Not in the original: the textarea of a connection client (textInput.ts).
-            OnConnectionBeforeInput: "InputHelper_OnConnectionBeforeInput",
-            OnConnectionInput: "InputHelper_OnConnectionInput",
-            OnConnectionCompositionStart: "InputHelper_OnConnectionCompositionStart",
-            OnConnectionCompositionUpdate: "InputHelper_OnConnectionCompositionUpdate",
-            OnConnectionCompositionEnd: "InputHelper_OnConnectionCompositionEnd",
-            OnPointerMove: "InputHelper_OnPointerMove",
-            OnPointerDown: "InputHelper_OnPointerDown",
-            OnPointerUp: "InputHelper_OnPointerUp",
-            OnPointerCancel: "InputHelper_OnPointerCancel",
-            OnWheel: "InputHelper_OnWheel",
-            OnKeyboardGeometryChange: "InputHelper_OnKeyboardGeometryChange",
-            OnLostFocus: "InputHelper_OnLostFocus",
-            OnDragDrop: "InputHelper_OnDragDrop"
-        });
+        return FerroExports.group("InputHelper", FerroExports.INPUT_HELPER_NAMES);
     }
 
     // Not in the original: the accessibility tree of the views (accessibility.ts).
     public static get AccessibilityHelper() {
-        return FerroExports.group("AccessibilityHelper", {
-            OnFrame: "AccessibilityHelper_OnFrame",
-            OnAction: "AccessibilityHelper_OnAction"
+        return FerroExports.group("AccessibilityHelper", FerroExports.ACCESSIBILITY_HELPER_NAMES);
+    }
+
+    // Not in the original: the events of the elements of the element bridge (elementBridge.ts).
+    public static get ElementBridgeHelper() {
+        return FerroExports.group("ElementBridgeHelper", FerroExports.ELEMENT_BRIDGE_HELPER_NAMES);
+    }
+
+    // Not in the original: the autofill forms of the views (autofill.ts).
+    public static get AutofillHelper() {
+        return FerroExports.group("AutofillHelper", {
+            OnFill: "AutofillHelper_OnFill",
+            OnSubmit: "AutofillHelper_OnSubmit"
         });
     }
 
     public static get DomHelper() {
-        return FerroExports.group("DomHelper", {
-            DarkModeChanged: "DomHelper_DarkModeChanged",
-            DocumentVisibilityChanged: "DomHelper_DocumentVisibilityChanged",
-            LanguageChanged: "DomHelper_LanguageChanged",
-            ScreensChanged: "DomHelper_ScreensChanged"
-        });
+        return FerroExports.group("DomHelper", FerroExports.DOM_HELPER_NAMES);
     }
 
     public static get TimerHelper() {
-        return FerroExports.group("TimerHelper", {
-            JsExportOnAnimationFrame: "TimerHelper_JsExportOnAnimationFrame"
-        });
+        return FerroExports.group("TimerHelper", FerroExports.TIMER_HELPER_NAMES);
     }
 
     public static get SingleThreadedDispatcherImpl() {
-        return FerroExports.group("SingleThreadedDispatcherImpl", {
-            OnSignaled: "BrowserSingleThreadedDispatcherImpl_OnSignaled",
-            OnReadyForBackgroundProcessing: "BrowserSingleThreadedDispatcherImpl_OnReadyForBackgroundProcessing",
-            OnTimer: "BrowserSingleThreadedDispatcherImpl_OnTimer"
-        });
+        return FerroExports.group("SingleThreadedDispatcherImpl", FerroExports.DISPATCHER_HELPER_NAMES);
     }
 
     public static get CanvasHelper() {
-        return FerroExports.group("CanvasHelper", {
-            OnSizeChanged: "CanvasHelper_OnSizeChanged",
-            OnRenderTargetRegistered: "CanvasHelper_OnRenderTargetRegistered"
-        });
+        return FerroExports.group("CanvasHelper", FerroExports.CANVAS_HELPER_NAMES);
     }
 
     public static get NavigationHelper() {
-        return FerroExports.group("NavigationHelper", {
-            OnBackRequested: "NavigationHelper_OnBackRequested",
-            OnHistoryTraversed: "NavigationHelper_OnHistoryTraversed"
-        });
+        return FerroExports.group("NavigationHelper", FerroExports.NAVIGATION_HELPER_NAMES);
+    }
+
+    public static get WindowHelper() {
+        return FerroExports.group("WindowHelper", FerroExports.WINDOW_HELPER_NAMES);
     }
 
     public static get CompletionHelper() {
-        return FerroExports.group("CompletionHelper", {
-            OnResolved: "CompletionHelper_OnResolved",
-            OnRejected: "CompletionHelper_OnRejected"
-        });
+        return FerroExports.group("CompletionHelper", FerroExports.COMPLETION_HELPER_NAMES);
     }
 }

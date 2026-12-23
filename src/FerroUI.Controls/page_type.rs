@@ -25,7 +25,7 @@ use std::hash::{Hash, Hasher};
 /// follows. The conversion from a `&'static TypeInfo` ([`From`], for the run-time XAML loader, the
 /// designer and the tools) creates a page by reflection, through the default constructor of the
 /// [`TypeInfo`] ([`TypeInfo::default_constructor`]): the one it carries with the tables of types
-/// (the `ferroui-base` feature `type-tables`), or the one registered for the class with
+/// (the `ferroui-base` feature `full-reflection`), or the one registered for the class with
 /// [`TypeInfo::register_constructor`] (as compiled markup does for `{x:Type local:Page}`). Without
 /// either the navigation fails with [`NavigationError::MissingConstructor`], whose message names
 /// `PageType::of` and the tables. The conversion stays in 0.5 for compatibility and is removed
@@ -63,23 +63,14 @@ impl PageType {
         Self { form: Form::Static { identity: T::IDENTITY, create: None } }
     }
 
-    /// The page type of the runtime type `type_`, created by reflection; see
-    /// [`from_type_info`](Self::from_type_info).
+    /// The page type of the runtime type `type_`, created by reflection: a page of it is created
+    /// through the default constructor of its [`TypeInfo`], which builds without the type tables do
+    /// not keep unless code that names the class registers it ([`TypeInfo::register_constructor`]);
+    /// a type that is not a page fails when the frame navigates to it
+    /// ([`NavigationError::NotAPage`]).
     #[inline]
     const fn reflective(type_: &'static TypeInfo) -> Self {
         Self { form: Form::Reflective(type_) }
-    }
-
-    /// The page type of the runtime type `type_`. A page of it is created through the default
-    /// constructor of its [`TypeInfo`], which builds without the type tables do not keep unless
-    /// code that names the class registers it ([`TypeInfo::register_constructor`]); a type that is
-    /// not a page fails when the frame navigates to it ([`NavigationError::NotAPage`]).
-    #[deprecated(
-        since = "0.5.0",
-        note = "use `PageType::of::<T>()`, which reaches the constructor of the page statically"
-    )]
-    pub const fn from_type_info(type_: &'static TypeInfo) -> Self {
-        Self::reflective(type_)
     }
 
     /// The identity of the class ([`TypeIdentity`]); `None` for a runtime type that is not a class
@@ -168,7 +159,7 @@ impl PageType {
     }
 }
 
-/// The page type of a runtime type, created by reflection ([`PageType::from_type_info`]); what the
+/// The page type of a runtime type, created by reflection; what the
 /// run-time XAML loader, the designer and the tools give a frame for `{x:Type local:Page}`.
 impl From<&'static TypeInfo> for PageType {
     #[inline]

@@ -40,15 +40,17 @@ impl MarkupTyped for RibbonItemSizeMetadata {
                     rust_variant: Some("Small"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonItemSize::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonItemSize>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonItemSize::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonItemSize>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -105,15 +107,17 @@ impl MarkupTyped for RibbonGroupStateMetadata {
                     rust_variant: Some("Collapsed"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonGroupState::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonGroupState>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonGroupState::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonGroupState>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -156,15 +160,17 @@ impl MarkupTyped for RibbonDisplayModeMetadata {
                     rust_variant: Some("Simplified"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonDisplayMode::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonDisplayMode>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonDisplayMode::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonDisplayMode>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -232,15 +238,17 @@ impl MarkupTyped for RibbonVisibilityModeMetadata {
                     rust_variant: Some("PanelTitles"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonVisibilityMode::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonVisibilityMode>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonVisibilityMode::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonVisibilityMode>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -303,15 +311,17 @@ impl MarkupTyped for RibbonMinimizeBehaviorMetadata {
                     rust_variant: Some("CycleAll"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonMinimizeBehavior::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonMinimizeBehavior>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonMinimizeBehavior::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonMinimizeBehavior>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -358,15 +368,17 @@ impl MarkupTyped for RibbonQuickAccessPositionMetadata {
                     rust_variant: Some("BelowRibbon"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonQuickAccessPosition::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonQuickAccessPosition>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonQuickAccessPosition::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonQuickAccessPosition>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -415,15 +427,17 @@ impl MarkupTyped for RibbonDensityMetadata {
                     rust_variant: Some("Touch"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonDensity::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonDensity>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonDensity::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonDensity>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -487,15 +501,17 @@ impl MarkupTyped for RibbonSimplifiedVisibilityMetadata {
                     rust_variant: Some("Hidden"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonSimplifiedVisibility::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonSimplifiedVisibility>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonSimplifiedVisibility::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonSimplifiedVisibility>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -542,15 +558,17 @@ impl MarkupTyped for RibbonGroupItemsLayoutMetadata {
                     rust_variant: Some("Rows"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonGroupItemsLayout::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonGroupItemsLayout>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonGroupItemsLayout::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonGroupItemsLayout>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -598,15 +616,17 @@ impl MarkupTyped for RibbonContextualActivationMetadata {
                     rust_variant: Some("SelectOnShow"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonContextualActivation::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonContextualActivation>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonContextualActivation::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonContextualActivation>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -664,15 +684,17 @@ impl MarkupTyped for RibbonMergeActionMetadata {
                     rust_variant: Some("Add"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonMergeAction::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonMergeAction>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonMergeAction::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonMergeAction>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -719,15 +741,17 @@ impl MarkupTyped for RibbonBackstagePlacementMetadata {
                     rust_variant: Some("Bottom"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonBackstagePlacement::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonBackstagePlacement>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonBackstagePlacement::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonBackstagePlacement>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -774,15 +798,17 @@ impl MarkupTyped for RibbonToolBarOrientationMetadata {
                     rust_variant: Some("Vertical"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::RibbonToolBarOrientation::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::RibbonToolBarOrientation>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::RibbonToolBarOrientation::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::RibbonToolBarOrientation>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -826,15 +852,17 @@ impl MarkupTyped for RibbonChromeStyleMetadata {
                     rust_variant: Some("Neutral"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::theming::RibbonChromeStyle::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::theming::RibbonChromeStyle>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::theming::RibbonChromeStyle::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::theming::RibbonChromeStyle>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -877,15 +905,17 @@ impl MarkupTyped for RibbonThemeStyleMetadata {
                     rust_variant: Some("Cad"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::theming::RibbonThemeStyle::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::theming::RibbonThemeStyle>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::theming::RibbonThemeStyle::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::theming::RibbonThemeStyle>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -933,16 +963,18 @@ impl MarkupTyped for RibbonReductionStrategyMetadata {
                     rust_variant: Some("GroupByGroup"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::layout::RibbonReductionStrategy::from_raw(
-                        v,
-                    )) as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::layout::RibbonReductionStrategy>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::layout::RibbonReductionStrategy::from_raw(
+                            v,
+                        )) as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::layout::RibbonReductionStrategy>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -998,15 +1030,17 @@ impl MarkupTyped for RibbonPanelPresentationMetadata {
                     rust_variant: Some("Titles"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon::controls::RibbonPanelPresentation::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon::controls::RibbonPanelPresentation>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon::controls::RibbonPanelPresentation::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon::controls::RibbonPanelPresentation>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -1065,15 +1099,17 @@ impl MarkupTyped for RibbonIconKindMetadata {
                     rust_variant: Some("Text"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon_core::model::RibbonIconKind::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon_core::model::RibbonIconKind>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon_core::model::RibbonIconKind::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon_core::model::RibbonIconKind>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));
@@ -1115,15 +1151,17 @@ impl MarkupTyped for VisibilityMetadata {
                     rust_variant: Some("Collapsed"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(ferroribbon::compat::Visibility::from_raw(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroribbon::compat::Visibility>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(ferroribbon::compat::Visibility::from_raw(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroribbon::compat::Visibility>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));

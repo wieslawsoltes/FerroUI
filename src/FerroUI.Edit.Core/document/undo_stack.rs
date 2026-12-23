@@ -146,11 +146,13 @@ impl UndoHistory {
                 if !self.continued {
                     self.allow_continue = false;
                 }
+                self.enforce_limit();
                 return;
             }
             if pending.essential_count == 0 && !self.continued {
                 self.retired.append(&mut pending.changes);
                 self.allow_continue = false;
+                self.enforce_limit();
                 return;
             }
             if self.continued {
@@ -494,6 +496,7 @@ impl UndoStack {
             } else {
                 history.redo.push(group.clone());
             }
+            history.enforce_limit();
             (group, history.last_group_descriptor.take())
         };
         struct ResetReplay(SharedUndoHistory);
@@ -503,6 +506,7 @@ impl UndoStack {
             }
         }
         let reset = ResetReplay(self.history.clone());
+        Self::flush_retired(&self.history);
         let mut updates = Vec::new();
         let mut replay = |operation: &UndoOperation| self.replay_operation(operation, redo, &mut updates);
         if redo {

@@ -1,5 +1,4 @@
-<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material" x:ClassModifier="internal">
+<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">
   <ControlTheme x:Key="MaterialSearchInput" TargetType="TextBox" BasedOn="{StaticResource MaterialSearchBar}">
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="Background" Value="Transparent" />
@@ -11,7 +10,7 @@
       <Setter Property="BorderThickness" Value="0" />
     </Style>
   </ControlTheme>
-  <ControlTheme x:Key="{x:Type material:MaterialSearchView}" TargetType="material:MaterialSearchView">
+  <ControlTheme x:Key="{x:Type MaterialSearchView}" TargetType="MaterialSearchView">
     <Setter Property="MinWidth" Value="360" />
     <Setter Property="MaxWidth" Value="720" />
     <Setter Property="MinHeight" Value="56" />

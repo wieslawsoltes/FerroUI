@@ -27,20 +27,23 @@ pub mod scene_transition;
 mod series_classes;
 mod tooltip_motion;
 mod visual_elements;
+#[cfg(test)]
+mod animation_tests;
 
-pub use axis::{Axis, DateTimeAxis, TimeSpanAxis};
-pub use chart::{Chart, ChartPointerEventArgs};
+pub use axis::{LiveAxis, LiveDateTimeAxis, TimeSpanAxis};
+pub use chart::{LiveChart, ChartPointerEventArgs};
 pub use chart_automation_peer::ChartAutomationPeer;
 pub use chart_classes::*;
 pub use chart_point::ChartPoint;
 pub use chart_series::ChartSeries;
 pub use collections::{
-    Axes, ChartPoints, ChartSeriesCollection, ChartVisualElements, GeoMarkers, HeatLands,
+    Axes, ChartPoints, LiveChartSeriesCollection, ChartVisualElements, GeoMarkers, HeatLands,
     SankeyLinks, SankeyNodes, TreemapNodes,
 };
 pub use enums::{ChartKind, LegendPosition, MapInteractionMode, TooltipPosition, ZoomAndPanMode};
 pub use ferroui_livecharts::{
-    AxisPosition, BrushSpace, ChartPointFormatter, DataLabelsPosition, DrawnMap, FindingStrategy,
+    AxisPosition, BrushSpace, ChartEasing, ChartPointFormatter, DataLabelsPosition, DrawnMap,
+    EasingFunctions, FindingStrategy,
     GeoLand, GeoTooltipFormatter, GeoTooltipValue, Labeler, Labelers, MapProjection, MapViewport,
     Maps, NodeTooltipFormatter, NodeTooltipPoint, PolarLabelsPosition, PolarScale, RadialAlignment,
     SankeyLabelPosition, SankeyLayoutKind, SeriesKind, ZoomDirection,

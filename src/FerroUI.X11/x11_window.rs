@@ -40,7 +40,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::platform::storage::file_io::BclLauncher;
 use ferroui_base::platform::storage::{FallbackStorageProvider, ILauncher, IStorageProvider, StorageProviderFactory};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, IPlatformGraphics, PlatformThemeVariant};
+use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, IPlatformGraphics, MemoryTrimLevel, PlatformThemeVariant};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -67,7 +67,9 @@ use ferroui_freedesktop::{
     DBusHelper, DBusMenuExporterImpl, DBusSystemDialog, IPortalParentLease, IX11InputMethodControl,
     TrivialPortalParentLease,
 };
-use ferroui_opengl::egl::{EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo};
+use ferroui_opengl::egl::{
+    EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo, IEglWindowGlPlatformSurfaceInfoWithWaitPolicy,
+};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashSet, VecDeque};
@@ -123,6 +125,8 @@ struct SurfaceInfo {
     display: XDisplay,
     parent: XID,
     handle: XID,
+    last_resized_width: AtomicI32,
+    last_resized_height: AtomicI32,
 }
 
 impl IEglWindowGlPlatformSurfaceInfo for SurfaceInfo {
@@ -131,16 +135,45 @@ impl IEglWindowGlPlatformSurfaceInfo for SurfaceInfo {
     }
 
     fn size(&self) -> PixelSize {
-        xlib::x_lock_display(self.display);
-        // The reference reads the geometry unchecked; a window that is gone has no size.
-        let geo = xlib::x_get_geometry(self.display, self.parent).unwrap_or_default();
-        xlib::x_resize_window(self.display, self.handle, geo.width as _, geo.height as _);
-        xlib::x_unlock_display(self.display);
-        PixelSize::new(geo.width, geo.height)
+        // Use the UI-thread-published window size to avoid a synchronous XGetGeometry round-trip
+        // on every frame; fall back to XGetGeometry only if no positive size has been recorded yet.
+        let cached = self.shared.real_size();
+        let size = if cached.width > 0 && cached.height > 0 {
+            cached
+        } else {
+            xlib::x_lock_display(self.display);
+            let geo = xlib::x_get_geometry(self.display, self.parent).unwrap_or_default();
+            xlib::x_unlock_display(self.display);
+            PixelSize::new(geo.width, geo.height)
+        };
+        if self.parent != self.handle
+            && size.width > 0
+            && size.height > 0
+            && (self.last_resized_width.load(Ordering::Relaxed) != size.width
+                || self.last_resized_height.load(Ordering::Relaxed) != size.height)
+        {
+            xlib::x_lock_display(self.display);
+            xlib::x_resize_window(self.display, self.handle, size.width as _, size.height as _);
+            xlib::x_flush(self.display);
+            xlib::x_unlock_display(self.display);
+            self.last_resized_width.store(size.width, Ordering::Relaxed);
+            self.last_resized_height.store(size.height, Ordering::Relaxed);
+        }
+        size
     }
 
     fn scaling(&self) -> f64 {
         self.shared.scaling()
+    }
+
+    fn as_info_with_wait_policy(&self) -> Option<&dyn IEglWindowGlPlatformSurfaceInfoWithWaitPolicy> {
+        Some(self)
+    }
+}
+
+impl IEglWindowGlPlatformSurfaceInfoWithWaitPolicy for SurfaceInfo {
+    fn skip_waits(&self) -> bool {
+        true
     }
 }
 
@@ -415,6 +448,9 @@ pub struct X11Window {
     pub(crate) x11: Rc<X11Info>,
     configure: Cell<Option<XConfigureEvent>>,
     configure_point: Cell<Option<PixelPoint>>,
+    /// The serial of the last resize request whose size was applied to `real_size` here. A
+    /// `ConfigureNotify` the server generated before it processed that request is stale.
+    self_resize_request_serial: Cell<std::ffi::c_ulong>,
     triggered_expose: Cell<bool>,
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     mouse: Rc<MouseDevice>,
@@ -458,6 +494,7 @@ pub struct X11Window {
     net_supported_subscription: Cell<u64>,
 
     last_window_state: Cell<WindowState>,
+    last_cursor_xid: Cell<XID>,
     requested_window_decorations: Cell<WindowDecorations>,
     window_decorations: Cell<WindowDecorations>,
     can_resize: Cell<bool>,
@@ -646,6 +683,7 @@ impl X11Window {
             x11: x11.clone(),
             configure: Cell::new(None),
             configure_point: Cell::new(None),
+            self_resize_request_serial: Cell::new(0),
             triggered_expose: Cell::new(false),
             input_root: RefCell::new(None),
             mouse: MouseDevice::primary(),
@@ -688,6 +726,7 @@ impl X11Window {
             screens_subscription: Cell::new(0),
             net_supported_subscription: Cell::new(0),
             last_window_state: Cell::new(WindowState::Normal),
+            last_cursor_xid: Cell::new(0),
             requested_window_decorations: Cell::new(WindowDecorations::Full),
             window_decorations: Cell::new(WindowDecorations::Full),
             can_resize: Cell::new(true),
@@ -771,8 +810,9 @@ impl X11Window {
         ))];
 
         // XShm needs a 32-bit visual (other depths would require a slow XShmPutImage conversion) and the
-        // MIT-SHM extension, probed once by X11Info on the deferred display.
-        if platform.options().use_x_shm_framebuffer == Some(true) && depth == 32 && x11.has_x_shm() {
+        // MIT-SHM extension, probed once by X11Info on the deferred display. Enabled by default when
+        // available unless the caller explicitly disables it with `Some(false)`.
+        if platform.options().use_x_shm_framebuffer != Some(false) && depth == 32 && x11.has_x_shm() {
             surfaces.insert(
                 0,
                 Arc::new(X11ShmFramebufferSurface::new(
@@ -787,12 +827,17 @@ impl X11Window {
         if egl.is_some() {
             surfaces.insert(
                 0,
-                EglGlPlatformSurface::new(Arc::new(SurfaceInfo {
-                    shared: window.shared.clone(),
-                    display: x11.deferred_display(),
-                    parent: handle,
-                    handle: render_handle,
-                })),
+                EglGlPlatformSurface::new_with_partial_presentation(
+                    Arc::new(SurfaceInfo {
+                        shared: window.shared.clone(),
+                        display: x11.deferred_display(),
+                        parent: handle,
+                        handle: render_handle,
+                        last_resized_width: AtomicI32::new(0),
+                        last_resized_height: AtomicI32::new(0),
+                    }),
+                    platform.options().use_partial_presentation.unwrap_or(false),
+                ),
             );
         }
         if glx.is_some() {
@@ -803,6 +848,8 @@ impl X11Window {
                     display: x11.deferred_display(),
                     parent: handle,
                     handle: render_handle,
+                    last_resized_width: AtomicI32::new(0),
+                    last_resized_height: AtomicI32::new(0),
                 })),
             );
         }
@@ -1200,8 +1247,14 @@ impl X11Window {
             if self.use_render_window {
                 xlib::x_map_window(display, self.render_handle.get());
             }
+            self.enqueue_position_refresh();
+        } else if event_type == XEventName::ReparentNotify as i32 {
+            if xlib::reparent_event(ev).window == self.handle.get() {
+                self.enqueue_position_refresh();
+            }
         } else if event_type == XEventName::UnmapNotify as i32 {
             self.mapped.set(false);
+            Compositor::request_memory_trim(MemoryTrimLevel::Background);
         } else if event_type == XEventName::Expose as i32
             || (event_type == XEventName::VisibilityNotify as i32 && xlib::visibility_event(ev).state < 2)
         {
@@ -1259,10 +1312,9 @@ impl X11Window {
             if configure.override_redirect != 0 || configure.send_event != 0 {
                 self.configure_point.set(Some(PixelPoint::new(configure.x, configure.y)));
             } else {
-                let (tx, ty, _) =
-                    xlib::x_translate_coordinates(display, self.handle.get(), self.x11.root_window(), 0, 0)
-                        .unwrap_or_default();
-                self.configure_point.set(Some(PixelPoint::new(tx, ty)));
+                // Defer the synchronous XTranslateCoordinates round-trip to the coalesced
+                // `apply_configure()` pass so rapid resize/move bursts only query the server once.
+                self.configure_point.set(None);
             }
             if need_enqueue {
                 let weak = self.this.clone();
@@ -1332,11 +1384,19 @@ impl X11Window {
         let Some(cev) = self.configure.get() else {
             return;
         };
-        let npos = self.configure_point.get().unwrap_or_default();
+        let npos = self.configure_point.get().unwrap_or_else(|| {
+            let (tx, ty, _) =
+                xlib::x_translate_coordinates(self.display(), self.handle.get(), self.x11.root_window(), 0, 0)
+                    .unwrap_or_default();
+            PixelPoint::new(tx, ty)
+        });
         self.configure.set(None);
         self.configure_point.set(None);
 
-        let nsize = PixelSize::new(cev.width, cev.height);
+        // Only the size of an event older than our last applied resize is stale: that request did
+        // not touch the position, and a no-op resize produces no later event to correct it.
+        let stale_size = cev.serial < self.self_resize_request_serial.get();
+        let nsize = if stale_size { self.real_size.get() } else { PixelSize::new(cev.width, cev.height) };
         let changed_size = self.real_size.get() != nsize;
         let changed_pos = self.position.get() != Some(npos);
         self.set_real_size(nsize);
@@ -1354,7 +1414,41 @@ impl X11Window {
             if let Some(resized) = get(&self.resized) {
                 resized(self.client_size_value(), WindowResizeReason::Unspecified);
             }
+            // Coalesced by `triggered_expose`: ensures cooperative repaint on WMs that do not
+            // send `_NET_WM_SYNC_REQUEST` or `Expose` when shrinking with `NorthWestGravity`.
+            self.enqueue_paint();
         }
+    }
+
+    /// A position translated on `ConfigureNotify` can be stale if the window manager was
+    /// reparenting the window at the time, and some window managers send no later event to
+    /// correct it. It is translated again once that has settled.
+    fn enqueue_position_refresh(&self) {
+        let weak = self.this.clone();
+        Dispatcher::ui_thread().post_local(
+            move || {
+                let Some(this) = weak.upgrade() else { return };
+                if this.handle.get() == 0 || this.configure.get().is_some() {
+                    return;
+                }
+                let Some((x, y, _)) =
+                    xlib::x_translate_coordinates(this.display(), this.handle.get(), this.x11.root_window(), 0, 0)
+                else {
+                    return;
+                };
+                let position = PixelPoint::new(x, y);
+                if this.position.get() == Some(position) {
+                    return;
+                }
+                this.position.set(Some(position));
+                if let Some(position_changed) = get(&this.position_changed) {
+                    position_changed(position);
+                }
+                this.update_scaling(false);
+                this.update_ime_position();
+            },
+            DispatcherPriority::BACKGROUND,
+        );
     }
 
     fn handle_activation(&self, active: bool) {
@@ -1469,6 +1563,11 @@ impl X11Window {
 
             if self.last_window_state.get() != state {
                 self.last_window_state.set(state);
+                if state == WindowState::Minimized {
+                    ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                        ferroui_base::platform::MemoryTrimLevel::Background,
+                    );
+                }
                 if let Some(window_state_changed) = get(&self.window_state_changed) {
                     window_state_changed(state);
                 }
@@ -1611,6 +1710,7 @@ impl X11Window {
         if self.x_sync_counter.get() != 0 && self.x_sync_state.get() == XSyncState::WaitPaint {
             self.x_sync_state.set(XSyncState::None);
             xlib::x_sync_set_counter(self.display(), self.x_sync_counter.get(), self.x_sync_value.get());
+            xlib::x_flush(self.display());
         }
     }
 
@@ -1770,6 +1870,7 @@ impl X11Window {
 
         let pixel_size = self.to_pixel_size(client_size);
         self.update_size_hints(Some(pixel_size), false);
+        let resize_request_serial = xlib::x_next_request(self.display());
         xlib::x_configure_resize_window(self.display(), self.handle.get(), pixel_size.width, pixel_size.height);
         if self.use_render_window && !self.use_compositor_driven_render_window_resize {
             xlib::x_configure_resize_window(self.display(), self.render_handle.get(), pixel_size.width, pixel_size.height);
@@ -1778,6 +1879,7 @@ impl X11Window {
 
         if force || !self.was_mapped_at_least_once.get() || (self.override_redirect && need_immediate_popup_resize) {
             self.set_real_size(pixel_size);
+            self.self_resize_request_serial.set(resize_request_serial);
             if let Some(resized) = get(&self.resized) {
                 resized(self.client_size_value(), reason);
             }
@@ -1968,6 +2070,22 @@ pub(crate) fn encode_ascii(text: &str) -> Vec<u8> {
     text.chars().map(|c| if c.is_ascii() { c as u8 } else { b'?' }).collect()
 }
 
+/// The parent of the portal dialogs of an X11 window: its XID (`x11:HEX`), for the print portal
+/// (#1891, the feature `printing`).
+#[cfg(feature = "printing")]
+struct X11PortalParentWindow {
+    handle: XID,
+}
+
+#[cfg(feature = "printing")]
+impl ferroui_freedesktop::IPortalParentWindow for X11PortalParentWindow {
+    fn acquire_portal_parent_lease(&self) -> ferroui_base::input::LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
+        let handle = self.handle;
+        let lease: Rc<dyn IPortalParentLease> = Rc::new(TrivialPortalParentLease::new(format!("x11:{handle:X}")));
+        Box::pin(std::future::ready(Some(lease)))
+    }
+}
+
 impl IOptionalFeatureProvider for X11Window {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
         if feature_type == TypeId::of::<dyn ITopLevelNativeMenuExporter>() {
@@ -2007,6 +2125,20 @@ impl IOptionalFeatureProvider for X11Window {
         if feature_type == TypeId::of::<dyn IX11OptionsToplevelImplFeature>() {
             let this: Rc<dyn IX11OptionsToplevelImplFeature> = self.this.upgrade()?;
             return Some(Rc::new(this));
+        }
+
+        // Printing (#1891, the feature `printing`): the desktop's print dialog through the print
+        // portal of `ferroui-freedesktop`, parented by this window; created when the print provider
+        // of the top level is first asked for. The provider keeps the top level (the focus root of
+        // the input root) for its managed parts.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let top_level = self.input_root.borrow().clone()?.focus_root().cast::<TopLevel>()?;
+            let parent: Rc<dyn ferroui_freedesktop::IPortalParentWindow> =
+                Rc::new(X11PortalParentWindow { handle: self.handle.get() });
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(ferroui_freedesktop::PortalPrintProvider::new(&top_level, parent));
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
@@ -2111,14 +2243,14 @@ impl ITopLevelImpl for X11Window {
     }
 
     fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
-        match cursor {
-            None => {
-                xlib::x_define_cursor(self.display(), self.handle.get(), self.x11.default_cursor());
-            }
-            Some(cursor) => {
-                if let Some(cursor) = cursor.as_any().downcast_ref::<CursorImpl>() {
-                    xlib::x_define_cursor(self.display(), self.handle.get(), cursor.handle());
-                }
+        let target_xid = match cursor {
+            None => Some(self.x11.default_cursor()),
+            Some(cursor) => cursor.as_any().downcast_ref::<CursorImpl>().map(CursorImpl::handle),
+        };
+        if let Some(xid) = target_xid {
+            if self.last_cursor_xid.get() != xid {
+                self.last_cursor_xid.set(xid);
+                xlib::x_define_cursor(self.display(), self.handle.get(), xid);
             }
         }
     }

@@ -11,7 +11,8 @@ use ferroui_base::collections::{
     CollectionChangedHandler, FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs,
 };
 use ferroui_base::input::{
-    FocusChangedEventArgs, InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers, NavigationMethod,
+    FocusChangedEventArgs, FocusManager, InputElement, InputElementImpl, Key, KeyDeviceType, KeyEventArgs, KeyModifiers,
+    NavigationMethod,
 };
 use ferroui_base::interactivity::{
     Interactive, InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies,
@@ -908,6 +909,11 @@ impl CommandBar {
                 self.navigate_overflow(true);
                 e.set_handled(true);
             }
+            Key::Left | Key::Right => {
+                if self.is_open() {
+                    e.set_handled(true);
+                }
+            }
             Key::Home => {
                 self.focus_overflow_item(true, NavigationMethod::Directional);
                 e.set_handled(true);
@@ -917,10 +923,31 @@ impl CommandBar {
                 e.set_handled(true);
             }
             Key::Escape => {
-                self.set_current_value(Self::is_open_property(), false);
-                let overflow_button = self.overflow_button.borrow().clone();
-                if let Some(overflow_button) = overflow_button {
-                    overflow_button.focus_with(NavigationMethod::Unspecified, KeyModifiers::NONE);
+                if self.is_open() {
+                    let restore_focus_visible =
+                        matches!(e.key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote)
+                            || self.opened_via_keyboard.get()
+                            || FocusManager::get_focus_manager(self)
+                                .and_then(|fm| fm.get_focused_element())
+                                .is_some_and(|el| el.classes().contains(":focus-visible"));
+                    let method = if restore_focus_visible {
+                        NavigationMethod::Directional
+                    } else {
+                        NavigationMethod::Unspecified
+                    };
+                    let overflow_button = self.overflow_button.borrow().clone();
+                    // Move focus to the overflow button before closing the popup so closing
+                    // does not first restore focus to it with `NavigationMethod::Unspecified`
+                    // (which would make a follow-up `focus_with` a no-op and hide `:focus-visible`).
+                    if let Some(ref overflow_button) = overflow_button {
+                        overflow_button.focus_with(method, KeyModifiers::NONE);
+                    }
+                    self.set_current_value(Self::is_open_property(), false);
+                    if let Some(overflow_button) = overflow_button {
+                        if !overflow_button.is_focused() {
+                            overflow_button.focus_with(method, KeyModifiers::NONE);
+                        }
+                    }
                 }
                 e.set_handled(true);
             }

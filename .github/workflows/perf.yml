@@ -36,10 +36,14 @@ on:
         required: false
         default: false
       capi:
-        description: Measure the C samples of the C ABI (hello_world.c, gauge.c) on macOS, full and by use, static with dead stripping and dynamic, with the release and the dist profile, by crate, against the baseline (docs/binary-size.md, section 3.7)
+        description: Measure the C samples of the C ABI (hello_world.c, gauge.c) on macOS, full and by use, static with dead stripping and dynamic, with the release and the dist profile, by crate, and the cases of the C ABI size gate (the per-application libraries of the sample manifests, pay for use, the root check), against the baseline (docs/binary-size.md, section 3.7)
         type: boolean
         required: false
         default: false
+      capi_growth:
+        description: With capi and a baseline, the manifests and samples that use the change of the ref (comma separated, for example hello_world,gauge), whose growth the C ABI size gate reports instead of failing (docs/c-abi.md, section 17.2)
+        required: false
+        default: ""
       windows:
         description: Also build the ControlCatalog and the WinUI theme gallery on Windows (x86-64) with the release and the dist profile, and report the sizes of their executables (docs/binary-size.md)
         type: boolean
@@ -57,6 +61,11 @@ on:
         default: false
       platforms:
         description: Identical code folding elsewhere (#1001) - Android arm64 dist with --icf=safe and --icf=all, the link lines of iOS and macOS, and the wasm-opt passes of the browser catalog
+        type: boolean
+        required: false
+        default: false
+      pgo:
+        description: Measure LLVM IRPGO and hybrid thin-LTO + PGO release builds on macOS using scripts/perf/pgo_build.py (#2235)
         type: boolean
         required: false
         default: false
@@ -79,18 +88,22 @@ jobs:
       - name: Check out the report script
         uses: actions/checkout@v4
         with:
+          # One script, no submodules: a submodule fetch of this sparse, partial checkout fails
+          # on the runner (HTTP 400, a duplicate Authorization header) since ProGPU is one.
           path: tools
           sparse-checkout: scripts/perf-report.py
           sparse-checkout-cone-mode: false
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: measured
       - name: Check out the baseline
         if: inputs.baseline != ''
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.baseline }}
           path: baseline
       - uses: dtolnay/rust-toolchain@stable
@@ -195,6 +208,7 @@ jobs:
         if: matrix.tree == 'measured' || inputs.baseline != ''
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ matrix.tree == 'measured' && inputs.ref || inputs.baseline }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -389,6 +403,7 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The HelloWorld samples (docs/binary-size.md, section 3.6), hello_window, the declarative TodoMVC,
+  # the declarative gallery with the colour picker and the TreeDataGrid (view-gallery, #1549),
   # the WinUI theme gallery and the catalog on macOS, each built by itself as an application is, with
   # the release and the dist profile: the size of the executable as cargo writes it, stripped, and
   # its machine code (`__TEXT,__text`), and for the release profile the breakdown by crate of the
@@ -414,6 +429,7 @@ jobs:
         if: env.MEASURE == 'true'
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ env.SIDE_REF }}
       - uses: dtolnay/rust-toolchain@stable
         if: env.MEASURE == 'true'
@@ -437,7 +453,7 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p measured
-          for app in hello_window hello-world hello-world-component-host hello-world-builders hello-world-macros hello-world-hooks todo-mvc winui-theme-gallery winui-gallery control-catalog-desktop; do
+          for app in hello_window hello-world hello-world-component-host hello-world-builders hello-world-macros hello-world-hooks todo-mvc view-gallery winui-theme-gallery winui-gallery control-catalog-desktop; do
             case "$app" in
               winui-gallery) cargo build --locked --profile "$PROFILE" -p winui-gallery $gallery_features --bin winui-gallery; file="target/$PROFILE/winui-gallery" ;;
               hello_window) cargo build --locked --profile "$PROFILE" -p ferroui-desktop $features --example hello_window; file="target/$PROFILE/examples/hello_window" ;;
@@ -575,7 +591,7 @@ jobs:
       - name: Breakdown by crate
         if: env.MEASURE == 'true' && matrix.profile == 'release'
         run: |
-          for app in hello_window hello-world hello-world-builders todo-mvc control-catalog-desktop; do
+          for app in hello_window hello-world hello-world-builders todo-mvc view-gallery control-catalog-desktop; do
             {
               echo "### $app, release, by crate"
               echo
@@ -593,6 +609,7 @@ jobs:
             measured/hello-world
             measured/hello-world-builders
             measured/todo-mvc
+            measured/view-gallery
           retention-days: 7
           if-no-files-found: ignore
 
@@ -646,11 +663,13 @@ jobs:
           sparse-checkout: |
             scripts/capi/size_report.py
             scripts/capi/size_by_crate.py
+            scripts/capi/size_gate.py
           sparse-checkout-cone-mode: false
       - name: Check out the tree
         if: matrix.tree == 'measured' || inputs.baseline != ''
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ matrix.tree == 'measured' && inputs.ref || inputs.baseline }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -665,6 +684,14 @@ jobs:
         run: |
           python3 tools/scripts/capi/size_report.py --source tree --profile "$PROFILE" --label "$REF" \
             --work capi-size --json "capi-size-$TREE-$PROFILE.json" --markdown "$GITHUB_STEP_SUMMARY"
+      # The crates of each feature set of the dependency gate (scripts/capi/size_gate.py), to review a
+      # change of scripts/capi/allowed-dependencies.json; the gate itself runs in capi.yml.
+      - name: The dependencies of the C ABI
+        if: matrix.tree == 'measured' && matrix.profile == 'release'
+        run: |
+          if [ -f tree/scripts/capi/allowed-dependencies.json ]; then
+            python3 tools/scripts/capi/size_gate.py deps --print --root tree | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Keep the numbers
         if: matrix.tree == 'measured' || inputs.baseline != ''
         uses: actions/upload-artifact@v4
@@ -692,13 +719,22 @@ jobs:
           pattern: capi-size-*
           merge-multiple: true
       - name: Compare
+        env:
+          GROWTH: ${{ inputs.capi_growth }}
         run: |
+          # With the rules of the C ABI size gate (docs/c-abi.md, section 17.2): the job fails when
+          # a per-application library or a static by-use program grows without using the change,
+          # an area is over its pay-for-use budget, or the root check finds an export or a call
+          # outside a selection.
+          failed=0
           for profile in release dist; do
             if [ -f "capi-size-measured-$profile.json" ] && [ -f "capi-size-baseline-$profile.json" ]; then
               python3 tools/scripts/capi/size_report.py --compare "capi-size-measured-$profile.json" \
-                "capi-size-baseline-$profile.json" --markdown "$GITHUB_STEP_SUMMARY"
+                "capi-size-baseline-$profile.json" --markdown "$GITHUB_STEP_SUMMARY" \
+                --gate --allow-growth "$GROWTH" || failed=1
             fi
           done
+          exit $failed
 
   # The export trie of the iOS executables (#1049), simulator, dist.
   ios-exports:
@@ -718,6 +754,7 @@ jobs:
         if: env.MEASURE == 'true'
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ env.SIDE_REF }}
       - name: Check out the report of the export trie
         if: env.MEASURE == 'true'
@@ -769,6 +806,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -823,6 +861,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
       - name: Check out the link report
         uses: actions/checkout@v4
@@ -863,6 +902,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/browser-toolchain
         with:
@@ -932,11 +972,15 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
       - name: System packages
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libx11-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxtst-dev \
@@ -1023,11 +1067,15 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
       - name: System packages
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libx11-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxtst-dev \
@@ -1080,6 +1128,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
           path: tree
       - uses: dtolnay/rust-toolchain@stable
@@ -1120,6 +1169,7 @@ jobs:
       - name: Check out the ref
         uses: actions/checkout@v4
         with:
+          submodules: true
           ref: ${{ inputs.ref }}
       - name: Check out the report
         uses: actions/checkout@v4
@@ -1153,3 +1203,40 @@ jobs:
               | tee -a "$GITHUB_STEP_SUMMARY"
           done
           echo '```' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Opt-in LLVM IRPGO and hybrid thin-LTO + PGO measurement on macOS (#2235).
+  macos-pgo:
+    name: LLVM IRPGO and hybrid thin-LTO + PGO (macOS)
+    if: inputs.pgo
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Check out the ref
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+      - name: Run PGO pipeline on ferroui-gui-bench (quartz raster)
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          python3 scripts/perf/pgo_build.py \
+            --package ferroui-gui-bench --bin ferroui-gui-bench \
+            --no-default-features --features quartz \
+            --lto thin \
+            --hybrid-cold-crates default \
+            --startup-cmd '{bin} --backend quartz --surface raster --only app:30' \
+            --train-cmd '{bin} --backend quartz --surface raster --only app:300' \
+            --work-dir "$RUNNER_TEMP/pgo-work" \
+            --json-out "$RUNNER_TEMP/pgo-summary.json"
+          {
+            echo "## LLVM IRPGO + hybrid thin-LTO (`$REF` at `$(git rev-parse HEAD)`)"
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP/pgo-summary.json"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf "$RUNNER_TEMP/pgo-work"

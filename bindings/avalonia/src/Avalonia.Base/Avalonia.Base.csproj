@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Avalonia.Base</AssemblyName>
+    <RootNamespace>Avalonia.Base</RootNamespace>
+    <IsAvaloniaShimAssembly>true</IsAvaloniaShimAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+  </ItemGroup>
+</Project>

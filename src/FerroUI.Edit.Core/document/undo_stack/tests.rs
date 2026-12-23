@@ -479,3 +479,25 @@ fn panicking_custom_callback_releases_playback_and_update_guards() {
     stack.document().insert(0, "healthy").unwrap();
     assert_eq!(stack.document().text(), "healthy");
 }
+
+#[test]
+fn replay_enforces_size_limit_after_limit_shrink() {
+    let stack = UndoStack::new();
+    let value = Rc::new(Cell::new(0));
+    let events = Rc::new(RefCell::new(Vec::new()));
+    for i in 0..10 {
+        stack.push(action(&value, i, i + 1, &events)).unwrap();
+    }
+    for _ in 0..5 {
+        assert!(stack.undo().unwrap());
+    }
+    assert_eq!(stack.undo_count(), 5);
+    assert_eq!(stack.redo_count(), 5);
+    stack.set_size_limit(5);
+    for _ in 0..5 {
+        assert!(stack.undo().unwrap());
+        assert!(stack.redo_count() <= 5, "redo stack must never exceed size_limit during replay");
+    }
+    assert_eq!(stack.undo_count(), 0);
+    assert_eq!(stack.redo_count(), 5);
+}

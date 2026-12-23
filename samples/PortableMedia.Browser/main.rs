@@ -191,7 +191,8 @@ fn create() -> Ref<Control> {
         },
         Duration::from_millis(50),
         DispatcherPriority::NORMAL,
-    );
+    )
+    .detach();
     root.upcast()
 }
 #[wasm_bindgen(js_name=mediaProbe)]
@@ -216,6 +217,11 @@ pub fn clear() {
 }
 #[wasm_bindgen(js_name=runMain)]
 pub fn run_main(_query: &str) {
+    #[cfg(feature = "progpu")]
+    {
+        use ferroui_progpu::ProGpuApplicationExtensions;
+        ferroui_browser::register_progpu_renderer(|b| b.use_progpu());
+    }
     AppBuilder::configure::<App>()
         .with_inter_font()
         .with(Rc::new(FontManagerOptions {

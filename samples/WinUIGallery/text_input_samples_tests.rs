@@ -8,7 +8,7 @@ use ferroui_base::media::{Color, Colors, FontStyle, IBrush, TextWrapping};
 use ferroui_base::Ref;
 use ferroui_controls::{
     Control, INumberBoxNumberFormatter, NumberBox, NumberBoxSpinButtonPlacementMode, RadioButtons,
-    RichTextBlock, TextBlock, TextBox, ToggleSwitch,
+    TextBlock, TextBox, ToggleSwitch,
 };
 use std::rc::Rc;
 
@@ -88,6 +88,7 @@ fn text_box_examples_keep_the_source_properties() {
     assert_eq!(multi_line.text_wrapping(), TextWrapping::Wrap);
     assert_eq!(multi_line.min_width(), 400.0);
     assert_eq!(color(multi_line.selection_brush()), Some(Colors::GREEN));
+    assert!(multi_line.is_spell_check_enabled());
 }
 
 #[test]

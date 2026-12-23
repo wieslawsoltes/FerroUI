@@ -334,7 +334,7 @@ fn source_timer_states_with_controlled_delivery_and_no_pending_cycles() {
                 let delivery = timer.tick(move |_| {
                     observed.set(true);
                     done.set_continue(false);
-                });
+                }).detach();
                 let expired = frame.clone();
                 let timeout = DispatcherTimer::run_once(
                     move || expired.set_continue(false),
@@ -448,7 +448,7 @@ fn source_reentrant_update_order_and_native_static_metadata() {
                     }
                 ));
             }
-        });
+        }).detach();
         let trace = order.clone();
         let weak = t.downgrade();
         let b = t.property_changed(move |e| {
@@ -467,7 +467,7 @@ fn source_reentrant_update_order_and_native_static_metadata() {
                     .unwrap()
                     .set_description(Some("Reentrant".into()));
             }
-        });
+        }).detach();
         t.set_title(Some("Changed".into()));
         assert_eq!(json!(*order.borrow()), c["reentry"]["order"]);
         assert_eq!(state(&t), c["reentry"]["state"]);

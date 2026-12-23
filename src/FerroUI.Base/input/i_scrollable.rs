@@ -1,4 +1,6 @@
+use super::ScrollPhysics;
 use crate::{Size, Vector};
+use std::rc::Rc;
 
 /// Interface implemented by scrollable controls.
 ///
@@ -24,4 +26,20 @@ pub trait IScrollable {
 
     /// Whether the content can be scrolled vertically.
     fn can_vertically_scroll(&self) -> bool;
+
+    /// The physics of the touch scrolling of this scrollable: the fling of a released scroll
+    /// gesture and the overscroll at its edges. `None`, the default, is the standard inertia
+    /// ([`StandardScrollPhysics`](super::StandardScrollPhysics)). Asked once per fling. A FerroUI
+    /// addition (#1840).
+    fn scroll_physics(&self) -> Option<Rc<dyn ScrollPhysics>> {
+        None
+    }
+
+    /// Whether a touch drag that starts at an edge of this scrollable and pulls past it starts a
+    /// scroll gesture (the scrollable shows an overscroll effect) rather than leaving the drag to
+    /// a scrollable around it. `false` by default. Asked only for a drag at an edge. A FerroUI
+    /// addition (#1840).
+    fn can_overscroll(&self) -> bool {
+        false
+    }
 }

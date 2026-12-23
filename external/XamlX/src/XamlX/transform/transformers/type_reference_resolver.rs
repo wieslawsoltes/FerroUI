@@ -112,7 +112,16 @@ impl TypeReferenceResolver {
         };
 
         let configuration = context.configuration();
+        // A name the XML namespace keeps for a type that was renamed.
+        let name = xmlns
+            .and_then(|xmlns| configuration.xmlns_mappings.type_aliases.get(xmlns))
+            .and_then(|aliases| aliases.get(name))
+            .map_or(name, String::as_str);
         let mut found: Option<Rc<dyn IXamlType>> = None;
+        let must_be_unique = xmlns.is_some_and(|xmlns| {
+            configuration.type_mappings.unambiguous_xml_namespaces.iter().any(|unique| unique == xmlns)
+        });
+        let ambiguous: RefCell<Option<(Rc<dyn IXamlType>, Rc<dyn IXamlType>)>> = RefCell::new(None);
 
         // Try to resolve from system
         if xmlns == Some(XamlNamespaces::XAML2006) {
@@ -126,6 +135,7 @@ impl TypeReferenceResolver {
             if let Some(resolved_namespaces) = resolved_namespaces.filter(|r| !r.is_empty()) {
                 found = attempt(
                     &|formed_name: &str| {
+                        let mut first: Option<Rc<dyn IXamlType>> = None;
                         for resolved_ns in &resolved_namespaces {
                             let rname = format!("{}.{}", resolved_ns.clr_namespace, formed_name);
                             let mut sub_res: Option<Rc<dyn IXamlType>> = None;
@@ -144,23 +154,63 @@ impl TypeReferenceResolver {
                                 }
                             }
 
-                            if sub_res.is_some() {
-                                return sub_res;
+                            let Some(candidate) = sub_res else { continue };
+                            if !must_be_unique {
+                                return Some(candidate);
+                            }
+                            match &first {
+                                None => first = Some(candidate),
+                                Some(kept) if !kept.equals(&*candidate) => {
+                                    *ambiguous.borrow_mut() = Some((kept.clone(), candidate));
+                                    return first;
+                                }
+                                Some(_) => {}
                             }
                         }
 
-                        None
+                        first
                     },
                     name,
                 );
             }
         }
 
-        if !type_arguments.is_empty() {
-            found = match found {
-                Some(f) => Some(f.make_generic_type(&targs)?),
-                None => None,
+        if let Some((one, other)) = ambiguous.into_inner() {
+            let described = |type_: &Rc<dyn IXamlType>| {
+                let assembly = type_.assembly().map_or_else(String::new, |assembly| assembly.name());
+                format!("{} (assembly {assembly})", type_.full_name())
             };
+            return Err(XamlError::transform_exception(
+                format!(
+                    "The name {name} is ambiguous in the XML namespace {}: it is both {} and {}. \
+                     Use a prefix for the namespace of the one you mean",
+                    xmlns.unwrap_or(""),
+                    described(&one),
+                    described(&other)
+                ),
+                Some(line_info),
+            ));
+        }
+
+        if let Some(f) = found.clone() {
+            if !targs.is_empty() {
+                // Nullable<T> only accepts non-nullable value types.
+                let nullable_t = &context.configuration().well_known_types().nullable_t;
+                if f.equals(&**nullable_t) && (!targs[0].is_value_type() || targs[0].is_nullable()) {
+                    let arguments: Vec<String> = targs.iter().map(|a| a.get_full_name()).collect();
+                    return Err(XamlError::transform_exception(
+                        format!(
+                            "Unable to construct generic type {} with arguments {}: type argument {} must be a \
+                             non-nullable value type",
+                            f.get_full_name(),
+                            arguments.join(", "),
+                            targs[0].get_full_name()
+                        ),
+                        Some(line_info),
+                    ));
+                }
+                found = Some(f.make_generic_type(&targs)?);
+            }
         }
         if let Some(found) = found {
             let is_markup_extension = is_markup_extension || found.name().ends_with("Extension");
@@ -171,9 +221,15 @@ impl TypeReferenceResolver {
             ));
         }
 
+        let hint = configuration
+            .type_mappings
+            .unresolved_type_hint
+            .as_ref()
+            .and_then(|hint| hint(xmlns.unwrap_or(""), name))
+            .map_or_else(String::new, |hint| format!(". {hint}"));
         Err(XamlError::transform_exception(
             format!(
-                "Unable to resolve type {} from namespace {}",
+                "Unable to resolve type {} from namespace {}{hint}",
                 name,
                 xmlns.unwrap_or("")
             ),

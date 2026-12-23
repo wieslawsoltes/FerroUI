@@ -5,10 +5,10 @@
   <Panel.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Accents/Fluent.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/DockTarget.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/GlobalDockTarget.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/DockAdornerWindow.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Accents/Fluent.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/DockTarget.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/GlobalDockTarget.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/DockAdornerWindow.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Panel.Resources>

@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -157,7 +156,7 @@
       <StaticResource x:Key="ListViewItemSelectionIndicatorPressedBrush" ResourceKey="AccentFillColorDefaultBrush" />
       <StaticResource x:Key="ListViewItemSelectionIndicatorDisabledBrush" ResourceKey="AccentFillColorDisabledBrush" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <SolidColorBrush x:Key="ListViewItemBorderBackground" Color="{DynamicResource SystemColorButtonFaceColor}" />
       <SolidColorBrush x:Key="ListViewItemBackground" Color="{DynamicResource SystemColorWindowColor}" />
       <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="{DynamicResource SystemColorHighlightColor}" />

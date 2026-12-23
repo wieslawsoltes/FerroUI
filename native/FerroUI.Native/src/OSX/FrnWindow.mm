@@ -221,7 +221,7 @@
     _menu = menu;
 }
 
--(CLASS_NAME*_Nonnull)  initWithParent: (WindowBaseImpl*_Nonnull) parent contentRect: (NSRect)contentRect styleMask: (NSWindowStyleMask)styleMask;
+-(CLASS_NAME*_Nonnull)  initWithParent: (const ComPtr<WindowBaseImpl>&) parent contentRect: (NSRect)contentRect styleMask: (NSWindowStyleMask)styleMask;
 {
     // https://jameshfisher.com/2020/07/10/why-is-the-contentrect-of-my-nswindow-ignored/
     // create nswindow with specific contentRect, otherwise we wont be able to resize the window
@@ -647,15 +647,9 @@
             break;
 
             case NSEventTypeMouseEntered:
-            {
-                parent->UpdateCursor();
-            }
-                break;
-
             case NSEventTypeMouseExited:
-            {
-                [[NSCursor arrowCursor] set];
-            }
+                // One copy for the window and the panel class, which both compile this file.
+                parent->OnTrackingAreaEvent(event);
                 break;
 
             default:
@@ -678,7 +672,7 @@
     if (automationPeer == nullptr || !automationPeer->IsRootProvider())
         return nil;
 
-    ComPtr<IFrnAutomationPeer> focusedPeer(automationPeer->RootProvider_GetFocus(), true);
+    ComPtr<IFrnAutomationPeer> focusedPeer = automationPeer->RootProvider_GetFocus();
     if (focusedPeer == nullptr)
         return nil;
 
@@ -691,10 +685,10 @@
     if (automationPeer == nullptr)
         return nil;
 
-    return GetNSStringAndRelease(automationPeer->GetAutomationId());
+    return GetNSString(automationPeer->GetAutomationId());
 }
 
-- (IFrnAutomationPeer* _Nullable) automationPeer
+- (ComPtr<IFrnAutomationPeer>) automationPeer
 {
     auto parent = _parent.tryGet();
     if (parent && _automationPeer == nullptr)
@@ -702,8 +696,8 @@
         auto peer = parent->BaseEvents->GetAutomationPeer();
         if (peer != nullptr)
         {
-            _automationPeer.setNoAddRef(peer);
-            _automationNode.setNoAddRef(new FrnAutomationNode(self));
+            _automationPeer = peer;
+            _automationNode = comnew<FrnAutomationNode>(self);
             _automationPeer->SetNode(_automationNode);
         }
     }

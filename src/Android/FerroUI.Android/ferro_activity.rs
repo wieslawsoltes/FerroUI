@@ -9,7 +9,10 @@ use crate::back_pressed_callback::BackPressedCallback;
 use crate::ferro_main_activity::FerroMainActivity;
 use crate::ferro_view::FerroView;
 use crate::i_activity_result_handler::{ActivityResultHandler, IActivityResultHandler, RequestPermissionsResultHandler};
-use crate::i_android_navigation_service::{AndroidBackRequestedEventArgs, IActivityNavigationService};
+use crate::i_android_navigation_service::{
+    back_callback_kind, AndroidBackEvent, AndroidBackGesturePhase, AndroidBackRequestedEventArgs, BackCallbackKind,
+    IActivityNavigationService,
+};
 use crate::i_ferro_activity::IFerroActivity;
 use crate::interop::java::{call_boolean, call_object, call_void, string_of, JavaObject, JavaRef, JavaValue};
 use crate::interop::natives::{next_handle, sdk_int};
@@ -30,6 +33,7 @@ ferroui_base::ferro_thread_local! {
 }
 
 type ActivatedHandlers = Rc<HandlerList<dyn Fn(&ActivatedEventArgs)>>;
+type BackGestureHandlers = Rc<HandlerList<dyn Fn(AndroidBackGesturePhase, &AndroidBackEvent)>>;
 
 /// Common implementation of an android activity that is integrated with
 /// views of the framework. The main activity of an application is a
@@ -48,6 +52,16 @@ pub struct FerroActivity {
     activity_result: RefCell<Option<ActivityResultHandler>>,
     request_permissions_result: RefCell<Option<RequestPermissionsResultHandler>>,
     back_requested: Rc<HandlerList<dyn Fn(&AndroidBackRequestedEventArgs)>>,
+    /// The predictive back gesture (#1825).
+    back_gesture: BackGestureHandlers,
+    /// Whether the activity is between `onStart` and `onStop`.
+    started: Cell<bool>,
+    /// Whether the application takes a back now, as its top level reported (#1825).
+    takes_back: Cell<bool>,
+    /// Whether the application follows the predictive back gesture.
+    follows_back_gesture: Cell<bool>,
+    /// The back callback the Java activity has registered.
+    back_callback: Cell<BackCallbackKind>,
 }
 
 /// Whether two contents are the same object (`_content != value`).
@@ -94,6 +108,11 @@ impl FerroActivity {
         Self::from_handle(handle)
     }
 
+    /// The activity of the system.
+    pub(crate) fn java(&self) -> &JavaObject {
+        &self.java
+    }
+
     /// The activity whose activity of the system is `java`.
     pub(crate) fn from_java(java: &dyn JavaRef) -> Option<Rc<FerroActivity>> {
         ACTIVITIES.with(|activities| {
@@ -134,6 +153,28 @@ impl FerroActivity {
         self.raise_back_requested(&event_args);
 
         self.should_navigate_back.set(!event_args.handled());
+    }
+
+    /// A sample of the predictive back gesture (API 34): `onBackStarted`, `onBackProgressed` or
+    /// `onBackCancelled` of the back callback that follows it.
+    pub(crate) fn on_back_gesture(&self, phase: AndroidBackGesturePhase, event: AndroidBackEvent) {
+        for (_, handler) in self.back_gesture.snapshot().iter() {
+            handler(phase, &event);
+        }
+    }
+
+    /// Registers the back callback the registration rule asks for, when it changed
+    /// ([`back_callback_kind`]).
+    fn update_back_callback(&self) {
+        let kind = back_callback_kind(
+            sdk_int(),
+            self.started.get(),
+            self.takes_back.get(),
+            self.follows_back_gesture.get(),
+        );
+        if self.back_callback.replace(kind) != kind {
+            call_void(&self.java, "setBackCallback", "(I)V", &[JavaValue::Int(kind as i32)]);
+        }
     }
 
     fn raise_back_requested(&self, event_args: &AndroidBackRequestedEventArgs) {
@@ -180,6 +221,24 @@ impl FerroActivity {
         }
     }
 
+    /// The keyboard shortcuts of the top level of the activity, as `onProvideKeyboardShortcuts`
+    /// of the Java activity reads them (#1860).
+    pub(crate) fn keyboard_shortcuts(&self) -> Vec<String> {
+        let Some(top_level) = self.view().and_then(|view| view.top_level()) else {
+            return Vec::new();
+        };
+        crate::platform::android_platform_menu::keyboard_shortcuts(&top_level)
+            .iter()
+            .map(|shortcut| shortcut.encode())
+            .collect()
+    }
+
+    /// Shows the keyboard shortcuts helper of the system (`requestShowKeyboardShortcuts`), as
+    /// Meta+/ does. Not from the reference (#1860).
+    pub fn request_show_keyboard_shortcuts(&self) {
+        call_void(&self.java, "requestShowKeyboardShortcuts", "()V", &[]);
+    }
+
     /// The activity of the system.
     pub fn java_object(&self) -> &JavaObject {
         &self.java
@@ -218,6 +277,11 @@ impl FerroActivity {
             activity_result: RefCell::new(None),
             request_permissions_result: RefCell::new(None),
             back_requested: Rc::new(HandlerList::new()),
+            back_gesture: Rc::new(HandlerList::new()),
+            started: Cell::new(false),
+            takes_back: Cell::new(false),
+            follows_back_gesture: Cell::new(true),
+            back_callback: Cell::new(BackCallbackKind::None),
         });
         ACTIVITIES.with(|activities| activities.borrow_mut().insert(handle, this.clone()));
 
@@ -239,21 +303,50 @@ impl FerroActivity {
 
     pub(crate) fn on_stop(&self) {
         raise(&self.on_deactivated, ActivatedEventArgs::new(ActivationKind::Background));
+        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+            ferroui_base::platform::MemoryTrimLevel::Background,
+        );
 
+        self.started.set(false);
         if sdk_int() >= 33 {
-            let removed = self.current_back_pressed_callback.borrow_mut().take();
-            if removed.is_some() {
-                call_void(&self.java, "removeBackCallback", "()V", &[]);
-            }
+            self.current_back_pressed_callback.borrow_mut().take();
+            self.update_back_callback();
         }
+    }
+
+    /// Handles Android `ComponentCallbacks2.onTrimMemory(int level)` callbacks.
+    pub fn on_trim_memory(&self, level: i32) {
+        // Android ComponentCallbacks2 constants:
+        // TRIM_MEMORY_UI_HIDDEN = 20, TRIM_MEMORY_BACKGROUND = 40,
+        // TRIM_MEMORY_MODERATE = 60, TRIM_MEMORY_COMPLETE = 80,
+        // TRIM_MEMORY_RUNNING_MODERATE = 5, TRIM_MEMORY_RUNNING_LOW = 10,
+        // TRIM_MEMORY_RUNNING_CRITICAL = 15.
+        let trim = if level >= 60 || level == 15 {
+            ferroui_base::platform::MemoryTrimLevel::Critical
+        } else if level >= 10 {
+            ferroui_base::platform::MemoryTrimLevel::Background
+        } else {
+            ferroui_base::platform::MemoryTrimLevel::Idle
+        };
+        ferroui_base::rendering::composition::Compositor::request_memory_trim(trim);
+    }
+
+    /// Handles Android `ComponentCallbacks.onLowMemory()` callbacks.
+    pub fn on_low_memory(&self) {
+        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+            ferroui_base::platform::MemoryTrimLevel::Critical,
+        );
     }
 
     pub(crate) fn on_start(self: &Rc<Self>) {
         raise(&self.on_activated, ActivatedEventArgs::new(ActivationKind::Background));
 
+        self.started.set(true);
         if sdk_int() >= 33 {
             *self.current_back_pressed_callback.borrow_mut() = Some(BackPressedCallback::new(self));
-            call_void(&self.java, "addBackCallback", "()V", &[]);
+            // Registered only while the application takes a back (#1825): otherwise the system
+            // shows its own back to home.
+            self.update_back_callback();
         }
     }
 
@@ -369,6 +462,24 @@ impl IActivityNavigationService for FerroActivity {
         Disposable::create(move || {
             back_requested.remove(token);
         })
+    }
+
+    fn back_gesture(&self, handler: Rc<dyn Fn(AndroidBackGesturePhase, &AndroidBackEvent)>) -> Rc<dyn IDisposable> {
+        let token = self.back_gesture.add(handler);
+        let back_gesture = self.back_gesture.clone();
+        Disposable::create(move || {
+            back_gesture.remove(token);
+        })
+    }
+
+    fn set_takes_back(&self, takes_back: bool) {
+        self.takes_back.set(takes_back);
+        self.update_back_callback();
+    }
+
+    fn set_follows_back_gesture(&self, follows: bool) {
+        self.follows_back_gesture.set(follows);
+        self.update_back_callback();
     }
 }
 

@@ -1,0 +1,6 @@
+# The stable IDs of the generated items of `ferroui_winui` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_winui::WindowsAppSdkOptions
+2	function ferroui_winui::parse_major_minor
+3	assoc_const ferroui_winui::WindowsAppSdkOptions::OPTIONS_NONE
+4	assoc_const ferroui_winui::WindowsAppSdkOptions::OPTIONS_ON_NO_MATCH_SHOW_UI
+5	assoc_const ferroui_winui::WindowsAppSdkOptions::RELEASE_MAJOR_MINOR

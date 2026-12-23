@@ -32,6 +32,15 @@ impl AutomationElementIdentifiers {
         &PROPERTY
     }
 
+    /// Identifies the is enabled automation property. The is enabled property value is returned by
+    /// the `AutomationPeer::is_enabled` method. A control peer raises it when the effective enabled
+    /// state of its control changes (`InputElement::IsEffectivelyEnabled`), which follows the
+    /// `IsEnabled` of the control and of its ancestors.
+    pub fn is_enabled_property() -> &'static AutomationProperty {
+        static PROPERTY: AutomationProperty = AutomationProperty::new();
+        &PROPERTY
+    }
+
     /// Identifies the item status automation property. The item status property value is returned
     /// by the `AutomationPeer::get_item_status` method.
     pub fn item_status_property() -> &'static AutomationProperty {
@@ -42,6 +51,20 @@ impl AutomationElementIdentifiers {
     /// Identifies the landmark type automation property. The class name property value is returned
     /// by the `AutomationPeer::get_landmark_type` method.
     pub fn landmark_type_property() -> &'static AutomationProperty {
+        static PROPERTY: AutomationProperty = AutomationProperty::new();
+        &PROPERTY
+    }
+
+    /// Identifies the localized landmark type automation property. The property value is returned
+    /// by the `AutomationPeer::get_localized_landmark_type` method.
+    pub fn localized_landmark_type_property() -> &'static AutomationProperty {
+        static PROPERTY: AutomationProperty = AutomationProperty::new();
+        &PROPERTY
+    }
+
+    /// Identifies the full description automation property. The property value is returned by the
+    /// `AutomationPeer::get_full_description` method.
+    pub fn full_description_property() -> &'static AutomationProperty {
         static PROPERTY: AutomationProperty = AutomationProperty::new();
         &PROPERTY
     }

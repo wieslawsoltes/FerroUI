@@ -107,6 +107,17 @@ fn nothing_in_the_framework_depends_on_this_crate() {
             continue;
         }
         let manifest = std::fs::read_to_string(root.join(member).join("Cargo.toml")).unwrap();
+        // Opt-in C ABI area shim crate: `ferroui-fonts-web` must stay strictly optional so
+        // applications that do not enable the `fonts-web` feature never link it (#2101).
+        if member == "src/FerroUI.CApi.Frameworks" {
+            let dep_line = manifest
+                .lines()
+                .find(|line| line.trim_start().starts_with("ferroui-fonts-web ="))
+                .expect("expected ferroui-fonts-web dependency in FerroUI.CApi.Frameworks");
+            assert!(dep_line.contains("optional = true"), "{member} must keep ferroui-fonts-web optional");
+            checked += 1;
+            continue;
+        }
         assert!(!manifest.contains("ferroui-fonts-web"), "{member} depends on the web fonts");
         checked += 1;
     }

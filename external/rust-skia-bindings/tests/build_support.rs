@@ -8,6 +8,8 @@ mod build_support {
     pub mod cargo;
     pub mod clang;
     pub mod features;
+    pub mod graphite_dawn;
+    pub mod graphite_metal_lifetime;
     pub mod platform;
     pub mod skia;
     pub mod skia_bindgen;

@@ -122,6 +122,7 @@ impl ManagedFileChooser {
     }
 
     pub fn new() -> Ref<Self> {
+        crate::register_types::register_file_chooser_types();
         instantiate(Self::construct())
     }
 

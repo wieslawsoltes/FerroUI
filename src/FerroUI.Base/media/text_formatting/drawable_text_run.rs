@@ -1,5 +1,7 @@
 use crate::media::text_formatting::{ITextDrawingSink, TextRun};
+use crate::media::IBrush;
 use crate::{Point, Size};
+use std::rc::Rc;
 
 /// A text run that supports drawing content.
 ///
@@ -13,4 +15,17 @@ pub trait DrawableTextRun: TextRun {
 
     /// Draws the run at the given origin.
     fn draw(&self, drawing_context: &mut dyn ITextDrawingSink, origin: Point);
+
+    /// Draws the run at the given origin using `foreground` instead of the run's own foreground
+    /// brush, without re-shaping or rebuilding the run.
+    #[doc(hidden)]
+    fn draw_with_foreground(
+        &self,
+        drawing_context: &mut dyn ITextDrawingSink,
+        origin: Point,
+        foreground: (Option<&Rc<dyn IBrush>>,),
+    ) {
+        let _ = foreground;
+        self.draw(drawing_context, origin);
+    }
 }

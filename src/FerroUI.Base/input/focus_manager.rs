@@ -479,7 +479,14 @@ impl FocusManager {
                     focus_options.focused_element_bounds = Some(bounds);
                 }
 
-                self.xy_focus.get_next_focusable_element(direction, Some(focused), None, update_manifolds, focus_options)
+                let engaged = XYFocus::find_engaged_control(focused);
+                self.xy_focus.get_next_focusable_element(
+                    direction,
+                    Some(focused),
+                    engaged.as_ref(),
+                    update_manifolds,
+                    focus_options,
+                )
             }
             _ => {
                 let is_reverse = direction == NavigationDirection::Previous;

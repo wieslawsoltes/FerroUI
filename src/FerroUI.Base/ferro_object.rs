@@ -12,7 +12,9 @@ use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::fmt;
 use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use smallvec::SmallVec;
 
 #[cfg(test)]
 #[path = "tests/current_value_restore_tests.rs"]
@@ -26,6 +28,106 @@ pub(crate) type InstanceDataMap = Vec<(TypeId, Rc<dyn Any>)>;
 
 type PropertyChangedHandler = dyn Fn(&FerroPropertyChangedEventArgs<'_>);
 type SuppressedLocalValueHandler = dyn Fn(&FerroObject, &'static FerroProperty);
+
+const WILDCARD_PROPERTY_ID: u32 = u32::MAX;
+static NEXT_PROPERTY_CHANGED_TOKEN: AtomicU64 = AtomicU64::new(1);
+
+struct PropertyChangedListenerState {
+    entries: SmallVec<[(u64, u32, Rc<PropertyChangedHandler>); 2]>,
+    wildcard_count: u32,
+}
+
+/// One-pointer-wide property-changed listener store supporting both wildcard listeners and
+/// single-property listeners (e.g. `TemplateBindingExpression`), preserving exact registration
+/// order while avoiding O(P · T) closure dispatch and preserving `hears_inherited` pruning.
+struct PropertyChangedListeners {
+    state: Cell<Option<Rc<PropertyChangedListenerState>>>,
+}
+
+impl PropertyChangedListeners {
+    const fn new() -> Self {
+        Self { state: Cell::new(None) }
+    }
+
+    #[inline]
+    fn with<R>(&self, f: impl FnOnce(&mut Option<Rc<PropertyChangedListenerState>>) -> R) -> R {
+        let mut state = self.state.take();
+        let result = f(&mut state);
+        self.state.set(state);
+        result
+    }
+
+    fn make_mut(state: &mut Rc<PropertyChangedListenerState>) -> &mut PropertyChangedListenerState {
+        if Rc::get_mut(state).is_none() {
+            let copy = PropertyChangedListenerState {
+                entries: state.entries.iter().map(|(tok, pid, h)| (*tok, *pid, h.clone())).collect(),
+                wildcard_count: state.wildcard_count,
+            };
+            *state = Rc::new(copy);
+        }
+        Rc::get_mut(state).expect("uniquely owned after copy")
+    }
+
+    fn add(&self, property_id: u32, handler: Rc<PropertyChangedHandler>) -> u64 {
+        let token = NEXT_PROPERTY_CHANGED_TOKEN.fetch_add(1, Ordering::Relaxed);
+        self.with(|state| {
+            let state = state.get_or_insert_with(|| {
+                Rc::new(PropertyChangedListenerState { entries: SmallVec::new(), wildcard_count: 0 })
+            });
+            let inner = Self::make_mut(state);
+            inner.entries.push((token, property_id, handler));
+            if property_id == WILDCARD_PROPERTY_ID {
+                inner.wildcard_count += 1;
+            }
+        });
+        token
+    }
+
+    fn remove(&self, token: u64) -> bool {
+        let removed: Option<Rc<PropertyChangedHandler>> = self.with(|state| {
+            let rc = state.as_mut()?;
+            let index = rc.entries.binary_search_by_key(&token, |(t, _, _)| *t).ok()?;
+            let inner = Self::make_mut(rc);
+            let (_, pid, handler) = inner.entries.remove(index);
+            if pid == WILDCARD_PROPERTY_ID {
+                inner.wildcard_count -= 1;
+            }
+            if inner.entries.is_empty() {
+                *state = None;
+            }
+            Some(handler)
+        });
+        removed.is_some()
+    }
+
+    #[inline]
+    fn len(&self) -> usize {
+        self.with(|state| state.as_ref().map_or(0, |s| s.entries.len()))
+    }
+
+    #[inline]
+    fn hears_property(&self, property_id: u32) -> bool {
+        self.with(|state| {
+            let Some(s) = state.as_ref() else { return false };
+            if s.wildcard_count > 0 {
+                return true;
+            }
+            s.entries.iter().any(|(_, pid, _)| *pid == property_id)
+        })
+    }
+
+    #[inline]
+    fn snapshot_for(&self, property_id: u32) -> Option<Rc<PropertyChangedListenerState>> {
+        self.with(|state| {
+            let s = state.as_ref()?;
+            if s.wildcard_count > 0 || s.entries.iter().any(|(_, pid, _)| *pid == property_id) {
+                Some(s.clone())
+            } else {
+                None
+            }
+        })
+    }
+}
 
 #[derive(Default)]
 struct SuppressedLocalValueHandlers(HandlerList<SuppressedLocalValueHandler>);
@@ -50,6 +152,22 @@ pub struct FerroObjectVTable {
     pub update_data_validation: fn(&FerroObject, &'static FerroProperty, BindingValueType, Option<&BindingError>),
 }
 
+/// The inheritance children of an object, in the order they were added.
+type InheritanceChildren = RefCell<std::collections::VecDeque<WeakRef<FerroObject>>>;
+
+/// The bytes a development build adds to every object: the record of local writes that hot reload
+/// keeps in a debug build (`local_write_versions` of the value store, with
+/// `cfg(all(debug_assertions, feature = "hot-reload"))`), and 0 in the build that ships. The size
+/// tests of the object and of the element classes take it off, so that they hold the sizes of the
+/// build that ships in every build, the test run of the whole workspace included (where
+/// `ferroui-hot-reload` turns the feature on).
+#[doc(hidden)]
+pub const DEVELOPMENT_OBJECT_BYTES: usize = if cfg!(all(debug_assertions, feature = "hot-reload")) {
+    std::mem::size_of::<RefCell<Vec<(u32, u64, u64)>>>()
+} else {
+    0
+};
+
 /// An object with [`FerroProperty`] support: the root of the class hierarchy.
 #[repr(C)]
 pub struct FerroObject {
@@ -63,8 +181,11 @@ pub struct FerroObject {
     /// a panel unlinks its children from the first or from the last, and each is found at once
     /// and removed without moving the others (FerroUI deviation, desktop-performance.md section
     /// 9.21: removing every child of a parent was quadratic in their number).
-    inheritance_children: RefCell<std::collections::VecDeque<WeakRef<FerroObject>>>,
-    property_changed: HandlerList<PropertyChangedHandler>,
+    ///
+    /// Made with the first child (FerroUI deviation, section 9.107): the leaves of a tree, a
+    /// large part of its elements, never have one, and the list in the object was 40 bytes.
+    inheritance_children: OnceCell<Box<InheritanceChildren>>,
+    property_changed: PropertyChangedListeners,
     /// The dispatcher of the thread that owns this object; resolved the first
     /// time it is asked for, so that constructing an object costs nothing.
     dispatcher: OnceCell<Arc<Dispatcher>>,
@@ -285,8 +406,8 @@ impl FerroObject {
             vtable: Cell::new(None),
             values: ValueStore::new(),
             inheritance_parent: OptionCell::new(),
-            inheritance_children: RefCell::new(std::collections::VecDeque::new()),
-            property_changed: HandlerList::new(),
+            inheritance_children: OnceCell::new(),
+            property_changed: PropertyChangedListeners::new(),
             dispatcher: OnceCell::new(),
         }
     }
@@ -349,8 +470,9 @@ impl FerroObject {
         previous.and_then(|value| value.downcast::<T>().ok())
     }
 
-    /// Whether the rare part of the value store was allocated (for the tests of the slots).
-    #[cfg(test)]
+    /// Whether the rare part of the value store was allocated (for the tests of the slots, which
+    /// measure the build that ships: 64-bit, without tagged weak references).
+    #[cfg(all(test, target_pointer_width = "64", not(feature = "tagged-weak-references")))]
     pub(crate) fn values_have_rare_part(&self) -> bool {
         self.values.instance_data().is_some()
     }
@@ -538,7 +660,7 @@ impl FerroObject {
         }
         self.inheritance_parent.set(value.map(Ref::downgrade));
         if let Some(new) = value {
-            let mut children = new.inheritance_children.borrow_mut();
+            let mut children = new.inheritance_children.get_or_init(Default::default).borrow_mut();
             if children.len() == children.capacity() {
                 // Before growing, forget children that were dropped without
                 // being detached (amortised constant time).
@@ -552,7 +674,8 @@ impl FerroObject {
     fn remove_inheritance_child(&self, child: &FerroObject) {
         let child = child.to_ref();
         // A child is in the list once at most: the first entry found from either end is it.
-        let mut children = self.inheritance_children.borrow_mut();
+        let Some(children) = self.inheritance_children.get() else { return };
+        let mut children = children.borrow_mut();
         let (mut front, mut back) = (0, children.len());
         while front < back {
             if children[front].points_to(&child) {
@@ -573,13 +696,14 @@ impl FerroObject {
     /// of the children for every object a change propagates through. A child
     /// that was dropped without being detached is skipped.
     pub(crate) fn for_each_inheritance_child(&self, mut f: impl FnMut(&Ref<FerroObject>)) {
-        let count = self.inheritance_children.borrow().len();
+        let Some(children) = self.inheritance_children.get() else { return };
+        let count = children.borrow().len();
         for index in 0..count {
             // Deviation (DEVIATIONS.md, Property system): upstream's
             // `children[i]` throws past the end; here the list holds weak
             // references and `inheritance_children` prunes dropped children,
             // which can shorten it during the loop, so the loop stops instead.
-            let child = match self.inheritance_children.borrow().get(index) {
+            let child = match children.borrow().get(index) {
                 Some(child) => child.upgrade(),
                 None => break,
             };
@@ -595,11 +719,12 @@ impl FerroObject {
     #[cfg(feature = "testing")]
     #[doc(hidden)]
     pub fn inheritance_child_entries(&self) -> usize {
-        self.inheritance_children.borrow().len()
+        self.inheritance_children.get().map_or(0, |children| children.borrow().len())
     }
 
     pub(crate) fn inheritance_children(&self) -> Vec<Ref<FerroObject>> {
-        let mut children = self.inheritance_children.borrow_mut();
+        let Some(children) = self.inheritance_children.get() else { return Vec::new() };
+        let mut children = children.borrow_mut();
         if children.is_empty() {
             return Vec::new();
         }
@@ -1115,19 +1240,39 @@ impl FerroObject {
 
     // --- change notification ----------------------------------------------
 
-    /// Subscribes to property changes on this object. Disposing the returned
-    /// handle unsubscribes.
+    /// Subscribes to property changes on this object. Dropping the returned
+    /// guard unsubscribes (#1911); [`Subscription::detach`](crate::reactive::Subscription::detach)
+    /// keeps the handler for the life of the object and gives a handle that
+    /// can still dispose it.
     pub fn property_changed(
         &self,
         handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
-    ) -> Rc<dyn IDisposable> {
-        let token = self.property_changed.add(Rc::new(handler));
+    ) -> crate::reactive::Subscription {
+        let token = self.property_changed.add(WILDCARD_PROPERTY_ID, Rc::new(handler));
         let weak = self.to_weak();
-        Disposable::create(move || {
+        crate::reactive::Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
                 this.property_changed.remove(token);
             }
-        })
+        }))
+    }
+
+    /// Subscribes `handler` to effective changes of the single property `property_id` on this
+    /// object. Unlike [`property_changed`](Self::property_changed), unrelated properties (and
+    /// inherited property walks for other properties) skip this listener in O(1).
+    #[doc(hidden)]
+    pub fn property_changed_for(
+        &self,
+        property_id: u32,
+        handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
+    ) -> crate::reactive::Subscription {
+        let token = self.property_changed.add(property_id, Rc::new(handler));
+        let weak = self.to_weak();
+        crate::reactive::Subscription::new(Disposable::create(move || {
+            if let Some(this) = weak.upgrade() {
+                this.property_changed.remove(token);
+            }
+        }))
     }
 
     /// Subscribes `handler` to property changes on this object and returns
@@ -1135,7 +1280,19 @@ impl FerroObject {
     /// takes: [`property_changed`](Self::property_changed) for a subscriber
     /// that keeps the object and the token itself, so that no handle is made.
     pub fn add_property_changed_handler(&self, handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>) -> u64 {
-        self.property_changed.add(handler)
+        self.property_changed.add(WILDCARD_PROPERTY_ID, handler)
+    }
+
+    /// Subscribes `handler` to effective changes of the single property `property_id` and returns
+    /// the token that [`remove_property_changed_handler`](Self::remove_property_changed_handler)
+    /// takes.
+    #[doc(hidden)]
+    pub fn add_property_changed_handler_for(
+        &self,
+        property_id: u32,
+        handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>,
+    ) -> u64 {
+        self.property_changed.add(property_id, handler)
     }
 
     /// Ends a subscription of [`add_property_changed_handler`](Self::add_property_changed_handler).
@@ -1239,7 +1396,7 @@ impl FerroObject {
     /// object (FerroUI deviation, desktop-performance.md section 9.101).
     #[inline]
     pub(crate) fn hears_inherited(&self, property: &'static FerroProperty) -> bool {
-        property.changed().hears_inherited(self, property) || !self.property_changed.is_empty()
+        property.changed().hears_inherited(self, property) || self.property_changed.hears_property(property.id())
     }
 
     pub(crate) fn raise_inherited_property_changed(
@@ -1262,10 +1419,13 @@ impl FerroObject {
         if e.is_effective_value_change() {
             crate::perf_count!(PropertyChangesEffective);
             e.property().notify_changed(e);
-            if !self.property_changed.is_empty() {
+            let property_id = e.property().id();
+            if let Some(snapshot) = self.property_changed.snapshot_for(property_id) {
                 crate::perf_count!(PropertyChangesWithObjectListeners);
-                for (_, handler) in self.property_changed.snapshot().iter() {
-                    handler(e);
+                for (_, pid, handler) in snapshot.entries.iter() {
+                    if *pid == WILDCARD_PROPERTY_ID || *pid == property_id {
+                        handler(e);
+                    }
                 }
             }
         }

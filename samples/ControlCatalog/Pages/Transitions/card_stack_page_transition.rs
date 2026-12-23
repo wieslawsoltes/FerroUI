@@ -22,7 +22,7 @@ const FAR_PEEK_ANGLE: f64 = 7.0;
 /// away while the next page scales up underneath.
 ///
 /// The class of the original derives from `PageSlide`; here the slide is the field `base`,
-/// which [`page_slide`](Self::page_slide) gives access to.
+/// which [`as_page_slide`](IPageTransition::as_page_slide) gives access to.
 pub struct CardStackPageTransition {
     base: PageSlide,
     max_swipe_angle: Cell<f64>,
@@ -75,19 +75,9 @@ impl CardStackPageTransition {
         Self { base, max_swipe_angle: Cell::new(15.0), back_card_scale: Cell::new(0.05), back_card_offset: Cell::new(0.0) }
     }
 
-    /// The slide this transition derives from: its duration, orientation, easings and fill
-    /// mode.
-    pub fn page_slide(&self) -> &PageSlide {
-        &self.base
-    }
-
     /// The maximum rotation angle (degrees) applied to the top card.
     pub fn max_swipe_angle(&self) -> f64 {
         self.max_swipe_angle.get()
-    }
-
-    pub fn set_max_swipe_angle(&self, value: f64) {
-        self.max_swipe_angle.set(value)
     }
 
     /// The scale reduction applied to the back card (0.05 = 5%).
@@ -95,17 +85,9 @@ impl CardStackPageTransition {
         self.back_card_scale.get()
     }
 
-    pub fn set_back_card_scale(&self, value: f64) {
-        self.back_card_scale.set(value)
-    }
-
     /// The vertical offset (pixels) applied to the back card.
     pub fn back_card_offset(&self) -> f64 {
         self.back_card_offset.get()
-    }
-
-    pub fn set_back_card_offset(&self, value: f64) {
-        self.back_card_offset.set(value)
     }
 
     fn update_visible_items(
@@ -526,11 +508,11 @@ mod tests {
         assert_eq!(15.0, transition.max_swipe_angle());
         assert_eq!(0.05, transition.back_card_scale());
         assert_eq!(0.0, transition.back_card_offset());
-        assert_eq!(SlideAxis::Horizontal, transition.page_slide().orientation());
+        assert_eq!(SlideAxis::Horizontal, transition.base.orientation());
 
         let transition = CardStackPageTransition::with_duration(SignedDuration::from_seconds(0.5), SlideAxis::Vertical);
-        assert_eq!(SignedDuration::from_seconds(0.5), transition.page_slide().duration());
-        assert_eq!(SlideAxis::Vertical, transition.page_slide().orientation());
+        assert_eq!(SignedDuration::from_seconds(0.5), transition.base.duration());
+        assert_eq!(SlideAxis::Vertical, transition.base.orientation());
     }
 
     #[test]
@@ -549,7 +531,7 @@ mod tests {
         let transition = CardStackPageTransition::new();
         assert_eq!(10.0, transition.get_viewport_stack_offset(100.0));
         assert_eq!(18.0, transition.get_viewport_stack_offset(1000.0));
-        transition.set_back_card_offset(24.0);
+        transition.back_card_offset.set(24.0);
         assert_eq!(24.0, transition.get_viewport_stack_offset(1000.0));
     }
 }

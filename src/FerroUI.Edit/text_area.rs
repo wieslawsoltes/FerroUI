@@ -268,7 +268,10 @@ impl FerroObjectImpl for TextArea {
                 area.caret_visible.set(!area.caret_visible.get());
                 area.invalidate_layer(crate::KnownLayer::Caret);
             }
-        });
+        }).detach();
+        // The caret stops blinking when the area unloads, whether or not it lost the focus first
+        // (#1912); it starts again with the focus.
+        let _ = this.stop_timer_when_unloaded(&timer).detach();
         this.blink_timer.set(timer).ok();
         this.pointer_hover.set(this.attach_pointer_hover()).ok();
         this.connect_visual_line_extensions();
@@ -357,6 +360,7 @@ impl InputElementImpl for TextArea {
         if let Some(timer) = this.blink_timer.get() {
             timer.stop();
         }
+        this.hide_text_menu();
         this.set_preedit(None, None);
         this.request_redraw();
     }
@@ -404,6 +408,9 @@ impl InputElementImpl for TextArea {
     }
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         this.update_hover_modifiers(e.key_modifiers);
+        if !this.is_hosted_child_event(e) {
+            this.hide_text_menu();
+        }
         if e.handled() || this.is_hosted_child_event(e) || !this.dispatch_primary_key(e, true) {
             return;
         }
@@ -416,6 +423,24 @@ impl InputElementImpl for TextArea {
             if matches!(e.key, Key::Tab | Key::Left | Key::Right | Key::Up | Key::Down) {
                 e.set_handled(true);
             }
+            return;
+        }
+        let using_gamepad_xy = matches!(
+            e.key_device_type,
+            ferroui_base::input::KeyDeviceType::Gamepad | ferroui_base::input::KeyDeviceType::Remote
+        ) && ferroui_base::input::navigation::XYFocusHelpers::is_allowed_xy_navigation_mode(
+            this,
+            Some(e.key_device_type),
+        );
+        if ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement(this, e.key_device_type)
+            && !ferroui_base::input::navigation::XYFocus::get_is_focus_engaged(this)
+            && e.key_modifiers.is_empty()
+            && matches!(
+                e.key,
+                Key::Left | Key::Right | Key::Up | Key::Down | Key::Enter | Key::Escape
+            )
+        {
+            Self::parent_on_key_down(this, e);
             return;
         }
         let keymap = platform_keymap();
@@ -587,7 +612,9 @@ impl InputElementImpl for TextArea {
                 editor.indent(modifiers == KeyModifiers::SHIFT, true)
             }
             // Search and stacked handlers can act on Escape before this fallback.
-            Key::Escape if modifiers.is_empty() => Ok(()),
+            // For gamepad/remote XYFocus, leave bare Escape unhandled so B disengages
+            // the editor (or navigates back when not engaged).
+            Key::Escape if modifiers.is_empty() && !using_gamepad_xy => Ok(()),
             _ => {
                 Self::parent_on_key_down(this, e);
                 return;
@@ -603,9 +630,14 @@ impl InputElementImpl for TextArea {
         if !e.handled() && !this.is_hosted_child_event(e) {
             this.dispatch_primary_key(e, false);
         }
+        // The context menu key and Shift+F10 raise a context request (#1812).
+        Self::parent_on_key_up(this, e);
     }
 
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        if !this.is_hosted_child_event(e) {
+            this.hide_text_menu();
+        }
         if e.handled()
             || this.is_hosted_child_event(e)
             || this.pointer_selection.borrow().is_some()
@@ -721,6 +753,8 @@ impl InputElementImpl for TextArea {
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        // The secondary button raises a context request (#1812).
+        Self::parent_on_pointer_released(this, e);
         if !this.uses_default_editor_input() {
             return;
         }
@@ -736,6 +770,10 @@ impl InputElementImpl for TextArea {
                 e.pointer().capture(None);
                 this.update_hover_cursor(e, point, true);
                 e.set_handled(true);
+                // The end of a long-press selection: the text menu of the platform (#1812).
+                if e.pointer().type_() == PointerType::Touch {
+                    this.show_touch_text_menu();
+                }
             }
             None if !this.is_hosted_child_event(e) => {
                 if let Some((line, index)) = this.element_at_point(point) {
@@ -772,6 +810,8 @@ impl InputElementImpl for TextArea {
 impl TextArea {
     fn static_constructor() {
         InputElement::focusable_property().override_default_value::<TextArea>(true);
+        ferroui_base::input::navigation::XYFocus::is_focus_engagement_enabled_property()
+            .override_default_value::<TextArea>(true);
         Visual::clip_to_bounds_property().override_default_value::<TextArea>(true);
         register_logical_scrollable::<TextArea>();
         Self::register_input_handler_events();
@@ -2163,6 +2203,7 @@ impl IScrollable for TextArea {
             if let Some(client) = self.im_client.get() {
                 client.raise_cursor_rectangle_changed();
             }
+            self.scroll_text_menu();
         }
     }
     fn can_horizontally_scroll(&self) -> bool {

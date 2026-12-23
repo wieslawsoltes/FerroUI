@@ -331,6 +331,133 @@ pub fn stored_brotli(data: &[u8]) -> Vec<u8> {
     output
 }
 
+/// A part of a stream of [`dictionary_brotli`].
+#[derive(Clone, Debug)]
+pub enum BrotliPart {
+    /// Bytes as they are: an uncompressed meta-block.
+    Bytes(Vec<u8>),
+    /// `length` bytes of the dictionary from `start` (at least 2): a compressed meta-block of one
+    /// command, a copy whose distance reaches into the dictionary before the output.
+    Copy { start: usize, length: usize },
+}
+
+struct BitWriter {
+    bytes: Vec<u8>,
+    bits: u32,
+}
+
+impl BitWriter {
+    fn write(&mut self, count: u32, value: u64) {
+        for bit in 0..count {
+            if self.bits % 8 == 0 {
+                self.bytes.push(0);
+            }
+            if (value >> bit) & 1 != 0 {
+                *self.bytes.last_mut().unwrap() |= 1 << (self.bits % 8);
+            }
+            self.bits += 1;
+        }
+    }
+
+    fn align(&mut self) {
+        self.bits = self.bits.div_ceil(8) * 8;
+    }
+
+    /// A meta-block header that is not the last: MNIBBLES and MLEN - 1, then ISUNCOMPRESSED.
+    fn header(&mut self, length: usize, uncompressed: bool) {
+        self.write(1, 0);
+        let nibbles = ((usize::BITS - (length - 1).leading_zeros()).div_ceil(4)).max(4);
+        assert!(nibbles <= 6, "a meta-block of at most 16 MiB");
+        self.write(2, u64::from(nibbles - 4));
+        self.write(nibbles * 4, (length - 1) as u64);
+        self.write(1, u64::from(uncompressed));
+    }
+}
+
+/// A Brotli stream with the window `1 << lgwin` (16 or 18 to 24) whose parts copy bytes as they
+/// are or from a dictionary placed before the output, as table-keyed patches of Incremental
+/// Font Transfer use the table they patch (RFC 7932; the raw dictionary of Shared Brotli). A copy
+/// is one command with a single-symbol prefix code for each alphabet and the distance written
+/// explicitly. `dictionary` is the length of the dictionary the stream is decoded with.
+pub fn dictionary_brotli(lgwin: u32, dictionary: usize, parts: &[BrotliPart]) -> Vec<u8> {
+    const COPY: [(usize, u32); 24] = [
+        (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0), (8, 0), (9, 0), (10, 1), (12, 1), (14, 2), (18, 2),
+        (22, 3), (30, 3), (38, 4), (54, 4), (70, 5), (102, 5), (134, 6), (198, 7), (326, 8), (582, 9), (1094, 10),
+        (2118, 24),
+    ];
+    let mut writer = BitWriter { bytes: Vec::new(), bits: 0 };
+    match lgwin {
+        16 => writer.write(1, 0),
+        18..=24 => {
+            writer.write(1, 1);
+            writer.write(3, u64::from(lgwin - 17));
+        }
+        _ => panic!("a window of 16 or 18 to 24 bits"),
+    }
+    let mut written = 0usize;
+    for part in parts {
+        match part {
+            BrotliPart::Bytes(bytes) => {
+                for chunk in bytes.chunks(0x1_0000) {
+                    writer.header(chunk.len(), true);
+                    writer.align();
+                    writer.bytes.extend_from_slice(chunk);
+                    writer.bits = writer.bytes.len() as u32 * 8;
+                    written += chunk.len();
+                }
+            }
+            BrotliPart::Copy { start, length } => {
+                assert!(*length >= 2 && start + length <= dictionary, "a copy of the dictionary");
+                writer.header(*length, false);
+                // One block type of each kind, NPOSTFIX = 0, NDIRECT = 0, one literal context mode,
+                // one literal and one distance tree.
+                writer.write(3, 0);
+                writer.write(2, 0);
+                writer.write(4, 0);
+                writer.write(2, 0);
+                writer.write(2, 0);
+                // Simple prefix codes of one symbol (HSKIP = 1, NSYM - 1 = 0): literal 0, the
+                // insert-and-copy symbol, the distance symbol.
+                let code = COPY.iter().rposition(|(base, _)| base <= length).unwrap();
+                let (base, extra) = COPY[code];
+                assert!(length - base < 1 << extra, "a copy length of one command");
+                let symbol = match code {
+                    0..=7 => 128 + code,
+                    8..=15 => 192 + code - 8,
+                    _ => 384 + code - 16,
+                };
+                // The distance back from the current position to the start of the copy, which is
+                // in the dictionary before the output.
+                let distance = dictionary - start + written;
+                let (mut dcode, mut dextra, mut dbits) = (0, 0, 0);
+                'found: for bits in 1..=24u32 {
+                    for parity in 0..2usize {
+                        let offset = ((2 + parity) << bits) - 4;
+                        if distance > offset && distance <= offset + (1 << bits) {
+                            dcode = 16 + 2 * (bits as usize - 1) + parity;
+                            dextra = distance - offset - 1;
+                            dbits = bits;
+                            break 'found;
+                        }
+                    }
+                }
+                assert!(dbits > 0, "a distance of the window");
+                for (alphabet_bits, value) in [(8, 0), (10, symbol), (6, dcode)] {
+                    writer.write(2, 1);
+                    writer.write(2, 0);
+                    writer.write(alphabet_bits, value as u64);
+                }
+                writer.write(extra, (length - base) as u64);
+                writer.write(dbits, dextra as u64);
+                written += length;
+            }
+        }
+    }
+    // The last meta-block, empty: ISLAST = 1, ISLASTEMPTY = 1.
+    writer.write(2, 0b11);
+    writer.bytes
+}
+
 /// How [`encode_woff2`] writes a font.
 #[derive(Clone, Copy, Debug)]
 pub struct EncodeOptions {

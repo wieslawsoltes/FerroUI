@@ -1,0 +1,37 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Deterministic>true</Deterministic>
+    <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    <ProduceReferenceAssemblyInOutDir>true</ProduceReferenceAssemblyInOutDir>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AvaloniaShimVersion>12.2.1</AvaloniaShimVersion>
+    <FerroPackageVersion>12.2.1-ferroui.1</FerroPackageVersion>
+    <Authors>FerroUI Contributors</Authors>
+    <Company>FerroUI</Company>
+    <Copyright>Copyright (c) FerroUI Contributors</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/wieslawsoltes/FerroUI</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <!-- Suppress expected shim/metadata warnings while keeping real errors fatal -->
+    <NoWarn>$(NoWarn);CS0108;CS0109;CS0114;CS0067;CS0169;CS0414;CS0618;CS0649;CS0809;CS1591;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS8765;CS8766;CS8767;CS8769;CS8981;SYSLIB0001;SYSLIB0011;SYSLIB0014;SYSLIB0021;SYSLIB0050;SYSLIB0051;SYSLIB0057;NU5104;NU5128;NU5131</NoWarn>
+  </PropertyGroup>
+
+  <!-- Exact binary-compatible AssemblyVersion and OSS PublicSign for Avalonia.* shim assemblies.
+       Evaluated via MSBuildProjectName so GenerateAssemblyInfo and CoreCompile see it before SDK targets;
+       per-project overrides (e.g. Avalonia.DesignerSupport v0.7.0.0, Avalonia.Remote.Protocol key) override cleanly. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('Avalonia'))">
+    <AssemblyVersion>$(AvaloniaShimVersion).0</AssemblyVersion>
+    <FileVersion>$(AvaloniaShimVersion).0</FileVersion>
+    <InformationalVersion>$(FerroPackageVersion)</InformationalVersion>
+    <SignAssembly>true</SignAssembly>
+    <PublicSign>true</PublicSign>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)keys/AvaloniaPublicKey.snk</AssemblyOriginatorKeyFile>
+    <IsTrimmable>true</IsTrimmable>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+  </PropertyGroup>
+</Project>

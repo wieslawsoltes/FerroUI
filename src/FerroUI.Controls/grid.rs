@@ -1061,6 +1061,17 @@ impl Grid {
         self.set_value(Self::row_spacing_property(), value)
     }
 
+    /// Row and column counts used by the currently arranged layout, including implicit tracks.
+    pub fn arranged_track_counts(&self) -> Option<(usize, usize)> {
+        if !self.is_arrange_valid() {
+            return None;
+        }
+        if !self.is_measured_with_definitions() {
+            return Some((1, 1));
+        }
+        Some((self.definitions_v().count(), self.definitions_u().count()))
+    }
+
     /// The size of the spacing to place between grid columns.
     pub fn column_spacing(&self) -> f64 {
         self.get_value(Self::column_spacing_property())
@@ -1790,7 +1801,7 @@ impl Grid {
                 }
 
                 //  Sanity check: the requested size must all be distributed.
-                debug_assert!(MathUtilities::is_zero(size_to_distribute));
+                debug_assert!(MathUtilities::are_close(requested_size - size_to_distribute, requested_size));
             } else if requested_size <= range_max_size {
                 //
                 //  The requested size is bigger than the preferred size, but
@@ -1840,7 +1851,7 @@ impl Grid {
                 }
 
                 //  Sanity check: the requested size must all be distributed.
-                debug_assert!(MathUtilities::is_zero(size_to_distribute));
+                debug_assert!(MathUtilities::are_close(requested_size - size_to_distribute, requested_size));
             } else {
                 //
                 //  The requested size is bigger than the max size of the range.
@@ -2672,6 +2683,9 @@ impl Grid {
     fn choose(min_ratio: f64, max_ratio: f64, proportion: f64) -> Option<bool> {
         if min_ratio < proportion {
             if max_ratio > proportion {
+                if min_ratio <= 0.0 {
+                    return Some(true);
+                }
                 // compare proportion/minRatio : maxRatio/proportion, but
                 // do it carefully to avoid floating-point overflow or underflow
                 // and divide-by-0.

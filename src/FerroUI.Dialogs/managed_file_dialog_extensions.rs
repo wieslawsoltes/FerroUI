@@ -1,7 +1,7 @@
 use crate::{ManagedFileDialogOptions, ManagedStorageProvider};
 use ferroui_base::platform::storage::IStorageProvider;
 use ferroui_base::{DefaultConstructible, FerroLocator, LocatorExtensions, Ref, Upcast};
-use ferroui_controls::platform::{IMountedVolumeInfoProvider, IStorageProviderFactory};
+use ferroui_controls::platform::{IMountedVolumeInfoProvider, IStorageProviderFactory, ManagedSystemDialogsPreference};
 use ferroui_controls::{AppBuilder, ContentControl, TopLevel, Window};
 use std::rc::Rc;
 
@@ -61,6 +61,11 @@ fn use_managed_system_dialogs(builder: &AppBuilder, custom_factory: Option<Rc<dy
         FerroLocator::current_mutable()
             .bind::<dyn IStorageProviderFactory>()
             .to_constant(Rc::new(ManagedStorageProviderFactory::new(options.clone())));
+        // Not from upstream: the services of other crates with a managed version (printing)
+        // follow the choice.
+        FerroLocator::current_mutable()
+            .bind::<ManagedSystemDialogsPreference>()
+            .to_constant(Rc::new(ManagedSystemDialogsPreference));
         if let Some(custom_volume_info_provider) = options.as_ref().and_then(|options| options.custom_volume_info_provider()) {
             FerroLocator::current_mutable()
                 .bind::<dyn IMountedVolumeInfoProvider>()
@@ -147,9 +152,12 @@ mod tests {
 
         let builder = AppBuilder::configure::<ferroui_controls::Application>().use_managed_system_dialogs();
         assert!(FerroLocator::current().get_service::<dyn IStorageProviderFactory>().is_none());
+        assert!(FerroLocator::current().get_service::<ManagedSystemDialogsPreference>().is_none());
         (builder.after_setup_callback())(&builder);
 
         assert!(FerroLocator::current().get_service::<dyn IStorageProviderFactory>().is_some());
+        // The choice is visible to the services of other crates (printing).
+        assert!(FerroLocator::current().get_service::<ManagedSystemDialogsPreference>().is_some());
         let registered = FerroLocator::current().get_service::<dyn IMountedVolumeInfoProvider>().unwrap();
         assert!(std::ptr::addr_eq(Rc::as_ptr(&registered), Rc::as_ptr(&provider)));
     }

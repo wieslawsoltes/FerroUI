@@ -153,7 +153,7 @@ impl ClipboardMonitorBehavior {
             if let Some(behavior) = behavior.upgrade() {
                 behavior.check_clipboard();
             }
-        });
+        }).detach();
         timer.start();
         *self.timer.borrow_mut() = Some((timer, tick));
         self.check_clipboard();

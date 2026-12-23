@@ -25,8 +25,8 @@ use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
 use ferroui_base::media::text_formatting::unicode::GraphemeEnumerator;
 use ferroui_base::media::{
     subscribe_invalidated, Brushes, DrawingContext, FontFamily, FontFeatureCollection, FontStretch,
-    FontStyle, FontWeight, IBrush, TextAlignment, TextDecorationCollection, TextLineBounds,
-    TextTrimming, TextWrapping,
+    FontStyle, FontVariationSettings, FontWeight, IBrush, TextAlignment, TextDecorationCollection,
+    TextLineBounds, TextTrimming, TextWrapping,
 };
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::utilities::HandlerList;
@@ -182,8 +182,10 @@ impl FerroObjectImpl for RichTextBlock {
             | "FontStyle"
             | "FontWeight"
             | "FontStretch"
+            | "FontVariations"
             | "FontFeatures"
             | "Language"
+            | "DesignTextEnvironment"
             | "Foreground"
             | "FlowDirection"
             | "LetterSpacing"
@@ -201,6 +203,10 @@ impl FerroObjectImpl for RichTextBlock {
             "TextLineBounds" => {
                 this.invalidate_document_layout();
                 this.refresh_text_line_bounds_clipping();
+            }
+            // The text size and bold text settings of the system (#1829).
+            "IsTextScaleFactorEnabled" if crate::text_scaling::is_active() => {
+                this.invalidate_document_layout();
             }
             "TextWrapping" | "TextTrimming" | "Padding" | "MaxLines" => this.invalidate_layout(),
             "Background" | "CaretBrush" => this.invalidate_visual(),
@@ -562,6 +568,18 @@ impl InputElementImpl for RichTextBlock {
         if e.handled() || !this.is_text_selection_enabled() {
             return;
         }
+        if matches!(
+            e.key_device_type,
+            ferroui_base::input::KeyDeviceType::Gamepad | ferroui_base::input::KeyDeviceType::Remote
+        ) && ferroui_base::input::navigation::XYFocusHelpers::is_allowed_xy_navigation_mode(
+            this,
+            Some(e.key_device_type),
+        ) && ferroui_base::input::navigation::XYFocus::find_engaged_control(this).is_none()
+            && e.key_modifiers.is_empty()
+            && matches!(e.key, Key::Left | Key::Right | Key::Up | Key::Down)
+        {
+            return;
+        }
         let command = e
             .key_modifiers
             .intersects(KeyModifiers::CONTROL | KeyModifiers::META);
@@ -812,7 +830,7 @@ impl InputElementImpl for RichTextBlock {
 }
 
 ferroui_base::ferro_properties! {
-    impl RichTextBlock {
+    impl RichTextBlock, also [RichTextBlock::register_text_scale_factor_enabled, RichTextBlock::__register_properties_after_text_scale_factor_enabled] {
         /// The shared document the view shows: a FerroUI addition (WinUI's RichTextBlock
         /// has only `Blocks`), named `RichDocument` so that it never reads as the text
         /// object model `RichEditBox.Document` is (`docs/porting/winui-rich-text.md`, D3).
@@ -851,9 +869,42 @@ ferroui_base::ferro_properties! {
         pub fn font_weight_property() -> StyledProperty<FontWeight> { TextElement::font_weight_property().add_owner::<RichTextBlock>() }
         pub fn font_stretch_property() -> StyledProperty<FontStretch> { TextElement::font_stretch_property().add_owner::<RichTextBlock>() }
         pub fn font_features_property() -> StyledProperty<Option<FontFeatureCollection>> { TextElement::font_features_property().add_owner::<RichTextBlock>() }
+        pub fn font_variations_property() -> StyledProperty<Option<FontVariationSettings>> {
+            TextElement::font_variations_property().add_owner::<RichTextBlock>()
+        }
         pub fn language_property() -> StyledProperty<ferroui_base::utilities::Locale> { TextElement::language_property().add_owner::<RichTextBlock>() }
         pub fn foreground_property() -> StyledProperty<Option<Rc<dyn IBrush>>> { TextElement::foreground_property().add_owner::<RichTextBlock>() }
         pub fn letter_spacing_property() -> StyledProperty<f64> { TextElement::letter_spacing_property().add_owner::<RichTextBlock>() }
+    }
+}
+
+// `IsTextScaleFactorEnabled` is registered on its first use, and with the other properties of
+// the class only where the build looks properties up by name (#1829, `TypeInfo::LOOKUP_BY_NAME`):
+// it matters only to text scaling, which an application opts into. The properties declared
+// after it are registered after it, in declaration order, as before.
+impl RichTextBlock {
+    ferroui_base::ferro_property!(for RichTextBlock;
+        /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
+        /// size and bold text settings of the system (WinUI's `RichTextBlock.IsTextScaleFactorEnabled`,
+        /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        /// and with the class where the build looks properties up by name.
+        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
+            TextElement::is_text_scale_factor_enabled_property().add_owner::<RichTextBlock>()
+        }
+    );
+
+    /// Registers `IsTextScaleFactorEnabled` with the properties of the class where the build
+    /// looks properties up by name; nothing otherwise (named by the `ferro_properties!` block).
+    #[inline]
+    fn register_text_scale_factor_enabled() {
+        if ferroui_base::TypeInfo::LOOKUP_BY_NAME {
+            let _ = Self::is_text_scale_factor_enabled_property();
+        }
+    }
+}
+
+ferroui_base::ferro_properties! {
+    impl RichTextBlock, fn __register_properties_after_text_scale_factor_enabled {
         pub fn text_alignment_property() -> StyledProperty<TextAlignment> { TextBlock::text_alignment_property().add_owner::<RichTextBlock>() }
         pub fn line_height_property() -> StyledProperty<f64> { TextBlock::line_height_property().add_owner::<RichTextBlock>() }
         pub fn text_indent_property() -> StyledProperty<f64> { Paragraph::text_indent_property().add_owner::<RichTextBlock>() }
@@ -913,6 +964,8 @@ impl RichTextBlock {
             RoutingStrategies::BUBBLE,
             false,
         ).detach();
+        #[cfg(any(feature = "text-menu", test))]
+        crate::TextMenu::register_text_control(Self::show_text_menu_for, None);
         // Trimmed line boxes deliberately exclude some glyph ink, just as the
         // shared TextBlock formatter does. Overflow uses the document owner's
         // bounds policy even when it is not in the owner's logical tree.
@@ -1644,6 +1697,12 @@ impl RichTextBlock {
     pub fn set_font_features(&self, value: Option<FontFeatureCollection>) {
         self.set_value(Self::font_features_property(), value);
     }
+    pub fn font_variations(&self) -> Option<FontVariationSettings> {
+        self.get_value(Self::font_variations_property())
+    }
+    pub fn set_font_variations(&self, value: Option<FontVariationSettings>) {
+        self.set_value(Self::font_variations_property(), value);
+    }
     pub fn foreground(&self) -> Option<Rc<dyn IBrush>> {
         self.get_value(Self::foreground_property())
     }
@@ -1655,6 +1714,15 @@ impl RichTextBlock {
     }
     pub fn set_letter_spacing(&self, value: f64) {
         self.set_value(Self::letter_spacing_property(), value);
+    }
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value);
     }
     pub fn text_alignment(&self) -> TextAlignment {
         self.get_value(Self::text_alignment_property())

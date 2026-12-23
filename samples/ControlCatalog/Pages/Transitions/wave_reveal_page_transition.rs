@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 /// Transitions between two pages using a wave clip that reveals the next page.
 ///
 /// The class of the original derives from `PageSlide`; here the slide is the field `base`,
-/// which [`page_slide`](Self::page_slide) gives access to.
+/// which [`as_page_slide`](IPageTransition::as_page_slide) gives access to.
 pub struct WaveRevealPageTransition {
     base: PageSlide,
     max_bulge: Cell<f64>,
@@ -178,19 +178,9 @@ impl WaveRevealPageTransition {
         }
     }
 
-    /// The slide this transition derives from: its duration, orientation, easings and fill
-    /// mode.
-    pub fn page_slide(&self) -> &PageSlide {
-        &self.base
-    }
-
     /// The maximum wave bulge (pixels) along the movement axis.
     pub fn max_bulge(&self) -> f64 {
         self.max_bulge.get()
-    }
-
-    pub fn set_max_bulge(&self, value: f64) {
-        self.max_bulge.set(value)
     }
 
     /// The bulge factor along the movement axis (0-1).
@@ -198,17 +188,9 @@ impl WaveRevealPageTransition {
         self.bulge_factor.get()
     }
 
-    pub fn set_bulge_factor(&self, value: f64) {
-        self.bulge_factor.set(value)
-    }
-
     /// The bulge factor along the cross axis (0-1).
     pub fn cross_bulge_factor(&self) -> f64 {
         self.cross_bulge_factor.get()
-    }
-
-    pub fn set_cross_bulge_factor(&self, value: f64) {
-        self.cross_bulge_factor.set(value)
     }
 
     /// A cross-axis offset (pixels) to shift the wave center.
@@ -216,17 +198,9 @@ impl WaveRevealPageTransition {
         self.wave_center_offset.get()
     }
 
-    pub fn set_wave_center_offset(&self, value: f64) {
-        self.wave_center_offset.set(value)
-    }
-
     /// How strongly the wave center follows the provided offset.
     pub fn center_sensitivity(&self) -> f64 {
         self.center_sensitivity.get()
-    }
-
-    pub fn set_center_sensitivity(&self, value: f64) {
-        self.center_sensitivity.set(value)
     }
 
     /// The bulge exponent used to shape the wave (1.0 = linear). Higher values tighten the
@@ -235,17 +209,9 @@ impl WaveRevealPageTransition {
         self.bulge_exponent.get()
     }
 
-    pub fn set_bulge_exponent(&self, value: f64) {
-        self.bulge_exponent.set(value)
-    }
-
     /// The easing applied to the wave progress.
     pub fn wave_easing(&self) -> Easing {
         self.wave_easing.borrow().clone()
-    }
-
-    pub fn set_wave_easing(&self, value: impl Into<Easing>) {
-        *self.wave_easing.borrow_mut() = value.into();
     }
 
     fn wave(&self) -> Wave {
@@ -549,8 +515,8 @@ mod tests {
         assert_eq!(1.0, transition.bulge_exponent());
 
         let transition = WaveRevealPageTransition::with_duration(SignedDuration::from_seconds(0.8), SlideAxis::Vertical);
-        assert_eq!(SignedDuration::from_seconds(0.8), transition.page_slide().duration());
-        assert_eq!(SlideAxis::Vertical, transition.page_slide().orientation());
+        assert_eq!(SignedDuration::from_seconds(0.8), transition.base.duration());
+        assert_eq!(SlideAxis::Vertical, transition.base.orientation());
     }
 
     #[test]

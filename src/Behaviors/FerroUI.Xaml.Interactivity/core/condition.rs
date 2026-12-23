@@ -2,10 +2,10 @@
 
 use crate::ComparisonConditionType;
 use ferroui_base::data::{BindingBase, BindingExpressionBase};
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, FerroObject, FerroObjectImpl,
-    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledPropertyOptions,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, FerroObject,
+    FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
+    StyledProperty, StyledPropertyOptions,
 };
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -104,7 +104,10 @@ ferroui_base::ferro_overrides! {
 impl Condition {
     /// Creates the class data; see [`FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: FerroObject::construct(), binding_subscription: RefCell::new(None) }
+        Self {
+            base: FerroObject::construct(),
+            binding_subscription: RefCell::new(None),
+        }
     }
 
     /// Creates a condition.

@@ -1,8 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:dialogs="using:FerroUI.Dialogs"
                     xmlns:internal="using:FerroUI.Dialogs.Internal"
-                    xmlns:converters="clr-namespace:FerroUI.Controls.Converters;assembly=FerroUI.Controls"
                     x:ClassModifier="internal">
   <internal:ManagedStorageFallback x:Key="ManagedStorageFallback" />
   <DrawingGroup x:Key="LevelUp">
@@ -48,8 +46,8 @@
     </DrawingGroup>
   </internal:ResourceSelectorConverter>
 
-  <ControlTheme x:Key="{x:Type dialogs:ManagedFileChooser}"
-                TargetType="dialogs:ManagedFileChooser">
+  <ControlTheme x:Key="{x:Type ManagedFileChooser}"
+                TargetType="ManagedFileChooser">
     <Setter Property="Background" Value="{DynamicResource ThemeBackgroundBrush}" />
     <Setter Property="Template">
       <ControlTemplate x:DataType="internal:ManagedFileChooserViewModel">
@@ -244,7 +242,7 @@
     </Setter>
   </ControlTheme>
 
-  <ControlTheme x:Key="{x:Type dialogs:ManagedFileChooserOverwritePrompt}" TargetType="dialogs:ManagedFileChooserOverwritePrompt">
+  <ControlTheme x:Key="{x:Type ManagedFileChooserOverwritePrompt}" TargetType="ManagedFileChooserOverwritePrompt">
     <Setter Property="MinWidth" Value="270" />
     <Setter Property="MaxWidth" Value="400" />
     <Setter Property="Template">
@@ -259,7 +257,7 @@
               <TextBlock.Text>
                 <MultiBinding>
                   <MultiBinding.Converter>
-                    <converters:StringFormatConverter />
+                    <StringFormatConverter />
                   </MultiBinding.Converter>
                   <DynamicResource ResourceKey="StringManagedFileChooserOverwritePromptFileAlreadyExistsText"/>
                   <Binding Path ="FileName" RelativeSource="{RelativeSource TemplatedParent}" />

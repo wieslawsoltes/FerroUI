@@ -668,6 +668,16 @@ impl InputElementImpl for RichEditBox {
             }
             return;
         }
+        if ferroui_base::input::navigation::XYFocusHelpers::should_use_focus_engagement(this, event.key_device_type)
+            && !ferroui_base::input::navigation::XYFocus::get_is_focus_engaged(this)
+            && event.key_modifiers.is_empty()
+            && matches!(
+                event.key,
+                Key::Left | Key::Right | Key::Up | Key::Down | Key::Enter | Key::Escape
+            )
+        {
+            return;
+        }
         let keymap = Application::current()
             .and_then(|app| app.platform_settings())
             .map(|settings| settings.hotkey_configuration())
@@ -699,7 +709,7 @@ impl InputElementImpl for RichEditBox {
             match event.key {
                 Key::Back => {
                     if !this.is_read_only() {
-                        this.handle_edit(this.delete_backward(whole_word));
+                        this.handle_edit(this.delete_backward_or_end_list(whole_word));
                     }
                 }
                 Key::Delete => {
@@ -714,13 +724,19 @@ impl InputElementImpl for RichEditBox {
                         if event.key_modifiers.contains(KeyModifiers::SHIFT) {
                             this.handle_edit(this.insert_line_break());
                         } else {
-                            this.handle_edit(this.insert_text("\n"));
+                            this.handle_edit(this.insert_paragraph_break());
                         }
                     }
                 }
-                Key::Tab if this.accepts_tab() => {
+                Key::Tab
+                    if this.accepts_tab()
+                        && !event
+                            .key_modifiers
+                            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::META) =>
+                {
                     if !this.is_read_only() {
-                        this.handle_edit(this.insert_text("\t"));
+                        let outdent = event.key_modifiers.contains(KeyModifiers::SHIFT);
+                        this.handle_edit(this.insert_tab_or_change_list_level(outdent));
                     }
                 }
                 _ => {
@@ -796,6 +812,8 @@ ferroui_base::ferro_properties! { impl RichEditBox {
     pub fn text_decorations_property() -> StyledProperty<Option<TextDecorationCollection>> { RichTextBlock::text_decorations_property().add_owner::<RichEditBox>() }
     pub fn is_read_only_property() -> StyledProperty<bool> { FerroProperty::register::<RichEditBox, _>("IsReadOnly", false) }
     pub fn accepts_return_property() -> StyledProperty<bool> { FerroProperty::register::<RichEditBox, _>("AcceptsReturn", true) }
+    /// Defines the `AcceptsTab` property: when `true`, `Tab` and `Shift+Tab` insert a tab or adjust
+    /// list indentation; press `Ctrl+Tab` or `Ctrl+Shift+Tab` to move keyboard focus out of the editor.
     pub fn accepts_tab_property() -> StyledProperty<bool> { FerroProperty::register::<RichEditBox, _>("AcceptsTab", false) }
     pub fn caret_blink_interval_property() -> StyledProperty<Duration> { TextBox::caret_blink_interval_property().add_owner::<RichEditBox>() }
     pub fn max_length_property() -> StyledProperty<i32> { FerroProperty::register_with::<RichEditBox, _>("MaxLength", StyledPropertyOptions::new(0).validate(|value| *value >= 0)) }
@@ -838,11 +856,16 @@ ferroui_base::ferro_properties! { impl RichEditBox {
 impl RichEditBox {
     fn static_constructor() {
         InputElement::focusable_property().override_default_value::<RichEditBox>(true);
+        ferroui_base::input::navigation::XYFocus::is_focus_engagement_enabled_property()
+            .override_default_value::<RichEditBox>(true);
         InputElement::context_requested_event().add_class_handler_with::<RichEditBox>(
             Self::on_context_requested,
             RoutingStrategies::BUBBLE,
             false,
         ).detach();
+        // The text menu of the platform, through the context flyout's handler (#1800).
+        #[cfg(any(feature = "text-menu", test))]
+        crate::TextMenu::register_text_control(Self::show_text_menu_for, None);
         InputElement::text_input_method_client_requested_event().add_class_handler::<RichEditBox>(
             |this, event| {
                 if !this.is_read_only() && event.source().as_ref() == Some(&this.to_ref().upcast())
@@ -1924,7 +1947,7 @@ impl RichEditBox {
                     this.caret_phase.set(false);
                     timer.stop();
                 }
-            });
+            }).detach();
             *self.caret_timer.borrow_mut() = Some(timer.clone());
             timer
         });
@@ -1988,6 +2011,42 @@ impl RichEditBox {
         let editor = self.editor();
         self.synchronize_editor_selection(&editor)?;
         editor.insert_fragment(fragment, EditKind::Paste)
+    }
+    /// Enter: a paragraph break, or the end of the list in an empty list paragraph (#1257).
+    pub(crate) fn insert_paragraph_break(&self) -> Result<bool, EditError> {
+        let editor = self.editor();
+        self.synchronize_editor_selection(&editor)?;
+        if editor.end_list_on_enter()? {
+            return Ok(true);
+        }
+        self.insert_text("\n")
+    }
+    /// Backspace: at the start of a list paragraph it removes the paragraph's marker (#1257).
+    pub(crate) fn delete_backward_or_end_list(&self, whole_word: bool) -> Result<bool, EditError> {
+        let editor = self.editor();
+        self.synchronize_editor_selection(&editor)?;
+        if !whole_word && editor.remove_list_on_backspace()? {
+            return Ok(true);
+        }
+        editor.delete_backward(whole_word)
+    }
+    /// Moves the list paragraphs of the selection `delta` levels deeper or shallower, between
+    /// level 1 and 9, as one undo unit (a FerroUI addition: what Tab and Shift+Tab do in a list,
+    /// #1257). Returns whether a level changed.
+    pub fn change_list_level(&self, delta: i32) -> Result<bool, EditError> {
+        let editor = self.editor();
+        self.synchronize_editor_selection(&editor)?;
+        editor.change_list_level(delta)
+    }
+    /// Tab and Shift+Tab: one list level deeper or shallower at the start of a list paragraph
+    /// or over several paragraphs of a list (#1257), a tab otherwise.
+    pub(crate) fn insert_tab_or_change_list_level(&self, outdent: bool) -> Result<bool, EditError> {
+        let editor = self.editor();
+        self.synchronize_editor_selection(&editor)?;
+        if editor.tab_changes_list_level() {
+            return editor.change_list_level(if outdent { -1 } else { 1 });
+        }
+        self.insert_text("\t")
     }
     pub fn delete_backward(&self, whole_word: bool) -> Result<bool, EditError> {
         let editor = self.editor();
@@ -2611,7 +2670,7 @@ pub(crate) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(crate) fn register_value_type_table() {
     use ferroui_base::data::core::ValueTypes;
     ValueTypes::register_used::<RichEditCharacterCasing>();
@@ -2622,7 +2681,7 @@ pub(crate) fn register_value_type_table() {
 impl ferroui_base::data::core::ValueTypeRegistration for RichEditCharacterCasing {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<RichEditCharacterCasing>();
+        ValueTypes::register_nullable_enum::<RichEditCharacterCasing>();
     }
 }
 
@@ -2636,7 +2695,7 @@ impl ferroui_base::data::core::ValueTypeRegistration for DisabledFormattingAccel
 impl ferroui_base::data::core::ValueTypeRegistration for crate::automation::provider::TextEditChangeType {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<crate::automation::provider::TextEditChangeType>();
+        ValueTypes::register_nullable_enum::<crate::automation::provider::TextEditChangeType>();
     }
 }
 

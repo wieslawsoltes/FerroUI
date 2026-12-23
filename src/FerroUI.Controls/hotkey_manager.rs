@@ -4,7 +4,7 @@ use crate::utils::AncestorFinder;
 use crate::{Control, TopLevel};
 use ferroui_base::input::{ICommand, KeyBinding, KeyGesture};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::{Disposable, IDisposable, ObservableExt, Subscription};
+use ferroui_base::reactive::{Disposable, ObservableExt, Subscription};
 use ferroui_base::{
     ferro_property, AttachedProperty, BoxedValue, FerroObject, FerroProperty, Ref, WeakRef,
 };
@@ -80,9 +80,9 @@ impl ICommand for HotkeyCommandWrapper {
         }
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
         // The event is never raised.
-        Disposable::empty()
+        Subscription::new(Disposable::empty())
     }
 }
 
@@ -122,7 +122,7 @@ impl Manager {
             if e.property() == property {
                 this.on_hotkey_changed(e.get_new_value::<Option<KeyGesture>>());
             }
-        });
+        }).detach();
         *self.hotkey_sub.borrow_mut() = Some(Subscription::new(hotkey_sub));
         self.on_hotkey_changed(control.get_value(HotKeyManager::hot_key_property()));
 

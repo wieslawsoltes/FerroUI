@@ -27,9 +27,9 @@ mod web_fonts;
 mod xaml_tests;
 
 pub use app_builder_extension::AppBuilderExtension;
-pub use brotli::brotli_decoder_factory;
+pub use brotli::{brotli_decoder_factory, brotli_dictionary_decoder_factory};
 pub use ferroui_fonts_web_core as core;
-pub use fetchers::{DefaultFontFaceFetcher, FontFetchOptions};
+pub use fetchers::{DefaultFontFaceFetcher, FontFetchOptions, WebResourceFontFetcher};
 pub use font_data_stream::FontDataStream;
 pub use font_face_builder::FontFaceBuilder;
 pub use markup_types::{register_types, ASSEMBLY};

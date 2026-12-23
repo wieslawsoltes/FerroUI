@@ -41,3 +41,6 @@ mod reactive_window_user_control_binding_tests;
 mod view_hosts_navigation_tests;
 mod app_builder_extensions_registration_tests;
 mod not_ported;
+
+// The XML namespaces of the view hosts (#1281).
+mod xml_namespace_tests;

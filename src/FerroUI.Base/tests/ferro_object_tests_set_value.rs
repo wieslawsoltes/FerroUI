@@ -313,7 +313,7 @@ fn clear_value_raises_property_changed() {
         assert_eq!(Some(s("newvalue")), old_string(e));
         assert_eq!("foodefault", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     target.clear_value(Class1::foo_property());
 
@@ -377,7 +377,7 @@ fn set_value_raises_property_changed() {
                 && old_string(e) == Some(s("foodefault"))
                 && new_string(e) == "newvalue",
         );
-    });
+    }).detach();
 
     target.set_value(Class1::foo_property(), s("newvalue"));
 
@@ -397,7 +397,7 @@ fn set_value_style_priority_raises_property_changed() {
                 && old_string(e) == Some(s("foodefault"))
                 && new_string(e) == "newvalue",
         );
-    });
+    }).detach();
 
     target.set_value_with_priority(Class1::foo_property(), s("newvalue"), BindingPriority::Style);
 
@@ -412,7 +412,7 @@ fn set_value_doesnt_raise_property_changed_if_value_not_changed() {
     target.set_value(Class1::foo_property(), s("bar"));
 
     let r = raised.clone();
-    target.property_changed(move |_| r.set(true));
+    target.property_changed(move |_| r.set(true)).detach();
 
     target.set_value(Class1::foo_property(), s("bar"));
 
@@ -425,7 +425,7 @@ fn set_value_doesnt_raise_property_changed_if_value_not_changed_from_default() {
     let raised = Flag::new();
 
     let r = raised.clone();
-    target.property_changed(move |_| r.set(true));
+    target.property_changed(move |_| r.set(true)).detach();
 
     target.set_value(Class1::foo_property(), s("foodefault"));
 

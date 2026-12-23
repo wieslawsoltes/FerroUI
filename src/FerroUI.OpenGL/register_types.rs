@@ -2,20 +2,22 @@
 //! states about itself for markup.
 
 use crate::controls::OpenGlControlBase;
-use ferroui_base::metadata::MarkupAssembly;
+use ferroui_base::metadata::{MarkupAssembly, XmlnsDefinition, FERRO_XML_NAMESPACE};
 use ferroui_base::TypeInfo;
 
 /// The dotted namespaces of the modules of this crate.
 const NAMESPACES: &[(&str, &str)] =
     &[("ferroui_opengl", "FerroUI.OpenGL"), ("ferroui_opengl::controls", "FerroUI.OpenGL.Controls")];
 
-/// What this crate states about itself for markup: its assembly name. The
-/// upstream project maps no XML namespace; documents name the namespace of
-/// the control with `using:`.
+/// What this crate states about itself for markup: its assembly name and the
+/// namespace the XML namespace of the framework maps to, so documents name the
+/// control with no prefix (ground rule 7 of `docs/porting/PORTING-GUIDE.md`).
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroUI.OpenGL",
     crate_name: "ferroui_opengl",
-    xmlns_definitions: &[],
+    xmlns_definitions: &[
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.OpenGL.Controls" },
+    ],
     xmlns_prefixes: &[],
     metadata: &[],
 };

@@ -139,24 +139,32 @@ where
     let changed = running.borrow().deps.as_ref() != Some(&deps);
     if changed {
         after(move |_| {
-            let previous = running.borrow_mut().supersede();
+            let (previous, latest, load) = {
+                let mut running = running.borrow_mut();
+                let previous = running.supersede();
+                let latest = running.latest.clone();
+                let load = latest.get();
+                (previous, latest, load)
+            };
             if let Some(previous) = previous {
                 previous.abort();
             }
-            if !state.is_alive() {
+            if !state.is_alive() || latest.get() != load {
                 return;
             }
             if !state.with_untracked(AsyncState::is_pending) {
                 state.set(AsyncState::Pending);
             }
+            if !state.is_alive() || latest.get() != load {
+                return;
+            }
             let future = make(&deps);
-            let (latest, load) = {
-                let mut running = running.borrow_mut();
-                running.deps = Some(deps);
-                (running.latest.clone(), running.latest.get())
-            };
+            if !state.is_alive() || latest.get() != load {
+                return;
+            }
+            running.borrow_mut().deps = Some(deps);
             let task = start(future, state, latest.clone(), load);
-            if latest.get() == load {
+            if latest.get() == load && state.is_alive() {
                 running.borrow_mut().current = Some(task);
             } else {
                 // Replaced inside its first poll: a later load is the current one.

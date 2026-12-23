@@ -1,6 +1,6 @@
 //! Explicit selected-version UI command adapter; execution stays in the real ReactiveCommand.
 use ferroui_base::{BoxedValue, input::ICommand};
-use ferroui_system::IDisposable;
+use ferroui_system::Subscription;
 use std::rc::Rc;
 pub struct NativeCommand {
     original: Rc<dyn ferroui_reactiveui::ICommand>,
@@ -17,7 +17,7 @@ impl ICommand for NativeCommand {
     fn execute(&self, p: Option<&BoxedValue>) {
         self.original.execute(p.map(|p| p.as_ref().as_any()));
     }
-    fn can_execute_changed(&self, h: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.original.can_execute_changed(h)
+    fn can_execute_changed(&self, h: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(self.original.can_execute_changed(h))
     }
 }

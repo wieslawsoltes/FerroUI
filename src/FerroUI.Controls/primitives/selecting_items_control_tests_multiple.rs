@@ -607,7 +607,7 @@ fn adding_first_selected_item_should_raise_selected_index_selected_item_changed(
                     && e.get_old_value::<Option<BoxedValue>>().unwrap().is_none()
                     && items_equal(&e.get_new_value::<Option<BoxedValue>>(), &boxed_str("bar"))),
         );
-    });
+    }).detach();
 
     target.selected_items().add(boxed_str("bar"));
 
@@ -625,7 +625,7 @@ fn adding_subsequent_selected_items_should_not_raise_selected_index_selected_ite
     let flag = raised.clone();
     target.property_changed(move |e| {
         flag.set(flag.get() | (e.property().name() == "SelectedIndex" || e.property().name() == "SelectedItem"))
-    });
+    }).detach();
 
     target.selected_items().add(boxed_str("bar"));
 
@@ -647,7 +647,7 @@ fn removing_last_selected_item_should_raise_selected_index_changed() {
                     && e.get_old_value::<i32>() == Some(0)
                     && e.get_new_value::<i32>() == -1),
         )
-    });
+    }).detach();
 
     target.selected_items().remove_at(0);
 

@@ -3,8 +3,7 @@ use ferroribbon_core::{RibbonString, model::RibbonIcon};
 use ferroui_base::media::{
     FlowDirection, FontFamily, FontStyle, FontWeight, IBrush, SolidColorBrush,
 };
-use ferroui_base::{Rect, Size};
-use ferroui_controls::{Application, Control, TextBlock, Viewbox};
+use ferroui_controls::{Application, TextBlock, Viewbox};
 use std::rc::Rc;
 
 fn brush(argb: u32) -> Rc<dyn IBrush> {

@@ -4,11 +4,15 @@ use crate::primitives::{Popup, TemplateAppliedEventArgs, TemplatedControl, Templ
 use crate::shapes::Rectangle;
 use crate::{Button, ColumnDefinition, ContentControl, ControlImpl, Grid, GridUnitType, PlacementMode, TextBlock};
 use ferroui_base::data::BindingMode;
-use ferroui_base::input::InputElementImpl;
-use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
+use ferroui_base::input::{FocusManager, InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers, NavigationMethod};
+use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, VerticalAlignment};
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::utilities::{CultureInfo, DateTimeOffset, HandlerList};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use crate::calendar::CalendarIdentifiers;
+use crate::PlatformPicker;
+use ferroui_base::platform::{DatePickRequest, PlatformPickerKind};
+use ferroui_base::utilities::{CultureInfo, DateTime, DateTimeOffset, HandlerList};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, FerroObject, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElementImpl, StyledProperty, StyledPropertyOptions,
@@ -46,11 +50,14 @@ pub struct DatePicker {
 
     /// The click handler of the flyout button, while it is added.
     flyout_button_click: Cell<Option<RoutedEventHandlerToken>>,
+    flyout_button_key_down: Cell<Option<RoutedEventHandlerToken>>,
+    flyout_button_pointer_pressed: Cell<Option<RoutedEventHandlerToken>>,
     /// The subscriptions to the confirmed and dismissed events of the
     /// presenter.
     presenter_subscriptions: RefCell<Option<(Subscription, Subscription)>>,
 
     are_controls_available: Cell<bool>,
+    opened_via_keyboard: Cell<bool>,
 
     selected_date_changed: HandlerList<dyn Fn(&DatePickerSelectedValueChangedEventArgs)>,
 }
@@ -135,8 +142,16 @@ impl TemplatedControlImpl for DatePicker {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         this.are_controls_available.set(false);
         let flyout_button = this.flyout_button.borrow().clone();
-        if let (Some(flyout_button), Some(token)) = (flyout_button, this.flyout_button_click.take()) {
-            flyout_button.remove_handler(Button::click_event(), token);
+        if let Some(flyout_button) = flyout_button {
+            if let Some(token) = this.flyout_button_click.take() {
+                flyout_button.remove_handler(Button::click_event(), token);
+            }
+            if let Some(token) = this.flyout_button_key_down.take() {
+                flyout_button.remove_handler(InputElement::key_down_event(), token);
+            }
+            if let Some(token) = this.flyout_button_pointer_pressed.take() {
+                flyout_button.remove_handler(InputElement::pointer_pressed_event(), token);
+            }
         }
         if let Some((confirmed, dismissed)) = this.presenter_subscriptions.take() {
             confirmed.dispose();
@@ -170,6 +185,34 @@ impl TemplatedControlImpl for DatePicker {
                 }
             });
             this.flyout_button_click.set(Some(token));
+
+            let weak = this.to_ref().downgrade();
+            let key_token = flyout_button.add_handler_with(
+                InputElement::key_down_event(),
+                move |_, e: &KeyEventArgs| {
+                    if matches!(e.key, Key::Enter | Key::Space) {
+                        if let Some(this) = weak.upgrade() {
+                            this.opened_via_keyboard.set(true);
+                        }
+                    }
+                },
+                RoutingStrategies::DIRECT | RoutingStrategies::BUBBLE,
+                true,
+            );
+            this.flyout_button_key_down.set(Some(key_token));
+
+            let weak = this.to_ref().downgrade();
+            let pointer_token = flyout_button.add_handler_with(
+                InputElement::pointer_pressed_event(),
+                move |_, _| {
+                    if let Some(this) = weak.upgrade() {
+                        this.opened_via_keyboard.set(false);
+                    }
+                },
+                RoutingStrategies::DIRECT | RoutingStrategies::BUBBLE,
+                true,
+            );
+            this.flyout_button_pointer_pressed.set(Some(pointer_token));
         }
 
         if let Some(presenter) = presenter {
@@ -309,8 +352,11 @@ impl DatePicker {
             popup: RefCell::new(None),
             presenter: RefCell::new(None),
             flyout_button_click: Cell::new(None),
+            flyout_button_key_down: Cell::new(None),
+            flyout_button_pointer_pressed: Cell::new(None),
             presenter_subscriptions: RefCell::new(None),
             are_controls_available: Cell::new(false),
+            opened_via_keyboard: Cell::new(false),
             selected_date_changed: HandlerList::new(),
         }
     }
@@ -452,13 +498,33 @@ impl DatePicker {
         }))
     }
 
+    fn restore_flyout_button_focus_before_close(&self) {
+        let closed_via_keyboard =
+            self.presenter.borrow().as_ref().is_some_and(|presenter| presenter.take_closed_via_keyboard());
+        let focused_visible = FocusManager::get_focus_manager(self)
+            .and_then(|fm| fm.get_focused_element())
+            .is_some_and(|el| el.classes().contains(":focus-visible"));
+        let method = if closed_via_keyboard || focused_visible {
+            NavigationMethod::Directional
+        } else {
+            NavigationMethod::Unspecified
+        };
+        self.opened_via_keyboard.set(false);
+        if let Some(flyout_button) = self.flyout_button.borrow().clone() {
+            flyout_button.focus_with(method, KeyModifiers::NONE);
+        } else {
+            self.focus_with(method, KeyModifiers::NONE);
+        }
+    }
+
     fn on_dismiss_picker(&self) {
+        self.restore_flyout_button_focus_before_close();
         let popup = self.popup.borrow().clone().expect("the template has a popup");
         popup.close();
-        self.focus();
     }
 
     fn on_confirmed(&self) {
+        self.restore_flyout_button_focus_before_close();
         let popup = self.popup.borrow().clone().expect("the template has a popup");
         popup.close();
         let presenter = self.presenter.borrow().clone().expect("the template has a presenter");
@@ -549,6 +615,9 @@ impl DatePicker {
     }
 
     fn on_flyout_button_clicked(&self) {
+        if self.try_show_platform_picker() {
+            return;
+        }
         let Some(presenter) = self.presenter.borrow().clone() else {
             panic!("No DatePickerPresenter found.");
         };
@@ -556,7 +625,15 @@ impl DatePicker {
             panic!("No Popup found.");
         };
 
+        let open_visible = self.opened_via_keyboard.get()
+            || self.flyout_button.borrow().as_ref().is_some_and(|b| b.classes().contains(":focus-visible"));
+        let open_method =
+            if open_visible { NavigationMethod::Directional } else { NavigationMethod::Unspecified };
+        presenter.set_pending_focus_method(open_method);
+        let _ = presenter.take_closed_via_keyboard();
+
         presenter.set_date(self.selected_date().unwrap_or_else(DateTimeOffset::now));
+        presenter.reset_selection();
 
         popup.set_placement(PlacementMode::AnchorAndGravity);
         popup.set_placement_anchor(PopupAnchor::BOTTOM);
@@ -566,9 +643,13 @@ impl DatePicker {
 
         // Overlay popup hosts won't get measured until the next layout pass, but we need the
         // template to be applied to the presenter now. Detect this case and force a layout pass.
-        if !presenter.is_measure_valid() {
-            if let Some(layout_manager) = self.get_layout_manager() {
-                layout_manager.execute_initial_layout_pass();
+        if !presenter.is_measure_valid() || !presenter.is_arrange_valid() {
+            if let Some(layout_manager) = presenter.get_layout_manager().or_else(|| self.get_layout_manager()) {
+                if !presenter.is_measure_valid() {
+                    layout_manager.execute_initial_layout_pass();
+                } else {
+                    layout_manager.execute_layout_pass();
+                }
             }
         }
 
@@ -576,10 +657,58 @@ impl DatePicker {
 
         // The extra 5 px I think is related to default popup placement behavior
         popup.set_vertical_offset(delta_y + 5.0);
+
+        // Focus only lands once the popup is open, so the selectors take the arrow keys.
+        if !presenter.focus_first_selector(open_method) {
+            let weak_popup = popup.downgrade();
+            let weak_presenter = presenter.downgrade();
+            Dispatcher::ui_thread().post_local(
+                move || {
+                    if let (Some(popup), Some(presenter)) = (weak_popup.upgrade(), weak_presenter.upgrade()) {
+                        if popup.is_open() {
+                            if let Some(lm) = presenter.get_layout_manager() {
+                                lm.execute_layout_pass();
+                            }
+                            let _ = presenter.focus_first_selector(open_method);
+                        }
+                    }
+                },
+                DispatcherPriority::LOADED,
+            );
+        }
     }
 
     /// Clears the selected date.
     pub fn clear(&self) {
         self.set_current_value(Self::selected_date_property(), None);
+    }
+
+    /// Shows the date picker of the platform in place of the drawn one (`PlatformPicker`,
+    /// #1852): the platform has one and is to be used, and the picker shows a whole date (a
+    /// picker of the platform cannot hide the day, the month or the year). The picked date keeps
+    /// the time of day and the offset of the selected one.
+    pub(crate) fn try_show_platform_picker(&self) -> bool {
+        let Some(pickers) = PlatformPicker::get_system_picker(self, PlatformPickerKind::Date) else {
+            return false;
+        };
+        if !(self.day_visible() && self.month_visible() && self.year_visible()) {
+            return false;
+        }
+        let current = self.selected_date().unwrap_or_else(DateTimeOffset::now);
+        let weak = self.to_ref().downgrade();
+        pickers.pick_date(DatePickRequest {
+            anchor: PlatformPicker::anchor(self),
+            date: current.date(),
+            min_date: DateTime::try_new(self.min_year().year(), 1, 1),
+            max_date: DateTime::try_new(self.max_year().year(), 12, 31),
+            first_day_of_week: None,
+            calendar_identifier: CalendarIdentifiers::GREGORIAN.to_string(),
+            culture: CultureInfo::current_formatting(),
+            completed: Box::new(move |date| {
+                let (Some(this), Some(date)) = (weak.upgrade(), date) else { return };
+                let picked = DateTimeOffset::from_date_time_offset(date.date().add(current.time_of_day()), current.offset());
+                this.set_current_value(Self::selected_date_property(), Some(picked));
+            }),
+        })
     }
 }

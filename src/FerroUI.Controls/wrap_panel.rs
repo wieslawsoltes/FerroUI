@@ -81,6 +81,7 @@ impl LayoutableImpl for WrapPanel {
         use ferroui_base::layout::MeasureHold;
         if this.orientation() != Orientation::Horizontal
             || this.items_alignment() != WrapPanelItemsAlignment::Start
+            || this.items_stretch() != WrapPanelItemsStretch::None
             || !constraint.width.is_finite()
         {
             return None;
@@ -328,6 +329,7 @@ impl LineArrangement<'_> {
                 }
             }
         }
+        let spacing_count = spacing_count.max(0);
 
         match line_items_alignment {
             WrapPanelItemsAlignment::Start => {}
@@ -492,6 +494,7 @@ impl WrapPanel {
             Self::orientation_property().as_property(),
             Self::item_width_property().as_property(),
             Self::item_height_property().as_property(),
+            Self::items_alignment_property().as_property(),
             Self::items_stretch_property().as_property(),
         ]);
         Layoutable::affects_arrange::<WrapPanel>(&[Self::items_alignment_property().as_property()]);

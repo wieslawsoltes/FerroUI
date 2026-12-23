@@ -10,7 +10,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.MacOS"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -99,7 +98,7 @@
       <StaticResource x:Key="GridViewItemCheckBoxDisabledBorderBrush" ResourceKey="ControlStrongStrokeColorDisabledBrush" />
       <StaticResource x:Key="GridViewItemBackgroundSelectedDisabled" ResourceKey="SubtleFillColorSecondaryBrush" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MacOSTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MacOSTheme.HighContrast}">
       <SolidColorBrush x:Key="GridViewItemBackground" Color="{DynamicResource SystemColorWindowColor}" />
       <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="{DynamicResource SystemColorWindowColor}" />
       <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="{DynamicResource SystemColorWindowColor}" />

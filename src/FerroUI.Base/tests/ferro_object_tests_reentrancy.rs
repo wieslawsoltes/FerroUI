@@ -158,7 +158,7 @@ fn record(target: &Ref<Class1>, property: &'static FerroProperty) -> Changes {
         if e.property() == property {
             r.push((old_string(e), new_string(e)));
         }
-    });
+    }).detach();
     result
 }
 
@@ -174,7 +174,7 @@ fn handler_can_set_the_changing_property_again() {
         if new_string(e) == "a" {
             weak.upgrade().unwrap().set_value(Class1::foo_property(), s("b"));
         }
-    });
+    }).detach();
     let changes = record(&target, Class1::foo_property());
 
     target.set_value(Class1::foo_property(), s("a"));
@@ -193,7 +193,7 @@ fn handler_can_clear_the_changing_property() {
         if new_string(e) == "a" {
             weak.upgrade().unwrap().clear_value(Class1::foo_property());
         }
-    });
+    }).detach();
 
     target.set_value(Class1::foo_property(), s("a"));
 
@@ -212,7 +212,7 @@ fn handler_can_set_other_properties_and_priorities() {
             target.set_value_with_priority(Class1::foo_property(), s("anim"), BindingPriority::Animation);
             target.set_value_with_priority(Class1::foo_property(), s("style"), BindingPriority::Style);
         }
-    });
+    }).detach();
 
     target.set_value(Class1::foo_property(), s("a"));
 
@@ -238,11 +238,11 @@ fn handler_can_add_and_remove_handlers() {
     let subscription = target.property_changed(move |_| {
         c.increment();
         let l = l.clone();
-        weak.upgrade().unwrap().property_changed(move |_| l.increment());
+        weak.upgrade().unwrap().property_changed(move |_| l.increment()).detach();
         if let Some(subscription) = f.borrow_mut().take() {
             subscription.dispose();
         }
-    });
+    }).detach();
     *first.borrow_mut() = Some(subscription);
 
     target.set_value(Class1::foo_property(), s("a"));
@@ -267,7 +267,7 @@ fn handler_can_dispose_the_style_binding_that_produced_the_value() {
                 binding.dispose();
             }
         }
-    });
+    }).detach();
 
     *binding.borrow_mut() = Some(target.bind(Class1::foo_property(), source.observable(), BindingPriority::Style));
     assert_eq!("initial", target.foo());
@@ -297,7 +297,7 @@ fn handler_can_dispose_the_local_binding_that_produced_the_value() {
                 binding.dispose();
             }
         }
-    });
+    }).detach();
 
     *binding.borrow_mut() = Some(target.bind(Class1::foo_property(), source.observable(), BindingPriority::LocalValue));
     assert_eq!("initial", target.foo());
@@ -322,7 +322,7 @@ fn handler_can_add_a_binding_to_the_changing_property() {
                 d.set(true);
                 weak.upgrade().unwrap().bind(Class1::foo_property(), src.observable(), priority);
             }
-        });
+        }).detach();
 
         target.set_value_with_priority(Class1::foo_property(), s("style"), BindingPriority::Style);
 
@@ -344,7 +344,7 @@ fn source_completing_during_notification_of_its_own_value() {
             if new_string(e) == "last" {
                 src.on_completed();
             }
-        });
+        }).detach();
 
         target.bind(Class1::foo_property(), source.observable(), priority);
         source.on_next(s("first"));
@@ -369,7 +369,7 @@ fn source_emitting_during_notification_of_its_own_value() {
             if new_string(e) == "first" {
                 src.on_next(s("second"));
             }
-        });
+        }).detach();
 
         target.bind(Class1::foo_property(), source.observable(), priority);
         source.on_next(s("first"));
@@ -389,7 +389,7 @@ fn inherited_change_handler_on_parent_can_change_the_value_again() {
         if new_string(e) == "a" {
             weak.upgrade().unwrap().set_value(Class1::baz_property(), s("b"));
         }
-    });
+    }).detach();
     let changes = record(&grandchild, Class1::baz_property());
 
     parent.set_value(Class1::baz_property(), s("a"));
@@ -419,7 +419,7 @@ fn inherited_change_handler_on_child_can_detach_and_reattach() {
             reattached.set(true);
             child.set_inheritance_parent(&weak_parent.upgrade().unwrap());
         }
-    });
+    }).detach();
 
     parent.set_value(Class1::baz_property(), s("a"));
 
@@ -450,7 +450,7 @@ fn inherited_change_handler_on_child_can_set_and_clear_local_value() {
             "b" => child.clear_value(Class1::baz_property()),
             _ => {}
         }
-    });
+    }).detach();
 
     parent.set_value(Class1::baz_property(), s("a"));
     assert_eq!("local", child.baz());
@@ -477,7 +477,7 @@ fn handler_can_set_inheritance_parent_of_other_objects() {
         // Adds an inheritance child to the object whose children are being
         // notified.
         weak_orphan.upgrade().unwrap().set_inheritance_parent(&weak_child.upgrade().unwrap());
-    });
+    }).detach();
 
     parent.set_value(Class1::baz_property(), s("a"));
 
@@ -493,7 +493,7 @@ fn direct_property_handler_can_set_the_property_again() {
         if new_string(e) == "a" {
             weak.upgrade().unwrap().set_direct_value(Class1::direct_property(), s("b"));
         }
-    });
+    }).detach();
 
     target.set_direct_value(Class1::direct_property(), s("a"));
 
@@ -513,7 +513,7 @@ fn direct_binding_can_be_disposed_from_handler() {
                 binding.dispose();
             }
         }
-    });
+    }).detach();
 
     *binding.borrow_mut() = Some(target.bind_direct(Class1::direct_property(), source.observable()));
     source.on_next(s("kill"));
@@ -677,7 +677,7 @@ fn handler_can_dispose_other_values_in_the_same_frame() {
                 bar.dispose();
             }
         }
-    });
+    }).detach();
 
     foo.dispose();
 
@@ -698,7 +698,7 @@ fn handler_can_set_the_property_while_it_is_being_cleared() {
         if new_string(e) == "foodefault" {
             weak.upgrade().unwrap().set_value(Class1::foo_property(), s("again"));
         }
-    });
+    }).detach();
 
     target.clear_value(Class1::foo_property());
 
@@ -723,7 +723,7 @@ fn handler_can_rebind_when_a_binding_completes() {
                 done.set(true);
                 weak.upgrade().unwrap().bind(Class1::foo_property(), src.observable(), priority);
             }
-        });
+        }).detach();
 
         target.bind(Class1::foo_property(), first.observable(), priority);
         first.on_next(s("first"));
@@ -790,7 +790,7 @@ fn removing_a_validated_style_binding_restores_inheritance_before_clearing_valid
                 let validation = child.upgrade().unwrap().validation.borrow().last().map(|entry| entry.1);
                 changes.push((name, event.get_old_value::<i32>(), event.get_new_value::<i32>(), validation));
             }
-        });
+        }).detach();
     }
     binding.dispose();
     assert_eq!(

@@ -82,16 +82,17 @@ fn the_view_model_lists_every_upstream_page_as_available_or_unavailable() {
 
     assert_eq!(14, view_model.home_sections().len());
     let available: usize = view_model.home_sections().iter().map(|s| s.items().map_or(0, |items| items.len())).sum();
-    // The upstream list has 74 entries. The native catalog also offers these
-    // pages, each exactly once and available through its page factory.
-    let additional_pages = ["TreeDataGrid", "FerroBoard", "FerroEdit", "Video", "Camera", "QR codes", "MediaPlayerElement", "MediaPlayerPresenter", "MediaTransportControls", "CameraCaptureUI", "InkCanvas", "InkToolbar", "IconElement", "InfoBadge", "InfoBar", "ProgressRing", "NumberBox", "RadioButtons", "RatingControl", "PersonPicture", "PagerControl", "ListView", "GridView", "SwipeControl", "Pivot", "AutoSuggestBox", "NavigationView", "SelectorBar", "ContentDialog", "TabView", "ItemsRepeater", "Visual States", "RichTextBlock", "RichEditBox", "CartesianChart", "PieChart", "PolarChart", "SankeyChart", "TreemapChart", "GeoMap", "Renderer parity"]
+    // The upstream list has 75 entries (including BackdropEffectPage in 12.2.0).
+    // The native catalog also offers these pages, each exactly once and
+    // available through its page factory.
+    let additional_pages = ["TreeDataGrid", "FerroBoard", "FerroEdit", "Video", "Camera", "QR codes", "MediaPlayerElement", "MediaPlayerPresenter", "MediaTransportControls", "CameraCaptureUI", "InkCanvas", "InkToolbar", "IconElement", "InfoBadge", "InfoBar", "ProgressRing", "NumberBox", "RadioButtons", "RatingControl", "PersonPicture", "PagerControl", "ListView", "GridView", "SwipeControl", "Pivot", "AutoSuggestBox", "NavigationView", "ScrollView", "AnnotatedScrollBar", "SemanticZoom", "SelectorBar", "ContentDialog", "TabView", "ItemsRepeater", "Visual States", "RichTextBlock", "RichEditBox", "CartesianChart", "PieChart", "PolarChart", "SankeyChart", "TreemapChart", "GeoMap", "MapControl", "Renderer parity", "ParallaxView", "Gamepad", "Keyboard & IME", "Mouse", "Pen & Stylus", "Touch & Multi-Touch", "Scroll physics", "Key Tips", "Implicit transitions", "Theme transitions", "BreadcrumbBar", "MarkdownTextBlock", "WebView2", "PdfView", "AnimatedIcon", "AnimatedVisualPlayer", "Wizard", "HelpCard", "HelpOverlay", "Printing", "PrintPreview", "XamlUICommand", "StandardUICommand", "CommandBarFlyout", "VariableSizedWrapGrid"]
         .into_iter()
         // The first page of the section "Composition" is the upstream page "Composition".
         .chain(COMPOSITION_PAGES.into_iter().skip(1))
         .chain(CUSTOM_EFFECTS_PAGES)
         .chain(PAGES_3D)
         .collect::<Vec<_>>();
-    assert_eq!(74 + additional_pages.len(), available + view_model.unavailable_pages().len());
+    assert_eq!(75 + additional_pages.len(), available + view_model.unavailable_pages().len());
     for header in additional_pages {
         let matches: usize = view_model.home_sections().iter().map(|section| {
             section.items().map_or(0, |items| items.iter().filter(|page| page.header() == header).count())

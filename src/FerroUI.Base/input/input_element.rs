@@ -1,7 +1,7 @@
 use super::gesture_recognizers::GestureRecognizerCollection;
 use super::text_input::TextInputMethodClientRequestedEventArgs;
 use super::{
-    AccessKeyHandler, KeyBinding,
+    AccessKeyHandler, Key, KeyBinding, KeyDeviceType,
     ContextRequestedEventArgs, Cursor, ICustomKeyboardNavigation, IScrollable, FocusChangedEventArgs, FocusChangingEventArgs, FocusManager, Gestures,
     HoldingRoutedEventArgs, IInputElement, KeyEventArgs, KeyModifiers, KeyboardNavigation, NavigationMethod,
     PointerCaptureChangingEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
@@ -20,8 +20,9 @@ use crate::{
     VisualTreeAttachmentEventArgs,
 };
 use crate::collections::FerroList;
-use std::cell::{Cell, OnceCell, RefCell};
-use std::rc::{Rc, Weak};
+use crate::utilities::OptionCell;
+use std::cell::{Cell, OnceCell};
+use std::rc::Rc;
 
 /// Implements input-related functionality for a control.
 ///
@@ -42,7 +43,8 @@ pub struct InputElement {
     /// The interactive effect the element routes its pointer input to, with
     /// the guards of its handlers (#455, E7; `input_element_effects.rs`).
     // In a box: few elements have an interactive effect.
-    pub(super) effect_input: RefCell<Option<Box<super::input_element_effects::EffectInputAttachment>>>,
+    // A cell without a borrow flag (section 9.107): read by cloning the effect out, written whole.
+    pub(super) effect_input: OptionCell<Box<super::input_element_effects::EffectInputAttachment>>,
 }
 
 ferro_class! {
@@ -625,7 +627,7 @@ impl InputElement {
         Self::lost_focus_event().add_class_handler::<InputElement>(|x, e| x.on_lost_focus_core(e)).detach();
         Self::getting_focus_event().add_class_handler::<InputElement>(|x, e| x.on_getting_focus(e)).detach();
         Self::losing_focus_event().add_class_handler::<InputElement>(|x, e| x.on_losing_focus(e)).detach();
-        Self::key_down_event().add_class_handler::<InputElement>(|x, e| x.on_key_down(e)).detach();
+        Self::key_down_event().add_class_handler::<InputElement>(|x, e| x.on_key_down_core(e)).detach();
         Self::key_up_event().add_class_handler::<InputElement>(|x, e| x.on_key_up(e)).detach();
         Self::text_input_event().add_class_handler::<InputElement>(|x, e| x.on_text_input(e)).detach();
         Self::pointer_entered_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_entered_core(e)).detach();
@@ -698,7 +700,7 @@ impl InputElement {
             is_context_menu_on_holding: Cell::new(false),
             key_bindings: OnceCell::new(),
             gesture_recognizers: OnceCell::new(),
-            effect_input: RefCell::new(None),
+            effect_input: OptionCell::new(),
         }
     }
 
@@ -1128,6 +1130,37 @@ impl InputElement {
         (candidate_tab_stop_overridden, new_tab_stop)
     }
 
+    fn on_key_down_core(&self, e: &KeyEventArgs) {
+        self.on_key_down(e);
+        if e.handled()
+            || !matches!(e.key_device_type, KeyDeviceType::Gamepad | KeyDeviceType::Remote)
+            || !e.key_modifiers.is_empty()
+        {
+            return;
+        }
+        match e.key {
+            Key::Enter => {
+                if super::navigation::XYFocusHelpers::should_use_focus_engagement(self, e.key_device_type)
+                    && !super::navigation::XYFocus::get_is_focus_engaged(self)
+                {
+                    super::navigation::XYFocus::set_is_focus_engaged(self, true);
+                    e.set_handled(true);
+                }
+            }
+            Key::Escape => {
+                if super::navigation::XYFocus::get_is_focus_engaged(self) {
+                    super::navigation::XYFocus::set_is_focus_engaged(self, false);
+                    let focused = FocusManager::get_focus_manager(self).and_then(|fm| fm.get_focused_element());
+                    if focused.as_ref().is_some_and(|el| !self.to_ref().ptr_eq(el)) && FocusManager::can_focus(self) {
+                        self.focus_with(NavigationMethod::Directional, KeyModifiers::NONE);
+                    }
+                    e.set_handled(true);
+                }
+            }
+            _ => {}
+        }
+    }
+
     fn on_got_focus_core(&self, e: &FocusChangedEventArgs) {
         let is_focused = e.is_source(self);
         self.is_focus_visible.set(
@@ -1143,6 +1176,21 @@ impl InputElement {
         self.is_focus_visible.set(false);
         self.set_is_focused(false);
         self.on_lost_focus(e);
+    }
+
+    pub(crate) fn clear_focus_visible(&self) {
+        if self.is_focus_visible.replace(false) {
+            self.set_pseudo_class(":focus-visible", false);
+        }
+    }
+
+    pub(crate) fn set_focus_visible(&self) -> bool {
+        if !self.is_focus_visible.replace(true) {
+            self.set_pseudo_class(":focus-visible", true);
+            true
+        } else {
+            false
+        }
     }
 
     /// Updates the `is_effectively_enabled` property based on the parent's

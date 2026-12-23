@@ -35,6 +35,7 @@ mod runtime_xaml_loader_configuration;
 mod runtime_xaml_loader_document;
 #[doc(hidden)]
 pub mod xaml_error_scope;
+mod xaml_conditions;
 mod xaml_load_exception;
 mod xaml_types;
 
@@ -43,15 +44,16 @@ pub use extensions::ServiceProviderExtensions;
 pub use populate_overrides::{PopulateOverride, PopulateOverrideGuard};
 pub use ferro_xaml_loader::{CompiledXamlLoader, FerroXamlLoader, IRuntimeXamlLoader};
 pub use markup_extension::MarkupExtension;
-pub use object_casts::{FromXamlObject, XamlResourceNode};
+pub use object_casts::{resource_key_of, FromXamlObject, XamlResourceNode};
 pub use register_types::{register_types, ASSEMBLY};
 pub use runtime_xaml_loader_configuration::{
     RuntimeXamlDiagnostic, RuntimeXamlDiagnosticSeverity, RuntimeXamlLoaderConfiguration, XamlDiagnosticFunc,
 };
 pub use runtime_xaml_loader_document::RuntimeXamlLoaderDocument;
+pub use xaml_conditions::{
+    evaluate_xaml_condition, register_xaml_condition, xaml_conditions_generation, IXamlCondition,
+};
 pub use xaml_load_exception::XamlLoadError;
-#[allow(deprecated)]
-pub use xaml_load_exception::XamlLoadException;
 pub use xaml_types::{IProvideValueTarget, IRootObjectProvider, IUriContext, IXamlTypeResolver};
 
 /// Includes the compiled markup the build script of the crate generated

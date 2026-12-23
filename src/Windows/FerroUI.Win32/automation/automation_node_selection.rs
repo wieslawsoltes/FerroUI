@@ -12,7 +12,15 @@ impl ISelectionProviderImpl for AutomationNode {
     fn get_selection(&self) -> Result<SafeArrayRef, HResult> {
         let nodes = self.invoke_sync_provider(|x: &Rc<dyn ISelectionProvider>| {
             let peers = x.get_selection();
-            Ok(peers.iter().filter_map(|x| AutomationNode::get_or_create(Some(x))).map(SendProvider).collect::<Vec<_>>())
+            // Omit peers that are not attached to a window's automation root; returning a
+            // detached fragment whose `get_FragmentRoot` is NULL causes UIA clients such as
+            // Narrator to fail context updates and drop subtree event groups (#430).
+            Ok(peers
+                .iter()
+                .filter(|x| AutomationNode::get_root(x).is_some())
+                .filter_map(|x| AutomationNode::get_or_create(Some(x)))
+                .map(SendProvider)
+                .collect::<Vec<_>>())
         })?;
         let nodes: Vec<ComPtr<IRawElementProviderSimple>> = nodes.into_iter().map(SendProvider::into_inner).collect();
         SafeArrayMarshaller::convert_to_unmanaged(Some(&nodes)).map_err(|_| HResult(E_FAIL))

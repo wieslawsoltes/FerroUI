@@ -18,7 +18,7 @@ fn each_section_shows_its_groups_brushes_and_usage_notes() {
     for (index, section) in COLOR_SECTIONS.iter().enumerate() {
         strip.set_selected_index(index as i32);
         let host = root.get_control::<StackPanel>("ColorGroups");
-        assert_eq!(host.children().count(), section.groups.len() * 3, "{}", section.title);
+        assert_eq!(host.children().count(), section.groups.len() * 3, "section {index}");
         for (position, group) in section.groups.iter().enumerate() {
             let tiles = host.children().get(position * 3 + 2).cast::<WrapPanel>().unwrap();
             assert_eq!(tiles.children().count(), group.brushes.len(), "{}", group.name);

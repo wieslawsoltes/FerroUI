@@ -40,7 +40,7 @@ pub struct SelectableTextBlock {
     /// The UTF-16 form of the text the last layout was created for, so that
     /// a new layout of unchanged text (a new selection, a new constraint)
     /// does not transcode it again.
-    utf16_text: RefCell<Option<(String, ReadOnlyMemory<u16>)>>,
+    utf16_text: crate::text_block::Utf16TextCache,
 }
 
 ferro_class!(SelectableTextBlock: TextBlock);
@@ -376,12 +376,14 @@ impl TextBlockImpl for SelectableTextBlock {
                 let selection_properties = |typeface: Typeface, font_features| -> Rc<dyn TextRunProperties> {
                     Rc::new(GenericTextRunProperties::with_all(
                         typeface,
-                        this.font_size(),
+                        // The block's size as its text is drawn, with the text size of the
+                        // system (#1829).
+                        default_properties.font_rendering_em_size(),
                         None,
                         Some(selection_foreground_brush.clone()),
                         None,
                         BaselineAlignment::Baseline,
-                        None,
+                        default_properties.culture_info().cloned(),
                         font_features,
                     ))
                 };
@@ -569,6 +571,47 @@ impl SelectableTextBlock {
             Self::selection_end_property().as_property(),
             Self::selection_brush_property().as_property(),
         ]);
+        // The text menu of the platform for a context request, whatever menu the theme gives
+        // (#1800).
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            InputElement::context_requested_event()
+                .add_class_handler::<SelectableTextBlock>(|block, e| {
+                    if !e.handled() && crate::TextMenu::try_show_for_context_request(block, e) {
+                        e.set_handled(true);
+                    }
+                })
+                .detach();
+            InputElement::context_canceled_event()
+                .add_class_handler::<SelectableTextBlock>(|block, _| crate::TextMenu::hide_for(block))
+                .detach();
+            crate::TextMenu::register_text_control(Self::show_text_menu_for, None);
+        }
+    }
+
+    /// The text menu of the platform for a context request on `control` when it is a selectable
+    /// text block (#1800): Copy of the selection and Select All, read-only.
+    #[cfg(any(feature = "text-menu", test))]
+    fn show_text_menu_for(
+        control: &crate::Control,
+        e: &ferroui_base::input::ContextRequestedEventArgs,
+        kind: ferroui_base::platform::TextMenuKind,
+    ) -> Option<bool> {
+        use ferroui_base::platform::TextMenuCommand;
+        let block = control.downcast_ref::<SelectableTextBlock>()?;
+        let whole = ferroui_base::Rect::from_size(control.bounds().size());
+        let target = crate::TextMenu::read_only_target(block.can_copy(), block.selected_text(), {
+            let weak = block.to_ref().downgrade();
+            move |command| {
+                let Some(block) = weak.upgrade() else { return };
+                match command {
+                    TextMenuCommand::Copy => block.copy(),
+                    TextMenuCommand::SelectAll => block.select_all(),
+                    _ => {}
+                }
+            }
+        });
+        Some(crate::TextMenu::show(control, kind, crate::TextMenu::anchor(control, e, whole), target))
     }
 
     /// A text block whose selection is off takes no focus.
@@ -587,7 +630,7 @@ impl SelectableTextBlock {
             word_selection_start: Cell::new(-1),
             selection_at_pointer_press: Cell::new((0, 0)),
             inlines_invalidated: RefCell::new(None),
-            utf16_text: RefCell::new(None),
+            utf16_text: crate::text_block::Utf16TextCache::new(),
         }
     }
 
@@ -808,15 +851,7 @@ impl SelectableTextBlock {
     /// The UTF-16 form of `text`, transcoded only when it differs from the
     /// text of the previous layout.
     fn utf16_text(&self, text: &str) -> ReadOnlyMemory<u16> {
-        if let Some((cached_text, utf16)) = self.utf16_text.borrow().as_ref() {
-            if cached_text == text {
-                return utf16.clone();
-            }
-        }
-
-        let utf16 = ReadOnlyMemory::<u16>::from_str(text);
-        *self.utf16_text.borrow_mut() = Some((text.to_owned(), utf16.clone()));
-        utf16
+        self.utf16_text.get(text)
     }
 }
 

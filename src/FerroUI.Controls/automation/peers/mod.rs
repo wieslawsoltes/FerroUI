@@ -16,6 +16,8 @@ mod combo_box_automation_peer_tests;
 #[cfg(test)]
 mod complex_control_automation_peer_tests;
 mod content_control_automation_peer;
+#[cfg(test)]
+mod content_display_name_tests;
 mod content_page_automation_peer;
 mod control_automation_peer;
 #[cfg(test)]
@@ -34,6 +36,7 @@ mod tab_view_automation_peer;
 mod person_picture_automation_peer;
 mod pivot_automation_peer;
 mod pager_control_automation_peer;
+mod breadcrumb_bar_item_automation_peer;
 mod title_bar_automation_peer;
 mod interop_automation_peer;
 #[cfg(test)]
@@ -42,6 +45,7 @@ mod items_control_automation_peer;
 mod label_automation_peer;
 mod list_box_automation_peer;
 mod list_item_automation_peer;
+mod table_view_row_automation_peer;
 mod list_view_automation_peer;
 mod menu_item_automation_peer;
 #[cfg(test)]
@@ -79,6 +83,7 @@ mod hyperlink_automation_peer;
 mod rich_edit_box_automation_peer;
 mod rich_edit_box_text_presenter_automation_peer;
 mod rich_text_block_automation_peer;
+mod semantic_zoom_automation_peer;
 mod text_block_automation_peer;
 mod text_box_automation_peer;
 mod thumb_automation_peer;
@@ -125,6 +130,7 @@ pub use tab_view_automation_peer::{TabViewAutomationPeer, TabViewItemAutomationP
 pub use person_picture_automation_peer::PersonPictureAutomationPeer;
 pub use pivot_automation_peer::{PivotAutomationPeer, PivotItemAutomationPeer};
 pub use pager_control_automation_peer::PagerControlAutomationPeer;
+pub use breadcrumb_bar_item_automation_peer::BreadcrumbBarItemAutomationPeer;
 pub use title_bar_automation_peer::TitleBarAutomationPeer;
 pub use interop_automation_peer::InteropAutomationPeer;
 pub use items_control_automation_peer::{
@@ -134,6 +140,7 @@ pub use items_control_automation_peer::{
 pub use label_automation_peer::LabelAutomationPeer;
 pub use list_box_automation_peer::ListBoxAutomationPeer;
 pub use list_item_automation_peer::ListItemAutomationPeer;
+pub use table_view_row_automation_peer::TableViewRowAutomationPeer;
 pub use list_view_automation_peer::{
     GridViewAutomationPeer, GridViewItemAutomationPeer, ListViewAutomationPeer, ListViewBaseAutomationPeer, ListViewBaseItemAutomationPeer, ListViewItemAutomationPeer,
 };
@@ -174,6 +181,7 @@ pub use hyperlink_automation_peer::HyperlinkAutomationPeer;
 pub use rich_edit_box_automation_peer::RichEditBoxAutomationPeer;
 pub use rich_edit_box_text_presenter_automation_peer::RichEditBoxTextPresenterAutomationPeer;
 pub use rich_text_block_automation_peer::RichTextBlockAutomationPeer;
+pub use semantic_zoom_automation_peer::SemanticZoomAutomationPeer;
 pub use text_block_automation_peer::TextBlockAutomationPeer;
 pub use text_box_automation_peer::{
     TextBoxAutomationPeer, TextBoxAutomationPeerImpl, TextBoxAutomationPeerImplExt, TextBoxAutomationPeerVTable,
@@ -189,3 +197,20 @@ pub use unrealized_element_automation_peer::UnrealizedElementAutomationPeer;
 pub use user_control_automation_peer::UserControlAutomationPeer;
 pub use window_automation_peer::WindowAutomationPeer;
 pub use window_base_automation_peer::WindowBaseAutomationPeer;
+
+/// The accessible name a peer takes from untyped content (a content, a header
+/// or an item) when nothing else names it: the display string of text,
+/// numbers and view models, and no name for an element of the visual tree (a
+/// control, by whatever handle the value holds it). The display string of an
+/// element is its class name (`FerroUI.Controls.Grid`), which names nothing a
+/// reader can use: the peer's children (the text inside the element) name it
+/// instead, or it stays unnamed (#2214). The check is the one the content
+/// presenter makes to show content as a child (`Control::from_boxed`): the
+/// visuals that are not controls are internal to the framework.
+pub(crate) fn content_display_name(content: &ferroui_base::BoxedValue) -> Option<String> {
+    if crate::Control::from_boxed(content).is_some() {
+        None
+    } else {
+        Some(ferroui_base::data::core::ValueTypes::to_display_string(Some(content)))
+    }
+}

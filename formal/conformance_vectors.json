@@ -1,0 +1,92 @@
+{
+  "suite": "FerroLean",
+  "schemaVersion": 1,
+  "valueStoreCoercion": {
+    "equalCoercedFirstNotifs": 1,
+    "equalCoercedSecondNotifs": 1,
+    "equalCoercedEffective": 100,
+    "setCurrentPreservesFrameCount": 1,
+    "setCurrentPriority": 3,
+    "setCurrentOverridden": true,
+    "higherFrameSupersedesOverridden": false,
+    "higherFrameEffective": 90,
+    "inheritedDeepDescendantDelivered": [3]
+  },
+  "keyedReconcilerAndOwnerElision": {
+    "duplicateKeyMountedCount": 1,
+    "duplicateKeyDisposedOwners": [100],
+    "lisMoveCases": [
+      {"places": [3, 1, 2], "lisLen": 2, "moves": 1},
+      {"places": [2, 0, 1], "lisLen": 2, "moves": 1},
+      {"places": [0, 1, 2], "lisLen": 3, "moves": 0},
+      {"places": [3, 2, 1, 0], "lisLen": 1, "moves": 3},
+      {"places": [1, 4, 2, 5, 3], "lisLen": 3, "moves": 2}
+    ],
+    "elidesPureStatic": true,
+    "elidesWithHandler": false,
+    "elidesWithOnMount": false,
+    "elidesWithDynamicProp": false,
+    "elidesWithHotReload": false
+  },
+  "routedEventReentrancy": {
+    "poolMaxSize": 8,
+    "directEventCount": 1,
+    "handledEventsTooFiredHandlers": [10, 30],
+    "restoredTunnelMatchesBubble": false
+  },
+  "compositorDamageAndCulling": {
+    "maxDirtyRectsCollapseThreshold": 8,
+    "collapsed9Count": 1,
+    "collapsed9Rect": {"l": 0, "t": 0, "r": 85, "b": 85},
+    "kept8Count": 8,
+    "chunkSize": 64,
+    "partialChunkCases": [
+      {"totalLen": 1, "chunkCount": 1, "lastChunkStart": 0, "lastChunkEnd": 1},
+      {"totalLen": 63, "chunkCount": 1, "lastChunkStart": 0, "lastChunkEnd": 63},
+      {"totalLen": 64, "chunkCount": 1, "lastChunkStart": 0, "lastChunkEnd": 64},
+      {"totalLen": 65, "chunkCount": 2, "lastChunkStart": 64, "lastChunkEnd": 65},
+      {"totalLen": 127, "chunkCount": 2, "lastChunkStart": 64, "lastChunkEnd": 127},
+      {"totalLen": 128, "chunkCount": 2, "lastChunkStart": 64, "lastChunkEnd": 128},
+      {"totalLen": 130, "chunkCount": 3, "lastChunkStart": 128, "lastChunkEnd": 130}
+    ],
+    "nanAabbWellOrdered": false,
+    "outwardSnapCases": [
+      {"leftTenths": -8, "rightTenths": -2, "floorLeft": -1, "ceilRight": 0},
+      {"leftTenths": -15, "rightTenths": 15, "floorLeft": -2, "ceilRight": 2},
+      {"leftTenths": 0, "rightTenths": 10, "floorLeft": 0, "ceilRight": 1},
+      {"leftTenths": 12, "rightTenths": 58, "floorLeft": 1, "ceilRight": 6}
+    ]
+  },
+  "layoutIdleRelease": {
+    "maxPasses": 10,
+    "retainedBufferBytes": 4194304,
+    "restingBufferBytes": 65536,
+    "preemptedDrainFinalBytes": 65536,
+    "preemptedDrainPendingJobs": 0
+  },
+  "dispatcherAsyncInterleaving": {
+    "reentrantPollScheduled": true,
+    "reentrantPollPolling": false,
+    "reentrantPollRepoll": false,
+    "atomicSetPriorityStarves": false,
+    "unsyncedInactiveInSendStarves": true,
+    "useFutureSlowAfterFastValue": 200
+  },
+  "ropeCrlfAndArenaAnchors": {
+    "crlfBoundaryCases": [
+      {"left": [13], "right": [10], "len": 2, "breaks": 1, "matchesFull": true},
+      {"left": [65, 13], "right": [10, 66], "len": 4, "breaks": 1, "matchesFull": true},
+      {"left": [13, 13], "right": [10, 10], "len": 4, "breaks": 3, "matchesFull": true},
+      {"left": [10], "right": [13], "len": 2, "breaks": 2, "matchesFull": true},
+      {"left": [65, 66], "right": [67, 68], "len": 4, "breaks": 0, "matchesFull": true}
+    ],
+    "anchorOffsetCases": [
+      {"start": 5, "rem": 0, "ins": 3, "after": false, "offset": 5, "newOffset": 5, "matchesEager": true},
+      {"start": 5, "rem": 0, "ins": 3, "after": true, "offset": 5, "newOffset": 8, "matchesEager": true},
+      {"start": 5, "rem": 4, "ins": 2, "after": false, "offset": 7, "newOffset": 5, "matchesEager": true},
+      {"start": 5, "rem": 4, "ins": 2, "after": true, "offset": 7, "newOffset": 7, "matchesEager": true},
+      {"start": 5, "rem": 4, "ins": 2, "after": false, "offset": 12, "newOffset": 10, "matchesEager": true},
+      {"start": 5, "rem": 4, "ins": 2, "after": false, "offset": 2, "newOffset": 2, "matchesEager": true}
+    ]
+  }
+}

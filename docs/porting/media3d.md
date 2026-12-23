@@ -474,7 +474,7 @@ are `parse`, `FromStr` and `Display`.
 | WPF | Rust |
 |---|---|
 | `Point3D` (`X`, `Y`, `Z`, `Offset`, `+`/`-` with `Vector3D`, `Point3D - Point3D`, `* Matrix3D`, explicit to `Vector3D` and `Point4D`) | `Point3D` (`x`, `y`, `z` fields, `offset`, `Add`/`Sub`/`Mul` impls, `From`) |
-| `Vector3D` (`Length`, `LengthSquared`, `Normalize`, `Negate`, `DotProduct`, `CrossProduct`, `AngleBetween`, the arithmetic, explicit to `Point3D` and `Size3D`) | `Vector3D` (`length`, `length_squared`, `normalize(&mut self)`, `negate`, `dot_product`, `cross_product`, `angle_between` in degrees; `Add`, `Sub`, `Neg`, `Mul<f64>`, `f64 * Vector3D`, `Div<f64>`, `Mul<Matrix3D>`, the assignments; `From`; `From` both ways with the base library's `Vector3D`) |
+| `Vector3D` (`Length`, `LengthSquared`, `Normalize`, `Negate`, `DotProduct`, `CrossProduct`, `AngleBetween`, the arithmetic, explicit to `Point3D` and `Size3D`) | `Vector3D`, the base library's `ferroui_base::Vector3D` re-exported (`length`, `length_squared`, `normalize(&mut self)`, `negate`, `dot_product`, `cross_product`, `angle_between` in degrees; `Add`, `Sub`, `Neg`, `Mul<f64>`, `f64 * Vector3D`, `Div<f64>`, the assignments); this crate adds `Add`/`Sub` with `Point3D`, `Mul<Matrix3D>` and `From` into `Point3D` and `Size3D` |
 | `Size3D` (`X`, `Y`, `Z` guarded, `Empty`, `IsEmpty`) | `Size3D` (private fields; `x()`, `set_x(..) -> Result<(), Size3DError>`; `new(..) -> Result`; `EMPTY`; `is_empty`) |
 | `Rect3D` (`X`..`SizeZ`, `Location`, `Size`, `Empty`, `IsEmpty`, `Contains` x3, `IntersectsWith`, `Intersect`, `Union` with a box and a point, `Offset`, the static forms) | `Rect3D` (private fields and guarded setters; `new(..) -> Result`, `from_location_size`; `EMPTY`; `contains`, `contains_xyz`, `contains_rect`, `intersects_with`, `intersect(&mut self)`, `intersect_rects`, `union(&mut self)`, `union_point`, `union_rects`, `union_rect_point`, `offset`, `offset_xyz`, `offset_rect`, the last three `-> Result`) |
 | `Point4D` (`X`, `Y`, `Z`, `W`, `Offset`, `+`, `-`, `* Matrix3D`) | `Point4D` (fields, `offset`, `Add`, `Sub`, `Mul<Matrix3D>`) |
@@ -491,10 +491,14 @@ difference of the unit vectors, precise near 0 and 180 degrees; `Slerp` follows 
 (linear above a cosine of `1 - 1e-6`, a perpendicular for opposite quaternions, the length
 interpolated geometrically).
 
-**The f64 `Vector3D` and `Quaternion` of this crate are separate types.** The base library's
-`ferroui_base::Vector3D` is the composition vector of the reference, with its own shape (a static
-`normalize` that returns a new vector, `dot` instead of `DotProduct`, a debug-style text form); it
-stays unchanged and converts with `From`. The f32 `numerics::Quaternion` stays the numerics type;
+**One `Vector3D`; a separate `Quaternion`.** The 3D scene model and the composition API share the
+base library's `ferroui_base::Vector3D` (three `f64` components), which this crate re-exports. The
+base type carries WPF's members (`length_squared`, the in-place, overflow-safe `normalize`,
+`negate`, `dot_product`, `cross_product`, `angle_between`, division) beside the composition ones
+(`dot`, `distance`, `clamp`, `min`, `max`), and writes WPF's text form `"x,y,z"`, which its
+`parse` reads back. The operators with the scene model's own types (`Point3D`, `Matrix3D`,
+`Size3D`) are in this crate. One type means one name in the XML namespace: `<Vector3D>` needs no
+prefix (#1279). The f32 `numerics::Quaternion` stays the numerics type;
 `scripts/idioms/baseline.json` lists the WPF `Quaternion` of `ferroui-media3d` as a deliberate
 declaration (its name is also that of `System.Numerics.Quaternion`).
 
@@ -502,7 +506,8 @@ declaration (its name is also that of `System.Numerics.Quaternion`).
 numbers separated by a comma, white space or both (`"1,2,3"`, `"1 2 3"`), written with commas and
 the shortest round-trip digits; `Matrix3D` and `Quaternion` also read and write `"Identity"`,
 `Size3D` and `Rect3D` `"Empty"` (compared case-sensitively after trimming, as WPF does). A malformed
-text is a `FormatError` ("Invalid Point3D.", ...), a negative size the message of
+text is a `FormatError` ("Invalid Point3D.", ...; "Invalid Vector." for the base library's
+`Vector3D`), a negative size the message of
 `Size3DError::NegativeDimension`. `markup_types.rs` declares each value with `ferro_markup_type!` in
 the namespace `FerroUI.Media.Media3D`: the parse (the type converter of markup), the constructors,
 the components as read-only properties and the static `Identity` and `Empty`;
@@ -598,16 +603,10 @@ and D4 the first GPU route. The bounds of the operation are the viewport (a scen
 there); the 2D hit test does not hit a scene (D10 hits its models).
 
 **XML namespace.** `FerroUI.Media.Media3D` and `FerroUI.Controls` are mapped into the framework's
-XML namespace by the assembly of the crate (`markup_types.rs`), so markup names
-`<Viewport3D>`, `<PerspectiveCamera>` or `<MeshGeometry3D>` without a prefix, as WPF's default
-namespace does. The name both namespaces of the mapping have, `Vector3D` (the 3D vector here, the
-composition vector of the base library in `FerroUI`), is settled by how markup resolves names: a
-property declares its type, so `LookDirection="0,0,-1"` or `Axis="0,1,0"` reads the 3D vector
-whatever the mapping, and only a type named in markup by its name (an element `<Vector3D>`,
-`x:Type`, `x:DataType`) is looked up in the XML namespace, where the first mapped namespace with the
-name wins: the base library's, registered first, so existing markup keeps its meaning. The 3D
-vector is named there through its namespace (`xmlns:media3d="using:FerroUI.Media.Media3D"`,
-`<media3d:Vector3D>`). Neither type is renamed and nothing in the base library changes.
+default XML namespace by the assembly of the crate (`markup_types.rs`), so markup names
+`<Viewport3D>`, `<PerspectiveCamera>`, `<MeshGeometry3D>` and `<Vector3D>` without a prefix, as
+WPF's default namespace does. The 3D scene model and the composition API share `ferroui_base::Vector3D`
+(PR 1762), so `<Vector3D>` resolves consistently without a prefix in 3D documents as well.
 
 **Facade.** The feature `media3d` of the crate `ferroui` (off by default) re-exports the crate as
 `ferroui::media3d`, the naming rule of the facade (docs/release.md, section 2.1).
@@ -1293,7 +1292,7 @@ this page.
 |---|---|---|---|---|
 | D0 | #608; this page; section 8 of the media specification; the row of gpu-rendering.md | none | none | in review |
 | D1 | The values (section 3.12) and their markup converters, with tests: inversion and determinant against hand values, append and prepend, `RotateAt`, axis and angle round trips, slerp, `Rect3D` union and intersection with `Empty`, points against vectors, the projective `Point4D`, the text forms | additions (a new crate) | low | in review |
-| D2 | The scene model (section 3.13): transforms, rotations, cameras, lights, materials, `Geometry3D` and `MeshGeometry3D` with the collections, models, `Visual3D`, `ModelVisual3D`, `Viewport3DVisual`, the control `Viewport3D`; `Scene3DSnapshot` with the fitted planes and the generations; the render-data operation `DrawScene3D` and the capability `IDrawingContextImplWithScene3D`; XAML registration and the namespace mapping; the facade feature `media3d`. Tests: the snapshot of nested `Model3DGroup`s with transforms, a camera change bumping only `camera_generation`, a mesh edit bumping the structure, a light colour bumping the records, the fitted planes, `Bounds`, the text forms of the collections, a cube scene loaded from XAML, the operation recorded, sent and replayed with and without the capability | additions | medium: the namespace clash of `Vector3D`; the shape of the snapshot fixes every executor's input | in review |
+| D2 | The scene model (section 3.13): transforms, rotations, cameras, lights, materials, `Geometry3D` and `MeshGeometry3D` with the collections, models, `Visual3D`, `ModelVisual3D`, `Viewport3DVisual`, the control `Viewport3D`; `Scene3DSnapshot` with the fitted planes and the generations; the render-data operation `DrawScene3D` and the capability `IDrawingContextImplWithScene3D`; XAML registration and the namespace mapping; the facade feature `media3d`. Tests: the snapshot of nested `Model3DGroup`s with transforms, a camera change bumping only `camera_generation`, a mesh edit bumping the structure, a light colour bumping the records, the fitted planes, `Bounds`, the text forms of the collections, a cube scene loaded from XAML, the operation recorded, sent and replayed with and without the capability | additions | medium: the namespace clash of `Vector3D` (settled: one type); the shape of the snapshot fixes every executor's input | in review |
 | D3 | The CPU reference rasterizer (`src/FerroUI.Rendering3D/cpu`) and 11 comparison scenes in `tests/FerroUI.RenderBackends.Comparison` (`scene3d_scenes.rs`, `scene3d_tests.rs`; 100 pixels, scales 1 and 2): a lit cube (ambient and directional), a point light with attenuation and range, a spot light cone, the orthographic camera, the matrix camera, front and back materials with culling, `MaterialGroup` with specular and emissive, transparent overlap in tree order, near and far clipping, `ClipToBounds` with opacity and a rotated viewport, the empty scene. Every backend draws the CPU reference from here, recorded as a gap | additions | medium | in review |
 | D4 | `scene3d.wgsl` and the wgpu executor (section 3.15): `ferroui-render3d`'s `shader` module and feature `wgpu` (the pipeline cache by a `Copy` key, the mesh cache by `(id, version)`, uniform buffers with dynamic offsets written only where they changed, the depth, MSAA and resolve pools, the fallback to one sample), and Vello's hybrid and GPU modes drawing on the device (`gpu/scene3d_passes.rs`: the outputs kept per device, painted as textures of the device, the CPU reference as the reported and counted last resort). Tests: `every_scene_3d_matches_its_cpu_reference_in_every_backend_and_mode` and `the_backends_draw_every_scene_3d_alike` with the GPU modes, `steady_frames_of_a_moving_camera_upload_only_uniforms_and_allocate_no_texture`, `a_static_viewport_issues_no_3d_pass`, `pipelines_are_created_once_per_device`, the naga validation and GLSL ES 3.00 of the shader; run by `vello.yml` on Metal (its paths now include `src/FerroUI.Rendering3D/`), Vulkan with D9 | additions (the module `wgpu_executor`, `ferroui_vello::gpu::scene3d_counters`) | high: the first GPU route; the uniform layout and alignment (dynamic offsets at the device's alignment) | in review |
 | D5 | Skia Graphite on Metal (section 3.19): the Metal executor (MSL from naga at build time, `ferroui-render3d` feature `msl`) in `ferroui-metal` (feature `scene3d`), `ferroui-skia/scene3d.rs`, the output wrapped by `backend_textures::make_metal` and `wrap_texture`, committed before the recording that reads it is submitted. Tests: `graphite_draws_every_scene_3d_as_its_cpu_reference` and the steady state and compile-once tests (`scene3d_graphite_tests.rs`), the unit tests of the executor and of the glue. Left: iOS simulator and device measurements, the prewarm of the 3D pipelines | additions (`ferroui_metal::scene3d`, `shader::msl`, `report_layer_with_unsampled_brush`, `ferroui_skia::scene3d_counters`, `SkiaScene3DCounters`) | high: cross-API ordering on Apple | in review |

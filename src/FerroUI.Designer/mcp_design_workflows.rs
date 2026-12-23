@@ -1,7 +1,7 @@
 //! Automation uses the same accepted models, semantic commands and local view state as UI.
 use super::schema as s;
 use super::{integer, node_id, state, text};
-use crate::{DesignTimeEdit, DesignerSession, FocusOrderCatalog, FocusOrderEdit, LayerCommand};
+use crate::{DesignTimeEdit, DesignerSession, FocusOrderCatalog, FocusOrderEdit, LayerCommand, PreviewStatus};
 use ferroui_base::input::KeyboardNavigationMode;
 use serde_json::{Value, json};
 use std::hash::{Hash, Hasher};
@@ -10,10 +10,12 @@ pub(super) fn handles(name: &str) -> bool {
     matches!(
         name,
         "designer_design_data"
+            | "designer_design_fixtures"
             | "designer_design_data_edit"
             | "designer_focus_order"
             | "designer_focus_edit"
             | "designer_layers"
+            | "designer_layer_navigation"
             | "designer_layer"
     )
 }
@@ -35,7 +37,21 @@ pub(super) fn tools() -> Vec<Value> {
         required.push("expected_scope_epoch");
         s::action(name, properties, &required, true)
     };
+    let mut navigation_nodes = s::array(s::id(), 128);
+    navigation_nodes["minItems"] = json!(1);
     vec![
+        s::tool(
+            "designer_layer_navigation",
+            "Plan ordered parent, child, sibling or peer selection in the accepted layout and definition scope. The source and current selection stay in place.",
+            s::object(json!({"nodes":navigation_nodes,"direction":{"enum":["parent","children","previous","next","peers"]}}), &["nodes", "direction"]),
+            false,
+        ),
+        s::tool(
+            "designer_design_fixtures",
+            "Read the view root's named typed design fixtures, authored default, and current preview override.",
+            s::object(json!({}), &[]),
+            false,
+        ),
         s::tool(
             "designer_design_data",
             "Read design-time overrides for an authored node, preview enablement and design size. Omitted node uses the first selected node or document root. Source and preview are unchanged.",
@@ -70,13 +86,19 @@ pub(super) fn tools() -> Vec<Value> {
                     &["enabled"],
                     true,
                 ),
+                s::action(
+                    "fixture",
+                    json!({"name":s::nullable(s::string())}),
+                    &["name"],
+                    true,
+                ),
             ],
             true,
         ),
         s::tool(
             "designer_focus_order",
-            "Read accepted native keyboard-navigation groups, authored/generated entries, label targets and model token. Runtime group IDs and model are ephemeral; obtain a new model after any preview change.",
-            s::object(json!({}), &[]),
+            "Read accepted native keyboard-navigation groups, authored/generated entries, label targets and model token. Set overlay to include measured focus badges, navigation links and label connections. Runtime group IDs and model are ephemeral; obtain a new model after any preview change.",
+            s::object(json!({"overlay":{"type":"boolean"}}), &[]),
             false,
         ),
         s::actions(
@@ -139,6 +161,7 @@ pub(super) fn tools() -> Vec<Value> {
                 layer_action("select_children", json!({}), &[]),
                 layer_action("select_next", json!({}), &[]),
                 layer_action("select_previous", json!({}), &[]),
+                layer_action("select_peers", json!({}), &[]),
                 layer_action("select_matching_type", json!({}), &[]),
             ],
             true,
@@ -188,6 +211,37 @@ pub(super) fn call(
     args: &Value,
 ) -> Result<Value, String> {
     match name {
+        "designer_layer_navigation" => {
+            if !session.authored_is_valid()
+                || !matches!(session.preview_status(), PreviewStatus::Ready { revision }
+                    if *revision == session.document().revision())
+            {
+                return Err("Wait for the current design preview before navigating layers".into());
+            }
+            let nodes = ids(args);
+            if nodes.iter().copied().collect::<std::collections::BTreeSet<_>>().len() != nodes.len() {
+                return Err("Select distinct authored controls to navigate layers".into());
+            }
+            let command = match args["direction"].as_str() {
+                Some("parent") => LayerCommand::SelectParent,
+                Some("children") => LayerCommand::SelectChildren,
+                Some("previous") => LayerCommand::SelectPreviousSibling,
+                Some("next") => LayerCommand::SelectNextSibling,
+                Some("peers") => LayerCommand::SelectPeers,
+                _ => return Err("Choose a supported layer navigation direction".into()),
+            };
+            let target = session.plan_layer_navigation(&nodes, command)?;
+            if target.len() > 128 {
+                return Err("The related selection exceeds 128 authored controls".into());
+            }
+            Ok(json!({ "nodes": target }))
+        }
+        "designer_design_fixtures" => Ok(json!({
+            "node": session.document().ast().root(),
+            "manifest": ferroui_designer_core::design_fixtures::DesignFixtures::from_document(session.document())?,
+            "selected": session.design_fixture(),
+            "enabled": session.design_time_enabled(),
+        })),
         "designer_design_data" => {
             let node = args["node"]
                 .as_u64()
@@ -220,6 +274,10 @@ pub(super) fn call(
                     session.set_design_time_enabled(args["enabled"].as_bool().unwrap())?;
                     None
                 }
+                "fixture" => {
+                    session.set_design_fixture(args["name"].as_str().map(str::to_owned))?;
+                    None
+                }
                 _ => return Err("Unknown design-data action".into()),
             };
             if let Some(command) = command {
@@ -228,10 +286,13 @@ pub(super) fn call(
             Ok(state(session))
         }
         "designer_focus_order" => {
-            let catalog = focus_catalog(&session.focus_order_catalog()?);
-            Ok(
-                json!({"revision":session.document().revision(),"scope_epoch":session.definition_scope_epoch(),"model":model_token(session,&catalog),"catalog":catalog}),
-            )
+            let order = session.focus_order_catalog()?;
+            let catalog = focus_catalog(&order);
+            let mut result = json!({"revision":session.document().revision(),"scope_epoch":session.definition_scope_epoch(),"model":model_token(session,&catalog),"catalog":catalog});
+            if args["overlay"].as_bool() == Some(true) {
+                result["overlay"] = json!(session.focus_order_overlay(&order));
+            }
+            Ok(result)
         }
         "designer_focus_edit" => {
             let snapshot = session.focus_order_snapshot()?;
@@ -306,6 +367,7 @@ pub(super) fn call(
                 "select_previous" => {
                     session.apply_layer_command(LayerCommand::SelectPreviousSibling)?
                 }
+                "select_peers" => session.apply_layer_command(LayerCommand::SelectPeers)?,
                 "select_matching_type" => session.select_matching_native_type()?,
                 _ => return Err("Unknown layer action".into()),
             }

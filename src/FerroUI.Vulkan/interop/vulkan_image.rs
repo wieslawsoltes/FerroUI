@@ -52,13 +52,26 @@ impl VulkanImageBase {
         size: PixelSize,
         mip_levels: u32,
     ) -> Self {
+        Self::with_usage(context, command_buffer_pool, format, size, mip_levels, vk::ImageUsageFlags::empty())
+    }
+
+    /// [`new`](Self::new) with usage flags beyond the default ones.
+    pub fn with_usage(
+        context: Rc<dyn IVulkanPlatformGraphicsContext>,
+        command_buffer_pool: Rc<VulkanCommandBufferPool>,
+        format: vk::Format,
+        size: PixelSize,
+        mip_levels: u32,
+        extra_usage: vk::ImageUsageFlags,
+    ) -> Self {
         Self {
             context,
             current_access_flags: Cell::new(vk::AccessFlags::empty()),
             usage_flags: vk::ImageUsageFlags::COLOR_ATTACHMENT
                 | vk::ImageUsageFlags::TRANSFER_DST
                 | vk::ImageUsageFlags::TRANSFER_SRC
-                | vk::ImageUsageFlags::SAMPLED,
+                | vk::ImageUsageFlags::SAMPLED
+                | extra_usage,
             image_view: Cell::new(vk::ImageView::null()),
             image_memory: Cell::new(vk::DeviceMemory::null()),
             handle: Cell::new(vk::Image::null()),
@@ -73,7 +86,6 @@ impl VulkanImageBase {
         }
     }
 
-    #[allow(dead_code)] // Read by the tests.
     pub fn usage_flags(&self) -> vk::ImageUsageFlags {
         self.usage_flags
     }
@@ -178,7 +190,7 @@ impl VulkanImageBase {
             .image_type(vk::ImageType::TYPE_2D)
             .format(self.format)
             .extent(vk::Extent3D { depth: 1, width: self.size.width as u32, height: self.size.height as u32 })
-            .mip_levels(self.mip_levels.get())
+            .mip_levels(self.mip_levels.get().max(1))
             .array_layers(1)
             .samples(vk::SampleCountFlags::TYPE_1)
             .tiling(self.tiling())
@@ -202,13 +214,17 @@ impl VulkanImageBase {
         let memory = match memory {
             Ok(memory) => memory,
             Err(error) => {
+                self.handle.set(vk::Image::null());
                 api.destroy_image(device, handle);
                 return Err(error);
             }
         };
         self.image_memory.set(memory);
 
-        api.bind_image_memory(device, handle, memory, 0).throw_on_error("vkBindImageMemory")?;
+        if let Err(error) = api.bind_image_memory(device, handle, memory, 0).throw_on_error("vkBindImageMemory") {
+            self.dispose();
+            return Err(error);
+        }
 
         self.memory_size.set(memory_requirements.size);
         self.aspect_flags.set(vk::ImageAspectFlags::COLOR);
@@ -217,7 +233,7 @@ impl VulkanImageBase {
             .components(vk::ComponentMapping::default())
             .subresource_range(vk::ImageSubresourceRange {
                 aspect_mask: self.aspect_flags.get(),
-                level_count: self.mip_levels.get(),
+                level_count: self.mip_levels.get().max(1),
                 layer_count: 1,
                 ..Default::default()
             })
@@ -225,7 +241,13 @@ impl VulkanImageBase {
             .image(handle)
             .view_type(vk::ImageViewType::TYPE_2D);
 
-        let image_view = api.create_image_view(device, &image_view_create_info).throw_on_error("vkCreateImageView")?;
+        let image_view = match api.create_image_view(device, &image_view_create_info).throw_on_error("vkCreateImageView") {
+            Ok(view) => view,
+            Err(error) => {
+                self.dispose();
+                return Err(error);
+            }
+        };
         self.image_view.set(image_view);
 
         self.current_layout.set(vk::ImageLayout::UNDEFINED);
@@ -314,6 +336,12 @@ impl VulkanImageBase {
     }
 }
 
+impl Drop for VulkanImageBase {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
 /// Whether an image in the layout and with the access flags of `current`
 /// needs a barrier to be in those of `destination`: not when both are the
 /// same, unless the layout is undefined (the contents are not kept, and a
@@ -347,6 +375,7 @@ impl VulkanImage {
     /// attachment. With `mip_levels` zero it gets the full chain of its size;
     /// an image that is never sampled with mips (the image a window's frame
     /// is rendered to) takes one.
+    #[cfg(test)]
     pub fn new(
         context: Rc<dyn IVulkanPlatformGraphicsContext>,
         command_buffer_pool: Rc<VulkanCommandBufferPool>,
@@ -354,7 +383,20 @@ impl VulkanImage {
         size: PixelSize,
         mip_levels: u32,
     ) -> Result<Self, VulkanError> {
-        let base = VulkanImageBase::new(context, command_buffer_pool, format, size, mip_levels);
+        Self::with_usage(context, command_buffer_pool, format, size, mip_levels, vk::ImageUsageFlags::empty())
+    }
+
+    /// Creates the image with usage flags beyond the default ones and brings it into the layout
+    /// of a colour attachment. With `mip_levels` zero it gets the full chain of its size.
+    pub fn with_usage(
+        context: Rc<dyn IVulkanPlatformGraphicsContext>,
+        command_buffer_pool: Rc<VulkanCommandBufferPool>,
+        format: vk::Format,
+        size: PixelSize,
+        mip_levels: u32,
+        extra_usage: vk::ImageUsageFlags,
+    ) -> Result<Self, VulkanError> {
+        let base = VulkanImageBase::with_usage(context, command_buffer_pool, format, size, mip_levels, extra_usage);
         base.initialize(None, None)?;
         base.transition_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL, vk::AccessFlags::NONE_KHR)?;
         Ok(Self { base })

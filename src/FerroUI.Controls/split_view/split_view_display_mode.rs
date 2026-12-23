@@ -17,3 +17,18 @@ pub enum SplitViewDisplayMode {
     /// tapped outside.
     CompactOverlay = 3,
 }
+
+/// The value of a number, as stored by a serialized layout (Dock's JSON layouts, for example).
+impl TryFrom<i32> for SplitViewDisplayMode {
+    type Error = i32;
+
+    fn try_from(value: i32) -> Result<Self, Self::Error> {
+        match value {
+            0 => Ok(Self::Inline),
+            1 => Ok(Self::CompactInline),
+            2 => Ok(Self::Overlay),
+            3 => Ok(Self::CompactOverlay),
+            other => Err(other),
+        }
+    }
+}

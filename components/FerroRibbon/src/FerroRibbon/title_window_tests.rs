@@ -281,7 +281,7 @@ fn native_role_callback_detach_restores_all_owned_roles_and_window_preferences()
         {
             weak.upgrade().unwrap().detach_from_window();
         }
-    });
+    }).detach();
     bar.attach_to_window(&window).unwrap();
     token.dispose();
     assert!(called.get());
@@ -371,7 +371,7 @@ fn native_role_restore_can_reattach_to_same_or_different_window() {
                     RibbonTitleBarWindowState::Pending
                 );
             }
-        });
+        }).detach();
         bar.detach_from_window();
         token.dispose();
         assert!(entered.get());
@@ -466,7 +466,7 @@ fn native_queued_attachment_failure_is_observable_and_does_not_retain_window() {
                 Ok(RibbonTitleBarWindowState::Pending)
             );
         }
-    });
+    }).detach();
     bar.detach_from_window();
     token.dispose();
     assert!(entered.get());
@@ -603,7 +603,7 @@ fn unchanged_source_owner_sequence_preserves_insets_unload_and_retemplate_reclai
                     .extend_client_area_to_decorations_hint(),
             );
         }
-    });
+    }).detach();
     let fixture: serde_json::Value =
         serde_json::from_str(include_str!("../../tests/fixtures/title-window-owner.json")).unwrap();
     let mut position = 0;
@@ -716,7 +716,7 @@ fn reentrant_third_owner_is_applied_after_the_current_handover() {
                 Ok(RibbonTitleBarWindowState::Pending)
             );
         }
-    });
+    }).detach();
     assert_eq!(
         second.attach_to_window(&window),
         Ok(RibbonTitleBarWindowState::Superseded)
@@ -784,7 +784,7 @@ fn dropping_owner_during_another_mutation_releases_before_queued_claim_without_r
                 Ok(RibbonTitleBarWindowState::Pending)
             );
         }
-    });
+    }).detach();
     second.attach_to_window(&second_window).unwrap();
     token.dispose();
     assert!(called.get());

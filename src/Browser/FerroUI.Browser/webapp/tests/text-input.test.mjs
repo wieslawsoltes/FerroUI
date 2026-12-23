@@ -23,6 +23,17 @@ const bundled = await build({
 });
 const { InputHelper, FerroExports } = await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64"));
 
+test("native focus does not scroll the browser document", () => {
+    const calls = [];
+    const element = {
+        focus(options) { calls.push({ element: this, options }); }
+    };
+
+    InputHelper.focusElement(element);
+
+    assert.deepEqual(calls, [{ element, options: { preventScroll: true } }]);
+});
+
 function event(type, fields = {}, cancelable = true) {
     return Object.assign(new Event(type, { cancelable }), fields);
 }
@@ -159,6 +170,27 @@ test("a fresh surrounding projection invalidates an earlier replacement", (t) =>
     assert.deepEqual(calls, [["replace", 17, "teh", 0, 0, -1, -1, "the", 3, 3]]);
 });
 
+// Not in the original: a change of the selection alone moves the selection of the proxy and of
+// its projection, which a correction then starts from; an element the browser is editing is left
+// alone.
+test("a selection change moves the proxy selection that a correction starts from", (t) => {
+    const { element, calls } = setup(t, { focusedLegacyInput: true });
+    InputHelper.setSurroundingText(element, "teh x", 5, 5);
+    InputHelper.setSelection(element, 3, 0);
+    assert.deepEqual([element.value, element.selectionStart, element.selectionEnd, element.selectionDirection],
+        ["teh x", 0, 3, "backward"]);
+    const replacement = { inputType: "insertReplacementText", data: "the" };
+    element.value = "the x";
+    element.setSelectionRange(3, 3, "none");
+    element.dispatchEvent(event("input", replacement));
+    assert.deepEqual(calls, [["replace", 17, "teh x", 3, 0, -1, -1, "the x", 3, 3]]);
+    assert.deepEqual([element.value, element.selectionStart, element.selectionEnd], ["teh x", 0, 3]);
+
+    element.value = "teh xy";
+    InputHelper.setSelection(element, 1, 1);
+    assert.deepEqual([element.selectionStart, element.selectionEnd], [0, 3]);
+});
+
 test("composition preedit stays separate and its commit is delivered once despite trailing input", (t) => {
     const { element, calls } = setup(t);
     element.dispatchEvent(event("compositionstart", { data: "" }));
@@ -241,6 +273,27 @@ for (const handled of [false, true]) {
         assert.deepEqual(calls, [["keydown", 17, "KeyA", "a", 0], ["keyup", 17, "KeyA", "a", 0]]);
     });
 }
+
+test("a key of a running composition reaches the framework as an input method key", (t) => {
+    const { element, calls } = setup(t, { handled: false });
+    t.after(InputHelper.subscribeKeyEvents(element, 17));
+
+    // The Enter that picks a candidate, reported with its literal key (Chrome on macOS).
+    const down = event("keydown", { code: "Enter", key: "Enter", keyCode: 229, isComposing: true });
+    element.dispatchEvent(down);
+    element.dispatchEvent(event("keyup", { code: "Enter", key: "Enter", keyCode: 229, isComposing: true }));
+    // Its default action belongs to the input method.
+    assert.equal(down.defaultPrevented, false);
+
+    // The same key after the composition is the Enter key again.
+    element.dispatchEvent(event("keydown", { code: "Enter", key: "Enter", keyCode: 13, isComposing: false }));
+
+    assert.deepEqual(calls.filter(([name]) => name === "keydown" || name === "keyup"), [
+        ["keydown", 17, "Enter", "Process", 0],
+        ["keyup", 17, "Enter", "Process", 0],
+        ["keydown", 17, "Enter", "Enter", 0],
+    ]);
+});
 
 test("unsubscribe removes every text event callback and permits a fresh subscription", async (t) => {
     const { element, calls, unsubscribe } = setup(t);

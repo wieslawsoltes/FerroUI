@@ -295,8 +295,9 @@ impl DirectBoxedBindingObserver {
     fn resolve(&self, value: &BoxedValue) -> BindingValue<BoxedValue> {
         use crate::{DoNothingType, UnsetValueType};
         let property = self.property;
-        if value.value_type_id() == property.property_type() {
-            BindingValue::new(value.clone())
+        let any = value.as_any();
+        if any.type_id() == property.property_type() {
+            BindingValue::new(crate::ferro_property::own_box(property, value, any))
         } else if value.is::<UnsetValueType>() {
             BindingValue::unset()
         } else if value.is::<DoNothingType>() {

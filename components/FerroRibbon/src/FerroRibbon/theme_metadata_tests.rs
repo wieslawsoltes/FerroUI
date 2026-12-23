@@ -288,10 +288,10 @@ fn theming_enum_descriptors_preserve_unknown_numeric_values_and_nullable_handles
             assert_eq!(m.namespace(), "FerroRibbon.Theming");
             assert!(m.find_enum_member("missing", false).is_none());
             for v in [-37_i64, 0, 1, 99, i64::from(i32::MAX)] {
-                let value = m.enum_from_value.unwrap()(v).unwrap();
-                assert_eq!(m.enum_to_value.unwrap()(&*value), Some(v));
+                let value = m.enum_from_value(v).unwrap();
+                assert_eq!(m.enum_to_value(&*value), Some(v));
             }
-            assert!(m.enum_from_value.unwrap()(i64::from(i32::MAX) + 1).is_none());
+            assert!(m.enum_from_value(i64::from(i32::MAX) + 1).is_none());
         }
         assert_eq!(
             chrome.nullable.unwrap()(),

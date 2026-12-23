@@ -1,7 +1,7 @@
 <!-- Material 3 Expressive templates using FerroUI controls and bounded MaterialRipple.
      Reference AndroidX Material3 1.5.0-beta02, e4d933c98df7baa7ea2b83eea6e086915961e0ff.
      Structural heritage: FerroUI WinUI theme, Microsoft Corporation, MIT; see NOTICE.md. -->
-<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:material="using:FerroUI.Themes.Material" x:ClassModifier="internal">
+<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">
   <ControlTheme x:Key="MaterialFilledCard" TargetType="ContentControl">
     <Setter Property="Background" Value="{DynamicResource MaterialSurfaceContainerHighestBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource MaterialOnSurfaceBrush}"/>
@@ -122,7 +122,7 @@
                   </Transitions>
                 </Border.Transitions>
               </Border>
-              <material:MaterialRipple x:Name="Ripple" Fill="{TemplateBinding Foreground}" CornerRadius="{TemplateBinding CornerRadius}" ReducedMotion="{DynamicResource MaterialReducedMotion}"/>
+              <MaterialRipple x:Name="Ripple" Fill="{TemplateBinding Foreground}" CornerRadius="{TemplateBinding CornerRadius}" ReducedMotion="{DynamicResource MaterialReducedMotion}"/>
               <StackPanel Orientation="Horizontal" Spacing="8" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Viewbox x:Name="CheckIcon" Width="18" Height="18" IsVisible="False">
                   <Path FlowDirection="LeftToRight" Data="M9 16.17 4.83 12 3.41 13.41 9 19 21 7 19.59 5.59Z" Width="24" Height="24" Stretch="None" Fill="{TemplateBinding Foreground}"/>
@@ -173,7 +173,7 @@
     <Style Selector="^:disabled /template/ Border#StateLayer">
       <Setter Property="Background" Value="Transparent"/>
     </Style>
-      <Style Selector="^:disabled /template/ material|MaterialRipple#Ripple">
+      <Style Selector="^:disabled /template/ MaterialRipple#Ripple">
       <Setter Property="IsVisible" Value="False"/>
     </Style>
   </ControlTheme>

@@ -85,7 +85,7 @@ pub(crate) fn gl_render_target(
 }
 
 /// Whether a context of OpenGL has a surface among `surfaces` to render to.
-#[cfg_attr(not(any(target_os = "linux", windows)), allow(dead_code))]
+#[cfg(all(any(feature = "hybrid", feature = "gpu"), any(target_os = "linux", windows)))]
 pub(crate) fn has_gl_surface(gl_context: &Rc<dyn IGlContext>, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Option<bool> {
     let features: &dyn IOptionalFeatureProvider = &**gl_context;
     let factory = features.try_get::<dyn IGlPlatformSurfaceRenderTargetFactory>();
@@ -241,37 +241,49 @@ fn present_frame(
         *texture = Some(FrameTexture { texture: name, framebuffer, size });
     } else if let Some(change) = changed {
         let frame_texture = texture.as_ref().expect("the texture fits");
-        let (x0, y0, x1, y1) = match change {
-            SurfaceChange::All => (0, 0, width, height),
-            SurfaceChange::Rect(rect) => (
+        let upload_rect = |x0: i32, y0: i32, x1: i32, y1: i32| {
+            if x1 > x0 && y1 > y0 {
+                gl.bind_texture(GL_TEXTURE_2D, frame_texture.texture);
+                gl.pixel_storei(GL_UNPACK_ALIGNMENT, 4);
+                gl.pixel_storei(GL_UNPACK_ROW_LENGTH, width);
+                let offset = (y0 as usize * width as usize + x0 as usize) * 4;
+                let _perf = crate::perf::scope(crate::perf::Phase::Upload, ((x1 - x0) * (y1 - y0) * 4) as u64);
+                // SAFETY: the rows of the rectangle lie in `pixels`, `width`
+                // pixels apart (the row length of the unpacking).
+                unsafe {
+                    gl.tex_sub_image_2d(
+                        GL_TEXTURE_2D,
+                        0,
+                        x0,
+                        y0,
+                        x1 - x0,
+                        y1 - y0,
+                        GL_RGBA,
+                        GL_UNSIGNED_BYTE,
+                        pixels[offset..].as_ptr().cast::<c_void>(),
+                    );
+                }
+                gl.pixel_storei(GL_UNPACK_ROW_LENGTH, 0);
+            }
+        };
+        match change {
+            SurfaceChange::All => upload_rect(0, 0, width, height),
+            SurfaceChange::Rect(rect) => upload_rect(
                 i32::from(rect.x0).min(width),
                 i32::from(rect.y0).min(height),
                 i32::from(rect.x1).min(width),
                 i32::from(rect.y1).min(height),
             ),
-        };
-        if x1 > x0 && y1 > y0 {
-            gl.bind_texture(GL_TEXTURE_2D, frame_texture.texture);
-            gl.pixel_storei(GL_UNPACK_ALIGNMENT, 4);
-            gl.pixel_storei(GL_UNPACK_ROW_LENGTH, width);
-            let offset = (y0 as usize * width as usize + x0 as usize) * 4;
-            let _perf = crate::perf::scope(crate::perf::Phase::Upload, ((x1 - x0) * (y1 - y0) * 4) as u64);
-            // SAFETY: the rows of the rectangle lie in `pixels`, `width`
-            // pixels apart (the row length of the unpacking).
-            unsafe {
-                gl.tex_sub_image_2d(
-                    GL_TEXTURE_2D,
-                    0,
-                    x0,
-                    y0,
-                    x1 - x0,
-                    y1 - y0,
-                    GL_RGBA,
-                    GL_UNSIGNED_BYTE,
-                    pixels[offset..].as_ptr().cast::<c_void>(),
-                );
+            SurfaceChange::Rects(rects) => {
+                for rect in rects {
+                    upload_rect(
+                        i32::from(rect.x0).min(width),
+                        i32::from(rect.y0).min(height),
+                        i32::from(rect.x1).min(width),
+                        i32::from(rect.y1).min(height),
+                    );
+                }
             }
-            gl.pixel_storei(GL_UNPACK_ROW_LENGTH, 0);
         }
     }
 
@@ -286,7 +298,17 @@ fn present_frame(
 
 impl IRenderTarget for VelloGlRenderTarget {
     fn properties(&self) -> RenderTargetProperties {
-        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
+        RenderTargetProperties {
+            retains_previous_frame_contents: true,
+            is_suitable_for_direct_rendering: true,
+        }
+    }
+
+    fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+        // The rotation of a surface mounted in another orientation (a DRM output) is drawn by
+        // the compositor (upstream 9b3e9c881b).
+        let target = self.target.borrow();
+        target.as_ref().map(|target| target.required_rotation_for_orientation()).unwrap_or_default()
     }
 
     fn create_drawing_context(

@@ -12,8 +12,8 @@ use std::path::Path;
 use std::rc::Rc;
 
 use xamlx::type_system::{
-    IXamlAssembly, IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo, IXamlField, IXamlMember, IXamlMethod, IXamlParameterInfo, IXamlProperty,
-    IXamlType, IXamlTypeSystem, XamlValue,
+    IXamlCustomAttribute, IXamlField, IXamlMethod, IXamlProperty, IXamlType, IXamlTypeSystem,
+    XamlValue,
 };
 
 use super::*;
@@ -99,6 +99,23 @@ fn method(type_: &Rc<dyn IXamlType>, name: &str) -> Rc<dyn IXamlMethod> {
 
 /// The runtime library types are the ones of the shared table, with their members, and the
 /// Rust types the table lists are values of them.
+#[test]
+fn the_old_names_of_renamed_types_survive_the_model_file() {
+    let mut assembly = AssemblyModel::new("Example", "fixture");
+    assembly.metadata = vec![
+        ("FerroXmlnsTypeAlias https://example.org/old Chart".to_string(), "LiveChart".to_string()),
+        ("FerroXamlCreateSourceInfo".to_string(), "true".to_string()),
+    ];
+    let assembly = AssemblyModel::parse(&assembly.to_json()).unwrap();
+    let system = ModelTypeSystem::new(vec![assembly]);
+    let aliases = system.find_assembly("Example").expect("the assembly").xmlns_type_aliases();
+    assert_eq!(aliases.len(), 1);
+    assert_eq!(
+        (aliases[0].xml_namespace.as_str(), aliases[0].name.as_str(), aliases[0].type_name.as_str()),
+        ("https://example.org/old", "Chart", "LiveChart")
+    );
+}
+
 #[test]
 fn runtime_library_types_are_defined_from_the_table() {
     let system = fixture();
@@ -469,7 +486,7 @@ const DESIGN: &str = "::ferroui_base::design::Design";
 /// type and a static owner type with metadata declared next to it; and a crate built on it
 /// that names the types of the first through its exports.
 fn two_crates() -> Rc<ModelTypeSystem> {
-    let export = |path: &str, declared: &str| ExportModel { path: path.to_string(), declared: declared.to_string() };
+    let export = |path: &str, declared: &str| ExportModel { path: path.to_string(), declared: declared.to_string(), explicit_alias: false };
     let mut base = AssemblyModel::new("FerroUI.Base", "ferroui_base");
     base.exports = vec![
         export("::ferroui_base::Ref", "::ferroui_base::type_system::Ref"),

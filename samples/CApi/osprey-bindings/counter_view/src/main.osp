@@ -11,11 +11,11 @@ type Message = Increment
 
 type Model = { count: int }
 
-fn update(message: Message, model: Model) -> Model = match message {
+fn update(message, model: Model) -> Model = match message {
     Increment => Model { count: model.count + 1 }
 }
 
-fn view(model: Model) -> Element<Message> =
+fn view(model: Model) =
     window([title("Counter"), width(320.0), height(110.0)], [
         stackPanel([orientation(OrientationHorizontal), verticalAlignment(VerticalAlignmentTop), spacing(8.0), margin("16")], [
             textBox([key(1), text(toString(model.count)), isReadOnly(true), width(80.0)]),
@@ -27,28 +27,28 @@ effect Store { put: fn(Model) -> Unit }
 
 mut model = Model { count: 0 }
 
-fn keep(next: Model) -> Unit = {
+fn keep(next) = {
     handle Store { put value => { model = value } }
     perform Store.put(next)
 }
 
 // The scenario of the Rust tests (samples/SevenGuis/Model/scenarios.rs): two clicks count to 2.
-fn script() -> Unit = {
+fn script() = {
     let _ = raiseClickAt(2)
     let _ = raiseClickAt(2)
     let shown = textAt(1)
     print("script: count ${model.count}, the text box shows '${shown}': ${shown == "2" ? "ok" : "FAILED"}")
 }
 
-fn dispatch(tag: int, sender: int, arg: int) -> int = {
+fn dispatch(tag, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     let next = match messageAt(view(model), tag) {
         Success { value } => update(value, model)
-        Error { message } => model
+        Error { message: _ } => model
     }
     keep(next)
     report("render", render(view(next)))

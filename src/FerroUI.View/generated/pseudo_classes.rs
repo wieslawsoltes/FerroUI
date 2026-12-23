@@ -153,6 +153,12 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":combobox")
     }
 
+    /// The pseudo-class `:comfortable`.
+    #[inline]
+    fn comfortable(self) -> Selector {
+        self.with_pseudo_class(":comfortable")
+    }
+
     /// The pseudo-class `:compact`.
     #[inline]
     fn compact(self) -> Selector {
@@ -199,6 +205,12 @@ pub trait PseudoClassSelectors: Sized {
     #[inline]
     fn deactivated(self) -> Selector {
         self.with_pseudo_class(":deactivated")
+    }
+
+    /// The pseudo-class `:defaultrtl`.
+    #[inline]
+    fn defaultrtl(self) -> Selector {
+        self.with_pseudo_class(":defaultrtl")
     }
 
     /// The pseudo-class `:description`.
@@ -255,10 +267,46 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":dropdownopen")
     }
 
+    /// The pseudo-class `:dropdowndisabled`.
+    #[inline]
+    fn dropdowndisabled(self) -> Selector {
+        self.with_pseudo_class(":dropdowndisabled")
+    }
+
+    /// The pseudo-class `:dropdownpointerover`.
+    #[inline]
+    fn dropdownpointerover(self) -> Selector {
+        self.with_pseudo_class(":dropdownpointerover")
+    }
+
+    /// The pseudo-class `:dropdownpressed`.
+    #[inline]
+    fn dropdownpressed(self) -> Selector {
+        self.with_pseudo_class(":dropdownpressed")
+    }
+
     /// The pseudo-class `:editing`.
     #[inline]
     fn editing(self) -> Selector {
         self.with_pseudo_class(":editing")
+    }
+
+    /// The pseudo-class `:ellipsis`.
+    #[inline]
+    fn ellipsis(self) -> Selector {
+        self.with_pseudo_class(":ellipsis")
+    }
+
+    /// The pseudo-class `:ellipsisdropdown`.
+    #[inline]
+    fn ellipsisdropdown(self) -> Selector {
+        self.with_pseudo_class(":ellipsisdropdown")
+    }
+
+    /// The pseudo-class `:ellipsisrtl`.
+    #[inline]
+    fn ellipsisrtl(self) -> Selector {
+        self.with_pseudo_class(":ellipsisrtl")
     }
 
     /// The pseudo-class `:empty`.
@@ -277,6 +325,12 @@ pub trait PseudoClassSelectors: Sized {
     #[inline]
     fn error(self) -> Selector {
         self.with_pseudo_class(":error")
+    }
+
+    /// The pseudo-class `:expandable`.
+    #[inline]
+    fn expandable(self) -> Selector {
+        self.with_pseudo_class(":expandable")
     }
 
     /// The pseudo-class `:expanded`.
@@ -357,6 +411,12 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":foreground-set")
     }
 
+    /// The pseudo-class `:frozen`.
+    #[inline]
+    fn frozen(self) -> Selector {
+        self.with_pseudo_class(":frozen")
+    }
+
     /// The pseudo-class `:fullscreen`.
     #[inline]
     fn fullscreen(self) -> Selector {
@@ -367,6 +427,12 @@ pub trait PseudoClassSelectors: Sized {
     #[inline]
     fn group(self) -> Selector {
         self.with_pseudo_class(":group")
+    }
+
+    /// The pseudo-class `:grouplabel`.
+    #[inline]
+    fn grouplabel(self) -> Selector {
+        self.with_pseudo_class(":grouplabel")
     }
 
     /// The pseudo-class `:has-border`.
@@ -567,6 +633,12 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":last-page")
     }
 
+    /// The pseudo-class `:lastitem`.
+    #[inline]
+    fn lastitem(self) -> Selector {
+        self.with_pseudo_class(":lastitem")
+    }
+
     /// The pseudo-class `:left`.
     #[inline]
     fn left(self) -> Selector {
@@ -633,6 +705,12 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":minimal-with-back-button")
     }
 
+    /// The pseudo-class `:multiselect`.
+    #[inline]
+    fn multiselect(self) -> Selector {
+        self.with_pseudo_class(":multiselect")
+    }
+
     /// The pseudo-class `:nav-bar-compact`.
     #[inline]
     fn nav_bar_compact(self) -> Selector {
@@ -693,10 +771,22 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":nophotoorinitials")
     }
 
+    /// The pseudo-class `:nohorizontalgridlines`.
+    #[inline]
+    fn nohorizontalgridlines(self) -> Selector {
+        self.with_pseudo_class(":nohorizontalgridlines")
+    }
+
     /// The pseudo-class `:normal`.
     #[inline]
     fn normal(self) -> Selector {
         self.with_pseudo_class(":normal")
+    }
+
+    /// The pseudo-class `:noverticalgridlines`.
+    #[inline]
+    fn noverticalgridlines(self) -> Selector {
+        self.with_pseudo_class(":noverticalgridlines")
     }
 
     /// The pseudo-class `:numberbox`.
@@ -915,6 +1005,24 @@ pub trait PseudoClassSelectors: Sized {
         self.with_pseudo_class(":singleitem")
     }
 
+    /// The pseudo-class `:sortable`.
+    #[inline]
+    fn sortable(self) -> Selector {
+        self.with_pseudo_class(":sortable")
+    }
+
+    /// The pseudo-class `:sortascending`.
+    #[inline]
+    fn sortascending(self) -> Selector {
+        self.with_pseudo_class(":sortascending")
+    }
+
+    /// The pseudo-class `:sortdescending`.
+    #[inline]
+    fn sortdescending(self) -> Selector {
+        self.with_pseudo_class(":sortdescending")
+    }
+
     /// The pseudo-class `:spinbuttonspopup`.
     #[inline]
     fn spin_buttons_popup(self) -> Selector {
@@ -1075,6 +1183,18 @@ pub trait PseudoClassSelectors: Sized {
     #[inline]
     fn warning(self) -> Selector {
         self.with_pseudo_class(":warning")
+    }
+
+    /// The pseudo-class `:zoom-out-button-visible`.
+    #[inline]
+    fn zoom_out_button_visible(self) -> Selector {
+        self.with_pseudo_class(":zoom-out-button-visible")
+    }
+
+    /// The pseudo-class `:zoomed-out`.
+    #[inline]
+    fn zoomed_out(self) -> Selector {
+        self.with_pseudo_class(":zoomed-out")
     }
 }
 

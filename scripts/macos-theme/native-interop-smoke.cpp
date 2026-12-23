@@ -9,9 +9,13 @@
 #include <cassert>
 #include <cstdio>
 
+// Portable C++ stub for noarc.mm's Objective-C++ autorelease pool wrapper.
+CppAutoreleasePool::CppAutoreleasePool() : _pool(nullptr) {}
+CppAutoreleasePool::~CppAutoreleasePool() {}
+
 class ProbeSettings : public ComObject,
-                      public virtual IFrnPlatformSettings,
-                      public virtual IFrnAccessibilitySettings
+                      public virtual MicroComImpl<IFrnPlatformSettings>,
+                      public virtual MicroComImpl<IFrnAccessibilitySettings>
 {
     bool* destroyed;
 
@@ -26,12 +30,12 @@ public:
     ~ProbeSettings() override { *destroyed = true; }
     FrnPlatformThemeVariant GetPlatformTheme() override { return FrnPlatformThemeVariant::Light; }
     unsigned int GetAccentColor() override { return 0; }
-    void RegisterColorsChange(IFrnActionCallback*) override {}
-    HRESULT GetPreferredLanguage(IFrnString** result) override { *result = nullptr; return S_OK; }
-    void RegisterLanguageChange(IFrnActionCallback*) override {}
+    void RegisterColorsChange(const ComPtr<IFrnActionCallback>&) override {}
+    HRESULT GetPreferredLanguage(ComPtr<IFrnString>& result) override { result = nullptr; return S_OK; }
+    void RegisterLanguageChange(const ComPtr<IFrnActionCallback>&) override {}
     bool GetReduceMotion() override { return true; }
     bool GetReduceTransparency() override { return false; }
-    void RegisterAccessibilityChange(IFrnActionCallback*) override {}
+    void RegisterAccessibilityChange(const ComPtr<IFrnActionCallback>&) override {}
 };
 
 class ProbeCallback : public ComSingleObject<IFrnActionCallback, &IID_IFrnActionCallback>
@@ -89,7 +93,7 @@ int main()
     assert(std::memcmp(&unknownIID, &IID_IUnknown, sizeof(GUID)) == 0);
 
     bool destroyed = false;
-    IFrnPlatformSettings* original = new ProbeSettings(&destroyed);
+    IFrnPlatformSettings* original = comnew<ProbeSettings>(&destroyed).getRetainedReference();
     IFrnAccessibilitySettings* extension = nullptr;
     assert(original->QueryInterface(&accessibilityIID, reinterpret_cast<void**>(&extension)) == S_OK);
     assert(extension->GetReduceMotion() && !extension->GetReduceTransparency());
@@ -108,7 +112,7 @@ int main()
 
     bool callbackDestroyed = false;
     ComPtr<IFrnActionCallback> callback;
-    callback.setNoAddRef(new ProbeCallback(std::addressof(callback), &callbackDestroyed));
+    callback = comnew<ProbeCallback>(std::addressof(callback), &callbackDestroyed);
     {
         // Mirrors the observer's lifetime boundary around a subscriber call.
         auto invocation = callback;

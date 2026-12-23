@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <FerroUISkiaSharpEnabled Condition="'$(FerroUISkiaSharpEnabled)' == ''">true</FerroUISkiaSharpEnabled>
+    <FerroUIReplaceUpstreamSkiaSharp Condition="'$(FerroUIReplaceUpstreamSkiaSharp)' == ''">true</FerroUIReplaceUpstreamSkiaSharp>
+  </PropertyGroup>
+</Project>

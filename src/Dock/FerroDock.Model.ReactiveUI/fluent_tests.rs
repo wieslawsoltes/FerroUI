@@ -506,10 +506,10 @@ fn container_properties_and_template_helpers_retain_identity() {
     let grid_splitter = GridDockSplitter::new();
     grid_splitter
         .clone()
-        .with_resize_direction(GridResizeDirection::Columns);
+        .with_resize_direction(DockGridResizeDirection::Columns);
     assert_eq!(
         grid_splitter.resize_direction(),
-        GridResizeDirection::Columns
+        DockGridResizeDirection::Columns
     );
     let document = DocumentMetadata::new();
     let template: Rc<dyn IDocumentTemplate> =

@@ -234,6 +234,24 @@ pub trait IDrawingContextLayerImpl: IBitmapImpl {
         let _ = rows;
     }
 
+    /// Records a frame one band at a time when the layer pipelines its frames across multiple
+    /// bands (#1364), so each band worker replays only the commands that touch its rows without
+    /// building a picture R-tree on the render thread.
+    ///
+    /// `dirty_rows` bounds the rows the frame can change (as in [`set_frame_dirty_rows`]).
+    /// `draw_band` is invoked once per dirty band with that band's pixel rectangle and a drawing
+    /// context recording into that band's picture. Returns `true` when the layer handled the
+    /// frame; `false` (the default) tells the caller to fall back to [`set_frame_dirty_rows`]
+    /// and [`create_drawing_context`].
+    fn record_in_bands(
+        &self,
+        dirty_rows: Option<(i32, i32)>,
+        draw_band: &mut dyn FnMut(crate::platform::LtrbRect, &mut dyn IDrawingContextImpl),
+    ) -> bool {
+        let _ = (dirty_rows, draw_band);
+        false
+    }
+
     /// Whether the layer's contents have been lost.
     fn is_corrupted(&self) -> bool;
 
@@ -278,6 +296,19 @@ pub trait IDrawingContextLayerImpl: IBitmapImpl {
     /// The layer as one that may be bound to the render context it was
     /// created with, if it is one.
     fn as_layer_with_render_context_affinity(&self) -> Option<&dyn IDrawingContextLayerWithRenderContextAffinityImpl> {
+        None
+    }
+
+    /// Compares this layer's rendered frame against `reference` directly on the GPU when the
+    /// backend supports GPU comparison (skipping full-frame readback when the frames match;
+    /// #2368). Returns `Some(true)` if every pixel matches within `tolerance` (`0..=255`),
+    /// `Some(false)` if at least one pixel differs, or `None` when GPU comparison is unavailable.
+    #[cfg(any(test, feature = "frame-capture"))]
+    fn compare_frame_matches_on_gpu(
+        &self,
+        _reference: &crate::platform::SharedBitmapImpl,
+        _tolerance: u8,
+    ) -> Option<bool> {
         None
     }
 }

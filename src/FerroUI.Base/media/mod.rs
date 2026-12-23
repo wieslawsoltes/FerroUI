@@ -51,6 +51,7 @@ mod brush_mapping_mode;
 mod brushes;
 mod conic_gradient_brush;
 mod dash_style;
+mod backdrop_effect_cache;
 mod edge_mode;
 mod ellipse_geometry;
 mod fill_rule;
@@ -138,6 +139,7 @@ pub use brush_mapping_mode::BrushMappingMode;
 pub use brushes::Brushes;
 pub use conic_gradient_brush::ConicGradientBrush;
 pub use dash_style::DashStyle;
+pub use backdrop_effect_cache::{BackdropEffectCache, BackdropEffectBoundsSource};
 pub use edge_mode::EdgeMode;
 pub use ellipse_geometry::EllipseGeometry;
 pub use fill_rule::FillRule;
@@ -339,6 +341,7 @@ mod i_font_memory;
 mod i_glyph_drawing;
 mod i_immutable_glyph_run_reference;
 mod i_platform_typeface;
+mod i_platform_typeface_simulator;
 mod i_text_shaper_typeface;
 mod normalized_variation_position;
 mod text_alignment;
@@ -387,6 +390,9 @@ pub use i_font_memory::IFontMemory;
 pub use i_glyph_drawing::IGlyphDrawing;
 pub use i_immutable_glyph_run_reference::IImmutableGlyphRunReference;
 pub use i_platform_typeface::IPlatformTypeface;
+pub use i_platform_typeface_simulator::{
+    IPlatformTypefaceSimulator, TypefaceSimulatorOf, register_typeface_simulator, typeface_simulator,
+};
 pub use i_text_shaper_typeface::ITextShaperTypeface;
 #[allow(unused_imports)] // used by the variable font support, which is not ported yet
 pub(crate) use normalized_variation_position::{

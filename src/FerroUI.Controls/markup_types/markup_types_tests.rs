@@ -202,6 +202,7 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "TextLayoutRoundingPlacement",
     "EasingMode",
     "Symbol",
+    "DensityStyle",
     "InfoBarSeverity",
     "ZoomMode",
     "ListViewSelectionMode",
@@ -222,10 +223,33 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "SwipeMode",
     "SwipeBehaviorOnInvoked",
     "SwipeItemInvokedEventArgs",
+    "ScrollingScrollBarVisibility",
+    "ScrollingContentOrientation",
+    "ScrollingInteractionState",
+    "ScrollingScrollMode",
+    "ScrollingZoomMode",
+    "ScrollingChainMode",
+    "ScrollingRailMode",
+    "ScrollingInputKinds",
+    "ScrollingAnimationMode",
+    "ScrollingSnapPointsMode",
+    "ScrollingScrollCompletedEventArgs",
+    "ScrollingZoomCompletedEventArgs",
+    "ScrollingScrollStartingEventArgs",
+    "AnnotatedScrollBarScrollingEventKind",
+    "AnnotatedScrollBarLabel",
+    "AnnotatedScrollBarScrollingEventArgs",
+    "AnnotatedScrollBarDetailLabelRequestedEventArgs",
+    "BreadcrumbBarItemClickedEventArgs",
+    "StandardUICommandKind",
+    "ExecuteRequestedEventArgs",
+    "CanExecuteRequestedEventArgs",
     "InfoBarCloseReason",
     "InfoBarClosingEventArgs",
     "InfoBarClosedEventArgs",
     "InfoBarOpenedEventArgs",
+    "KeyboardAcceleratorPlacementMode",
+    "HapticFeedbackType",
     "NumberBoxSpinButtonPlacementMode",
     "NumberBoxValidationMode",
     "NumberBoxValueChangedEventArgs",
@@ -242,6 +266,9 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "RichTextDocument",
     "LineStackingStrategy",
     "LineSpacingRule",
+    "MarkerType",
+    "MarkerStyle",
+    "MarkerAlignment",
     "TextGravity",
     "UnderlineStyle",
     "HyperlinkClickEventArgs",
@@ -276,6 +303,13 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "ApplicationTheme",
     "RevealBrushState",
     "FocusVisualKind",
+    // The TableView (#558).
+    "TableViewGridLinesVisibility",
+    "TableViewDensity",
+    "TableViewSortDirection",
+    "TableViewSortCycle",
+    "TableViewFrozenEdge",
+    "TableViewEditAction",
 ];
 
 #[test]
@@ -292,7 +326,7 @@ fn enumeration_members_are_found_by_name() {
             let value = member.get(type_).unwrap();
             assert_eq!(Some(ValueType::of_value(&*value)), type_.handle(), "{type_:?}.{}", member.name);
             // The numeric value converts back to the member.
-            let from_value = (type_.enum_from_value.unwrap())(member.value).unwrap();
+            let from_value = type_.enum_from_value(member.value).unwrap();
             assert!(ValueTypes::identity_equals(Some(&from_value), Some(&value)), "{type_:?}.{}", member.name);
         }
     }
@@ -665,7 +699,9 @@ fn attached_accessors_take_the_element_type_the_managed_original_declares() {
     let get = text_element.find_methods("GetFontSize").next().unwrap();
     assert_eq!((get.parameters[0])(), ValueType::of::<Ref<Control>>());
     assert_eq!(unbox::<f64>(&(get.invoke)(&[instance.clone()]).unwrap()), 21.0);
-    for name in ["FontFamily", "FontFeatures", "FontStyle", "FontWeight", "FontStretch", "Foreground"] {
+    let names =
+        ["FontFamily", "FontFeatures", "FontVariations", "FontStyle", "FontWeight", "FontStretch", "Foreground"];
+    for name in names {
         assert!(text_element.find_methods(&format!("Set{name}")).next().is_some(), "{name}");
         assert!(text_element.find_methods(&format!("Get{name}")).next().is_some(), "{name}");
     }
@@ -994,6 +1030,7 @@ fn automation_properties_and_their_enumerations_are_known_to_markup() {
         ("FerroUI.Automation", "IsOffscreenBehavior", "Offscreen"),
         ("FerroUI.Automation.Peers", "AutomationControlType", "Button"),
         ("FerroUI.Automation.Peers", "AutomationLandmarkType", "Navigation"),
+        ("FerroUI.Automation.Peers", "AutomationLandmarkType", "Custom"),
     ] {
         let type_ = MarkupType::find(namespace, name).unwrap_or_else(|| panic!("{namespace}.{name}"));
         assert_eq!(type_.kind, MarkupTypeKind::Enum);

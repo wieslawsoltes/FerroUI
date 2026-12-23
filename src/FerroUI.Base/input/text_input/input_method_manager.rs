@@ -253,7 +253,7 @@ impl TextInputMethodManager {
                                 this.update_input_options(this.generation.get());
                             }
                         }
-                    });
+                    }).detach();
                     self.client_subscriptions.borrow_mut().push(Subscription::new(options_changed));
                 }
                 self.install_connection();

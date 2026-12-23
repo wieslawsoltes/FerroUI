@@ -294,7 +294,7 @@ impl ShaderPrograms {
     }
 
     /// Lets go of the textures of images whose last handle was dropped.
-    fn release_dropped_images(&mut self, gl: &Gl) {
+    pub(super) fn release_dropped_images(&mut self, gl: &Gl) {
         let released = EffectImage::release_generation();
         if released == self.released {
             return;
@@ -370,11 +370,10 @@ impl ShaderPrograms {
         gl.bind_buffer_base(Gl::UNIFORM_BUFFER, UNIFORMS_POINT, Some(&compiled.uniforms));
         gl.bind_buffer_base(Gl::UNIFORM_BUFFER, PASS_POINT, Some(&compiled.pass));
 
-        let tests = [Gl::BLEND, Gl::SCISSOR_TEST, Gl::DEPTH_TEST, Gl::STENCIL_TEST];
-        let enabled = tests.map(|test| gl.is_enabled(test));
-        for test in tests {
-            gl.disable(test);
-        }
+        gl.disable(Gl::BLEND);
+        gl.disable(Gl::SCISSOR_TEST);
+        gl.disable(Gl::DEPTH_TEST);
+        gl.disable(Gl::STENCIL_TEST);
         gl.bind_framebuffer(Gl::FRAMEBUFFER, Some(&target.framebuffer));
         gl.viewport(0, 0, target.width as i32, target.height as i32);
         gl.active_texture(Gl::TEXTURE0);
@@ -400,11 +399,8 @@ impl ShaderPrograms {
         gl.use_program(None);
         gl.bind_framebuffer(Gl::FRAMEBUFFER, None);
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
-        for (test, enabled) in tests.into_iter().zip(enabled) {
-            if enabled {
-                gl.enable(test);
-            }
-        }
+        // Restore the resting blend state expected by `vello_gpu`'s WebGL2 renderer.
+        gl.enable(Gl::BLEND);
         true
     }
 

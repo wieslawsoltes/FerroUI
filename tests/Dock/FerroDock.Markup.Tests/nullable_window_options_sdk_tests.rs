@@ -1,7 +1,7 @@
 //! Native options application retains the original null rejection and live setter behavior.
 use crate::markup_extension_tests::run;
 use ferrodock_model::core::*;
-use ferrodock_model_ferro::DockWindowOptionsMetadata;
+use ferrodock::model::DockWindowOptionsMetadata;
 use ferrodock_model_reactiveui::core::DockWindow;
 use ferroui_base::{data::core::ValueType, metadata::MarkupTyped, BoxedValue};
 use ferroui_system::component_model::INotifyPropertyChanged;

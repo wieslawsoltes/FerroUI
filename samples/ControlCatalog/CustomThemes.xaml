@@ -1,7 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="using:ControlCatalog.Controls"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     xmlns:hr="https://github.com/ferroui/hot-reload"
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                     mc:Ignorable="hr">
@@ -39,7 +38,7 @@
     <!-- Not from upstream: the catalog's own brushes in the high contrast variant of the WinUI theme
          (#560), from the system colours, as the theme's own controls take them. Without it the
          variant falls back to the dark dictionary, whose cards stay dark in a light contrast theme. -->
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <!-- Brushes here, colours in the other variants: the hamburger menu sets them as brush values. -->
       <SolidColorBrush x:Key="HamburgerBaseHighColor" Color="{DynamicResource SystemColorWindowTextColor}" />
       <SolidColorBrush x:Key="HamburgerChromeLowColor" Color="{DynamicResource SystemColorWindowColor}" />

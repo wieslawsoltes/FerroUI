@@ -1,0 +1,383 @@
+{
+  "schema_version": 1,
+  "avalonia_package_version": "12.2.1-ferroui.1",
+  "skia_package_version": "3.119.4-ferroui.1",
+  "skia_v4_package_version": "4.159.0-ferroui.1",
+  "target_framework": "net11.0",
+  "crates": {
+    "avalonia": {
+      "cargo_package": "ferroui-avalonia-native",
+      "lib_stem": "ferroui_avalonia",
+      "package_prefix": "FerroUI.Avalonia.Native",
+      "abi_symbol": "ferro_avalonia_api_table",
+      "abi_version": 4
+    },
+    "skia": {
+      "cargo_package": "ferroui-skia-capi",
+      "lib_stem": "ferroui_skia_capi",
+      "package_prefix": "FerroUI.SkiaSharp.Native",
+      "abi_symbol": "ferro_skia_api_table",
+      "abi_version": 3
+    }
+  },
+  "os_groups": {
+    "Linux": {
+      "rids": ["linux-x64", "linux-arm64"],
+      "tfm": "net11.0",
+      "desktop": true,
+      "description": "Linux (x64 and ARM64; X11, Wayland, LinuxFramebuffer, Headless)"
+    },
+    "Windows": {
+      "rids": ["win-x64", "win-arm64"],
+      "tfm": "net11.0-windows7.0",
+      "desktop": true,
+      "description": "Windows (x64 and ARM64; Win32, ANGLE/Skia, Vello, Headless)"
+    },
+    "macOS": {
+      "rids": ["osx-arm64", "osx-x64"],
+      "tfm": "net11.0-macos12.0",
+      "desktop": true,
+      "description": "macOS (Apple Silicon arm64 and Intel x64; AppKit Native, Skia Graphite/Metal, Quartz, Vello, Headless)"
+    },
+    "Android": {
+      "rids": ["android-arm64", "android-arm", "android-x64"],
+      "tfm": "net11.0-android26.0",
+      "desktop": false,
+      "description": "Android (arm64-v8a, armeabi-v7a, and x86_64; EGL/Skia, Vello)"
+    },
+    "iOS": {
+      "rids": ["ios-arm64", "iossimulator-arm64"],
+      "tfm": "net11.0-ios15.0",
+      "desktop": false,
+      "description": "iOS (device arm64 and Apple Silicon simulator; UIKit, Skia Graphite/Metal, Quartz)"
+    },
+    "Browser": {
+      "rids": ["browser-wasm"],
+      "tfm": "net11.0-browser1.0",
+      "desktop": false,
+      "description": "Browser WebAssembly (wasm32-unknown-emscripten; WebGL/Canvas2D Skia, Vello)"
+    }
+  },
+  "flavors": {
+    "full": {
+      "package_suffix": "",
+      "description": "Full FerroUI platform runtime (Skia + unified FerroUI.SkiaSharp C ABI + Vello + platform windowing + all 5 themes + Inter fonts + ColorPicker + PNG capture)",
+      "no_default_features": true,
+      "per_os_features": {
+        "Linux": "all-linux",
+        "Windows": "all-windows",
+        "macOS": "all-macos",
+        "Android": "all-android",
+        "iOS": "all-ios",
+        "Browser": "all-browser"
+      }
+    },
+    "vello": {
+      "package_suffix": ".Vello",
+      "description": "Slim zero-Skia FerroUI runtime using pure-Rust Vello renderer + platform windowing + Fluent/Simple themes + Inter fonts",
+      "no_default_features": true,
+      "per_os_features": {
+        "Linux": "slim-vello-linux",
+        "Windows": "slim-vello-windows",
+        "macOS": "slim-vello-macos",
+        "Android": "slim-vello-android",
+        "iOS": "slim-vello-ios",
+        "Browser": "slim-vello-browser"
+      }
+    },
+    "headless": {
+      "package_suffix": ".Headless",
+      "description": "Minimal zero-Skia, zero-display-server Headless + Vello CPU runtime for CI, server-side rendering, and unit testing",
+      "no_default_features": true,
+      "per_os_features": {
+        "Linux": "slim-headless",
+        "Windows": "slim-headless",
+        "macOS": "slim-headless"
+      }
+    },
+    "direct2d": {
+      "package_suffix": ".Direct2D",
+      "description": "Native Windows Direct2D + DirectWrite + D3D11 + Win32 runtime (zero Skia/ANGLE)",
+      "no_default_features": true,
+      "per_os_features": {
+        "Windows": "all-windows-direct2d"
+      }
+    },
+    "quartz": {
+      "package_suffix": ".Quartz",
+      "description": "Native Apple Quartz (CoreGraphics/CoreText/Metal) runtime (zero Skia)",
+      "no_default_features": true,
+      "per_os_features": {
+        "macOS": "slim-quartz-macos",
+        "iOS": "slim-quartz-ios"
+      }
+    },
+    "progpu": {
+      "package_suffix": ".ProGpu",
+      "description": "Pure-Rust ProGPU renderer runtime (zero Skia)",
+      "no_default_features": true,
+      "per_os_features": {
+        "Linux": "slim-progpu-linux",
+        "Windows": "slim-progpu-windows",
+        "macOS": "slim-progpu-macos",
+        "Android": "slim-progpu-android",
+        "iOS": "slim-progpu-ios"
+      }
+    }
+  },
+  "platforms": [
+    {
+      "rid": "linux-x64",
+      "rust_target": "x86_64-unknown-linux-gnu",
+      "os_group": "Linux",
+      "os": "linux",
+      "arch": "x64",
+      "desktop": true,
+      "runner": "ubuntu-24.04",
+      "profile": "release-unwind",
+      "primary_artifact": "shared",
+      "shared_prefix": "lib",
+      "shared_ext": ".so",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "elf_machine": 62,
+      "skia_expected_features": ["gl", "vulkan"],
+      "runtime_json_aliases": ["linux-x64", "ubuntu-x64", "debian-x64", "fedora-x64"],
+      "flavors": ["full", "vello", "headless", "progpu"],
+      "system_libs": ["dl", "pthread", "m", "fontconfig", "freetype"]
+    },
+    {
+      "rid": "linux-arm64",
+      "rust_target": "aarch64-unknown-linux-gnu",
+      "os_group": "Linux",
+      "os": "linux",
+      "arch": "arm64",
+      "desktop": true,
+      "runner": "ubuntu-24.04-arm",
+      "profile": "release-unwind",
+      "primary_artifact": "shared",
+      "shared_prefix": "lib",
+      "shared_ext": ".so",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "elf_machine": 183,
+      "skia_expected_features": ["gl", "vulkan"],
+      "runtime_json_aliases": ["linux-arm64", "ubuntu-arm64", "debian-arm64"],
+      "flavors": ["full", "vello", "headless", "progpu"],
+      "system_libs": ["dl", "pthread", "m", "fontconfig", "freetype"]
+    },
+    {
+      "rid": "win-x64",
+      "rust_target": "x86_64-pc-windows-msvc",
+      "os_group": "Windows",
+      "os": "windows",
+      "arch": "x64",
+      "desktop": true,
+      "runner": "windows-2025",
+      "profile": "release-unwind",
+      "primary_artifact": "shared",
+      "shared_prefix": "",
+      "shared_ext": ".dll",
+      "static_prefix": "",
+      "static_ext": ".lib",
+      "import_ext": ".dll.lib",
+      "pe_machine": 34404,
+      "skia_expected_features": ["gl"],
+      "runtime_json_aliases": ["win-x64", "win10-x64"],
+      "flavors": ["full", "direct2d", "vello", "headless", "progpu"],
+      "system_libs": ["user32", "gdi32", "ole32", "shell32", "dwmapi", "d3d11", "dxgi", "opengl32", "usp10"]
+    },
+    {
+      "rid": "win-arm64",
+      "rust_target": "aarch64-pc-windows-msvc",
+      "os_group": "Windows",
+      "os": "windows",
+      "arch": "arm64",
+      "desktop": true,
+      "runner": "windows-11-arm",
+      "profile": "release-unwind",
+      "primary_artifact": "shared",
+      "shared_prefix": "",
+      "shared_ext": ".dll",
+      "static_prefix": "",
+      "static_ext": ".lib",
+      "import_ext": ".dll.lib",
+      "pe_machine": 43620,
+      "skia_expected_features": ["gl"],
+      "runtime_json_aliases": ["win-arm64", "win10-arm64"],
+      "flavors": ["full", "direct2d", "vello", "headless", "progpu"],
+      "system_libs": ["user32", "gdi32", "ole32", "shell32", "dwmapi", "d3d11", "dxgi", "opengl32", "usp10"]
+    },
+    {
+      "rid": "osx-arm64",
+      "rust_target": "aarch64-apple-darwin",
+      "os_group": "macOS",
+      "os": "macos",
+      "arch": "arm64",
+      "desktop": true,
+      "runner": "macos-15",
+      "profile": "release-unwind",
+      "primary_artifact": "shared",
+      "shared_prefix": "lib",
+      "shared_ext": ".dylib",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "macho_cputype": 16777228,
+      "skia_expected_features": ["graphite", "metal"],
+      "runtime_json_aliases": ["osx-arm64"],
+      "flavors": ["full", "quartz", "vello", "headless", "progpu"],
+      "apple_frameworks": ["AppKit", "CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "IOSurface", "Metal", "QuartzCore"]
+    },
+    {
+      "rid": "osx-x64",
+      "rust_target": "x86_64-apple-darwin",
+      "os_group": "macOS",
+      "os": "macos",
+      "arch": "x64",
+      "desktop": true,
+      "runner": "macos-15",
+      "profile": "release-unwind",
+      "primary_artifact": "shared",
+      "shared_prefix": "lib",
+      "shared_ext": ".dylib",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "macho_cputype": 16777223,
+      "skia_expected_features": ["graphite", "metal"],
+      "runtime_json_aliases": ["osx-x64"],
+      "flavors": ["full", "quartz", "vello", "headless", "progpu"],
+      "apple_frameworks": ["AppKit", "CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "IOSurface", "Metal", "QuartzCore"]
+    },
+    {
+      "rid": "android-arm64",
+      "rust_target": "aarch64-linux-android",
+      "os_group": "Android",
+      "os": "android",
+      "arch": "arm64",
+      "android_abi": "arm64-v8a",
+      "desktop": false,
+      "runner": "ubuntu-24.04",
+      "profile": "release-unwind",
+      "primary_artifact": "shared",
+      "shared_prefix": "lib",
+      "shared_ext": ".so",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "elf_machine": 183,
+      "skia_expected_features": ["gl"],
+      "runtime_json_aliases": ["android-arm64"],
+      "flavors": ["full", "vello", "progpu"],
+      "system_libs": ["android", "log", "EGL", "GLESv2"]
+    },
+    {
+      "rid": "android-arm",
+      "rust_target": "armv7-linux-androideabi",
+      "os_group": "Android",
+      "os": "android",
+      "arch": "arm",
+      "android_abi": "armeabi-v7a",
+      "desktop": false,
+      "runner": "ubuntu-24.04",
+      "profile": "release-unwind",
+      "primary_artifact": "shared",
+      "shared_prefix": "lib",
+      "shared_ext": ".so",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "elf_machine": 40,
+      "elf_class": 32,
+      "allow_skia_source_build": true,
+      "skia_expected_features": ["gl"],
+      "runtime_json_aliases": ["android-arm"],
+      "flavors": ["full", "vello", "progpu"],
+      "system_libs": ["android", "log", "EGL", "GLESv2"]
+    },
+    {
+      "rid": "android-x64",
+      "rust_target": "x86_64-linux-android",
+      "os_group": "Android",
+      "os": "android",
+      "arch": "x64",
+      "android_abi": "x86_64",
+      "desktop": false,
+      "runner": "ubuntu-24.04",
+      "profile": "release-unwind",
+      "primary_artifact": "shared",
+      "shared_prefix": "lib",
+      "shared_ext": ".so",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "elf_machine": 62,
+      "skia_expected_features": ["gl"],
+      "runtime_json_aliases": ["android-x64"],
+      "flavors": ["full", "vello", "progpu"],
+      "system_libs": ["android", "log", "EGL", "GLESv2"]
+    },
+    {
+      "rid": "ios-arm64",
+      "rust_target": "aarch64-apple-ios",
+      "os_group": "iOS",
+      "os": "ios",
+      "arch": "arm64",
+      "desktop": false,
+      "runner": "macos-15",
+      "profile": "release-unwind",
+      "primary_artifact": "static",
+      "shared_prefix": "lib",
+      "shared_ext": ".dylib",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "skia_expected_features": ["graphite", "metal"],
+      "runtime_json_aliases": ["ios-arm64"],
+      "flavors": ["full", "quartz", "progpu"],
+      "apple_frameworks": ["CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "Metal", "QuartzCore", "UIKit"]
+    },
+    {
+      "rid": "iossimulator-arm64",
+      "rust_target": "aarch64-apple-ios-sim",
+      "os_group": "iOS",
+      "os": "ios",
+      "arch": "arm64",
+      "desktop": false,
+      "runner": "macos-15",
+      "profile": "release-unwind",
+      "primary_artifact": "static",
+      "shared_prefix": "lib",
+      "shared_ext": ".dylib",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "skia_expected_features": ["graphite", "metal"],
+      "runtime_json_aliases": ["iossimulator-arm64"],
+      "flavors": ["full", "quartz", "progpu"],
+      "apple_frameworks": ["CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "Metal", "QuartzCore", "UIKit"]
+    },
+    {
+      "rid": "browser-wasm",
+      "rust_target": "wasm32-unknown-emscripten",
+      "os_group": "Browser",
+      "os": "browser",
+      "arch": "wasm",
+      "desktop": false,
+      "runner": "ubuntu-24.04",
+      "profile": "browser-unwind",
+      "primary_artifact": "static",
+      "shared_prefix": "lib",
+      "shared_ext": ".wasm",
+      "static_prefix": "lib",
+      "static_ext": ".a",
+      "import_ext": null,
+      "skia_expected_features": ["gl"],
+      "runtime_json_aliases": ["browser-wasm"],
+      "flavors": ["full", "vello"]
+    }
+  ]
+}

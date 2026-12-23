@@ -301,6 +301,7 @@ impl HandlerChange {
 impl Drop for HandlerChange {
     fn drop(&mut self) {
         if !self.accepted {
+            self.rollback();
             self.new.retire();
         }
     }
@@ -330,5 +331,33 @@ impl DeferredEventContext {
                     .as_ref()
                     .and_then(|value| service(kind, || value.clone()))
             })
+    }
+}
+
+#[cfg(test)]
+mod handler_change_drop_tests {
+    use super::*;
+
+    #[test]
+    fn dropping_unaccepted_handler_change_after_commit_restores_old_active() {
+        let root = ferroui_base::instantiate(Interactive::construct());
+        let owner: Ref<FerroObject> = root.clone().upcast();
+        let old_gen = EventGeneration::new(&owner, true);
+        let new_gen = EventGeneration::new(&owner, false);
+        assert!(old_gen.active.get());
+        {
+            let mut change = HandlerChange {
+                root: root.downgrade(),
+                old: old_gen.clone(),
+                new: new_gen.clone(),
+                root_handlers: Vec::new(),
+                started: false,
+                accepted: false,
+            };
+            change.commit().expect("commit succeeds while root alive");
+            assert!(!old_gen.active.get(), "commit temporarily suspends old generation");
+            // Drop without calling `finish()` or explicit `rollback()`.
+        }
+        assert!(old_gen.active.get(), "drop without finish must restore old generation active");
     }
 }

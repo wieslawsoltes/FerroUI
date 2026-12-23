@@ -19,14 +19,21 @@ path = "main.rs"
 default = ["skia"]
 # With the 3D scenes of the pages of the section "3D" (`media3d`: on Graphite the Metal executor of
 # `ferroui-metal` draws them on the GPU, docs/porting/media3d.md, section 3.19).
-skia = ["ferroui-ios/skia", "dep:ferroui-skia", "ferroui-skia/media3d"]
+skia = ["ferroui-ios/skia", "dep:ferroui-skia", "ferroui-skia/media3d", "ferroui-skia/printing"]
 quartz-metal = ["ferroui-ios/quartz-metal", "dep:ferroui-quartz", "ferroui-quartz/metal"]
 quartz-runtime-shaders = ["quartz-metal", "ferroui-ios/quartz-runtime-shaders"]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
 
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-ferroui-ios = { workspace = true, default-features = false }
+# The alerts (`alerts`), password AutoFill (`autofill`), passkeys (`passkeys`), share sheet
+# (`share`), and UIKit pickers (`system-pickers`), which the platform has by default; the workspace
+# turns default features off.
+ferroui-ios = { workspace = true, default-features = false, features = ["alerts", "autofill", "passkeys", "share", "system-pickers"] }
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-quartz = { workspace = true, optional = true }
 control-catalog = { path = "../ControlCatalog" }
 # Named only to turn on its 3D scenes (feature `skia`); the backend itself comes with `ferroui-ios/skia`.

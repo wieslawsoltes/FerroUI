@@ -43,14 +43,16 @@ impl MarkupTyped for RibbonSimplifiedLabelMetadata {
                     rust_variant: Some("Hide"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    Rc::new(RibbonSimplifiedLabel::from_raw(v)) as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<RibbonSimplifiedLabel>()
-                    .map(|v| i64::from(v.raw()))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        Rc::new(RibbonSimplifiedLabel::from_raw(v)) as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<RibbonSimplifiedLabel>()
+                        .map(|v| i64::from(v.raw()))
+                },
             });
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("__markup_from_i32"));

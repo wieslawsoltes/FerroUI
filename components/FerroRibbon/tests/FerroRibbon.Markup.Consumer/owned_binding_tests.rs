@@ -67,7 +67,7 @@ fn initial_owned_binding_reentry_crosses_compiled_runtime_and_downstream_boundar
                                 editable(&item).set_label(None);
                             }
                         }
-                    }));
+                    }).detach());
                     let binding: Rc<dyn BindingBase> = if compiled_binding {
                         let b = CompiledBinding::new(
                             CompiledBindingPathBuilder::new()
@@ -141,7 +141,7 @@ fn owned_binding_cleanup_compiled_runtime_xaml_and_downstream_subclass() {
                     if change.property().id() == property.id() {
                         count.set(count.get() + 1);
                     }
-                });
+                }).detach();
                 let boxed: BoxedValue = Rc::new(item.clone());
                 let editable = ValueTypes::try_convert(
                     Some(&boxed),

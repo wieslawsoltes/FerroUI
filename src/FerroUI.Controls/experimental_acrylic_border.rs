@@ -100,6 +100,10 @@ impl VisualImpl for ExperimentalAcrylicBorder {
         true
     }
 
+    fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> {
+        Some(this.corner_radius())
+    }
+
     fn create_composition_visual(this: &Self, compositor: &Rc<Compositor>) -> CompositionDrawListVisual {
         let v = CompositionExperimentalAcrylicVisual::new(compositor, this);
         this.sync_material(Some(v.as_draw_list_visual().clone()));
@@ -171,7 +175,7 @@ impl ExperimentalAcrylicBorder {
             if let Some(this) = weak.upgrade() {
                 this.update_material_subscription();
             }
-        });
+        }).detach();
         *self.material_subscription.borrow_mut() = Some(Subscription::new(material_subscription));
         self.sync_material(Some(composition_visual));
     }

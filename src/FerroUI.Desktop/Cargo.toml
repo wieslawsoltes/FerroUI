@@ -15,8 +15,15 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["skia"]
-skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
+default = ["skia", "image-fetcher"]
+skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
+# Skia Ganesh on Vulkan on desktop platforms that do not include it by default (#2404).
+vulkan = ["skia", "ferroui-skia?/vulkan", "ferroui-win32/vulkan"]
+# Skia Graphite on Vulkan on desktop platforms (#2404).
+graphite-vulkan = ["vulkan", "ferroui-skia?/graphite-vulkan", "ferroui-win32/graphite-vulkan"]
+# Network image fetching and off-UI-thread bitmap decoding hooks (#1906, #1908). On by default for
+# desktop Rust apps; disabled in by-use C ABI builds that do not enable the `images` area.
+image-fetcher = ["ferroui-native/image-fetcher", "ferroui-skia?/async-bitmap-decode"]
 # Opt-in native Windows backend (Direct2D, DirectWrite, Direct3D 11): select it with
 # `--no-default-features --features direct2d`; it does not build beside `skia` on Windows.
 direct2d = ["dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
@@ -35,15 +42,70 @@ quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
 # The text range accessibility of an editor's text provider on macOS (`ferroui-native/text-editor`).
 # `ferroui-edit` turns it on through `ferroui-native`; this forwards it for an application that
 # implements span operations of its own.
+# Simulated bold and oblique faces of the web fonts share the font data of their
+# source face: the backend's typeface simulator is registered. Without it a simulated face is made
+# from a copy of the font, and an application links no simulator.
+simulated-typefaces = []
 text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# The alerts of the platform for a text-only ContentDialog (#1864): NSAlert sheets on macOS
+# (`ferroui-native/alerts`). Opt-in on the desktop, so an application that does not use them links
+# none of it; without it the dialogs are drawn by the framework.
+alerts = ["ferroui-native/alerts"]
+# Printing (`ferroui-printing`, docs/porting/printing.md): the system's print dialogs as the print
+# provider of each window (4.1), through `printing` of the platform crate of the target (without it
+# `ferroui-printing` uses its managed provider; Windows, `ferroui-win32/printing`, for now: the Linux
+# and macOS crates join the list with their print providers), and the path data of the Skia
+# geometries for the vector output of the pages (`ferroui-skia/printing`). Off by default: an
+# application that does not print links none of it.
+printing = ["ferroui-win32/printing", "ferroui-x11/printing", "ferroui-skia?/printing"]
+# The haptic feedback of the platform for the controls (#1837): the Force Touch trackpad on macOS
+# (`ferroui-native/haptics`). Opt-in on the desktop, so an application that plays no haptic feedback
+# links none of it.
+haptics = ["ferroui-native/haptics"]
+# The share UI of the platform for `DataTransferManager` (#1848): the sharing service picker of
+# macOS (`ferroui-native/share`) and the share UI of Windows (`ferroui-win32/share`). Opt-in on the
+# desktop, so an application that does not share links none of it; without it
+# `DataTransferManager::is_supported` is `false`.
+share = ["ferroui-native/share", "ferroui-win32/share"]
+# The color and font panels of macOS as the pickers of the picker controls
+# (`ferroui-native/system-pickers`, #1855). Opt-in on the desktop, so an application without them
+# links none of it; without it the controls show their drawn flyouts.
+system-pickers = ["ferroui-native/system-pickers"]
+# The text menus of the platform for the text controls: the context menu of a text view on macOS
+# and of an edit control on Windows (`ferroui-native/text-menu`, `ferroui-win32/text-menu`, #1792).
+# Opt-in on the desktop: an application with text controls names it, `features = ["text-menu"]`,
+# and `TextMenu.UseSystemMenu` (default `true`) then chooses per window, page or control at run
+# time. Without it the text controls show the menus of the framework. Android and iOS always link
+# their text menus (docs/porting/native-text-services.md).
+text-menu = ["ferroui-controls/text-menu", "ferroui-native/text-menu", "ferroui-win32/text-menu"]
+# The autofill of the platform for the text boxes of a form (#1819): the AutoFill of macOS
+# (`ferroui-native/autofill`). Opt-in on the desktop, so an application without sign-in or address
+# forms links none of it; without it the text boxes take part in no autofill.
+autofill = ["ferroui-controls/autofill", "ferroui-native/autofill"]
+# Passkeys for `CredentialManager` (#1821): AuthenticationServices on macOS
+# (`ferroui-native/passkeys`) and the WebAuthn API on Windows (`ferroui-win32/passkeys`). Opt-in on
+# the desktop, so an application that does not sign in with passkeys links none of it; without it
+# `CredentialManager` answers `NotSupported`.
+passkeys = ["ferroui-native/passkeys", "ferroui-win32/passkeys"]
+# The menus of the platform for `MenuFlyout` and `ContextMenu`: the NSMenu of macOS
+# (`ferroui-native/platform-menu`, #1858). Opt-in on the desktop, as `text-menu`; without it the
+# menus are drawn by the framework. Android and iOS always link their platform menus.
+platform-menu = ["ferroui-native/platform-menu"]
+# The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
+# edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
+# application that does not ask for them links none of it.
+trackpad-scroll = ["ferroui-native/trackpad-scroll"]
+# Shown-window frame capture and GPU frame comparison (#2257, #2368). Off by default so
+# applications that do not capture frames link none of it.
+frame-capture = ["ferroui-base/frame-capture", "ferroui-skia?/frame-capture"]
 
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
-ferroui-skia = { workspace = true, optional = true }
+ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 
@@ -57,6 +119,9 @@ ferroui-direct2d = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11.workspace = true
+# The notification server of the desktop (`use_platform_app_notifications`, #1276); the X11
+# platform depends on the crate already.
+ferroui-freedesktop.workspace = true
 
 [dev-dependencies]
 # The example opens a window before the compositing renderer exists and
@@ -66,6 +131,14 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 [[example]]
 name = "hello_window"
 path = "examples/hello_window.rs"
+
+# The scene of many box shadows of #1139 on Vello's GPU mode (the compute renderer), the desktop
+# half of its frame time: `cargo run -p ferroui-desktop --example shadow_scene --no-default-features
+# --features vello-gpu --release`.
+[[example]]
+name = "shadow_scene"
+path = "examples/shadow_scene.rs"
+required-features = ["vello-gpu"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

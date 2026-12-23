@@ -162,4 +162,28 @@ export class ScreenHelper {
                 return ScreenOrientation.None;
         }
     }
+
+    static getScreenForElement(element: Element | null | undefined, fallbackWindow: Window): BrowserScreen | null {
+        const win = (element?.ownerDocument?.defaultView ?? fallbackWindow) as Window & {
+            screen?: Screen;
+            screenX?: number;
+            screenY?: number;
+            innerWidth?: number;
+            innerHeight?: number;
+        };
+        if (this.detailedScreens && this.detailedScreens.screens.length > 0) {
+            const cx = (win.screenX ?? 0) + (win.innerWidth ?? 0) / 2;
+            const cy = (win.screenY ?? 0) + (win.innerHeight ?? 0) / 2;
+            for (const scr of this.detailedScreens.screens) {
+                if (cx >= scr.left && cx < scr.left + scr.width && cy >= scr.top && cy < scr.top + scr.height) {
+                    return scr as ScreenDetailedEx;
+                }
+            }
+            return this.detailedScreens.currentScreen as ScreenDetailedEx;
+        }
+        if (win.screen) {
+            return Object.assign(win.screen, { window: win }) as SingleScreen;
+        }
+        return null;
+    }
 }

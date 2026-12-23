@@ -1293,7 +1293,9 @@ fn platform_data_transfer_item_reports_the_failure_of_the_backend() {
     assert_eq!(Some(backend_error()), ready_result(IAsyncDataTransferItem::try_get_raw_async(&*item, &format)).err());
     assert_eq!(Some(backend_error()), item.try_contains(&format).err());
     assert!(panics(|| drop(item.formats())));
-    assert!(panics(|| drop(item.contains(&format))));
+    assert!(panics(|| {
+        let _ = item.contains(&format);
+    }));
     assert!(panics(|| drop(item.try_get_raw(&format))));
     assert_eq!(7, backend.calls.get());
 
@@ -1326,7 +1328,9 @@ fn platform_async_data_transfer_item_reports_the_failure_of_the_backend() {
     assert_eq!(Some(backend_error()), ready_result(item.try_get_raw_async(&format)).err());
     assert_eq!(Some(backend_error()), IAsyncDataTransferItem::try_formats(&*item).err());
     assert!(panics(|| drop(item.formats())));
-    assert!(panics(|| drop(item.contains(&format))));
+    assert!(panics(|| {
+        let _ = item.contains(&format);
+    }));
     assert_eq!(5, backend.calls.get());
 
     *backend.error.borrow_mut() = None;
@@ -1359,4 +1363,44 @@ fn a_typed_format_carries_the_type_of_its_values() {
     let untyped: DataFormat = text.clone().into();
     assert_eq!(untyped.data_type(), Some(TypeId::of::<String>()));
     assert_eq!(text.as_data_format().clone().data_type(), Some(TypeId::of::<String>()));
+}
+
+/// A backend that counts its disposals.
+#[derive(Default)]
+struct CountingDisposal {
+    disposals: Rc<std::cell::Cell<usize>>,
+}
+
+impl PlatformAsyncDataTransferImpl for CountingDisposal {
+    fn provide_formats(&self) -> Result<Vec<DataFormat>, ClipboardError> {
+        Ok(Vec::new())
+    }
+
+    fn provide_items(&self) -> Result<Vec<Rc<dyn IAsyncDataTransferItem>>, ClipboardError> {
+        Ok(Vec::new())
+    }
+
+    fn dispose(&self, _owner: &PlatformAsyncDataTransfer) {
+        self.disposals.set(self.disposals.get() + 1);
+    }
+}
+
+#[test]
+fn a_platform_data_transfer_releases_its_platform_resources_once_when_dropped() {
+    // Dropped without being disposed (#1911).
+    let backend = CountingDisposal::default();
+    let disposals = backend.disposals.clone();
+    let data_transfer: Rc<dyn IAsyncDataTransfer> = PlatformAsyncDataTransfer::new(backend);
+    drop(data_transfer);
+    assert_eq!(1, disposals.get());
+
+    // Disposed, then dropped.
+    let backend = CountingDisposal::default();
+    let disposals = backend.disposals.clone();
+    let data_transfer = PlatformAsyncDataTransfer::new(backend);
+    crate::reactive::IDisposable::dispose(&*data_transfer);
+    crate::reactive::IDisposable::dispose(&*data_transfer);
+    assert_eq!(1, disposals.get());
+    drop(data_transfer);
+    assert_eq!(1, disposals.get());
 }

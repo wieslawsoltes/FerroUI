@@ -14,10 +14,13 @@ mod metal;
 pub use metal::statistics as metal_statistics;
 #[cfg(feature = "metal")]
 pub use metal::submission_count as metal_submission_count;
+/// The Metal statistics as labelled counters of the memory diagnostics (#1909).
+#[cfg(all(feature = "metal", ferro_memory_diagnostics))]
+mod memory_counters;
 mod drawing;
 mod ffi;
 mod fonts;
-pub use fonts::{FontManager as QuartzFontManager, TextShaper as QuartzTextShaper};
+pub use fonts::{typeface_simulator_of, FontManager as QuartzFontManager, TextShaper as QuartzTextShaper};
 mod geometry;
 mod path_measure;
 mod png_compression;
@@ -62,6 +65,9 @@ impl QuartzApplicationExtensions for AppBuilder {
         }
         self.use_rendering_subsystem(
             || {
+                #[cfg(all(feature = "metal", ferro_memory_diagnostics))]
+                memory_counters::register();
+                ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
                     .to_constant(Rc::new(QuartzRenderInterface) as Rc<dyn IPlatformRenderInterface>)
@@ -81,36 +87,42 @@ impl QuartzApplicationExtensions for AppBuilder {
     }
 }
 pub struct QuartzRenderInterface;
+
+static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
+    ferroui_base::platform::BitmapDecoder::Decoder(&ImageIoDecoder);
+
+impl QuartzRenderInterface {
+    #[cfg(test)]
+    pub(crate) fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
+        Some(&BITMAP_DECODER)
+    }
+}
+
+/// The decoder of this backend on any thread (#1908): ImageIO decodes on the worker (a thumbnail
+/// at the decode size, so a large image is never decoded whole) and the pixels are uploaded to the
+/// surface of the bitmap there, so the UI thread only takes the finished bitmap. A decoder of the
+/// backend's own: the loading of the backend draws the decoded image into the surface instead.
+struct ImageIoDecoder;
+
+impl IBitmapDecoder for ImageIoDecoder {
+    fn decode(
+        &self,
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        interpolation_mode: BitmapInterpolationMode,
+    ) -> io::Result<Arc<SharedBitmapImpl>> {
+        Ok(Arc::new(Bitmap::decode_at_size(bytes, width, height, interpolation_mode)?))
+    }
+}
+
 fn resized(
     stream: &mut dyn Read,
     dimension: i32,
     width: bool,
     mode: BitmapInterpolationMode,
 ) -> io::Result<Bitmap> {
-    if dimension <= 0 {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "Decode dimension must be positive",
-        ));
-    }
-    let bitmap = Bitmap::decode(stream)?;
-    let s = bitmap.pixel_size();
-    let size = if width {
-        PixelSize::new(
-            dimension,
-            (s.height as f64 * dimension as f64 / s.width as f64)
-                .floor()
-                .max(1.) as i32,
-        )
-    } else {
-        PixelSize::new(
-            (s.width as f64 * dimension as f64 / s.height as f64)
-                .floor()
-                .max(1.) as i32,
-            dimension,
-        )
-    };
-    Ok(Bitmap::resized(&bitmap, size, mode))
+    Bitmap::decode_to_size(stream, dimension, width, mode)
 }
 impl IPlatformRenderInterface for QuartzRenderInterface {
     fn create_ellipse_geometry(&self, r: Rect) -> Arc<dyn IGeometryImpl> {
@@ -355,6 +367,7 @@ impl IRenderTarget for Target {
         RenderTargetProperties {
             retains_previous_frame_contents: self.0.retains_frame_contents(),
             is_suitable_for_direct_rendering: true,
+            ..Default::default()
         }
     }
     fn create_drawing_context(

@@ -31,5 +31,8 @@ naga = { workspace = true, optional = true, features = ["wgsl-in", "hlsl-out"] }
 [build-dependencies]
 cc.workspace = true
 
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
+
 [package.metadata.release]
 group = "rendering"

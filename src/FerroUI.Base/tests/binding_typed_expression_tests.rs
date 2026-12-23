@@ -992,7 +992,7 @@ fn record_text(target: &TextBlock) -> Rc<RefCell<Vec<Option<String>>>> {
         if e.property().id() == text {
             recorded.borrow_mut().push(e.get_new_value::<Option<String>>());
         }
-    });
+    }).detach();
     values
 }
 

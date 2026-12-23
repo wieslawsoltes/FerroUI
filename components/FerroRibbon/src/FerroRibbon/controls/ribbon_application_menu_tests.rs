@@ -1,6 +1,6 @@
 //! Native host/control tests against unchanged Invoke-body reference cases.
 use super::*;
-use ferroui_base::{input::ICommand, reactive::Disposable, threading::Dispatcher};
+use ferroui_base::{input::ICommand, reactive::{Disposable, Subscription}, threading::Dispatcher};
 use ferroui_controls::{PlacementMode, Window};
 use serde_json::{Value, json};
 use std::cell::Cell;
@@ -17,8 +17,8 @@ impl ICommand for Command {
     fn execute(&self, p: Option<&BoxedValue>) {
         (self.execute)(p)
     }
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 fn command(

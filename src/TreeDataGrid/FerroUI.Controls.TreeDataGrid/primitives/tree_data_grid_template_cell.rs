@@ -43,6 +43,7 @@ pub struct TreeDataGridTemplateCell {
     /// The editing content presenter of the template, and the token of its `LostFocus` handler.
     editing_content_presenter: RefCell<Option<(Ref<ContentPresenter>, RoutedEventHandlerToken)>>,
     source_content_template: RefCell<Option<Rc<dyn IDataTemplate>>>,
+    recycling_content_template: RefCell<Option<Rc<ReattachableRecyclingDataTemplate>>>,
 }
 
 ferro_class!(TreeDataGridTemplateCell: TreeDataGridCell);
@@ -200,6 +201,7 @@ impl TreeDataGridTemplateCell {
             editing_template: RefCell::new(None),
             editing_content_presenter: RefCell::new(None),
             source_content_template: RefCell::new(None),
+            recycling_content_template: RefCell::new(None),
         }
     }
 
@@ -240,6 +242,12 @@ impl TreeDataGridTemplateCell {
     pub fn finalize_unrealize(&self) {
         if self.data_context().is_none() {
             self.set_content(None);
+            let old_control = self
+                .recycling_content_template
+                .borrow()
+                .as_ref()
+                .and_then(|template| template.last_control.borrow_mut().take());
+            drop(old_control);
         }
     }
 
@@ -303,13 +311,17 @@ impl TreeDataGridTemplateCell {
         }
 
         *self.source_content_template.borrow_mut() = template.clone();
-        let content_template = match template {
+        let (content_template, recycling_template) = match template {
             Some(template) if template.as_recycling_data_template().is_some() => {
-                Some(Rc::new(ReattachableRecyclingDataTemplate { inner: template, last_control: RefCell::new(None) })
-                    as Rc<dyn IDataTemplate>)
+                let wrapper = Rc::new(ReattachableRecyclingDataTemplate {
+                    inner: template,
+                    last_control: RefCell::new(None),
+                });
+                (Some(wrapper.clone() as Rc<dyn IDataTemplate>), Some(wrapper))
             }
-            template => template,
+            template => (template, None),
         };
+        *self.recycling_content_template.borrow_mut() = recycling_template;
         self.set_content_template(content_template);
     }
 }

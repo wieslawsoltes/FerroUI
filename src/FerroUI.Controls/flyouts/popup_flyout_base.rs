@@ -9,8 +9,8 @@ use crate::{Application, Control, PlacementMode};
 use ferroui_base::controls::Classes;
 use ferroui_base::input::raw::{IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType};
 use ferroui_base::input::{
-    ContextRequestedEventArgs, InputElement, InputManager, KeyEventArgs, KeyboardNavigationHandler,
-    NavigationDirection,
+    ContextRequestedEventArgs, InputElement, InputManager, KeyEventArgs, KeyModifiers, KeyboardNavigationHandler,
+    NavigationDirection, NavigationMethod,
 };
 use ferroui_base::interactivity::{Interactive, RoutedEventArgs, RoutedEventHandlerToken};
 use ferroui_base::layout::{LayoutHelper, Layoutable};
@@ -84,6 +84,25 @@ impl TargetLifetime {
 impl Drop for TargetLifetime {
     fn drop(&mut self) {
         self.subscription.dispose();
+    }
+}
+
+ferroui_base::ferro_thread_local! {
+    /// What keeps the context request a flyout is shown for, while it shows, for a menu of the
+    /// platform (#1857): it begins (`true` when kept) and ends. Stated by the menu flyout class
+    /// when it is initialised ([`PopupFlyoutBase::set_context_request_handlers`]).
+    static CONTEXT_REQUEST: Cell<Option<(fn(&Control, &ContextRequestedEventArgs) -> bool, fn())>> =
+        const { Cell::new(None) };
+}
+
+/// Ends the keeping of a context request ([`CONTEXT_REQUEST`]) when dropped.
+struct ContextRequestGuard(Option<fn()>);
+
+impl Drop for ContextRequestGuard {
+    fn drop(&mut self) {
+        if let Some(end) = self.0 {
+            end();
+        }
     }
 }
 
@@ -249,6 +268,16 @@ impl PopupFlyoutBaseImpl for PopupFlyoutBase {
 }
 
 impl PopupFlyoutBase {
+    /// States how the context request a flyout is shown for is kept while it shows: the menu
+    /// flyout class does when it is initialised, which is before a flyout can use it, so that the
+    /// context flyout of every control names nothing of the menus of the platform (#1857).
+    pub(crate) fn set_context_request_handlers(
+        begin: fn(&Control, &ContextRequestedEventArgs) -> bool,
+        end: fn(),
+    ) {
+        CONTEXT_REQUEST.set(Some((begin, end)));
+    }
+
     fn show_at_with_placement(
         this: &Self,
         placement_target: &Control,
@@ -291,6 +320,13 @@ impl PopupFlyoutBase {
         if !this.accepts_show(generation, &lifetime) {
             return true;
         }
+        let open_focus_visible = placement_target.classes().contains(":focus-visible")
+            || ferroui_base::input::FocusManager::get_focus_manager(placement_target)
+                .and_then(|fm| fm.get_focused_element())
+                .is_some_and(|el| el.classes().contains(":focus-visible"));
+        let open_method =
+            if open_focus_visible && !show_at_pointer { NavigationMethod::Directional } else { NavigationMethod::Unspecified };
+
         let popup = this.popup();
         this.set_target(placement_target);
         if !this.accepts_show(generation, &lifetime) {
@@ -378,7 +414,7 @@ impl PopupFlyoutBase {
                 // Try and focus content inside Flyout
                 if let Some(child) = popup.child() {
                     if child.focusable() {
-                        child.focus();
+                        child.focus_with(open_method, KeyModifiers::NONE);
                     } else {
                         let next_focus =
                             KeyboardNavigationHandler::get_next(&child.upcast(), NavigationDirection::Next);
@@ -386,7 +422,7 @@ impl PopupFlyoutBase {
                             return true;
                         }
                         if let Some(next_focus) = next_focus {
-                            next_focus.focus();
+                            next_focus.focus_with(open_method, KeyModifiers::NONE);
                         }
                     }
                 }
@@ -667,6 +703,64 @@ impl PopupFlyoutBase {
     /// location when `show_at_pointer`, as in a context flyout.
     pub fn show_at_with(&self, placement_target: &Control, show_at_pointer: bool) {
         self.show_at_core(placement_target, show_at_pointer);
+    }
+
+    /// Prepares a session of the flyout whose content a menu of the platform shows instead of its
+    /// popup (#1857): the target, and the presenter in the logical tree of the target (so the
+    /// items have their data context, styles and commands), then `Opening`. Returns the request,
+    /// or, as the outcome of the showing, `Err(false)` when `Opening` was cancelled and
+    /// `Err(true)` when a callback made a newer request.
+    pub(crate) fn begin_platform_session(&self, placement_target: &Control) -> Result<u64, bool> {
+        let lifetime = TargetLifetime::new(placement_target.to_ref());
+        let generation = self.next_request();
+        *self.last_placement_target.borrow_mut() = Some(lifetime.target.downgrade());
+        let popup = self.popup();
+        self.set_target(&lifetime.target);
+        popup.set_placement_target(&lifetime.target);
+        popup.set_popup_parent(Some(&lifetime.target));
+        if popup.child().is_none() {
+            let presenter = self.create_presenter();
+            popup.set_child(presenter);
+        }
+        if !self.accepts_show(generation, &lifetime) {
+            return Err(true);
+        }
+        let canceled = self.cancel_opening();
+        if !self.accepts_show(generation, &lifetime) {
+            return Err(true);
+        }
+        if canceled {
+            self.hide_core(false);
+            return Err(false);
+        }
+        Ok(generation)
+    }
+
+    /// Whether the flyout is open: its own state, which `IsOpen` publishes (a new `IsOpen` value
+    /// is a request that has not run yet).
+    pub(crate) fn is_session_open(&self) -> bool {
+        self.is_open.get()
+    }
+
+    /// Whether `generation` is still the request of the flyout.
+    pub(crate) fn is_platform_request(&self, generation: u64) -> bool {
+        self.is_current_request(generation)
+    }
+
+    /// Opens the session prepared by [`begin_platform_session`](Self::begin_platform_session)
+    /// once the menu of the platform is shown: `IsOpen`, the handlers of the target (a detached
+    /// target closes the menu) and `Opened`. The popup stays closed.
+    pub(crate) fn open_platform_session(&self, placement_target: &Control, generation: u64) {
+        if !self.is_current_request(generation) {
+            return;
+        }
+        self.install_target_handlers(&placement_target.to_ref(), generation);
+        self.is_open.set(true);
+        self.synchronize_is_open();
+        if !self.is_current_request(generation) {
+            return;
+        }
+        self.on_opened();
     }
 
     fn next_request(&self) -> u64 {
@@ -1008,6 +1102,8 @@ impl PopupFlyoutBase {
             return;
         }
         let Some(control) = sender.downcast_ref::<Control>() else { return };
+        #[cfg(any(feature = "text-menu", test))]
+        crate::TextMenu::hide_for_context_cancel(control);
         let Some(flyout) = Self::effective_context_flyout(control) else { return };
 
         if flyout.is_open() {
@@ -1020,6 +1116,13 @@ impl PopupFlyoutBase {
             return;
         }
         let Some(control) = sender.downcast_ref::<Control>() else { return };
+        // The text menu of the platform first (#1792, #1800): at the pointer, at the placement the
+        // control gave, or at its caret; a long press is a touch request.
+        #[cfg(any(feature = "text-menu", test))]
+        if crate::TextMenu::try_show_for_context_request(control, e) {
+            e.set_handled(true);
+            return;
+        }
         let Some(flyout) = Self::context_flyout_for_request(control) else { return };
 
         if control.context_menu().is_some() {
@@ -1050,6 +1153,10 @@ impl PopupFlyoutBase {
                 e.set_handled(true);
                 return;
             }
+            // What a menu of the platform needs of the request, while the flyout shows (#1857).
+            let _request = ContextRequestGuard(
+                CONTEXT_REQUEST.get().and_then(|(begin, end)| begin(control, e).then_some(end)),
+            );
             let handled = if let Some(rect) = placement_rect {
                 popup_flyout.show_at_rect_core(control, rect)
             } else {

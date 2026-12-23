@@ -1,0 +1,61 @@
+<Project>
+  <!-- Transitive Bait-and-Switch Replacement (Build + Publish):
+       When a third-party NuGet library transitively brings in upstream SkiaSharp or
+       SkiaSharp.NativeAssets.*, replace them cleanly with FerroUI.SkiaSharp (100% binary-
+       compatible managed assembly + FerroUI's own unified Skia C ABI runtime) so there are
+       zero CS0433 conflicts and zero upstream libSkiaSharp native payloads shipped in build or publish. -->
+  <Target Name="FerroUIReplaceUpstreamSkiaSharpReferences"
+          AfterTargets="ResolvePackageAssets;ResolveLockFileCopyLocalFiles"
+          BeforeTargets="ResolveAssemblyReferences;_ResolveCopyLocalAssetsForPublish;ComputeFilesToPublish;CoreCompile"
+          Condition="'$(FerroUIReplaceUpstreamSkiaSharp)' == 'true'">
+    <ItemGroup>
+      <_UpstreamSkiaRefToRemove Include="@(Reference)"
+                                Condition="'%(Reference.Filename)' == 'SkiaSharp' and !$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp')) and !$([System.String]::Copy('%(Reference.FullPath)').ToLowerInvariant().Contains('ferroui.skiasharp')) and !$([System.String]::Copy('%(Reference.FullPath)').ToLowerInvariant().Contains('bindings/skia')) and !$([System.String]::Copy('%(Reference.FullPath)').ToLowerInvariant().Contains('bindings\skia'))" />
+      <Reference Remove="@(_UpstreamSkiaRefToRemove)" />
+
+      <_UpstreamSkiaCopyToRemove Include="@(ReferenceCopyLocalPaths)"
+                                 Condition="('%(ReferenceCopyLocalPaths.Filename)' == 'SkiaSharp' or '%(ReferenceCopyLocalPaths.Filename)' == 'libSkiaSharp' or $([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('SkiaSharp'))) and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp')) and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.FullPath)').ToLowerInvariant().Contains('ferroui.skiasharp')) and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.FullPath)').ToLowerInvariant().Contains('bindings/skia')) and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.FullPath)').ToLowerInvariant().Contains('bindings\skia'))" />
+      <ReferenceCopyLocalPaths Remove="@(_UpstreamSkiaCopyToRemove)" />
+
+      <_UpstreamSkiaRuntimeToRemove Include="@(RuntimeCopyLocalItems)"
+                                    Condition="('%(RuntimeCopyLocalItems.Filename)' == 'SkiaSharp' or $([System.String]::Copy('%(RuntimeCopyLocalItems.NuGetPackageId)').StartsWith('SkiaSharp'))) and !$([System.String]::Copy('%(RuntimeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp'))" />
+      <RuntimeCopyLocalItems Remove="@(_UpstreamSkiaRuntimeToRemove)" />
+
+      <_UpstreamSkiaNativeToRemove Include="@(NativeCopyLocalItems)"
+                                   Condition="('%(NativeCopyLocalItems.Filename)' == 'libSkiaSharp' or $([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('SkiaSharp'))) and !$([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp'))" />
+      <NativeCopyLocalItems Remove="@(_UpstreamSkiaNativeToRemove)" />
+
+      <_UpstreamSkiaRuntimeTargetsToRemove Include="@(RuntimeTargetsCopyLocalItems)"
+                                           Condition="('%(RuntimeTargetsCopyLocalItems.Filename)' == 'SkiaSharp' or '%(RuntimeTargetsCopyLocalItems.Filename)' == 'libSkiaSharp' or $([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('SkiaSharp'))) and !$([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp'))" />
+      <RuntimeTargetsCopyLocalItems Remove="@(_UpstreamSkiaRuntimeTargetsToRemove)" />
+
+      <_UpstreamSkiaBuildAssetsToRemove Include="@(_ResolvedCopyLocalBuildAssets)"
+                                        Condition="('%(Filename)' == 'SkiaSharp' or '%(Filename)' == 'libSkiaSharp' or $([System.String]::Copy('%(_ResolvedCopyLocalBuildAssets.NuGetPackageId)').StartsWith('SkiaSharp'))) and !$([System.String]::Copy('%(_ResolvedCopyLocalBuildAssets.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp'))" />
+      <_ResolvedCopyLocalBuildAssets Remove="@(_UpstreamSkiaBuildAssetsToRemove)" />
+
+      <_UpstreamSkiaContentToRemove Include="@(Content)"
+                                    Condition="$([System.String]::Copy('%(Content.FullPath)').ToLowerInvariant().Contains('skiasharp.nativeassets')) or $([System.String]::Copy('%(Content.NuGetPackageId)').StartsWith('SkiaSharp.NativeAssets'))" />
+      <Content Remove="@(_UpstreamSkiaContentToRemove)" />
+
+      <_UpstreamSkiaNoneToRemove Include="@(None)"
+                                 Condition="$([System.String]::Copy('%(None.FullPath)').ToLowerInvariant().Contains('skiasharp.nativeassets')) or $([System.String]::Copy('%(None.NuGetPackageId)').StartsWith('SkiaSharp.NativeAssets'))" />
+      <None Remove="@(_UpstreamSkiaNoneToRemove)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- When publishing NativeAOT and a static archive is packaged, link ferroui_skia_capi via DirectPInvoke -->
+  <Target Name="FerroUIConfigureSkiaNativeAotStaticLink"
+          BeforeTargets="SetupOSSpecificProps;LinkNative"
+          Condition="'$(PublishAot)' == 'true'">
+    <ItemGroup>
+      <_FerroSkiaStaticLib Include="@(NativeCopyLocalItems)"
+                           Condition="('%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libferroui_skia_capi.a' or '%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'ferroui_skia_capi.lib') and Exists('%(NativeCopyLocalItems.FullPath)')" />
+      <_FerroSkiaStaticLib Include="@(RuntimeTargetsCopyLocalItems)"
+                           Condition="('%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libferroui_skia_capi.a' or '%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'ferroui_skia_capi.lib') and Exists('%(RuntimeTargetsCopyLocalItems.FullPath)')" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_FerroSkiaStaticLib)' != ''">
+      <DirectPInvoke Include="ferroui_skia_capi" />
+      <NativeLibrary Include="@(_FerroSkiaStaticLib)" />
+    </ItemGroup>
+  </Target>
+</Project>

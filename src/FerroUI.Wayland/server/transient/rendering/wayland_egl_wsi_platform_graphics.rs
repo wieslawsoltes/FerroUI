@@ -2,7 +2,7 @@
 //! `WaylandEglWsiPlatformGraphics.cs`).
 
 use crate::server::interop::wayland_connection::WaylandConnection;
-use crate::server::wayland_platform_graphics::IWaylandGraphics;
+use crate::server::wayland_platform_graphics::{IWaylandGraphics, WaylandPlatformGraphics};
 use ferroui_base::logging::{LogEventLevel, Logger};
 use ferroui_base::platform::IPlatformGraphicsContext;
 use ferroui_base::reactive::IDisposable;
@@ -77,6 +77,12 @@ pub(crate) fn load_egl_interface() -> Result<EglInterface, OpenGlError> {
 impl WaylandEglWsiPlatformGraphics {
     pub fn display(&self) -> &Rc<EglDisplay> {
         &self.display
+    }
+
+    /// Whether the backend the platform graphics hold now is this one. On a thread other than
+    /// the worker the platform graphics show no backend, and the answer is `false`.
+    pub fn is_current(graphics: &WaylandPlatformGraphics) -> bool {
+        graphics.current_graphics().is_some_and(|graphics| graphics.as_any().is::<Self>())
     }
 
     /// The graphics of a connection, when a display of EGL can be created for it; `None`,

@@ -102,7 +102,7 @@ impl GalleryView {
                     state.filter();
                 }
             }
-        });
+        }).detach();
         let weak = Rc::downgrade(&state);
         state.category.property_changed(move |change| {
             if change.property() == SelectingItemsControl::selected_index_property().as_property() {
@@ -110,7 +110,7 @@ impl GalleryView {
                     state.filter();
                 }
             }
-        });
+        }).detach();
         let weak = Rc::downgrade(&state);
         state.pages.property_changed(move |change| {
             if change.property() == SelectingItemsControl::selected_index_property().as_property() {
@@ -125,7 +125,7 @@ impl GalleryView {
                     }
                 }
             }
-        });
+        }).detach();
         let weak = Rc::downgrade(&state);
         state.back.click(move |_, _| {
             if let Some(state) = weak.upgrade() {
@@ -156,7 +156,7 @@ impl GalleryView {
                     app.set_requested_theme_variant(variant);
                 }
             }
-        });
+        }).detach();
         state.filter();
         state.navigate("Button");
         Ok(Self { state })

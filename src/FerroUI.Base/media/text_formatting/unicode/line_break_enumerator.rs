@@ -12,12 +12,31 @@ const DOT_CIRCLE: u32 = 0x25CC;
 pub struct LineBreakEnumerator<'a> {
     text: &'a [u16],
     state: LineBreakState,
+    /// The text index from which no further opportunity is searched for; `usize::MAX` for none.
+    limit: usize,
+    after_space: bool,
+    limit_reached: bool,
 }
 
 impl<'a> LineBreakEnumerator<'a> {
     #[inline]
     pub fn new(text: &'a [u16]) -> Self {
-        Self { text, state: LineBreakState::new() }
+        Self::with_limit(text, usize::MAX)
+    }
+
+    /// An enumerator that stops at text index `limit`. Whitespace and the break that ends it are
+    /// still resolved, as whitespace hangs on the line however long it is.
+    // Out of line: the state is large, and a call at each of the many places that make an
+    // enumerator is smaller than a copy of its initialization there.
+    #[inline(never)]
+    pub(crate) fn with_limit(text: &'a [u16], limit: usize) -> Self {
+        Self { text, state: LineBreakState::new(), limit, after_space: false, limit_reached: false }
+    }
+
+    /// Whether enumeration stopped at the limit, before a break opportunity or the end of the text.
+    #[inline]
+    pub(crate) fn limit_reached(&self) -> bool {
+        self.limit_reached
     }
 
     /// The text being enumerated (a public field upstream).
@@ -38,6 +57,16 @@ impl<'a> LineBreakEnumerator<'a> {
 
         loop {
             self.state.read(self.text);
+
+            if self.limit != usize::MAX {
+                let current = &self.state.current;
+                let is_space = current.line_break_class == LineBreakClass::Space;
+                if current.start as usize >= self.limit && !current.end_of_text && !self.after_space && !is_space {
+                    self.limit_reached = true;
+                    return None;
+                }
+                self.after_space = is_space;
+            }
 
             if let Some(result) = execute_rules(self.text, &mut self.state) {
                 return Some(result);
@@ -111,7 +140,11 @@ fn get_line_break(text: &[u16], state: &mut LineBreakState, is_required: bool) -
 
     match state.current.line_break_class {
         LineBreakClass::Space | LineBreakClass::CarriageReturn | LineBreakClass::LineFeed => {
-            if state.previous_class() == LineBreakClass::CarriageReturn {
+            // FerroLean: line_break_measure_no_underflow — only rewind across CR for CRLF pairs,
+            // never for CR+SP or CR+CR where previous CR belongs to the prior line.
+            if state.current.line_break_class == LineBreakClass::LineFeed
+                && state.previous_class() == LineBreakClass::CarriageReturn
+            {
                 position_measure = find_prior_non_whitespace(text, state.previous().start);
             } else {
                 position_measure = find_prior_non_whitespace(text, position_measure);

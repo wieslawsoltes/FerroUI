@@ -3541,7 +3541,7 @@ fn first_preedit_text_synchronization_respects_reentrant_owner_changes() {
                 "newer_clause" => callback_client.set_preedit_text_with_cursor(Some("newer"), Some(2)),
                 _ => unreachable!(),
             }
-        });
+        }).detach();
         client.set_preedit_text_with_cursor(Some("obsolete"), Some(4));
         assert!(observed.get(), "{mutation}");
         let current = client.text_view_visual().unwrap().cast::<TextPresenter>().unwrap();
@@ -3607,7 +3607,7 @@ fn first_preedit_does_not_overwrite_a_newer_clause_or_its_cursor() {
             && event.get_new_value::<Option<String>>().as_deref() == Some("older") {
             callback_client.set_preedit_text_with_cursor(Some("newer"), Some(2));
         }
-    });
+    }).detach();
     client.set_preedit_text_with_cursor(Some("older"), Some(4));
     assert_eq!(target.text().as_deref(), Some("az"));
     assert_eq!(presenter.preedit_text().as_deref(), Some("newer"));

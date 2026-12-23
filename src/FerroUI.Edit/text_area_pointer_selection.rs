@@ -225,8 +225,12 @@ impl TextArea {
         let Some(editor) = self.editor().filter(|_| self.uses_default_editor_input()) else {
             return false;
         };
-        if let Err(error) = self.apply_touch_selection(&editor, pointer, point, mode) {
-            editor.report_error(error.to_string());
+        match self.apply_touch_selection(&editor, pointer, point, mode) {
+            Err(error) => editor.report_error(error.to_string()),
+            // A double tap selects the word and shows the text menu of the platform (#1812); a
+            // long press shows it at the end of its drag.
+            Ok(()) if matches!(mode, TouchSelection::Word) => self.show_touch_text_menu(),
+            Ok(()) => {}
         }
         true
     }

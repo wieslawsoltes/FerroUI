@@ -14,7 +14,7 @@ the design record of #568, and in [docs/binary-size.md](binary-size.md).
 
 - **No reflection.** Nothing in a theme looks a type, a property or a member up by its name at run
   time. A type is a `&'static TypeInfo`, a property a `&'static FerroProperty`, a binding a
-  compiled path. The tables of types (`ferroui-base/type-tables`) are not needed to run a theme.
+  compiled path. The tables of types (`ferroui-base/full-reflection`) are not needed to run a theme.
 - **Only what is used is linked.** A theme is split into units, and an application links only the
   units its markup and code can reach. The rest is removed by the linker.
 - **Data over code, compile time over run time.** Values are converted when the markup is
@@ -404,7 +404,7 @@ the WinUI theme the XAML version keeps.
 **Reflection-binding paths follow their unit.** A path such as
 `{Binding (controls:TextBox.Text)}` names a class. The generated code yields it through a function
 in a namespace table, so the class (its initialisation and markup; its constructor only with
-`type-tables`, #612 B3) is linked wherever the table is reachable. The table of the document carries only the classes named by paths
+`full-reflection`, #612 B3) is linked wherever the table is reachable. The table of the document carries only the classes named by paths
 outside every unit. Each unit whose documents have such paths gets a table of its own, which its
 entries push around their code and give to their templates and deferred resources. A unit the
 application trims takes the classes its paths name with it (#612, root D: hello world no longer
@@ -442,14 +442,18 @@ Details are in docs/porting/theme-trimming.md, section 22.
   Diagnostics. Looking types up by name (`type-tables`) does not keep every unit:
   `ferroui-view` and the behaviors only need the lookup, and their applications are trimmed.
 - The tables of types themselves keep every class of the framework they register, units or not.
-  Bounded reflection (#851, an experiment) builds with `--cfg ferroui_bounded_reflection` in
-  `RUSTFLAGS`: `type-tables` then registers no table of the framework and keeps no default
-  constructor, as without the feature, and the application registers what its dynamic use needs
-  one by one (`TypeInfo::register_all` for a type found by name, such as the owner of an
-  attached property a behavior names; `TypeInfo::register_constructor` for a class created by
-  reflection; `MarkupType::register_all`). The members a behavior finds by name on a value
-  (`find_markup_property`, `find_markup_methods`, `find_markup_event`) come from the markup
-  metadata of the value's own type and need no table.
+  Since #1489 they are registered only with full reflection (`ferroui-base/full-reflection`,
+  which `full-themes` implies). Looking types up by name (`type-tables`) is bounded reflection,
+  the default: no table of the framework and no default constructor, and the application
+  registers what its dynamic use needs one by one (`TypeInfo::register_all` for a type found by
+  name, such as the owner of an attached property a behavior names, unless the application uses
+  it; `TypeInfo::register_constructor` for a class created by reflection;
+  `MarkupType::register_all`). A lookup outside that set fails with `TypeNotFound`, which says
+  so. The members a behavior finds by name on a value (`find_markup_property`,
+  `find_markup_methods`, `find_markup_event`) come from the markup metadata of the value's own
+  type and need no table. `--cfg ferroui_bounded_reflection` forces the bounded mode where a
+  crate enables full reflection (measuring, tests). The design is section 4.34 of
+  `docs/binary-size.md`.
 
 **What the registration of a crate keeps (#857).** `compiled_markup::register()` registers the
 loader table of the crate and its embedded assets. Without a plan the loader table answers
@@ -486,8 +490,9 @@ its sources do not name (#954).
 `rt::apply_theme_unit(active_theme_units(), unit, run, ..)` where the entries of a run were:
 the call looks the active table up and searches it for the unit, and a unit the application
 trimmed adds nothing. The WinUI theme has 347 such calls in its two population functions, and
-hello world keeps 16 of its 166 units. An experiment of #853 changes two things, each with a
-switch of `ThemeUnitPlan` (`rust_emitter`), both off: the generated files are what they were.
+hello world keeps 16 of its 166 units. #853 changes two things, each with a switch of
+`ThemeUnitPlan` (`rust_emitter`), both on (`DEFAULT_THEME_UNIT_PLAN`; with both off the generated
+files are what they were before).
 
 - `keys_in_runs`: every merged `*_themeresources.xaml` assigns the key of its theme dictionary
   (`<ResourceDictionary x:Key="Default">`) to the theme dictionary of the theme it was merged
@@ -504,11 +509,13 @@ switch of `ThemeUnitPlan` (`rust_emitter`), both off: the generated files are wh
   ascend, and it walks the table once. A region needs its indices in 16 bits, else its calls
   stay. A call alone stays a call of `rt::apply_theme_unit`.
 
-Turning it on: `DEFAULT_THEME_UNIT_PLAN = ThemeUnitPlan::ON` in
-`rust_emitter/theme_units.rs`, then the checked-in generated files are regenerated (section 2,
-and `tests/FerroUI.Markup.Xaml.UnitTests/emitter/generated.rs` where it changes). Whether it
-stays on is decided by the size of the stripped hello world and of a larger sample, and by the
-start (`docs/binary-size.md`).
+Changing the plan (`DEFAULT_THEME_UNIT_PLAN` in `rust_emitter/theme_units.rs`) regenerates the
+checked-in generated files (section 2, and `tests/FerroUI.Markup.Xaml.UnitTests/emitter/generated.rs`
+where it changes). It is on because each run is otherwise an inline call in the population
+function of the theme, in every application, whether the application keeps the unit or not: a
+new `*_themeresources.xaml` merged into the WinUI theme grew every hello world by about 90 bytes
+(BreadcrumbBar, #1450). With the plan on, the dist hello world of macOS has 5,928 bytes less
+code than before BreadcrumbBar (macOS arm64, `__text`).
 
 ## 4. Rules for theme markup
 
@@ -629,6 +636,14 @@ start (`docs/binary-size.md`).
   while it is in use (the WinUI theme does so with `UseSystemHighContrast`); the theme variant
   roots then resolve to it while the platform asks for high contrast. A theme without one sets
   nothing, and the contrast setting selects nothing for it.
+- A library with themes of its own (the styles of a control library next to the base themes)
+  gives each theme a typed constructor that builds that theme's compiled document directly,
+  as `ColorPickerFluentTheme`, `TreeDataGridFluentTheme`, the five themes of
+  `MarkdownTextBlock` (`MarkdownTextBlockFluentTheme` and the others) and the five themes of
+  `PdfView` (`PdfViewFluentTheme` and the others) do (#1549, item 3). The loader table of
+  a crate (`compiled_markup::register()`, which its `register_types()` calls) names the build
+  function of every public document of the crate, so registering it links all of its themes; a
+  code-only application uses the constructor and never the table.
 
 ## 5. Compiled bindings in applications
 
@@ -663,18 +678,18 @@ Two run-time helpers of compiled markup find a declared (plain) property by its 
   themes no longer call it (see below).
 - `rt::path_property`: a plain property in a compiled binding path, such as
   `ProgressBar.TemplateSettings`, `CommandBar.VisiblePrimaryCommands` or the view models of the
-  managed file chooser.
+  managed file chooser. The checked-in themes no longer call it either (#1492, see below).
 
 `python3 scripts/themes/by_name_lookups.py` counts the calls in the checked-in compiled themes;
-`--by-property` breaks them down by owner and property. The counts now are:
+`--by-property` breaks them down by owner and property. The counts before and after #1492:
 
-| Theme | `rt::clr_property_info` | `rt::path_property` |
-|---|---:|---:|
-| WinUI | 0 | 59 |
-| Fluent | 0 | 53 |
-| Simple | 0 | 43 |
-| macOS | 0 | 43 |
-| All four | 0 | 198 |
+| Theme | `rt::clr_property_info` | `rt::path_property` before #1492 | `rt::path_property` now |
+|---|---:|---:|---:|
+| WinUI | 0 | 67 | 0 |
+| Fluent | 0 | 53 | 0 |
+| Simple | 0 | 43 | 0 |
+| macOS | 0 | 49 | 0 |
+| All four | 0 | 212 | 0 |
 
 **The targets of nested markup extensions.** The five members the themes describe this way have
 a `MarkupProperty` of their own, as `Setter.Value` has, and generated code calls one helper per
@@ -689,6 +704,34 @@ member. It names neither the declaration of the binding nor that of the type of 
 | `ReflectionBinding.RelativeSource` | `rt::reflection_binding_relative_source_property()` |
 
 A nested extension on any other plain property is still written with `rt::clr_property_info`.
+
+**Path properties through their typed functions (#1492).** A plain instance property in a compiled
+binding path is written with `rt::typed_path_property` when its declaration generated typed
+functions for its accessors (`__markup_get_<Name>`, and `__markup_set_<Name>` when it has a
+setter; the `markup-functions` feature of `ferroui-base`, which `ferroui-markup-xaml` turns on):
+
+```rust
+let builder = rt::typed_path_property(&builder, "OverflowItems", None, false, false,
+    ::ferroui_controls::CommandBar::__markup_get_OverflowItems, None);
+```
+
+It names neither the metadata of the declaring type nor the property for a search at run time,
+and the element it builds reads and writes through the two functions. The description is cached
+once per function, instance type and name on each thread, as the by-name forms are. The type of
+the property is passed as the by-name form passes it, or `None` where it is the Rust type of the
+getter.
+
+A path that is this single property takes its typed element first, as `rt::path_property` does.
+The generated code selects it with the probe of the declaration's own hook
+(`metadata::typed_path`: `rt::typed_path_parts` and `typed_path_element` on the probe), which
+makes the same choice the hook makes: a typed element for a shared `Rc<S>` instance, none for a
+value type, a contract or a class of the object model, whose element is then the
+`rt::typed_path_property` one.
+
+The by-name forms remain for a static property and for an accessor without a typed function or
+with one that can fail (`try_get:`, `try_set:`). In the checked-in tests that is one static
+property (`XBindHelpers.Prefix`). `rust_emitter::set_typed_path_properties(false)` turns the typed
+form off around a compilation, for a host that compares with the by-name output.
 
 **Resolving the property at compile time.** The emitter can resolve the declared property at compile
 time wherever the type system knows the declaring type. It then writes
@@ -707,9 +750,8 @@ on:
 
 Turning it on for the themes means regenerating their checked-in `compiled_xaml.rs` (with the
 regeneration of each theme's `compiled_xaml_tests`) and the emitter corpus
-(`tests/FerroUI.Markup.Xaml.UnitTests/emitter/generated.rs`). The typed accessors that would also
-drop the untyped accessors of the declaration are a further step (the next row of the table in
-section 9).
+(`tests/FerroUI.Markup.Xaml.UnitTests/emitter/generated.rs`). With the typed path properties
+(#1492) the option only applies to the path properties that keep the by-name form.
 
 ## 6. Porting a theme from upstream
 
@@ -752,11 +794,12 @@ section 9).
 | Part | Issue / PR | State |
 |---|---|---|
 | Tables of types trimmed by default | #566 | On `main` |
-| Bounded reflection: `type-tables` without the tables of the framework (`--cfg ferroui_bounded_reflection`, an experiment) | #851 | In review, to be measured |
+| Bounded reflection: `type-tables` without the tables of the framework (`--cfg ferroui_bounded_reflection`, an experiment) | #851 | On `main` |
+| Bounded reflection as the default of `type-tables`; `full-reflection` (implied by `full-themes`) to opt out; `TypeNotFound` | #1489 | In review |
 | Resource and constant rows (step 1) | #568 | On `main` |
 | Units and the unit graph, all four checked-in themes (step 2) | #568 | On `main` |
 | Root tables, `with_parts`, debug diagnostic (step 3) | #568, #598 | On `main` |
-| The runs of a build as regions, key assignments of merged theme dictionaries in their units (`ThemeUnitPlan`, off) | #853 | In review, to be measured |
+| The runs of a build as regions, key assignments of merged theme dictionaries in their units (`ThemeUnitPlan`, on) | #853 | On: dist hello world -5,928 bytes |
 | `with_parts` only for a class that has it (the capability in its type model); one allocator for generated names | #849 | On `main` |
 | Includes found by the XML parser; the manifest table read as TOML; consumed documents not embedded again | #850 | In review |
 | Roots from code: creates edges, source names and literals (step 4) | #568, #600 | On `main` |
@@ -766,7 +809,7 @@ section 9).
 | Control theme tables, selector slices, StaticResource setter helper, template binding runs (step 5) | #568, #607 | On `main` |
 | Template bindings whose setter is chosen at run time resolved (`DEFAULT_RESOLVED_TEMPLATE_BINDINGS`, off); the count of repeated template sequences | #854 | In review, to be measured |
 | Namespace tables of reflection-binding paths per unit (root D) | #612 | On `main` |
-| Constructors only with `type-tables`; compiled `{x:Type}` of a page registers its constructor (B3) | #612 | In review |
+| Constructors only with the tables of types (`full-reflection` since #1489); compiled `{x:Type}` of a page registers its constructor (B3) | #612 | In review |
 | Units for the Material theme (step 6): `MaterialTheme::with_parts`, control documents as units | #568 | In review |
 | Material: the packed installer of the compatibility palette (`PACKED_INSTALLER`, off); the embedded font assets as the feature `embedded-font-assets` (on) | #856 | In review, to be measured |
 | `MergeResourceInclude` inside an inline dictionary; the Material theme's inherited resource documents as units | #633 | In review |
@@ -777,7 +820,7 @@ section 9).
 | Relative-source paths of the themes resolved at compile time (no `ReflectionBinding.RelativeSource` targets) | #603 | In review |
 | `rt::clr_property_info` and `rt::path_property` counted (`scripts/themes/by_name_lookups.py`); declared properties resolved at compile time behind `Build::compile_time_declared_properties` (off by default) | #603 follow-up | In review |
 | The targets of markup extensions nested in bindings described from the member alone (no `rt::clr_property_info` in the checked-in themes) | #603 follow-up | In review |
-| `rt::path_property` of plain path elements resolved to typed accessors | #603 follow-up | Planned |
+| `rt::path_property` of plain path elements resolved to typed accessors: `rt::typed_path_property` over the typed functions of the declaration; none left in the checked-in themes (212 before) | #1492 | In review |
 | Path data converted at compile time instead of at load | #603 | In review |
 | `panic = "abort"` in `dist` | #595 | On `main` |
 | `panic = "abort"` in `release`, `release-unwind` | #567 | Planned |

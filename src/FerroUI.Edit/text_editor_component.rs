@@ -102,7 +102,7 @@ fn observe<T: Clone + PartialEq + 'static>(
 ) -> Subscription {
     let previous = RefCell::new(read(editor));
     let weak = editor.to_ref().downgrade();
-    Subscription::new(editor.property_changed(move |event| {
+    editor.property_changed(move |event| {
         if event.property() != property {
             return;
         }
@@ -113,7 +113,7 @@ fn observe<T: Clone + PartialEq + 'static>(
                 handler(&old, &current);
             }
         }
-    }))
+    })
 }
 
 pub(crate) fn view_services(area: &TextArea) -> Rc<FerroLocator> {

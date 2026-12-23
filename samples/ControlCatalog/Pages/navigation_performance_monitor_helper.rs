@@ -139,7 +139,7 @@ impl NavigationPerformanceMonitorHelper {
         }
         let timer = DispatcherTimer::new();
         timer.set_interval(Duration::from_secs(2));
-        let tick = timer.tick(move |_| refresh());
+        let tick = timer.tick(move |_| refresh()).detach();
         timer.start();
         *self.auto_refresh_timer.borrow_mut() = Some((timer, tick));
     }

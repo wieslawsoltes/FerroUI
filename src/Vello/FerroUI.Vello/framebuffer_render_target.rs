@@ -144,18 +144,70 @@ impl FramebufferRenderTarget {
         let drawn = frame.clone();
         let disposables: Vec<Box<dyn FnOnce()>> = vec![Box::new(move || {
             let changed = drawn.take_changed();
-            let rect = match (whole, changed) {
-                (true, _) | (false, Some(SurfaceChange::All)) => Some((0, 0, width, height)),
-                (false, Some(SurfaceChange::Rect(rect))) => {
-                    Some((usize::from(rect.x0), usize::from(rect.y0), usize::from(rect.x1), usize::from(rect.y1)))
+            if let Some(image) = IDrawableBitmapImpl::image(&*drawn) {
+                match (whole, changed) {
+                    (true, _) | (false, Some(SurfaceChange::All)) => {
+                        let rect = (0, 0, width, height);
+                        let _perf = crate::perf::scope(crate::perf::Phase::PixelCopy, (width * height * 4) as u64);
+                        framebuffer.with_data(&mut |data| {
+                            from_premul_rgba_rect(image.data.data(), data, row_bytes, size, format, alpha_format, rect)
+                        });
+                    }
+                    (false, Some(SurfaceChange::Rect(rect))) => {
+                        let r = (
+                            usize::from(rect.x0).min(width),
+                            usize::from(rect.y0).min(height),
+                            usize::from(rect.x1).min(width),
+                            usize::from(rect.y1).min(height),
+                        );
+                        if r.2 > r.0 && r.3 > r.1 {
+                            let _perf = crate::perf::scope(
+                                crate::perf::Phase::PixelCopy,
+                                ((r.2 - r.0) * (r.3 - r.1) * 4) as u64,
+                            );
+                            framebuffer.with_data(&mut |data| {
+                                from_premul_rgba_rect(image.data.data(), data, row_bytes, size, format, alpha_format, r)
+                            });
+                        }
+                    }
+                    (false, Some(SurfaceChange::Rects(rects))) => {
+                        let bytes: usize = rects
+                            .iter()
+                            .map(|rect| {
+                                let x0 = usize::from(rect.x0).min(width);
+                                let y0 = usize::from(rect.y0).min(height);
+                                let x1 = usize::from(rect.x1).min(width);
+                                let y1 = usize::from(rect.y1).min(height);
+                                x1.saturating_sub(x0) * y1.saturating_sub(y0) * 4
+                            })
+                            .sum();
+                        if bytes > 0 {
+                            let _perf = crate::perf::scope(crate::perf::Phase::PixelCopy, bytes as u64);
+                            framebuffer.with_data(&mut |data| {
+                                for rect in &rects {
+                                    let r = (
+                                        usize::from(rect.x0).min(width),
+                                        usize::from(rect.y0).min(height),
+                                        usize::from(rect.x1).min(width),
+                                        usize::from(rect.y1).min(height),
+                                    );
+                                    if r.2 > r.0 && r.3 > r.1 {
+                                        from_premul_rgba_rect(
+                                            image.data.data(),
+                                            data,
+                                            row_bytes,
+                                            size,
+                                            format,
+                                            alpha_format,
+                                            r,
+                                        );
+                                    }
+                                }
+                            });
+                        }
+                    }
+                    (false, None) => {}
                 }
-                (false, None) => None,
-            };
-            if let (Some(rect), Some(image)) = (rect, IDrawableBitmapImpl::image(&*drawn)) {
-                let _perf = crate::perf::scope(crate::perf::Phase::PixelCopy, ((rect.2 - rect.0) * (rect.3 - rect.1) * 4) as u64);
-                framebuffer.with_data(&mut |data| {
-                    from_premul_rgba_rect(image.data.data(), data, row_bytes, size, format, alpha_format, rect)
-                });
             }
             {
                 let _perf = crate::perf::scope(crate::perf::Phase::Present, 0);
@@ -172,7 +224,11 @@ impl IRenderTarget for FramebufferRenderTarget {
     fn properties(&self) -> RenderTargetProperties {
         // The framebuffer of a window: the frame is the target's own.
         if self.presents_frames {
-            return RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true };
+            return RenderTargetProperties {
+                retains_previous_frame_contents: true,
+                is_suitable_for_direct_rendering: true,
+                ..Default::default()
+            };
         }
         RenderTargetProperties {
             retains_previous_frame_contents: self
@@ -181,6 +237,7 @@ impl IRenderTarget for FramebufferRenderTarget {
                 .as_ref()
                 .is_some_and(|target| target.retains_frame_contents()),
             is_suitable_for_direct_rendering: true,
+            ..Default::default()
         }
     }
 

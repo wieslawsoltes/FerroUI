@@ -1,9 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:conv="using:FerroUI.Controls.Converters"
                     xmlns:sys="using:System"
                     x:ClassModifier="internal">
-  <conv:PlatformKeyGestureConverter x:Key="KeyGestureConverter" />
+  <PlatformKeyGestureConverter x:Key="KeyGestureConverter" />
 
   <ControlTheme x:Key="{x:Type MenuItem}"
                 TargetType="MenuItem">
@@ -127,6 +126,34 @@
                    Margin="4" Width="8" Height="8" />
         </Template>
       </Setter>
+    </Style>
+  </ControlTheme>
+
+  <!-- An item of the touch text menus of the framework (#1801): the label alone, no icon column
+       and no keyboard shortcut. -->
+  <ControlTheme x:Key="TouchMenuItem" TargetType="MenuItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+    <Setter Property="Padding" Value="14,10" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_LayoutRoot"
+                Background="{TemplateBinding Background}"
+                CornerRadius="4"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_HeaderPresenter"
+                            Content="{TemplateBinding Header}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource ThemeControlHighlightMidBrush}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeControlMidBrush}" />
     </Style>
   </ControlTheme>
 </ResourceDictionary>

@@ -4,14 +4,17 @@
 //! a pixel.
 
 /// The largest deviation a pass blurs by, in the texels of the reduced scale.
+#[cfg_attr(not(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl")), allow(dead_code))]
 pub(crate) const LARGEST_PASS_DEVIATION: f64 = 4.0;
 /// How far a pass reads, in deviations.
 pub(crate) const REACH: f64 = 3.0;
 /// The weights of a pass: the centre and each distance up to the reach of the largest deviation.
+#[cfg_attr(not(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl")), allow(dead_code))]
 pub(crate) const WEIGHTS: usize = 16;
 
 /// The weights of a Gaussian of `deviation` texels, which add up to one over both sides, and how
 /// many texels it reads at each side.
+#[cfg_attr(not(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl")), allow(dead_code))]
 pub(crate) fn gaussian_weights(deviation: f64) -> ([f32; WEIGHTS], usize) {
     let mut weights = [0.0f32; WEIGHTS];
     if !(deviation > 0.0) {
@@ -28,6 +31,7 @@ pub(crate) fn gaussian_weights(deviation: f64) -> ([f32; WEIGHTS], usize) {
 }
 
 /// How many device pixels a texel of the blur covers for a deviation.
+#[cfg_attr(not(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl")), allow(dead_code))]
 pub(crate) fn reduction_for(deviation: f64) -> f64 {
     (deviation / LARGEST_PASS_DEVIATION).ceil().max(1.0)
 }

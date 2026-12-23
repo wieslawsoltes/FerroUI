@@ -259,7 +259,7 @@ pub fn use_parent_property<T: ferroui_base::StyledValue>(
                         }
                     }
                 }
-            });
+            }).detach();
             on_cleanup(move || subscription.dispose());
         }
         value

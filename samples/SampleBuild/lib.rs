@@ -68,6 +68,7 @@ pub struct SampleBuild {
     not_compared: Vec<(String, String)>,
     refused: Vec<(String, String)>,
     feature_documents: Vec<(String, String)>,
+    analyzer_config_files: Vec<String>,
 }
 
 impl SampleBuild {
@@ -80,6 +81,7 @@ impl SampleBuild {
             not_compared: Vec::new(),
             refused: Vec::new(),
             feature_documents: Vec::new(),
+            analyzer_config_files: Vec::new(),
         }
     }
 
@@ -116,6 +118,15 @@ impl SampleBuild {
     /// for it (the application of a sample whose views other crates use).
     pub fn only_with_feature(mut self, feature: &str, document: &str) -> Self {
         self.feature_documents.push((feature.to_string(), document.to_string()));
+        self
+    }
+
+    /// The EditorConfig files of the sample, relative to its directory, whose
+    /// `ferro_xaml_diagnostic.<code>.severity` entries state the severity of a diagnostic of the
+    /// markup compiler (`Build::analyzer_config_files`): for a diagnostic the sample produces on
+    /// purpose.
+    pub fn analyzer_config_files(mut self, files: &[&str]) -> Self {
+        self.analyzer_config_files.extend(files.iter().map(|file| file.to_string()));
         self
     }
 
@@ -226,6 +237,10 @@ impl SampleBuild {
         let mut build = Build::from_env().type_system(TypeSystem::Model);
         if let Some(value) = self.default_compile_bindings {
             build = build.default_compile_bindings(value);
+        }
+        if !self.analyzer_config_files.is_empty() {
+            let files: Vec<&str> = self.analyzer_config_files.iter().map(String::as_str).collect();
+            build = build.analyzer_config_files(&files);
         }
         for (name, text) in &named {
             // A document that includes another one of the sample is given every document, of

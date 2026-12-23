@@ -92,6 +92,16 @@ impl MenuBaseImpl for ContextMenu {
             return;
         }
 
+        // A menu of the platform showing the context menu (#1857).
+        if crate::platform_menu::PlatformMenu::is_open_for(this) {
+            if this.cancel_closing() {
+                return;
+            }
+            crate::platform_menu::PlatformMenu::close_for(this);
+            this.platform_closed();
+            return;
+        }
+
         let popup = this.popup.borrow().clone();
         if let Some(popup) = popup {
             if popup.is_visible() {
@@ -490,8 +500,63 @@ impl ContextMenu {
             return;
         }
 
+        // The menu of the platform first (#1857), at the pointer, at the placement the request
+        // gave or at the target.
+        let shown = crate::platform_menu::PlatformMenu::try_show_context_menu(
+            self,
+            control,
+            placement_target,
+            placement_rect.or_else(|| self.placement_rect()),
+            placement == PlacementMode::Pointer,
+            || {
+                let popup = self.ensure_popup();
+                popup.set_popup_parent(Some(control));
+                popup.set_child(self.to_ref());
+            },
+            {
+                let weak = self.to_ref().downgrade();
+                move || {
+                    if let Some(this) = weak.upgrade() {
+                        this.platform_closed();
+                    }
+                }
+            },
+        );
+        if shown {
+            self.set_is_open(true);
+            self.raise_event(&RoutedEventArgs::with_event_and_source(MenuBase::opened_event(), self.to_ref()));
+            return;
+        }
+
+        let popup = self.ensure_popup();
+        popup.set_popup_parent(Some(control));
+
+        popup.set_placement(placement);
+
+        // Position of the line below is really important.
+        // All styles are being applied only when control has logical parent.
+        // Line below will add ContextMenu as child to the Popup and this will trigger styles and they would be applied.
+        // If you will move line below somewhere else it may cause that ContextMenu will behave differently from what you are expecting.
+        popup.set_child(self.to_ref());
+        popup.set_placement_target(placement_target);
+        popup.set_horizontal_offset(self.horizontal_offset());
+        popup.set_vertical_offset(self.vertical_offset());
+        popup.set_placement_anchor(self.placement_anchor());
+        popup.set_placement_constraint_adjustment(self.placement_constraint_adjustment());
+        popup.set_placement_gravity(self.placement_gravity());
+        popup.set_placement_rect(placement_rect.or_else(|| self.placement_rect()));
+        popup.set_custom_popup_placement_callback(self.custom_popup_placement_callback());
+        popup.set_window_manager_add_shadow_hint(self.window_manager_add_shadow_hint());
+        self.set_is_open(true);
+        popup.set_is_open(true);
+
+        self.raise_event(&RoutedEventArgs::with_event_and_source(MenuBase::opened_event(), self.to_ref()));
+    }
+
+    /// The popup the menu is drawn in, created on first use.
+    fn ensure_popup(&self) -> Ref<Popup> {
         let existing = self.popup.borrow().clone();
-        let popup = match existing {
+        match existing {
             Some(popup) => popup,
             None => {
                 let popup = Popup::new();
@@ -535,30 +600,29 @@ impl ContextMenu {
                 *self.popup.borrow_mut() = Some(popup.clone());
                 popup
             }
-        };
+        }
+    }
 
-        popup.set_popup_parent(Some(control));
+    /// The menu of the platform that showed the menu closed (#1857).
+    fn platform_closed(&self) {
+        self.set_selected_index(-1);
+        self.set_is_open(false);
 
-        popup.set_placement(placement);
+        let popup = self.popup.borrow().clone();
+        if self.attached_controls().is_none_or(|controls| controls.is_empty()) {
+            if let Some(popup) = &popup {
+                popup.set_popup_parent(None);
+            }
+        }
 
-        // Position of the line below is really important.
-        // All styles are being applied only when control has logical parent.
-        // Line below will add ContextMenu as child to the Popup and this will trigger styles and they would be applied.
-        // If you will move line below somewhere else it may cause that ContextMenu will behave differently from what you are expecting.
-        popup.set_child(self.to_ref());
-        popup.set_placement_target(placement_target);
-        popup.set_horizontal_offset(self.horizontal_offset());
-        popup.set_vertical_offset(self.vertical_offset());
-        popup.set_placement_anchor(self.placement_anchor());
-        popup.set_placement_constraint_adjustment(self.placement_constraint_adjustment());
-        popup.set_placement_gravity(self.placement_gravity());
-        popup.set_placement_rect(placement_rect.or_else(|| self.placement_rect()));
-        popup.set_custom_popup_placement_callback(self.custom_popup_placement_callback());
-        popup.set_window_manager_add_shadow_hint(self.window_manager_add_shadow_hint());
-        self.set_is_open(true);
-        popup.set_is_open(true);
+        self.raise_event(&RoutedEventArgs::with_event_and_source(MenuBase::closed_event(), self.to_ref()));
 
-        self.raise_event(&RoutedEventArgs::with_event_and_source(MenuBase::opened_event(), self.to_ref()));
+        // As `popup_closed`: the popup holds the menu only while it is open.
+        if let Some(popup) = popup {
+            if !popup.is_open() && !self.is_open() {
+                popup.set_child(None::<Ref<Control>>);
+            }
+        }
     }
 
     fn popup_opened(&self) {
@@ -674,6 +738,8 @@ impl ContextMenu {
                 e.set_handled(true);
                 return;
             }
+            // What a menu of the platform needs of the request, while the menu opens (#1857).
+            let _request = crate::platform_menu::ContextRequestScope::new(&control, e);
             context_menu.open_core(
                 &control,
                 &placement_target,

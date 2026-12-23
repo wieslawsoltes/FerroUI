@@ -1,8 +1,7 @@
 <!-- Material list treatment for FerroUI's hierarchical tree control.
      Structural heritage: FerroUI WinUI, Microsoft Corporation, MIT; see NOTICE.md. -->
-<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:converters="using:FerroUI.Controls.Converters" xmlns:material="using:FerroUI.Themes.Material" x:ClassModifier="internal">
-  <converters:MarginMultiplierConverter x:Key="TreeViewItemIndentationConverter" Left="True" Indent="16"/>
+<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">
+  <MarginMultiplierConverter x:Key="TreeViewItemIndentationConverter" Left="True" Indent="16"/>
   <ControlTheme x:Key="TreeViewItemExpandCollapseChevron" TargetType="ToggleButton">
     <Setter Property="Width" Value="48"/>
     <Setter Property="Height" Value="48"/>
@@ -14,7 +13,7 @@
       <ControlTemplate>
         <Panel Background="{TemplateBinding Background}">
           <Border x:Name="ChevronState" CornerRadius="24" Background="Transparent"/>
-          <material:MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="24" ReducedMotion="{DynamicResource MaterialReducedMotion}"/>
+          <MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="24" ReducedMotion="{DynamicResource MaterialReducedMotion}"/>
           <Path x:Name="Chevron" Data="M9.29 6.71 10.71 5.29 17.41 12 10.71 18.71 9.29 17.29 14.59 12Z"
                 Fill="{TemplateBinding Foreground}" Stretch="None" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransform="rotate(0deg)" RenderTransformOrigin="50%,50%">
             <Path.Transitions><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource MaterialMotionDefaultSpatialDuration}" Easing="{DynamicResource MaterialMotionDefaultSpatialEasing}"/></Transitions></Path.Transitions>

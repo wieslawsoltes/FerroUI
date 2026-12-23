@@ -1,5 +1,6 @@
 package org.ferroui.android;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -7,6 +8,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Rect;
@@ -17,8 +19,10 @@ import android.os.FileUriExposedException;
 import android.os.LocaleList;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.view.Display;
 import android.view.DisplayCutout;
+import android.view.PointerIcon;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.Window;
@@ -26,6 +30,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsAnimation;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
 import android.view.animation.Interpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ExtractedText;
@@ -48,13 +53,16 @@ final class PlatformHelper {
     // ---- insets -------------------------------------------------------------------------------
 
     /** The number of values {@link #getRootInsets} answers with. */
-    private static final int ROOT_INSETS_LENGTH = 8;
+    private static final int ROOT_INSETS_LENGTH = 13;
 
     /**
      * The insets of the root window of the activity, or null when the window has none yet:
-     * the status bars, navigation bars and display cutout together (left, top, right, bottom),
-     * the bottom of the navigation bars, the bottom of the input method, whether the input method
-     * is visible, and whether the status and navigation bars are visible.
+     * the system bars (status, navigation and caption bars) and display cutout together (left,
+     * top, right, bottom), the bottom of the navigation bars, the bottom of the input method,
+     * whether the input method is visible, whether the status and navigation bars are visible,
+     * the system gesture insets (left, top, right, bottom; API 29), and the bottom of the
+     * tappable element insets (API 30; the navigation bar of three-button navigation, 0 with
+     * gesture navigation).
      */
     static int[] getRootInsets(Activity activity) {
         Window window = activity.getWindow();
@@ -72,8 +80,7 @@ final class PlatformHelper {
 
         int[] result = new int[ROOT_INSETS_LENGTH];
         if (Build.VERSION.SDK_INT >= 30) {
-            Insets bars = insets.getInsets(
-                    WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars() | WindowInsets.Type.displayCutout());
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             result[0] = bars.left;
             result[1] = bars.top;
             result[2] = bars.right;
@@ -82,6 +89,13 @@ final class PlatformHelper {
             result[5] = insets.getInsets(WindowInsets.Type.ime()).bottom;
             result[6] = insets.isVisible(WindowInsets.Type.ime()) ? 1 : 0;
             result[7] = insets.isVisible(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()) ? 1 : 0;
+            Insets gestures = insets.getInsets(
+                    WindowInsets.Type.systemGestures() | WindowInsets.Type.mandatorySystemGestures());
+            result[8] = gestures.left;
+            result[9] = gestures.top;
+            result[10] = gestures.right;
+            result[11] = gestures.bottom;
+            result[12] = insets.getInsets(WindowInsets.Type.tappableElement()).bottom;
         } else {
             int left = insets.getStableInsetLeft();
             int top = insets.getStableInsetTop();
@@ -106,6 +120,17 @@ final class PlatformHelper {
             result[5] = systemBottom > insets.getStableInsetBottom() ? systemBottom : 0;
             result[6] = result[5] > 0 ? 1 : 0;
             result[7] = insets.getSystemWindowInsetTop() > 0 || systemBottom > 0 ? 1 : 0;
+            if (Build.VERSION.SDK_INT >= 29) {
+                Insets gestures = insets.getSystemGestureInsets();
+                result[8] = gestures.left;
+                result[9] = gestures.top;
+                result[10] = gestures.right;
+                result[11] = gestures.bottom;
+                result[12] = insets.getTappableElementInsets().bottom;
+            } else {
+                // No gesture navigation before API 29: the navigation bar is tappable.
+                result[12] = result[4];
+            }
         }
         return result;
     }
@@ -337,6 +362,32 @@ final class PlatformHelper {
         }
     }
 
+    // ---- pointer icons ------------------------------------------------------------------------
+
+    /** The pointer icon of the system of a type of PointerIcon, or null below API 24. */
+    static Object systemPointerIcon(Context context, int type) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return null;
+        }
+        return PointerIcon.getSystemIcon(context, type);
+    }
+
+    /** A pointer icon of unpremultiplied ARGB pixels, or null below API 24. */
+    static Object bitmapPointerIcon(int[] pixels, int width, int height, int hotSpotX, int hotSpotY) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || width <= 0 || height <= 0) {
+            return null;
+        }
+        Bitmap bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
+        return PointerIcon.create(bitmap, hotSpotX, hotSpotY);
+    }
+
+    /** Shows a pointer icon over a view; null shows the default one. Nothing below API 24. */
+    static void setPointerIcon(View view, Object icon) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            view.setPointerIcon((PointerIcon) icon);
+        }
+    }
+
     /** The API level of the system. */
     static int sdkInt() {
         return Build.VERSION.SDK_INT;
@@ -561,12 +612,7 @@ final class PlatformHelper {
                 : Configuration.UI_MODE_NIGHT_NO;
         result[0] = uiMode == Configuration.UI_MODE_NIGHT_YES ? 1 : 0;
 
-        try {
-            result[1] = Settings.Secure.getInt(context.getContentResolver(), "high_text_contrast_enabled", 0) == 1
-                    ? 1 : 0;
-        } catch (RuntimeException e) {
-            result[1] = 0;
-        }
+        result[1] = isHighContrastTextEnabled(context) ? 1 : 0;
 
         if (Build.VERSION.SDK_INT >= 31) {
             if (resources != null) {
@@ -597,10 +643,12 @@ final class PlatformHelper {
     /**
      * What the platform settings read of the view configuration: the long press timeout, the multi
      * press timeout (API 31) or a negative number, whether the context has a view configuration,
-     * its scaled double tap slop and scaled touch slop, and the density of the display metrics.
+     * its scaled double tap slop and scaled touch slop, the density of the display metrics, and
+     * the scaled minimum and maximum fling velocities of the view configuration (pixels per
+     * second).
      */
     static float[] getInputConfigValues(Context context) {
-        float[] result = new float[6];
+        float[] result = new float[8];
         result[0] = ViewConfiguration.getLongPressTimeout();
         result[1] = Build.VERSION.SDK_INT >= 31 ? ViewConfiguration.getMultiPressTimeout() : -1;
         ViewConfiguration config = ViewConfiguration.get(context);
@@ -608,11 +656,73 @@ final class PlatformHelper {
             result[2] = 1;
             result[3] = config.getScaledDoubleTapSlop();
             result[4] = config.getScaledTouchSlop();
+            result[6] = config.getScaledMinimumFlingVelocity();
+            result[7] = config.getScaledMaximumFlingVelocity();
         }
         Resources resources = context.getResources();
         DisplayMetrics metrics = resources != null ? resources.getDisplayMetrics() : null;
         result[5] = metrics != null ? metrics.density : 1;
         return result;
+    }
+
+    /**
+     * Whether the high contrast text of the system is on: the public query from API 36, the secure
+     * setting below.
+     */
+    static boolean isHighContrastTextEnabled(Context context) {
+        if (Build.VERSION.SDK_INT >= 36) {
+            AccessibilityManager manager = context.getSystemService(AccessibilityManager.class);
+            if (manager != null) {
+                return manager.isHighContrastTextEnabled();
+            }
+        }
+        try {
+            return Settings.Secure.getInt(context.getContentResolver(), HIGH_TEXT_CONTRAST_ENABLED, 0) == 1;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** The secure setting of the high contrast text below API 36. */
+    static final String HIGH_TEXT_CONTRAST_ENABLED = "high_text_contrast_enabled";
+
+    /** The value of {@code Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED}. */
+    private static final int FONT_WEIGHT_ADJUSTMENT_UNDEFINED = Integer.MAX_VALUE;
+
+    /**
+     * What the platform settings read for the size and weight of text and for motion: the font
+     * scale of the configuration, its font weight adjustment (API 31; 0 when undefined or below),
+     * whether the font scale curve is non-linear ({@code TypedValue.applyDimension} follows the
+     * font scale converter of the configuration from API 34), and whether animators play
+     * ({@code ValueAnimator.areAnimatorsEnabled}: the animator duration scale is not 0).
+     */
+    static float[] getTextSettingsValues(Context context) {
+        float[] result = new float[4];
+        Resources resources = context.getResources();
+        Configuration configuration = resources != null ? resources.getConfiguration() : null;
+        result[0] = configuration != null && configuration.fontScale > 0 ? configuration.fontScale : 1;
+        if (Build.VERSION.SDK_INT >= 31 && configuration != null
+                && configuration.fontWeightAdjustment != FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {
+            result[1] = configuration.fontWeightAdjustment;
+        }
+        result[2] = Build.VERSION.SDK_INT >= 34 ? 1 : 0;
+        result[3] = ValueAnimator.areAnimatorsEnabled() ? 1 : 0;
+        return result;
+    }
+
+    /**
+     * The size, in density-independent pixels, that text of {@code size} scaled pixels is drawn
+     * with at the font scale of the configuration: {@code TypedValue.applyDimension} in scaled
+     * pixels, which follows the non-linear curve of the system from API 34, divided by the
+     * density.
+     */
+    static float scaleTextSize(Context context, float size) {
+        Resources resources = context.getResources();
+        DisplayMetrics metrics = resources != null ? resources.getDisplayMetrics() : null;
+        if (metrics == null || metrics.density <= 0) {
+            return size;
+        }
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics) / metrics.density;
     }
 
     /** The language tag of the first locale of the configuration of the context, or null. */

@@ -1,0 +1,48 @@
+name: Pull request gate
+description: >
+  Whether the heavy jobs of a pull request run (docs/ci.md, "The pull request gate"): not for a
+  draft, and not for a part of a stack with an open pull request above it, whose checks the top
+  part runs. Every other event runs them.
+outputs:
+  run:
+    description: '`true` when the heavy jobs run, `false` when they are skipped'
+    value: ${{ steps.gate.outputs.run }}
+  above:
+    description: The numbers of the open pull requests based on this one (comma separated; empty for none)
+    value: ${{ steps.gate.outputs.above }}
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        EVENT: ${{ github.event_name }}
+        DRAFT: ${{ github.event.pull_request.draft }}
+        HEAD: ${{ github.head_ref }}
+        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      run: |
+        run=true
+        above=
+        if [ "$EVENT" = pull_request ]; then
+          if [ "$DRAFT" = true ]; then
+            run=false
+            reason="a draft: the checks run when it is marked ready for review"
+          # A pull request based on this branch that is not a part of its stack carries the label
+          # `stack-independent`. A branch of a fork can have the name of a branch here, so only
+          # this repository's count.
+          elif [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then
+            above=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base "$HEAD" --limit 20 --json number,labels \
+              --jq '[.[] | select(all(.labels[]; .name != "stack-independent")) | .number | tostring] | join(",")')
+            if [ -n "$above" ]; then
+              run=false
+              reason="a part of a stack: #$above above this pull request runs the checks of the stack"
+            fi
+          fi
+        fi
+        echo "run=$run" >> "$GITHUB_OUTPUT"
+        echo "above=$above" >> "$GITHUB_OUTPUT"
+        if [ "$run" = false ]; then
+          echo "::notice::the heavy jobs are skipped: $reason"
+          printf 'Skipped: %s.\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+        fi

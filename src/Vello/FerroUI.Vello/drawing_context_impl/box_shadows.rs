@@ -19,7 +19,8 @@ use super::DrawingContextImpl;
 use crate::scene::{
     VelloSceneBrush, VelloSceneFilter, VelloSceneImage, VelloScenePaint,
 };
-use crate::vello_extensions::{rect_path, rounded_rect_path, to_kurbo_rect};
+use crate::vello_extensions::{rect_path, rounded_rect_path, to_kurbo_rect, with_flattened_rounded_rect};
+use crate::vello_options::VelloRenderingMode;
 use ferroui_base::media::{BoxShadow, BoxShadows};
 use ferroui_base::{Matrix, Rect, RoundedRect, Vector};
 use kurbo::{Affine, BezPath, Shape};
@@ -106,7 +107,7 @@ pub(crate) fn area_casting_shadow_in_hole(
 /// pixel, lacks the anti-aliasing of the edge.
 pub(crate) fn closed_form_radius(shape: &RoundedRect, std_deviation: f64) -> Option<f64> {
     let min_edge = shape.rect.width.min(shape.rect.height);
-    if std_deviation < 1.0 || min_edge < 5.0 * std_deviation {
+    if !(std_deviation.is_finite() && std_deviation >= 1.0) || min_edge < 5.0 * std_deviation {
         return None;
     }
 
@@ -120,6 +121,30 @@ pub(crate) fn closed_form_radius(shape: &RoundedRect, std_deviation: f64) -> Opt
     (radius >= 0.0 && radius <= min_edge / 4.0).then_some(radius)
 }
 
+/// Like [`closed_form_radius`], testing the 1-pixel blur floor in device pixels
+/// (`std_deviation * min_device_scale >= 1.0`) so GPU/Hybrid/WebGL2 backends use
+/// the closed-form blurred rounded rectangle fragment shader on HiDPI displays.
+pub(crate) fn closed_form_radius_at_scale(
+    shape: &RoundedRect,
+    std_deviation: f64,
+    min_device_scale: f64,
+) -> Option<f64> {
+    let min_edge = shape.rect.width.min(shape.rect.height);
+    let device_std = std_deviation * min_device_scale;
+    if !(device_std.is_finite() && device_std >= 1.0) || min_edge < 5.0 * std_deviation {
+        return None;
+    }
+
+    let radius = shape.radii_top_left.x;
+    let corners =
+        [shape.radii_top_left, shape.radii_top_right, shape.radii_bottom_left, shape.radii_bottom_right];
+    if corners.iter().any(|corner| corner.x != radius || corner.y != radius) {
+        return None;
+    }
+
+    (radius >= 0.0 && radius <= min_edge / 3.0).then_some(radius)
+}
+
 /// The largest factor by which a transform stretches a length: the larger
 /// of its singular values.
 pub(crate) fn largest_scale(transform: Affine) -> f64 {
@@ -127,6 +152,15 @@ pub(crate) fn largest_scale(transform: Affine) -> f64 {
     let sum = a * a + b * b + c * c + d * d;
     let difference = ((a * a + b * b - c * c - d * d).powi(2) + 4.0 * (a * c + b * d).powi(2)).sqrt();
     ((sum + difference) / 2.0).sqrt()
+}
+
+/// The smallest factor by which a transform stretches a length: the smaller
+/// of its singular values.
+fn smallest_scale(transform: Affine) -> f64 {
+    let [a, b, c, d, _, _] = transform.as_coeffs();
+    let sum = a * a + b * b + c * c + d * d;
+    let difference = ((a * a + b * b - c * c - d * d).powi(2) + 4.0 * (a * c + b * d).powi(2)).sqrt();
+    ((sum - difference).max(0.0) / 2.0).sqrt()
 }
 
 /// A rectangle with its sides in order, as Skia sorts the rectangle it is
@@ -174,24 +208,79 @@ impl DrawingContextImpl {
             (grown.width > 0.0 && grown.height > 0.0).then(|| RoundedRect::from_rect(grown))
         };
 
-        // Everything but the box, in the pixels of the target: the edge of
-        // a rounded box is anti-aliased and that of a rectangle is not, as
-        // the Skia backend clips them.
+        // Everything around the shadow (excluding the box itself), in device pixels: bounding
+        // the EvenOdd cutout to the shadow's inflated reach instead of the full target avoids
+        // touching all 16,480 viewport tiles for every card shadow in both GPU and Hybrid modes.
         let transform = self.device_transform();
-        let mut clip = self.target_path();
-        clip.extend(transform * rounded_rect_path(*rect));
+        let reach = shadow.spread.max(0.0) + std_deviation * 3.5 + 4.0;
+        let shadow_bounds = sorted(
+            rect.rect
+                .inflate(reach)
+                .translate(ferroui_base::Vector::new(shadow.offset_x, shadow.offset_y)),
+        );
+        let outer_local = shadow_bounds.union(rect.rect.inflate(2.0));
+        let outer_pts = [
+            transform * kurbo::Point::new(outer_local.x, outer_local.y),
+            transform * kurbo::Point::new(outer_local.right(), outer_local.y),
+            transform * kurbo::Point::new(outer_local.right(), outer_local.bottom()),
+            transform * kurbo::Point::new(outer_local.x, outer_local.bottom()),
+        ];
+        let mut outer_x0 = f64::INFINITY;
+        let mut outer_y0 = f64::INFINITY;
+        let mut outer_x1 = f64::NEG_INFINITY;
+        let mut outer_y1 = f64::NEG_INFINITY;
+        for p in outer_pts {
+            outer_x0 = outer_x0.min(p.x);
+            outer_y0 = outer_y0.min(p.y);
+            outer_x1 = outer_x1.max(p.x);
+            outer_y1 = outer_y1.max(p.y);
+        }
+        let target = if self.can_quick_reject() {
+            self.current_clip_bounds()
+        } else {
+            kurbo::Rect::new(
+                0.0,
+                0.0,
+                self.scene().width() as f64,
+                self.scene().height() as f64,
+            )
+        };
+        let outer_rect = kurbo::Rect::new(
+            outer_x0.floor() - 1.0,
+            outer_y0.floor() - 1.0,
+            outer_x1.ceil() + 1.0,
+            outer_y1.ceil() + 1.0,
+        )
+        .intersect(target);
+        if outer_rect.width() <= 0.0 || outer_rect.height() <= 0.0 {
+            return;
+        }
         let anti_alias = self.edge_anti_alias(is_rounded);
-        self.sink().push_clip(&clip, Fill::EvenOdd, Affine::IDENTITY, anti_alias);
+        let allow_pre_flatten = self.scene().rendering_mode() != VelloRenderingMode::Gpu;
+        if is_rounded && allow_pre_flatten {
+            with_flattened_rounded_rect(*rect, transform, true, |inner_path, inner_transform| {
+                let mut clip = BezPath::with_capacity(inner_path.elements().len() + 6);
+                clip.move_to((outer_rect.x0, outer_rect.y0));
+                clip.line_to((outer_rect.x1, outer_rect.y0));
+                clip.line_to((outer_rect.x1, outer_rect.y1));
+                clip.line_to((outer_rect.x0, outer_rect.y1));
+                clip.close_path();
+                if inner_transform == Affine::IDENTITY {
+                    clip.extend(inner_path.elements().iter().copied());
+                } else {
+                    clip.extend(inner_path.iter().map(|el| inner_transform * el));
+                }
+                self.sink().push_clip(&clip, Fill::EvenOdd, Affine::IDENTITY, anti_alias);
+            });
+        } else {
+            let mut clip = outer_rect.to_path(0.1);
+            clip.extend(transform * rounded_rect_path(*rect));
+            self.sink().push_clip(&clip, Fill::EvenOdd, Affine::IDENTITY, anti_alias);
+        }
 
         if let Some(shape) = shape {
             self.with_box_shadow_offset(shadow, |context| {
-                context.draw_shadow_shape(
-                    &rounded_rect_path(shape),
-                    Fill::NonZero,
-                    ShadowShape::Box(shape),
-                    std_deviation,
-                    color,
-                );
+                context.draw_box_shadow_shape(shape, std_deviation, color);
             });
         }
 
@@ -216,7 +305,14 @@ impl DrawingContextImpl {
 
         // Inside the box only.
         let transform = self.device_transform();
-        self.sink().push_clip(&rounded_rect_path(*rect), Fill::NonZero, transform, true);
+        if !rect.is_rounded() {
+            self.sink().push_clip_rect(to_kurbo_rect(rect.rect), transform, true);
+        } else {
+            let allow_pre_flatten = self.scene().rendering_mode() != VelloRenderingMode::Gpu;
+            with_flattened_rounded_rect(*rect, transform, allow_pre_flatten, |path, path_transform| {
+                self.sink().push_clip(path, Fill::NonZero, path_transform, true);
+            });
+        }
 
         self.with_box_shadow_offset(shadow, |context| {
             context.draw_shadow_shape(
@@ -231,14 +327,75 @@ impl DrawingContextImpl {
         self.sink().pop_clip();
     }
 
-    /// Draws with the transform of the context followed by the offset of a
-    /// shadow: the offset is in the space the transform maps to, as in the
-    /// original.
+    /// Draws with the shadow offset applied in local logical space before
+    /// the context transform so offsets scale and rotate with the box
+    /// (matching Skia's `shadow_offset_transform` from `#2427`, Quartz,
+    /// and Direct2D).
     fn with_box_shadow_offset(&mut self, shadow: &BoxShadow, draw: impl FnOnce(&mut Self)) {
         let old_transform = self.current_transform;
-        self.current_transform = old_transform * Matrix::create_translation(shadow.offset_x, shadow.offset_y);
+        self.current_transform = Matrix::create_translation(shadow.offset_x, shadow.offset_y) * old_transform;
         draw(self);
         self.current_transform = old_transform;
+    }
+
+    /// Draws an outset box shadow, skipping `rounded_rect_path` allocation when
+    /// the closed-form blurred rounded rectangle or plain fill handles it.
+    fn draw_box_shadow_shape(&mut self, shape: RoundedRect, std_deviation: f64, color: AlphaColor<Srgb>) {
+        let transform = self.device_transform();
+        if std_deviation <= 0.0 {
+            let paint = VelloScenePaint::solid(color);
+            if !shape.is_rounded() {
+                self.sink().fill_rect(to_kurbo_rect(shape.rect), transform, &paint, BlendMode::default(), true);
+            } else {
+                let allow_pre_flatten = self.scene().rendering_mode() != VelloRenderingMode::Gpu;
+                with_flattened_rounded_rect(shape, transform, allow_pre_flatten, |path, path_transform| {
+                    self.sink().fill(path, Fill::NonZero, path_transform, &paint, BlendMode::default(), true);
+                });
+            }
+            return;
+        }
+
+        if self.try_draw_closed_form_shadow(&shape, std_deviation, transform, color) {
+            return;
+        }
+
+        let path = rounded_rect_path(shape);
+        self.draw_blurred_path(&path, Fill::NonZero, &ShadowShape::Box(shape), std_deviation, color);
+    }
+
+    fn try_draw_closed_form_shadow(
+        &mut self,
+        rounded: &RoundedRect,
+        std_deviation: f64,
+        transform: Affine,
+        color: AlphaColor<Srgb>,
+    ) -> bool {
+        if !self.sink().filter_capabilities().blurred_rounded_rects {
+            return false;
+        }
+        // On GPU/Hybrid/WebGL2 `fill_blurred_rounded_rect` runs in a fast fragment
+        // shader so the HiDPI device-pixel floor avoids CPU blur + texture upload.
+        // On CPU mode, `vello_cpu::fill_blurred_rounded_rect` runs per-pixel software
+        // `erf` on every frame without caching, so keeping the conservative logical
+        // threshold lets small-blur HiDPI card shadows hit the cached `ShadowPictures`
+        // image blit path instead.
+        let radius = if self.sink().rendering_mode() == VelloRenderingMode::Cpu {
+            closed_form_radius(rounded, std_deviation)
+        } else {
+            closed_form_radius_at_scale(rounded, std_deviation, smallest_scale(transform))
+        };
+        if let Some(radius) = radius {
+            self.sink().fill_blurred_rounded_rect(
+                to_kurbo_rect(rounded.rect),
+                radius,
+                std_deviation,
+                false,
+                transform,
+                color,
+            );
+            return true;
+        }
+        false
     }
 
     /// Draws a shape blurred by a Gaussian of `std_deviation`, in one
@@ -260,22 +417,8 @@ impl DrawingContextImpl {
             return;
         }
 
-        if self.sink().filter_capabilities().blurred_rounded_rects {
-            let rounded = match &shape {
-                ShadowShape::Box(rounded) => Some(rounded),
-                ShadowShape::Around { .. } => None,
-            };
-            if let Some((rounded, radius)) =
-                rounded.and_then(|rounded| Some((rounded, closed_form_radius(rounded, std_deviation)?)))
-            {
-                self.sink().fill_blurred_rounded_rect(
-                    to_kurbo_rect(rounded.rect),
-                    radius,
-                    std_deviation,
-                    false,
-                    transform,
-                    color,
-                );
+        if let ShadowShape::Box(rounded) = &shape {
+            if self.try_draw_closed_form_shadow(rounded, std_deviation, transform, color) {
                 return;
             }
         }
@@ -336,6 +479,59 @@ impl DrawingContextImpl {
         let on_device = self.filter_scene_on_device();
         if !on_device && self.scene().rendering_mode() != crate::VelloRenderingMode::Cpu {
             crate::perf::count(crate::perf::Phase::ShadowOnCpu, u64::from(width) * u64::from(height) * 4);
+        }
+
+        // Transform-invariant shadow raster cache for CPU mode: one blurred
+        // picture in shape space serves any translation, scale, or rotation,
+        // matching the GPU/WebGL2 `shadow_raster` routes so animated shadows
+        // are blurred once instead of every frame.
+        if !on_device {
+            if let Some(raster) = crate::shadow_gaussian::shadow_raster(path.bounding_box(), std_deviation, transform) {
+                let (texels_x, texels_y) = (raster.size.0 as u16, raster.size.1 as u16);
+                let key = ShadowKey::new(path, fill_rule, raster.to_texels, std_deviation, color, texels_x, texels_y);
+                let image = match ShadowPictures::get(&key) {
+                    Some(image) => image,
+                    None => {
+                        let mut scene = self.create_filter_scene(texels_x, texels_y);
+                        scene.push_filter_layer(
+                            &VelloSceneFilter::Blur { std_deviation: std_deviation as f32 },
+                            raster.to_texels,
+                        );
+                        scene.fill(
+                            path,
+                            fill_rule,
+                            raster.to_texels,
+                            &VelloScenePaint::solid(color),
+                            BlendMode::default(),
+                            true,
+                        );
+                        scene.pop_layer();
+                        let image = self.render_filter_scene_to_image(&mut *scene, crate::perf::Phase::ShadowAsImage);
+                        ShadowPictures::insert(key, image.clone());
+                        image
+                    }
+                };
+                let place = transform * raster.to_texels.inverse();
+                let [pa, pb, pc, pd, ptx, pty] = place.as_coeffs();
+                let is_pixel_aligned = pb == 0.0
+                    && pc == 0.0
+                    && (pa - 1.0).abs() < 1e-4
+                    && (pd - 1.0).abs() < 1e-4
+                    && (ptx - ptx.round()).abs() < 1e-3
+                    && (pty - pty.round()).abs() < 1e-3;
+                let paint = VelloScenePaint {
+                    brush: VelloSceneBrush::Image(VelloSceneImage {
+                        image,
+                        x_extend: Extend::Pad,
+                        y_extend: Extend::Pad,
+                        quality: if is_pixel_aligned { ImageQuality::Low } else { ImageQuality::Medium },
+                        alpha: 1.0,
+                    }),
+                    transform: place,
+                };
+                self.sink().fill_rect(bounds, Affine::IDENTITY, &paint, BlendMode::default(), false);
+                return;
+            }
         }
 
         // A picture the CPU renderer makes is kept: the same shadow at
@@ -410,8 +606,7 @@ impl DrawingContextImpl {
             }),
             transform: transform * raster.to_texels.inverse(),
         };
-        let area = rect_path(Rect::new(bounds.x0, bounds.y0, bounds.width(), bounds.height()));
-        self.sink().fill(&area, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
+        self.sink().fill_rect(bounds, Affine::IDENTITY, &paint, BlendMode::default(), false);
         true
     }
 
@@ -455,8 +650,8 @@ impl DrawingContextImpl {
             }),
             transform: Affine::translate((bounds.x0, bounds.y0)) * blurred.to_area,
         };
-        let area = rect_path(Rect::new(bounds.x0, bounds.y0, f64::from(width), f64::from(height)));
-        self.sink().fill(&area, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
+        let area = kurbo::Rect::new(bounds.x0, bounds.y0, bounds.x0 + f64::from(width), bounds.y0 + f64::from(height));
+        self.sink().fill_rect(area, Affine::IDENTITY, &paint, BlendMode::default(), false);
         true
     }
 
@@ -478,10 +673,10 @@ impl DrawingContextImpl {
     /// Fills the rectangle of `width` by `height` pixels at (`x`, `y`) of
     /// the scene of the context with a brush whose first pixel lies there.
     pub(super) fn draw_brush_at_pixels(&mut self, brush: VelloSceneBrush, x: f64, y: f64, width: f64, height: f64) {
-        let path = rect_path(Rect::new(x, y, width, height));
+        let rect = kurbo::Rect::new(x, y, x + width, y + height);
         let paint = VelloScenePaint { brush, transform: Affine::translate((x, y)) };
 
-        self.sink().fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
+        self.sink().fill_rect(rect, Affine::IDENTITY, &paint, BlendMode::default(), false);
     }
 }
 
@@ -570,7 +765,7 @@ impl DrawingContextImpl {
                 shadow
             }
         };
-        let area = rect_path(Rect::new(bounds.x0, bounds.y0, f64::from(width), f64::from(height)));
+        let area = kurbo::Rect::new(bounds.x0, bounds.y0, bounds.x0 + f64::from(width), bounds.y0 + f64::from(height));
         // A kept picture is resampled through the transform; the other lies one texel per pixel.
         let (place, quality) = match &raster {
             Some(raster) => (transform * raster.to_texels.inverse(), ImageQuality::Medium),
@@ -579,8 +774,8 @@ impl DrawingContextImpl {
                 ImageQuality::Low,
             ),
         };
-        self.sink().fill_with_web_gl_texture(
-            &area,
+        self.sink().fill_rect_with_web_gl_texture(
+            area,
             Affine::IDENTITY,
             &shadow.texture,
             shadow.size,

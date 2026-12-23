@@ -1,3 +1,5 @@
+import { getComputedStyleOf, isNodeLike, ownerWindowOf } from "./realm";
+
 // Not in the original. The position of a pointer in the view, for every pointer, wheel and drag
 // event and for the coalesced points of a move (docs/porting/browser-platform.md, section 8).
 //
@@ -67,10 +69,14 @@ const ratio = (numerator: number, denominator: number): number =>
 // The box of a canvas with bounding rectangle `rect`, computed style `style`, rendered at `render`.
 // Pure: the page passes `getBoundingClientRect()` and `getComputedStyle()` of the canvas.
 export function measureViewBox(rect: ClientRect, style: BoxStyle, render: RenderSize): ViewBox {
-    const borderX = px(style.borderLeftWidth) + px(style.borderRightWidth);
-    const borderY = px(style.borderTopWidth) + px(style.borderBottomWidth);
-    const paddingX = px(style.paddingLeft) + px(style.paddingRight);
-    const paddingY = px(style.paddingTop) + px(style.paddingBottom);
+    const borderLeft = px(style.borderLeftWidth);
+    const borderTop = px(style.borderTopWidth);
+    const borderX = borderLeft + px(style.borderRightWidth);
+    const borderY = borderTop + px(style.borderBottomWidth);
+    const paddingLeft = px(style.paddingLeft);
+    const paddingTop = px(style.paddingTop);
+    const paddingX = paddingLeft + px(style.paddingRight);
+    const paddingY = paddingTop + px(style.paddingBottom);
     let contentWidth = px(style.width);
     let contentHeight = px(style.height);
     if (style.boxSizing === "border-box") {
@@ -85,8 +91,8 @@ export function measureViewBox(rect: ClientRect, style: BoxStyle, render: Render
         top: rect.top,
         scaleX: ratio(rect.width, contentWidth + borderX + paddingX),
         scaleY: ratio(rect.height, contentHeight + borderY + paddingY),
-        insetLeft: px(style.borderLeftWidth) + px(style.paddingLeft),
-        insetTop: px(style.borderTopWidth) + px(style.paddingTop),
+        insetLeft: borderLeft + paddingLeft,
+        insetTop: borderTop + paddingTop,
         // The backing store is stretched over the content box, so a CSS pixel there shows
         // (backing size / CSS size) device pixels, which are (1 / scaling) logical units each.
         unitsX: ratio(render.width / scaling, contentWidth),
@@ -110,16 +116,70 @@ export interface ViewCanvas {
     readonly scaling: number;
 }
 
-const viewCanvases = new WeakMap<Element, { view: ViewCanvas; style: CSSStyleDeclaration }>();
+interface ViewCanvasEntry {
+    view: ViewCanvas;
+    style: CSSStyleDeclaration;
+    cached?: ViewBox;
+    cachedW: number;
+    cachedH: number;
+    cachedS: number;
+    cachedGen: number;
+    observer?: ResizeObserver;
+}
+
+const viewCanvases = new WeakMap<Element, ViewCanvasEntry>();
+let layoutGeneration = 0;
+const listenedWindows = new WeakSet<object>();
+
+function bumpLayoutGeneration(): void {
+    layoutGeneration++;
+}
+
+function ensureWindowListeners(win: Window & typeof globalThis): void {
+    if (listenedWindows.has(win) || typeof win.addEventListener !== "function") {
+        return;
+    }
+    listenedWindows.add(win);
+    win.addEventListener("resize", bumpLayoutGeneration, { passive: true });
+    win.addEventListener("scroll", bumpLayoutGeneration, { capture: true, passive: true });
+}
 
 export function setViewCanvas(container: Element, view: ViewCanvas): void {
-    // The computed style is live: it is read once per event, not looked up again.
-    viewCanvases.set(container, { view, style: getComputedStyle(view.canvas) });
+    const previous = viewCanvases.get(container);
+    previous?.observer?.disconnect();
+    const win = ownerWindowOf(view.canvas);
+    ensureWindowListeners(win);
+    const entry: ViewCanvasEntry = {
+        view,
+        style: getComputedStyleOf(view.canvas),
+        cached: undefined,
+        cachedW: -1,
+        cachedH: -1,
+        cachedS: -1,
+        cachedGen: -1
+    };
+    const ResizeObserverCtor = win.ResizeObserver ?? globalThis.ResizeObserver;
+    if (typeof ResizeObserverCtor === "function" && isNodeLike(view.canvas)) {
+        const observer = new ResizeObserverCtor(() => { entry.cached = undefined; });
+        observer.observe(view.canvas);
+        entry.observer = observer;
+    }
+    // The computed style is live: measured lazily and cached until layout, resize, scroll, or render size changes.
+    viewCanvases.set(container, entry);
 }
 
 export function clearViewCanvas(container: Element, view: ViewCanvas): void {
-    if (viewCanvases.get(container)?.view === view) {
+    const existing = viewCanvases.get(container);
+    if (existing?.view === view) {
+        existing.observer?.disconnect();
         viewCanvases.delete(container);
+    }
+}
+
+export function invalidateViewBox(container: Element): void {
+    const existing = viewCanvases.get(container);
+    if (existing) {
+        existing.cached = undefined;
     }
 }
 
@@ -132,5 +192,18 @@ export function viewBoxOf(container: Element): ViewBox {
         return { left: rect.left, top: rect.top, scaleX: 1, scaleY: 1, insetLeft: 0, insetTop: 0, unitsX: 1, unitsY: 1 };
     }
     const { view, style } = entry;
-    return measureViewBox(view.canvas.getBoundingClientRect(), style, view);
+    if (entry.cached !== undefined &&
+        entry.cachedGen === layoutGeneration &&
+        entry.cachedW === view.width &&
+        entry.cachedH === view.height &&
+        entry.cachedS === view.scaling) {
+        return entry.cached;
+    }
+    const box = measureViewBox(view.canvas.getBoundingClientRect(), style, view);
+    entry.cached = box;
+    entry.cachedW = view.width;
+    entry.cachedH = view.height;
+    entry.cachedS = view.scaling;
+    entry.cachedGen = layoutGeneration;
+    return box;
 }

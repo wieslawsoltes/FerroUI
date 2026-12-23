@@ -171,7 +171,7 @@ impl VisualImpl for GlyphRunControl {
             if let Some(this) = weak.upgrade() {
                 this.invalidate_visual();
             }
-        });
+        }).detach();
 
         timer.start();
 
@@ -270,7 +270,7 @@ impl VisualImpl for GlyphRunGeometryControl {
             if let Some(this) = weak.upgrade() {
                 this.invalidate_visual();
             }
-        });
+        }).detach();
 
         timer.start();
 

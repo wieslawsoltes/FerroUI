@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/FerroUI.SkiaSharp.Interop/FerroUI.SkiaSharp.Interop.csproj" />
+    <ProjectReference Include="../../src/SkiaSharp/SkiaSharp.csproj" />
+    <ProjectReference Include="../../../avalonia/src/FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+    <ProjectReference Include="../../../avalonia/src/Avalonia.Base/Avalonia.Base.csproj" />
+    <ProjectReference Include="../../../avalonia/src/Avalonia.Controls/Avalonia.Controls.csproj" />
+    <ProjectReference Include="../../../avalonia/src/Avalonia.Desktop/Avalonia.Desktop.csproj" />
+    <ProjectReference Include="../../../avalonia/src/Avalonia.Headless/Avalonia.Headless.csproj" />
+    <ProjectReference Include="../../../avalonia/src/Avalonia.Skia/Avalonia.Skia.csproj" />
+    <ProjectReference Include="../../../avalonia/src/Avalonia.Themes.Fluent/Avalonia.Themes.Fluent.csproj" />
+  </ItemGroup>
+</Project>

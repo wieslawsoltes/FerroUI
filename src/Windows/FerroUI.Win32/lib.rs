@@ -21,6 +21,8 @@
 
 pub mod automation;
 pub mod d_composition;
+#[cfg(feature = "dawn")]
+pub mod dawn;
 pub mod direct_x;
 pub mod input;
 pub mod interop;
@@ -42,17 +44,31 @@ mod ole_drop_target;
 mod ole_virtual_file_data;
 mod swap_chain_top_level_impl;
 mod sync_root;
+#[cfg(feature = "passkeys")]
+mod win32_credentials;
 mod win32_dispatcher_impl;
 mod win32_gl_manager;
+mod win32_image_fetcher;
 mod platform_constants;
 mod win32_platform_options;
 mod win32_platform_settings;
+// Printing through the system's print dialogs (#1887), with the feature `printing`: the mappings
+// of the dialogs on every host, the calls on Windows.
+#[cfg(feature = "printing")]
+mod win32_print_mapping;
+#[cfg(all(windows, feature = "printing"))]
+mod win32_print_provider;
+#[cfg(all(windows, feature = "printing"))]
+mod win32_print_ui;
+#[cfg(feature = "share")]
+mod win32_share;
 mod tray_icon_impl;
 mod win32_native_control_host;
 mod win32_storage_provider;
 mod windows_mounted_volume_info_listener;
 #[cfg(windows)]
 mod windows_mounted_volume_info_provider;
+mod win32_text_menu;
 mod win32_text_rendering;
 mod win32_top_level_scene_info;
 mod win32_type_extensions;
@@ -60,6 +76,17 @@ mod window_impl;
 mod window_impl_app_wnd_proc;
 mod window_impl_custom_caption_proc;
 
+// The parts of the app notifications that are not calls of the system are compiled and tested
+// everywhere.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod app_notification_manager;
+#[cfg(windows)]
+mod badge_notification_manager;
+// The parts of the jump list that are not calls of the shell are compiled and tested everywhere.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod jump_list;
+#[cfg(windows)]
+mod clipboard_history;
 #[cfg(windows)]
 mod web_clipboard;
 #[cfg(windows)]
@@ -87,6 +114,8 @@ mod screen_impl;
 #[cfg(windows)]
 mod simple_window;
 #[cfg(windows)]
+mod spell_checker;
+#[cfg(windows)]
 mod win32_native_to_managed_menu_exporter;
 #[cfg(windows)]
 mod win32_platform;
@@ -102,9 +131,22 @@ pub use win32_platform_options::{Win32CompositionMode, Win32DpiAwareness, Win32P
 pub use win32_top_level_scene_info::Win32TopLevelSceneInfo;
 pub use win32_type_extensions::Win32TypeExtensions;
 pub use swap_chain_top_level_impl::SwapChainTopLevelImpl;
+#[cfg(feature = "dawn")]
+pub use dawn::{
+    Win32DawnCompositionBinding, Win32DawnPlatformGraphics, Win32DawnSupport, Win32DawnSurface,
+    Win32DawnSurfaceFactory, Win32DawnSurfaceHooks,
+};
 
 #[cfg(windows)]
+pub use app_notification_manager::Win32AppNotificationManager;
+#[cfg(windows)]
+pub use badge_notification_manager::Win32BadgeNotificationManager;
+#[cfg(windows)]
+pub use jump_list::Win32JumpList;
+#[cfg(windows)]
 pub use clipboard_impl::ClipboardImpl;
+#[cfg(windows)]
+pub use spell_checker::Win32SpellChecker;
 #[cfg(windows)]
 pub use cursor_factory::{CursorFactory, CursorImpl};
 #[cfg(windows)]
@@ -122,7 +164,7 @@ pub use win32_dispatcher_impl::Win32DispatcherImpl;
 #[cfg(windows)]
 pub use win32_platform::{Win32ApplicationExtensions, Win32Platform};
 #[cfg(windows)]
-pub use win32_platform_settings::Win32PlatformSettings;
+pub use win32_platform_settings::{register_accessibility_settings, Win32PlatformSettings};
 #[cfg(windows)]
 pub use win_screen::WinScreen;
 #[cfg(windows)]

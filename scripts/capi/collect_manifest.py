@@ -6,7 +6,8 @@
 
 Reads C and C++ (`.c .h .cc .cpp .cxx .hpp`), Go (`.go`), Dart (`.dart`), C# (`.cs`) and Osprey (`.osp`) and writes the `ferroui.json` the
 generators of the bindings and of the library take: the `classes`, `properties` and `events` the
-sources name and the groups of calls (`abi`) they use. With `--check` it writes nothing and fails
+sources name, the groups of calls (`abi`) they use, and the generated functions they call
+(`functions`, docs/c-abi-generator.md, section 7). With `--check` it writes nothing and fails
 when a manifest leaves out a class, a property, an event or a group the sources use.
 
 **Conservative.** A name counts when a token of the source can be that name, in the spelling of
@@ -46,7 +47,8 @@ GO_SUFFIXES = {".go"}
 DART_SUFFIXES = {".dart"}
 CSHARP_SUFFIXES = {".cs"}
 OSPREY_SUFFIXES = {".osp"}
-SKIPPED_DIRECTORIES = {"ferroui", "ferroui-library", "bin", "obj", ".dart_tool"}
+LEAN4_SUFFIXES = {".lean"}
+SKIPPED_DIRECTORIES = {"ferroui", "ferroui-library", "bin", "obj", ".dart_tool", ".lake"}
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 ABI_CALL = re.compile(r"\bferro_[a-z0-9_]+")
@@ -55,6 +57,9 @@ ABI_CALL = re.compile(r"\bferro_[a-z0-9_]+")
 def strip_comments(text, language):
     """The source without its comments, so that a class named in one is not a use. String
     literals are kept whole, a `//` or `/*` inside one is not a comment."""
+    if language == "lean4":
+        pattern = r'"(?:[^"\\\n]|\\.)*"|--[^\n]*|/-.*?-/'
+        return re.sub(pattern, lambda found: found.group(0) if found.group(0).startswith('"') else " ", text, flags=re.S)
     pattern = r'"(?:[^"\\\n]|\\.)*"|//[^\n]*'
     if language != "osprey":
         pattern += r"|/\*.*?\*/"
@@ -69,6 +74,8 @@ class Spellings:
         self.property_names = {prop["name"] for prop in model["properties"]}
         self.event_names = {event["name"] for event in model["events"]}
         self.entries = {cls["entry"]: cls["name"] for cls in model["classes"] if cls.get("entry")}
+        # The generated functions of the areas (docs/c-abi-generator.md, section 7).
+        self.generated = {name for area in model.get("generated_areas", []) for name in area["functions"]}
         self.cpp_properties, self.cpp_attached, self.cpp_events = {}, {}, {}
         self.osprey_classes, self.osprey_properties, self.osprey_events = {}, {}, {}
         self.go_properties, self.go_attached, self.go_events = {}, {}, {}
@@ -121,6 +128,7 @@ class Spellings:
 class Usage:
     def __init__(self):
         self.classes, self.properties, self.events, self.groups = set(), set(), set(), set()
+        self.functions = set()
         self.osprey = False
 
     def manifest(self):
@@ -128,6 +136,9 @@ class Usage:
                   "events": sorted(self.events)}
         if not self.osprey:
             result["abi"] = sorted(self.groups)
+        # Only when there are any: a manifest without generated functions is the one of before.
+        if self.functions:
+            result["functions"] = sorted(self.functions)
         return result
 
 
@@ -136,6 +147,9 @@ def read_c(text, spellings, usage):
     for call in ABI_CALL.findall(text):
         if call in spellings.entries:
             usage.classes.add(spellings.entries[call])
+        if call in spellings.generated:
+            usage.functions.add(call)
+            continue
         group = group_of(call)
         if group != "core":
             usage.groups.add(group)
@@ -196,6 +210,12 @@ def read_dart(text, spellings, usage):
 
 def read_csharp(text, spellings, usage):
     code = LITERAL.sub('""', text)
+    if re.search(r"\bFerroSignal(?:Table|Kind|Binding)\b", code):
+        usage.groups.add("signals")
+    if re.search(r"\bFerro(?:FrameWriter|FrameBuffer|Dispatcher|DispatchSubscription)\b", code):
+        usage.groups.add("frames")
+    if re.search(r"\bFerro\.Raise\s*\(", code):
+        usage.groups.add("controls")
     for word in re.findall(r"\b([A-Z]\w*)\.Create\s*\(|\bAs<\s*([A-Z]\w*)\s*>", code):
         name = word[0] or word[1]
         if name in spellings.class_names:
@@ -218,6 +238,33 @@ def read_osprey(text, spellings, usage):
         usage.properties.update(spellings.osprey_properties.get(word, ()))
         if word in spellings.osprey_events:
             usage.events.add(spellings.osprey_events[word])
+
+
+def read_lean4(text, spellings, usage):
+    code = LITERAL.sub('""', text)
+    if re.search(r"\b(?:SharedSlot|initSignals|applySignals)\b", code):
+        usage.groups.add("signals")
+    if re.search(r"\b(?:rsx!|ui!|VNode|FrameEncoder|commitVNode|App\.runDeclarative|App\.runReactive)\b", code):
+        usage.groups.add("frames")
+    if re.search(r"\b(?:registerCustomControl|DrawContext|raise[A-Z]\w*)\b", code):
+        usage.groups.add("controls")
+    for word in re.findall(r"\b([A-Z][A-Za-z0-9_]*)\b", code):
+        if word in spellings.class_names:
+            usage.classes.add(word)
+    for member in re.findall(r"(?:\.|Props\.|Events\.)([a-z][A-Za-z0-9_]*)", code):
+        usage.properties.update(spellings.dart_properties.get(member, ()))
+        if member in spellings.dart_events:
+            usage.events.add(spellings.dart_events[member])
+        if member.startswith("set") and len(member) > 3:
+            prop_camel = member[3].lower() + member[4:]
+            usage.properties.update(spellings.dart_properties.get(prop_camel, ()))
+        if member.startswith("get") and len(member) > 3:
+            prop_camel = member[3].lower() + member[4:]
+            usage.properties.update(spellings.dart_properties.get(prop_camel, ()))
+    for member in re.findall(r"\b([a-z][A-Za-z0-9_]*)\s*(?::|=)", code):
+        usage.properties.update(spellings.dart_properties.get(member, ()))
+        if member in spellings.dart_events:
+            usage.events.add(spellings.dart_events[member])
 
 
 def sources(paths):
@@ -254,13 +301,15 @@ def collect(paths, model=None, names=None):
             language, reader = "csharp", read_csharp
         elif suffix in OSPREY_SUFFIXES:
             language, reader = "osprey", read_osprey
+        elif suffix in LEAN4_SUFFIXES:
+            language, reader = "lean4", read_lean4
         else:
             continue
         with open(path, encoding="utf-8", errors="replace") as file:
             reader(strip_comments(file.read(), language), spellings, usage)
         found += 1
     if not found:
-        raise SystemExit("no C, C++, Go, Dart, C# or Osprey source among the paths")
+        raise SystemExit("no C, C++, Go, Dart, C#, Osprey or Lean 4 source among the paths")
     return usage.manifest()
 
 
@@ -268,8 +317,8 @@ def missing(collected, manifest):
     """What the sources use and `manifest` leaves out: [(key, names)]. A manifest without a list
     of properties, events or groups has all of them."""
     gaps = []
-    for key in ("classes", "properties", "events", "abi"):
-        if key == "classes" or key in manifest:
+    for key in ("classes", "properties", "events", "abi", "functions"):
+        if key in ("classes", "functions") or key in manifest:
             left_out = sorted(set(collected.get(key, [])) - set(manifest.get(key, [])))
             if left_out:
                 gaps.append((key, left_out))

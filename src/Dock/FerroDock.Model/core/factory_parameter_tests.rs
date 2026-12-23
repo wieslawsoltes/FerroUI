@@ -432,7 +432,7 @@ impl IFactoryEvents for RecordingFactory {
         let _ = handler;
         Disposable::empty()
     }
-    fn window_closing(&self, handler: Rc<dyn Fn(&WindowClosingEventArgs)>) -> Rc<dyn IDisposable> {
+    fn window_closing(&self, handler: Rc<dyn Fn(&DockWindowClosingEventArgs)>) -> Rc<dyn IDisposable> {
         if let Some(base) = self.base.get() {
             return base.window_closing(handler);
         }

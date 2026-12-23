@@ -713,6 +713,36 @@ fn a_modifier_key_changes_the_action_that_is_asked_for() {
 }
 
 #[test]
+fn escape_leaves_the_target_and_prevents_a_later_drop() {
+    for (x, expected) in [
+        (50, Call::Raw(OWN, RawDragEventType::DragLeave, at(50), ALL)),
+        (150, Call::Send(ATOMS.leave, CLIENT, [SRC, 0, 0, 0, 0])),
+    ] {
+        let host = FakeHost::new();
+        let handler = start(&host, ALL, KeyModifiers::empty());
+        handler.on_pointer_moved(at(x), 1, NO_MODIFIERS);
+        host.take();
+        host.keysym.set(XK_ESCAPE);
+        let mut event = xlib::new_event();
+        let key = xlib::key_event_mut(&mut event);
+        key.type_ = XEventName::KeyPress as i32;
+        key.window = SOURCE;
+        key.x_root = x;
+        key.y_root = 40;
+        assert!(handler.try_handle_event(&event));
+        assert_eq!(host.take(), [expected, Call::Ungrab]);
+        assert_eq!(result(&handler), Some(DragDropEffects::NONE));
+
+        let mut release = xlib::new_event();
+        let button = xlib::button_event_mut(&mut release);
+        button.type_ = XEventName::ButtonRelease as i32;
+        button.window = SOURCE;
+        assert!(!handler.try_handle_event(&release));
+        assert!(host.take().is_empty());
+    }
+}
+
+#[test]
 fn a_position_is_packed_into_one_item() {
     assert_eq!(position_to_message(PixelPoint::new(300, 250)), (300 << 16) | 250);
     assert_eq!(position_to_message(PixelPoint::new(0, 0)), 0);

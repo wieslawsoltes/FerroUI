@@ -1,0 +1,456 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wieslawsoltes/FerroUI/schemas/ferrostages.schema.json",
+  "title": "FerroUI Preview Stage Set",
+  "description": "Saved preview stages, responsive/theme/locale environments, design fixtures, and prototype navigation links (*.ferrostages).",
+  "type": "object",
+  "required": ["version", "stages", "active"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "enum": [1, 2, 3, 4],
+      "description": "Stage set manifest version (1: stages only; 2: prototype navigation; 3: prototype overlays; 4: design fixtures and prototype transitions)."
+    },
+    "stages": {
+      "type": "array",
+      "maxItems": 16,
+      "description": "Ordered list of comparison stages (at most 16).",
+      "items": {
+        "$ref": "#/$defs/stageSpec"
+      }
+    },
+    "active": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Zero-based index of the active stage, or null when no stage is selected."
+    },
+    "prototype": {
+      "$ref": "#/$defs/prototypeManifest",
+      "description": "Optional view-to-view prototype flows and interactive trigger links (requires version >= 2)."
+    },
+    "prototype_transitions": {
+      "type": "array",
+      "description": "Optional animated transitions attached to prototype links by index (requires version 4).",
+      "items": {
+        "$ref": "#/$defs/prototypeLinkTransition"
+      }
+    }
+  },
+  "$defs": {
+    "sourceSegment": {
+      "type": "object",
+      "required": ["namespace", "type_name", "name", "key"],
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "description": "XML namespace URI of the authored element."
+        },
+        "type_name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Element type name."
+        },
+        "name": {
+          "type": ["string", "null"],
+          "description": "Optional x:Name / Name attribute of the element."
+        },
+        "key": {
+          "type": ["string", "null"],
+          "description": "Optional x:Key resource key of the element."
+        }
+      }
+    },
+    "sourceAnchor": {
+      "type": "object",
+      "required": ["path"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/sourceSegment"
+          }
+        }
+      }
+    },
+    "itemTemplateMember": {
+      "type": "string",
+      "enum": [
+        "ItemTemplate",
+        "SelectionBoxItemTemplate",
+        "MenuItemTemplate",
+        "CellTemplate",
+        "CellEditingTemplate",
+        "Template"
+      ]
+    },
+    "templateConsumer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "owner", "property"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "assigned" },
+            "owner": { "$ref": "#/$defs/sourceAnchor" },
+            "property": { "$ref": "#/$defs/itemTemplateMember" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "source_uri", "owner", "property"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "included" },
+            "source_uri": { "type": "string", "minLength": 1 },
+            "owner": { "$ref": "#/$defs/sourceAnchor" },
+            "property": { "$ref": "#/$defs/itemTemplateMember" },
+            "key": { "type": ["string", "null"], "maxLength": 512 }
+          }
+        }
+      ]
+    },
+    "definitionPreviewOptions": {
+      "type": "object",
+      "required": ["target_type", "sample_content", "width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "target_type": {
+          "type": ["string", "null"],
+          "maxLength": 512,
+          "description": "Optional qualified XAML target type for previewing a template or style definition."
+        },
+        "sample_content": {
+          "type": "string",
+          "maxLength": 65536,
+          "description": "Sample content displayed inside the definition preview host."
+        },
+        "sample_content_override": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, uses sample_content instead of a consumer fixture's representative item."
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 8192
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 8192
+        }
+      }
+    },
+    "stageTarget": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "document" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "anchor", "options"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "definition" },
+            "anchor": { "$ref": "#/$defs/sourceAnchor" },
+            "options": { "$ref": "#/$defs/definitionPreviewOptions" },
+            "consumer": {
+              "oneOf": [
+                { "$ref": "#/$defs/templateConsumer" },
+                { "type": "null" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "previewEnvironment": {
+      "type": "object",
+      "required": ["width", "height", "theme", "flow_direction"],
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "Logical viewport width."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "Logical viewport height."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark", "inherit", "high_contrast"],
+          "description": "Theme variant applied to the stage."
+        },
+        "flow_direction": {
+          "type": "string",
+          "enum": ["inherit", "left_to_right", "right_to_left"],
+          "description": "Layout flow direction."
+        }
+      }
+    },
+    "stageText": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "locale": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "BCP-47 locale override (for example fr-CA or ja-JP)."
+        },
+        "scale_percent": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 300,
+          "default": 100,
+          "description": "Text size scale percentage (50 to 300)."
+        }
+      }
+    },
+    "stageState": {
+      "type": "object",
+      "required": ["owner", "group", "state"],
+      "additionalProperties": false,
+      "properties": {
+        "owner": { "$ref": "#/$defs/sourceAnchor" },
+        "group": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 256 }
+      }
+    },
+    "stageSpec": {
+      "type": "object",
+      "required": [
+        "name",
+        "source_uri",
+        "target",
+        "environment",
+        "design_time_data",
+        "states",
+        "pinned",
+        "auto_update",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Display label for the stage."
+        },
+        "source_uri": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Document URI rendered by the stage."
+        },
+        "target": { "$ref": "#/$defs/stageTarget" },
+        "environment": { "$ref": "#/$defs/previewEnvironment" },
+        "text": { "$ref": "#/$defs/stageText" },
+        "pointer_input": {
+          "type": "string",
+          "enum": ["automatic", "touch", "pen"],
+          "default": "automatic",
+          "description": "Emulated pointer device profile for stage interaction."
+        },
+        "layout": {
+          "type": "string",
+          "enum": ["fixed", "size_that_fits", "fixed_width", "fixed_height"],
+          "default": "fixed",
+          "description": "Native measurement policy for the stage viewport."
+        },
+        "design_time_data": {
+          "type": "boolean",
+          "description": "Whether design-time data bindings are applied."
+        },
+        "states": {
+          "type": "array",
+          "maxItems": 32,
+          "description": "Active visual-state overrides for controls on this stage.",
+          "items": { "$ref": "#/$defs/stageState" }
+        },
+        "pinned": { "type": "boolean" },
+        "auto_update": { "type": "boolean" },
+        "mode": {
+          "type": "string",
+          "enum": ["select", "live"],
+          "description": "Initial interaction mode for the stage."
+        },
+        "design_fixture": {
+          "type": ["string", "null"],
+          "description": "Optional named design-time data fixture override (requires version 4)."
+        }
+      }
+    },
+    "overlayPlacement": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "center",
+                "top_left",
+                "top_center",
+                "top_right",
+                "center_left",
+                "center_right",
+                "bottom_left",
+                "bottom_center",
+                "bottom_right"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "x", "y"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "manual" },
+            "x": { "type": "integer", "minimum": -16384, "maximum": 16384 },
+            "y": { "type": "integer", "minimum": -16384, "maximum": 16384 }
+          }
+        }
+      ]
+    },
+    "overlayOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "placement": { "$ref": "#/$defs/overlayPlacement" },
+        "dismiss_on_outside": { "type": "boolean", "default": false },
+        "dim_background": { "type": "boolean", "default": true }
+      }
+    },
+    "prototypeAction": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "stage"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "navigate" },
+            "stage": { "type": "integer", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "back" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "stage"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "open_overlay" },
+            "stage": { "type": "integer", "minimum": 0 },
+            "options": { "$ref": "#/$defs/overlayOptions" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "stage"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "swap_overlay" },
+            "stage": { "type": "integer", "minimum": 0 },
+            "options": { "$ref": "#/$defs/overlayOptions" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "close_overlay" }
+          }
+        }
+      ]
+    },
+    "prototypeManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "flows": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "required": ["name", "start"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "start": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "required": ["name", "source", "trigger", "action"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "source": { "type": "integer", "minimum": 0 },
+              "trigger": { "$ref": "#/$defs/sourceAnchor" },
+              "action": { "$ref": "#/$defs/prototypeAction" }
+            }
+          }
+        }
+      }
+    },
+    "prototypeTransition": {
+      "type": "object",
+      "required": ["effect", "duration_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "effect": {
+          "type": "string",
+          "enum": ["dissolve", "slide_left", "slide_right", "slide_up", "slide_down"]
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "easing": {
+          "type": "string",
+          "enum": ["linear", "ease_in", "ease_out", "ease_in_out"],
+          "default": "ease_in_out"
+        }
+      }
+    },
+    "prototypeLinkTransition": {
+      "type": "object",
+      "required": ["link", "transition"],
+      "additionalProperties": false,
+      "properties": {
+        "link": { "type": "integer", "minimum": 0 },
+        "transition": { "$ref": "#/$defs/prototypeTransition" }
+      }
+    }
+  }
+}

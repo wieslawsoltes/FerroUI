@@ -43,6 +43,17 @@ fn key(type_: &'static TypeInfo) -> TypeKey {
     type_ as TypeKey
 }
 
+/// Makes the properties of `type_` and its base types known before a lookup answers: their
+/// static initialisation registers the properties they declare, and, with the tables of types,
+/// the properties they register on their first use are registered too
+/// ([`TypeInfo::ensure_first_use_properties`]). A type is listed in full whether or not it has
+/// an instance, as when the managed runtime runs the class constructors of the type and its base
+/// types for reflection.
+fn ensure_known(type_: &'static TypeInfo) {
+    type_.ensure_class_init();
+    type_.ensure_first_use_properties();
+}
+
 fn collect(
     map: &HashMap<TypeKey, HashMap<u32, &'static FerroProperty>>,
     type_: &'static TypeInfo,
@@ -128,11 +139,7 @@ impl FerroPropertyRegistry {
         if let Some(result) = self.inner.borrow().registered_cache.get(&key(type_)) {
             return result.clone();
         }
-        // The static initialisation of the type and its bases registers the
-        // properties they declare: a type is listed in full whether or not
-        // it has an instance, as when the managed runtime runs the class
-        // constructors of the type and its base types.
-        type_.ensure_class_init();
+        ensure_known(type_);
         let mut inner = self.inner.borrow_mut();
         let mut list = Vec::new();
         collect(&inner.registered, type_, true, &mut list);
@@ -146,7 +153,7 @@ impl FerroPropertyRegistry {
         if let Some(result) = self.inner.borrow().attached_cache.get(&key(type_)) {
             return result.clone();
         }
-        type_.ensure_class_init();
+        ensure_known(type_);
         let mut inner = self.inner.borrow_mut();
         let mut list = Vec::new();
         collect(&inner.attached, type_, true, &mut list);
@@ -160,7 +167,7 @@ impl FerroPropertyRegistry {
         if let Some(result) = self.inner.borrow().direct_cache.get(&key(type_)) {
             return result.clone();
         }
-        type_.ensure_class_init();
+        ensure_known(type_);
         let mut inner = self.inner.borrow_mut();
         let mut list: Vec<&'static FerroProperty> = Vec::new();
         let mut current = Some(type_);
@@ -199,9 +206,11 @@ impl FerroPropertyRegistry {
 
     /// Gets the properties a type itself declares (registered with the type
     /// as owner: styled, direct, attached and added-owner properties), in
-    /// declaration order, without those of its base types.
+    /// declaration order, without those of its base types. With the tables of
+    /// types this includes the properties the type registers on their first
+    /// use, after the others.
     pub fn get_declared(&self, type_: &'static TypeInfo) -> Vec<&'static FerroProperty> {
-        type_.ensure_class_init();
+        ensure_known(type_);
         let mut list = Vec::new();
         collect(&self.inner.borrow().registered, type_, false, &mut list);
         list

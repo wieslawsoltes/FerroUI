@@ -35,12 +35,19 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
+
+from pathlib import Path
 
 from generate_osprey_bindings import Selection
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi"))
+import c_model_v2 as _cm2  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
+C_HEADER = os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h")
 OUT = os.path.join(ROOT, "bindings", "cpp", "full")
 SAMPLE_MANIFESTS = os.path.join(ROOT, "samples", "CApi", "cpp", "*", "ferroui.json")
 FILE = "ferroui.hpp"
@@ -117,17 +124,22 @@ inline void set_string(FerroHandle object, std::int64_t property, std::string_vi
 }
 
 inline std::string get_string(FerroHandle object, std::int64_t property) {
-    // The capacity counts the NUL the library writes after the text.
-    std::string text(64, '\0');
+    // Fast path: read into a 256-byte stack buffer first to avoid initial heap allocation/zeroing.
+    char stack_buf[256];
     std::int64_t length = 0;
-    FerroStatus status = ferro_get_str(object, property, text.data(), static_cast<std::int64_t>(text.size()), &length);
-    if (status == FERRO_BUFFER_TOO_SMALL) {
-        text.resize(static_cast<std::size_t>(length) + 1);
-        status = ferro_get_str(object, property, text.data(), length + 1, &length);
+    FerroStatus status = ferro_get_str(
+        object, property, stack_buf, static_cast<std::int64_t>(sizeof(stack_buf)), &length);
+    if (status == FERRO_OK) {
+        return std::string(stack_buf, static_cast<std::size_t>(length));
     }
-    check(status);
-    text.resize(static_cast<std::size_t>(length));
-    return text;
+    if (status == FERRO_BUFFER_TOO_SMALL) {
+        std::string text(static_cast<std::size_t>(length) + 1, '\0');
+        status = ferro_get_str(object, property, text.data(), length + 1, &length);
+        check(status);
+        text.resize(static_cast<std::size_t>(length));
+        return text;
+    }
+    fail(status);
 }
 
 inline double get_f64(FerroHandle object, std::int64_t property) {
@@ -272,6 +284,1071 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 """
+
+# The data of the event being handled (docs/c-abi.md, section 34): read from inside a handler.
+INPUT = r"""
+/// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
+/// fields are the `FERRO_EVENT_*` constants of the C header.
+#define FERRO_CPP_LAZY_CALL(fn_name, ...) \
+    ([&]() { \
+        static std::atomic<void*> ferro_sym_{nullptr}; \
+        return ::ferroui::detail::resolve_cached<decltype(&::fn_name)>(ferro_sym_, #fn_name)(__VA_ARGS__); \
+    }())
+
+namespace current_event {
+
+/// One field of the event; NaN when it has none.
+inline double value(std::int32_t field) { return FERRO_CPP_LAZY_CALL(ferro_event_value, field); }
+
+/// The text of the event (text input, a composition, the character of a key), empty when none.
+inline std::string text() {
+    const char* text = FERRO_CPP_LAZY_CALL(ferro_event_text);
+    return text != nullptr ? std::string(text) : std::string();
+}
+
+inline void set_handled(bool handled = true) { detail::check(FERRO_CPP_LAZY_CALL(ferro_event_set_handled, handled)); }
+
+/// The element the event was raised on first.
+inline Object source() { return Object(detail::Adopt{}, FERRO_CPP_LAZY_CALL(ferro_event_source)); }
+
+/// Captures the pointer of the event to `target` (an empty object releases it).
+inline void capture(const Object& target) { detail::check(FERRO_CPP_LAZY_CALL(ferro_event_capture, target.handle())); }
+
+}  // namespace current_event
+
+/// Moves the focus of the window of `element` (`FERRO_NAVIGATE_*`: the tab order or XY navigation).
+inline void focus_move(const Object& element, std::int32_t direction) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_focus_move, element.handle(), direction));
+}
+"""
+
+# Animations (docs/c-abi.md, section 36): the wrappers of the group of calls `animations`.
+ANIMATIONS = r"""
+/// A run of an animation on an element: paused, resumed, sought and stopped.
+class AnimationRun {
+public:
+    explicit AnimationRun(std::int64_t id) noexcept : id_(id) {}
+    void pause() { detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_pause, id_)); }
+    void resume() { detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_resume, id_)); }
+    void seek(double seconds) { detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_seek, id_, seconds)); }
+    void stop() { detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_stop, id_)); }
+    std::int64_t id() const noexcept { return id_; }
+
+private:
+    std::int64_t id_;
+};
+
+/// A key-frame animation (docs/c-abi.md, section 36).
+class KeyFrameAnimation final : public ObjectApi<KeyFrameAnimation> {
+public:
+    using ObjectApi<KeyFrameAnimation>::ObjectApi;
+
+    static KeyFrameAnimation create(double duration) {
+        FerroHandle handle = FERRO_CPP_LAZY_CALL(ferro_animation_create, duration);
+        if (handle == 0) {
+            detail::fail(ferro_last_error_code());
+        }
+        return KeyFrameAnimation(detail::Adopt{}, handle);
+    }
+    /// At `cue` (0 to 1) the property (an ID of `ferro_property_id`) is `value`.
+    KeyFrameAnimation& key_frame(double cue, std::int64_t property, double value) {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_key_frame, handle(), cue, property, value));
+        return *this;
+    }
+    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+    KeyFrameAnimation& easing(std::string_view name) {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_set_easing, handle(), name.data(), static_cast<std::int64_t>(name.size())));
+        return *this;
+    }
+    KeyFrameAnimation& timing(double delay, std::int64_t iterations, std::int32_t direction = FERRO_DIRECTION_NORMAL,
+                      std::int32_t fill = FERRO_ANIMATION_FILL_NONE, double speed = 1.0) {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_set_timing, handle(), delay, iterations, direction, fill, speed));
+        return *this;
+    }
+    AnimationRun start(const Object& target) const {
+        std::int64_t run = FERRO_CPP_LAZY_CALL(ferro_animation_start, handle(), target.handle(), nullptr, 0);
+        if (run <= 0) {
+            detail::fail(static_cast<FerroStatus>(run));
+        }
+        return AnimationRun(run);
+    }
+};
+"""
+
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 32): the wrappers of the group of
+# calls `images`, emitted when the selection has it.
+# The headless API (docs/c-abi.md, section 37): the wrappers of the group of calls `headless`,
+# emitted when the selection has it (with the shared-buffer pattern of `images`, which its frames use).
+HEADLESS = r"""
+/// The headless API (docs/c-abi.md, section 37): deterministic rendering without a window server,
+/// frames shared without a copy, simulated input and comparison with goldens.
+namespace headless {
+
+/// Sets the framework up on this thread on the headless platform; no loop runs.
+inline void init(std::int32_t theme = FERRO_THEME_LIGHT, std::int64_t accent = 0) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_init, theme, accent));
+}
+inline void resize(const Object& window, double width, double height, double scale = 1.0) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_resize, window.handle(), width, height, scale));
+}
+/// Runs the queued work and renders; the number of the last frame of `window`.
+inline std::int64_t render(const Object& window) {
+    std::int64_t frame = FERRO_CPP_LAZY_CALL(ferro_headless_render, window.handle());
+    if (frame < 0) {
+        detail::fail(static_cast<FerroStatus>(frame));
+    }
+    return frame;
+}
+inline void advance(double seconds) { detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_advance, seconds)); }
+inline void pointer(const Object& window, std::int32_t action, double x, double y, std::int64_t button = 0,
+                    std::int64_t modifiers = 0) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_pointer, window.handle(), action, x, y, button, modifiers));
+}
+/// A move, a press and a release of the left button at `x`, `y`.
+inline void click(const Object& window, double x, double y) {
+    pointer(window, FERRO_HEADLESS_MOVE, x, y);
+    pointer(window, FERRO_HEADLESS_PRESS, x, y, FERRO_BUTTON_LEFT);
+    pointer(window, FERRO_HEADLESS_RELEASE, x, y, FERRO_BUTTON_LEFT);
+}
+inline void key(const Object& window, std::int32_t action, std::int64_t key, std::int64_t physical_key = 0,
+                std::int64_t modifiers = 0, std::int64_t device = FERRO_KEY_DEVICE_KEYBOARD) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_key, window.handle(), action, key, physical_key, modifiers, device));
+}
+inline void text(const Object& window, std::string_view text) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_text, window.handle(), text.data(), static_cast<std::int64_t>(text.size())));
+}
+/// The accessibility tree of `window` as JSON, the same bytes for the same state.
+inline std::string accessibility(const Object& window) {
+    std::int64_t length = 0;
+    FerroStatus status = FERRO_CPP_LAZY_CALL(ferro_headless_accessibility, window.handle(), nullptr, 0, &length);
+    if (status != FERRO_BUFFER_TOO_SMALL) {
+        detail::check(status);
+    }
+    std::string json(static_cast<std::size_t>(length) + 1, '\0');
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_accessibility, window.handle(), json.data(), length + 1, &length));
+    json.resize(static_cast<std::size_t>(length));
+    return json;
+}
+/// Writes the frame of a window, or a bitmap, as a PNG file.
+inline void png_write(const Object& target, std::string_view path) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_png_write, target.handle(), path.data(), static_cast<std::int64_t>(path.size())));
+}
+/// A bitmap of an image file (a golden), or an empty object when the file cannot be read.
+inline Bitmap png_read(std::string_view path) {
+    return Bitmap(detail::Adopt{}, FERRO_CPP_LAZY_CALL(ferro_headless_png_read, path.data(), static_cast<std::int64_t>(path.size())));
+}
+/// The pixels that differ by more than `tolerance` in a channel (0 is a match); `diff`, when given,
+/// receives the image of the differences.
+inline std::int64_t compare(const Object& actual, const Object& expected, std::int32_t tolerance = 0,
+                            Bitmap* diff = nullptr) {
+    FerroHandle image = 0;
+    std::int64_t count = FERRO_CPP_LAZY_CALL(ferro_headless_compare, actual.handle(), expected.handle(), tolerance, diff ? &image : nullptr);
+    if (count < 0) {
+        detail::fail(static_cast<FerroStatus>(count));
+    }
+    if (diff != nullptr) {
+        *diff = Bitmap(detail::Adopt{}, image);
+    }
+    return count;
+}
+
+}  // namespace headless
+"""
+
+IMAGES = r"""
+/// The memory of an object locked for `access` (docs/c-abi.md, section 32): the rows are read and
+/// written in place through `buffer()` and `row(y)`; the destructor (or `release`) gives the memory
+/// back, which raises the generation of the content after a write and shows the new pixels.
+class BufferLock {
+public:
+    BufferLock(const Object& object, std::int32_t access = FERRO_BUFFER_WRITE) {
+        lock_ = FERRO_CPP_LAZY_CALL(ferro_buffer_lock, object.handle(), access, &buffer_);
+        if (lock_ <= 0) {
+            detail::fail(static_cast<FerroStatus>(lock_));
+        }
+    }
+    BufferLock(const BufferLock&) = delete;
+    BufferLock& operator=(const BufferLock&) = delete;
+    BufferLock(BufferLock&& other) noexcept : lock_(std::exchange(other.lock_, 0)), buffer_(other.buffer_) {}
+    ~BufferLock() {
+        if (std::int64_t cur = std::exchange(lock_, 0); cur != 0) {
+            if (auto* raw = detail::resolve_raw_symbol("ferro_buffer_release")) {
+                reinterpret_cast<decltype(&::ferro_buffer_release)>(raw)(cur);
+            }
+        }
+    }
+
+    const FerroBuffer& buffer() const noexcept { return buffer_; }
+    std::uint8_t* row(std::int32_t y) const noexcept {
+        return buffer_.data + static_cast<std::ptrdiff_t>(y) * buffer_.stride;
+    }
+#if defined(__cplusplus) && __cplusplus >= 202002L
+    std::span<std::uint8_t> span() const noexcept {
+        return {buffer_.data, static_cast<std::size_t>(buffer_.length > 0 ? buffer_.length : 0)};
+    }
+#endif
+    /// Gives the memory back now; the pointers of `buffer()` are no longer valid.
+    void release() { detail::check(FERRO_CPP_LAZY_CALL(ferro_buffer_release, std::exchange(lock_, 0))); }
+
+private:
+    std::int64_t lock_ = 0;
+    FerroBuffer buffer_{};
+};
+
+/// A bitmap (docs/c-abi.md, section 32): the `Source` of an `Image` or an `ImageBrush`. A
+/// writeable one is written in place through a `BufferLock`.
+class Bitmap final : public ObjectApi<Bitmap> {
+public:
+    using ObjectApi<Bitmap>::ObjectApi;
+
+    /// A writeable bitmap, transparent.
+    static Bitmap create(std::int32_t width, std::int32_t height, std::int32_t format = FERRO_PIXEL_BGRA8888,
+                         std::int32_t alpha = FERRO_ALPHA_PREMUL) {
+        return issued(FERRO_CPP_LAZY_CALL(ferro_bitmap_create, width, height, format, alpha));
+    }
+    /// A bitmap with a copy of `pixels` (`size` bytes), rows `stride` bytes apart.
+    static Bitmap from_pixels(std::int32_t width, std::int32_t height, const void* pixels, std::size_t size,
+                              std::int32_t stride, std::int32_t format = FERRO_PIXEL_BGRA8888,
+                              std::int32_t alpha = FERRO_ALPHA_PREMUL) {
+        return issued(FERRO_CPP_LAZY_CALL(ferro_bitmap_from_pixels, width, height, format, alpha, stride,
+                                          static_cast<const std::uint8_t*>(pixels), static_cast<std::int64_t>(size)));
+    }
+    /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
+    static Bitmap decode(const void* data, std::size_t length, bool writeable = false) {
+        return issued(FERRO_CPP_LAZY_CALL(ferro_bitmap_decode, static_cast<const std::uint8_t*>(data), static_cast<std::int64_t>(length),
+                                          writeable ? FERRO_BITMAP_WRITEABLE : 0));
+    }
+    /// The pixel format the renderer keeps without a conversion.
+    static std::int32_t native_format() { return static_cast<std::int32_t>(value(FERRO_CPP_LAZY_CALL(ferro_bitmap_native_format))); }
+
+    std::int32_t pixel_width() const { return static_cast<std::int32_t>(value(FERRO_CPP_LAZY_CALL(ferro_bitmap_pixel_width, handle()))); }
+    std::int32_t pixel_height() const { return static_cast<std::int32_t>(value(FERRO_CPP_LAZY_CALL(ferro_bitmap_pixel_height, handle()))); }
+    /// Raised by every release of a lock that wrote.
+    std::uint64_t generation() const { return static_cast<std::uint64_t>(value(FERRO_CPP_LAZY_CALL(ferro_buffer_generation, handle()))); }
+    BufferLock lock(std::int32_t access = FERRO_BUFFER_WRITE) const { return BufferLock(*this, access); }
+    /// Copies `pixels` (`size` bytes) into a rectangle (one copy, a lock and a release).
+    void write_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, const void* pixels,
+                      std::size_t size, std::int32_t stride) {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_buffer_write, handle(), x, y, width, height, stride, static_cast<const std::uint8_t*>(pixels),
+                                          static_cast<std::int64_t>(size)));
+    }
+    /// Copies the pixels of a rectangle into `pixels` (`size` bytes), rows `stride` bytes apart.
+    void read_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, void* pixels,
+                     std::size_t size, std::int32_t stride) const {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_buffer_read, handle(), x, y, width, height, stride, static_cast<std::uint8_t*>(pixels),
+                                          static_cast<std::int64_t>(size)));
+    }
+
+private:
+    static Bitmap issued(FerroHandle handle) {
+        if (handle == 0) {
+            detail::fail(ferro_last_error_code());
+        }
+        return Bitmap(detail::Adopt{}, handle);
+    }
+    static std::int64_t value(std::int64_t result) {
+        if (result < 0) {
+            detail::fail(static_cast<FerroStatus>(result));
+        }
+        return result;
+    }
+};
+"""
+
+MODEL_V2_RUNTIME = r"""
+namespace detail {
+
+inline void* resolve_raw_symbol(const char* name) noexcept {
+#if defined(_WIN32)
+    static HMODULE module = []() -> HMODULE {
+        if (const char* path = std::getenv("FERROUI_LIBRARY"); path && *path) {
+            return LoadLibraryA(path);
+        }
+        HMODULE loaded = GetModuleHandleA("ferroui_capi.dll");
+        return loaded ? loaded : GetModuleHandleA(nullptr);
+    }();
+    return module ? reinterpret_cast<void*>(GetProcAddress(module, name)) : nullptr;
+#else
+    static void* handle = []() -> void* {
+        if (const char* path = std::getenv("FERROUI_LIBRARY"); path && *path) {
+            return dlopen(path, RTLD_LAZY | RTLD_LOCAL);
+        }
+        return RTLD_DEFAULT;
+    }();
+    void* sym = dlsym(handle, name);
+    if (!sym && handle != RTLD_DEFAULT) {
+        sym = dlsym(RTLD_DEFAULT, name);
+    }
+    return sym;
+#endif
+}
+
+template <class Fn>
+inline Fn require_symbol(const char* name) {
+    void* sym = resolve_raw_symbol(name);
+    if (!sym) {
+        throw Error(
+            FERRO_NOT_SUPPORTED,
+            std::string("symbol '") + name +
+                "' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+    }
+    return reinterpret_cast<Fn>(sym);
+}
+
+/// Per-function lazy symbol cache (docs/c-abi-guidelines.md, section 3): zero global roots,
+/// resolved once on first call, ~1 ns acquire load on repeat calls, and FERRO_NOT_SUPPORTED when
+/// omitted from a trimmed library.
+template <class Fn>
+inline Fn resolve_cached(std::atomic<void*>& slot, const char* name) {
+    void* sym = slot.load(std::memory_order_acquire);
+    if (!sym) {
+        sym = resolve_raw_symbol(name);
+        if (!sym) {
+            throw Error(
+                FERRO_NOT_SUPPORTED,
+                std::string("symbol '") + name +
+                    "' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+        }
+        slot.store(sym, std::memory_order_release);
+    }
+    return reinterpret_cast<Fn>(sym);
+}
+
+inline std::uint64_t atomic_load_u64(const std::uint64_t* ptr) noexcept {
+#if defined(_MSC_VER)
+    return static_cast<std::uint64_t>(InterlockedCompareExchange64(
+        reinterpret_cast<volatile LONG64*>(const_cast<std::uint64_t*>(ptr)), 0, 0));
+#else
+    return __atomic_load_n(ptr, __ATOMIC_ACQUIRE);
+#endif
+}
+
+inline void atomic_store_u64(std::uint64_t* ptr, std::uint64_t value) noexcept {
+#if defined(_MSC_VER)
+    InterlockedExchange64(reinterpret_cast<volatile LONG64*>(ptr), static_cast<LONG64>(value));
+#else
+    __atomic_store_n(ptr, value, __ATOMIC_RELEASE);
+#endif
+}
+
+inline void atomic_or_u64(std::uint64_t* ptr, std::uint64_t mask) noexcept {
+#if defined(_MSC_VER)
+    InterlockedOr64(reinterpret_cast<volatile LONG64*>(ptr), static_cast<LONG64>(mask));
+#else
+    __atomic_fetch_or(ptr, mask, __ATOMIC_RELEASE);
+#endif
+}
+
+inline int& batch_depth() noexcept {
+    thread_local int depth = 0;
+    return depth;
+}
+
+}  // namespace detail
+
+/// Returns true when `name` is exported by the loaded FerroUI library (#2105, #2118).
+inline bool has_symbol(const char* name) noexcept {
+    return detail::resolve_raw_symbol(name) != nullptr;
+}
+
+/// Coalesces signal writes inside a scope so `ferro_signals_apply` flushes once on outermost exit
+/// (docs/c-abi-guidelines.md, section 4.3).
+class BatchScope {
+public:
+    BatchScope() noexcept { detail::batch_depth() += 1; }
+    BatchScope(const BatchScope&) = delete;
+    BatchScope& operator=(const BatchScope&) = delete;
+    ~BatchScope() {
+        int& depth = detail::batch_depth();
+        depth -= 1;
+        if (depth == 0) {
+            ferro_signals_apply();
+        }
+    }
+};
+
+/// Shared-memory lock-free signal slot (docs/c-abi.md, section 14; docs/c-abi-guidelines.md §4.1).
+/// Reads and writes shared memory directly without FFI crossings per write; `set_if_changed`
+/// short-circuits identical writes with zero invalidation.
+template <class T>
+class Signal {
+public:
+    Signal() noexcept = default;
+    Signal(const FerroSignalTable* table, std::int64_t slot) noexcept : table_(table), slot_(slot) {}
+
+    std::int64_t slot() const noexcept { return slot_; }
+    explicit operator bool() const noexcept { return table_ != nullptr && slot_ >= 0; }
+
+    T get() const noexcept {
+        const std::uint64_t bits = detail::atomic_load_u64(&table_->values[slot_]);
+        if constexpr (std::is_same_v<T, double>) {
+            double out = 0.0;
+            std::memcpy(&out, &bits, sizeof(out));
+            return out;
+        } else if constexpr (std::is_same_v<T, bool>) {
+            return bits != 0;
+        } else {
+            return static_cast<T>(bits);
+        }
+    }
+
+    void set(T value) const noexcept {
+        std::uint64_t bits = 0;
+        if constexpr (std::is_same_v<T, double>) {
+            std::memcpy(&bits, &value, sizeof(bits));
+        } else if constexpr (std::is_same_v<T, bool>) {
+            bits = value ? 1ULL : 0ULL;
+        } else {
+            bits = static_cast<std::uint64_t>(value);
+        }
+        detail::atomic_store_u64(&table_->values[slot_], bits);
+        const std::size_t idx = static_cast<std::size_t>(slot_);
+        detail::atomic_or_u64(&table_->dirty[idx >> 6], std::uint64_t{1} << (idx & 63U));
+    }
+
+    /// Writes `value` only when its bit representation differs from the current slot value.
+    bool set_if_changed(T value) const noexcept {
+        std::uint64_t bits = 0;
+        if constexpr (std::is_same_v<T, double>) {
+            std::memcpy(&bits, &value, sizeof(bits));
+        } else if constexpr (std::is_same_v<T, bool>) {
+            bits = value ? 1ULL : 0ULL;
+        } else {
+            bits = static_cast<std::uint64_t>(value);
+        }
+        if (detail::atomic_load_u64(&table_->values[slot_]) == bits) {
+            return false;
+        }
+        detail::atomic_store_u64(&table_->values[slot_], bits);
+        const std::size_t idx = static_cast<std::size_t>(slot_);
+        detail::atomic_or_u64(&table_->dirty[idx >> 6], std::uint64_t{1} << (idx & 63U));
+        return true;
+    }
+
+    std::int64_t bind(const Object& element, std::int64_t property) const {
+        const std::int64_t binding = ferro_signal_bind(slot_, element.handle(), property);
+        if (binding <= 0) {
+            detail::fail(static_cast<FerroStatus>(binding));
+        }
+        return binding;
+    }
+
+    static void unbind(std::int64_t binding) {
+        if (binding > 0) {
+            detail::check(ferro_signal_unbind(binding));
+        }
+    }
+
+    void free() noexcept {
+        if (slot_ >= 0) {
+            ferro_signal_free(std::exchange(slot_, -1));
+        }
+    }
+
+private:
+    const FerroSignalTable* table_ = nullptr;
+    std::int64_t slot_ = -1;
+};
+
+/// Process-wide shared-memory signal table handle.
+class SignalTable {
+public:
+    explicit SignalTable(std::int64_t capacity = 256) : table_(ferro_signal_table(capacity)) {
+        if (!table_) {
+            detail::fail(ferro_last_error_code());
+        }
+    }
+
+    const FerroSignalTable* raw() const noexcept { return table_; }
+    std::uint32_t capacity() const noexcept { return table_->capacity; }
+
+    Signal<double> create_f64(double initial = 0.0) const {
+        const std::int64_t slot = ferro_signal_new(FERRO_SIGNAL_F64);
+        if (slot < 0) {
+            detail::fail(static_cast<FerroStatus>(slot));
+        }
+        Signal<double> sig(table_, slot);
+        sig.set(initial);
+        return sig;
+    }
+
+    Signal<std::int64_t> create_i64(std::int64_t initial = 0) const {
+        const std::int64_t slot = ferro_signal_new(FERRO_SIGNAL_I64);
+        if (slot < 0) {
+            detail::fail(static_cast<FerroStatus>(slot));
+        }
+        Signal<std::int64_t> sig(table_, slot);
+        sig.set(initial);
+        return sig;
+    }
+
+    Signal<bool> create_bool(bool initial = false) const {
+        const std::int64_t slot = ferro_signal_new(FERRO_SIGNAL_BOOL);
+        if (slot < 0) {
+            detail::fail(static_cast<FerroStatus>(slot));
+        }
+        Signal<bool> sig(table_, slot);
+        sig.set(initial);
+        return sig;
+    }
+
+    std::int64_t apply() const {
+        if (detail::batch_depth() == 0) {
+            const std::int64_t applied = ferro_signals_apply();
+            if (applied < 0) {
+                detail::fail(static_cast<FerroStatus>(applied));
+            }
+            return applied;
+        }
+        return 0;
+    }
+
+private:
+    const FerroSignalTable* table_ = nullptr;
+};
+
+/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`, docs/bindings-design.md §4).
+class FrameEncoder {
+public:
+    explicit FrameEncoder(std::size_t initial_capacity = 4096) { buf_.reserve(initial_capacity); }
+
+    void reset() noexcept { buf_.clear(); }
+    const std::uint8_t* data() const noexcept { return buf_.data(); }
+    std::size_t size() const noexcept { return buf_.size(); }
+
+    FrameEncoder& open(std::int64_t type_id, std::int64_t key = 0) {
+        append_header(1, 24);
+        append_i64(type_id);
+        append_i64(key);
+        return *this;
+    }
+
+    FrameEncoder& close() {
+        append_header(2, 8);
+        return *this;
+    }
+
+    FrameEncoder& str(std::int64_t property, std::string_view value) {
+        const std::size_t padded = (value.size() + 7U) & ~std::size_t{7U};
+        append_header(3, static_cast<std::uint32_t>(24U + padded));
+        append_i64(property);
+        append_i64(static_cast<std::int64_t>(value.size()));
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + padded, 0);
+        if (!value.empty()) {
+            std::memcpy(buf_.data() + pos, value.data(), value.size());
+        }
+        return *this;
+    }
+
+    FrameEncoder& f64(std::int64_t property, double value) {
+        append_header(4, 24);
+        append_i64(property);
+        std::uint64_t bits = 0;
+        std::memcpy(&bits, &value, sizeof(bits));
+        append_u64(bits);
+        return *this;
+    }
+
+    FrameEncoder& i64(std::int64_t property, std::int64_t value) {
+        append_header(5, 24);
+        append_i64(property);
+        append_i64(value);
+        return *this;
+    }
+
+    FrameEncoder& bool_(std::int64_t property, bool value) {
+        append_header(6, 24);
+        append_i64(property);
+        append_i64(value ? 1 : 0);
+        return *this;
+    }
+
+    FrameEncoder& on(std::int64_t event_id, std::int64_t tag, std::int64_t value_property = 0) {
+        append_header(7, 32);
+        append_i64(event_id);
+        append_i64(tag);
+        append_i64(value_property);
+        return *this;
+    }
+
+    FrameEncoder& key_str(std::string_view key) {
+        const std::size_t padded = (key.size() + 7U) & ~std::size_t{7U};
+        append_header(9, static_cast<std::uint32_t>(16U + padded));
+        append_i64(static_cast<std::int64_t>(key.size()));
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + padded, 0);
+        if (!key.empty()) {
+            std::memcpy(buf_.data() + pos, key.data(), key.size());
+        }
+        return *this;
+    }
+
+    FrameEncoder& memo(std::int64_t version, std::int64_t tag_base = 0) {
+        append_header(10, 24);
+        append_i64(version);
+        append_i64(tag_base);
+        return *this;
+    }
+
+    FrameEncoder& reuse(std::int64_t key, std::int64_t version, std::int64_t tag_base = 0) {
+        append_header(11, 32);
+        append_i64(key);
+        append_i64(version);
+        append_i64(tag_base);
+        return *this;
+    }
+
+    FrameEncoder& bind(std::int64_t property, std::int64_t slot) {
+        append_header(12, 24);
+        append_i64(property);
+        append_i64(slot);
+        return *this;
+    }
+
+    void commit(const Object& root) const {
+        detail::check(ferro_frame_commit_bytes(
+            root.handle(), buf_.data(), static_cast<std::int64_t>(buf_.size())));
+    }
+
+    static Object find(const Object& root, std::int64_t key) {
+        return Object(detail::Adopt{}, ferro_frame_find(root.handle(), key));
+    }
+
+    static void clear(const Object& root) {
+        detail::check(ferro_frame_clear(root.handle()));
+    }
+
+private:
+    void append_u32(std::uint32_t v) {
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + 4);
+        std::memcpy(buf_.data() + pos, &v, 4);
+    }
+    void append_u64(std::uint64_t v) {
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + 8);
+        std::memcpy(buf_.data() + pos, &v, 8);
+    }
+    void append_i64(std::int64_t v) { append_u64(static_cast<std::uint64_t>(v)); }
+    void append_header(std::uint32_t op, std::uint32_t byte_size) {
+        append_u32(op);
+        append_u32(byte_size);
+    }
+
+    std::vector<std::uint8_t> buf_;
+};
+
+/// Non-owning typed view matching `std::span<T>` in C++20 and usable under C++17 as well.
+#if defined(__cplusplus) && __cplusplus >= 202002L
+template <class T>
+using MemorySpan = std::span<T>;
+#else
+template <class T>
+class MemorySpan {
+public:
+    constexpr MemorySpan() noexcept = default;
+    constexpr MemorySpan(T* data, std::size_t size) noexcept : data_(data), size_(size) {}
+    constexpr T* data() const noexcept { return data_; }
+    constexpr std::size_t size() const noexcept { return size_; }
+    constexpr bool empty() const noexcept { return size_ == 0; }
+    constexpr T* begin() const noexcept { return data_; }
+    constexpr T* end() const noexcept { return data_ + size_; }
+    constexpr T& operator[](std::size_t index) const noexcept { return data_[index]; }
+private:
+    T* data_ = nullptr;
+    std::size_t size_ = 0;
+};
+#endif
+
+/// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily.
+class Operation {
+public:
+    explicit Operation(std::int64_t id = 0) noexcept : id_(id) {}
+    Operation(const Operation&) = delete;
+    Operation& operator=(const Operation&) = delete;
+    Operation(Operation&& other) noexcept : id_(std::exchange(other.id_, 0)) {}
+    Operation& operator=(Operation&& other) noexcept {
+        if (this != &other) {
+            release_nothrow();
+            id_ = std::exchange(other.id_, 0);
+        }
+        return *this;
+    }
+    ~Operation() { release_nothrow(); }
+
+    static Operation create() {
+        static std::atomic<void*> sym_{nullptr};
+        auto fn = detail::resolve_cached<std::int64_t (*)()>(sym_, "ferro_operation_new");
+        std::int64_t op = fn();
+        if (op <= 0) {
+            detail::fail(static_cast<FerroStatus>(op));
+        }
+        return Operation(op);
+    }
+
+    std::int64_t id() const noexcept { return id_; }
+
+    FerroStatus status() const {
+        static std::atomic<void*> sym_{nullptr};
+        return detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_status")(id_);
+    }
+
+    double progress() const {
+        static std::atomic<void*> sym_{nullptr};
+        return detail::resolve_cached<double (*)(std::int64_t)>(sym_, "ferro_operation_progress")(id_);
+    }
+
+    void set_progress(double value) {
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t, double)>(sym_, "ferro_operation_set_progress")(id_, value));
+    }
+
+    std::int64_t value() const {
+        static std::atomic<void*> sym_{nullptr};
+        return detail::resolve_cached<std::int64_t (*)(std::int64_t)>(sym_, "ferro_operation_value")(id_);
+    }
+
+    void set_value(std::int64_t value) {
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t, std::int64_t)>(sym_, "ferro_operation_set_value")(id_, value));
+    }
+
+    std::string error() const {
+        static std::atomic<void*> sym_{nullptr};
+        const char* msg = detail::resolve_cached<const char* (*)(std::int64_t)>(sym_, "ferro_operation_error")(id_);
+        return msg ? std::string(msg) : std::string();
+    }
+
+    void complete(FerroStatus status = FERRO_OK, std::string_view message = {}) {
+        static std::atomic<void*> sym_{nullptr};
+        auto fn = detail::resolve_cached<FerroStatus (*)(std::int64_t, FerroStatus, const char*, std::int64_t)>(sym_, "ferro_operation_complete");
+        detail::check(fn(id_, status, message.empty() ? nullptr : message.data(), static_cast<std::int64_t>(message.size())));
+    }
+
+    void cancel() {
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_cancel")(id_));
+    }
+
+    void release() {
+        if (std::int64_t cur = std::exchange(id_, 0); cur != 0) {
+            static std::atomic<void*> sym_{nullptr};
+            detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_release")(cur));
+        }
+    }
+
+private:
+    void release_nothrow() noexcept {
+        if (std::int64_t cur = std::exchange(id_, 0); cur != 0) {
+            if (auto* raw = detail::resolve_raw_symbol("ferro_operation_release")) {
+                reinterpret_cast<FerroStatus (*)(std::int64_t)>(raw)(cur);
+            }
+        }
+    }
+
+    std::int64_t id_ = 0;
+};
+
+/// Zero-copy RAII view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Releases its token via lazy `ferro_slice_release`.
+template <class T>
+class SliceView {
+public:
+    SliceView() noexcept = default;
+    SliceView(const void* data, std::int64_t count, std::int64_t item_size, std::int64_t token) noexcept
+        : data_(static_cast<const T*>(data)),
+          count_(count > 0 ? static_cast<std::size_t>(count) : 0),
+          item_size_(item_size),
+          token_(token) {}
+    SliceView(const SliceView&) = delete;
+    SliceView& operator=(const SliceView&) = delete;
+    SliceView(SliceView&& other) noexcept
+        : data_(std::exchange(other.data_, nullptr)),
+          count_(std::exchange(other.count_, 0)),
+          item_size_(std::exchange(other.item_size_, 0)),
+          token_(std::exchange(other.token_, 0)) {}
+    ~SliceView() { release_nothrow(); }
+
+    MemorySpan<const T> span() const noexcept { return MemorySpan<const T>(data_, count_); }
+    std::size_t size() const noexcept { return count_; }
+    std::int64_t item_size() const noexcept { return item_size_; }
+
+    void release() {
+        if (std::int64_t cur = std::exchange(token_, 0); cur != 0) {
+            data_ = nullptr;
+            count_ = 0;
+            static std::atomic<void*> sym_{nullptr};
+            detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_slice_release")(cur));
+        }
+    }
+
+private:
+    void release_nothrow() noexcept {
+        if (std::int64_t cur = std::exchange(token_, 0); cur != 0) {
+            if (auto* raw = detail::resolve_raw_symbol("ferro_slice_release")) {
+                reinterpret_cast<FerroStatus (*)(std::int64_t)>(raw)(cur);
+            }
+        }
+    }
+
+    const T* data_ = nullptr;
+    std::size_t count_ = 0;
+    std::int64_t item_size_ = 0;
+    std::int64_t token_ = 0;
+};
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+class OpaqueHandle {
+public:
+    explicit OpaqueHandle(FerroHandle handle = 0) noexcept : handle_(handle) {}
+    FerroHandle handle() const noexcept { return handle_; }
+    void retain() const {
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(FerroHandle)>(sym_, "ferro_opaque_retain")(handle_));
+    }
+    void release() {
+        if (FerroHandle cur = std::exchange(handle_, 0); cur != 0) {
+            static std::atomic<void*> sym_{nullptr};
+            detail::check(detail::resolve_cached<FerroStatus (*)(FerroHandle)>(sym_, "ferro_opaque_release")(cur));
+        }
+    }
+private:
+    FerroHandle handle_ = 0;
+};
+"""
+
+
+def _cpp_ident(name):
+    return name + "_" if name in RESERVED else name
+
+
+def _emit_model_v2_cpp(model, manifest):
+    functions = manifest.get("functions", []) if manifest else []
+    areas = manifest.get("generated_areas", []) if manifest else []
+    include_showcase = manifest is None
+    if not include_showcase and not functions and not areas:
+        return []
+    structs, defines, fns = _cm2.select_generated(
+        Path(ROOT), model, functions=functions, areas=areas, include_showcase=include_showcase
+    )
+    lines = ["// ---- model format 2: generated structs, constants and lazy area functions (#2105) ----",
+             "namespace generated {", ""]
+    for df in defines:
+        lines.append(f"inline constexpr std::int32_t {df.name} = {df.value};")
+    if defines:
+        lines.append("")
+    for st in structs:
+        if st.doc:
+            lines += comment(st.doc, "")
+        lines.append(f"struct {st.name} {{")
+        for fld in st.fields:
+            dims = "".join(f"[{d}]" for d in fld.array_dims)
+            lines.append(f"    {fld.c_type} {_cpp_ident(fld.name)}{dims};")
+        lines.append("};")
+        lines.append("")
+    for fn in fns:
+        c_types = []
+        sig_params = []
+        call_args = []
+        for idx, p in enumerate(fn.params):
+            pname = _cpp_ident(p.name or f"arg{idx}")
+            if p.is_fn_ptr:
+                c_types.append("void*")
+                sig_params.append(f"void* {pname}")
+            else:
+                c_types.append(p.c_type)
+                sig_params.append(f"{p.c_type} {pname}")
+            call_args.append(pname)
+        fn_ptr_t = f"{fn.ret_type} (*)({', '.join(c_types)})"
+        lines.append(f"inline {fn.ret_type} {fn.name}({', '.join(sig_params)}) {{")
+        lines.append("    static std::atomic<void*> sym_{nullptr};")
+        lines.append(f'    auto fn = ::ferroui::detail::resolve_cached<{fn_ptr_t}>(sym_, "{fn.name}");')
+        prefix = "" if fn.ret_type == "void" else "return "
+        lines.append(f"    {prefix}fn({', '.join(call_args)});")
+        lines.append("}")
+        lines.append("")
+    lines.append("}  // namespace generated")
+    lines.append("")
+    return lines
+
+
+_C_DECL_RE = re.compile(
+    r"^(?!typedef\b|#|//|struct\b|enum\b|union\b|\})"
+    r"([A-Za-z_][^;\n]*?\b(ferro_[a-z0-9_]+)\s*\([^;]*?\))\s*;",
+    re.M | re.S,
+)
+
+# Default always-linked areas in core libferroui_capi (never need dlsym indirection).
+_CORE_DEFAULT_AREAS = {"core", "frames", "signals", "controls"}
+
+
+def _parse_header_protos():
+    text = Path(C_HEADER).read_text(encoding="utf-8")
+    protos = {}
+    for match in _C_DECL_RE.finditer(text):
+        full = " ".join(match.group(1).split())
+        name = match.group(2)
+        idx = full.index(name + "(")
+        ret = full[:idx].strip()
+        params_str = full[idx + len(name) + 1 : -1].strip()
+        protos[name] = (ret, params_str)
+    return protos
+
+
+def _area_of_function(fn_name, area_prefixes):
+    if fn_name.startswith("ferro_markup_"):
+        return "markup"
+    if fn_name.startswith("ferro_view_"):
+        return "host"
+    for pfx, area_name in area_prefixes:
+        if fn_name.startswith(pfx):
+            return area_name
+    return "core"
+
+
+def _split_c_params(params_str):
+    if not params_str or params_str == "void":
+        return []
+    parts = []
+    depth = 0
+    cur = []
+    for ch in params_str:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(ch)
+    if cur:
+        parts.append("".join(cur).strip())
+    return parts
+
+
+def _c_param_name(param_decl, idx):
+    # Extract trailing identifier from a C parameter declaration (handling pointers and arrays).
+    m = re.search(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*(?:\[[^\]]*\])?$", param_decl)
+    raw = m.group(1) if m else f"arg{idx}"
+    return _cpp_ident(raw)
+
+
+def _c_param_decl_renamed(param_decl, new_name):
+    return re.sub(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*(\[[^\]]*\])?$", lambda m: new_name + (m.group(2) or ""), param_decl, count=1)
+
+
+def generate_abi_headers(model, selection):
+    """Return `{rel_path: content}` for modular per-area headers (`abi/<area>.hpp`) plus umbrella
+    `ferroui_abi.hpp` covering all 401 ferroui.h functions in the selection with zero global roots."""
+    protos = _parse_header_protos()
+    area_prefixes = []
+    for area in model.get("areas", []):
+        for pfx in area.get("prefixes", []):
+            area_prefixes.append((pfx, area["name"]))
+    area_prefixes.sort(key=lambda kv: -len(kv[0]))
+
+    by_area = {}
+    for fn in model["abi"]["functions"]:
+        fname = fn["name"]
+        area = _area_of_function(fname, area_prefixes)
+        if not selection.full and area not in _CORE_DEFAULT_AREAS and area not in selection.groups:
+            continue
+        if fname not in protos:
+            continue
+        by_area.setdefault(area, []).append((fname, protos[fname]))
+
+    files = {}
+    area_headers = []
+    for area in sorted(by_area):
+        ns = area.replace("-", "_")
+        is_core = area in _CORE_DEFAULT_AREAS
+        rel = f"abi/{ns}.hpp"
+        area_headers.append(rel)
+        lines = [
+            HEADER,
+            f"// Per-area C++ C ABI wrappers for area '{area}' (zero global roots, pay-for-use).",
+            "",
+            "#pragma once",
+            "",
+            '#include "../ferroui.hpp"',
+            "",
+            "namespace ferroui {",
+            "namespace abi {",
+            f"namespace {ns} {{",
+            "",
+        ]
+        for fname, (ret, params_str) in by_area[area]:
+            short = _cpp_ident(fname[6:] if fname.startswith("ferro_") else fname)
+            params = _split_c_params(params_str)
+            sig_params = []
+            call_args = []
+            for idx, pdecl in enumerate(params):
+                pname = _c_param_name(pdecl, idx)
+                sig_params.append(_c_param_decl_renamed(pdecl, pname))
+                call_args.append(pname)
+            prefix = "" if ret == "void" else "return "
+            sig = ", ".join(sig_params)
+            args = ", ".join(call_args)
+            if is_core:
+                lines.append(f"inline {ret} {short}({sig}) noexcept {{ {prefix}::{fname}({args}); }}")
+            else:
+                lines.append(f"inline {ret} {short}({sig}) {{")
+                lines.append("    static std::atomic<void*> sym_{nullptr};")
+                lines.append(f'    {prefix}::ferroui::detail::resolve_cached<decltype(&::{fname})>(sym_, "{fname}")({args});')
+                lines.append("}")
+        lines += ["", f"}}  // namespace {ns}", "}  // namespace abi", "}  // namespace ferroui", ""]
+        files[rel] = "\n".join(lines)
+
+    umbrella = [
+        HEADER,
+        "// Umbrella header including all selected per-area C++ C ABI wrappers.",
+        "// Prefer including individual 'abi/<area>.hpp' headers for minimal parse time.",
+        "",
+        "#pragma once",
+        "",
+        '#include "ferroui.hpp"',
+        "",
+    ]
+    for rel in area_headers:
+        umbrella.append(f'#include "{rel}"')
+    umbrella.append("")
+    files["ferroui_abi.hpp"] = "\n".join(umbrella)
+    return files
+
+
+def _emit_id_tables_cpp(model, selection, classes, properties, events):
+    """Emit inline constexpr raw IDs (`ferroui::types`, `ferroui::props`, `ferroui::events`) so
+    FrameEncoder, SignalTable, and animations never perform runtime string ID lookups."""
+    lines = [
+        "// ---- compile-time raw ID tables (0 runtime lookups, 0 bytes when unused) ----",
+        "namespace types {",
+    ]
+    for cls in classes:
+        lines.append(f"inline constexpr std::int64_t {cls['name']} = {cls['id']};")
+    lines += ["}  // namespace types", "", "namespace props {"]
+    seen_props = set()
+    for prop in model["properties"]:
+        if not selection.prop(prop):
+            continue
+        key = _cpp_ident(snake(prop["words"]))
+        if key in seen_props:
+            continue
+        seen_props.add(key)
+        lines.append(f"inline constexpr std::int64_t {key} = {prop['id']};")
+    lines += ["}  // namespace props", "", "namespace events {"]
+    seen_events = set()
+    for event in model["events"]:
+        if not selection.event(event):
+            continue
+        key = _cpp_ident(snake(event["words"]))
+        if key in seen_events:
+            continue
+        seen_events.add(key)
+        lines.append(f"inline constexpr std::int64_t {key} = {event['id']};")
+    lines += ["}  // namespace events", ""]
+    return lines
 
 RUN = r"""
 /// Checks that the library is the one of these bindings: its ABI, the model its IDs come from, and
@@ -544,12 +1621,25 @@ def generate(model, manifest=None):
     properties = {prop["name"]: prop for prop in model["properties"]}
     events = {event["name"]: event for event in model["events"]}
     lines = [HEADER, "//", "// The C++ bindings of FerroUI (bindings/README.md, docs/c-abi.md): header-only, over the C ABI.",
-             "", "#pragma once", "", "#include <cstddef>", "#include <cstdint>", "#include <cstdio>",
-             "#include <exception>", "#include <stdexcept>", "#include <string>", "#include <string_view>",
-             "#include <type_traits>", "#include <utility>", "", '#include "ferroui.h"']
+             "", "#pragma once", "", "#include <atomic>", "#include <cstddef>", "#include <cstdint>", "#include <cstdio>",
+             "#include <cstdlib>", "#include <cstring>", "#include <exception>", "#include <stdexcept>", "#include <string>",
+             "#include <string_view>", "#include <type_traits>", "#include <utility>", "#include <vector>",
+             "#if defined(_WIN32)", "#include <windows.h>", "#else", "#include <dlfcn.h>", "#endif",
+             "#if defined(__cplusplus) && __cplusplus >= 202002L", "#include <span>", "#endif",
+             "", '#include "ferroui.h"']
     lines += RUNTIME.rstrip("\n").split("\n")
     lines += ["", f"inline constexpr std::int64_t api_fingerprint = {_int64(model['fingerprint'])};",
               f"inline constexpr std::int64_t selection_fingerprint = {_int64(selection.fingerprint)};", ""]
+    lines += MODEL_V2_RUNTIME.strip("\n").split("\n") + [""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + [""]
+    if "images" in selection.groups or "headless" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + [""]
+    if "animations" in selection.groups:
+        lines += ANIMATIONS.strip("\n").split("\n") + [""]
+    if "headless" in selection.groups:
+        lines += HEADLESS.strip("\n").split("\n") + [""]
+    lines += _emit_model_v2_cpp(model, manifest)
     # The enumerations the classes of the selection use.
     used = set()
     classes = ordered(model, selection)
@@ -573,6 +1663,7 @@ def generate(model, manifest=None):
     missing = used - known
     if missing:
         raise SystemExit(f"enumerations the model does not list: {sorted(missing)}")
+    lines += _emit_id_tables_cpp(model, selection, classes, properties, events)
     members = {}
     for cls in classes:
         inherited = set()
@@ -620,19 +1711,22 @@ def main():
         if manifest_path:
             with open(manifest_path, encoding="utf-8") as file:
                 manifest = json.load(file)
-        text = generate(model, manifest)
-        path = os.path.join(directory, FILE)
-        current = open(path, encoding="utf-8").read() if os.path.exists(path) else None
-        if current == text:
-            continue
-        if options.check:
-            print(f"stale: {os.path.relpath(path, ROOT)}")
-            stale = True
-            continue
-        os.makedirs(directory, exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as file:
-            file.write(text)
-        print(f"wrote {os.path.relpath(path, ROOT)} ({len(text.encode('utf-8'))} bytes)")
+        selection = Selection(model, manifest)
+        outputs = {FILE: generate(model, manifest)}
+        outputs.update(generate_abi_headers(model, selection))
+        for rel, text in sorted(outputs.items()):
+            path = os.path.join(directory, rel)
+            current = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+            if current == text:
+                continue
+            if options.check:
+                print(f"stale: {os.path.relpath(path, ROOT)}")
+                stale = True
+                continue
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="\n") as file:
+                file.write(text)
+            print(f"wrote {os.path.relpath(path, ROOT)} ({len(text.encode('utf-8'))} bytes)")
     if stale:
         sys.exit(1)
 

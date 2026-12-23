@@ -46,7 +46,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:converters="using:FerroUI.Controls.Converters"
                     x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Padding="20">
@@ -69,7 +68,7 @@
   </Design.PreviewWith>
 
   <!-- The text of ShowProgressText (FerroUI): ProgressTextFormat with its arguments. -->
-  <converters:StringFormatConverter x:Key="ProgressBarTextFormatConverter" />
+  <StringFormatConverter x:Key="ProgressBarTextFormatConverter" />
 
   <ControlTheme x:Key="DefaultProgressBarStyle" TargetType="ProgressBar">
     <Setter Property="Foreground" Value="{DynamicResource ProgressBarForeground}" />

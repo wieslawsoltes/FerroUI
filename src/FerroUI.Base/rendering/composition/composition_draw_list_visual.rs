@@ -28,6 +28,12 @@ pub trait ICompositionDrawListVisualExtension: 'static {
     /// list visual.
     fn serialize_changes_core(&self, writer: &mut BatchStreamWriter<'_>);
 
+    /// The extension as [`Any`](std::any::Any), for a control that reaches it through the visual
+    /// instead of keeping a field for it.
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        None
+    }
+
     /// Whether the control writes what this adds whether or not the control is in a visual tree,
     /// so that the composition visual of a control that left its tree and is back before the next
     /// update pass of the renderer is the same as one created then, and is kept (an addition,
@@ -202,6 +208,11 @@ impl CompositionDrawListVisual {
         Self::create(compositor, visual, false)
     }
 
+    /// The extension of the visual, if it has one.
+    pub fn extension(&self) -> Option<&Rc<dyn ICompositionDrawListVisualExtension>> {
+        self.data().extension.as_ref()
+    }
+
     /// Creates the composition visual of `visual` for a class derived from
     /// the draw list visual: `server_content` creates the server-side
     /// counterpart (which wraps a `ServerCompositionDrawListVisual` and
@@ -257,7 +268,7 @@ impl CompositionDrawListVisual {
         let result = CompositionVisual::create(compositor, CompositionVisualKind::DrawList(data), server_content);
         // A visual with a custom hit test decides for itself whether it is
         // hit, whatever its bounds are.
-        let has_custom_hit_test = visual.is_some_and(|visual| visual.custom_hit_test(Point::default()).is_some());
+        let has_custom_hit_test = visual.is_some_and(Visual::has_custom_hit_test);
         result.custom_hit_test_count_in_sub_tree.set(i32::from(has_custom_hit_test));
         CompositionDrawListVisual(result)
     }

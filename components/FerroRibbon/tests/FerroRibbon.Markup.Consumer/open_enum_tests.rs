@@ -44,10 +44,10 @@ fn native_enum_metadata_numeric_conversion_matches_unchanged_clr_reference() {
     let m = ferroribbon::metadata::enums::RibbonDensityMetadata::MARKUP;
     for case in data["cases"].as_array().unwrap() {
         let value = case["text"].as_str().unwrap().parse::<i64>().unwrap();
-        let native = m.enum_from_value.unwrap()(value);
+        let native = m.enum_from_value(value);
         if let Some(expected) = case["value"].as_i64() {
             assert_eq!(
-                m.enum_to_value.unwrap()(&*native.unwrap()),
+                m.enum_to_value(&*native.unwrap()),
                 Some(expected),
                 "{case}"
             );

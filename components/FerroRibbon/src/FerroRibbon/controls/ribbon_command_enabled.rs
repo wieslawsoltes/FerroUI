@@ -341,7 +341,7 @@ impl CommandEnablement {
                         owner.command_enablement().parent_removed(&*owner);
                     }
                 }
-            }));
+            }).detach());
             current = FerroObject::inheritance_parent(&parent);
         }
         let old = self.ancestors.replace(subscriptions);

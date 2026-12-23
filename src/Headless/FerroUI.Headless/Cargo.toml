@@ -21,12 +21,16 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 # the benchmarks render shapes into them, as upstream's benchmark project does through its access to the
 # internals of the platform.
 testing = []
+# Opt-in offscreen Vulkan GPU surface (`OffscreenVulkanGraphics` / `VK_EXT_headless_surface`, #2412).
+# Off by default so standard headless builds carry zero Vulkan dependency.
+vulkan = ["dep:ferroui-vulkan"]
 
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-system.workspace = true
+ferroui-vulkan = { workspace = true, features = ["offscreen"], optional = true }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }

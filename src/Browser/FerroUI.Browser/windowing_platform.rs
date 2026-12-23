@@ -1,22 +1,33 @@
 use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_app_builder::BrowserPlatformOptions;
+use crate::browser_app_state::BrowserAppState;
+use crate::browser_image_fetcher::BrowserImageFetcher;
+use crate::browser_bitmap_decoder::BrowserBitmapDecoder;
+use crate::browser_platform_lifetime_events::BrowserPlatformLifetimeEvents;
 use crate::browser_platform_settings::BrowserPlatformSettings;
 use crate::browser_runtime_platform::BrowserRuntimePlatform;
 use crate::browser_screens::BrowserScreens;
-use crate::browser_system_navigation_manager::BrowserSystemNavigationManagerImpl;
 use crate::browser_single_threaded_dispatcher_impl::BrowserSingleThreadedDispatcherImpl;
+use crate::browser_system_navigation_manager::BrowserSystemNavigationManagerImpl;
+use crate::browser_top_level_impl::BrowserTopLevelImpl;
+use crate::browser_window_impl::BrowserWindowImpl;
 use crate::cursor::CssCursorFactory;
 use crate::interop::{ferro_module, JsObject};
 use crate::rendering::BrowserSharedRenderLoop;
-use crate::win_stubs::IconLoaderStub;
+use crate::win_stubs::BrowserIconLoader;
 use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
-use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
-use ferroui_base::platform::{ICursorFactory, IPlatformSettings, IRuntimePlatform, ISystemNavigationManagerImpl};
+use ferroui_base::input::{IKeyboardDevice, KeyboardDevice, PlatformScrolling};
+use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
+use ferroui_base::platform::{
+    set_platform_bitmap_decoder, IAsyncBitmapDecoder, ICursorFactory, IPlatformSettings, IRuntimePlatform,
+    ISystemNavigationManagerImpl,
+};
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_base::{FerroLocator, LocatorExtensions, Size};
 use ferroui_controls::application_lifetimes::IActivatableLifetime;
 use ferroui_controls::platform::{
-    IPlatformIconLoader, IScreenImpl, ITopLevelImpl, ITrayIconImpl, IWindowImpl, IWindowingPlatform,
+    IPlatformIconLoader, IPlatformLifetimeEventsImpl, IScreenImpl, ITopLevelImpl, ITrayIconImpl, IWindowImpl,
+    IWindowingPlatform,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -28,8 +39,12 @@ ferroui_base::ferro_thread_local! {
     static KEYBOARD: RefCell<Option<Rc<KeyboardDevice>>> = const { RefCell::new(None) };
 }
 
-/// The windowing platform of the browser. There are no windows: content is
-/// shown by a view over an element of the page.
+/// The windowing platform of the browser.
+///
+/// Supports both single-view hosting (`FerroView` inside an HTML element) and
+/// real multi-window hosting (`BrowserWindowImpl` creating separate browser
+/// windows via `window.open`, enabled by default through
+/// [`BrowserPlatformOptions::enable_browser_windows`]).
 #[derive(Default)]
 pub struct BrowserWindowingPlatform;
 
@@ -76,17 +91,9 @@ impl BrowserWindowingPlatform {
         KEYBOARD.with(|slot| *slot.borrow_mut() = Some(keyboard.clone()));
         let keyboard_device: Rc<dyn IKeyboardDevice> = keyboard;
         let platform_settings = BrowserPlatformSettings::new();
-        #[cfg(target_arch = "wasm32")]
-        let platform = crate::interop::dom_helper::get_navigator_platform(&Self::global_this());
-        #[cfg(not(target_arch = "wasm32"))]
-        let platform: Option<String> = None;
-        let hotkeys = match platform.as_deref() {
-            Some(platform) if platform.starts_with("Mac") || matches!(platform, "iPhone" | "iPad" | "iPod") => {
-                PlatformHotkeyConfiguration::apple()
-            }
-            _ => PlatformHotkeyConfiguration::default(),
-        };
         let activatable_lifetime = BrowserActivatableLifetime::new();
+        let lifetime_events = BrowserPlatformLifetimeEvents::new();
+        let app_state = BrowserAppState::new();
         let system_navigation_manager = Rc::new(BrowserSystemNavigationManagerImpl::default());
         let locator = FerroLocator::current_mutable();
         locator
@@ -98,6 +105,13 @@ impl BrowserWindowingPlatform {
             .to_constant(keyboard_device)
             .bind::<dyn IPlatformSettings>()
             .to_constant(platform_settings.clone())
+            // The scrolling of the platform of the user agent (#1844), asked when scrolling first
+            // needs it: the target of a browser build does not tell the system.
+            .bind::<PlatformScrolling>()
+            .to_func({
+                let settings = platform_settings.clone();
+                move || Some(Rc::new(settings.scrolling()))
+            })
             // With their concrete types, for the callbacks of the page: they
             // only go to the services of this backend.
             .bind_to_self(platform_settings)
@@ -112,12 +126,34 @@ impl BrowserWindowingPlatform {
             .bind::<dyn IWindowingPlatform>()
             .to_constant(instance)
             .bind::<dyn IPlatformIconLoader>()
-            .to_singleton::<IconLoaderStub>(|instance| instance)
-            .bind_to_self(Rc::new(hotkeys))
-            .bind_to_self(Rc::new(KeyGestureFormatInfo::new(Some(HashMap::new()), "Cmd", "Ctrl", "Alt", "Shift")))
+            .to_singleton::<BrowserIconLoader>(|instance| instance)
             .bind::<dyn IActivatableLifetime>()
             .to_constant(activatable_lifetime.clone())
-            .bind_to_self(activatable_lifetime);
+            .bind_to_self(activatable_lifetime)
+            .bind::<dyn IPlatformLifetimeEventsImpl>()
+            .to_constant(lifetime_events.clone())
+            .bind_to_self(lifetime_events)
+            .bind_to_self(app_state);
+        // The fetch() fetcher of http and https images, created by the first such image (#1906),
+        // after a fetcher the application binds in the locator. A hook only the loading of a bitmap
+        // image reads, so that a module that loads none keeps none of it (docs/binary-size.md,
+        // section 4.36).
+        set_platform_image_fetcher(|| Some(Rc::new(BrowserImageFetcher) as Rc<dyn IImageFetcher>));
+        // The decoder of images in a web worker, created by the first image decoded without
+        // threads (#1908): a hook only the decoding of a bitmap image reads, so that a module that
+        // decodes no image keeps none of it (docs/binary-size.md, section 4.36).
+        set_platform_bitmap_decoder(|| Some(Rc::new(BrowserBitmapDecoder) as Rc<dyn IAsyncBitmapDecoder>));
+
+        // Command is the shortcut modifier of the browser on macOS, iOS and iPadOS.
+        if ferro_module::is_apple_platform() {
+            locator
+                .bind_to_self(Rc::new(PlatformHotkeyConfiguration::apple()))
+                .bind_to_self(Rc::new(KeyGestureFormatInfo::apple()));
+        } else {
+            locator
+                .bind_to_self_singleton::<PlatformHotkeyConfiguration>()
+                .bind_to_self(Rc::new(KeyGestureFormatInfo::new(Some(HashMap::new()), "Cmd", "Ctrl", "Alt", "Shift")));
+        }
 
         Dispatcher::initialize_ui_thread_dispatcher(BrowserSingleThreadedDispatcherImpl::new());
 
@@ -143,13 +179,19 @@ impl BrowserWindowingPlatform {
 
 impl IWindowingPlatform for BrowserWindowingPlatform {
     fn create_window(&self) -> Rc<dyn IWindowImpl> {
-        panic!(
-            "Browser doesn't support windowing platform. In order to display a single-view content, set ISingleViewApplicationLifetime.MainView."
-        );
+        let enabled = FerroLocator::current()
+            .get_service::<BrowserPlatformOptions>()
+            .is_none_or(|opts| opts.enable_browser_windows);
+        if !enabled {
+            panic!(
+                "Browser doesn't support windowing platform. In order to display a single-view content, set ISingleViewApplicationLifetime.MainView."
+            );
+        }
+        BrowserWindowImpl::new()
     }
 
     fn create_embeddable_top_level(&self) -> Rc<dyn ITopLevelImpl> {
-        panic!("The method or operation is not implemented.");
+        BrowserTopLevelImpl::new_deferred(Size::new(800.0, 600.0))
     }
 
     fn create_embeddable_window(&self) -> Rc<dyn IWindowImpl> {
@@ -160,14 +202,25 @@ impl IWindowingPlatform for BrowserWindowingPlatform {
         None
     }
 
-    fn get_windows_z_order(&self, _windows: &[Rc<dyn IWindowImpl>], _z_order: &mut [i64]) {
-        panic!("Specified method is not supported.");
+    fn get_windows_z_order(&self, windows: &[Rc<dyn IWindowImpl>], z_order: &mut [i64]) {
+        BrowserWindowImpl::fill_z_order(windows, z_order);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ferroui_base::rendering::testing::ManualRenderLoop;
+    use ferroui_base::rendering::IRenderLoop;
+    use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
+    use std::sync::Arc;
+
+    fn start_test_app() -> UnitTestApplicationScope {
+        let app = UnitTestApplication::start(TestServices::new());
+        let render_loop: Arc<dyn IRenderLoop> = ManualRenderLoop::new();
+        FerroLocator::current_mutable().bind_to_self(Rc::new(render_loop));
+        app
+    }
 
     #[test]
     fn there_is_no_tray_icon() {
@@ -175,8 +228,20 @@ mod tests {
     }
 
     #[test]
+    fn windows_are_created_by_default() {
+        let _app = start_test_app();
+        let window = BrowserWindowingPlatform.create_window();
+        assert!(window.as_any().downcast_ref::<BrowserWindowImpl>().is_some());
+        window.dispose();
+    }
+
+    #[test]
     #[should_panic(expected = "Browser doesn't support windowing platform")]
-    fn windows_cannot_be_created() {
+    fn windows_cannot_be_created_when_explicitly_disabled() {
+        let _app = start_test_app();
+        let mut opts = BrowserPlatformOptions::default();
+        opts.enable_browser_windows = false;
+        FerroLocator::current_mutable().bind_to_self(Rc::new(opts));
         BrowserWindowingPlatform.create_window();
     }
 
@@ -187,8 +252,14 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "Specified method is not supported")]
-    fn the_z_order_of_windows_is_not_available() {
-        BrowserWindowingPlatform.get_windows_z_order(&[], &mut []);
+    fn z_order_is_supported_for_browser_windows() {
+        let _app = start_test_app();
+        let w1 = BrowserWindowingPlatform.create_window();
+        let w2 = BrowserWindowingPlatform.create_window();
+        let mut z = [0_i64; 2];
+        BrowserWindowingPlatform.get_windows_z_order(&[w1.clone(), w2.clone()], &mut z);
+        assert!(z[1] > z[0]);
+        w1.dispose();
+        w2.dispose();
     }
 }

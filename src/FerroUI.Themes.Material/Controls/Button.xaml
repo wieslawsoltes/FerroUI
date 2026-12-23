@@ -7,7 +7,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ControlTheme x:Key="DefaultButtonStyle" TargetType="Button">
     <Setter Property="HorizontalAlignment" Value="Left" />
@@ -42,7 +41,7 @@
                   BorderThickness="{TemplateBinding BorderThickness}"
                   CornerRadius="{TemplateBinding CornerRadius}">
             <Border.Transitions><Transitions>
-              <material:MaterialCornerRadiusTransition Property="CornerRadius" Duration="{DynamicResource MaterialMotionDefaultEffectsDuration}" Easing="{DynamicResource MaterialMotionDefaultEffectsEasing}" />
+              <MaterialCornerRadiusTransition Property="CornerRadius" Duration="{DynamicResource MaterialMotionDefaultEffectsDuration}" Easing="{DynamicResource MaterialMotionDefaultEffectsEasing}" />
               <BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
               <BoxShadowsTransition Property="BoxShadow" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
             </Transitions></Border.Transitions>
@@ -50,9 +49,9 @@
               <Border x:Name="MaterialStateLayer" Background="{TemplateBinding Foreground}"
                       CornerRadius="{Binding #MaterialContainer.CornerRadius}" Opacity="0"
                       IsHitTestVisible="False">
-                <Border.Transitions><Transitions><material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
+                <Border.Transitions><Transitions><MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
               </Border>
-              <material:MaterialRipple x:Name="MaterialRipple" Fill="{TemplateBinding Foreground}"
+              <MaterialRipple x:Name="MaterialRipple" Fill="{TemplateBinding Foreground}"
                                        CornerRadius="{Binding #MaterialContainer.CornerRadius}"
                                        ReducedMotion="{DynamicResource MaterialReducedMotion}" />
             <ContentPresenter x:Name="PART_ContentPresenter"

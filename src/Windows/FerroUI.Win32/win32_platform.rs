@@ -103,7 +103,7 @@ pub struct Win32Platform {
     /// the changes of the settings of the system. The reference asks the
     /// services for the settings and tells them when they are of this
     /// type.
-    win32_platform_settings: RefCell<Option<Rc<Win32PlatformSettings>>>,
+    pub(crate) win32_platform_settings: RefCell<Option<Rc<Win32PlatformSettings>>>,
     /// The render timer, when it is the timer of the sleep loop, whose rate
     /// follows the displays.
     sleep_loop_render_timer: RefCell<Option<Arc<SleepLoopRenderTimer>>>,
@@ -337,6 +337,15 @@ impl Win32Platform {
         // The helper of the non-pumping wait is bound here by the
         // reference: the base library has no contract for it.
 
+        // The fetcher of http and https images (#1906) on WinHTTP, made on first use, after a
+        // fetcher the application binds in the locator. A hook only the loading of a bitmap image
+        // reads, so that an application that loads none keeps none of it (docs/binary-size.md,
+        // section 4.36).
+        ferroui_base::media::imaging::set_platform_image_fetcher(|| {
+            crate::win32_image_fetcher::WinHttpImageFetcher::new()
+                .map(|fetcher| Rc::new(fetcher) as Rc<dyn ferroui_base::media::imaging::IImageFetcher>)
+        });
+
         let platform_graphics: Option<Arc<dyn IPlatformGraphics>> = match &options.custom_platform_graphics {
             Some(custom_platform_graphics) => {
                 if !options.custom_platform_graphics_is_compatible() {
@@ -365,6 +374,11 @@ impl Win32Platform {
         Self::update_timer_fps();
 
         let compositor = Compositor::new(platform_graphics, false);
+        if ferroui_base::rendering::FirstFramePipelines::current()
+            == ferroui_base::rendering::FirstFramePipelines::Prewarm
+        {
+            compositor.prepare_render_interface();
+        }
         COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(KeptForTheProcess::new(compositor.clone())));
         locator.bind_to_self(compositor);
     }
@@ -396,12 +410,21 @@ impl Win32Platform {
             }
         }
 
+        if msg == WindowsMessage::WM_CLIPBOARDUPDATE {
+            crate::clipboard_impl::on_clipboard_update();
+        }
+
         if msg == WindowsMessage::WM_DISPLAYCHANGE {
             let screen = self.screen.borrow().clone();
             if let Some(screen) = screen {
                 screen.on_changed();
             }
+            crate::direct_x::DxgiConnection::on_display_change();
             Self::update_timer_fps();
+        }
+
+        if msg == WindowsMessage::WM_COMPACTING {
+            Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Critical);
         }
 
         if msg == WindowsMessage::WM_SETTINGCHANGE {
@@ -421,6 +444,7 @@ impl Win32Platform {
                         win32_platform_settings.on_accessibility_settings_changed();
                     }
                     Some(SettingChange::Language) => win32_platform_settings.on_language_changed(),
+                    Some(SettingChange::Accessibility) => win32_platform_settings.on_accessibility_settings_changed(),
                     None => {}
                 }
             }
@@ -465,15 +489,15 @@ impl Win32Platform {
         let Some(instance) = Self::try_instance() else {
             return;
         };
+        let Some(timer) = instance.sleep_loop_render_timer.borrow().clone() else {
+            return;
+        };
         let Some(screen) = instance.screen.borrow().clone() else {
             return;
         };
         let max_display_frequency =
             screen.all_platform_screens().iter().map(|screen: &Rc<WinScreen>| screen.frequency()).max().unwrap_or(0).max(60);
-        let timer = instance.sleep_loop_render_timer.borrow().clone();
-        if let Some(timer) = timer {
-            timer.set_desired_fps(max_display_frequency);
-        }
+        timer.set_desired_fps(max_display_frequency);
     }
 
     fn create_message_window() -> isize {

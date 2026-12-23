@@ -6,7 +6,7 @@ use ferroui_base::{
     data::core::ValueTypes,
     input::ICommand,
     metadata::{MarkupDelegate, MarkupTyped},
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, IDisposable, Subscription},
     styling::ControlTheme,
 };
 use ferroui_controls::{Control, Panel, TextBlock, TopLevel, Window};
@@ -26,8 +26,8 @@ impl ICommand for Command {
     fn execute(&self, p: Option<&BoxedValue>) {
         (self.execute)(p)
     }
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 type ItemCallback = Box<dyn Fn(Ref<RibbonBackstageItem>)>;

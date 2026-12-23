@@ -43,13 +43,13 @@
     },
     {
       "document": "dxaml/xcp/dxaml/themes/generic.xaml",
-      "key": "re:\\{(Hub|HubSection|SemanticZoom|ListViewHeaderItem|GridViewHeaderItem|GroupItem|AppBar|AppBarElementContainer|ListPickerFlyoutPresenter|PickerFlyoutPresenter)\\}|GridViewItemExpanded|FlyoutPickerListViewItemContentPresenterStyle|FlyoutPickerTitleTextBlockStyle|ListPickerFlyoutPresenterContentTemplate|BaseRichTextBlockStyle|BodyRichTextBlockStyle|LanguageSwitcherMenuFlyoutItemStyle|LanguageSwitcherMenuFlyoutSettingsRowStyle",
-      "reason": "Styles of WinUI controls FerroUI does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu)."
+      "key": "re:\\{(Hub|HubSection|ListViewHeaderItem|GridViewHeaderItem|GroupItem|AppBar|AppBarElementContainer|ListPickerFlyoutPresenter|PickerFlyoutPresenter)\\}|GridViewItemExpanded|FlyoutPickerListViewItemContentPresenterStyle|FlyoutPickerTitleTextBlockStyle|ListPickerFlyoutPresenterContentTemplate|BaseRichTextBlockStyle|BodyRichTextBlockStyle|LanguageSwitcherMenuFlyoutItemStyle|LanguageSwitcherMenuFlyoutSettingsRowStyle",
+      "reason": "Styles of WinUI controls FerroUI does not have (Hub, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu)."
     },
     {
       "document": "dxaml/xcp/dxaml/themes/generic.xaml",
-      "key": "re:(Hub|SemanticZoom|ListViewHeader|GridViewHeader|ListPickerFlyout|PickerFlyout|FlyoutPicker|RichTextBlock|LanguageSwitcher|IMECandidate|KeyTip|Phone).*",
-      "reason": "Resources of WinUI controls FerroUI does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme)."
+      "key": "re:(Hub|ListViewHeader|GridViewHeader|ListPickerFlyout|PickerFlyout|FlyoutPicker|RichTextBlock|LanguageSwitcher|IMECandidate|KeyTip|Phone).*",
+      "reason": "Resources of WinUI controls FerroUI does not have (Hub, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme)."
     },
     {
       "document": "controls/dev/MapControl/MapControl.xaml",
@@ -72,16 +72,6 @@
       "reason": "TwoPaneView: no FerroUI control."
     },
     {
-      "document": "controls/dev/AnnotatedScrollBar/AnnotatedScrollBar.xaml",
-      "key": "*",
-      "reason": "AnnotatedScrollBar: no FerroUI control."
-    },
-    {
-      "document": "controls/dev/AnnotatedScrollBar/AnnotatedScrollBar_themeresources.xaml",
-      "key": "*",
-      "reason": "AnnotatedScrollBar: no FerroUI control."
-    },
-    {
       "document": "controls/dev/ItemsView/ItemsView.xaml",
       "key": "*",
       "reason": "ItemsView: no FerroUI control (FerroUI's ListBox is ported from WinUI's ListBox)."
@@ -95,16 +85,6 @@
       "document": "controls/dev/ItemContainer/ItemContainer_themeresources.xaml",
       "key": "*",
       "reason": "ItemContainer (the container of ItemsView): no FerroUI control."
-    },
-    {
-      "document": "controls/dev/Breadcrumb/BreadcrumbBar.xaml",
-      "key": "*",
-      "reason": "BreadcrumbBar: no FerroUI control."
-    },
-    {
-      "document": "controls/dev/Breadcrumb/BreadcrumbBar_themeresources.xaml",
-      "key": "*",
-      "reason": "BreadcrumbBar: no FerroUI control."
     },
     {
       "document": "controls/dev/ColorPicker/ColorPicker.xaml",
@@ -124,12 +104,12 @@
     {
       "document": "controls/dev/CommandBarFlyout/CommandBarFlyout.xaml",
       "key": "*",
-      "reason": "CommandBarFlyout: no FerroUI control (the context menus of FerroUI are menu flyouts, ported from MenuFlyout)."
+      "reason": "CommandBarFlyout: the theme of CommandBarFlyoutCommandBar is the command bar template with the setters of DefaultCommandBarFlyoutCommandBarStyle (Controls/CommandBar.xaml); the flyout template, its animations and template settings are not converted (docs/porting/winui-controls.md, section 10.17)."
     },
     {
       "document": "controls/dev/CommandBarFlyout/CommandBarFlyout_themeresources.xaml",
       "key": "*",
-      "reason": "CommandBarFlyout: no FerroUI control (the context menus of FerroUI are menu flyouts, ported from MenuFlyout)."
+      "reason": "CommandBarFlyout: the theme of CommandBarFlyoutCommandBar is the command bar template with the setters of DefaultCommandBarFlyoutCommandBarStyle (Controls/CommandBar.xaml); the flyout template, its animations and template settings are not converted (docs/porting/winui-controls.md, section 10.17)."
     },
     {
       "document": "controls/dev/CommonStyles/Common_themeresources.xaml",
@@ -145,16 +125,6 @@
       "document": "controls/dev/ImageIcon/ImageIcon.xaml",
       "key": "*",
       "reason": "ImageIcon: no FerroUI control."
-    },
-    {
-      "document": "controls/dev/ScrollView/ScrollView.xaml",
-      "key": "*",
-      "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer."
-    },
-    {
-      "document": "controls/dev/ScrollView/ScrollView_themeresources.xaml",
-      "key": "*",
-      "reason": "ScrollView (the ScrollPresenter based scroller): no FerroUI control; FerroUI's ScrollViewer is ported from WinUI's ScrollViewer."
     },
     {
       "document": "*",

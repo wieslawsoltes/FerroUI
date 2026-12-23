@@ -1,0 +1,26 @@
+[package]
+name = "ferroui-controls-pdf-comparison"
+description = "Test crate: draws PDF pages with the PDF control on each render backend and compares the pixels with PDFium's own raster"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+# The comparison on the render backends (Skia and the modes of Vello), through the harness of
+# ferroui-render-backends-comparison. Off by default, so that the tests of the workspace build no
+# render backend for this crate: the validation runs
+#   cargo test -p ferroui-controls-pdf-comparison --features backends
+# with a linked PDFium (FERROUI_PDFIUM_DIR).
+backends = ["dep:ferroui-render-backends-comparison"]
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls-pdf = { workspace = true, features = ["testing"] }
+ferroui-pdfium-sys.workspace = true
+ferroui-render-backends-comparison = { path = "../FerroUI.RenderBackends.Comparison", optional = true }

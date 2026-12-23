@@ -459,19 +459,18 @@ fn dispose_releases_cache_entries() {
     // Populate cache.
     let line = format_line(&text_source, 0, f64::INFINITY, &paragraph_properties, Some(&cache));
 
-    let run = line.text_runs()[0].clone();
-    let shaped_run = run.downcast_ref::<ShapedTextRun>().unwrap();
+    let run = Rc::downgrade(&line.text_runs()[0]);
 
     // Dispose should not fail.
     cache.dispose();
 
-    // Addition: the line still owns its reference to the shaped run ...
-    assert_eq!(shaped_run.shaped_buffer().length(), 11);
+    // Addition: the line still holds the shaped run ...
+    assert!(run.upgrade().is_some_and(|run| run.downcast_ref::<ShapedTextRun>().unwrap().shaped_buffer().length() == 11));
 
-    // ... and releasing the line releases the buffer.
-    line.dispose();
+    // ... and dropping the line releases it.
+    drop(line);
 
-    assert_eq!(shaped_run.shaped_buffer().length(), 0);
+    assert!(run.upgrade().is_none());
 
     // After dispose, another cache still works (re-creates entries).
     let cache2 = TextRunCache::new();
@@ -537,17 +536,18 @@ fn replacing_an_entry_releases_the_old_runs() {
         5,
     );
 
+    let run = Rc::downgrade(&runs[0]);
+    drop(runs);
+
     cache.add(0, result.clone());
-    cache.add(0, result.clone());
+    cache.add(0, result);
 
-    // Line + one cache reference: releasing the line keeps the buffer alive.
-    line.dispose();
+    // The line and the one entry of the cache hold the run: dropping the line keeps it.
+    drop(line);
 
-    let shaped_run = runs[0].downcast_ref::<ShapedTextRun>().unwrap();
-
-    assert_eq!(shaped_run.shaped_buffer().length(), 5);
+    assert!(run.upgrade().is_some());
 
     cache.invalidate();
 
-    assert_eq!(shaped_run.shaped_buffer().length(), 0);
+    assert!(run.upgrade().is_none());
 }

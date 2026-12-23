@@ -5,7 +5,12 @@ on:
     branches: [main]
     # A change of the documentation alone builds and tests nothing.
     paths-ignore: ['docs/**', '**/*.md']
+  # Called by stack-top.yml for the top part of a stack whose own diff did not start this workflow
+  # (a top part that changes documentation alone): the parts below it changed code (docs/ci.md).
+  workflow_call:
   pull_request:
+    # A draft runs nothing; marking it ready for review starts the run (docs/ci.md).
+    types: [opened, synchronize, reopened, ready_for_review]
     # No `edited`: a run for an edit of the title skipped every job, and the skipped checks of that
     # run replaced the results of the real run of the same commit (a failure looked like a skip). A
     # pull request of a stack that is retargeted to main gets a new run from scripts/stack/stack.py,
@@ -46,8 +51,8 @@ on:
 
 concurrency:
   # The nightly run has a group of its own, so that it and a run of a push to main do not cancel
-  # each other.
-  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'run' }}
+  # each other. A run called by stack-top.yml (whose name is then the workflow's) has one too.
+  group: ci-${{ github.ref }}-${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nightly' || 'run' }}
   cancel-in-progress: true
 
 permissions:
@@ -72,6 +77,8 @@ env:
 jobs:
   changes:
     name: Changed areas
+    # A draft runs nothing (docs/ci.md): every other job needs this one.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -84,6 +91,7 @@ jobs:
       windows: ${{ steps.areas.outputs.windows }}
       browser: ${{ steps.areas.outputs.browser }}
       x11: ${{ steps.areas.outputs.x11 }}
+      conventions: ${{ steps.areas.outputs.conventions }}
       reduced: ${{ steps.areas.outputs.reduced }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -121,20 +129,13 @@ jobs:
           touch "$RUNNER_TEMP/files.txt"
           wc -l < "$RUNNER_TEMP/files.txt"
       # A part of a stack with a part above it: the head of the top part contains this code, and
-      # its checks decide when the stack lands (scripts/stack/stack.py, docs/ci.md). A pull request
-      # based on this branch that is not a part of its stack carries the label `stack-independent`.
-      # A branch of a fork can have the name of a branch here, so only this repository's count.
+      # its checks decide when the stack lands (scripts/stack/stack.py, docs/ci.md). The gate is the
+      # one every pull request workflow uses (.github/actions/pr-gate); a pull request based on
+      # this branch that is not a part of its stack carries the label `stack-independent`.
       - name: A pull request above this one
         id: stack
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD: ${{ github.head_ref }}
-        run: |
-          above=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base "$HEAD" --limit 20 --json number,labels \
-            --jq '[.[] | select(all(.labels[]; .name != "stack-independent")) | .number | tostring] | join(",")')
-          echo "above=$above" >> "$GITHUB_OUTPUT"
-          echo "pull requests above: ${above:-none}"
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
       - name: The jobs this run needs
         id: areas
         env:
@@ -149,9 +150,11 @@ jobs:
             echo "::warning::the changed areas could not be worked out: every job runs"
             printf '%s=true\n' api-gate linux macos windows browser x11 > "$RUNNER_TEMP/areas.txt"
           fi
+          echo 'conventions=true' >> "$RUNNER_TEMP/areas.txt"
           if [ -n "$ABOVE" ]; then
-            echo "::notice::#$ABOVE is above this pull request and runs the full checks; this run keeps the conventions"
-            printf '%s=false\n' api-gate linux macos windows browser x11 > "$RUNNER_TEMP/areas.txt"
+            # The top part runs the conventions too, on a head that holds this code.
+            echo "::notice::#$ABOVE is above this pull request and runs the full checks, the conventions included"
+            printf '%s=false\n' api-gate linux macos windows browser x11 conventions > "$RUNNER_TEMP/areas.txt"
             echo 'reduced=true' >> "$RUNNER_TEMP/areas.txt"
             printf '\nReduced run: #%s above this pull request runs the full checks.\n' "$ABOVE" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -159,14 +162,18 @@ jobs:
 
   conventions:
     name: Source conventions and packages
+    needs: changes
+    if: needs.changes.outputs.conventions == 'true'
     timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - name: Upstream project name stays out of the sources
         run: |
           if grep -rIli -E "avalonia|axaml|avares|\bavn" \
-              src external tests samples native Cargo.toml --exclude=NOTICE.md; then
+              src external tests samples native formal Cargo.toml --exclude=NOTICE.md; then
             echo "::error::the files above name the upstream project; only docs/, scripts/ and NOTICE.md may"
             exit 1
           fi
@@ -180,6 +187,32 @@ jobs:
             echo "::error::the lines above are merge conflict markers"
             exit 1
           fi
+      # Fast formal-verification hygiene check (no Lean installation required): pinned toolchain,
+      # zero external Lake packages, and zero proof-escape tokens across formal/FerroLean.
+      - name: Formal verification hygiene
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, sys
+          root = pathlib.Path("formal")
+          tc = (root / "lean-toolchain").read_text(encoding="utf-8").strip()
+          if not tc.startswith("leanprover/lean4:v"):
+              sys.exit(f"::error::formal/lean-toolchain must pin a Lean 4 release tag, got {tc!r}")
+          manifest = json.loads((root / "lake-manifest.json").read_text(encoding="utf-8"))
+          if manifest.get("packages"):
+              sys.exit("::error::formal/lake-manifest.json must stay zero-dependency (packages: [])")
+          bad = []
+          for p in sorted((root / "FerroLean").rglob("*.lean")):
+              text = p.read_text(encoding="utf-8")
+              text = re.sub(r"/-.*?-/", "", text, flags=re.S)
+              text = re.sub(r"--[^\n]*", "", text)
+              text = re.sub(r'"(?:\\.|[^"\\])*"', '""', text)
+              for tok in ("sorry", "admit", "native_decide"):
+                  if re.search(rf"\b{tok}\b", text):
+                      bad.append(f"{p}: forbidden proof token `{tok}`")
+          if bad:
+              sys.exit("::error::" + "; ".join(bad[:10]))
+          print(f"[formal-hygiene] OK ({tc}, 0 external packages, 0 escape tokens)")
+          PY
       # The composition property blocks are written by a script: a change made to them by hand
       # is lost at the next regeneration, so it has to be made in the script.
       - name: Generated composition code is up to date
@@ -188,18 +221,56 @@ jobs:
       # FerroUI.Base and FerroUI.Controls (docs/declarative-ui.md, section 4).
       - name: Generated view builders are up to date
         run: python3 scripts/generate_view_builders.py --check
-      # The API model of the bindings and the stable ID table of ferroui-capi, written from the
-      # sources of the framework and the C header, and the Osprey bindings written from the model
-      # (bindings/README.md, docs/osprey.md).
+      # The extractor of the API model (src/tools/FerroUI.CApi.Generator, #2095) is a Rust tool.
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      # The API model of the bindings (format 2: the file of every public crate and the append-only
+      # ID tables, docs/c-abi-generator.md) and the stable ID table of ferroui-capi, written from the
+      # Rust code of the framework and the C header, and the bindings written from the model
+      # (bindings/README.md, docs/osprey.md). The extractor runs once; its summary is handed to the
+      # script and to the tests of the generators.
+      # The check fails only when the generated C ABI changes (a function, C struct or ID added,
+      # removed or changed): a doc comment or a public item the ABI does not export changes
+      # nothing it compares. The fix is `python3 scripts/generate_api_model.py`; on a failure the
+      # files it would write are also uploaded as the artifact `generated-c-abi`.
       - name: Generated API model and bindings are up to date
+        id: model
         run: |
-          python3 scripts/generate_api_model.py --check
+          cargo run --locked --quiet --profile fast-release -p ferroui-capi-gen -- \
+            extract --check --summary "$RUNNER_TEMP/api-summary.json" || {
+            echo "::error::the generated C ABI changes with this code: run python3 scripts/generate_api_model.py and commit what it writes (or take the files from the artifact generated-c-abi)"
+            exit 1
+          }
+          python3 scripts/generate_api_model.py --check --summary "$RUNNER_TEMP/api-summary.json" || {
+            echo "::error::the API model is stale: run python3 scripts/generate_api_model.py and commit what it writes (or take the files from the artifact generated-c-abi)"
+            exit 1
+          }
           python3 scripts/generate_osprey_bindings.py --check
           python3 scripts/generate_cpp_bindings.py --check
           python3 scripts/generate_go_bindings.py --check
           python3 scripts/generate_dart_bindings.py --check
           python3 scripts/generate_csharp_bindings.py --check
+          python3 scripts/generate_python_bindings.py --check
+          python3 scripts/generate_swift_bindings.py --check
+          python3 scripts/generate_zig_bindings.py --check
+          python3 scripts/generate_lean4_bindings.py --check
+      - name: The generated C ABI as it should be (on a failure)
+        if: failure() && steps.model.outcome == 'failure'
+        run: |
+          python3 scripts/generate_api_model.py
+          mkdir -p "$RUNNER_TEMP/generated-c-abi"
+          git status --porcelain --untracked-files=all -- bindings src/FerroUI.CApi src/FerroUI.CApi.Base src/FerroUI.CApi.Controls src/FerroUI.CApi.Controls.Extra src/FerroUI.CApi.Frameworks src/FerroUI.CApi.Platform \
+            | cut -c4- | while read -r path; do
+              [ -e "$path" ] && mkdir -p "$RUNNER_TEMP/generated-c-abi/$(dirname "$path")" && cp "$path" "$RUNNER_TEMP/generated-c-abi/$path"
+            done
+      - name: Upload the generated C ABI (on a failure)
+        if: failure() && steps.model.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: generated-c-abi
+          path: ${{ runner.temp }}/generated-c-abi
       - name: Tests of the binding generators
+        env:
+          FERROUI_API_SUMMARY: ${{ runner.temp }}/api-summary.json
         run: python3 scripts/test_generate_bindings.py
       # The XAML schema of the designer's language service, read from the markup metadata of the
       # framework crates: a new control or property changes it (#345, D3).
@@ -229,8 +300,27 @@ jobs:
         run: |
           python3 scripts/release/skia_bindings_archive.py --check
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
+      - name: NuGet shim package metadata and README table are current
+        run: |
+          python3 scripts/release/nuget_packages.py check
+          scripts/release/readme-nuget-table.sh --check
+      # FerroUI's patch of PDFium only adds read-only getters (#285, external/pdfium/README.md).
+      - name: The PDFium patch is read-only
+        run: |
+          python3 scripts/pdfium/apply_patch.py --verify
+          python3 -m unittest discover -s scripts/pdfium -p 'test_*.py'
       - name: No private references (home directories, local tools, other hosts, tokens)
         run: python3 scripts/conventions/private-references.py
+      # The mechanical binary size rules (docs/binary-size.md, section 10; #1549): no embedded
+      # file of 256 kB or more outside tests unless it is behind a cfg or recorded with its reason,
+      # and no crate in two versions in the browser catalog, the desktop facade or a component
+      # unless recorded (scripts/conventions/size-rules-allowlist.txt).
+      - name: Binary size rules (embedded files, duplicate crate versions)
+        run: python3 scripts/conventions/size-rules.py --check --duplicates
+      # Multi-target Cargo feature coherence across app, dock, headless and desktop graphs, plus
+      # WebAssembly neutrality (no native-only leaf feature leaks into wasm32-unknown-emscripten).
+      - name: Cargo feature coherence across multi-target graphs
+        run: python3 scripts/ci/check_feature_coherence.py --check-wasm
       # The types and mechanisms of the API become idiomatic Rust and std, under the .NET names of
       # the control API (docs/idiomatic-rust.md, #423): a new declaration of a .NET-shaped
       # infrastructure type (a `...Exception`, or a port of a `System.*` type such as `TimeSpan`,
@@ -248,14 +338,33 @@ jobs:
       # README is current. Nothing is compiled and nothing is published: about two minutes, most of it
       # the toolchain and the index.
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      # Every built-in type is usable from the default XML namespace (ground rule 7 of
+      # docs/porting/PORTING-GUIDE.md): what is still open is listed in scripts/conventions.
+      # The standard error of cargo is kept: cargo reports the warnings of the manifests
+      # (`cargo::redundant_homepage`, `cargo::unused_workspace_dependencies`) with any build, and the
+      # step after this one checks them (docs/ci.md, "Compiler warnings").
+      - name: Built-in types are in the default XML namespace
+        run: |
+          status=0
+          cargo run --locked -p ferroui-build-scan --example xml_namespaces -- --check \
+            2> "$RUNNER_TEMP/cargo-stderr.txt" || status=$?
+          cat "$RUNNER_TEMP/cargo-stderr.txt" >&2
+          exit "$status"
+      - name: Warnings of the manifests
+        if: ${{ !cancelled() }}
+        run: python3 scripts/conventions/warnings_gate.py check --job ci-manifests --cargo-stderr "$RUNNER_TEMP/cargo-stderr.txt"
+      - name: The listed warnings can be read, and the tests of the warnings gate
+        run: |
+          python3 scripts/conventions/warnings_gate.py validate
+          python3 -m unittest discover -s scripts/conventions -p 'test_warnings_gate.py'
       - name: Package the published crates without building
         run: scripts/release/publish.sh --dry-run --no-verify
 
-  # The API gate (docs/release.md, "API stability"): within 0.5 the public API of the published
+  # The API gate (docs/release.md, "API stability"): within 0.6 the public API of the published
   # crates only grows. cargo-semver-checks compares the rustdoc JSON of each published crate with
-  # that of the sources of 0.5.0 (scripts/api-gate/semver_checks.py: the tag v0.5.0), with the
-  # release type `minor`. While the workspace is at a preview of 0.6.0 it passes without building:
-  # the previews may change the API, and the release of 0.6.0 moves the baseline to it. The script documents all the
+  # that of the sources of 0.6.0 (scripts/api-gate/semver_checks.py: the commit of 0.6.0), with the
+  # release type `minor`. While the workspace is at a preview of 0.7.0 it passes without building:
+  # the previews may change the API, and the release of 0.7.0 moves the baseline to it. The script documents all the
   # crates in one `cargo doc` for each side, so the dependencies are checked once and not once per
   # crate, and the documentation of the baseline is cached under the baseline commit and the rustc
   # version: a run documents the pull request only. It runs when a pull request changes the sources
@@ -274,6 +383,8 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - name: Whether the published sources changed
         id: changes
         env:
@@ -336,52 +447,131 @@ jobs:
   # VirtualizationDemo playground test counts what the font metrics of macOS let into view, the Skia
   # emoji test needs a color emoji font Skia finds (the runner's is not matched), and the hot reload
   # watcher test failed under the load of this job (file events of Linux): those three run in the
-  # macOS job.
+  # macOS job. Every target of the packages is built (`--all-targets`: the examples and the
+  # benchmarks too, which are not run), so that the warnings gate sees all of them.
   linux:
     name: Build and test (Linux, the workspace)
     needs: changes
     if: needs.changes.outputs.linux == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # About 70 minutes on a usual runner; a slow one takes half again as long for the tests (two
+    # runs of main were cancelled at 90 minutes in the last step with every test passing).
+    timeout-minutes: 120
     env:
       CARGO_PROFILE_DEV_DEBUG: 0
       CARGO_PROFILE_TEST_DEBUG: 0
       RUSTFLAGS: -C link-arg=-fuse-ld=mold
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-linux
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/.ghcup \
+            /usr/share/swift /usr/local/share/boost /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/microsoft /opt/google /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/go /opt/hostedtoolcache/Ruby
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h /
       - name: System packages
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             xvfb xauth libx11-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxtst-dev \
             libgl1-mesa-dev libegl1-mesa-dev libfontconfig1-dev libfreetype6-dev libicu-dev pkg-config \
             fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji \
             libglib2.0-dev libgtk-3-dev libxkbcommon-dev libwayland-dev libvulkan-dev mold clang \
-            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev libgles-dev
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev libgles-dev mesa-vulkan-drivers
       - name: Test
         env:
           BENCHMARKS: ${{ github.event_name == 'pull_request' && '--exclude ferroui-benchmarks --exclude ferroui-treedatagrid-benchmarks' || '' }}
         run: |
           # shellcheck disable=SC2086
-          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello $BENCHMARKS \
+          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --workspace --locked --all-targets \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude 'ferroboard*' --exclude 'ferroribbon*' --exclude ferroui-progpu --exclude ferroui-progpu-rust $BENCHMARKS \
             -- --skip the_playground_realizes_what_is_in_view_and_recycles_its_containers \
             --skip text_layout_draws_mixed_direction_ligature_and_emoji_text \
             --skip watcher_revision_changed_during_preparation_discards_candidate_before_commit
+
+      # ProGPU's Vulkan/wgpu tests run on Mesa lavapipe in CI; concurrent device teardown
+      # across cargo test threads can SIGSEGV in lavapipe, so run them single-threaded (like ferroui-vulkan).
+      - name: Test ProGPU backends (single-threaded on Mesa lavapipe)
+        env:
+          FERROUI_PROGPU_TEST_REQUIRE: 1
+        run: |
+          xvfb-run -a cargo test --locked -p ferroui-progpu --lib --tests -- --test-threads=1
+          xvfb-run -a cargo test --locked -p ferroui-progpu-rust --lib --tests -- --test-threads=1
+
+      - name: Skia vs ProGPU and ProGPU.Rust pixel parity
+        env:
+          FERROUI_PROGPU_TEST_REQUIRE: 1
+        run: |
+          xvfb-run -a cargo test --locked -p ferroui-render-backends-comparison --features progpu,progpu-rust progpu_ -- --nocapture --test-threads=1
+
+      - name: Cranpose headless frame gate (Skia, ProGPU, ProGPU.Rust)
+        env:
+          GATE_FRAMES: 15
+          GATE_WARMUP: 5
+          PERF_TIER: 5
+        run: |
+          for renderer in skia progpu progpu-rust; do
+            for scenario in gauntlet wall patchwork; do
+              echo "::group::Linux Cranpose frame_gate ($renderer / $scenario)"
+              FERROUI_RENDERER=$renderer PERF_SCENARIO=$scenario \
+                xvfb-run -a cargo test --locked -p gauntlet-benchmark --features progpu,progpu-rust --test frame_gate scenario_of_the_environment -- --ignored --nocapture --test-threads=1
+              echo "::endgroup::"
+            done
+          done
 
       # The workspace run above builds ferroui-markup-xaml with `hot-reload` and `source-overlays`
       # on (ferroui-hot-reload and ferroui-designer ask for them, and features unify), and both
       # switch the indexed resource groups of compiled dictionaries off. The crate on its own is
       # built as an application builds it, so these are the tests of that path.
+      # The web fonts check of #1205 (docs/porting/web-fonts.md, section 11.1) with Skia and Vello.
+      - name: The web fonts check (Skia and Vello)
+        run: cargo test --locked -p ferroui-web-fonts-platform-tests --features skia,vello -- --nocapture --test-threads=1
+
       - name: Test the compiled resource groups (ferroui-markup-xaml on its own)
         run: xvfb-run -a cargo test --locked -p ferroui-markup-xaml --lib
 
-      - name: Test the detachable FerroBoard component
+      # The same run builds ferroui-base with `hot-reload`, which adds a field to every object of a
+      # debug build. The size guards of the object and the elements take that field off, and they
+      # also run here with the two packages on their own, as an application builds them (#1503).
+      - name: The size guards of the object and the elements (ferroui-base and ferroui-controls on their own)
+        run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object
+
+      # The components are members of the workspace (docs/release-components.md, section 3.1) but
+      # are left out of the run of the workspace above: FerroBoard is tested here, Ribbon in
+      # ferroribbon.yml on Linux, macOS and Windows.
+      # The FerroBoard run builds a second copy of the framework crates; the test executables of
+      # the workspace run above are no longer used and take several GB, which the runner's disk
+      # does not have to spare (No space left on device on main, 2026-12-11).
+      - name: Free the space of the workspace test executables
+        run: |
+          df -h /
+          # Test executables are `<name>-<16 hex>` files next to the build outputs
+          # (target/debug/build/<crate>/<hash>/out and target/debug/deps); build scripts and
+          # libraries stay, so the later steps rebuild only what they need.
+          find target/debug -type f -perm -u+x -regextype posix-extended \
+            -regex '.*/[A-Za-z0-9_]+-[0-9a-f]{16}' ! -name 'build-script-*' -delete || true
+          rm -rf target/debug/incremental
+          df -h /
+      - name: Test the FerroBoard component
         env:
           CARGO_BUILD_JOBS: 1
         run: |
@@ -390,6 +580,13 @@ jobs:
           export CARGO_TARGET_DIR="$PWD/target"
           source components/FerroBoard/scripts/env.sh
           python3 components/FerroBoard/scripts/check_component.py
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-linux
 
   # macOS: on a pull request only what runs on macOS alone: the native platform (AppKit,
   # ferroui-native), Metal, the desktop entry point, Skia with the fonts of the system (CoreText), and
@@ -406,11 +603,19 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: 0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-macos
       # The test binaries of the workspace no longer fit on the disk of the image: three full
       # runs of 2026-11-28 ended with "No space left on device" while linking. The image keeps
       # the Android SDK and several versions of Xcode that no step of this job uses; only the
@@ -431,14 +636,66 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           python3 scripts/ci/parallel_tests.py --jobs 3 --locked --lib --tests \
-            -p ferroui-native -p ferroui-metal -p ferroui-desktop -p ferroui-skia -p virtualization-demo \
+            -p ferroui-native -p ferroui-metal -p ferroui-desktop -p ferroui-skia-core -p ferroui-skia-graphite -p ferroui-skia -p virtualization-demo \
             -p ferroui-hot-reload
           cargo check --locked -p control-catalog-desktop
+      - name: Test ProGPU and ProGPU.Rust on macOS Metal
+        if: github.event_name == 'pull_request'
+        env:
+          FERROUI_PROGPU_TEST_REQUIRE: 1
+        run: |
+          cargo test --locked -p ferroui-progpu --lib --tests -- --test-threads=1
+          cargo test --locked -p ferroui-progpu-rust --lib --tests -- --test-threads=1
+      # The web fonts check of #1205 (tests/FerroUI.WebFonts.Platforms, docs/porting/web-fonts.md,
+      # section 11.1) with Skia and Vello: its lines (WEBFONTS ...) are the evidence of the table.
+      # On its own it resolves the build script of skia-bindings as the step above does (the same
+      # units, checked with cargo's unit graph), so it reuses that Skia build from source.
+      - name: The web fonts check (Skia and Vello)
+        if: github.event_name == 'pull_request'
+        run: cargo test --locked -p ferroui-web-fonts-platform-tests --features skia,vello -- --nocapture --test-threads=1
+      # In the run of the workspace the check is built with its features in the same selection: a
+      # build of it alone would resolve the build dependencies of skia-bindings differently and build
+      # Skia from source a second time. Its binary is then run once more for its lines.
       - name: Test the workspace
         if: github.event_name != 'pull_request'
         run: |
           python3 scripts/ci/parallel_tests.py --jobs 3 --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude 'ferroboard*' --exclude 'ferroribbon*' \
+            --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello
+      # The executable is the one cargo reports for the selection of the step above (the same
+      # arguments, so the same units, and nothing is built again): test executables are not under
+      # `target/debug/deps` with every cargo.
+      - name: The web fonts check (Skia and Vello, from the run of the workspace)
+        if: github.event_name != 'pull_request'
+        run: |
+          bin="$(cargo test --no-run --message-format=json --workspace --locked --lib --tests \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude 'ferroboard*' --exclude 'ferroribbon*' \
+            --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello \
+            | python3 -c '
+          import json, sys
+          for line in sys.stdin:
+              try:
+                  message = json.loads(line)
+              except ValueError:
+                  continue
+              target = message.get("target") or {}
+              if message.get("executable") and target.get("name") == "ferroui_web_fonts_platform_tests":
+                  print(message["executable"])
+          ' | tail -n 1)"
+          if [ -z "$bin" ] || [ ! -x "$bin" ]; then
+            echo "::error::cargo reported no test executable of ferroui-web-fonts-platform-tests"
+            exit 1
+          fi
+          "$bin" --nocapture --test-threads=1
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-macos
 
   # The Windows platform backend (docs/porting/win32-platform.md, section 10.3). This job is the
   # only place the backend runs: it is written and checked for the Windows target on other
@@ -473,11 +730,15 @@ jobs:
       # declarations, not code that libclang compiles. The image of Visual Studio 2022 is no
       # way out: it builds the binding, and the smoke runs through ANGLE do not end on it.
       BINDGEN_EXTRA_CLANG_ARGS: -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
+      # ProGPU.Native builds with clang-cl against the same MSVC 14.52 STL headers.
+      CXXFLAGS: -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       # The long steps that test Windows alone (the ten-run teardown loops, the HelloWorld samples, the
       # automation tests of the IntegrationTestApp, GpuInterop, the WinUI theme gallery) run on a pull
       # request only when it changes the Windows sources; every other run runs them.
@@ -499,6 +760,12 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-windows
       # Without the default feature `angle`: the backend with software rendering alone, which is
       # what builds where there is no libclang.
       - name: Build the backend and its example (without ANGLE)
@@ -649,6 +916,12 @@ jobs:
         run: cargo test --locked -p ferroui-desktop --lib
       - name: The desktop crate with Vello and without Skia (#306)
         run: cargo check --locked -p ferroui-desktop --no-default-features --features vello --example hello_window
+      # The web fonts check of #1205 (docs/porting/web-fonts.md, section 11.1) with Skia, Vello and
+      # Direct2D, where the Skia backend is built.
+      - name: The web fonts check (Skia, Vello and Direct2D)
+        if: ${{ steps.skia.outputs.raster == 'true' }}
+        timeout-minutes: 30
+        run: cargo test --locked -p ferroui-web-fonts-platform-tests --features skia,vello,direct2d -- --nocapture --test-threads=1
       - name: hello_window for two seconds
         if: ${{ steps.skia.outputs.raster == 'true' }}
         timeout-minutes: 30
@@ -678,6 +951,38 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 30
         run: cargo build --locked -p hello-world --no-default-features --features direct2d
+      # The tests of the Direct2D backend, which the step above only builds against: on the device
+      # of the runner (the crate asks for a hardware D3D11 device; the image has no GPU, and its
+      # display adapter answers). Without this step a broken test of the crate reached main unseen.
+      - name: Tests of the Direct2D backend
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: cargo test --locked -p ferroui-direct2d --lib
+      - name: Tests of ProGPU and ProGPU.Rust backends on Windows
+        if: ${{ !cancelled() }}
+        timeout-minutes: 45
+        env:
+          FERROUI_PROGPU_TEST_REQUIRE: 1
+        run: |
+          cargo test --locked -p ferroui-progpu --lib --tests -- --test-threads=1
+          cargo test --locked -p ferroui-progpu-rust --lib --tests -- --test-threads=1
+      - name: Cranpose benchmark validation on Windows (Skia ANGLE, Skia Software, ProGPU, ProGPU.Rust)
+        if: ${{ steps.skia.outputs.raster == 'true' }}
+        timeout-minutes: 30
+        run: |
+          cargo build --locked -p gauntlet-benchmark --features progpu,progpu-rust --bin perf-compare-ferroui
+          for cfg in "skia:angle" "skia:software" "progpu:" "progpu-rust:"; do
+            renderer="${cfg%%:*}"
+            mode="${cfg#*:}"
+            for scenario in gauntlet wall patchwork; do
+              echo "::group::Windows Cranpose ($renderer / ${mode:-default} / $scenario)"
+              FERROUI_RENDERER="$renderer" FRAMES_RENDERING="$mode" PERF_SCENARIO="$scenario" PERF_TIER=3 \
+                PERF_MEASURE_FRAMES=10 PERF_WARMUP_FRAMES=3 \
+                ./target/debug/perf-compare-ferroui.exe | tee "$RUNNER_TEMP/win-$renderer-$scenario.log"
+              grep -q '^PERF_RESULT ' "$RUNNER_TEMP/win-$renderer-$scenario.log"
+              echo "::endgroup::"
+            done
+          done
       # Upstream's integration tests of the backend (tests/FerroUI.IntegrationTests.Win32): windows
       # of the window class on the desktop of the runner, in every state, with every kind of
       # decorations, their client area and bounds compared with the screen. One binary without
@@ -746,7 +1051,7 @@ jobs:
           FERROUI_SMOKE_EXIT_MS: 120000
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
           result=0
           for mode in software angle; do
             echo "::group::The catalog with the rendering mode $mode"
@@ -817,7 +1122,7 @@ jobs:
           FERROUI_SMOKE_RENDERING: software
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
           timeout 600 ./target/debug/control-catalog-desktop.exe
           wc -l "$FERROUI_SMOKE_A11Y_TREE"
           tail -n 1 "$FERROUI_SMOKE_A11Y_TREE"
@@ -896,6 +1201,13 @@ jobs:
           name: winui-theme-gallery-windows
           path: target/winui-theme
           if-no-files-found: ignore
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-windows
 
   browser:
     name: Check (browser, wasm32-unknown-emscripten)
@@ -912,9 +1224,17 @@ jobs:
       CARGO_PROFILE_BROWSER_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: ./.github/actions/browser-toolchain
         with:
           cache-key: browser-check
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-browser
       - name: Script module (type check, lint, bundle, pixel and text input tests)
         run: |
           node scripts/browser/build-webapp.mjs build
@@ -948,6 +1268,13 @@ jobs:
           name: control-catalog-browser-screenshot
           path: target/browser/screenshots
           if-no-files-found: ignore
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-browser
 
   # The Linux desktop platform on a real X server (docs/porting/x11-platform.md, section 13). The
   # crate is developed on a Mac, where it is compiled for Linux and its tests run without a server;
@@ -971,16 +1298,27 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: 0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           key: x11
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-x11
       # The X libraries are opened at run time (nothing links them); Skia links FreeType and
       # Fontconfig, and needs a font to answer for the default family.
       - name: System packages
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             xvfb xauth x11-utils x11-xserver-utils xclip openbox dbus dbus-daemon locales \
@@ -1050,7 +1388,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           FERROUI_VULKAN_TEST_REQUIRE: 1
-        run: cargo test --locked -p ferroui-skia --test vulkan_frames -- --nocapture
+        run: cargo test --locked -p ferroui-skia-ganesh --features vulkan --test vulkan_frames -- --nocapture
       # The input methods over D-Bus against doubles of the IBus and Fcitx services: first over a
       # socket pair, without a bus (as on every host), then on a private session bus, where the
       # doubles take and release the well-known names for real (one test at a time: the names are
@@ -1233,6 +1571,21 @@ jobs:
       - name: The GpuInterop sample compiles
         if: ${{ !cancelled() }}
         run: cargo check --locked -p gpu-interop --all-targets
+      - name: Cranpose benchmark validation on X11 (Skia GLX/Vulkan/Software, ProGPU, ProGPU.Rust)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --locked -p gauntlet-benchmark --features progpu,progpu-rust --bin perf-compare-ferroui
+          for cfg in "skia:glx" "skia:vulkan" "skia:software" "progpu:" "progpu-rust:"; do
+            renderer="${cfg%%:*}"
+            mode="${cfg#*:}"
+            echo "::group::X11 Cranpose ($renderer / ${mode:-default})"
+            LIBGL_ALWAYS_SOFTWARE=1 FERROUI_GLX_IGNORE_RENDERER_BLACKLIST=1 FERROUI_RENDERER="$renderer" FRAMES_RENDERING="$mode" \
+              PERF_SCENARIO=gauntlet PERF_TIER=3 PERF_MEASURE_FRAMES=10 PERF_WARMUP_FRAMES=3 \
+              xvfb-run -a --server-args="-screen 0 1280x1024x24" \
+              timeout 120 target/debug/perf-compare-ferroui | tee "$RUNNER_TEMP/x11-$renderer-${mode:-default}.log"
+            grep -q '^PERF_RESULT ' "$RUNNER_TEMP/x11-$renderer-${mode:-default}.log"
+            echo "::endgroup::"
+          done
       - name: The same with two monitors (xrandr --setmonitor)
         if: ${{ !cancelled() }}
         run: |
@@ -1244,6 +1597,13 @@ jobs:
             xrandr --setmonitor FERRO-B 640/169x1024/271+640+0 none
             xrandr --listmonitors
             timeout 300 target/debug/examples/x11_window --smoke --expect-screens=2 --skip=clipboard'
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-x11
 
   # One check for the whole workflow: it fails when a job failed or was cancelled, and passes when
   # the jobs a pull request does not need were skipped. A branch protection rule can require it
@@ -1261,11 +1621,28 @@ jobs:
 
   result:
     name: CI result
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
     needs: [changes, conventions, api-gate, linux, macos, windows, browser, x11]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The rows of docs/warnings that no job reported although their files were compiled: the
+      # warning is gone and the row should go too (docs/ci.md, "Compiler warnings"). Only a run of
+      # every build job can tell (a push to main, the nightly run, a run by hand); it never fails.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        continue-on-error: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          pattern: warnings-ci-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/warnings
+      - name: Listed warnings no job reported
+        continue-on-error: true
+        run: |
+          shopt -s nullglob
+          python3 scripts/conventions/warnings_gate.py stale \
+            --expect ci-linux,ci-macos,ci-windows,ci-browser,ci-x11 "$RUNNER_TEMP"/warnings/*.json
       - name: The results of the jobs
         env:
           RESULTS: ${{ toJSON(needs) }}

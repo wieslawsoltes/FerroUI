@@ -84,6 +84,8 @@ macro_rules! test_class {
         $crate::ferro_class!($name: $base);
         $crate::ferro_impl_classes!($name: $crate::FerroObjectImpl);
 
+        // Generated for every test class: not every test creates instances of its classes.
+        #[allow(dead_code)]
         impl $name {
             pub fn construct() -> Self {
                 Self { base: $base::construct() }

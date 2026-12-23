@@ -2,9 +2,10 @@ use std::rc::Rc;
 
 use crate::media::text_formatting::{
     FormattedTextSource, FormattingObjectPool, GenericTextParagraphProperties, GenericTextRunProperties,
-    ITextDrawingSink, ITextSource, InterWordJustification, PlainTextLayoutRequest, TextCollapsingProperties,
-    TextEndOfParagraph, TextFormatter, TextFormatterImpl, TextLine, TextLineImpl, TextParagraphProperties, TextRun,
-    TextRunCache, TextRunCacheLayout, TextRunProperties, TextParagraphStyle, TextParagraphStyles,
+    ITextDrawingSink, ITextSource, InterWordJustification, PlainTextLayoutRequest, ShapedTextRun,
+    TextCollapsingProperties, TextEndOfParagraph, TextFormatter, TextFormatterImpl, TextLine, TextLineBreak,
+    TextLineImpl, TextLineMetricsMode, TextParagraphProperties, TextParagraphStyle, TextParagraphStyles, TextRun,
+    TextRunCache, TextRunCacheLayout, TextRunProperties, TextShaper, TextShaperOptions,
 };
 use crate::media::{
     BaselineAlignment, CharacterHit, FlowDirection, FontFeatureCollection, FontManager, IBrush, TextAlignment,
@@ -73,7 +74,7 @@ impl Default for TextLayoutOptions {
 
 /// Represents a multi line text layout.
 pub struct TextLayout {
-    text_source: Rc<dyn ITextSource>,
+    text_source: Option<Rc<dyn ITextSource>>,
     paragraph_properties: Rc<dyn TextParagraphProperties>,
     text_trimming: Rc<dyn TextTrimming>,
     text_lines: Vec<Rc<dyn TextLine>>,
@@ -107,10 +108,6 @@ pub struct TextLayout {
 /// How far inside its exact bounds a width hold is kept: the formatter compares widths with a
 /// tolerance, so a width within it of a bound may break either way.
 const WIDTH_HOLD_MARGIN: f64 = 0.01;
-
-/// The code units on each side of a line end that the break check reads: the rules of UAX #14 look
-/// at a few units around a break (and across the spaces before it).
-const WIDTH_HOLD_CONTEXT: usize = 32;
 
 impl TextLayout {
     /// Initializes a new instance of the `TextLayout` class.
@@ -209,7 +206,7 @@ impl TextLayout {
     ) -> Self {
         crate::perf_count!(TextLayoutsCreated);
         let mut text_layout = Self {
-            text_source,
+            text_source: Some(text_source),
             paragraph_properties,
             text_trimming: text_trimming.unwrap_or_else(<dyn TextTrimming>::none),
             text_lines: Vec::new(),
@@ -230,8 +227,150 @@ impl TextLayout {
         };
 
         text_layout.text_lines = text_layout.create_text_lines();
+        text_layout.text_source = None;
 
         text_layout
+    }
+
+    /// Fast path for short, single-line, printable ASCII plain text with no wrapping or
+    /// collapsing required. Bypasses `SimpleTextSource`, BiDi analysis, `FormattingObjectPool`
+    /// list rentals, `coalesce_levels`, `UnshapedTextRun`, `LineBreakEnumerator`, and
+    /// `split_text_runs`, while producing metrics, line runs, and `TextEndOfParagraph` identical
+    /// to [`from_text_source`](Self::from_text_source).
+    #[allow(clippy::too_many_arguments)]
+    fn try_create_single_line_ascii(
+        text: &str,
+        paragraph_properties: &Rc<dyn TextParagraphProperties>,
+        text_trimming: &Rc<dyn TextTrimming>,
+        max_width: f64,
+        max_height: f64,
+        max_lines: i32,
+        text_run_cache: &Option<Rc<TextRunCache>>,
+    ) -> Option<Self> {
+        const MAX_FAST_ASCII_LEN: usize = 128;
+        let bytes = text.as_bytes();
+        if bytes.is_empty() || bytes.len() > MAX_FAST_ASCII_LEN {
+            return None;
+        }
+        if !(max_width > 0.0 && max_height > 0.0) {
+            return None;
+        }
+        if paragraph_properties.flow_direction() != FlowDirection::LeftToRight
+            || paragraph_properties.line_metrics_mode() != TextLineMetricsMode::GlyphTypeface
+            || paragraph_properties.indent() != 0.0
+            || paragraph_properties.paragraph_indent() != 0.0
+        {
+            return None;
+        }
+        let run_properties = paragraph_properties.default_text_run_properties();
+        if run_properties.font_features().is_some() {
+            return None;
+        }
+        let is_trimming_none = Rc::ptr_eq(text_trimming, &<dyn TextTrimming>::none());
+        let no_wrap_no_trim = paragraph_properties.text_wrapping() == TextWrapping::NoWrap && is_trimming_none;
+        if !no_wrap_no_trim
+            && max_width.is_finite()
+            && (bytes.len() as f64) * run_properties.effective_font_rendering_em_size() * 0.45 > max_width
+        {
+            return None;
+        }
+        let glyph_typeface = run_properties.cached_glyph_typeface();
+        if !bytes.iter().all(|&b| (0x20..0x7F).contains(&b) && glyph_typeface.covers_ascii(u16::from(b))) {
+            return None;
+        }
+        if !<dyn TextFormatter>::current().is_default_formatter() {
+            return None;
+        }
+
+        let mut utf16 = Vec::with_capacity(bytes.len());
+        for &b in bytes {
+            utf16.push(u16::from(b));
+        }
+        let utf16_mem = ReadOnlyMemory::from_vec(utf16);
+
+        let shaper_options = TextShaperOptions::with_all(
+            glyph_typeface,
+            run_properties.effective_font_rendering_em_size(),
+            0,
+            run_properties.culture_info().cloned(),
+            paragraph_properties.default_incremental_tab(),
+            paragraph_properties.letter_spacing() * run_properties.font_scale(),
+            None,
+        );
+
+        let shaped_buffer = TextShaper::current().shape_text(&utf16_mem, &shaper_options);
+        let total_advance = shaped_buffer.total_glyph_advance();
+        let fits = max_width.is_infinite() || (total_advance.is_finite() && total_advance + 1e-6 < max_width);
+        if !fits && !no_wrap_no_trim {
+            return None;
+        }
+
+        let _layout_guard = text_run_cache.as_ref().map(TextRunCacheLayout::begin);
+        let shaped_run = ShapedTextRun::new(shaped_buffer, run_properties.clone());
+        shaped_run.set_tab_presence(false);
+        let shaped_run_rc: Rc<dyn TextRun> = Rc::new(shaped_run);
+        let eop: Rc<dyn TextRun> = Rc::new(TextEndOfParagraph::new());
+        let text_source_length = bytes.len() as i32 + eop.length();
+        let next_line_break = Some(TextLineBreak::new_rc(Some(eop.clone()), FlowDirection::LeftToRight, false));
+
+        let text_line = TextLineImpl::new(
+            vec![shaped_run_rc, eop],
+            0,
+            text_source_length,
+            max_width,
+            paragraph_properties.clone(),
+            FlowDirection::LeftToRight,
+            next_line_break,
+            false,
+        );
+        if let Some(cache) = text_run_cache.as_deref() {
+            cache.adopt_line_glyph_runs(&TextLine::text_runs(&*text_line));
+            text_line.finalize_line();
+            cache.keep_line_glyph_runs(&TextLine::text_runs(&*text_line));
+        } else {
+            text_line.finalize_line();
+        }
+        if !is_trimming_none && text_line.has_overflowed() {
+            return None;
+        }
+
+        crate::perf_count!(TextLayoutsCreated);
+        crate::perf_count!(TextLinesFormatted);
+
+        let line_dyn: Rc<dyn TextLine> = text_line;
+        let width_incl = line_dyn.width_including_trailing_whitespace();
+        let metrics = CachedMetrics {
+            height: line_dyn.height(),
+            baseline: line_dyn.baseline(),
+            width: line_dyn.width(),
+            width_including_trailing_whitespace: width_incl,
+        };
+        let widest_line = (width_incl > 0.0).then_some(0);
+
+        Some(Self {
+            text_source: None,
+            paragraph_properties: paragraph_properties.clone(),
+            text_trimming: text_trimming.clone(),
+            text_lines: vec![line_dyn],
+            paragraph_styles: None,
+            line_placements: vec![LinePlacement {
+                origin: Point::default(),
+                width: max_width,
+                properties: paragraph_properties.clone(),
+            }],
+            metrics,
+            ink: std::cell::Cell::new(None),
+            widest_line,
+            text_run_cache: text_run_cache.clone(),
+            text_source_length,
+            max_width,
+            max_height,
+            max_lines,
+            width_hold: std::cell::Cell::new(None),
+            truncated_by_height: false,
+            truncated_by_max_lines: false,
+            shared: false,
+        })
     }
 
     /// The layout of the plain text `text`: one run of the default run properties of
@@ -259,6 +398,17 @@ impl TextLayout {
         text_run_cache: Option<Rc<TextRunCache>>,
     ) -> Rc<Self> {
         let create = || {
+            if let Some(layout) = Self::try_create_single_line_ascii(
+                text,
+                paragraph_properties,
+                text_trimming,
+                max_width,
+                max_height,
+                max_lines,
+                &text_run_cache,
+            ) {
+                return layout;
+            }
             Self::from_text_source(
                 text_source(),
                 paragraph_properties.clone(),
@@ -536,7 +686,7 @@ impl TextLayout {
             // than the width) is not held. A line that ends with white space ends at one (the
             // formatter breaks inside a word only where no opportunity fits, and white space
             // before a word is one); the others are checked.
-            if line.trailing_whitespace_length() == 0 && !Self::ends_at_break_opportunity(&run, &next_run) {
+            if line.trailing_whitespace_length() == 0 && !TextFormatterImpl::is_break_after(&*run, Some(&next_run)) {
                 return None;
             }
 
@@ -555,30 +705,6 @@ impl TextLayout {
         (low < high).then_some((low, high))
     }
 
-    /// Whether UAX #14 has a break opportunity between the text of `run` and the text of `next`,
-    /// read from a few code units on each side.
-    fn ends_at_break_opportunity(run: &Rc<dyn TextRun>, next_run: &Rc<dyn TextRun>) -> bool {
-        use crate::media::text_formatting::unicode::LineBreakEnumerator;
-
-        let tail = run.text_span();
-        let head = next_run.text_span();
-        let tail = &tail[tail.len().saturating_sub(WIDTH_HOLD_CONTEXT)..];
-        let head = &head[..head.len().min(WIDTH_HOLD_CONTEXT)];
-        let mut joined = [0u16; 2 * WIDTH_HOLD_CONTEXT];
-        joined[..tail.len()].copy_from_slice(tail);
-        joined[tail.len()..tail.len() + head.len()].copy_from_slice(head);
-        let mut breaks = LineBreakEnumerator::new(&joined[..tail.len() + head.len()]);
-        let mut at_end = false;
-        while let Some(line_break) = breaks.move_next() {
-            let position = line_break.position_wrap() as usize;
-            if position >= tail.len() {
-                at_end = position == tail.len();
-                break;
-            }
-        }
-        at_end
-    }
-
     /// Draws the text layout.
     ///
     /// * `context` — the drawing context.
@@ -591,6 +717,25 @@ impl TextLayout {
         for (index, text_line) in self.text_lines.iter().enumerate() {
             let offset = self.line_origin(index);
             text_line.draw(context, Point::new(origin.x + offset.x, origin.y + offset.y));
+        }
+    }
+
+    /// Draws the already shaped text layout with `foreground` substituting for each run's
+    /// foreground brush, avoiding re-shaping and layout invalidation on color-only updates.
+    #[doc(hidden)]
+    pub fn draw_with_foreground(
+        &self,
+        context: &mut dyn ITextDrawingSink,
+        origin: Point,
+        foreground: Option<&Rc<dyn crate::media::IBrush>>,
+    ) {
+        if self.text_lines.is_empty() {
+            return;
+        }
+
+        for (index, text_line) in self.text_lines.iter().enumerate() {
+            let offset = self.line_origin(index);
+            text_line.draw_with_foreground(context, Point::new(origin.x + offset.x, origin.y + offset.y), (foreground,));
         }
     }
 
@@ -919,14 +1064,21 @@ impl TextLayout {
             let candidate: Option<Rc<dyn TextLine>> = if zero_constraint {
                 Some(TextFormatterImpl::create_empty_text_line(0, width, &properties))
             } else {
-                text_formatter.format_line_with_cache(&*self.text_source, self.text_source_length,
+                let text_source = self.text_source.as_deref().expect("text source present during layout");
+                text_formatter.format_line_with_cache(text_source, self.text_source_length,
                     width, &properties, previous_line_break.as_ref(), self.text_run_cache.as_deref())
                     .filter(|line| line.as_any().is::<TextLineImpl>())
             };
 
             let Some(mut line) = candidate else {
                 if previous_line.as_ref().is_none_or(|line| line.new_line_length() > 0) {
-                    let line = TextFormatterImpl::create_empty_text_line(self.text_source_length, width, &properties);
+                    let line_indent = TextFormatterImpl::get_line_indent(&*properties, previous_line_break.as_ref());
+                    let line = TextFormatterImpl::create_indented_empty_text_line(
+                        self.text_source_length,
+                        width,
+                        &properties,
+                        line_indent,
+                    );
                     self.line_placements.push(LinePlacement { origin, width, properties });
                     self.update_metrics(&*line, origin, indent, &mut first);
                     self.metrics.height += after;
@@ -936,7 +1088,6 @@ impl TextLayout {
                 }
                 break;
             };
-            self.text_source_length += line.length();
             let has_real_content = line.length() > line.new_line_length();
 
             if !text_lines.is_empty() && self.max_height != f64::INFINITY
@@ -963,8 +1114,11 @@ impl TextLayout {
                 }
                 break;
             }
+            // FerroLean: truncated_line_excluded_from_source_length
+            self.text_source_length += line.length();
             if line.has_overflowed() && !self.is_trimming_none() {
-                line = line.collapse(&[self.get_collapsing_properties(width, &properties)]);
+                let collapsed_width = width - Self::formatter_line_indent(&*line);
+                line = line.collapse(&[self.get_collapsing_properties(collapsed_width, &properties)]);
             }
 
             self.line_placements.push(LinePlacement { origin, width, properties });
@@ -997,7 +1151,11 @@ impl TextLayout {
         result
     }
 
+    // Out of line: the formatted lines and the empty last line update the metrics the same way.
+    #[inline(never)]
     fn update_metrics(&mut self, current_line: &dyn TextLine, origin: Point, indent: f64, first: &mut bool) {
+        // An indented line occupies its indent as well, so a host sized to the layout fits it.
+        let indent = indent + Self::formatter_line_indent(current_line);
         let metrics = &mut self.metrics;
 
         // 1) Accumulate total layout height by adding the line's Height.
@@ -1028,6 +1186,12 @@ impl TextLayout {
     /// `_textTrimming == TextTrimming.None`.
     fn is_trimming_none(&self) -> bool {
         Rc::ptr_eq(&self.text_trimming, &<dyn TextTrimming>::none())
+    }
+
+    /// The indent the formatter gave the line, on top of the one of a paragraph style.
+    #[inline(never)]
+    fn formatter_line_indent(line: &dyn TextLine) -> f64 {
+        line.as_any().downcast_ref::<TextLineImpl>().map_or(0.0, TextLineImpl::line_indent)
     }
 
     /// Gets the `TextCollapsingProperties` for current text trimming mode.

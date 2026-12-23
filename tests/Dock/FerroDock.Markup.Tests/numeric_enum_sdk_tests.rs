@@ -53,7 +53,7 @@ fn model_compiled_numeric_enum_literals_retain_original_values_nullable_and_pare
                 && window.owner_mode().to_raw() == -19
                 && window.is_modal(),
         );
-        let settings = from_markup_value::<Rc<ferrodock_settings::DockSettingsOptions>>(&Some(
+        let settings = from_markup_value::<Rc<ferrodock::settings::DockSettingsOptions>>(&Some(
             load("CoreNumericSettingsOptionsRoot"),
         ))
         .unwrap();
@@ -89,7 +89,7 @@ fn model_compiled_numeric_enum_literals_retain_original_values_nullable_and_pare
                 && root.pinned_dock_display_mode_override().map(|v| v.to_raw()) == Some(i32::MIN)
                 && root.floating_window_host_mode().to_raw() == -17,
         );
-        let settings = from_markup_value::<Rc<ferrodock_settings::DockSettingsOptions>>(&Some(
+        let settings = from_markup_value::<Rc<ferrodock::settings::DockSettingsOptions>>(&Some(
             load("CoreNumericHostSettingsRoot"),
         ))
         .unwrap();
@@ -156,7 +156,7 @@ fn runtime_emitter_uses_explicit_factory_with_source_narrowing_and_no_guessed_fa
             assert!(source.contains(expected), "{source}");
         }
         for (value, expected) in [("2147483648", i32::MIN), ("-2147483649", i32::MAX)] {
-            let document=format!("<core:DockWindowOptions xmlns:core=\"clr-namespace:FerroDock.Model.Core;assembly=FerroDock.Model\" OwnerMode=\"{value}\" />");
+            let document=format!("<core:DockWindowOptions xmlns:core=\"clr-namespace:FerroDock.Model.Core;assembly=FerroDock\" OwnerMode=\"{value}\" />");
             let output = ferroui_markup_xaml_loader::rust_emitter::compile_documents(
                 &[("Outside.xaml", &document)],
                 None,
@@ -169,7 +169,7 @@ fn runtime_emitter_uses_explicit_factory_with_source_narrowing_and_no_guessed_fa
                 "{value}: {source}"
             );
         }
-        let document="<model:Document xmlns:model=\"clr-namespace:FerroDock.Model.ReactiveUI.Controls;assembly=FerroDock.Model.ReactiveUI\" MdiState=\"123\" />";
+        let document="<model:Document xmlns:model=\"clr-namespace:FerroDock.Model.ReactiveUI.Controls;assembly=FerroDock\" MdiState=\"123\" />";
         let output = ferroui_markup_xaml_loader::rust_emitter::compile_documents(
             &[("Closed.xaml", document)],
             None,

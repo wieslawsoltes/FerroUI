@@ -24,7 +24,6 @@ pub mod gpu;
 pub mod gl_window;
 pub mod helpers;
 pub mod perf;
-#[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
 mod shadow_gaussian;
 pub mod scene;
 pub mod vello_extensions;
@@ -40,6 +39,7 @@ mod geometry_group_impl;
 mod geometry_impl;
 mod glyph_run_impl;
 mod i_drawable_bitmap_impl;
+mod image_memory;
 mod immutable_bitmap;
 mod line_geometry_impl;
 mod platform_render_interface;
@@ -77,10 +77,10 @@ pub use surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateIn
 pub use transformed_geometry_impl::TransformedGeometryImpl;
 pub use vello_application_extensions::VelloApplicationExtensions;
 pub use vello_backend_context::VelloContext;
-pub use vello_options::{VelloOptions, VelloRenderingMode};
+pub use vello_options::{DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, VelloOptions, VelloRenderingMode};
 pub use vello_platform::VelloPlatform;
 pub use vello_region_impl::VelloRegionImpl;
-pub use vello_typeface::{bold_simulation_outline_width, VelloFontFace, VelloTypeface, OBLIQUE_SKEW};
+pub use vello_typeface::{bold_simulation_outline_width, typeface_simulator_of, VelloFontFace, VelloTypeface, OBLIQUE_SKEW};
 pub use writeable_bitmap_impl::WriteableBitmapImpl;
 
 #[cfg(test)]

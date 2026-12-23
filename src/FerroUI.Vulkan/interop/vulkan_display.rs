@@ -274,7 +274,14 @@ impl SwapchainParameters {
             } else {
                 capabilities.current_transform
             },
-            composite_alpha: if capabilities
+            // On Android prefer OPAQUE composite alpha so SurfaceFlinger HWC can scan out directly
+            // without a full-screen alpha-blending pass; on desktop preserve PRE_MULTIPLIED for
+            // transparent windows when supported.
+            composite_alpha: if cfg!(target_os = "android")
+                && capabilities.supported_composite_alpha.contains(vk::CompositeAlphaFlagsKHR::OPAQUE)
+            {
+                vk::CompositeAlphaFlagsKHR::OPAQUE
+            } else if capabilities
                 .supported_composite_alpha
                 .contains(vk::CompositeAlphaFlagsKHR::PRE_MULTIPLIED)
             {
@@ -638,12 +645,16 @@ impl VulkanDisplay {
     }
 
     fn record_blit(&self, command_buffer: &VulkanCommandBuffer, image: &VulkanImage, size: PixelSize) {
+        // Copy 1:1 anchored at top-left rather than stretching an old-size image across a resized
+        // swap chain (eliminates rubber-banding on OUT_OF_DATE resize races).
+        let copy_w = image.size().width.min(size.width).max(1);
+        let copy_h = image.size().height.min(size.height).max(1);
         let src_blit_region = vk::ImageBlit {
             src_offsets: [
                 vk::Offset3D::default(),
-                vk::Offset3D { x: image.size().width, y: image.size().height, z: 1 },
+                vk::Offset3D { x: copy_w, y: copy_h, z: 1 },
             ],
-            dst_offsets: [vk::Offset3D::default(), vk::Offset3D { x: size.width, y: size.height, z: 1 }],
+            dst_offsets: [vk::Offset3D::default(), vk::Offset3D { x: copy_w, y: copy_h, z: 1 }],
             src_subresource: vk::ImageSubresourceLayers {
                 aspect_mask: vk::ImageAspectFlags::COLOR,
                 layer_count: 1,
@@ -663,7 +674,7 @@ impl VulkanDisplay {
             self.current_image(),
             vk::ImageLayout::TRANSFER_DST_OPTIMAL,
             &[src_blit_region],
-            vk::Filter::LINEAR,
+            vk::Filter::NEAREST,
         );
     }
 
@@ -693,6 +704,7 @@ impl VulkanDisplay {
         // The slot's fence now belongs to this frame: the next frame takes the other slot.
         self.frame_ring.set(self.frame_ring.get().advanced());
 
+        self.platform_surface.on_before_present();
         let (call_result, result) = self.context.device_api().vk_queue_present_khr(
             self.context.main_queue_handle(),
             render_finished.handle(),
@@ -700,15 +712,31 @@ impl VulkanDisplay {
             self.next_image.get(),
         );
         match SwapchainResult::of_present(call_result, result) {
-            SwapchainResult::Success => Ok(()),
-            // Presented (suboptimal), or not presented because the swap chain is out of date: the
-            // frame is not a failure, and the swap chain is looked at before the next one.
-            outcome @ (SwapchainResult::Suboptimal | SwapchainResult::OutOfDate) => {
-                self.state.set(self.state.get().after(outcome));
+            SwapchainResult::Success => {
+                self.platform_surface.on_after_present();
                 Ok(())
             }
-            SwapchainResult::SurfaceLost => vk::Result::ERROR_SURFACE_LOST_KHR.throw_on_error("vkQueuePresentKHR"),
-            SwapchainResult::Failed(result) => result.throw_on_error("vkQueuePresentKHR"),
+            // Presented (suboptimal): the swap chain is looked at before the next frame.
+            SwapchainResult::Suboptimal => {
+                self.platform_surface.on_after_present();
+                self.state.set(self.state.get().after(SwapchainResult::Suboptimal));
+                Ok(())
+            }
+            // Not presented because the swap chain is out of date: roll back staged surface
+            // state and recreate the swap chain before the next frame.
+            SwapchainResult::OutOfDate => {
+                self.platform_surface.on_present_aborted();
+                self.state.set(self.state.get().after(SwapchainResult::OutOfDate));
+                Ok(())
+            }
+            SwapchainResult::SurfaceLost => {
+                self.platform_surface.on_present_aborted();
+                vk::Result::ERROR_SURFACE_LOST_KHR.throw_on_error("vkQueuePresentKHR")
+            }
+            SwapchainResult::Failed(result) => {
+                self.platform_surface.on_present_aborted();
+                result.throw_on_error("vkQueuePresentKHR")
+            }
         }
     }
 

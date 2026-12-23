@@ -78,9 +78,37 @@ static int q_css_weight(double weight) {
     }
   return 900;
 }
-static bool q_system_family(const char *name) {
+// The default family: no name, or the names FerroUI gives it. It resolves as
+// the Skia backend resolves it (`legacy_make_typeface` with no family: a Core
+// Text descriptor without a name), so the two backends lay the same text out
+// with the same face (#640: the system UI font made the lines of Quartz about
+// 7 % taller than Skia's).
+static bool q_default_family(const char *name) {
   return !name || !*name || !strcmp(name, "Default") ||
-         !strcmp(name, "$Default") || !strcmp(name, ".AppleSystemUIFont");
+         !strcmp(name, "$Default");
+}
+// The hidden family of the system UI font, asked for by its name.
+static bool q_system_family(const char *name) {
+  return name && !strcmp(name, ".AppleSystemUIFont");
+}
+static CFStringRef q_default_family_name(void) {
+  static CFStringRef cached = NULL;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    CTFontDescriptorRef desc =
+        CTFontDescriptorCreateWithAttributes((__bridge CFDictionaryRef)@{});
+    CTFontRef font =
+        desc ? CTFontCreateWithFontDescriptor(desc, 12, NULL) : NULL;
+    if (desc)
+      CFRelease(desc);
+    if (font) {
+      cached = CTFontCopyFamilyName(font);
+      CFRelease(font);
+    }
+    if (!cached)
+      cached = CFSTR("Helvetica");
+  });
+  return cached;
 }
 static CFDataRef empty_data(void) { return CFDataCreate(NULL, NULL, 0); }
 void *q_font(const char *name, int weight, int italic, int stretch) {
@@ -123,15 +151,29 @@ void *q_font(const char *name, int weight, int italic, int stretch) {
           }
         }
       } else {
-        CFStringRef family = string(name);
+        // The default family resolves from an empty Core Text descriptor (matching
+        // Skia's `legacy_make_typeface`: Helvetica on macOS). Passing an explicit
+        // `kCTFontSymbolicTrait: 0` with no family name caused Core Text to match
+        // the first alphabetical font (`Academy Engraved LET`), which lacks bold
+        // faces and forced synthetic-bold outline rendering on every SemiBold/Bold
+        // label.
+        bool isDefault = q_default_family(name);
+        CFStringRef family =
+            isDefault ? (CFStringRef)CFRetain(q_default_family_name())
+                      : string(name);
         if (!family)
           return NULL;
         double w = q_native_weight(weight);
-        NSDictionary *traits = @{
-          (__bridge id)kCTFontWeightTrait : @(w),
-          (__bridge id)kCTFontWidthTrait : @((stretch - 5) / 5.0),
-          (__bridge id)kCTFontSymbolicTrait : @(italic ? kCTFontItalicTrait : 0)
-        };
+        NSDictionary *traits =
+            italic ? @{
+              (__bridge id)kCTFontWeightTrait : @(w),
+              (__bridge id)kCTFontWidthTrait : @((stretch - 5) / 5.0),
+              (__bridge id)kCTFontSymbolicTrait : @(kCTFontItalicTrait)
+            }
+                   : @{
+                     (__bridge id)kCTFontWeightTrait : @(w),
+                     (__bridge id)kCTFontWidthTrait : @((stretch - 5) / 5.0)
+                   };
         NSDictionary *attrs = @{
           (__bridge id)kCTFontFamilyNameAttribute : (__bridge id)family,
           (__bridge id)kCTFontTraitsAttribute : traits
@@ -354,6 +396,60 @@ static NSDictionary *shaping_attributes(CTFontRef font, double size, int rtl,
   }
   return attributes;
 }
+// The typesetter of the last paragraph shaped on this thread. A paragraph is
+// shaped run by run over its whole text: one typesetter serves all its runs,
+// where each run built the attributed string and the typesetter again.
+@interface QParagraph : NSObject
+@property(nonatomic, copy) NSData *text;
+@property(nonatomic, strong) NSDictionary *attributes;
+@property(nonatomic) CTTypesetterRef typesetter;
+@end
+@implementation QParagraph
+- (void)dealloc {
+  if (_typesetter)
+    CFRelease(_typesetter);
+}
+@end
+// In UTF-16 units: a longer text is not kept after it is shaped.
+enum { QMostKeptParagraph = 256 * 1024 };
+#ifdef QUARTZ_MEDIA_TEST_FIXTURES
+static __thread uint64_t fixtureParagraphTypesetters;
+uint64_t q_fixture_paragraph_typesetters(void) {
+  return fixtureParagraphTypesetters;
+}
+#endif
+static QParagraph *paragraph_of(const uint16_t *text, size_t n,
+                                NSDictionary *attributes) {
+  NSMutableDictionary *thread = NSThread.currentThread.threadDictionary;
+  static NSString *const key = @"FerroUI.Quartz.Paragraph";
+  QParagraph *last = thread[key];
+  if (last && last.attributes == attributes &&
+      last.text.length == n * sizeof(*text) &&
+      !memcmp(last.text.bytes, text, n * sizeof(*text)))
+    return last;
+  CFStringRef string = CFStringCreateWithCharacters(NULL, text, n);
+  if (!string)
+    return nil;
+  CFAttributedStringRef attributed = CFAttributedStringCreate(
+      NULL, string, (__bridge CFDictionaryRef)attributes);
+  CFRelease(string);
+  if (!attributed)
+    return nil;
+  CTTypesetterRef typesetter =
+      CTTypesetterCreateWithAttributedString(attributed);
+  CFRelease(attributed);
+  if (!typesetter)
+    return nil;
+#ifdef QUARTZ_MEDIA_TEST_FIXTURES
+  fixtureParagraphTypesetters++;
+#endif
+  QParagraph *paragraph = [QParagraph new];
+  paragraph.text = [NSData dataWithBytes:text length:n * sizeof(*text)];
+  paragraph.attributes = attributes;
+  paragraph.typesetter = typesetter;
+  thread[key] = paragraph;
+  return paragraph;
+}
 void q_shape(void *font, const uint16_t *text, size_t n, size_t start,
              size_t length, const char *language, double size, int rtl,
              const uint32_t *tags, const int *values, const uint32_t *starts,
@@ -370,85 +466,94 @@ void q_shape(void *font, const uint16_t *text, size_t n, size_t start,
         return;
       CTFontRef sized =
           (__bridge CTFontRef)configured[(__bridge id)kCTFontAttributeName];
-      CFStringRef s = CFStringCreateWithCharacters(NULL, text, n);
-      if (!s)
-        return;
-      // The common case has uniform immutable attributes. Avoid constructing
-      // a mutable string/attribute-run store when no feature ranges are edited.
-      // The CFString owns its UTF-16 bytes; no borrowed Rust storage escapes.
-      NSAttributedString *uniform =
-          features ? nil
-                   : CFBridgingRelease(CFAttributedStringCreate(
-                         NULL, s, (__bridge CFDictionaryRef)configured));
-      NSMutableAttributedString *a =
-          features ? [[NSMutableAttributedString alloc]
-                         initWithString:(__bridge NSString *)s
-                             attributes:configured]
-                   : nil;
-      CFAttributedStringRef attributed =
-          (__bridge CFAttributedStringRef)(features ? a : uniform);
-      if (!attributed) {
-        CFRelease(s);
-        return;
+      CTLineRef line = NULL;
+      CFStringRef s = NULL;
+      if (!features && (start != 0 || length != n) && n <= QMostKeptParagraph) {
+        QParagraph *paragraph = paragraph_of(text, n, configured);
+        if (paragraph)
+          line = CTTypesetterCreateLine(paragraph.typesetter,
+                                        CFRangeMake(start, length));
       }
-      // Feature ranges use UTF-16 indices in the containing text, just like
-      // HarfBuzz clusters. Keep that context intact when configuring subranges.
-      if (features) {
-        NSMutableIndexSet *boundaries = [NSMutableIndexSet indexSetWithIndex:0];
-        [boundaries addIndex:n];
-        for (size_t i = 0; i < features; i++) {
-          [boundaries addIndex:MIN((size_t)starts[i], n)];
-          [boundaries addIndex:MIN((size_t)ends[i], n)];
+      if (!line) {
+        s = CFStringCreateWithCharacters(NULL, text, n);
+        if (!s)
+          return;
+        // The common case has uniform immutable attributes. Avoid constructing
+        // a mutable string/attribute-run store when no feature ranges are edited.
+        // The CFString owns its UTF-16 bytes; no borrowed Rust storage escapes.
+        NSAttributedString *uniform =
+            features ? nil
+                     : CFBridgingRelease(CFAttributedStringCreate(
+                           NULL, s, (__bridge CFDictionaryRef)configured));
+        NSMutableAttributedString *a =
+            features ? [[NSMutableAttributedString alloc]
+                           initWithString:(__bridge NSString *)s
+                               attributes:configured]
+                     : nil;
+        CFAttributedStringRef attributed =
+            (__bridge CFAttributedStringRef)(features ? a : uniform);
+        if (!attributed) {
+          CFRelease(s);
+          return;
         }
-        for (NSUInteger lower = boundaries.firstIndex; lower < n;) {
-          NSUInteger upper = [boundaries indexGreaterThanIndex:lower];
-          NSMutableDictionary<NSString *, NSNumber *> *active =
-              [NSMutableDictionary dictionary];
+        // Feature ranges use UTF-16 indices in the containing text, just like
+        // HarfBuzz clusters. Keep that context intact when configuring subranges.
+        if (features) {
+          NSMutableIndexSet *boundaries = [NSMutableIndexSet indexSetWithIndex:0];
+          [boundaries addIndex:n];
           for (size_t i = 0; i < features; i++) {
-            if (starts[i] > lower || ends[i] <= lower)
-              continue;
-            char tag[5] = {(char)(tags[i] >> 24), (char)(tags[i] >> 16),
-                           (char)(tags[i] >> 8), (char)tags[i], 0};
-            // Core Text requires a four-character string, not the numeric tag.
-            active[@(tag)] = @(values[i]);
+            [boundaries addIndex:MIN((size_t)starts[i], n)];
+            [boundaries addIndex:MIN((size_t)ends[i], n)];
           }
-          if (active.count) {
-            NSMutableArray *settings = [NSMutableArray array];
-            for (NSString *tag in active)
-              [settings addObject:@{
-                (__bridge id)kCTFontOpenTypeFeatureTag : tag,
-                (__bridge id)kCTFontOpenTypeFeatureValue : active[tag]
-              }];
-            NSDictionary *fontAttrs =
-                @{(__bridge id)kCTFontFeatureSettingsAttribute : settings};
-            CTFontDescriptorRef desc = CTFontDescriptorCreateWithAttributes(
-                (__bridge CFDictionaryRef)fontAttrs);
-            CTFontRef ranged =
-                CTFontCreateCopyWithAttributes(sized, size, NULL, desc);
-            if (ranged)
-              [a addAttribute:(__bridge id)kCTFontAttributeName
-                        value:(__bridge id)ranged
-                        range:NSMakeRange(lower, upper - lower)];
-            if (ranged)
-              CFRelease(ranged);
-            if (desc)
-              CFRelease(desc);
+          for (NSUInteger lower = boundaries.firstIndex; lower < n;) {
+            NSUInteger upper = [boundaries indexGreaterThanIndex:lower];
+            NSMutableDictionary<NSString *, NSNumber *> *active =
+                [NSMutableDictionary dictionary];
+            for (size_t i = 0; i < features; i++) {
+              if (starts[i] > lower || ends[i] <= lower)
+                continue;
+              char tag[5] = {(char)(tags[i] >> 24), (char)(tags[i] >> 16),
+                             (char)(tags[i] >> 8), (char)tags[i], 0};
+              // Core Text requires a four-character string, not the numeric tag.
+              active[@(tag)] = @(values[i]);
+            }
+            if (active.count) {
+              NSMutableArray *settings = [NSMutableArray array];
+              for (NSString *tag in active)
+                [settings addObject:@{
+                  (__bridge id)kCTFontOpenTypeFeatureTag : tag,
+                  (__bridge id)kCTFontOpenTypeFeatureValue : active[tag]
+                }];
+              NSDictionary *fontAttrs =
+                  @{(__bridge id)kCTFontFeatureSettingsAttribute : settings};
+              CTFontDescriptorRef desc = CTFontDescriptorCreateWithAttributes(
+                  (__bridge CFDictionaryRef)fontAttrs);
+              CTFontRef ranged =
+                  CTFontCreateCopyWithAttributes(sized, size, NULL, desc);
+              if (ranged)
+                [a addAttribute:(__bridge id)kCTFontAttributeName
+                          value:(__bridge id)ranged
+                          range:NSMakeRange(lower, upper - lower)];
+              if (ranged)
+                CFRelease(ranged);
+              if (desc)
+                CFRelease(desc);
+            }
+            lower = upper;
           }
-          lower = upper;
         }
+        CTTypesetterRef typesetter =
+            (start != 0 || length != n)
+                ? CTTypesetterCreateWithAttributedString(attributed)
+                : NULL;
+        line = (start == 0 && length == n)
+                   ? CTLineCreateWithAttributedString(attributed)
+               : typesetter
+                   ? CTTypesetterCreateLine(typesetter, CFRangeMake(start, length))
+                   : NULL;
+        if (typesetter)
+          CFRelease(typesetter);
       }
-      CTTypesetterRef typesetter =
-          (start != 0 || length != n)
-              ? CTTypesetterCreateWithAttributedString(attributed)
-              : NULL;
-      CTLineRef line =
-          (start == 0 && length == n)
-              ? CTLineCreateWithAttributedString(attributed)
-          : typesetter
-              ? CTTypesetterCreateLine(typesetter, CFRangeMake(start, length))
-              : NULL;
-      if (typesetter)
-        CFRelease(typesetter);
       CFArrayRef runs = line ? CTLineGetGlyphRuns(line) : NULL;
       for (CFIndex r = 0; runs && r < CFArrayGetCount(runs); r++) {
         CTRunRef run = CFArrayGetValueAtIndex(runs, r);
@@ -512,7 +617,8 @@ void q_shape(void *font, const uint16_t *text, size_t n, size_t start,
       }
       if (line)
         CFRelease(line);
-      CFRelease(s);
+      if (s)
+        CFRelease(s);
     }
 
   } @catch (NSException *error) {
@@ -946,6 +1052,26 @@ void q_draw_image(void *c, void *image, double sx, double sy, double sw,
     return;
   }
 }
+void q_upload_image(void *c, void *image) {
+  @try {
+    if (!c || !image)
+      return;
+#ifdef QUARTZ_METAL
+    qm_upload_image(c, image);
+#else
+    size_t w = CGImageGetWidth(image), h = CGImageGetHeight(image);
+    if (!w || !h)
+      return;
+    CGContextSaveGState(c);
+    CGContextTranslateCTM(c, 0, (double)h);
+    CGContextScaleCTM(c, 1, -1);
+    CGContextDrawImage(c, CGRectMake(0, 0, (double)w, (double)h), image);
+    CGContextRestoreGState(c);
+#endif
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+  }
+}
 void q_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
               const double *positions, size_t n, double r, double g, double b,
               double a) {
@@ -992,6 +1118,153 @@ void *q_decode(const uint8_t *bytes, size_t n) {
   } @catch (NSException *error) {
     NSLog(@"Quartz native operation failed: %@", error);
     return NULL;
+  }
+}
+void *q_decode_thumbnail(const uint8_t *bytes, size_t n, size_t max_pixel_size) {
+  @try {
+    if (!bytes || !n || !max_pixel_size)
+      return NULL;
+    CFDataRef data = CFDataCreate(NULL, bytes, n);
+    if (!data)
+      return NULL;
+    CGImageSourceRef s = CGImageSourceCreateWithData(data, NULL);
+    CGImageRef image = NULL;
+    if (s) {
+      NSDictionary *options = @{
+        (id)kCGImageSourceCreateThumbnailFromImageAlways : @YES,
+        (id)kCGImageSourceThumbnailMaxPixelSize : @(max_pixel_size),
+        (id)kCGImageSourceCreateThumbnailWithTransform : @YES,
+      };
+      image = CGImageSourceCreateThumbnailAtIndex(s, 0, (__bridge CFDictionaryRef)options);
+      CFRelease(s);
+    }
+    CFRelease(data);
+    return (void *)image;
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return NULL;
+  }
+}
+// The size an image of `naturalWidth` x `naturalHeight` pixels is decoded to for a decode size of
+// `width` x `height` (#1908): 0 for both is the image's own size, one of them keeps the aspect
+// ratio (rounded down, at least 1), and both is exactly that size.
+static void q_decode_target(size_t naturalWidth, size_t naturalHeight, int32_t width,
+                            int32_t height, size_t *targetWidth,
+                            size_t *targetHeight) {
+  if (width > 0 && height > 0) {
+    *targetWidth = width;
+    *targetHeight = height;
+  } else if (width > 0) {
+    *targetWidth = width;
+    *targetHeight =
+        (size_t)fmax(1., floor((double)naturalHeight * width / naturalWidth));
+  } else if (height > 0) {
+    *targetHeight = height;
+    *targetWidth =
+        (size_t)fmax(1., floor((double)naturalWidth * height / naturalHeight));
+  } else {
+    *targetWidth = naturalWidth;
+    *targetHeight = naturalHeight;
+  }
+}
+// Decodes an image at once, on any thread (#1908): for a decode size smaller than the image,
+// ImageIO makes a thumbnail just large enough to cover it (a large image is never decoded
+// whole); otherwise the full image, decoded now rather than when it is first drawn. Returns the
+// image (+1) and, in `outWidth` and `outHeight`, the size to draw it at (q_render_image), or NULL
+// when the data is no image or that size exceeds the surface limit.
+void *q_decode_at_size(const uint8_t *bytes, size_t n, int32_t width,
+                       int32_t height, size_t *outWidth, size_t *outHeight) {
+  // The options are autoreleased, and a worker thread has no pool of its own.
+  @autoreleasepool {
+  @try {
+    if (!bytes || !n || !outWidth || !outHeight)
+      return NULL;
+    CFDataRef data = CFDataCreate(NULL, bytes, n);
+    if (!data)
+      return NULL;
+    CGImageSourceRef s = CGImageSourceCreateWithData(data, NULL);
+    CFRelease(data);
+    if (!s)
+      return NULL;
+    size_t naturalWidth = 0, naturalHeight = 0;
+    CFDictionaryRef properties = CGImageSourceCopyPropertiesAtIndex(s, 0, NULL);
+    if (properties) {
+      CFNumberRef w = CFDictionaryGetValue(properties, kCGImagePropertyPixelWidth);
+      CFNumberRef h = CFDictionaryGetValue(properties, kCGImagePropertyPixelHeight);
+      long long value = 0;
+      if (w && CFNumberGetValue(w, kCFNumberLongLongType, &value) && value > 0)
+        naturalWidth = (size_t)value;
+      if (h && CFNumberGetValue(h, kCFNumberLongLongType, &value) && value > 0)
+        naturalHeight = (size_t)value;
+      CFRelease(properties);
+    }
+    CGImageRef image = NULL;
+    if (naturalWidth && naturalHeight && (width > 0 || height > 0)) {
+      size_t targetWidth, targetHeight;
+      q_decode_target(naturalWidth, naturalHeight, width, height, &targetWidth,
+                      &targetHeight);
+      // The thumbnail covers the decode size on both axes.
+      double scale = fmax((double)targetWidth / naturalWidth,
+                          (double)targetHeight / naturalHeight);
+      if (scale < 1.) {
+        double longest = fmax((double)naturalWidth, (double)naturalHeight);
+        NSDictionary *options = @{
+          (__bridge id)kCGImageSourceCreateThumbnailFromImageAlways : @YES,
+          (__bridge id)kCGImageSourceThumbnailMaxPixelSize : @(ceil(longest * scale)),
+          (__bridge id)kCGImageSourceShouldCacheImmediately : @YES,
+          (__bridge id)kCGImageSourceCreateThumbnailWithTransform : @NO,
+        };
+        image = CGImageSourceCreateThumbnailAtIndex(
+            s, 0, (__bridge CFDictionaryRef)options);
+      }
+    }
+    if (!image) {
+      NSDictionary *options = @{(__bridge id)kCGImageSourceShouldCacheImmediately : @YES};
+      image = CGImageSourceCreateImageAtIndex(s, 0,
+                                              (__bridge CFDictionaryRef)options);
+    }
+    CFRelease(s);
+    if (!image)
+      return NULL;
+    if (!naturalWidth || !naturalHeight) {
+      naturalWidth = CGImageGetWidth(image);
+      naturalHeight = CGImageGetHeight(image);
+    }
+    q_decode_target(naturalWidth, naturalHeight, width, height, outWidth,
+                    outHeight);
+    if (!*outWidth || !*outHeight || *outWidth > 16384 || *outHeight > 16384) {
+      CGImageRelease(image);
+      return NULL;
+    }
+    return (void *)image;
+
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return NULL;
+  }
+  }
+}
+// Draws `image` at `width` x `height` into `out`: premultiplied BGRA rows of width * 4 bytes, the
+// layout of the surfaces, with the interpolation quality `quality` (CGInterpolationQuality).
+void q_render_image(void *image, uint8_t *out, size_t width, size_t height,
+                    int32_t quality) {
+  @try {
+    if (!image || !out || !width || !height)
+      return;
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef c = CGBitmapContextCreate(
+        out, width, height, 8, width * 4, cs,
+        kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+    CGColorSpaceRelease(cs);
+    if (!c)
+      return;
+    CGContextSetInterpolationQuality(c, (CGInterpolationQuality)quality);
+    CGContextDrawImage(c, CGRectMake(0, 0, width, height), image);
+    CGContextRelease(c);
+
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
   }
 }
 size_t q_image_width(void *i) {
@@ -1168,8 +1441,21 @@ void *q_font_family_faces(const char *family) {
         NSData *data = [styles dataUsingEncoding:NSUTF8StringEncoding];
         return (void *)CFDataCreate(NULL, data.bytes, data.length);
       }
+      // The default family lists the faces of the family its face is of.
+      NSString *name = nil;
+      if (q_default_family(family)) {
+        CTFontRef standard = (CTFontRef)q_font(NULL, 400, 0, 5);
+        if (standard) {
+          name = CFBridgingRelease(CTFontCopyFamilyName(standard));
+          CFRelease(standard);
+        }
+      } else {
+        name = @(family);
+      }
+      if (!name)
+        return (void *)CFDataCreate(NULL, NULL, 0);
       NSDictionary *attrs =
-          @{(__bridge id)kCTFontFamilyNameAttribute : @(family)};
+          @{(__bridge id)kCTFontFamilyNameAttribute : name};
       CTFontDescriptorRef d =
           CTFontDescriptorCreateWithAttributes((__bridge CFDictionaryRef)attrs);
       NSSet *mandatory =

@@ -77,9 +77,11 @@ pub fn configure(
         }
         if let Some(lifetime) = builder.instance().and_then(|a| a.application_lifetime()) {
             if let Some(lifetime) = lifetime.as_controlled_application_lifetime() {
-                lifetime.exit(Rc::new(|_| {
-                    SERVER.with(|s| s.borrow_mut().take());
-                }));
+                lifetime
+                    .exit(Rc::new(|_| {
+                        SERVER.with(|s| s.borrow_mut().take());
+                    }))
+                    .detach();
             }
         }
     })

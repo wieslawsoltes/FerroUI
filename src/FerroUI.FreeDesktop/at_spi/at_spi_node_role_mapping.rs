@@ -2,8 +2,9 @@
 
 use super::at_spi_node::AtSpiNode;
 use super::at_spi_role::AtSpiRole;
-use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer};
+use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::automation::provider::IToggleProvider;
+use ferroui_controls::primitives::PopupRoot;
 
 impl AtSpiNode {
     pub(crate) fn to_at_spi_role(control_type: AutomationControlType, peer: Option<&AutomationPeer>) -> AtSpiRole {
@@ -12,6 +13,21 @@ impl AtSpiNode {
         }
         if peer.is_some_and(|peer| peer.get_heading_level() > 0) {
             return AtSpiRole::Heading;
+        }
+        // Deviation (DEVIATIONS.md, Automation peers): AutomationProperties.LandmarkType
+        // makes the element a landmark, which the reference does not map.
+        if peer.is_some_and(|peer| peer.get_landmark_type().is_some()) {
+            return AtSpiRole::Landmark;
+        }
+
+        // A frame has a title bar and border; a popup is a window without them.
+        if control_type == AutomationControlType::Window
+            && peer
+                .and_then(|peer| peer.downcast_ref::<ControlAutomationPeer>())
+                .and_then(|peer| peer.try_owner())
+                .is_some_and(|owner| owner.is::<PopupRoot>())
+        {
+            return AtSpiRole::Window;
         }
 
         Self::to_at_spi_role_with(control_type, || {
@@ -101,6 +117,7 @@ impl AtSpiNode {
             AtSpiRole::Slider => "slider",
             AtSpiRole::SpinButton => "spin button",
             AtSpiRole::StatusBar => "status bar",
+            AtSpiRole::Landmark => "landmark",
             AtSpiRole::PageTab => "page tab",
             AtSpiRole::PageTabList => "page tab list",
             AtSpiRole::ToolBar => "tool bar",

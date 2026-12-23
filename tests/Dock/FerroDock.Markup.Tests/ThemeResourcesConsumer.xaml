@@ -1,8 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:core="using:FerroDock.Model.Core" x:CompileBindings="True">
   <ResourceDictionary.MergedDictionaries>
-    <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Accents/Fluent.xaml" />
-    <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ControlStrings.xaml" />
+    <ResourceInclude Source="ferres://FerroDock/themes/fluent/Accents/Fluent.xaml" />
+    <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ControlStrings.xaml" />
   </ResourceDictionary.MergedDictionaries>
   <core:DockOperation x:Key="OperationNone">None</core:DockOperation>
   <core:DockOperation x:Key="OperationFill">Fill</core:DockOperation>

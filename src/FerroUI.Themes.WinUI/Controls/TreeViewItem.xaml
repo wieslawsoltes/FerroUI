@@ -41,7 +41,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:converters="using:FerroUI.Controls.Converters"
                     x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Padding="20" MinWidth="300">
@@ -57,7 +56,7 @@
   </Design.PreviewWith>
 
   <!-- TreeViewItemTemplateSettings.Indentation: 16 px per level. -->
-  <converters:MarginMultiplierConverter x:Key="TreeViewItemIndentationConverter" Left="True" Indent="16" />
+  <MarginMultiplierConverter x:Key="TreeViewItemIndentationConverter" Left="True" Indent="16" />
 
   <!-- ExpandCollapseChevron of the template of MUX_TreeViewItemStyle. -->
   <ControlTheme x:Key="TreeViewItemExpandCollapseChevron" TargetType="ToggleButton">

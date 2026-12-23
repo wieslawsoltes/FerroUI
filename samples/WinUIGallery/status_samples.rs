@@ -41,7 +41,7 @@ fn on_selected_index<T: ObjectType>(
         if let (Some(combo_box), Some(target)) = (weak_combo_box.upgrade(), weak_target.upgrade()) {
             handler(&target, combo_box.selected_index());
         }
-    });
+    }).detach();
 }
 
 /// `ProgressValue_ValueChanged` of `ProgressBarPage.xaml.cs`: the number box sets the value of the

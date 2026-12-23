@@ -412,11 +412,11 @@ mod box_shadows {
     }
 
     #[test]
-    fn the_offset_of_a_shadow_is_not_transformed() {
-        // The transform of the context is followed by the offset, as in
-        // the original: a shadow of a box drawn at twice the size is moved
-        // by the offset, not by twice the offset.
-        let target = Target::new();
+    fn the_offset_of_a_shadow_is_transformed_in_local_space() {
+        // The shadow offset is applied in local logical coordinates before
+        // the context transform (matching Skia #2427, Quartz, and Direct2D):
+        // a shadow of a box drawn at twice the size moves by twice the offset.
+        let target = Target::with_size(120, 100);
         let shadows = shadow(20.0, 0.0, 0.0, 0.0, Colors::BLUE, false);
         target.draw(|context| {
             context.set_transform(Matrix::create_scale(2.0, 2.0));
@@ -425,7 +425,8 @@ mod box_shadows {
 
         assert_eq!(RED, target.pixel(40, 40));
         assert_eq!(BLUE, target.pixel(70, 40));
-        assert_eq!(TRANSPARENT, target.pixel(90, 40));
+        assert_eq!(BLUE, target.pixel(90, 40));
+        assert_eq!(TRANSPARENT, target.pixel(105, 40));
     }
 
     #[test]

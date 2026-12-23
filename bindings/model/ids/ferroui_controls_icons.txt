@@ -1,0 +1,24 @@
+# The stable IDs of the generated items of `ferroui_controls_icons` (append-only; written by ferroui-capi-gen).
+1	class ferroui_controls_icons::BitmapIcon
+2	class ferroui_controls_icons::BitmapIconSource
+3	class ferroui_controls_icons::ImageIconSource
+4	class ferroui_controls_icons::ImageIcon
+5	function ferroui_controls_icons::register_types
+6	constructor ferroui_controls_icons::BitmapIcon::new
+7	method ferroui_controls_icons::BitmapIcon::source
+8	method ferroui_controls_icons::BitmapIcon::set_source
+9	method ferroui_controls_icons::BitmapIcon::uri_source
+10	method ferroui_controls_icons::BitmapIcon::set_uri_source
+11	method ferroui_controls_icons::BitmapIcon::show_as_monochrome
+12	method ferroui_controls_icons::BitmapIcon::set_show_as_monochrome
+13	constructor ferroui_controls_icons::BitmapIconSource::new
+14	method ferroui_controls_icons::BitmapIconSource::uri_source
+15	method ferroui_controls_icons::BitmapIconSource::set_uri_source
+16	method ferroui_controls_icons::BitmapIconSource::show_as_monochrome
+17	method ferroui_controls_icons::BitmapIconSource::set_show_as_monochrome
+18	constructor ferroui_controls_icons::ImageIconSource::new
+19	method ferroui_controls_icons::ImageIconSource::image_source
+20	method ferroui_controls_icons::ImageIconSource::set_image_source
+21	constructor ferroui_controls_icons::ImageIcon::new
+22	method ferroui_controls_icons::ImageIcon::source
+23	method ferroui_controls_icons::ImageIcon::set_source

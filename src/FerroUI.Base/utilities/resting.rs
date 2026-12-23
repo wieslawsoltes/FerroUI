@@ -64,7 +64,8 @@ macro_rules! release_at_rest {
 
 macro_rules! release_burst {
     ($self:ident, $extra:expr, $item:ty) => {{
-        let limit = super::RETAINED_BUFFER_BYTES / (size_of::<$item>() + $extra).max(1);
+        let item_bytes = size_of::<$item>() + $extra;
+        let limit = if item_bytes == 0 { usize::MAX } else { super::RETAINED_BUFFER_BYTES / item_bytes };
         let burst = $self.capacity() > limit;
         if burst {
             super::ReleaseExcess::release_excess($self);
@@ -183,12 +184,29 @@ pub fn release_resting_buffers() {
     }) else {
         return;
     };
-    let mut alive: Vec<Release> = holders.into_iter().filter(|release| release()).collect();
-    let _ = RESTING.try_with(|resting| {
-        let mut resting = resting.borrow_mut();
-        alive.append(&mut resting.holders);
-        resting.holders = alive;
-    });
+    let pending = holders.into_iter();
+    struct RestoreGuard {
+        alive: Vec<Release>,
+        remaining: std::vec::IntoIter<Release>,
+    }
+    impl Drop for RestoreGuard {
+        fn drop(&mut self) {
+            self.alive.extend(&mut self.remaining);
+            let mut merged = std::mem::take(&mut self.alive);
+            let _ = RESTING.try_with(|resting| {
+                let mut resting = resting.borrow_mut();
+                merged.append(&mut resting.holders);
+                resting.holders = merged;
+            });
+        }
+    }
+    let mut guard = RestoreGuard { alive: Vec::with_capacity(pending.len()), remaining: pending };
+    while let Some(release) = guard.remaining.next() {
+        if release() {
+            guard.alive.push(release);
+        }
+    }
+    drop(guard);
     release_free_pages();
 }
 

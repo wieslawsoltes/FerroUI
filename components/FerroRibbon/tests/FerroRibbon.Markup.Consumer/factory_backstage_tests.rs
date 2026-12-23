@@ -1,6 +1,5 @@
 use crate::factory_backstage_consumer::*;
 use ferroribbon::{
-    compat::{DataTemplateSelectorExt, DataTemplateSelectorImpl},
     controls::RibbonBackstage,
     mvvm::{RibbonElementFactory, RibbonModelBindings},
 };
@@ -13,7 +12,7 @@ use ferroui_base::{
     data::core::{ValueType, ValueTypes},
     metadata::{MarkupType, MarkupTyped},
 };
-use ferroui_controls::{Border, Control, StackPanel, TextBlock, Window};
+use ferroui_controls::{Border, Control, StackPanel, TextBlock, Window, templates::IDataTemplateSelector};
 use std::{any::Any, cell::Cell, rc::Rc};
 #[test]
 fn independent_factory_backstage_compiled_runtime_selector_binding_identity_commands_and_disposal()
@@ -31,26 +30,16 @@ fn independent_factory_backstage_compiled_runtime_selector_binding_identity_comm
         ValueTypes::register_erased_value::<crate::text_input_consumer::InputViewModel>();
         let probe = ConsumerTemplateSelector::new();
         let boxed = Rc::new(probe.clone()) as ferroui_base::BoxedValue;
-        let raw = probe.clone() as ferroui_base::BoxedValue;
         assert!(
-            ValueTypes::try_cast(&boxed, ValueType::of::<Rc<dyn DataTemplateSelectorImpl>>())
+            ValueTypes::try_cast(&boxed, ValueType::of::<Rc<dyn IDataTemplateSelector>>())
                 .is_some(),
             "handle cast"
         );
         assert!(
-            ValueTypes::try_cast(&raw, ValueType::of::<Rc<dyn DataTemplateSelectorImpl>>())
-                .is_some(),
-            "object cast"
-        );
-        let target =
-            (<ferroribbon::compat::DataTemplateSelector as MarkupTyped>::MARKUP.handles[0])();
-        assert_eq!(
-            target,
-            ValueType::of::<Rc<dyn DataTemplateSelectorImpl>>(),
-            "base markup first handle"
-        );
-        assert!(
-            ValueTypes::is_assignable(ValueType::of::<ConsumerTemplateSelector>(), target),
+            ValueTypes::is_assignable(
+                ValueType::of::<ferroui_base::Ref<ConsumerTemplateSelector>>(),
+                ValueType::of::<Rc<dyn IDataTemplateSelector>>()
+            ),
             "object assignability"
         );
         for runtime in [false, true] {
@@ -83,32 +72,21 @@ fn independent_factory_backstage_compiled_runtime_selector_binding_identity_comm
                 .unwrap()
                 .cast::<ConsumerBackstageFactory>()
                 .unwrap();
-            let s = ValueTypes::try_convert(
-                Some(&resource("Selector")),
-                ValueType::of::<Rc<ConsumerTemplateSelector>>(),
-            )
-            .flatten()
-            .unwrap();
-            let selector = s
-                .downcast_ref::<Rc<ConsumerTemplateSelector>>()
+            let selector = ValueTypes::as_object(&*resource("Selector"))
                 .unwrap()
-                .clone();
-            assert!(
-                factory
-                    .content_template_selector()
-                    .is_some_and(|s| Rc::ptr_eq(
-                        &s,
-                        &(selector.clone() as Rc<dyn DataTemplateSelectorImpl>)
-                    ))
-            );
+                .cast::<ConsumerTemplateSelector>()
+                .unwrap();
+            assert!(factory.content_template_selector().is_some_and(
+                |s| s.as_object() == Some(selector.clone().upcast())
+            ));
             let default = ValueTypes::try_cast(
                 &resource("DefaultSelector"),
-                ValueType::of::<Rc<dyn DataTemplateSelectorImpl>>(),
+                ValueType::of::<Rc<dyn IDataTemplateSelector>>(),
             )
             .unwrap();
             assert!(
                 default
-                    .downcast_ref::<Rc<dyn DataTemplateSelectorImpl>>()
+                    .downcast_ref::<Rc<dyn IDataTemplateSelector>>()
                     .unwrap()
                     .select_template(None)
                     .is_none()

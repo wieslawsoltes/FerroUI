@@ -277,7 +277,7 @@ impl ITextEditProvider for ProviderAdapter<RichEditBoxAutomationPeer> {
                     subscription.set(Some(observe_text_edit_changes(&owner, handler.clone())));
                 }
             }
-        });
+        }).detach();
         Ok(Rc::new(CompositeDisposable::from_disposables([
             property_subscription,
             current as Rc<dyn IDisposable>,
@@ -499,7 +499,7 @@ impl<T: RichTextAutomationPeer> ITextProvider for ProviderAdapter<T> {
                     handler();
                 }
             }
-        });
+        }).detach();
         Ok(Rc::new(CompositeDisposable::from_disposables([
             property_subscription,
             document_subscription as Rc<dyn IDisposable>,
@@ -645,6 +645,13 @@ impl RichTextAutomationRange {
 impl ITextRangeProvider for RichTextAutomationRange {
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    /// The UTF-16 offsets of the range in the document, which the caret of the native
+    /// accessibility of macOS and Linux reads (#430).
+    fn text_offsets(&self) -> Result<Option<Range<usize>>, ProviderError> {
+        self.view()?;
+        Ok(Some(self.range.start_position()..self.range.end_position()))
     }
 
     fn peer(&self) -> Result<Ref<AutomationPeer>, ProviderError> {

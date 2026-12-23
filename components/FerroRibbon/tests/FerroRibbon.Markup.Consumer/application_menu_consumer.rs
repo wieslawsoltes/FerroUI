@@ -109,8 +109,8 @@ impl ferroui_base::input::ICommand for NativeMenuCommand {
         assert!(self.can_execute(p));
         self.0.set(self.0.get() + 1);
     }
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn ferroui_base::reactive::IDisposable> {
-        ferroui_base::reactive::Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> ferroui_base::reactive::Subscription {
+        ferroui_base::reactive::Subscription::new(ferroui_base::reactive::Disposable::empty())
     }
 }
 #[repr(C)]

@@ -463,7 +463,7 @@ fn visual_state_property_notification_can_replace_template_synchronously() {
             {
                 host.set_template(None);
             }
-        });
+        }).detach();
         host.set_primary_button_text(None);
         assert!(called.get());
         assert!(host.primary_button().is_none());
@@ -728,7 +728,7 @@ fn default_style_reentrancy_retemplate_cleanup_and_host_lifetime() {
             {
                 host.set_default_button(ContentDialogButton::Secondary);
             }
-        });
+        }).detach();
         host.set_default_button(ContentDialogButton::Primary);
         assert!(changed.get());
         assert_eq!(host.default_button(), ContentDialogButton::Secondary);
@@ -788,7 +788,7 @@ fn reentrant_default_style_notification_replacing_template_disposes_in_flight_ov
             {
                 host.set_template(None);
             }
-        });
+        }).detach();
         host.set_default_button(ContentDialogButton::Primary);
         assert!(once.get());
         assert!(host.primary_button().is_none());

@@ -132,7 +132,7 @@ fn compiled_rows_release_owned_plain_roots_per_resource_in_mixed_groups() {
 
 #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
 #[test]
-fn compiled_rows_release_the_capture_of_a_realized_row_and_keep_the_other_indices() {
+fn compiled_rows_under_unchanged_parents_share_one_capture_and_keep_their_indices() {
     #[derive(PartialEq)]
     struct Model;
     static ROWS: &[LiteralBrushRow] = &[
@@ -143,26 +143,86 @@ fn compiled_rows_release_the_capture_of_a_realized_row_and_keep_the_other_indice
     crate::register_types();
     ValueTypes::register_reference::<Model>();
     let dictionary = ResourceDictionary::new();
-    // A model root is captured weakly by each row: its weak count shows the captures.
+    // A model root is captured weakly: its weak count shows the captures.
     let root: BoxedValue = Rc::new(Model);
     let context = populate_context(None, &DOCUMENT, Some(root.clone()));
     context.set_intermediate_root_object(None);
     context.push_parent(to_value(dictionary.clone()));
     let before = Rc::weak_count(&root);
     add_literal_brushes(&dictionary, &context, &DOCUMENT, ROWS).unwrap();
-    assert_eq!(Rc::weak_count(&root), before + 3);
+    // One capture for the three rows (#1519), and the one the context keeps for the next
+    // declaration under the same parents.
+    assert_eq!(Rc::weak_count(&root), before + 2);
+    drop(context);
+    assert_eq!(Rc::weak_count(&root), before + 1);
 
     assert_eq!(brush_color(&resource(&dictionary, "Second")), Color::from_uint32(0xFF00_0000));
-    assert_eq!(Rc::weak_count(&root), before + 2);
-    // A second lookup returns the cached value and releases nothing more.
     assert_eq!(brush_color(&resource(&dictionary, "Second")), Color::from_uint32(0xFF00_0000));
-    assert_eq!(Rc::weak_count(&root), before + 2);
-
-    // The rows on both sides of the released one are still deferred and build their own row.
+    // The rows on both sides of the realized one are still deferred and build their own row.
     assert!(deferred(&dictionary, "First") && deferred(&dictionary, "Third"));
+    assert_eq!(Rc::weak_count(&root), before + 1);
     assert_eq!(brush_color(&resource(&dictionary, "Third")), Color::from_uint32(0xFFFF_FFFF));
     assert_eq!(brush_color(&resource(&dictionary, "First")), Color::from_uint32(ACCENT));
+    // The group goes with its last deferred row, and the capture with it.
     assert_eq!(Rc::weak_count(&root), before);
+}
+
+#[test]
+fn packed_rows_are_captured_again_when_a_notification_between_rows_changes_the_parent_stack() {
+    use ferroui_controls::Border;
+    use std::cell::Cell;
+    // "Before", "Middle" and "After", each an alias of "Accent".
+    static ROWS: PackedRows = PackedRows {
+        strings: "BeforeAccentMiddleAfter",
+        namespaces: &[],
+        records: &[0, 6, 6, 6, 0, 1, 2, 1, 10, 12, 6, 6, 6, 0, 2, 2, 2, 10, 18, 5, 6, 6, 0, 3, 2, 3, 10],
+    };
+    crate::register_types();
+    let host = Border::new();
+    let dictionary = host.resources();
+    dictionary.add("Accent", Some(Rc::new(Color::from_uint32(ACCENT))));
+    let context = populate_context(None, &DOCUMENT, to_value(dictionary.clone()));
+    context.push_parent(to_value(dictionary.clone()));
+    let nearer = ResourceDictionary::new();
+    nearer.add("Accent", Some(Rc::new(Color::from_uint32(0xFF00_0000))));
+    let notification_context = context.clone();
+    let events = Rc::new(Cell::new(0));
+    let counted = events.clone();
+    let _subscription = host.resources_changed(move |_| {
+        let event = counted.get();
+        counted.set(event + 1);
+        match event {
+            // After "Before": a nearer dictionary on the stack of the declaration.
+            0 => notification_context.push_parent(to_value(nearer.clone())),
+            // After "Middle": the stack as it was.
+            1 => notification_context.pop_parent(),
+            _ => {}
+        }
+    });
+    add_packed_resource_aliases(&dictionary, &context, &DOCUMENT, &ROWS).unwrap();
+    assert_eq!(events.get(), 3);
+    assert!(deferred(&dictionary, "Before") && deferred(&dictionary, "Middle") && deferred(&dictionary, "After"));
+    // Realized in the reverse order: each row has the capture of its own insertion.
+    assert_eq!(resource(&dictionary, "After").downcast_ref::<Color>(), Some(&Color::from_uint32(ACCENT)));
+    assert_eq!(resource(&dictionary, "Middle").downcast_ref::<Color>(), Some(&Color::from_uint32(0xFF00_0000)));
+    assert_eq!(resource(&dictionary, "Before").downcast_ref::<Color>(), Some(&Color::from_uint32(ACCENT)));
+}
+
+#[test]
+fn deferred_resources_of_one_context_are_captured_again_after_the_parent_stack_changes() {
+    use crate::xaml_il::runtime::compiled::deferred_content;
+    use crate::xaml_il::runtime::DeferredContentBuilder;
+    let (_dictionary, context) = populated();
+    let declare = |line| deferred_content(ValueType::object(), &context, DeferredContentBuilder::new(|_| None), line, 2).unwrap();
+    let first = declare(1);
+    let second = declare(2);
+    let nearer = ResourceDictionary::new();
+    context.push_parent(to_value(nearer.clone()));
+    let third = declare(3);
+    context.pop_parent();
+    let fourth = declare(4);
+    let nodes: Vec<usize> = [&first, &second, &third, &fourth].iter().map(|content| content.captured_resource_node_count()).collect();
+    assert_eq!(nodes, [1, 1, 2, 1]);
 }
 
 #[test]

@@ -2379,6 +2379,16 @@ mod native {
         found.then_some(Msg(msg))
     }
 
+    /// Returns whether another message of type `message` is already queued for `hwnd`
+    /// without removing it (`PeekMessage` with `PM_NOREMOVE`), used to coalesce
+    /// intermediate `WM_SIZE` repaints during live window dragging.
+    pub fn has_queued_message(hwnd: isize, message: u32) -> bool {
+        // SAFETY: zeroed plain data, filled by the call.
+        let mut msg: wm::MSG = unsafe { std::mem::zeroed() };
+        // SAFETY: valid out structure and exact message filter range `[message, message]`.
+        unsafe { wm::PeekMessageW(&mut msg, h(hwnd), message, message, wm::PM_NOREMOVE) != 0 }
+    }
+
     /// `MapWindowPoints` of a rectangle from the client area of one window
     /// to that of another; `None` when the call fails. The two corners are
     /// passed as one call of two points, so that the system normalises a
@@ -3002,6 +3012,25 @@ mod native {
 
     /// A message taken from the queue of the thread.
     pub struct Msg(wm::MSG);
+
+    impl Msg {
+        /// The number of the message.
+        pub fn message(&self) -> u32 {
+            self.0.message
+        }
+
+        /// The `wParam` of the message.
+        pub fn w_param(&self) -> usize {
+            self.0.wParam
+        }
+    }
+
+    /// `PostQuitMessage`: puts `WM_QUIT` with `exit_code` back on the queue of the thread, for
+    /// the loop that owns it.
+    pub fn post_quit_message(exit_code: i32) {
+        // SAFETY: a plain value.
+        unsafe { wm::PostQuitMessage(exit_code) };
+    }
 
     /// Waits for a message of the calling thread. Greater than zero for a
     /// message, zero for `WM_QUIT`, negative for an error.
@@ -4010,6 +4039,13 @@ mod native {
         unsafe { kbm::ReleaseCapture() != 0 }
     }
 
+    /// `GetKeyState`: the state of a virtual key as the messages of the thread have seen it,
+    /// negative while the key is down.
+    pub fn get_key_state(virtual_key: i32) -> i16 {
+        // SAFETY: a plain value.
+        unsafe { kbm::GetKeyState(virtual_key) }
+    }
+
     /// The state of the 256 virtual keys as the thread has seen it.
     pub fn get_keyboard_state() -> [u8; 256] {
         let mut state = [0u8; 256];
@@ -4022,6 +4058,22 @@ mod native {
     pub fn map_virtual_key(code: u32, map_type: u32) -> u32 {
         // SAFETY: plain values.
         unsafe { kbm::MapVirtualKeyW(code, map_type) }
+    }
+
+    /// `MapVirtualKeyEx` with a [`MapVirtualKeyMapTypes`] in a keyboard layout.
+    pub fn map_virtual_key_ex(code: u32, map_type: u32, layout: isize) -> u32 {
+        // SAFETY: plain values; a stale layout maps nothing.
+        unsafe { kbm::MapVirtualKeyExW(code, map_type, h(layout)) }
+    }
+
+    /// `PeekMessage` of one message kind for a window: its `wParam` and `lParam`, if one is in the
+    /// queue. `flags` are the `PM_*` flags (`PM_REMOVE` takes it off the queue).
+    pub fn peek_message_of(hwnd: isize, message: u32, flags: u32) -> Option<(usize, isize)> {
+        // SAFETY: zeroed plain data, filled by the call.
+        let mut msg: wm::MSG = unsafe { std::mem::zeroed() };
+        // SAFETY: a valid out structure; the window is a number, a stale one finds nothing.
+        let found = unsafe { wm::PeekMessageW(&mut msg, h(hwnd), message, message, flags) != 0 };
+        found.then_some((msg.wParam, msg.lParam))
     }
 
     /// The keyboard layout of a thread (0: the calling thread).
@@ -4065,6 +4117,19 @@ mod native {
     pub fn close_clipboard() -> bool {
         // SAFETY: no arguments.
         unsafe { dx::CloseClipboard() != 0 }
+    }
+
+    /// Asks the system to post `WM_CLIPBOARDUPDATE` to `hwnd` after each change of the
+    /// clipboard.
+    pub fn add_clipboard_format_listener(hwnd: isize) -> bool {
+        // SAFETY: a window of the calling thread.
+        unsafe { dx::AddClipboardFormatListener(h(hwnd)) != 0 }
+    }
+
+    /// Stops [`add_clipboard_format_listener`].
+    pub fn remove_clipboard_format_listener(hwnd: isize) -> bool {
+        // SAFETY: a window of the calling thread.
+        unsafe { dx::RemoveClipboardFormatListener(h(hwnd)) != 0 }
     }
 
     /// Empties the clipboard, which the caller has open.

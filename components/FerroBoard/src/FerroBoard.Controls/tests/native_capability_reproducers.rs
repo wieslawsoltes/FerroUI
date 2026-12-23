@@ -63,18 +63,20 @@ fn native_range_selection_exposes_intermediate_endpoint_properties() {
         let states = Rc::new(RefCell::new(Vec::new()));
         let observed = states.clone();
         let weak = text.downgrade();
-        let subscription = text.property_changed(move |e| {
-            if (e.property() == TextBox::selection_start_property().as_property()
-                || e.property() == TextBox::selection_end_property().as_property())
-                && let Some(text) = weak.upgrade()
-            {
-                observed.borrow_mut().push((
-                    text.selection_start(),
-                    text.selection_end(),
-                    text.caret_index(),
-                ));
-            }
-        });
+        let subscription = text
+            .property_changed(move |e| {
+                if (e.property() == TextBox::selection_start_property().as_property()
+                    || e.property() == TextBox::selection_end_property().as_property())
+                    && let Some(text) = weak.upgrade()
+                {
+                    observed.borrow_mut().push((
+                        text.selection_start(),
+                        text.selection_end(),
+                        text.caret_index(),
+                    ));
+                }
+            })
+            .detach();
         target.select(1, 3);
         assert_eq!(
             (target.selection_start(), target.selection_length()),

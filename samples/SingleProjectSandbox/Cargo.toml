@@ -60,7 +60,7 @@ ferroui-skia = { workspace = true }
 ferroui-harfbuzz = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
-ferroui-android = { workspace = true }
+ferroui-android = { workspace = true, features = ["skia"] }
 
 [target.'cfg(target_os = "ios")'.dependencies]
 ferroui-ios = { workspace = true, features = ["skia"] }

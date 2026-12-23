@@ -1374,7 +1374,7 @@ impl MediaTransportControls {
                             view.hide();
                         }
                     }
-                });
+                }).detach();
                 timer
             })
             .clone();

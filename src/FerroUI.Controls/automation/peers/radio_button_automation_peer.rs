@@ -39,7 +39,7 @@ impl FerroObjectImpl for RadioButtonAutomationPeer {
                 let (old_value, new_value) = e.get_old_and_new_value::<Option<bool>>();
                 this.raise_toggle_state_property_changed_event(old_value, new_value);
             }
-        });
+        }).detach();
     }
 }
 
@@ -158,7 +158,7 @@ impl RadioButtonAutomationPeer {
             return Err(AutomationError::invalid_operation_with("Element is disabled thus it cannot be selected"));
         }
 
-        self.radio_button().set_is_checked(Some(true));
+        self.radio_button().set_current_value(crate::primitives::ToggleButton::is_checked_property(), Some(true));
         Ok(())
     }
 }

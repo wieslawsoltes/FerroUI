@@ -47,6 +47,97 @@ pub struct VelloWgpuDevice {
     /// queue reads: each is completed by the queue once that work is done
     /// ([`release_frames_after_submitted_work`](Self::release_frames_after_submitted_work)).
     frame_reads: Mutex<Vec<ferroui_base::rendering::composition::frames::GpuCompletion>>,
+    /// Reusable `MAP_READ | COPY_DST` staging buffer for [`read_texture`](Self::read_texture)
+    /// so repeated GPU readbacks avoid per-call staging buffer allocation and driver teardown.
+    readback_buffer: Mutex<Option<(wgpu::Buffer, u64)>>,
+    /// Persistent `wgpu::PipelineCache` (Vulkan / DX12) backed by disk storage so repeated
+    /// startups reuse compiled effect/blur/blit shader binaries without driver recompilation.
+    pipeline_cache: Option<wgpu::PipelineCache>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pipeline_cache_path: Option<std::path::PathBuf>,
+    #[cfg(not(target_arch = "wasm32"))]
+    reclaim_generation: std::sync::atomic::AtomicU64,
+    #[cfg(not(target_arch = "wasm32"))]
+    reclaim_scheduled: AtomicBool,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn pipeline_cache_path(info: &wgpu::AdapterInfo) -> Option<std::path::PathBuf> {
+    let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR").filter(|v| !v.is_empty()) {
+        std::path::PathBuf::from(dir)
+    } else if cfg!(target_os = "windows") {
+        std::env::var_os("LOCALAPPDATA")
+            .filter(|v| !v.is_empty())
+            .map(std::path::PathBuf::from)
+            .map(|p| p.join("FerroUI").join("VelloPipelineCache"))?
+    } else if cfg!(target_vendor = "apple") {
+        std::env::var_os("HOME")
+            .filter(|v| !v.is_empty())
+            .map(std::path::PathBuf::from)
+            .map(|p| p.join("Library").join("Caches").join("FerroUI").join("VelloPipelineCache"))?
+    } else if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
+        std::path::PathBuf::from(xdg).join("FerroUI").join("vello-pipeline-cache")
+    } else {
+        std::env::var_os("HOME")
+            .filter(|v| !v.is_empty())
+            .map(std::path::PathBuf::from)
+            .map(|p| p.join(".cache").join("FerroUI").join("vello-pipeline-cache"))?
+    };
+    let sanitize = |s: &str| -> String {
+        s.chars()
+            .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+            .take(48)
+            .collect()
+    };
+    let filename = format!(
+        "vello_{:?}_{:04x}_{:04x}_{}.bin",
+        info.backend,
+        info.vendor,
+        info.device,
+        sanitize(&info.driver_info)
+    );
+    Some(root.join(filename))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn open_pipeline_cache(
+    device: &wgpu::Device,
+    info: &wgpu::AdapterInfo,
+) -> (Option<wgpu::PipelineCache>, Option<std::path::PathBuf>) {
+    if !device.features().contains(wgpu::Features::PIPELINE_CACHE) {
+        return (None, None);
+    }
+    let path = pipeline_cache_path(info);
+    let data = path.as_ref().and_then(|p| std::fs::read(p).ok());
+    // SAFETY: `wgpu` validates the serialized header/UUID against the current adapter and driver
+    // and ignores corrupt or mismatched cache payloads when `fallback: true`.
+    let cache = unsafe {
+        device.create_pipeline_cache(&wgpu::PipelineCacheDescriptor {
+            label: Some("FerroUI Vello pipeline cache"),
+            data: data.as_deref(),
+            fallback: true,
+        })
+    };
+    (Some(cache), path)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for VelloWgpuDevice {
+    fn drop(&mut self) {
+        if let (Some(cache), Some(path)) = (&self.pipeline_cache, &self.pipeline_cache_path) {
+            if !self.is_lost() {
+                if let Some(bytes) = cache.get_data() {
+                    if let Some(parent) = path.parent() {
+                        let _ = std::fs::create_dir_all(parent);
+                    }
+                    let tmp = path.with_extension("bin.tmp");
+                    if std::fs::write(&tmp, &bytes).is_ok() {
+                        let _ = std::fs::rename(&tmp, path);
+                    }
+                }
+            }
+        }
+    }
 }
 
 const _: fn() = || {
@@ -66,21 +157,38 @@ static PREFERRED: Mutex<Weak<VelloWgpuDevice>> = Mutex::new(Weak::new());
 impl VelloWgpuDevice {
     /// Wraps a device and its queue.
     pub fn new(adapter: &wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue) -> Arc<Self> {
+        #[cfg(target_vendor = "apple")]
+        {
+            let _ = ferroui_metal::install_default_metal_libraries();
+        }
         let lost = Arc::new(AtomicBool::new(false));
         let flag = lost.clone();
         device.set_device_lost_callback(move |_reason, _message| flag.store(true, Ordering::SeqCst));
 
         let supports_compute =
             adapter.get_downlevel_capabilities().flags.contains(wgpu::DownlevelFlags::COMPUTE_SHADERS);
+        let adapter_info = adapter.get_info();
+        #[cfg(not(target_arch = "wasm32"))]
+        let (pipeline_cache, pipeline_cache_path) = open_pipeline_cache(&device, &adapter_info);
+        #[cfg(target_arch = "wasm32")]
+        let pipeline_cache = None;
 
         Arc::new(Self {
-            adapter_info: adapter.get_info(),
+            adapter_info,
             device,
             queue,
             supports_compute,
             lost,
             renderer_states: Mutex::new(HashMap::new()),
             frame_reads: Mutex::new(Vec::new()),
+            readback_buffer: Mutex::new(None),
+            pipeline_cache,
+            #[cfg(not(target_arch = "wasm32"))]
+            pipeline_cache_path,
+            #[cfg(not(target_arch = "wasm32"))]
+            reclaim_generation: std::sync::atomic::AtomicU64::new(0),
+            #[cfg(not(target_arch = "wasm32"))]
+            reclaim_scheduled: AtomicBool::new(false),
         })
     }
 
@@ -102,7 +210,14 @@ impl VelloWgpuDevice {
     }
 
     fn create_headless() -> Result<Arc<Self>, VelloWgpuDeviceError> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        #[cfg(target_vendor = "apple")]
+        {
+            let _ = ferroui_metal::install_default_metal_libraries();
+        }
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
 
         let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::default(),
@@ -139,6 +254,11 @@ impl VelloWgpuDevice {
     /// The device.
     pub fn device(&self) -> &wgpu::Device {
         &self.device
+    }
+
+    /// Persistent pipeline cache of the device, when the adapter supports `PIPELINE_CACHE`.
+    pub(crate) fn pipeline_cache(&self) -> Option<&wgpu::PipelineCache> {
+        self.pipeline_cache.as_ref()
     }
 
     /// The queue of the device.
@@ -200,8 +320,10 @@ impl VelloWgpuDevice {
         if reads.is_empty() {
             return false;
         }
-        if !self.is_lost() && self.device.poll(wgpu::PollType::Poll).is_err() {
-            self.mark_lost();
+        // A poll that fails is not a lost device: `wgpu` reports a loss through the callback of
+        // `new` (see `wait_until`).
+        if !self.is_lost() {
+            let _ = self.device.poll(wgpu::PollType::Poll);
         }
         if self.is_lost() {
             for completion in reads.drain(..) {
@@ -228,17 +350,88 @@ impl VelloWgpuDevice {
         crate::gpu::with_autorelease_pool(|| f(self, state))
     }
 
+    /// Runs `f` with an existing renderer state of type `S` on this device,
+    /// returning `None` if that renderer has never been initialized on this device.
+    pub fn try_with_renderer_state<S: Any + Send, R>(
+        &self,
+        f: impl FnOnce(&Self, &mut S) -> R,
+    ) -> Option<R> {
+        let mut states = self.renderer_states.lock().unwrap_or_else(|e| e.into_inner());
+        let state = states.get_mut(&TypeId::of::<S>())?;
+        let state = state.downcast_mut::<S>().unwrap_or_else(|| panic!("A renderer state is of the type it is kept under"));
+
+        Some(crate::gpu::with_autorelease_pool(|| f(self, state)))
+    }
+
     /// Waits until the device has drawn everything that was submitted to
     /// it. Returns `false` when the device is lost.
     ///
     /// Not for the path of a frame: for what measures or reads a frame
     /// (a benchmark that times the work of the device, a test).
     pub fn wait_for_submitted_work(&self) -> bool {
-        if self.device.poll(wgpu::PollType::wait_indefinitely()).is_err() {
-            self.mark_lost();
-            return false;
+        let done = Arc::new(AtomicBool::new(false));
+        let flag = done.clone();
+        self.queue.on_submitted_work_done(move || flag.store(true, Ordering::SeqCst));
+        self.wait_until(|| done.load(Ordering::SeqCst))
+    }
+
+    /// Polls the device without blocking until `done` holds, giving the processor up between
+    /// polls: it yields for the first two milliseconds, then sleeps a tenth of a millisecond at a
+    /// time. Returns `false` when the device is lost, and on a browser when nothing is done after
+    /// five seconds (a browser's device runs its callbacks from the event loop, which a wait does
+    /// not reach).
+    ///
+    /// Not `PollType::Wait` (#983): on Metal, `wgpu`'s blocking wait (wgpu-hal 30,
+    /// `metal::Device::wait`) finds no command buffer for the value it waits for when another
+    /// thread's poll or submission retired that buffer between its completion and its completion
+    /// handler, and reports the device lost ("No active command buffers for fence value"). The
+    /// loss is permanent: every texture pool and renderer state of the device is thrown away and
+    /// it draws nothing from then on. Threads that poll and submit on one device while another
+    /// waits (the GPU tests running in parallel on the headless device, a reader of frames beside
+    /// the render thread) hit it at random. A poll that does not block never reaches that code.
+    /// Nor is a poll that fails, or a wait that takes long, a lost device: `wgpu` reports a loss
+    /// through the callback of [`new`](Self::new) alone.
+    fn wait_until(&self, done: impl Fn() -> bool) -> bool {
+        // On non-Apple native backends (Windows DX12/Vulkan, Linux Vulkan/GL), blocking
+        // `PollType::wait_indefinitely()` wakes immediately when the fence signals without
+        // hitting Windows's 15.625 ms `thread::sleep` timer quantum or spinning the CPU.
+        #[cfg(not(any(target_vendor = "apple", target_arch = "wasm32")))]
+        {
+            loop {
+                if self.is_lost() {
+                    return false;
+                }
+                if done() {
+                    return !self.is_lost();
+                }
+                let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+                if done() {
+                    return !self.is_lost();
+                }
+            }
         }
-        true
+        #[cfg(any(target_vendor = "apple", target_arch = "wasm32"))]
+        {
+            let started = std::time::Instant::now();
+            loop {
+                if self.is_lost() {
+                    return false;
+                }
+                let _ = self.device.poll(wgpu::PollType::Poll);
+                if done() {
+                    return !self.is_lost();
+                }
+                let waited = started.elapsed();
+                if cfg!(target_arch = "wasm32") && waited > std::time::Duration::from_secs(5) {
+                    return false;
+                }
+                if waited < std::time::Duration::from_millis(2) {
+                    std::thread::yield_now();
+                } else {
+                    std::thread::sleep(std::time::Duration::from_micros(100));
+                }
+            }
+        }
     }
 
     /// [`wait_for_submitted_work`](Self::wait_for_submitted_work) of the
@@ -334,6 +527,300 @@ impl VelloWgpuDevice {
         texture
     }
 
+    /// Creates an empty square `dim x dim` `Rgba8Unorm` atlas page texture.
+    #[allow(dead_code)]
+    pub(crate) fn create_atlas_page_texture(&self, dim: u32) -> wgpu::Texture {
+        let size = wgpu::Extent3d { width: dim.max(1), height: dim.max(1), depth_or_array_layers: 1 };
+        crate::gpu::with_autorelease_pool(|| {
+            self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("FerroUI Vello image atlas page"),
+                size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            })
+        })
+    }
+
+    /// Uploads a `w x h` RGBA8 tile at inner origin `(x, y)` inside `page` together with a 1px
+    /// extruded border halo on all 4 sides (`[x-1..x+w+1) x [y-1..y+h+1)`), without copying the
+    /// full tile pixels into a temporary CPU buffer (allocates at most `max(w+2, h) * 4` bytes).
+    #[allow(dead_code)]
+    pub(crate) fn write_atlas_tile_with_halo(
+        &self,
+        page: &wgpu::Texture,
+        x: u32,
+        y: u32,
+        w: u32,
+        h: u32,
+        rgba: &[u8],
+    ) {
+        if w == 0 || h == 0 {
+            return;
+        }
+        let row_bytes = (w as usize) * 4;
+        if rgba.len() < row_bytes * (h as usize) {
+            return;
+        }
+        let _perf = crate::perf::scope(crate::perf::Phase::Upload, u64::from(w + 2) * u64::from(h + 2) * 4);
+        crate::gpu::with_autorelease_pool(|| {
+            // 1. Main interior `w x h` directly from `rgba` (zero copy).
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x, y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &rgba[..row_bytes * (h as usize)],
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4 * w),
+                    rows_per_image: Some(h),
+                },
+                wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            );
+
+            // 2. Top extruded row `(x-1, y-1, w+2, 1)` and bottom extruded row `(x-1, y+h, w+2, 1)`.
+            let mut row_strip = Vec::with_capacity((w as usize + 2) * 4);
+            let first_row = &rgba[..row_bytes];
+            row_strip.extend_from_slice(&first_row[..4]);
+            row_strip.extend_from_slice(first_row);
+            row_strip.extend_from_slice(&first_row[row_bytes - 4..row_bytes]);
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: x - 1, y: y - 1, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &row_strip,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4 * (w + 2)),
+                    rows_per_image: Some(1),
+                },
+                wgpu::Extent3d { width: w + 2, height: 1, depth_or_array_layers: 1 },
+            );
+
+            let last_row = &rgba[(h as usize - 1) * row_bytes..h as usize * row_bytes];
+            row_strip.clear();
+            row_strip.extend_from_slice(&last_row[..4]);
+            row_strip.extend_from_slice(last_row);
+            row_strip.extend_from_slice(&last_row[row_bytes - 4..row_bytes]);
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: x - 1, y: y + h, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &row_strip,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4 * (w + 2)),
+                    rows_per_image: Some(1),
+                },
+                wgpu::Extent3d { width: w + 2, height: 1, depth_or_array_layers: 1 },
+            );
+
+            // 3. Left extruded column `(x-1, y, 1, h)` and right extruded column `(x+w, y, 1, h)`.
+            let mut col_strip = Vec::with_capacity((h as usize) * 4);
+            for row in 0..h as usize {
+                let off = row * row_bytes;
+                col_strip.extend_from_slice(&rgba[off..off + 4]);
+            }
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: x - 1, y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &col_strip,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4),
+                    rows_per_image: Some(h),
+                },
+                wgpu::Extent3d { width: 1, height: h, depth_or_array_layers: 1 },
+            );
+
+            col_strip.clear();
+            for row in 0..h as usize {
+                let off = (row + 1) * row_bytes - 4;
+                col_strip.extend_from_slice(&rgba[off..off + 4]);
+            }
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: x + w, y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &col_strip,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4),
+                    rows_per_image: Some(h),
+                },
+                wgpu::Extent3d { width: 1, height: h, depth_or_array_layers: 1 },
+            );
+        });
+    }
+
+    /// Creates a dedicated `(pad_w, pad_h)` texture for a `w x h` premultiplied RGBA8 image with
+    /// optional +1 duplicated right column and bottom row (#2323), uploading `rgba` directly
+    /// with zero full-image CPU copy.
+    #[allow(dead_code)]
+    pub(crate) fn create_padded_image_texture(
+        &self,
+        w: u32,
+        h: u32,
+        pad_w: u32,
+        pad_h: u32,
+        rgba: &[u8],
+    ) -> wgpu::Texture {
+        if pad_w == w && pad_h == h {
+            return self.create_image_texture(w, h, rgba);
+        }
+        let _perf = crate::perf::scope(crate::perf::Phase::Upload, u64::from(pad_w) * u64::from(pad_h) * 4);
+        crate::gpu::with_autorelease_pool(|| {
+            let size = wgpu::Extent3d { width: pad_w.max(1), height: pad_h.max(1), depth_or_array_layers: 1 };
+            let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("FerroUI Vello image"),
+                size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            });
+            let row_bytes = (w as usize) * 4;
+            if w > 0 && h > 0 && rgba.len() >= row_bytes * (h as usize) {
+                self.queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    &rgba[..row_bytes * (h as usize)],
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(4 * w),
+                        rows_per_image: Some(h),
+                    },
+                    wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+                );
+                if pad_w > w {
+                    let mut right_col = Vec::with_capacity((h as usize) * 4);
+                    for row in 0..h as usize {
+                        let off = (row + 1) * row_bytes - 4;
+                        right_col.extend_from_slice(&rgba[off..off + 4]);
+                    }
+                    self.queue.write_texture(
+                        wgpu::TexelCopyTextureInfo {
+                            texture: &texture,
+                            mip_level: 0,
+                            origin: wgpu::Origin3d { x: w, y: 0, z: 0 },
+                            aspect: wgpu::TextureAspect::All,
+                        },
+                        &right_col,
+                        wgpu::TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(4),
+                            rows_per_image: Some(h),
+                        },
+                        wgpu::Extent3d { width: 1, height: h, depth_or_array_layers: 1 },
+                    );
+                }
+                if pad_h > h {
+                    let last_row = &rgba[(h as usize - 1) * row_bytes..h as usize * row_bytes];
+                    let mut bottom_row = Vec::with_capacity((pad_w as usize) * 4);
+                    bottom_row.extend_from_slice(last_row);
+                    if pad_w > w {
+                        bottom_row.extend_from_slice(&last_row[row_bytes - 4..row_bytes]);
+                    }
+                    self.queue.write_texture(
+                        wgpu::TexelCopyTextureInfo {
+                            texture: &texture,
+                            mip_level: 0,
+                            origin: wgpu::Origin3d { x: 0, y: h, z: 0 },
+                            aspect: wgpu::TextureAspect::All,
+                        },
+                        &bottom_row,
+                        wgpu::TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(4 * pad_w),
+                            rows_per_image: Some(1),
+                        },
+                        wgpu::Extent3d { width: pad_w, height: 1, depth_or_array_layers: 1 },
+                    );
+                }
+            }
+            texture
+        })
+    }
+
+    /// Schedules a debounced background poll so destroyed GPU textures are reclaimed by `wgpu`
+    /// even after a sudden scroll stop with zero subsequent frames.
+    #[allow(dead_code)]
+    pub(crate) fn schedule_idle_reclaim(self: &Arc<Self>) {
+        if self.is_lost() {
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.reclaim_generation.fetch_add(1, Ordering::Release);
+            if self
+                .reclaim_scheduled
+                .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                .is_err()
+            {
+                return;
+            }
+            let weak = Arc::downgrade(self);
+            let _ = std::thread::Builder::new()
+                .name("ferroui-vello-reclaim".to_string())
+                .spawn(move || loop {
+                    let Some(dev) = weak.upgrade() else {
+                        return;
+                    };
+                    let seen = dev.reclaim_generation.load(Ordering::Acquire);
+                    std::thread::sleep(std::time::Duration::from_millis(120));
+                    if dev.reclaim_generation.load(Ordering::Acquire) != seen {
+                        continue;
+                    }
+                    if !dev.is_lost() {
+                        for _ in 0..8 {
+                            match dev.device.poll(wgpu::PollType::Poll) {
+                                Ok(wgpu::PollStatus::QueueEmpty) | Err(_) => break,
+                                Ok(_) => std::thread::sleep(std::time::Duration::from_millis(25)),
+                            }
+                            if dev.is_lost() {
+                                break;
+                            }
+                        }
+                    }
+                    dev.reclaim_scheduled.store(false, Ordering::Release);
+                    if dev.reclaim_generation.load(Ordering::Acquire) != seen
+                        && dev
+                            .reclaim_scheduled
+                            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                            .is_ok()
+                    {
+                        continue;
+                    }
+                    return;
+                });
+        }
+    }
+
     /// Copies premultiplied RGBA pixels (`width * 4` bytes a row) into a
     /// texture that can be rendered to, whatever its format of four 8 bit
     /// channels: how a scene of the CPU mode reaches the texture of a
@@ -383,6 +870,29 @@ impl VelloWgpuDevice {
         let source = self.create_image_texture(width, height, rgba);
         let source_view = source.create_view(&wgpu::TextureViewDescriptor::default());
         self.copy_texture_to_texture(&source_view, target, false);
+    }
+
+    /// Copies `source` into `target` using a direct GPU texture-to-texture DMA copy whenever the
+    /// format, dimensions, and `COPY_DST` usage allow it without premultiplication; otherwise falls
+    /// back to the render-pass `TextureBlitter`.
+    pub fn copy_texture_to_target(
+        &self,
+        source: &wgpu::Texture,
+        source_view: &wgpu::TextureView,
+        target: &wgpu::Texture,
+        premultiply: bool,
+    ) {
+        if !premultiply
+            && source.format() == target.format()
+            && source.width() == target.width()
+            && source.height() == target.height()
+            && source.usage().contains(wgpu::TextureUsages::COPY_SRC)
+            && target.usage().contains(wgpu::TextureUsages::COPY_DST)
+        {
+            self.copy_texture_region(source, (0, 0), target, (0, 0), (target.width(), target.height()));
+            return;
+        }
+        self.copy_texture_to_texture(source_view, target, premultiply);
     }
 
     /// Copies a texture into a texture that can be rendered to, pixel on
@@ -457,14 +967,22 @@ impl VelloWgpuDevice {
     }
 
     fn read_texture_pixels(&self, texture: &wgpu::Texture, pixels: &mut [u8]) -> bool {
+        const MAX_POOLED_READBACK_BYTES: u64 = 64 * 1024 * 1024;
         let (width, height) = (texture.width(), texture.height());
         let bytes_per_row = (width * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
-        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("FerroUI Vello read back"),
-            size: u64::from(bytes_per_row) * u64::from(height),
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
+        let needed = u64::from(bytes_per_row) * u64::from(height);
+        let (buffer, capacity) = match self.readback_buffer.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            Some((buf, cap)) if cap >= needed => (buf, cap),
+            _ => (
+                self.device.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("FerroUI Vello read back"),
+                    size: needed,
+                    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                    mapped_at_creation: false,
+                }),
+                needed,
+            ),
+        };
 
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("FerroUI Vello read back") });
         encoder.copy_texture_to_buffer(
@@ -482,31 +1000,24 @@ impl VelloWgpuDevice {
         const FAILED: u8 = 2;
         let mapped = Arc::new(std::sync::atomic::AtomicU8::new(PENDING));
         let flag = mapped.clone();
-        buffer.slice(..).map_async(wgpu::MapMode::Read, move |result| {
+        buffer.slice(..needed).map_async(wgpu::MapMode::Read, move |result| {
             flag.store(if result.is_ok() { MAPPED } else { FAILED }, Ordering::SeqCst)
         });
 
-        if self.device.poll(wgpu::PollType::wait_indefinitely()).is_err() {
-            self.mark_lost();
+        // The callback runs on the thread whose poll finds the copy done, which may be another
+        // thread of this device. A slow device is not a lost one (#983, `wait_until`): this waited
+        // five seconds at most and then marked the device lost, for good.
+        if !self.wait_until(|| mapped.load(Ordering::SeqCst) != PENDING) {
             return false;
         }
-        // The callback runs on the thread whose poll finds the work done, which may be another
-        // thread of this device that is still on its way to it: that is not a lost device.
-        let waiting = std::time::Instant::now();
-        while mapped.load(Ordering::SeqCst) == PENDING {
-            if waiting.elapsed() > std::time::Duration::from_secs(5) || self.device.poll(wgpu::PollType::Poll).is_err() {
-                self.mark_lost();
-                return false;
-            }
-            std::thread::yield_now();
-        }
         if mapped.load(Ordering::SeqCst) != MAPPED {
+            // The mapping failed: the device can no longer hand memory over.
             self.mark_lost();
             return false;
         }
 
         {
-            let Ok(view) = buffer.slice(..).get_mapped_range() else {
+            let Ok(view) = buffer.slice(..needed).get_mapped_range() else {
                 self.mark_lost();
                 return false;
             };
@@ -517,6 +1028,13 @@ impl VelloWgpuDevice {
         }
         buffer.unmap();
 
+        if capacity <= MAX_POOLED_READBACK_BYTES && !self.is_lost() {
+            let mut slot = self.readback_buffer.lock().unwrap_or_else(|e| e.into_inner());
+            if slot.as_ref().is_none_or(|(_, cap)| capacity > *cap) {
+                *slot = Some((buffer, capacity));
+            }
+        }
+
         true
     }
 }
@@ -526,18 +1044,26 @@ impl VelloWgpuDevice {
 /// a large display at a scaling of two is wider than the 8192 pixels of
 /// the default limits).
 pub(crate) fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static> {
-    let optional = wgpu::Features::CLEAR_TEXTURE;
+    let optional = wgpu::Features::CLEAR_TEXTURE | wgpu::Features::PIPELINE_CACHE;
     let adapter_limits = adapter.limits();
     // An adapter without compute shaders (OpenGL ES 3.0 and the like) has
     // none of their limits: the hybrid mode, which needs none, is asked for
     // the limits of WebGL2, the device it also draws on in a web page.
     let compute = adapter.get_downlevel_capabilities().flags.contains(wgpu::DownlevelFlags::COMPUTE_SHADERS);
     let base = if compute { wgpu::Limits::default() } else { wgpu::Limits::downlevel_webgl2_defaults() };
+    let mut required_limits = wgpu::Limits {
+        max_texture_dimension_2d: adapter_limits.max_texture_dimension_2d,
+        ..base
+    };
+    if compute {
+        required_limits.max_buffer_size = adapter_limits.max_buffer_size;
+        required_limits.max_storage_buffer_binding_size = adapter_limits.max_storage_buffer_binding_size;
+    }
 
     wgpu::DeviceDescriptor {
         label: Some("FerroUI Vello"),
         required_features: adapter.features() & optional,
-        required_limits: wgpu::Limits { max_texture_dimension_2d: adapter_limits.max_texture_dimension_2d, ..base },
+        required_limits,
         ..Default::default()
     }
 }

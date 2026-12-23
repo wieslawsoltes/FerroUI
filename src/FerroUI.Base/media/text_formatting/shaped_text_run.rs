@@ -14,7 +14,6 @@ use crate::{Matrix, Point, Size};
 /// A text run that holds shaped characters.
 pub struct ShapedTextRun {
     glyph_run: OnceCell<Rc<GlyphRun>>,
-    ref_count: Cell<i32>,
     shaped_buffer: Rc<ShapedBuffer>,
     properties: Rc<dyn TextRunProperties>,
     text_metrics: TextMetrics,
@@ -24,12 +23,14 @@ pub struct ShapedTextRun {
 }
 
 impl ShapedTextRun {
+    // Out of line: the formatter, the layout and the justification make runs in about ten places,
+    // and one call is smaller than a copy of the metrics of the typeface in each.
+    #[inline(never)]
     pub fn new(shaped_buffer: Rc<ShapedBuffer>, properties: Rc<dyn TextRunProperties>) -> Self {
         let text_metrics = TextMetrics::new(&properties.cached_glyph_typeface(), properties.effective_font_rendering_em_size());
 
         Self {
             glyph_run: OnceCell::new(),
-            ref_count: Cell::new(1),
             shaped_buffer,
             properties,
             text_metrics,
@@ -123,19 +124,6 @@ impl ShapedTextRun {
         self.glyph_run.get_or_init(|| self.create_glyph_run())
     }
 
-    /// Registers another owner of the run; every owner calls [`ShapedTextRun::dispose`] once.
-    // Internal upstream; public so the Skia unit tests reach it.
-    pub fn add_ref(self: &Rc<Self>) -> Rc<Self> {
-        self.add_reference();
-        self.clone()
-    }
-
-    /// Registers another owner of the run without producing a handle (for
-    /// callers that already hold the run as `Rc<dyn TextRun>` and clone that).
-    pub(crate) fn add_reference(&self) {
-        self.ref_count.set(self.ref_count.get() + 1);
-    }
-
     /// Measures the number of characters that fit into available width.
     pub fn try_measure_characters(&self, available_width: f64) -> Option<i32> {
         let length = self.shaped_buffer.find_leading_char_count_within_width(available_width);
@@ -191,24 +179,11 @@ impl ShapedTextRun {
         )
     }
 
-    /// Releases one reference; the glyph run and the shaped buffer are
-    /// disposed with the last one.
-    pub fn dispose(&self) {
-        let ref_count = self.ref_count.get() - 1;
-        self.ref_count.set(ref_count);
-
-        if ref_count != 0 {
-            return;
-        }
-
-        if let Some(glyph_run) = self.glyph_run.get() {
-            glyph_run.dispose();
-        }
-
-        self.shaped_buffer.dispose();
-    }
-
-    fn draw_content(&self, drawing_context: &mut dyn ITextDrawingSink) {
+    fn draw_content_with_foreground(
+        &self,
+        drawing_context: &mut dyn ITextDrawingSink,
+        foreground_override: Option<Option<&Rc<dyn crate::media::IBrush>>>,
+    ) {
         let glyph_run = self.glyph_run();
 
         if glyph_run.glyph_infos().count() == 0 {
@@ -218,7 +193,11 @@ impl ShapedTextRun {
         // Upstream also returns when `Properties.Typeface == default`; a typeface
         // always has a font family here, so there is no such state.
 
-        let Some(foreground_brush) = self.properties.foreground_brush() else {
+        let foreground_brush = match foreground_override {
+            Some(override_brush) => override_brush,
+            None => self.properties.foreground_brush(),
+        };
+        let Some(foreground_brush) = foreground_brush else {
             return;
         };
 
@@ -323,7 +302,18 @@ impl DrawableTextRun for ShapedTextRun {
 
     fn draw(&self, drawing_context: &mut dyn ITextDrawingSink, origin: Point) {
         drawing_context.push_transform(Matrix::create_translation(origin.x, origin.y));
-        self.draw_content(drawing_context);
+        self.draw_content_with_foreground(drawing_context, None);
+        drawing_context.pop_transform();
+    }
+
+    fn draw_with_foreground(
+        &self,
+        drawing_context: &mut dyn ITextDrawingSink,
+        origin: Point,
+        foreground: (Option<&Rc<dyn crate::media::IBrush>>,),
+    ) {
+        drawing_context.push_transform(Matrix::create_translation(origin.x, origin.y));
+        self.draw_content_with_foreground(drawing_context, Some(foreground.0));
         drawing_context.pop_transform();
     }
 }

@@ -126,6 +126,20 @@ extern "C" {
         a: f64,
     );
     pub fn q_decode(bytes: *const u8, n: usize) -> Ptr;
+    /// Decodes at once, on any thread, for a decode size (0 is the image's own; #1908): the image
+    /// (+1) and the size to draw it at, or NULL.
+    pub fn q_decode_at_size(
+        bytes: *const u8,
+        n: usize,
+        width: i32,
+        height: i32,
+        out_width: *mut usize,
+        out_height: *mut usize,
+    ) -> Ptr;
+    /// Draws `image` at `width` x `height` into premultiplied BGRA rows of `width * 4` bytes.
+    pub fn q_render_image(image: Ptr, out: *mut u8, width: usize, height: usize, quality: i32);
+    pub fn q_decode_thumbnail(bytes: *const u8, n: usize, max_pixel_size: usize) -> Ptr;
+    pub fn q_upload_image(ctx: Ptr, image: Ptr);
     pub fn q_image_width(image: Ptr) -> usize;
     pub fn q_image_height(image: Ptr) -> usize;
     pub fn q_encode(image: Ptr, jpeg: i32, quality: f64) -> Ptr;
@@ -180,6 +194,15 @@ extern "C" {
     pub fn qm_text_options(surface: Ptr, hinting: i32);
     pub fn qm_end_context(surface: Ptr);
     pub fn qm_rectangle(surface: Ptr, rect: *const f64, r: f64, g: f64, b: f64, a: f64);
+    pub fn qm_rectangle_stroke(
+        surface: Ptr,
+        rect: *const f64,
+        thickness: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+        a: f64,
+    );
     pub fn qm_begin_layer_bounds(surface: Ptr, opacity: f64, blend: i32, bounds: *const f64);
     pub fn qm_prepare(
         surface: Ptr,
@@ -205,6 +228,7 @@ extern "C" {
     );
     pub fn qm_configure(device: Ptr) -> u64;
     pub fn qm_attach_queue(queue: Ptr) -> i32;
+    #[allow(dead_code)]
     pub fn qm_surface_external(texture: Ptr) -> Ptr;
     pub fn qm_validate_texture(texture: Ptr, width: i32, height: i32, bgra: i32) -> i32;
     pub fn qm_reset_effect_input_clip(surface: Ptr);
@@ -311,5 +335,16 @@ extern "C" {
 
 #[cfg(feature = "metal")]
 extern "C" {
+    pub fn qm_trim_memory(generation: u64, level: i32);
     pub fn qm_acrylic(ctx: Ptr, colors: *const f64, noise: Ptr, replace: i32);
+    pub fn qm_box_shadow(
+        ctx: Ptr,
+        caster: *const f64,
+        cutout: *const f64,
+        sigma: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+        a: f64,
+    ) -> i32;
 }

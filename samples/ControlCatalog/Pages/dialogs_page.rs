@@ -296,6 +296,8 @@ impl DialogsPage {
         self.get_control::<ComboBox>("FilterSelector")
     }
 
+    // Only the managed storage provider reads it, which the browser does not have.
+    #[cfg(not(target_arch = "wasm32"))]
     fn force_managed(&self) -> Ref<CheckBox> {
         self.get_control::<CheckBox>("ForceManaged")
     }

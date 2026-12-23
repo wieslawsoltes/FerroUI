@@ -200,7 +200,7 @@ fn set_value_raises_property_changed() {
                 && new_string(e) == "newvalue"
                 && e.priority() == BindingPriority::LocalValue,
         );
-    });
+    }).detach();
 
     target.set_direct_value(Class1::foo_property(), s("newvalue"));
 
@@ -261,7 +261,7 @@ fn bind_raises_property_changed() {
                 && new_string(e) == "newvalue"
                 && e.priority() == BindingPriority::LocalValue,
         );
-    });
+    }).detach();
 
     target.bind_direct_value(Class1::foo_property(), source.observable());
     source.on_next(bv("newvalue"));
@@ -276,7 +276,7 @@ fn property_changed_not_raised_when_value_unchanged() {
     let raised = Counter::new();
 
     let r = raised.clone();
-    target.property_changed(move |_| r.increment());
+    target.property_changed(move |_| r.increment()).detach();
     target.bind_direct_value(Class1::foo_property(), source.observable());
     source.on_next(bv("newvalue"));
     source.on_next(bv("newvalue"));
@@ -312,7 +312,7 @@ fn clear_value_raises_property_changed() {
         assert_eq!(Some(s("newvalue")), old_string(e));
         assert_eq!("unset", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     target.clear_direct_value(Class1::foo_property());
 

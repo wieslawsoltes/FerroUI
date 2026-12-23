@@ -534,7 +534,9 @@ impl Visual {
         let that_offset = Self::get_offset_from(&common, to);
         let that_offset_inverted = that_offset.try_invert()?;
 
-        Some(that_offset_inverted * this_offset)
+        // Row-vector convention (`p * (A * B) = (p * A) * B`): map `self -> common` first,
+        // then `common -> to` (`FerroLean.Input.transform_to_visual_fixed_sound`).
+        Some(this_offset * that_offset_inverted)
     }
 
     /// Translates a point relative to this visual to coordinates that are

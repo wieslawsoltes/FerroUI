@@ -58,7 +58,7 @@ impl TextBoxSelectionPage {
             if let Some(this) = weak.upgrade() {
                 this.on_selection_box_property_changed(e);
             }
-        });
+        }).detach();
         let weak = this.downgrade();
         this.caret_blink_combo().selection_changed(move |sender, e| {
             if let Some(this) = weak.upgrade() {

@@ -26,14 +26,11 @@ impl<T1: Clone + Eq + Hash, T2: Clone + Eq + Hash> BidiDictionary<T1, T2> {
 
     /// Panics when the key or the value has been added already.
     pub fn add(&mut self, key: T1, value: T2) {
-        if self.forward.contains_key(&key) {
+        // FerroLean: base_bidi_dict_atomic_guard — validate both maps before mutating either.
+        if self.forward.contains_key(&key) || self.reverse.contains_key(&value) {
             throw_duplicate();
         }
         self.forward.insert(key.clone(), value.clone());
-
-        if self.reverse.contains_key(&value) {
-            throw_duplicate();
-        }
         self.reverse.insert(value, key);
     }
 

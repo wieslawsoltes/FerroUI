@@ -6,7 +6,7 @@ FerroUI mirrors the automation tree of a view into the page. That is the tree of
 
 ## What is in the page
 
-Each view has an accessibility host: the element `div.ferroui-accessibility-host` in the container of the view. Like the native control host it has no size of its own; its elements are positioned from its corner, which is the corner of the view. In paint order it lies over the canvas and under the native controls.
+Each view has an accessibility host: the element `div.ferroui-accessibility-host` in the container of the view. Like the native control host it has no size of its own; its elements are positioned from its corner, which is the corner of the view. Explicit stacking order places hidden IME inputs at `z-index: -1`, the canvas at `z-index: 0`, the accessibility host at `z-index: 1`, and the native control host at `z-index: 2` (#2219).
 
 The host holds one `div` per automation peer, nested as the peers are. Each element has:
 
@@ -21,7 +21,7 @@ The host holds one `div` per automation peer, nested as the peers are. Each elem
 | The class name and the automation id of the control | `data-ferroui-type`, `data-ferroui-name` |
 | The bounding rectangle | `left`, `top`, `width`, `height` relative to the parent element |
 
-The elements are transparent and take no pointer events. The view handles pointer and keyboard events through its canvas and browser input elements. The element picker of the developer tools hit-tests through `pointer-events: none`. It highlights the control under the pointer, and the Elements panel shows the tree of controls with their types and names.
+The elements are transparent, non-selectable (`user-select: none`), inherit the container's cursor, and use `overflow: visible` so children overhanging a parent container are not clipped out of hit testing (#2219). Structural containers and unnamed text nodes keep `pointer-events: none` so wrappers never occlude controls or blank canvas, while interactive and leaf widget roles (`button`, `checkbox`, `textbox`, `slider`, `option`, and similar) use `pointer-events: auto` so `document.elementFromPoint` and browser automation find the mirrored control rather than the canvas. Real pointer events bubble to the container's listeners (`input.ts`) so the view's own pointer input works unchanged, and pointer-originated `click` events are ignored by the mirror's click handler so controls are never invoked twice. Screen-reader activations and programmatic `element.click()` calls still dispatch `OnAction("click")` to the framework.
 
 With the tree on, the container has `role="application"` and its `aria-activedescendant` refers to the focused peer. During text entry, a browser input or textarea receives DOM focus. Both inputs receive the focused text peer's name (falling back to its placeholder), description and read-only state. The focused input's `aria-controls` refers to the mirrored peer, which can expose a document value beyond the current IME context. The bridge clears this metadata when text focus is lost or the mirror is disabled.
 
@@ -62,13 +62,15 @@ document.querySelector(".ferroui-enable-accessibility").click()
 
 The tree is kept up to date by what changed, once per animation frame:
 
-- A peer whose children changed (`children_changed`) has its subtree walked again. The rest of the tree is not walked.
+- A peer whose children changed (`children_changed`) has its subtree walked again. The rest of the tree is not walked. When a large view mounts or tears down, an ancestor and many of its descendants report changed children in the same frame: only the highest of them are walked (a dirty peer whose recorded ancestor is dirty too is covered by that ancestor's walk), so each subtree is walked once a frame (#2215).
 - A peer whose properties changed (`property_changed`) has its attributes read again.
 - An edit peer whose text provider reports `text_changed` has its current value
   read at the next frame.
-- A layout pass of the top-level reads the bounding rectangles of the known peers, and nothing else.
+- A layout pass of the top-level refreshes bounds incrementally (#2220): newly placed, attribute-dirty, and focused peers update immediately, while unchanged peers are queued with near-viewport peers prioritized ahead of off-screen peers and drained up to `LAYOUT_BOUNDS_BUDGET_PER_FRAME` (128) peers per animation frame so large apps do not stall a single frame.
 - The framework diffs each element against what the page has and sends only the changed fields, in one JSON batch per frame. The page creates each element once and writes only the changed attributes.
 - Peers that leave the tree are released with their subscriptions; nothing is kept alive by the mirror.
+- A frame in which nothing changed returns at once, and a frame for the focus alone reads the focus without going through the nodes.
+- `scripts/browser/navigation-cost.mjs --accessibility` measures the frames of the mirror in page switches of the ControlCatalog site (their number and the time the framework takes for them); `tests/navigation_cost.test.mjs` prints them for every pull request of the browser area.
 
 With the tree off (`OnDemand` before activation, or `Disabled`) nothing is subscribed, and the only cost is one hidden button.
 

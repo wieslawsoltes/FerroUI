@@ -21,6 +21,9 @@ ash.workspace = true
 ferroui-render3d = { workspace = true, features = ["spirv"], optional = true }
 
 [features]
+# Reusable offscreen Vulkan graphics and VK_EXT_headless_surface harness for
+# cross-platform renderer tests, headless GPU rendering, and frame benchmarks (#2412).
+offscreen = []
 # The Vulkan executor of 3D scenes (`scene3d`, #608 D9), which `ferroui-skia/media3d` turns on.
 scene3d = ["dep:ferroui-render3d"]
 

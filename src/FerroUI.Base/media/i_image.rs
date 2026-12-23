@@ -73,9 +73,13 @@ pub trait IImage: 'static {
         false
     }
 
-    /// Subscribes to the pending load, if any. The callback runs at most once,
-    /// on the UI thread. A source that has already announced its result does
-    /// not replay it, and an image supplied ready to draw has no load to report.
+    /// Subscribes to the pending load, if any. The callback runs on the UI
+    /// thread when the load ends: once for an image with one load, and for
+    /// every load that ends while the subscription lives for an image that
+    /// loads again (a bitmap image whose URI changes). A source that has already
+    /// announced its result does not replay it, and an image supplied ready to
+    /// draw has no load to report. The subscription may ask the image to load
+    /// (a bitmap image loads while it is subscribed to).
     fn subscribe_load(&self, _handler: ImageLoadHandler) -> Option<Subscription> {
         None
     }

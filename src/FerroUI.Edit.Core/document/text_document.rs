@@ -665,8 +665,22 @@ impl TextDocument {
                 return Err(DocumentError::ReentrantChange);
             }
         }
+        struct EndUpdateGuard<'a> {
+            doc: &'a TextDocument,
+            armed: bool,
+        }
+        impl Drop for EndUpdateGuard<'_> {
+            fn drop(&mut self) {
+                if self.armed {
+                    self.doc.0.state.borrow_mut().update_depth = 0;
+                    self.doc.0.finishing.set(false);
+                    UpdateGuard::end_history_group(&self.doc.history());
+                }
+            }
+        }
         self.0.finishing.set(true);
         let finishing = FlagReset(&self.0.finishing);
+        let mut unwind_guard = EndUpdateGuard { doc: self, armed: true };
         loop {
             let pending = {
                 let mut state = self.0.state.borrow_mut();
@@ -698,6 +712,7 @@ impl TextDocument {
                 self.0.property_changed.raise(&"LineCount".to_owned());
             }
         }
+        unwind_guard.armed = false;
         {
             let mut state = self.0.state.borrow_mut();
             state.update_depth = 0;
@@ -961,7 +976,8 @@ impl TextDocument {
     ) -> Result<(), DocumentError> {
         self.validate_mutation(0, 0)?;
         let mut edits: Vec<_> = edits.iter().collect();
-        edits.sort_by_key(|edit| edit.offset);
+        // FerroLean: canonical_edit_insert_before_replace — canonical (offset, length) order.
+        edits.sort_by_key(|edit| (edit.offset, edit.length));
         let validate = || -> Result<(), DocumentError> {
             let mut previous_end = 0;
             for (index, edit) in edits.iter().enumerate() {

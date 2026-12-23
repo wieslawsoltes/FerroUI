@@ -2,13 +2,14 @@
 #include "automation.h"
 #include "FrnAutomationNode.h"
 #include "FrnString.h"
-#include "INSWindowHolder.h"
+#include "TopLevelImpl.h"
 #include "FrnView.h"
 #include "WindowInterfaces.h"
 
-// The text ranges of an editor's text provider (the `text-editor` feature of ferroui-native,
-// FRN_TEXT_EDITOR): without it the element has the accessibility of main's text fields.
-#if FRN_TEXT_EDITOR
+// The caret of a text control (the length of its text, its selected span and the text of a span)
+// is in every application, so that VoiceOver follows caret moves (#430). The rest of the text
+// ranges of an editor's text provider (the `text-editor` feature of ferroui-native,
+// FRN_TEXT_EDITOR) is opt-in.
 static NSRange ToNSRange(FrnTextSpan span)
 {
     if (span.Start < 0 || span.End < span.Start || span.End >= NSNotFound)
@@ -23,11 +24,10 @@ static FrnTextSpan ToTextSpan(NSRange range)
     return {(int64_t)range.location, (int64_t)(range.location + range.length)};
 }
 
-static NSString* TextFromUtf8(IFrnString* value)
+static NSString* TextFromUtf8(const ComPtr<IFrnString>& text)
 {
-    ComPtr<IFrnString> text(value, true);
     int length;
-    if (!text.getRaw() || text->Length(&length) != S_OK || length < 0)
+    if (!text || text->Length(&length) != S_OK || length < 0)
         return nil;
     if (length == 0)
         return @"";
@@ -37,6 +37,7 @@ static NSString* TextFromUtf8(IFrnString* value)
     return [[NSString alloc] initWithBytes:bytes length:(NSUInteger)length encoding:NSUTF8StringEncoding];
 }
 
+#if FRN_TEXT_EDITOR
 static NSColor* TextColor(FrnColor color)
 {
     return [NSColor colorWithSRGBRed:color.Red / 255.0
@@ -105,15 +106,15 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     NSArray<NSString*>* _attributeNames;
 }
 
-+ (NSAccessibilityElement *)acquire:(IFrnAutomationPeer *)peer
++ (NSAccessibilityElement *)acquire:(const ComPtr<IFrnAutomationPeer>&)peer
 {
     if (peer == nullptr)
         return nil;
     
-    ComPtr<IFrnAutomationNode> instance(peer->GetNode(), true);
+    auto instance = peer->GetNode().dynamicCast<FrnAutomationNode>();
     
     if (instance != nullptr)
-        return dynamic_cast<FrnAutomationNode*>(instance.getRaw())->GetOwner();
+        return instance->GetOwner();
     
     if (peer->IsInteropPeer())
     {
@@ -122,7 +123,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     }
     else if (peer->IsRootProvider())
     {
-        ComPtr<IFrnWindowBase> window(peer->RootProvider_GetWindow(), true);
+        ComPtr<IFrnWindowBase> window = peer->RootProvider_GetWindow();
         
         if (window == nullptr)
         {
@@ -130,9 +131,10 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
             return nil;
         }
         
-        auto holder = dynamic_cast<INSViewHolder*>(window.getRaw());
-        auto view = holder->GetNSView();
-        return (NSAccessibilityElement*)[view window];
+        auto topLevel = window.dynamicCast<TopLevelImpl>();
+        if (topLevel == nullptr)
+            return nil;
+        return (NSAccessibilityElement*)[topLevel->GetNSView() window];
     }
     else
     {
@@ -140,11 +142,11 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     }
 }
 
-- (FrnAccessibilityElement *)initWithPeer:(IFrnAutomationPeer *)peer
+- (FrnAccessibilityElement *)initWithPeer:(const ComPtr<IFrnAutomationPeer>&)peer
 {
     self = [super init];
     _peer = peer;
-    _node.setNoAddRef(new FrnAutomationNode(self));
+    _node = comnew<FrnAutomationNode>(self);
     _peer->SetNode(_node);
     return self;
 }
@@ -162,12 +164,12 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 - (NSString *)description
 {
     return [NSString stringWithFormat:@"%@ '%@' (%p)",
-        GetNSStringAndRelease(_peer->GetClassName()),
-        GetNSStringAndRelease(_peer->GetName()),
-        _peer.getRaw()];
+        GetNSString(_peer->GetClassName()),
+        GetNSString(_peer->GetName()),
+        (__bridge void*)self];
 }
 
-- (IFrnAutomationPeer *)peer
+- (ComPtr<IFrnAutomationPeer>)peer
 {
     return _peer;
 }
@@ -198,7 +200,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         case AutomationImage: return NSAccessibilityImageRole;
         case AutomationListItem: return NSAccessibilityRowRole;
         case AutomationList: return NSAccessibilityListRole;
-        case AutomationMenu: return NSAccessibilityMenuBarRole;
+        case AutomationMenu: return NSAccessibilityMenuRole;
         case AutomationMenuBar: return NSAccessibilityMenuBarRole;
         case AutomationMenuItem: return NSAccessibilityMenuItemRole;
         case AutomationProgressBar: return NSAccessibilityProgressIndicatorRole;
@@ -242,6 +244,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     switch (controlType) {
         case AutomationList: return @"AXContentList";
         case AutomationListItem: return NSAccessibilityTableRowSubrole;
+        case AutomationTabItem: return NSAccessibilityTabButtonSubrole;
     }
 
     auto landmarkType = _peer->GetLandmarkType();
@@ -254,6 +257,8 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         case LandmarkMain: return @"AXLandmarkMain";
         case LandmarkNavigation: return @"AXLandmarkNavigation";
         case LandmarkSearch: return @"AXLandmarkSearch";
+        // A custom landmark is a named region (AutomationProperties.LocalizedLandmarkType).
+        case LandmarkCustom: return @"AXLandmarkRegion";
     }
 
     return NSAccessibilityUnknownSubrole;
@@ -262,6 +267,13 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 - (NSString *)accessibilityRoleDescription
 {
     auto landmarkType = _peer->GetLandmarkType();
+    if (landmarkType != LandmarkNone)
+    {
+        // The name the application gives the landmark, if any.
+        NSString* name = GetNSString(_peer->GetLocalizedLandmarkType());
+        if (name != nil && name.length > 0)
+            return name;
+    }
     switch (landmarkType) {
         case LandmarkBanner: return @"banner";
         case LandmarkComplementary: return @"complementary";
@@ -271,6 +283,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         case LandmarkMain: return @"main";
         case LandmarkNavigation: return @"navigation";
         case LandmarkSearch: return @"search";
+        case LandmarkCustom: return @"region";
     }
     return NSAccessibilityRoleDescription([self accessibilityRole], [self accessibilitySubrole]);
 }
@@ -304,7 +317,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (NSString *)accessibilityIdentifier
 {
-    return GetNSStringAndRelease(_peer->GetAutomationId());
+    return GetNSString(_peer->GetAutomationId());
 }
 
 - (NSString *)accessibilityTitle
@@ -312,7 +325,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     // StaticText exposes its text via the value property.
     if (_peer->GetAutomationControlType() != AutomationText)
     {
-        return GetNSStringAndRelease(_peer->GetName());
+        return GetNSString(_peer->GetName());
     }
     
     return [super accessibilityTitle];
@@ -320,12 +333,16 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (NSString *)accessibilityHelp
 {
-    return GetNSStringAndRelease(_peer->GetHelpText()); 
+    // The help text, then the full description (AutomationProperties.FullDescription): the peer
+    // composes them, as NSAccessibility has one help text. No help text, which the peer reports
+    // as an empty one, stays nil, as for AppKit's own views.
+    return GetNonEmptyNSString(_peer->GetHelpText());
 }
 
 - (NSString *)accessibilityPlaceholderValue
 {
-    return GetNSStringAndRelease(_peer->GetPlaceholderText());
+    // No placeholder stays nil, as for AppKit's own text fields (see accessibilityHelp).
+    return GetNonEmptyNSString(_peer->GetPlaceholderText());
 }
 
 - (id)accessibilityValue
@@ -351,11 +368,11 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
             return [self accessibilityStringForRange:ToNSRange(span)];
         }
 #endif
-        return GetNSStringAndRelease(_peer->ValueProvider_GetValue());
+        return GetNSString(_peer->ValueProvider_GetValue());
     }
     else if (_peer->GetAutomationControlType() == AutomationText)
     {
-        return GetNSStringAndRelease(_peer->GetName());
+        return GetNSString(_peer->GetName());
     }
     else if (_peer->GetAutomationControlType() == AutomationHeader)
     {
@@ -388,7 +405,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     }
 }
 
-#if FRN_TEXT_EDITOR
+// The caret part, in every application (#430).
 - (NSInteger)accessibilityNumberOfCharacters
 {
     return ToNSRange(_peer->TextProvider_GetDocumentSpan()).length;
@@ -396,14 +413,24 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (NSRange)accessibilitySelectedTextRange
 {
-    ComPtr<IFrnTextSpanArray> spans(_peer->TextProvider_GetSelection(), true);
-    return spans.getRaw() ? ToNSRange(spans->GetPrimary()) : NSMakeRange(NSNotFound, 0);
+    return ToNSRange(_peer->TextProvider_GetSelectionSpan());
 }
 
+- (NSString *)accessibilitySelectedText
+{
+    return [self accessibilityStringForRange:[self accessibilitySelectedTextRange]];
+}
+
+- (NSString *)accessibilityStringForRange:(NSRange)range
+{
+    return TextFromUtf8(_peer->TextProvider_GetString(ToTextSpan(range)));
+}
+
+#if FRN_TEXT_EDITOR
 - (NSArray<NSValue *> *)accessibilitySelectedTextRanges
 {
-    ComPtr<IFrnTextSpanArray> spans(_peer->TextProvider_GetSelection(), true);
-    if (!spans.getRaw())
+    ComPtr<IFrnTextSpanArray> spans = _peer->TextProvider_GetSelection();
+    if (!spans)
         return nil;
 
     NSMutableArray<NSValue *> *result = [NSMutableArray array];
@@ -429,25 +456,15 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         _peer->TextProvider_Select(ToTextSpan(range));
 }
 
-- (NSString *)accessibilitySelectedText
-{
-    return [self accessibilityStringForRange:[self accessibilitySelectedTextRange]];
-}
-
 - (NSRange)accessibilityVisibleCharacterRange
 {
     return ToNSRange(_peer->TextProvider_GetVisibleSpan());
 }
 
-- (NSString *)accessibilityStringForRange:(NSRange)range
-{
-    return TextFromUtf8(_peer->TextProvider_GetString(ToTextSpan(range)));
-}
-
 - (NSAttributedString *)accessibilityAttributedStringForRange:(NSRange)range
 {
-    ComPtr<IFrnStyledText> styled(_peer->TextProvider_GetStyledText(ToTextSpan(range)), true);
-    if (!styled.getRaw())
+    ComPtr<IFrnStyledText> styled = _peer->TextProvider_GetStyledText(ToTextSpan(range));
+    if (!styled)
         return nil;
     NSString* content = TextFromUtf8(styled->GetText());
     if (content == nil || content.length != range.length)
@@ -577,9 +594,15 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     return [self rectToScreen:bounds];
 }
 
+- (NSPoint)accessibilityActivationPoint
+{
+    auto frame = [self accessibilityFrame];
+    return NSMakePoint(NSMidX(frame), NSMidY(frame));
+}
+
 - (id)accessibilityParent
 {
-    ComPtr<IFrnAutomationPeer> parentPeer(_peer->GetParent(), true);
+    ComPtr<IFrnAutomationPeer> parentPeer = _peer->GetParent();
 
     if (parentPeer == nullptr)
         return [NSApplication sharedApplication];
@@ -594,12 +617,12 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     // FrnView instead of the target FrnAccessibilityElement.
     if (parentPeer->IsRootProvider())
     {
-        ComPtr<IFrnWindowBase> window(parentPeer->RootProvider_GetWindow(), true);
+        ComPtr<IFrnWindowBase> window = parentPeer->RootProvider_GetWindow();
         if (window != nullptr)
         {
-            auto holder = dynamic_cast<INSViewHolder*>(window.getRaw());
-            if (holder != nullptr)
-                return holder->GetNSView();
+            auto topLevel = window.dynamicCast<TopLevelImpl>();
+            if (topLevel != nullptr)
+                return topLevel->GetNSView();
         }
     }
 
@@ -608,13 +631,13 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (id)accessibilityTopLevelUIElement
 {
-    ComPtr<IFrnAutomationPeer> rootPeer(_peer->GetRootPeer(), true);
+    ComPtr<IFrnAutomationPeer> rootPeer = _peer->GetRootPeer();
     return [FrnAccessibilityElement acquire:rootPeer];
 }
 
 - (id)accessibilityWindow
 {
-    ComPtr<IFrnAutomationPeer> rootPeer(_peer->GetVisualRoot(), true);
+    ComPtr<IFrnAutomationPeer> rootPeer = _peer->GetVisualRoot();
     return [FrnAccessibilityElement acquire:rootPeer];
 }
 
@@ -622,7 +645,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 {
     if (_peer == nullptr)
         return nil;
-    ComPtr<IFrnAutomationPeer> peer(_peer->ScrollProvider_GetHorizontalScrollBar(), true);
+    ComPtr<IFrnAutomationPeer> peer = _peer->ScrollProvider_GetHorizontalScrollBar();
     return [FrnAccessibilityElement acquire:peer];
 }
 
@@ -630,7 +653,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 {
     if (_peer == nullptr)
         return nil;
-    ComPtr<IFrnAutomationPeer> peer(_peer->ScrollProvider_GetVerticalScrollBar(), true);
+    ComPtr<IFrnAutomationPeer> peer = _peer->ScrollProvider_GetVerticalScrollBar();
     return [FrnAccessibilityElement acquire:peer];
 }
 
@@ -739,16 +762,19 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (BOOL)isAccessibilitySelectorAllowed:(SEL)selector
 {
+    // The caret part (#430): a text control whose ranges report their offsets.
+    if (selector == @selector(accessibilityNumberOfCharacters) ||
+        selector == @selector(accessibilitySelectedText) ||
+        selector == @selector(accessibilitySelectedTextRange) ||
+        selector == @selector(accessibilityStringForRange:))
+        return ToNSRange(_peer->TextProvider_GetDocumentSpan()).location != NSNotFound;
+
 #if FRN_TEXT_EDITOR
     if (selector == @selector(setAccessibilitySelectedTextRange:))
         return _peer->IsEnabled() && _peer->TextProvider_HasRanges() && _peer->TextProvider_CanSelect();
 
-    if (selector == @selector(accessibilityNumberOfCharacters) ||
-        selector == @selector(accessibilitySelectedText) ||
-        selector == @selector(accessibilitySelectedTextRange) ||
-        selector == @selector(accessibilitySelectedTextRanges) ||
+    if (selector == @selector(accessibilitySelectedTextRanges) ||
         selector == @selector(accessibilityVisibleCharacterRange) ||
-        selector == @selector(accessibilityStringForRange:) ||
         selector == @selector(accessibilityFrameForRange:) ||
         selector == @selector(accessibilityRangeForIndex:) ||
         selector == @selector(accessibilityRangeForPosition:))
@@ -794,6 +820,10 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
              selector == @selector(accessibilityMaxValue))
     {
         return _peer->IsRangeValueProvider();
+    }
+    else if (selector == @selector(setAccessibilityFocused:))
+    {
+        return _peer->IsKeyboardFocusable();
     }
 
     return [super isAccessibilitySelectorAllowed:selector];
@@ -879,11 +909,9 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         case SelectionProvider_Selection:
             NSAccessibilityPostNotification(self, NSAccessibilitySelectedChildrenChangedNotification);
             break;
-#if FRN_TEXT_EDITOR
         case TextProvider_Selection:
             NSAccessibilityPostNotification(self, NSAccessibilitySelectedTextChangedNotification);
             break;
-#endif
         case ToggleProvider_ToggleState:
             NSAccessibilityPostNotification(self, NSAccessibilityValueChangedNotification);
             break;
@@ -903,10 +931,16 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 {
     NSAccessibilityPostNotification(self, @"AXLiveRegionChanged" /* kAXLiveRegionChangedNotification */);
 
-    // Announce the new string
-    ComPtr<IFrnString> name(_peer->GetName(), true);
+    // Announce the new string. A cleared live region posts the change above but announces
+    // nothing: an announcement of an empty string has nothing to read, and a nil one would raise
+    // in the user info below. A FerroUI change.
+    auto name = _peer->GetName();
     if (name != nullptr)
     {
+        NSString* announcement = GetNSString(name);
+        if (announcement.length == 0)
+            return;
+
         NSAccessibilityPriorityLevel priority = NSAccessibilityPriorityLow;
         switch (_peer->GetLiveSetting())
         {
@@ -921,7 +955,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         }
 
         NSDictionary <NSString *, id> *userInfo = @{
-            NSAccessibilityAnnouncementKey: GetNSStringWithoutRelease(name),
+            NSAccessibilityAnnouncementKey: announcement,
             NSAccessibilityPriorityKey: @(priority)
         };
 
@@ -941,7 +975,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (void)recalculateChildren
 {
-    ComPtr<IFrnAutomationPeerArray> childPeers(_peer->GetChildren(), true);
+    ComPtr<IFrnAutomationPeerArray> childPeers = _peer->GetChildren();
     auto childCount = childPeers != nullptr ? childPeers->GetCount() : 0;
 
     if (childCount > 0)
@@ -952,7 +986,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         {
             ComPtr<IFrnAutomationPeer> child;
             
-            if (childPeers->Get(i, child.getPPV()) == S_OK)
+            if (childPeers->Get(i, child) == S_OK)
             {
                 id element = [FrnAccessibilityElement acquire:child];
                 if (element != nil)

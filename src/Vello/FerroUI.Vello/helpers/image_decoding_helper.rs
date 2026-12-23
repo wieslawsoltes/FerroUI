@@ -86,7 +86,7 @@ pub fn decode_image(stream: &mut dyn Read) -> io::Result<DecodedImage> {
     decode_bytes(&bytes)
 }
 
-fn decode_bytes(bytes: &[u8]) -> io::Result<DecodedImage> {
+pub(crate) fn decode_bytes(bytes: &[u8]) -> io::Result<DecodedImage> {
     let format = encoded_format(bytes).ok_or_else(load_error)?;
     let (rgba, width, height, opaque) = match format {
         EncodedImageFormat::Png => decode_png(bytes),
@@ -106,6 +106,25 @@ fn decode_bytes(bytes: &[u8]) -> io::Result<DecodedImage> {
 
 fn premultiply(channel: u8, alpha: u8) -> u8 {
     ((channel as u32 * alpha as u32 + 127) / 255) as u8
+}
+
+/// Premultiplies RGBA8 pixels in-place with zero extra allocation.
+fn premultiply_rgba_in_place(pixels: &mut [u8]) {
+    for p in pixels.chunks_exact_mut(4) {
+        let a = p[3];
+        if a == 255 {
+            continue;
+        }
+        if a == 0 {
+            p[0] = 0;
+            p[1] = 0;
+            p[2] = 0;
+            continue;
+        }
+        p[0] = premultiply(p[0], a);
+        p[1] = premultiply(p[1], a);
+        p[2] = premultiply(p[2], a);
+    }
 }
 
 /// Pixels of `channels` bytes (gray, gray and alpha, RGB or RGBA, not
@@ -136,7 +155,7 @@ fn decode_png(bytes: &[u8]) -> io::Result<Decoded> {
     let buffer_size = reader.output_buffer_size().ok_or_else(load_error)?;
     let mut buffer = vec![0u8; buffer_size];
     let info = reader.next_frame(&mut buffer).map_err(|_| load_error())?;
-    let decoded = &buffer[..info.buffer_size()];
+    let frame_len = info.buffer_size();
 
     let channels = match info.color_type {
         png::ColorType::Grayscale => 1,
@@ -146,6 +165,13 @@ fn decode_png(bytes: &[u8]) -> io::Result<Decoded> {
         png::ColorType::Indexed => return Err(load_error()),
     };
 
+    if channels == 4 {
+        buffer.truncate(frame_len);
+        premultiply_rgba_in_place(&mut buffer);
+        return Ok((buffer, info.width, info.height, false));
+    }
+
+    let decoded = &buffer[..frame_len];
     Ok((to_premul_rgba(decoded, channels), info.width, info.height, channels == 1 || channels == 3))
 }
 
@@ -165,8 +191,10 @@ fn decode_jpeg(bytes: &[u8]) -> io::Result<Decoded> {
         _ => return Err(load_error()),
     };
 
-    // A JPEG has no alpha: what the decoder puts in its place is opaque.
-    Ok((to_premul_rgba(&pixels, channels), info.width as u32, info.height as u32, true))
+    // A JPEG has no alpha: `zune_jpeg` already fills alpha with 255 in `ColorSpace::RGBA`,
+    // so 4-channel output is already premultiplied RGBA8 with zero extra allocation or copy.
+    let rgba = if channels == 4 { pixels } else { to_premul_rgba(&pixels, channels) };
+    Ok((rgba, info.width as u32, info.height as u32, true))
 }
 
 fn decode_gif(bytes: &[u8]) -> io::Result<Decoded> {
@@ -208,7 +236,7 @@ fn decode_gif(bytes: &[u8]) -> io::Result<Decoded> {
 
 fn decode_bmp(bytes: &[u8]) -> io::Result<Decoded> {
     let mut decoder = zune_bmp::BmpDecoder::new(ZCursor::new(bytes));
-    let pixels = decoder.decode().map_err(|_| load_error())?;
+    let mut pixels = decoder.decode().map_err(|_| load_error())?;
     let (width, height) = decoder.dimensions().ok_or_else(load_error)?;
     let channels = match decoder.colorspace().ok_or_else(load_error)? {
         ColorSpace::RGBA => 4,
@@ -220,7 +248,12 @@ fn decode_bmp(bytes: &[u8]) -> io::Result<Decoded> {
         return Err(load_error());
     }
 
-    Ok((to_premul_rgba(&pixels, channels), width as u32, height as u32, channels != 4))
+    if channels == 4 {
+        premultiply_rgba_in_place(&mut pixels);
+        return Ok((pixels, width as u32, height as u32, false));
+    }
+
+    Ok((to_premul_rgba(&pixels, channels), width as u32, height as u32, true))
 }
 
 /// The header of a wireless bitmap: its width and height and where its

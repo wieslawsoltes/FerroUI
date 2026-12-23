@@ -119,15 +119,7 @@ impl FerroNativeGlPlatformGraphics {
             context.get_stencil_size(),
             factory.clone(),
         )?);
-        let shared_context = GlContext::new(
-            &gl_display,
-            None,
-            display
-                .create_context(None)
-                .map_err(native_error("CreateContext"))?
-                .ok_or_else(|| OpenGlError::new("CreateContext returned no context"))?,
-            version,
-        );
+        let shared_context = GlContext::new(&gl_display, None, context, version);
 
         Ok(FerroNativeGlPlatformGraphics { display, gl_display, version, shared_context: RefCell::new(shared_context) })
     }

@@ -1,7 +1,5 @@
-use super::{
-    AccessorListener, IPropertyAccessor, IPropertyAccessorPlugin, PropertyAccessorBase, PropertyError, markup_members,
-};
-use crate::data::core::{IPropertyInfo, ValueType, ValueTypes, WeakValue};
+use super::{markup_members, AccessorListener, IPropertyAccessor, IPropertyAccessorPlugin, PropertyAccessorBase, PropertyError};
+use crate::data::core::{is_indexer_change, IPropertyInfo, ValueType, ValueTypes, WeakValue, INDEXER_NAME};
 use crate::data::model::{INotifyPropertyChanged, ModelTypes};
 use crate::data::{BindingError, BindingErrorType, BindingNotification, BindingPriority};
 use crate::reactive::IDisposable;
@@ -245,10 +243,15 @@ impl IPropertyAccessor for InpcPropertyAccessor {
         self.base.set_listener(listener);
         if let (Some(target), Some(inpc)) = (self.reference.upgrade(), &self.inpc) {
             if let Some(inpc) = inpc(&*target) {
+                // `Item[]` and `Item[key]` name the indexer too, unless the source is a collection:
+                // a collection reports the same change through its collection event, which
+                // `IndexerAccessor` listens to. The type of the source decides it once.
+                let reads_items = self.property.name() == INDEXER_NAME
+                    && ModelTypes::find_notify_collection_changed(&*target).is_none();
                 let weak = self.this.clone();
                 let token = inpc.property_changed().add(Rc::new(move |name: &str| {
                     if let Some(this) = weak.upgrade() {
-                        if name.is_empty() || name == this.property.name() {
+                        if name.is_empty() || name == this.property.name() || (reads_items && is_indexer_change(name)) {
                             this.event_raised.set(true);
                             this.send_current_value();
                         }
@@ -276,7 +279,7 @@ impl IPropertyAccessor for InpcPropertyAccessor {
                                 this.send_current_value();
                             }
                         }
-                    });
+                    }).detach();
                     self.native_subscription.replace(Some(subscription));
                 }
             }

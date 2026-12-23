@@ -234,7 +234,7 @@ pub(crate) fn observe_lands(
         subscriptions.push(observe_list(&lands, restructured));
         for land in lands.to_vec() {
             let changed = changed.clone();
-            subscriptions.push(Subscription::new(land.property_changed(move |_| changed())));
+            subscriptions.push(land.property_changed(move |_| changed()));
         }
     }
     subscriptions
@@ -249,7 +249,7 @@ pub(crate) fn observe_markers(
     let mut subscriptions = vec![observe_list(markers, restructured)];
     for marker in markers.to_vec() {
         let changed = changed.clone();
-        subscriptions.push(Subscription::new(marker.property_changed(move |_| changed())));
+        subscriptions.push(marker.property_changed(move |_| changed()));
     }
     subscriptions
 }

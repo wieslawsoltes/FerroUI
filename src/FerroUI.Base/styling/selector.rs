@@ -235,12 +235,14 @@ impl Selector {
     ) -> SelectorMatchResult {
         let previous = selector.0.move_previous();
 
+        let mut previous_match = SelectorMatchResult::AlwaysThisType;
+
         // Selectors are stored from right-to-left, so we recurse into the
         // selector in order to reverse this order, because the type selector
         // will be on the left and is our best opportunity to exit early.
         if let Some(previous) = previous {
             if !previous.is_combinator() {
-                let previous_match =
+                previous_match =
                     Self::match_selector(control, previous, parent, subscribe, activators, combinator);
 
                 if previous_match < SelectorMatchResult::Sometimes {
@@ -249,7 +251,7 @@ impl Selector {
             }
         }
 
-        let mut container_matches_sometimes = false;
+        let mut container_result = SelectorMatchResult::AlwaysThisType;
 
         // Match any parent container query.
         if let Some(container) = parent.and_then(|p| p.downcast_ref::<ContainerQuery>()) {
@@ -265,9 +267,9 @@ impl Selector {
                 return match_.result();
             }
 
-            container_matches_sometimes = match_.result() == SelectorMatchResult::Sometimes;
+            container_result = match_.result();
 
-            if container_matches_sometimes {
+            if container_result == SelectorMatchResult::Sometimes {
                 activators.add(match_.into_activator());
             }
         }
@@ -289,11 +291,10 @@ impl Selector {
             }
         }
 
-        if container_matches_sometimes {
-            SelectorMatchResult::Sometimes
-        } else {
-            result
-        }
+        // Preserve the bounded meet across compound selector nodes so a dynamic
+        // `Sometimes` activator or instance-scoped `AlwaysThisInstance` on the
+        // left is never overwritten by a broader right-hand node.
+        previous_match.min(container_result).min(result)
     }
 }
 

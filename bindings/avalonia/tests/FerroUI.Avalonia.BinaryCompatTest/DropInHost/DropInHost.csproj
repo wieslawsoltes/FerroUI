@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <!-- References ONLY packed FerroUI.Avalonia.* NuGet packages from local feed + pre-compiled UpstreamPlugin.dll! -->
+  <ItemGroup>
+    <PackageReference Include="FerroUI.Avalonia" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Headless" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Controls.ColorPicker" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Backends" Version="12.2.1-ferroui.1" />
+    <Reference Include="UpstreamPlugin">
+      <HintPath>../UpstreamPlugin/bin/Release/net11.0/UpstreamPlugin.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

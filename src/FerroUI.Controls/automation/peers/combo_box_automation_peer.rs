@@ -1,15 +1,16 @@
 use super::{
-    AutomationControlType, AutomationPeer, AutomationPeerImpl, ControlAutomationPeer, ControlAutomationPeerImpl,
-    ItemsControlAutomationPeerImpl, SelectingItemsControlAutomationPeer, SelectingItemsControlAutomationPeerImpl,
-    SelectingItemsControlAutomationPeerImplExt, UnrealizedElementAutomationPeer,
+    content_display_name, AutomationControlType, AutomationPeer, AutomationPeerImpl, ControlAutomationPeer,
+    ControlAutomationPeerImpl, ItemsControlAutomationPeerImpl, SelectingItemsControlAutomationPeer,
+    SelectingItemsControlAutomationPeerImpl, SelectingItemsControlAutomationPeerImplExt,
+    UnrealizedElementAutomationPeer,
 };
 use crate::automation::provider::{IExpandCollapseProvider, IValueProvider, ProviderError, ProviderAdapter};
 use crate::automation::{
     AutomationElementIdentifiers, AutomationError, AutomationProperties, ExpandCollapsePatternIdentifiers,
     ExpandCollapseState, ValuePatternIdentifiers,
 };
+use crate::primitives::AccessText;
 use crate::{ComboBox, ComboBoxItem, ContentControl, Control, TextBlock};
-use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{
     ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroPropertyChangedEventArgs, Ref, StaticType, WeakRef,
 };
@@ -168,13 +169,13 @@ impl ComboBoxAutomationPeer {
 
     /// Closes the drop-down (the expand/collapse provider contract).
     pub fn collapse(&self) -> Result<(), AutomationError> {
-        self.owner().set_is_drop_down_open(false);
+        self.owner().set_current_value(ComboBox::is_drop_down_open_property(), false);
         Ok(())
     }
 
     /// Opens the drop-down (the expand/collapse provider contract).
     pub fn expand(&self) -> Result<(), AutomationError> {
-        self.owner().set_is_drop_down_open(true);
+        self.owner().set_current_value(ComboBox::is_drop_down_open_property(), true);
         Ok(())
     }
 
@@ -274,20 +275,19 @@ impl AutomationPeerImpl for UnrealizedSelectionPeer {
                     .and_then(|presenter| presenter.child())
                     .and_then(|child| child.cast::<TextBlock>());
                 if let Some(text) = text {
-                    result = text.text();
+                    result = AccessText::automation_text(&text);
                 }
             }
 
             if result.is_none() {
-                result = c
-                    .get_value(ContentControl::content_property())
-                    .map(|content| ValueTypes::to_display_string(Some(&content)));
+                result =
+                    c.get_value(ContentControl::content_property()).and_then(|content| content_display_name(&content));
             }
 
             return result;
         }
 
-        item.map(|item| ValueTypes::to_display_string(Some(&item)))
+        item.and_then(|item| content_display_name(&item))
     }
 }
 

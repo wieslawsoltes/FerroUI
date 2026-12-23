@@ -2,7 +2,6 @@
 //! in a content control that the locator gives a `MetricView`.
 
 use crate::class_prelude::*;
-use crate::located_view;
 
 use crate::view_models::DashboardViewModel;
 use crate::views::content_of;

@@ -12,7 +12,7 @@ use crate::data::{
     BindingBase, BindingMode, BindingOperations, BindingPriority, CompiledBinding, CompiledBindingPath, MultiBinding, ReflectionBinding,
     RelativeSource, RelativeSourceMode, TemplateBinding, TreeType, UpdateSourceTrigger,
 };
-use crate::ferro_markup_type;
+use crate::{ferro_markup_enum, ferro_markup_type};
 use crate::controls::{IResourceProvider, IThemeVariantProvider, ResourceKey};
 use crate::data::converters::{
     BoolConverters, DefaultValueConverter, IMultiValueConverter, IValueConverter, ObjectConverters, StringConverters,
@@ -32,6 +32,7 @@ use crate::styling::{
     ThemeVariant,
 };
 use crate::utilities::NumberFormatInfo;
+use crate::platform::{BackGestureEdge, BackGestureEventArgs};
 use crate::{BoxedValue, FerroProperty, Point, Ref, TypeInfo};
 use std::rc::Rc;
 
@@ -1081,6 +1082,42 @@ ferro_markup_type!(class FerroDictionary<ThemeVariant, Rc<dyn IThemeVariantProvi
     ],
 });
 
+// The back gesture of the platform (#1824): the arguments of the routed events of a top level.
+
+ferro_markup_enum!(BackGestureEdge { Left, Right, None }, { namespace: "FerroUI.Platform" });
+
+/// The arguments of a routed event as the arguments of a back gesture.
+fn back_gesture_event_args<R>(
+    e: &Rc<dyn crate::interactivity::IRoutedEventArgs>,
+    f: impl FnOnce(&BackGestureEventArgs) -> R,
+) -> Result<R, String> {
+    match e
+        .query_args(std::any::TypeId::of::<BackGestureEventArgs>())
+        .and_then(|args| args.downcast_ref::<BackGestureEventArgs>())
+    {
+        Some(args) => Ok(f(args)),
+        None => Err(format!("The arguments are not {}.", std::any::type_name::<BackGestureEventArgs>())),
+    }
+}
+
+ferro_markup_type!(class BackGestureEventArgs {
+    namespace: "FerroUI.Platform",
+    handles: [BackGestureEventArgs],
+    this: Rc<dyn crate::interactivity::IRoutedEventArgs>,
+    base: Rc<dyn crate::interactivity::IRoutedEventArgs>,
+    properties: [
+        Edge: BackGestureEdge {
+            try_get: |e: &Rc<dyn crate::interactivity::IRoutedEventArgs>| back_gesture_event_args(e, |e| e.edge())
+        },
+        Position: Point {
+            try_get: |e: &Rc<dyn crate::interactivity::IRoutedEventArgs>| back_gesture_event_args(e, |e| e.position())
+        },
+        Progress: f64 {
+            try_get: |e: &Rc<dyn crate::interactivity::IRoutedEventArgs>| back_gesture_event_args(e, |e| e.progress())
+        },
+    ],
+});
+
 /// The types declared in this file.
 pub(super) const TYPES: &[&MarkupType] = &[
     <TypeInfo as MarkupTyped>::MARKUP,
@@ -1137,6 +1174,8 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <FerroList<crate::media::FontFeature> as MarkupTyped>::MARKUP,
     <FerroList<Ref<crate::media::TextDecoration>> as MarkupTyped>::MARKUP,
     <FerroDictionary<ThemeVariant, Rc<dyn IThemeVariantProvider>> as MarkupTyped>::MARKUP,
+    <BackGestureEdge as MarkupTyped>::MARKUP,
+    <BackGestureEventArgs as MarkupTyped>::MARKUP,
 ];
 
 /// Registers what the untyped value conversions need of the types of this file that
@@ -1153,7 +1192,7 @@ pub(super) fn register_value_types() {
     ValueTypes::register_nullable::<StyleQuery>();
     ValueTypes::register_nullable::<Rc<RelativeSource>>();
     // `Setter.Target` holds an `Option<Rc<TargetPropertyPath>>`: its nullable form is needed before any
-    // first use of the type registers it (the setters of a visual state, without `type-tables`).
+    // first use of the type registers it (the setters of a visual state, without `full-reflection`).
     ValueTypes::register_used::<TargetPropertyPath>();
     ValueTypes::register_cast::<Rc<TransformOperations>, Rc<dyn crate::media::ITransform>>(|operations| operations.clone());
     ValueTypes::register_cast::<Rc<DefaultValueConverter>, Rc<dyn IValueConverter>>(|c| c.clone());
@@ -1170,8 +1209,9 @@ pub(super) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
+    ValueTypes::register_used::<BackGestureEdge>();
     ValueTypes::register_used::<Vec<bool>>();
     ValueTypes::register_used::<Vec<u8>>();
     ValueTypes::register_used::<Vec<i32>>();
@@ -1577,3 +1617,8 @@ impl crate::data::core::ValueTypeRegistration for StringFormatMultiValueConverte
     }
 }
 
+impl crate::data::core::ValueTypeRegistration for BackGestureEdge {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable_enum::<BackGestureEdge>();
+    }
+}

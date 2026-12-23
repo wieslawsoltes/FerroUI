@@ -21,9 +21,9 @@ Files, types and members as present / missing / waived. *n/a* counts the files m
 |---|---|---:|---:|---:|---:|---:|
 | [XamlX](tracking/XamlX.md) | in | 62 / 0 / 0 | 172 / 0 / 5 | 722 / 0 / 156 | 26 (194) | 67.4% |
 | [Avalonia.Android](tracking/Avalonia.Android.md) | in | 58 / 0 / 0 | 86 / 0 / 2 | 394 / 0 / 53 | 0 (0) | 88.1% |
-| [Avalonia.Base](tracking/Avalonia.Base.md) | in | 1247 / 0 / 0 | 1522 / 0 / 135 | 10328 / 37 / 1015 | 52 (633) | 86.0% |
+| [Avalonia.Base](tracking/Avalonia.Base.md) | in | 1247 / 0 / 0 | 1523 / 0 / 134 | 10331 / 37 / 1012 | 52 (633) | 86.0% |
 | [Avalonia.Build.Tasks](tracking/Avalonia.Build.Tasks.md) | in | 6 / 0 / 0 | 6 / 0 / 1 | 7 / 0 / 28 | 4 (9) | 15.9% |
-| [Avalonia.Controls](tracking/Avalonia.Controls.md) | in | 540 / 0 / 0 | 623 / 0 / 7 | 6262 / 2 / 148 | 1 (0) | 97.7% |
+| [Avalonia.Controls](tracking/Avalonia.Controls.md) | in | 540 / 0 / 0 | 623 / 0 / 7 | 6263 / 2 / 147 | 1 (0) | 97.7% |
 | [Avalonia.Controls.ColorPicker](tracking/Avalonia.Controls.ColorPicker.md) | in | 39 / 0 / 0 | 41 / 0 / 0 | 726 / 0 / 0 | 1 (0) | 100.0% |
 | [Avalonia.DesignerSupport](tracking/Avalonia.DesignerSupport.md) | in | 9 / 0 / 0 | 17 / 1 / 0 | 173 / 1 / 2 | 0 (0) | 98.3% |
 | [Avalonia.Desktop](tracking/Avalonia.Desktop.md) | in | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 | 0 (0) | 100.0% |
@@ -38,7 +38,7 @@ Files, types and members as present / missing / waived. *n/a* counts the files m
 | [Avalonia.Remote.Protocol](tracking/Avalonia.Remote.Protocol.md) | in | 14 / 0 / 0 | 54 / 0 / 1 | 195 / 3 / 4 | 0 (0) | 96.5% |
 | [Avalonia.Themes.Fluent](tracking/Avalonia.Themes.Fluent.md) | in | 5 / 0 / 0 | 6 / 0 / 0 | 68 / 0 / 5 | 1 (0) | 93.2% |
 | [Avalonia.Themes.Simple](tracking/Avalonia.Themes.Simple.md) | in | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 | 1 (0) | 100.0% |
-| [Avalonia.Vulkan](tracking/Avalonia.Vulkan.md) | in | 30 / 0 / 0 | 151 / 0 / 0 | 279 / 4 / 1751 | 0 (0) | 13.7% |
+| [Avalonia.Vulkan](tracking/Avalonia.Vulkan.md) | in | 30 / 0 / 0 | 150 / 0 / 1 | 275 / 4 / 1755 | 0 (0) | 13.5% |
 | [Avalonia.Wayland](tracking/Avalonia.Wayland.md) | in | 79 / 0 / 0 | 108 / 0 / 13 | 623 / 1 / 166 | 2 (36) | 75.4% |
 | [Avalonia.X11](tracking/Avalonia.X11.md) | in | 88 / 0 / 0 | 183 / 0 / 108 | 3690 / 1 / 1206 | 0 (0) | 75.4% |
 | [Avalonia.Browser](tracking/Avalonia.Browser.md) | in | 50 / 0 / 0 | 60 / 0 / 2 | 340 / 0 / 88 | 2 (13) | 77.1% |

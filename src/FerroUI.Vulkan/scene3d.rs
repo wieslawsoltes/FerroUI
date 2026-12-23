@@ -483,6 +483,7 @@ pub struct Scene3DVkExecutor {
     vertex_scratch: Vec<u8>,
     index_scratch: Vec<u32>,
     index_bytes: Vec<u8>,
+    disposed: bool,
 }
 
 /// The words of a SPIR-V module of `bytes`.
@@ -809,6 +810,7 @@ impl Scene3DVkExecutor {
                 vertex_scratch: Vec::new(),
                 index_scratch: Vec::new(),
                 index_bytes: Vec::new(),
+                disposed: false,
             })
         }
     }
@@ -816,6 +818,34 @@ impl Scene3DVkExecutor {
     /// The textures of brushes the executor keeps.
     pub fn texture_count(&self) -> usize {
         self.textures.len()
+    }
+
+    /// Drops cached brush textures, meshes, and intermediate render targets after in-flight work completes.
+    pub fn trim_caches(&mut self) {
+        if self.disposed {
+            return;
+        }
+        let lock = self.device.lock();
+        self.wait_idle();
+        for index in 0..self.in_flight.len() {
+            self.complete(index);
+        }
+        self.reclaim();
+        let textures: Vec<BrushTexture> = self.textures.drain().map(|(_, t)| t).collect();
+        for texture in textures {
+            self.destroy_brush_texture(texture);
+        }
+        self.refused_textures.clear();
+        let meshes: Vec<MeshBuffers> = self.meshes.drain().map(|(_, m)| m).collect();
+        for (vertices, indices) in meshes.into_iter().filter_map(|m| m.buffers) {
+            self.destroy_buffer(vertices);
+            self.destroy_buffer(indices);
+        }
+        let targets: Vec<Targets> = self.targets.drain(..).collect();
+        for targets in targets {
+            self.destroy_targets(targets);
+        }
+        lock.dispose();
     }
 
     /// Whether antialiased renders take four samples on this device.
@@ -896,6 +926,10 @@ impl Scene3DVkExecutor {
     /// Destroys everything the executor made, after the GPU has finished with it. The outputs and
     /// viewports of the caller are destroyed first.
     pub fn dispose(&mut self) {
+        if self.disposed {
+            return;
+        }
+        self.disposed = true;
         let lock = self.device.lock();
         self.wait_idle();
         // What a failed submission left, then everything retired.
@@ -1804,14 +1838,21 @@ impl Scene3DVkExecutor {
         };
         let Some(texels) = texels else { return refuse(self) };
         let size = (texels.width, texels.height);
-        // The older versions of a bitmap that no draw of this render uses.
-        if let BrushTextureKey::Image { identity, .. } = key {
+        // The older versions of a bitmap or animated visual/drawing brush that no draw of this
+        // render uses.
+        if matches!(key, BrushTextureKey::Image { .. } | BrushTextureKey::Content { .. }) {
             let old: Vec<BrushTextureKey> = self
                 .textures
                 .iter()
                 .filter(|(other, texture)| {
-                    matches!(other, BrushTextureKey::Image { identity: other, .. } if *other == identity)
-                        && texture.last_used != renders
+                    texture.last_used != renders
+                        && match (other, key) {
+                            (BrushTextureKey::Image { identity: a, .. }, BrushTextureKey::Image { identity: b, .. }) => {
+                                *a == b
+                            }
+                            (BrushTextureKey::Content { id: a, .. }, BrushTextureKey::Content { id: b, .. }) => *a == b,
+                            _ => false,
+                        }
                 })
                 .map(|(other, _)| *other)
                 .collect();
@@ -2331,6 +2372,12 @@ fn write_changed(buffer: &MappedBuffer, old: &[u8], new: &[u8], stride: usize) -
     let range = first * stride..(last + 1) * stride;
     write_mapped(buffer, range.start, &new[range.clone()]);
     Some(range.len() as u64)
+}
+
+impl Drop for Scene3DVkExecutor {
+    fn drop(&mut self) {
+        self.dispose();
+    }
 }
 
 #[cfg(test)]

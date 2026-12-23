@@ -10,6 +10,20 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+#[cfg(feature = "trackpad-scroll")]
+use crate::mac_os_scroll_phase::TrackpadScroll;
+#[cfg(feature = "alerts")]
+use crate::mac_os_platform_dialog::MacPlatformDialogs;
+#[cfg(feature = "haptics")]
+use crate::mac_os_platform_feedback::MacPlatformFeedback;
+#[cfg(feature = "share")]
+use crate::mac_os_share::MacShare;
+#[cfg(feature = "system-pickers")]
+use crate::mac_os_platform_pickers::MacPlatformPickers;
+#[cfg(feature = "platform-menu")]
+use crate::mac_os_platform_menu::MacPlatformMenu;
+#[cfg(feature = "text-menu")]
+use crate::mac_os_text_menu::MacTextMenu;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -23,9 +37,10 @@ use ferroui_base::input::raw::{
     RawPointerGestureEventArgs, RawPointerPoint, RawTextInputEventArgs,
 };
 use ferroui_base::input::text_input::ITextInputMethodImpl;
+use ferroui_base::media::MediaContext;
 use ferroui_base::input::{
     DragDropEffects, IDataTransfer, CaptureSource, IInputDevice, IInputRoot, IKeyboardDevice, IPointer, KeyDeviceType, MouseDevice, PenDevice,
-    StandardCursorType,
+    KnownPlatformKeyInfoFormats, PlatformKeyInfo, StandardCursorType,
 };
 use ferroui_base::platform::surfaces::{
     FramebufferLockProperties, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
@@ -46,7 +61,7 @@ use ferroui_controls::platform::{
 use ferroui_controls::{
     AcrylicPlatformCompensationLevels, Control, TopLevel, WindowResizeReason, WindowTransparencyLevel,
 };
-#[cfg(any(feature = "text-editor", feature = "platform-wheel-delta"))]
+#[cfg(any(feature = "text-editor", feature = "platform-wheel-delta", feature = "trackpad-scroll"))]
 use ferroui_microcom::{make_com_with, InterfaceEntry};
 use ferroui_microcom::{ComPtr, HResult, ImplementedBy};
 use std::any::{Any, TypeId};
@@ -167,6 +182,33 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
+    /// The scroll gestures of the trackpad (#1842); the `trackpad-scroll` feature.
+    #[cfg(feature = "trackpad-scroll")]
+    trackpad_scroll: TrackpadScroll,
+    /// The alerts of text-only dialogs as sheets (#1864), made when a dialog first asks; the
+    /// `alerts` feature.
+    #[cfg(feature = "alerts")]
+    dialogs: RefCell<Option<Rc<MacPlatformDialogs>>>,
+    /// The haptic feedback of the trackpad (#1837), made when a control first asks for it; the
+    /// `haptics` feature.
+    #[cfg(feature = "haptics")]
+    feedback: RefCell<Option<Rc<MacPlatformFeedback>>>,
+    /// The sharing service picker (#1848), made when the share UI is first asked for; the
+    /// `share` feature.
+    #[cfg(feature = "share")]
+    share: RefCell<Option<Rc<MacShare>>>,
+    /// The color and font panels as pickers (#1855), made when a control first asks for them;
+    /// the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    pickers: RefCell<Option<Rc<MacPlatformPickers>>>,
+    /// The context menu of a text view (#1797), made when a text control first asks for it; the
+    /// `text-menu` feature.
+    #[cfg(feature = "text-menu")]
+    text_menu: RefCell<Option<Rc<MacTextMenu>>>,
+    /// The `NSMenu`s of `MenuFlyout` and `ContextMenu` (#1858), made when a menu first asks; the
+    /// `platform-menu` feature.
+    #[cfg(feature = "platform-menu")]
+    platform_menu: RefCell<Option<Rc<MacPlatformMenu>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -189,6 +231,8 @@ pub struct TopLevelImpl {
     surfaces: SharedSurfaces,
     gl_surface: RefCell<Option<Arc<GlPlatformSurface>>>,
     metal_surface: RefCell<Option<Arc<MetalPlatformSurface>>>,
+    #[cfg(feature = "dawn")]
+    dawn_surface: RefCell<Option<Arc<crate::dawn::MacOSDawnSurface>>>,
     framebuffer_surface: RefCell<Option<Arc<TopLevelFramebufferSurface>>>,
 
     input: RefCell<Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>>,
@@ -208,6 +252,20 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            #[cfg(feature = "trackpad-scroll")]
+            trackpad_scroll: TrackpadScroll::new(),
+            #[cfg(feature = "alerts")]
+            dialogs: RefCell::new(None),
+            #[cfg(feature = "haptics")]
+            feedback: RefCell::new(None),
+            #[cfg(feature = "share")]
+            share: RefCell::new(None),
+            #[cfg(feature = "system-pickers")]
+            pickers: RefCell::new(None),
+            #[cfg(feature = "text-menu")]
+            text_menu: RefCell::new(None),
+            #[cfg(feature = "platform-menu")]
+            platform_menu: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -221,6 +279,8 @@ impl TopLevelImpl {
             surfaces: Arc::new(Mutex::new(Vec::new())),
             gl_surface: RefCell::new(None),
             metal_surface: RefCell::new(None),
+            #[cfg(feature = "dawn")]
+            dawn_surface: RefCell::new(None),
             framebuffer_surface: RefCell::new(None),
             input: RefCell::new(None),
             paint: RefCell::new(None),
@@ -248,14 +308,39 @@ impl TopLevelImpl {
         let gl_surface = GlPlatformSurface::new(native.clone());
         let metal_surface = MetalPlatformSurface::new(native.clone());
         let framebuffer_surface =
-            TopLevelFramebufferSurface::new(native, self.saved_logical_size.get(), self.saved_scaling.get());
+            TopLevelFramebufferSurface::new(native.clone(), self.saved_logical_size.get(), self.saved_scaling.get());
         *self.gl_surface.borrow_mut() = Some(gl_surface.clone());
         *self.metal_surface.borrow_mut() = Some(metal_surface.clone());
         *self.framebuffer_surface.borrow_mut() = Some(framebuffer_surface.clone());
         let gl_surface: Arc<dyn IPlatformRenderSurface> = gl_surface;
         let metal_surface: Arc<dyn IPlatformRenderSurface> = metal_surface;
         let framebuffer_surface: Arc<dyn IPlatformRenderSurface> = framebuffer_surface;
-        *lock_shared(&self.surfaces) = vec![gl_surface, metal_surface, framebuffer_surface];
+        #[cfg(feature = "dawn")]
+        let surfaces = {
+            let logical = self.saved_logical_size.get();
+            let scaling = self.saved_scaling.get();
+            let pixel_size = ferroui_base::PixelSize::new(
+                ((logical.width * scaling).round() as i32).max(1),
+                ((logical.height * scaling).round() as i32).max(1),
+            );
+            let ns_view = native.obtain_ns_view_handle().check() as *mut c_void;
+            let hooks = FerroLocator::current()
+                .get_service::<Arc<dyn crate::dawn::MacOSDawnSurfaceHooks>>()
+                .map(|h| (*h).clone());
+            let dawn_surface = crate::dawn::MacOSDawnSurface::with_hooks(
+                std::ptr::null_mut(),
+                ns_view,
+                crate::dawn::MacOSDawnLayerConfig { size: pixel_size, scaling, ..Default::default() },
+                hooks,
+                None,
+            );
+            *self.dawn_surface.borrow_mut() = Some(dawn_surface.clone());
+            let dawn_surface: Arc<dyn IPlatformRenderSurface> = dawn_surface;
+            vec![gl_surface, metal_surface, dawn_surface, framebuffer_surface]
+        };
+        #[cfg(not(feature = "dawn"))]
+        let surfaces = vec![gl_surface, metal_surface, framebuffer_surface];
+        *lock_shared(&self.surfaces) = surfaces;
     }
 
     /// Hands the size and the scaling the top-level saved to its software
@@ -263,6 +348,16 @@ impl TopLevelImpl {
     fn update_surface_metrics(&self) {
         if let Some(surface) = self.framebuffer_surface.borrow().as_ref() {
             surface.set_metrics(self.saved_logical_size.get(), self.saved_scaling.get());
+        }
+        #[cfg(feature = "dawn")]
+        if let Some(dawn_surface) = self.dawn_surface.borrow().as_ref() {
+            let logical = self.saved_logical_size.get();
+            let scaling = self.saved_scaling.get();
+            let pixel_size = ferroui_base::PixelSize::new(
+                ((logical.width * scaling).round() as i32).max(1),
+                ((logical.height * scaling).round() as i32).max(1),
+            );
+            dawn_surface.update_metrics(pixel_size, scaling);
         }
     }
 
@@ -491,6 +586,9 @@ impl TopLevelImpl {
         key: FrnKey,
         physical_key: FrnPhysicalKey,
         key_symbol: Option<String>,
+        key_text: Option<String>,
+        alternate_key_text: Option<String>,
+        info: FrnKeyEventInfo,
     ) -> bool {
         let Some(input_root) = self.input_root() else {
             return false;
@@ -514,6 +612,18 @@ impl TopLevelImpl {
             key_symbol,
             KeyDeviceType::Keyboard,
         ));
+        // 12.2.0 (`8dae868308`): the key text, the alternate text, the consumed modifiers and the
+        // native key code of the event.
+        args.set_key_text(key_text);
+        args.set_alternate_key_text(alternate_key_text);
+        let consumed = info.has_consumed_modifiers.then(|| to_raw_input_modifiers(info.consumed_modifiers));
+        args.set_consumed_modifiers(consumed);
+        args.set_platform_key_info(info.has_native_key_code.then(|| PlatformKeyInfo {
+            format: KnownPlatformKeyInfoFormats::MACOS,
+            scan_code: Some(info.native_key_code as u32),
+            virtual_key: None,
+            modifiers: Some(info.native_modifiers),
+        }));
 
         self.invoke_input(args.clone());
 
@@ -538,6 +648,50 @@ impl TopLevelImpl {
         ).with_platform_delta(PlatformWheelDelta::MacOS {
             delta: Vector::new(platform_delta.x, platform_delta.y), is_precise,
         })));
+    }
+
+    /// A wheel event with the phases of the scroll gesture of a trackpad (#1842): the gesture of
+    /// the event (`PointerWheelGesture`), which the scroll viewers scroll and rubber-band by. The
+    /// `trackpad-scroll` feature.
+    #[cfg(feature = "trackpad-scroll")]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn raw_scroll_wheel_event(
+        &self,
+        time_stamp: u64,
+        modifiers: FrnInputModifiers,
+        point: FrnPoint,
+        delta: FrnVector,
+        platform_delta: FrnVector,
+        is_precise: bool,
+        phase: i32,
+        momentum_phase: i32,
+    ) {
+        let platform_vector = Vector::new(platform_delta.x, platform_delta.y);
+        let gesture = self.trackpad_scroll.on_wheel(phase, momentum_phase, platform_vector, time_stamp);
+        let delta = Vector::new(delta.x, delta.y);
+        // An end that belongs to no gesture and scrolls by nothing is nothing.
+        if delta == Vector::default() && gesture.is_none() {
+            return;
+        }
+        let Some(input_root) = self.input_root() else { return };
+        Self::run_jobs_before_input();
+        let args = RawMouseWheelEventArgs::new(
+            self.mouse.clone(),
+            time_stamp,
+            input_root,
+            to_ferro_point(point),
+            delta,
+            to_raw_input_modifiers(modifiers),
+        );
+        #[cfg(feature = "platform-wheel-delta")]
+        let args = args.with_platform_delta(PlatformWheelDelta::MacOS { delta: platform_vector, is_precise });
+        #[cfg(not(feature = "platform-wheel-delta"))]
+        let _ = is_precise;
+        let args = match gesture {
+            Some(gesture) => args.with_gesture(gesture),
+            None => args,
+        };
+        self.invoke_input(Rc::new(args));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -761,6 +915,15 @@ impl TopLevelImpl {
             return Some(Rc::new(input_method));
         }
 
+        // The autofill of the platform is the input method of the top level (#1819), with the
+        // `autofill` feature only: this arm names the autofill, so an application built without
+        // the feature links none of it.
+        #[cfg(feature = "autofill")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self.input_method()?;
+            return Some(Rc::new(autofill));
+        }
+
         if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             let native_control_host: Rc<dyn INativeControlHostImpl> = self.native_control_host.borrow().clone()?;
             return Some(Rc::new(native_control_host));
@@ -781,7 +944,152 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
+        // The alerts with the `alerts` feature only: this arm names them, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialogs: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = self.dialogs()?;
+            return Some(Rc::new(dialogs));
+        }
+
+        // Printing (#1888, the feature `printing`): the print panel, page layout and print operation
+        // of AppKit; created when the print provider of the top level is first asked for.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>()?;
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(crate::mac_os_print_provider::MacPrintProvider::new(&factory, self.native()?)?);
+            return Some(Rc::new(provider));
+        }
+
+        // The passkeys of AuthenticationServices (#1821), made for each request of the feature;
+        // with the `passkeys` feature only: this arm names the passkeys, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>()?;
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(crate::mac_os_credentials::MacCredentials::new(&factory, self.native()?)?);
+            return Some(Rc::new(credentials));
+        }
+
+        // The haptic feedback with the `haptics` feature only: this arm names it, so an application
+        // built without the feature links none of it.
+        #[cfg(feature = "haptics")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformFeedback>() {
+            let feedback: Rc<dyn ferroui_controls::platform::IPlatformFeedback> = self.feedback()?;
+            return Some(Rc::new(feedback));
+        }
+
+        // The share UI with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self.share()?;
+            return Some(Rc::new(share));
+        }
+
+        // The panels with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = self.pickers()?;
+            return Some(Rc::new(pickers));
+        }
+
+        // Without the `text-menu` feature the text controls show the menus of the framework.
+        #[cfg(feature = "text-menu")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
+            let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu()?;
+            return Some(Rc::new(text_menu));
+        }
+
+        #[cfg(feature = "platform-menu")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformMenuImpl>() {
+            let platform_menu: Rc<dyn ferroui_base::platform::IPlatformMenuImpl> = self.platform_menu()?;
+            return Some(Rc::new(platform_menu));
+        }
+
         None
+    }
+
+    /// The alerts of the text-only dialogs of the top-level (#1864); `None` once it is disposed
+    /// or for a native library without them.
+    #[cfg(feature = "alerts")]
+    fn dialogs(&self) -> Option<Rc<MacPlatformDialogs>> {
+        if let Some(dialogs) = self.dialogs.borrow().clone() {
+            return Some(dialogs);
+        }
+        let native = self.native()?.cast::<IFrnAlerts>().ok()?;
+        let dialogs = MacPlatformDialogs::for_native(native);
+        *self.dialogs.borrow_mut() = Some(dialogs.clone());
+        Some(dialogs)
+    }
+
+    /// The haptic feedback of the trackpad for the controls of the top-level (#1837); `None` once
+    /// it is disposed or for a native library without it.
+    #[cfg(feature = "haptics")]
+    fn feedback(&self) -> Option<Rc<MacPlatformFeedback>> {
+        if let Some(feedback) = self.feedback.borrow().clone() {
+            return Some(feedback);
+        }
+        let native = self.native()?.cast::<IFrnHapticFeedback>().ok()?;
+        let feedback = Rc::new(MacPlatformFeedback::new(Box::new(native)));
+        *self.feedback.borrow_mut() = Some(feedback.clone());
+        Some(feedback)
+    }
+
+    /// The share UI of the top-level (#1848); `None` once it is disposed or for a native library
+    /// without the picker.
+    #[cfg(feature = "share")]
+    fn share(&self) -> Option<Rc<MacShare>> {
+        if let Some(share) = self.share.borrow().clone() {
+            return Some(share);
+        }
+        let native = self.native()?.cast::<IFrnSharePicker>().ok()?;
+        let share = MacShare::for_native(native);
+        *self.share.borrow_mut() = Some(share.clone());
+        Some(share)
+    }
+
+    /// The color and font panels as the pickers of the controls of the top-level (#1855);
+    /// `None` once it is disposed or for a native library without them.
+    #[cfg(feature = "system-pickers")]
+    fn pickers(&self) -> Option<Rc<MacPlatformPickers>> {
+        if let Some(pickers) = self.pickers.borrow().clone() {
+            return Some(pickers);
+        }
+        let native = self.native()?.cast::<IFrnPickerPanels>().ok()?;
+        let pickers = MacPlatformPickers::for_native(native);
+        *self.pickers.borrow_mut() = Some(pickers.clone());
+        Some(pickers)
+    }
+
+    /// The context menu of a text view of the top-level (#1797); `None` once it is disposed or
+    /// for a native library without it.
+    #[cfg(feature = "text-menu")]
+    fn text_menu(&self) -> Option<Rc<MacTextMenu>> {
+        if let Some(text_menu) = self.text_menu.borrow().clone() {
+            return Some(text_menu);
+        }
+        let native = self.native()?.cast::<IFrnTextMenu>().ok()?;
+        let text_menu = MacTextMenu::for_native(native);
+        *self.text_menu.borrow_mut() = Some(text_menu.clone());
+        Some(text_menu)
+    }
+
+    /// The `NSMenu`s of the menus of the framework of the top level (#1858); `None` once it is
+    /// disposed or for a native library without them.
+    #[cfg(feature = "platform-menu")]
+    fn platform_menu(&self) -> Option<Rc<MacPlatformMenu>> {
+        if let Some(platform_menu) = self.platform_menu.borrow().clone() {
+            return Some(platform_menu);
+        }
+        let top_level = self.native()?;
+        let native = top_level.cast::<IFrnPlatformMenu>().ok()?;
+        let platform_menu = MacPlatformMenu::for_native(native, top_level);
+        *self.platform_menu.borrow_mut() = Some(platform_menu.clone());
+        Some(platform_menu)
     }
 
     /// The screens service, as the top-level feature.
@@ -802,6 +1110,10 @@ impl TopLevelImpl {
         if let Some(metal_surface) = metal_surface {
             metal_surface.close();
         }
+        #[cfg(feature = "dawn")]
+        if let Some(dawn_surface) = self.dawn_surface.borrow_mut().take() {
+            dawn_surface.close();
+        }
         let framebuffer_surface = self.framebuffer_surface.borrow_mut().take();
         if let Some(framebuffer_surface) = framebuffer_surface {
             framebuffer_surface.close();
@@ -814,6 +1126,57 @@ impl TopLevelImpl {
         if let Some(native_control_host) = native_control_host {
             native_control_host.dispose();
         }
+
+        // The alerts hold the native top-level; an open alert closes without a choice.
+        #[cfg(feature = "alerts")]
+        {
+            use ferroui_controls::platform::IPlatformDialogImpl as _;
+            let dialogs = self.dialogs.borrow_mut().take();
+            if let Some(dialogs) = dialogs {
+                dialogs.dismiss();
+            }
+        }
+
+        // The feedback holds the native top-level.
+        #[cfg(feature = "haptics")]
+        {
+            let feedback = self.feedback.borrow_mut().take();
+            drop(feedback);
+        }
+
+        // The share UI holds the native top-level.
+        #[cfg(feature = "share")]
+        {
+            let share = self.share.borrow_mut().take();
+            drop(share);
+        }
+
+        // The pickers hold the native top-level; an open panel is dismissed.
+        #[cfg(feature = "system-pickers")]
+        {
+            use ferroui_base::platform::IPlatformPickerImpl as _;
+            let pickers = self.pickers.borrow_mut().take();
+            if let Some(pickers) = pickers {
+                pickers.dismiss();
+            }
+        }
+
+        // The menu holds the native top-level.
+        #[cfg(feature = "text-menu")]
+        {
+            let text_menu = self.text_menu.borrow_mut().take();
+            if let Some(text_menu) = text_menu {
+                ferroui_base::platform::ITextMenuImpl::hide(&*text_menu);
+            }
+        }
+
+        #[cfg(feature = "platform-menu")]
+        {
+            let platform_menu = self.platform_menu.borrow_mut().take();
+            if let Some(platform_menu) = platform_menu {
+                ferroui_base::platform::IPlatformMenuImpl::hide(&*platform_menu);
+            }
+        }
     }
 
     /// The host of native controls of the top-level; `None` once it is
@@ -825,12 +1188,14 @@ impl TopLevelImpl {
 
     // --- the native events that only touch the shared state ---------------
 
+    /// Called from `updateLayer`, where dispatcher jobs must not run.
     fn on_paint(&self) {
-        Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::UI_THREAD_RENDER));
-        let s = self.client_size();
         let paint = self.paint.borrow().clone();
         if let Some(paint) = paint {
-            paint(Rect::new(0.0, 0.0, s.width, s.height));
+            MediaContext::instance().paint_with_render_pass(|| {
+                let s = self.client_size();
+                paint(Rect::new(0.0, 0.0, s.width, s.height));
+            });
         }
     }
 
@@ -1161,17 +1526,33 @@ impl<P: TopLevelParent> TopLevelEvents<P> {
     /// With the `platform-wheel-delta` feature it also answers `IFrnTopLevelWheelEvents`,
     /// through which the view sends the platform wheel data; without it the view sends wheel
     /// events without it, as on main.
+    /// With the `trackpad-scroll` feature it also answers `IFrnTopLevelScrollPhaseEvents`,
+    /// through which the view sends the wheel events with the phases of a trackpad gesture
+    /// (#1842), in the place of `IFrnTopLevelWheelEvents`; without it the view sends wheel events
+    /// without phases, as on main.
     pub(crate) fn for_parent<I: ImplementedBy<Self>>(parent: Rc<P>) -> ComPtr<I> {
-        #[cfg(all(feature = "text-editor", feature = "platform-wheel-delta"))]
-        return make_com_with(
-            Self(parent),
-            [InterfaceEntry::of::<IFrnTextInputMethodEvents>(), InterfaceEntry::of::<IFrnTopLevelWheelEvents>()],
-        );
-        #[cfg(all(feature = "text-editor", not(feature = "platform-wheel-delta")))]
-        return make_com_with(Self(parent), [InterfaceEntry::of::<IFrnTextInputMethodEvents>()]);
-        #[cfg(all(not(feature = "text-editor"), feature = "platform-wheel-delta"))]
-        return make_com_with(Self(parent), [InterfaceEntry::of::<IFrnTopLevelWheelEvents>()]);
-        #[cfg(not(any(feature = "text-editor", feature = "platform-wheel-delta")))]
+        // The events object with the extension interfaces of the features of the build.
+        #[cfg(any(feature = "text-editor", feature = "platform-wheel-delta", feature = "trackpad-scroll"))]
+        macro_rules! with_extensions {
+            ($($extension:ty),+) => {
+                make_com_with(Self(parent), [$(InterfaceEntry::of::<$extension>()),+])
+            };
+        }
+        #[cfg(all(feature = "trackpad-scroll", feature = "text-editor", feature = "platform-wheel-delta"))]
+        return with_extensions!(IFrnTopLevelScrollPhaseEvents, IFrnTextInputMethodEvents, IFrnTopLevelWheelEvents);
+        #[cfg(all(feature = "trackpad-scroll", feature = "text-editor", not(feature = "platform-wheel-delta")))]
+        return with_extensions!(IFrnTopLevelScrollPhaseEvents, IFrnTextInputMethodEvents);
+        #[cfg(all(feature = "trackpad-scroll", not(feature = "text-editor"), feature = "platform-wheel-delta"))]
+        return with_extensions!(IFrnTopLevelScrollPhaseEvents, IFrnTopLevelWheelEvents);
+        #[cfg(all(feature = "trackpad-scroll", not(feature = "text-editor"), not(feature = "platform-wheel-delta")))]
+        return with_extensions!(IFrnTopLevelScrollPhaseEvents);
+        #[cfg(all(not(feature = "trackpad-scroll"), feature = "text-editor", feature = "platform-wheel-delta"))]
+        return with_extensions!(IFrnTextInputMethodEvents, IFrnTopLevelWheelEvents);
+        #[cfg(all(not(feature = "trackpad-scroll"), feature = "text-editor", not(feature = "platform-wheel-delta")))]
+        return with_extensions!(IFrnTextInputMethodEvents);
+        #[cfg(all(not(feature = "trackpad-scroll"), not(feature = "text-editor"), feature = "platform-wheel-delta"))]
+        return with_extensions!(IFrnTopLevelWheelEvents);
+        #[cfg(not(any(feature = "trackpad-scroll", feature = "text-editor", feature = "platform-wheel-delta")))]
         ferroui_microcom::make_com(Self(parent))
     }
 
@@ -1206,6 +1587,34 @@ impl<P: TopLevelParent> Drop for DisposeOnExit<'_, P> {
 
 fn c_str_to_string(s: Option<&CStr>) -> Option<String> {
     s.map(|s| s.to_string_lossy().into_owned())
+}
+
+#[cfg(feature = "trackpad-scroll")]
+impl<P: TopLevelParent> IFrnTopLevelScrollPhaseEventsImpl for TopLevelEvents<P> {
+    fn raw_scroll_wheel_event(
+        &self,
+        time_stamp: u64,
+        modifiers: FrnInputModifiers,
+        point: FrnPoint,
+        delta: FrnVector,
+        platform_delta: FrnVector,
+        is_precise: bool,
+        phase: i32,
+        momentum_phase: i32,
+    ) {
+        crate::callback_base::guard((), || {
+            self.0.top_level().raw_scroll_wheel_event(
+                time_stamp,
+                modifiers,
+                point,
+                delta,
+                platform_delta,
+                is_precise,
+                phase,
+                momentum_phase,
+            )
+        });
+    }
 }
 
 #[cfg(feature = "platform-wheel-delta")]
@@ -1279,6 +1688,9 @@ impl<P: TopLevelParent> IFrnTopLevelEventsImpl for TopLevelEvents<P> {
         key: FrnKey,
         physical_key: FrnPhysicalKey,
         key_symbol: Option<&CStr>,
+        key_text: Option<&IFrnString>,
+        alternate_key_text: Option<&IFrnString>,
+        info: FrnKeyEventInfo,
     ) -> bool {
         crate::callback_base::guard(false, || {
             self.0.top_level().raw_key_event(
@@ -1288,6 +1700,9 @@ impl<P: TopLevelParent> IFrnTopLevelEventsImpl for TopLevelEvents<P> {
                 key,
                 physical_key,
                 c_str_to_string(key_symbol),
+                key_text.and_then(crate::frn_string::frn_string_to_string),
+                alternate_key_text.and_then(crate::frn_string::frn_string_to_string),
+                info,
             )
         })
     }
@@ -1298,12 +1713,6 @@ impl<P: TopLevelParent> IFrnTopLevelEventsImpl for TopLevelEvents<P> {
 
     fn scaling_changed(&self, scaling: f64) {
         crate::callback_base::guard((), || self.0.top_level().on_scaling_changed(scaling))
-    }
-
-    fn run_render_priority_jobs(&self) {
-        crate::callback_base::guard((), || {
-            Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::UI_THREAD_RENDER));
-        })
     }
 
     fn lost_focus(&self) {
@@ -1681,6 +2090,57 @@ mod tests {
         assert!(received.borrow().is_empty());
     }
 
+    #[cfg(feature = "trackpad-scroll")]
+    #[test]
+    fn scroll_phase_events_carry_the_gesture_of_the_trackpad() {
+        use ferroui_base::input::PointerWheelPhase;
+        let _dispatcher = Dispatcher::unit_test_scope();
+        let _scope = FerroLocator::enter_scope();
+        let (top_level, received) = top_level(true);
+        struct Parent(Rc<TopLevelImpl>);
+        impl TopLevelParent for Parent {
+            fn top_level(&self) -> &Rc<TopLevelImpl> {
+                &self.0
+            }
+            fn create_popup_core(&self) -> Option<Rc<dyn IPopupImpl>> {
+                None
+            }
+        }
+        // The events object of every top level answers the scroll phase extension.
+        let callbacks = TopLevelEvents::for_parent::<IFrnTopLevelEvents>(Rc::new(Parent(top_level)));
+        let extension = callbacks.cast::<IFrnTopLevelScrollPhaseEvents>().expect("scroll phase extension");
+        let send = |time: u64, dy: f64, phase: i32, momentum: i32| {
+            extension.raw_scroll_wheel_event(
+                time,
+                FrnInputModifiers(0),
+                FrnPoint { x: 1.0, y: 2.0 },
+                FrnVector { x: 0.0, y: dy / 50.0 },
+                FrnVector { x: 0.0, y: dy },
+                true,
+                phase,
+                momentum,
+            );
+        };
+        // A mouse wheel, a contact (began, changed, ended without a delta) and an end that
+        // belongs to no gesture and scrolls by nothing, which is dropped.
+        send(1, 10.0, 0, 0);
+        send(2, 5.0, 1, 0);
+        send(18, 5.0, 4, 0);
+        send(26, 0.0, 8, 0);
+        send(30, 0.0, 0, 8);
+        let received = received.borrow();
+        assert_eq!(received.len(), 4);
+        let wheel = |index: usize| received[index].downcast_ref::<RawMouseWheelEventArgs>().expect("wheel event");
+        assert_eq!(wheel(0).gesture(), None);
+        assert_eq!(wheel(0).delta(), Vector::new(0.0, 0.2));
+        let began = wheel(1).gesture().expect("began");
+        assert_eq!(began.phase, PointerWheelPhase::Began);
+        assert_eq!(wheel(2).gesture().map(|g| (g.id, g.phase)), Some((began.id, PointerWheelPhase::Changed)));
+        assert_eq!(wheel(2).gesture().map(|g| g.velocity), Some(Vector::new(0.0, 5.0 / 0.016)));
+        assert_eq!(wheel(3).gesture().map(|g| (g.id, g.phase)), Some((began.id, PointerWheelPhase::Ended)));
+        assert_eq!(wheel(3).delta(), Vector::default());
+    }
+
     #[test]
     fn wheel_and_gesture_events_carry_their_delta() {
         let _dispatcher = Dispatcher::unit_test_scope();
@@ -1735,6 +2195,15 @@ mod tests {
             FrnKey::FrnKeyA,
             FrnPhysicalKey::FrnPhysicalKeyA,
             Some("a".to_string()),
+            None,
+            None,
+            FrnKeyEventInfo {
+                has_consumed_modifiers: false,
+                consumed_modifiers: FrnInputModifiers::FrnInputModifiersNone,
+                has_native_key_code: false,
+                native_key_code: 0,
+                native_modifiers: 0,
+            },
         );
         assert!(!handled);
         assert!(!top_level.raw_text_input_event(8, "ä", false));
@@ -1760,6 +2229,15 @@ mod tests {
             FrnKey::FrnKeyEscape,
             FrnPhysicalKey::FrnPhysicalKeyNone,
             None,
+            None,
+            None,
+            FrnKeyEventInfo {
+                has_consumed_modifiers: false,
+                consumed_modifiers: FrnInputModifiers::FrnInputModifiersNone,
+                has_native_key_code: false,
+                native_key_code: 0,
+                native_modifiers: 0,
+            },
         ));
         assert!(top_level.raw_text_input_event(10, "x", false));
     }
@@ -1797,6 +2275,15 @@ mod tests {
             FrnKey::FrnKeyA,
             FrnPhysicalKey::FrnPhysicalKeyA,
             None,
+            None,
+            None,
+            FrnKeyEventInfo {
+                has_consumed_modifiers: false,
+                consumed_modifiers: FrnInputModifiers::FrnInputModifiersNone,
+                has_native_key_code: false,
+                native_key_code: 0,
+                native_modifiers: 0,
+            },
         ));
         assert!(received.borrow().is_empty());
     }

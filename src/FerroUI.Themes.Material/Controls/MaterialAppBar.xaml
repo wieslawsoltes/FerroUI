@@ -2,9 +2,8 @@
      Row heights exclude system insets; SafeInsets comes from the application host. -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
-  <ControlTheme x:Key="{x:Type material:MaterialAppBar}" TargetType="material:MaterialAppBar">
+  <ControlTheme x:Key="{x:Type MaterialAppBar}" TargetType="MaterialAppBar">
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
     <Setter Property="VerticalAlignment" Value="Top"/>
     <Setter Property="Background" Value="{DynamicResource MaterialSurfaceBrush}"/>
@@ -17,7 +16,7 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Border x:Name="PART_Container" Background="{TemplateBinding Background}" ClipToBounds="True">
-          <material:MaterialAppBarLayout x:Name="PART_Layout" Background="Transparent">
+          <MaterialAppBarLayout x:Name="PART_Layout" Background="Transparent">
             <ContentPresenter x:Name="PART_Navigation" Margin="4,0,0,0" Content="{TemplateBinding Navigation}"
                               Foreground="{TemplateBinding Foreground}" VerticalContentAlignment="Center"/>
             <StackPanel x:Name="PART_CompactTitle" Margin="4,0" IsHitTestVisible="False">
@@ -38,27 +37,27 @@
                            LineHeight="20" LetterSpacing="0.1" Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}" TextWrapping="Wrap"/>
               </StackPanel>
             </Border>
-          </material:MaterialAppBarLayout>
+          </MaterialAppBarLayout>
         </Border>
       </ControlTemplate>
     </Setter>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialSmallAppBar" TargetType="material:MaterialAppBar" BasedOn="{StaticResource {x:Type material:MaterialAppBar}}">
+  <ControlTheme x:Key="MaterialSmallAppBar" TargetType="MaterialAppBar" BasedOn="{StaticResource {x:Type MaterialAppBar}}">
     <Setter Property="SizeVariant" Value="Small"/>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialCenterAlignedAppBar" TargetType="material:MaterialAppBar" BasedOn="{StaticResource {x:Type material:MaterialAppBar}}">
+  <ControlTheme x:Key="MaterialCenterAlignedAppBar" TargetType="MaterialAppBar" BasedOn="{StaticResource {x:Type MaterialAppBar}}">
     <Setter Property="SizeVariant" Value="CenterAligned"/>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialMediumAppBar" TargetType="material:MaterialAppBar" BasedOn="{StaticResource {x:Type material:MaterialAppBar}}">
+  <ControlTheme x:Key="MaterialMediumAppBar" TargetType="MaterialAppBar" BasedOn="{StaticResource {x:Type MaterialAppBar}}">
     <Setter Property="SizeVariant" Value="Medium"/>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialLargeAppBar" TargetType="material:MaterialAppBar" BasedOn="{StaticResource {x:Type material:MaterialAppBar}}">
+  <ControlTheme x:Key="MaterialLargeAppBar" TargetType="MaterialAppBar" BasedOn="{StaticResource {x:Type MaterialAppBar}}">
     <Setter Property="SizeVariant" Value="Large"/>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialMediumFlexibleAppBar" TargetType="material:MaterialAppBar" BasedOn="{StaticResource {x:Type material:MaterialAppBar}}">
+  <ControlTheme x:Key="MaterialMediumFlexibleAppBar" TargetType="MaterialAppBar" BasedOn="{StaticResource {x:Type MaterialAppBar}}">
     <Setter Property="SizeVariant" Value="MediumFlexible"/>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialLargeFlexibleAppBar" TargetType="material:MaterialAppBar" BasedOn="{StaticResource {x:Type material:MaterialAppBar}}">
+  <ControlTheme x:Key="MaterialLargeFlexibleAppBar" TargetType="MaterialAppBar" BasedOn="{StaticResource {x:Type MaterialAppBar}}">
     <Setter Property="SizeVariant" Value="LargeFlexible"/>
   </ControlTheme>
 </ResourceDictionary>

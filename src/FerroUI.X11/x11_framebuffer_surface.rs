@@ -10,7 +10,7 @@ use ferroui_base::platform::surfaces::{
 use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo, RetainedFramebuffer};
 use ferroui_base::{PixelSize, Vector};
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// A window of the server as a target of software rendering.
@@ -35,6 +35,7 @@ struct TargetState {
     parent: XID,
     depth: i32,
     retain: bool,
+    last_size: Cell<Option<PixelSize>>,
     fb: RefCell<Option<Rc<RetainedFramebuffer>>>,
 }
 
@@ -56,7 +57,7 @@ impl TargetState {
         unsafe {
             xlib::x_put_image_32(self.display, self.xid, self.depth, fb.address(), size.width, size.height, fb.row_bytes());
         }
-        xlib::x_sync(self.display, true);
+        xlib::x_flush(self.display);
         xlib::x_unlock_display(self.display);
         if !self.retain {
             let fb = self.fb.borrow_mut().take();
@@ -66,21 +67,25 @@ impl TargetState {
         }
     }
 
-    fn lock(self: &Rc<Self>) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
-        // The size of the window: the render window inside it is resized
-        // to it here, as the surfaces of GLX and EGL resize it before they
-        // draw. Not from the reference: with GLX the platform resizes the
-        // render window only when a frame of GLX is drawn, and a frame of
-        // this surface left it at the size it had before (a backend that
-        // draws in software beside a GLX platform, the Vello backend).
-        xlib::x_lock_display(self.display);
-        let geometry = xlib::x_get_geometry(self.display, self.parent).unwrap_or_default();
-        if self.parent != self.xid {
-            xlib::x_resize_window(self.display, self.xid, geometry.width as _, geometry.height as _);
+    fn lock(self: &Rc<Self>, scene_info: &RenderTargetSceneInfo) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
+        // Prefer the compositor-supplied scene size to avoid a synchronous XGetGeometry round-trip
+        // on every steady-state frame; only fall back to XGetGeometry when scene_info is unsized.
+        let size = if scene_info.size.width > 0 && scene_info.size.height > 0 {
+            scene_info.size
+        } else {
+            xlib::x_lock_display(self.display);
+            let geometry = xlib::x_get_geometry(self.display, self.parent).unwrap_or_default();
+            xlib::x_unlock_display(self.display);
+            PixelSize::new(geometry.width, geometry.height)
+        };
+        if self.parent != self.xid && self.last_size.get() != Some(size) {
+            xlib::x_lock_display(self.display);
+            xlib::x_resize_window(self.display, self.xid, size.width as _, size.height as _);
             xlib::x_flush(self.display);
+            xlib::x_unlock_display(self.display);
+            self.last_size.set(Some(size));
         }
-        xlib::x_unlock_display(self.display);
-        let (width, height) = (geometry.width, geometry.height);
+        let (width, height) = (size.width, size.height);
 
         let framebuffer_valid = self
             .fb
@@ -96,10 +101,12 @@ impl TargetState {
                 Some(RetainedFramebuffer::new(PixelSize::new(width, height), PixelFormat::BGRA8888, AlphaFormat::Premul));
         }
 
+        let scaling = if scene_info.scaling > 0.0 { scene_info.scaling } else { 1.0 };
+        let dpi = Vector::new(96.0 * scaling, 96.0 * scaling);
         let properties = FramebufferLockProperties { previous_frame_is_retained: framebuffer_valid };
         let fb = self.fb.borrow().clone().expect("the framebuffer was just made");
         let this = self.clone();
-        (fb.lock(Vector::new(96.0, 96.0), move |fb| this.blit(fb)), properties)
+        (fb.lock(dpi, move |fb| this.blit(fb)), properties)
     }
 }
 
@@ -121,10 +128,11 @@ impl IFramebufferPlatformSurface for X11FramebufferSurface {
             parent: self.parent,
             depth: self.depth,
             retain: self.retain,
+            last_size: Cell::new(None),
             fb: RefCell::new(None),
         });
         Rc::new(FuncFramebufferRenderTarget::with_scene_info(
-            move |_: &RenderTargetSceneInfo| state.lock(),
+            move |scene_info: &RenderTargetSceneInfo| state.lock(scene_info),
             self.retain,
         ))
     }

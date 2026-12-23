@@ -1,7 +1,7 @@
 //! WinUI's `FlipView` (`FlipView_Partial.cpp`) on `Carousel`: the navigation buttons and when
 //! they show. Paging, keyboard and swipes are those of `Carousel`.
 
-use ferroui_base::animation::{IPageTransition, SlideAxis};
+use ferroui_base::animation::SlideAxis;
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, PointerEventArgs, PointerType};
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
 use ferroui_base::layout::LayoutableImpl;
@@ -177,7 +177,7 @@ impl FlipView {
             if !this.is_pointer_over_button() {
                 this.hide_buttons();
             }
-        });
+        }).detach();
         // The subscription lasts as long as the timer, which the control owns.
         std::mem::forget(subscription);
         timer

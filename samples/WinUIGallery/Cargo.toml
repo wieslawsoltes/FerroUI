@@ -47,21 +47,28 @@ ferroui-media-controls.workspace = true
 ferroui-media-video-controls.workspace = true
 ferroui-media-camera-controls.workspace = true
 ferroui-base = { workspace = true }
-ferroui-controls = { workspace = true }
+ferroui-controls = { workspace = true, features = ["calendar-systems"] }
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
 ferroui-controls-charts = { workspace = true }
+# The MapControl page: OpenStreetMap over HTTPS, with bundled tiles for when there is no network.
+ferroui-controls-map = { workspace = true, features = ["http"] }
 ferroui-controls-items-view = { workspace = true, features = ["document-assets"] }
 ferroui-controls-flip-view = { workspace = true, features = ["document-assets"] }
 ferroui-controls-icons = { workspace = true }
+ferroui-animated-visuals = { workspace = true }
 ferroui-controls-password-box = { workspace = true }
 ferroui-controls-split-menu = { workspace = true }
 ferroui-controls-teaching-tip = { workspace = true, features = ["document-assets"] }
+ferroui-controls-keytips = { workspace = true }
 ferroui-controls-repeater = { workspace = true }
+ferroui-controls-webview = { workspace = true }
+ferroui-controls-motion = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
 ferroui-markup-xaml-winui = { workspace = true }
-ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
+ferroui-svg.workspace = true
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true, features = ["text-menu"] }
 ferroui-themes-winui = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }

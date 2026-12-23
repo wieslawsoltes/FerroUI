@@ -47,6 +47,11 @@ impl Features {
         if cfg!(feature = "d3d") {
             features += feature::D3D;
         }
+        if cfg!(feature = "dawn")
+            || std::env::var("FERROUI_SKIA_DAWN").as_deref() == Ok("1")
+        {
+            features += feature::DAWN;
+        }
 
         if cfg!(feature = "ganesh") {
             features += feature::GANESH;
@@ -101,7 +106,8 @@ impl Features {
     }
 
     pub fn backend_without_engine(&self) -> bool {
-        (self[feature::VULKAN] || self[feature::METAL]) && !self.has_gpu_engine()
+        (self[feature::VULKAN] || self[feature::METAL] || self[feature::DAWN])
+            && !self.has_gpu_engine()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -218,6 +224,8 @@ pub mod feature {
     pub const METAL: &str = "metal";
     /// Build with Direct3D support
     pub const D3D: &str = "d3d";
+    /// Build with Dawn (WebGPU) support for Graphite
+    pub const DAWN: &str = "dawn";
 
     /// Build with Ganesh support
     pub const GANESH: &str = "ganesh";
@@ -251,6 +259,7 @@ pub mod feature {
         (X11, &[GL]),
         (WAYLAND, &[EGL]),
         (D3D, &[GANESH]),
+        (DAWN, &[GRAPHITE]),
         (SKOTTIE, &[TEXTLAYOUT]),
         (PDF, &[JPEG_ENCODE, JPEG_DECODE]),
     ];

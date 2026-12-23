@@ -2,12 +2,11 @@
      e4d933c98df7baa7ea2b83eea6e086915961e0ff. Single header120; range header128-60. -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <SolidColorBrush x:Key="MaterialDateDisabledYearBrush" Color="{DynamicResource MaterialOnSurfaceVariantColor}" Opacity="0.38"/>
   <SolidColorBrush x:Key="MaterialDateDisabledSelectedBrush" Color="{DynamicResource MaterialPrimaryColor}" Opacity="0.38"/>
   <SolidColorBrush x:Key="MaterialDateDisabledSelectedContentBrush" Color="{DynamicResource MaterialOnPrimaryColor}" Opacity="0.38"/>
-  <ControlTheme x:Key="{x:Type material:MaterialDateCell}" TargetType="material:MaterialDateCell">
+  <ControlTheme x:Key="{x:Type MaterialDateCell}" TargetType="MaterialDateCell">
     <Setter Property="Width" Value="48"/><Setter Property="Height" Value="48"/>
     <Setter Property="MinWidth" Value="0"/><Setter Property="MinHeight" Value="0"/>
     <Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/>
@@ -28,10 +27,10 @@
             <Panel>
               <Border x:Name="StateLayer" CornerRadius="20" Background="{TemplateBinding Foreground}" Opacity="0" IsHitTestVisible="False">
                 <Border.Transitions><Transitions>
-                  <material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}"/>
+                  <MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}"/>
                 </Transitions></Border.Transitions>
               </Border>
-              <material:MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="20" ReducedMotion="{DynamicResource MaterialReducedMotion}"/>
+              <MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="20" ReducedMotion="{DynamicResource MaterialReducedMotion}"/>
               <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
                                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsHitTestVisible="False"
                                 AutomationProperties.AccessibilityView="Raw"/>
@@ -55,7 +54,7 @@
     <Style Selector="^:disabled /template/ Border#StateLayer"><Setter Property="Opacity" Value="0"/></Style>
   </ControlTheme>
 
-  <ControlTheme x:Key="{x:Type material:MaterialDatePicker}" TargetType="material:MaterialDatePicker">
+  <ControlTheme x:Key="{x:Type MaterialDatePicker}" TargetType="MaterialDatePicker">
     <Setter Property="MinWidth" Value="360"/><Setter Property="Width" Value="360"/>
     <Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="VerticalAlignment" Value="Top"/>
     <Setter Property="CornerRadius" Value="28"/>
@@ -120,12 +119,12 @@
                   <StackPanel Margin="12,0">
                     <UniformGrid x:Name="PART_Weekdays" Rows="1" Columns="7" Height="48"/>
                     <Panel x:Name="PART_MonthViewport" Height="288" ClipToBounds="True" Background="Transparent">
-                      <material:MaterialDateMonthView x:Name="PART_PreviousMonth"/>
-                      <material:MaterialDateMonthView x:Name="PART_Month"/>
-                      <material:MaterialDateMonthView x:Name="PART_NextMonth"/>
+                      <MaterialDateMonthView x:Name="PART_PreviousMonth"/>
+                      <MaterialDateMonthView x:Name="PART_Month"/>
+                      <MaterialDateMonthView x:Name="PART_NextMonth"/>
                     </Panel>
                     <ScrollViewer x:Name="PART_Range" Height="336" IsVisible="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
-                      <material:MaterialDateMonthsPanel x:Name="PART_RangeMonths"/>
+                      <MaterialDateMonthsPanel x:Name="PART_RangeMonths"/>
                     </ScrollViewer>
                   </StackPanel>
                   <ScrollViewer x:Name="PART_Years" Height="336" VerticalAlignment="Top" Background="{TemplateBinding Background}" IsVisible="False"
@@ -153,7 +152,7 @@
     <Style Selector="^:range"><Setter Property="CornerRadius" Value="0"/></Style>
     <Style Selector="^:years /template/ PathIcon#PART_YearArrow"><Setter Property="RenderTransform"><RotateTransform Angle="180"/></Setter></Style>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialDateRangePicker" TargetType="material:MaterialDatePicker" BasedOn="{StaticResource {x:Type material:MaterialDatePicker}}">
+  <ControlTheme x:Key="MaterialDateRangePicker" TargetType="MaterialDatePicker" BasedOn="{StaticResource {x:Type MaterialDatePicker}}">
     <Setter Property="SelectionMode" Value="Range"/>
   </ControlTheme>
 </ResourceDictionary>

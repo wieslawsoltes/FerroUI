@@ -24,6 +24,7 @@ use crate::automation::NodeActionArguments;
 use crate::explore_by_touch_helper::{IExploreByTouchCallbacks, INVALID_ID};
 use crate::ferro_access_helper::{populate_host_node, write_node_info};
 use crate::ferro_view::FerroView;
+use crate::i_android_navigation_service::{AndroidBackEvent, AndroidBackGesturePhase};
 use crate::log::{self, LogPriority};
 use crate::platform::skia_platform::{SurfaceProperties, TopLevelImpl};
 use crate::platform::android_insets_manager::AnimationEasing;
@@ -50,12 +51,17 @@ pub(crate) const FERRO_APPLICATION: &str = "org/ferroui/android/FerroApplication
 pub(crate) const FERRO_ACTIVITY: &str = "org/ferroui/android/FerroActivity";
 pub(crate) const FERRO_VIEW: &str = "org/ferroui/android/FerroView";
 pub(crate) const FERRO_ACCESS_HELPER: &str = "org/ferroui/android/FerroAccessHelper";
+pub(crate) const FERRO_TEXT_MENU: &str = "org/ferroui/android/FerroTextMenu";
 pub(crate) const FERRO_SURFACE_VIEW: &str = "org/ferroui/android/FerroSurfaceView";
 pub(crate) const MAIN_LOOPER_BRIDGE: &str = "org/ferroui/android/MainLooperBridge";
 pub(crate) const FERRO_INPUT_CONNECTION: &str = "org/ferroui/android/FerroInputConnection";
 pub(crate) const NATIVE_CLICK_LISTENER: &str = "org/ferroui/android/NativeClickListener";
+pub(crate) const FERRO_DRAG_LISTENER: &str = "org/ferroui/android/FerroDragListener";
 pub(crate) const PLATFORM_HELPER: &str = "org/ferroui/android/PlatformHelper";
 pub(crate) const CONFIGURATION_CHANGED_RECEIVER: &str = "org/ferroui/android/ConfigurationChangedReceiver";
+/// Found and registered by the spell checker of the application only
+/// ([`register_spell_checker_natives`]), not when the library is loaded.
+pub(crate) const SPELL_CHECKER_HELPER: &str = "org/ferroui/android/SpellCheckerHelper";
 
 /// A `boolean` argument of a native method: one byte, zero for false.
 type JBoolean = u8;
@@ -77,7 +83,7 @@ pub(crate) fn sdk_int() -> i32 {
 
 /// Runs the body of a native method; a panic becomes a Java exception and
 /// `default` is returned.
-fn guard<T>(default: T, body: impl FnOnce() -> T) -> T {
+pub(super) fn guard<T>(default: T, body: impl FnOnce() -> T) -> T {
     // Boundary (#567): the body of a JNI native method, which a panic must not unwind
     // through; the panic becomes a Java exception.
     match catch_unwind(AssertUnwindSafe(body)) {
@@ -128,7 +134,10 @@ pub unsafe fn on_load(vm: *mut c_void, build: fn() -> AppBuilder) -> i32 {
             MAIN_LOOPER_BRIDGE,
             FERRO_INPUT_CONNECTION,
             NATIVE_CLICK_LISTENER,
+            FERRO_DRAG_LISTENER,
             crate::platform::storage::android_storage_item::STORAGE_HELPER,
+            crate::platform::android_image_fetcher::IMAGE_FETCH,
+            crate::platform::android_app_notification_manager::NOTIFICATION_HELPER,
             PLATFORM_HELPER,
             CONFIGURATION_CHANGED_RECEIVER,
         ]);
@@ -205,8 +214,38 @@ fn register_all() {
                     c"(J)Z",
                     activity_handle_on_back_pressed as unsafe extern "system" fn(_, _, _) -> _
                 ),
+                native!(
+                    c"nativeGetKeyboardShortcuts",
+                    c"(J)[Ljava/lang/String;",
+                    activity_get_keyboard_shortcuts as unsafe extern "system" fn(_, _, _) -> _
+                ),
+                native!(
+                    c"nativeOnBackStarted",
+                    c"(JFFFI)V",
+                    activity_on_back_started as unsafe extern "system" fn(_, _, _, _, _, _, _)
+                ),
+                native!(
+                    c"nativeOnBackProgressed",
+                    c"(JFFFI)V",
+                    activity_on_back_progressed as unsafe extern "system" fn(_, _, _, _, _, _, _)
+                ),
+                native!(
+                    c"nativeOnBackCancelled",
+                    c"(J)V",
+                    activity_on_back_cancelled as unsafe extern "system" fn(_, _, _)
+                ),
                 native!(c"nativeOnStart", c"(J)V", activity_on_start as unsafe extern "system" fn(_, _, _)),
                 native!(c"nativeOnStop", c"(J)V", activity_on_stop as unsafe extern "system" fn(_, _, _)),
+                native!(
+                    c"nativeOnTrimMemory",
+                    c"(JI)V",
+                    activity_on_trim_memory as unsafe extern "system" fn(_, _, _, _)
+                ),
+                native!(
+                    c"nativeOnLowMemory",
+                    c"(J)V",
+                    activity_on_low_memory as unsafe extern "system" fn(_, _, _)
+                ),
                 native!(c"nativeOnResume", c"(J)V", activity_on_resume as unsafe extern "system" fn(_, _, _)),
                 native!(c"nativeOnDestroy", c"(J)V", activity_on_destroy as unsafe extern "system" fn(_, _, _)),
             ],
@@ -223,6 +262,11 @@ fn register_all() {
                 ),
                 native!(c"nativeDispose", c"(J)V", view_dispose as unsafe extern "system" fn(_, _, _)),
                 native!(c"nativeGlobalLayout", c"(J)V", view_global_layout as unsafe extern "system" fn(_, _, _)),
+                native!(
+                    c"nativeLocationOnScreen",
+                    c"(JII)V",
+                    view_location_on_screen as unsafe extern "system" fn(_, _, _, _, _)
+                ),
                 native!(
                     c"nativeVisibilityChanged",
                     c"(JZ)V",
@@ -247,6 +291,35 @@ fn register_all() {
                     c"nativeMotionEvent",
                     c"(JJIIIIII[I[FFF)I",
                     view_motion_event as unsafe extern "system" fn(_, _, _, _, _, _, _, _, _, _, _, _, _, _) -> _
+                ),
+                // The autofill natives are on the view, whose class is registered anyway: the
+                // autofill adds no class to the start-up (#1818). With the `autofill` feature
+                // only; without it the view never makes its autofill, which calls them.
+                #[cfg(feature = "autofill")]
+                native!(
+                    c"nativeAutofillStructure",
+                    c"(JLorg/ferroui/android/FerroAutofill;)V",
+                    view_autofill_structure as unsafe extern "system" fn(_, _, _, _)
+                ),
+                #[cfg(feature = "autofill")]
+                native!(
+                    c"nativeAutofillFill",
+                    c"(JILjava/lang/String;)Z",
+                    view_autofill_fill as unsafe extern "system" fn(_, _, _, _, _) -> _
+                ),
+            ],
+        );
+    }
+    unsafe {
+        register_natives(
+            &JavaClass::find(FERRO_TEXT_MENU),
+            &[
+                native!(c"nativeTextMenuItem", c"(JI)V", text_menu_item as unsafe extern "system" fn(_, _, _, _)),
+                native!(c"nativeTextMenuClosed", c"(J)V", text_menu_closed as unsafe extern "system" fn(_, _, _)),
+                native!(
+                    c"nativeTextMenuProcessText",
+                    c"(J)I",
+                    text_menu_process_text as unsafe extern "system" fn(_, _, _) -> _
                 ),
             ],
         );
@@ -398,6 +471,16 @@ fn register_all() {
     }
     unsafe {
         register_natives(
+            &JavaClass::find(FERRO_DRAG_LISTENER),
+            &[native!(
+                c"nativeOnDrag",
+                c"(JIFFZZLandroid/view/DragEvent;)Z",
+                drag_listener_on_drag as unsafe extern "system" fn(_, _, _, _, _, _, _, _, _) -> _
+            )],
+        );
+    }
+    unsafe {
+        register_natives(
             &JavaClass::find(CONFIGURATION_CHANGED_RECEIVER),
             &[native!(c"nativeOnReceive", c"()V", configuration_changed_on_receive as unsafe extern "system" fn(_, _))],
         );
@@ -530,6 +613,19 @@ unsafe extern "system" fn activity_on_back_pressed(_env: *mut JNIEnv, _class: jo
     })
 }
 
+/// The keyboard shortcuts of the activity of `handle` for the shortcuts helper of the system
+/// (#1860): a line of the key code, the meta state and the label for each.
+unsafe extern "system" fn activity_get_keyboard_shortcuts(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+) -> jobject {
+    guard(ptr::null_mut(), || match FerroActivity::from_handle(handle) {
+        Some(activity) => super::java::new_string_array(&activity.keyboard_shortcuts()).into_raw(),
+        None => ptr::null_mut(),
+    })
+}
+
 unsafe extern "system" fn activity_handle_on_back_pressed(
     _env: *mut JNIEnv,
     _class: jobject,
@@ -539,6 +635,45 @@ unsafe extern "system" fn activity_handle_on_back_pressed(
         Some(activity) => activity.handle_on_back_pressed() as JBoolean,
         None => 1,
     })
+}
+
+/// A sample of the predictive back gesture to the activity of `handle` (#1825).
+fn activity_back_gesture(handle: jlong, phase: AndroidBackGesturePhase, event: AndroidBackEvent) {
+    guard((), || {
+        if let Some(activity) = FerroActivity::from_handle(handle) {
+            activity.on_back_gesture(phase, event);
+        }
+    })
+}
+
+unsafe extern "system" fn activity_on_back_started(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    progress: jfloat,
+    x: jfloat,
+    y: jfloat,
+    edge: jint,
+) {
+    let event = AndroidBackEvent { progress, touch_x: x, touch_y: y, swipe_edge: edge };
+    activity_back_gesture(handle, AndroidBackGesturePhase::Started, event);
+}
+
+unsafe extern "system" fn activity_on_back_progressed(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    progress: jfloat,
+    x: jfloat,
+    y: jfloat,
+    edge: jint,
+) {
+    let event = AndroidBackEvent { progress, touch_x: x, touch_y: y, swipe_edge: edge };
+    activity_back_gesture(handle, AndroidBackGesturePhase::Progressed, event);
+}
+
+unsafe extern "system" fn activity_on_back_cancelled(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
+    activity_back_gesture(handle, AndroidBackGesturePhase::Cancelled, AndroidBackEvent::default());
 }
 
 unsafe extern "system" fn activity_on_start(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
@@ -553,6 +688,22 @@ unsafe extern "system" fn activity_on_stop(_env: *mut JNIEnv, _class: jobject, h
     guard((), || {
         if let Some(activity) = FerroActivity::from_handle(handle) {
             activity.on_stop();
+        }
+    });
+}
+
+unsafe extern "system" fn activity_on_trim_memory(_env: *mut JNIEnv, _class: jobject, handle: jlong, level: jint) {
+    guard((), || {
+        if let Some(activity) = FerroActivity::from_handle(handle) {
+            activity.on_trim_memory(level);
+        }
+    });
+}
+
+unsafe extern "system" fn activity_on_low_memory(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
+    guard((), || {
+        if let Some(activity) = FerroActivity::from_handle(handle) {
+            activity.on_low_memory();
         }
     });
 }
@@ -599,6 +750,73 @@ unsafe extern "system" fn view_global_layout(_env: *mut JNIEnv, _class: jobject,
     guard((), || {
         if let Some(view) = FerroView::from_handle(handle) {
             view.on_global_layout();
+        }
+    });
+}
+
+unsafe extern "system" fn view_location_on_screen(_env: *mut JNIEnv, _class: jobject, handle: jlong, x: jint, y: jint) {
+    guard((), || {
+        if let Some(view) = FerroView::from_handle(handle) {
+            view.on_location_on_screen(x, y);
+        }
+    });
+}
+
+/// An item of the floating text toolbar was clicked (#1793).
+unsafe extern "system" fn text_menu_item(_env: *mut JNIEnv, _class: jobject, handle: jlong, item: jint) {
+    guard((), || {
+        if let Some(view) = FerroView::from_handle(handle) {
+            view.top_level_impl().text_menu().item_clicked(item);
+        }
+    });
+}
+
+/// The autofill framework asks for the virtual structure of the view (#1818): the fields of the
+/// active form go to `sink`, the `FerroAutofill` that builds the `ViewStructure`.
+#[cfg(feature = "autofill")]
+unsafe extern "system" fn view_autofill_structure(_env: *mut JNIEnv, _class: jobject, handle: jlong, sink: jobject) {
+    guard((), || {
+        // SAFETY: `sink` is the argument of the method, a reference or null.
+        let sink = unsafe { JavaObject::from_raw(sink) };
+        let (Some(view), Some(sink)) = (FerroView::from_handle(handle), sink) else {
+            return;
+        };
+        if let Some(autofill) = view.top_level_impl().autofill_if_created() {
+            crate::platform::android_autofill::write_structure(autofill, &sink);
+        }
+    });
+}
+
+/// The autofill service fills a virtual child of the view (#1818).
+#[cfg(feature = "autofill")]
+unsafe extern "system" fn view_autofill_fill(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    virtual_id: jint,
+    value: jobject,
+) -> JBoolean {
+    guard(0, || {
+        // SAFETY: `value` is the `String` of the signature, or null.
+        let Some(value) = (unsafe { read_string(value) }) else {
+            return 0;
+        };
+        let autofill = FerroView::from_handle(handle).and_then(|view| view.top_level_impl().autofill_if_created().cloned());
+        autofill.is_some_and(|autofill| autofill.fill(virtual_id, &value)) as JBoolean
+    })
+}
+
+/// A text action of another application starts from the floating text toolbar (#1808): the
+/// request code to start it for a result with, or `0` to start it read-only.
+unsafe extern "system" fn text_menu_process_text(_env: *mut JNIEnv, _class: jobject, handle: jlong) -> jint {
+    guard(0, || FerroView::from_handle(handle).map_or(0, |view| view.top_level_impl().begin_process_text()))
+}
+
+/// The floating text toolbar ended (#1793).
+unsafe extern "system" fn text_menu_closed(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
+    guard((), || {
+        if let Some(view) = FerroView::from_handle(handle) {
+            view.top_level_impl().text_menu().closed();
         }
     });
 }
@@ -1022,6 +1240,76 @@ unsafe extern "system" fn click_listener_on_click(_env: *mut JNIEnv, _class: job
     guard((), || super::listeners::on_click(handle));
 }
 
+// ---- FerroDragListener -------------------------------------------------------------------
+
+#[allow(clippy::too_many_arguments)]
+unsafe extern "system" fn drag_listener_on_drag(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    action: jint,
+    x: jfloat,
+    y: jfloat,
+    result: JBoolean,
+    is_own_drag: JBoolean,
+    event: jobject,
+) -> JBoolean {
+    guard(1, || {
+        // SAFETY: `event` is the argument of the method, a reference or null.
+        let Some(event) = (unsafe { JavaObject::from_raw(event) }) else {
+            return 0;
+        };
+        if let Some(drag_drop) = TopLevelImpl::from_handle(handle).and_then(|top_level| top_level.drag_drop()) {
+            drag_drop.on_drag(action, x, y, result != 0, is_own_drag != 0, &event);
+        }
+        // As the reference: every event of a view that listens is taken, so the view receives
+        // the locations and the drop.
+        1
+    })
+}
+
+// ---- SpellCheckerHelper -------------------------------------------------------------------
+
+/// Registers the native method of `SpellCheckerHelper`, once. Called by the spell checker of
+/// Android when it is created (on the UI thread, which finds the classes of the application), so
+/// an application that does not check spelling neither looks the class up nor registers it.
+pub(crate) fn register_spell_checker_natives() {
+    static REGISTERED: OnceLock<()> = OnceLock::new();
+    REGISTERED.get_or_init(|| {
+        // SAFETY: the function is declared below with the parameters of the signature after the
+        // environment and the class: a `long`, an `int`, two `int[]` and a `String[]`.
+        unsafe {
+            register_natives(
+                &JavaClass::find(SPELL_CHECKER_HELPER),
+                &[native!(
+                    c"nativeOnSentenceSuggestions",
+                    c"(JI[I[I[Ljava/lang/String;)V",
+                    spell_checker_on_sentence_suggestions as unsafe extern "system" fn(_, _, _, _, _, _, _)
+                )],
+            );
+        }
+    });
+}
+
+unsafe extern "system" fn spell_checker_on_sentence_suggestions(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    sequence: jint,
+    ranges: jarray,
+    suggestion_counts: jarray,
+    suggestions: jobject,
+) {
+    guard((), || {
+        // SAFETY: the references are the two `int[]` and the `String[]` of the signature, or
+        // null.
+        let (ranges, suggestion_counts, suggestions) =
+            unsafe { (read_int_array(ranges), read_int_array(suggestion_counts), JavaObject::from_raw(suggestions)) };
+        let suggestions = suggestions.map(|suggestions| string_array_of(&suggestions)).unwrap_or_default();
+        crate::spell_checker::on_sentence_suggestions(handle, sequence, &ranges, &suggestion_counts, &suggestions);
+    });
+}
+
 // ---- ConfigurationChangedReceiver ---------------------------------------------------------
 
 unsafe extern "system" fn configuration_changed_on_receive(_env: *mut JNIEnv, _class: jobject) {
@@ -1184,4 +1472,30 @@ unsafe extern "system" fn helper_insets_global_layout(_env: *mut JNIEnv, _class:
 
 unsafe extern "system" fn helper_displays_changed(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
     guard((), || AndroidScreens::on_displays_changed(handle));
+}
+
+/// Registers the native method of the jump list's helper (#1276): called when the application
+/// registers the jump list, so that an application without it registers nothing more.
+pub(crate) fn register_shortcut_natives(helper: &JavaClass) {
+    // SAFETY: the function is declared below with the parameters of its signature, after the
+    // environment and the class: a string.
+    unsafe {
+        register_natives(
+            helper,
+            &[native!(
+                c"nativeInvoked",
+                c"(Ljava/lang/String;)V",
+                shortcut_invoked as unsafe extern "system" fn(_, _, _)
+            )],
+        );
+    }
+}
+
+unsafe extern "system" fn shortcut_invoked(_env: *mut JNIEnv, _class: jobject, arguments: jobject) {
+    guard((), || {
+        // SAFETY: `arguments` is the argument of the method, a string.
+        if let Some(arguments) = unsafe { read_string(arguments) } {
+            ferroui_base::platform::jump_list::JumpList::raise_item_invoked(&arguments);
+        }
+    });
 }

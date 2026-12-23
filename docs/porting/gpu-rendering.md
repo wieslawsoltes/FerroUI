@@ -28,8 +28,8 @@ from the reference, or nothing is drawn).
 
 | Path | Skia (Ganesh, Graphite, raster) | Vello (CPU, hybrid, GPU, WebGL2) | Tests |
 |---|---|---|---|
-| Scene lighting (Reveal backgrounds and borders) | GPU: the lighting shader (#456) | Hybrid and GPU modes: GPU, a render pass of FerroUI evaluates the lights into a pooled texture of the device the scene paints with (#459); CPU mode: the CPU light map (the reference); WebGL2: GPU, the lighting program on the context of the canvas up to 8 lights, above that the CPU light map (#1158) | `composition_effect_tests.rs` (exact light, CPU light map, no image of pixels per frame), `gpu/metal/tests.rs` (Graphite), `composition_winui_material_tests.rs` (no bitmap per frame), `src/Vello/FerroUI.Vello/gpu/effect_pass_tests.rs` (hybrid and GPU modes: the exact light, no allocation over steady frames) |
-| Lit visuals (`push_lighting_multiply_layer`, `push_multiply_layer` with a light map) | GPU: the lighting shader and the multiply blender (#456) | Hybrid and GPU modes: GPU, the content recorded into a scene of the device and the light multiply pass of FerroUI evaluates the lights per pixel times the content (#455 E3, the route's step 2); the multiply layer of a light map (more than 8 point and spot lights) and the CPU mode: the content drawn by the CPU renderer and multiplied on the processor (the reference); WebGL2: GPU, the GLSL ES 3.0 port of the light multiply pass on the context of the canvas (#623, route step 3) | `composition_effect_tests.rs`, `composition_winui_lighting_tests.rs`, `the_multiply_layer_of_lit_visuals_matches_the_exact_light_in_the_gpu_modes` (`gpu/effect_pass_tests.rs`) |
+| Scene lighting (Reveal backgrounds and borders) | GPU: the lighting shader (#456) | Hybrid and GPU modes: GPU, a render pass of FerroUI evaluates the lights into a pooled texture of the device the scene paints with (#459), above 8 lights read from an image of `RGBA32F` texels, one row per light (#1158); CPU mode: the CPU light map (the reference); WebGL2: GPU, the lighting program on the context of the canvas, with the same image above 8 lights (#1158, not run in a browser yet). More lights than the largest texture has rows keep the CPU light map | `composition_effect_tests.rs` (exact light, CPU light map, no image of pixels per frame), `gpu/metal/tests.rs` (Graphite), `composition_winui_material_tests.rs` (no bitmap per frame), `src/Vello/FerroUI.Vello/gpu/effect_pass_tests.rs` (hybrid and GPU modes: the exact light, no allocation over steady frames) |
+| Lit visuals (`push_lighting_multiply_layer`, `push_multiply_layer` with a light map) | GPU: the lighting shader and the multiply blender (#456) | Hybrid and GPU modes: GPU, the content recorded into a scene of the device and the light multiply pass of FerroUI evaluates the lights per pixel times the content (#455 E3, the route's step 2), above 8 lights read from an image of `RGBA32F` texels (#1158); the CPU mode: the content drawn by the CPU renderer and multiplied on the processor (the reference); WebGL2: GPU, the GLSL ES 3.0 port of the light multiply pass on the context of the canvas (#623, route step 3), with the same image above 8 lights (#1158, not run in a browser yet) | `composition_effect_tests.rs`, `composition_winui_lighting_tests.rs`, `the_multiply_layer_of_lit_visuals_matches_the_exact_light_in_the_gpu_modes` (`gpu/effect_pass_tests.rs`) |
 | Pixel operations (the blend modes the layers lack, the arithmetic composite of two images, `MaskInvert`) | GPU: layers with runtime blenders, Skia's arithmetic blender, the `Dissolve` noise shader (#456) | Hybrid and GPU modes: GPU, each source recorded into a scene of the device and rendered into a pooled texture, the pixel operation pass of FerroUI combines it into what the sources before made (#455 E3); WebGL2: GPU, each source rendered on the context of the canvas and copied into a pooled texture, the GLSL ES 3.0 port of the pass combines it (#623, route step 3); CPU mode: CPU fallback (each source into a render target bitmap, read back, combined, uploaded by the compositor) | `composition_effect_tests.rs` (each operation against `PixelOperation::apply_to_premultiplied_rgba8`), `composition_winui_lighting_tests.rs`, `the_pixel_operations_match_their_cpu_reference_in_the_gpu_modes` (`gpu/effect_pass_tests.rs`) |
 | `push_blend_layer` | GPU: a save layer with the blend mode | GPU: a layer of the scene | `layer_effect_tests.rs` of both backends |
 | `push_color_matrix_layer` (colour matrix, saturation, tint, invert, grayscale, sepia, linear transfer, luminance to alpha, the arithmetic composite with a colour, the shadow effect) | GPU: a colour filter of a save layer | Hybrid and GPU modes: GPU, the content recorded into a scene of the device, rendered into a pooled texture, the colour matrix pass of FerroUI writes another the scene paints with (#455 E3); WebGL2: GPU, the GLSL ES 3.0 port of the pass on the context of the canvas (#623, route step 3); CPU mode: the matrix applied on the processor (the reference) | `layer_effect_tests.rs`, `the_layer_passes_match_their_cpu_references_in_the_gpu_modes`, `steady_frames_of_the_layers_allocate_no_texture` (`gpu/effect_pass_tests.rs`) |
@@ -120,6 +120,17 @@ textures of Vello (`scene/image_textures.rs`): the same passes make no upload, a
 stay at the display's interval (99th percentile 10.3 ms at 120 Hz). An application that has to
 hold less sets the option lower. Skia's own default (`None`) is 256 MiB.
 
+### GPU image memory budgets by backend (#1910)
+
+Every GPU rendering backend exposes the same budget option: maximum bytes retained for unused
+uploaded image textures before oldest-first LRU eviction, with unchanged platform defaults.
+
+| Backend | Option | Default (desktop / mobile / browser) | `None` meaning |
+|---|---|---|---|
+| Skia Ganesh | `SkiaOptions::max_gpu_resource_size_bytes` | 128 MiB / 128 MiB / 48 MiB (`DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES`) | Skia's own default (256 MiB) |
+| Skia Graphite | `SkiaOptions::max_gpu_resource_size_bytes` | 128 MiB / 64 MiB / 48 MiB (`default_graphite_gpu_budget`, 8 MiB floor) | Platform default |
+| Vello (GPU, Hybrid, WebGL2) | `VelloOptions::max_gpu_resource_size_bytes` | 128 MiB / 64 MiB / 48 MiB (`DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES`, hard burst cap `2x`) | Platform default |
+
 ## The iOS simulator: no destination reads in shaders
 
 Skia turns framebuffer fetch on for the Metal devices of the Apple GPU family (`MtlCaps`: `fFBFetchSupport` when the family is Apple, in Graphite and in Ganesh), and the simulator's Metal device reports that family: it is the GPU of the Mac. The simulator's Metal compiler rejects framebuffer fetch ("reading from a rendertarget is not supported"), so a draw whose shader reads its destination gets no pipeline, and Graphite then fails on it (a null pipeline in `QueueManager::addRecording`, a crash of the application). The runtime blenders of the multiply layer of the lights and of the pixel operations read their destination, and since the GPU route of those effects (#456) the prewarm of a context's second frame draws each of them: every application crashed in the simulator after a few frames.
@@ -198,9 +209,8 @@ The route, in pull requests stacked on the Skia ones:
    frames (`steady_frames_of_the_layers_allocate_no_texture`). Each program is compiled once per
    device and thread, its uniforms written for each pass, its bind groups kept by the identities
    of the pooled textures. The scenes of the blur and the drop shadow drawn on the device take
-   their textures from the same pool. A layer inside a scene of the CPU renderer, the multiply
-   layer of a light map (more than 8 lights) and a build of the GPU renderer alone keep the CPU
-   path. The blur and drop shadow of the GPU mode were already drawn on the device in a build
+   their textures from the same pool. A layer inside a scene of the CPU renderer and a build of
+   the GPU renderer alone keep the CPU path. The blur and drop shadow of the GPU mode were already drawn on the device in a build
    with the hybrid renderer (its filter layers in a scene of the device the GPU scene paints
    with), so the two-pass Gaussian of the plan is not needed there; it remains for a build of the
    GPU renderer alone, which draws them on the processor.
@@ -245,16 +255,27 @@ The route, in pull requests stacked on the Skia ones:
      a frame of the context is held by a WebGL2 fence until the copy is done. A frame on a 3D mesh
      (#608) is copied once more on the GPU into a texture the GL executor can name.
    - *Written, off by default: DMA-BUF frames on Vello's own Vulkan device on Linux* (#575,
-     `gpu/dma_buf_external_objects.rs`, `ferroui-media-linux/dma_buf.rs`). It needs both
-     `FERROUI_MEDIA_DMA_BUF=1` and `FERROUI_VELLO_DMA_BUF_IMPORT=1`, and has not run yet. The GL route
-     stays the default wherever the renderer has a context of OpenGL. NV12, what hardware decoders
-     usually produce, is imported as an `R8` and an `R8G8` image and converted by one pass
-     (`nv12_conversion_texture`, BT.709 in full or limited range).
+     `gpu/dma_buf_external_objects.rs`, `ferroui-media-linux/dma_buf.rs`). Vello still gates its
+     importer behind `FERROUI_VELLO_DMA_BUF_IMPORT=1` (while `ferroui-media-linux` activates
+     DMA-BUF automatically whenever the renderer advertises `DMA_BUF_FILE_DESCRIPTOR` with no GL
+     context, unless `FERROUI_MEDIA_DMA_BUF=0`). The GL route stays the default wherever the
+     renderer has a context of OpenGL. NV12, what hardware decoders usually produce, is imported as
+     an `R8` and an `R8G8` image and converted by one pass (`nv12_conversion_texture`, BT.709 in
+     full or limited range).
    - *Written, off by default: frames shared by an NT handle on Vello's Direct3D 12 device on
-     Windows* (#575, `gpu/d3d12_external_objects.rs`, `WindowsFrameProducer::SharedHandle`). It needs
-     both `FERROUI_MEDIA_NT_HANDLE=1` and `FERROUI_VELLO_NT_HANDLE_IMPORT=1`, and has not run yet.
-     The GL route stays the default wherever the renderer has a context of OpenGL. The decoder's
-     texture arrays are not shareable, so each frame costs one GPU copy.
+     Windows* (#575, `gpu/d3d12_external_objects.rs`, `WindowsFrameProducer::SharedHandle`). Vello
+     still gates its importer behind `FERROUI_VELLO_NT_HANDLE_IMPORT=1` (while
+     `ferroui-media-windows` activates `SharedHandle` automatically whenever the renderer advertises
+     `D3D11_TEXTURE_NT_HANDLE` with no GL context, unless `FERROUI_MEDIA_NT_HANDLE=0`). The GL
+     route stays the default wherever the renderer has a context of OpenGL. The decoder's texture
+     arrays are not shareable, so each frame costs one GPU copy.
+   - *Done: ProGPU cross-platform shared media frames* (#1737, `src/ProGPU/FerroUI.ProGPU/`).
+     `ProGpuContext` exposes `IExternalObjectsRenderInterfaceContextFeature` across Apple Metal
+     (`IOSurfaceRef` + `MetalSharedEvent`), Windows Direct3D 12 (`D3D11_TEXTURE_NT_HANDLE`), Linux
+     & Android Vulkan DMA-BUF (`DMA_BUF_FILE_DESCRIPTOR` for `XR24`/`XB24`/`NV12`), OpenGL/GLES
+     fallback (`SHARED_GL_TEXTURE`), and Browser WebGPU (`BROWSER_TRANSFERRED_FRAME` via
+     `GPUQueue.copyExternalImageToTexture`), converting once on the GPU through `LayerEffects` WGSL
+     host programs and retiring frame leases non-blockingly via `wgpuQueueOnSubmittedWorkDone`.
    - *Written, not run in a browser yet: the page transitions and the shader effects of an
      application* (`web_gl/shader_programs.rs`). The images of a transition are textures of the
      context, uploaded once per version and bound after the content. An application's effect brings
@@ -262,7 +283,7 @@ The route, in pull requests stacked on the Skia ones:
      `ShaderEffectDescription::with_glsl`); one without it keeps its CPU reference.
    - *Done: the lighting fill of a scene lighting effect* (`draw_lighting`): the lights evaluated per
      pixel by a program of `layer_programs.rs` that reads no texture, with the values of the device
-     route. Above 8 lights the compositor's light map still draws it (#1158).
+     route. Above 8 lights the programs read the lights from an image (#1158).
    - *Done: 3D scenes* (`web_gl/scene3d.rs`). The GL executor of #608 D8 draws on the context
      through the OpenGL contracts, and the output is copied with `copyTexSubImage2D` into a texture
      of the pool that the scene paints with. Up to eight outputs are kept per context, and an

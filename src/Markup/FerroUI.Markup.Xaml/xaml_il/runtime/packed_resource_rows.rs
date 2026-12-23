@@ -209,7 +209,28 @@ impl<R: Packed + super::compact::Row + Copy + 'static> RowSource for PackedSourc
     }
     fn row(&self, index: usize) -> Result<R, XamlLoadError> {
         let start = index.checked_mul(R::WIDTH).ok_or_else(|| out_of_range(index))?;
-        let fields = self.table.records.get(start..start + R::WIDTH).ok_or_else(|| out_of_range(index))?;
+        let end = start.checked_add(R::WIDTH).ok_or_else(|| out_of_range(index))?;
+        let fields = self.table.records.get(start..end).ok_or_else(|| out_of_range(index))?;
         R::decode(self.table, fields).ok_or_else(|| out_of_range(index))
+    }
+}
+
+#[cfg(test)]
+mod packed_rows_bounds_tests {
+    use super::*;
+
+    static EMPTY_PACKED: PackedRows = PackedRows {
+        strings: "",
+        namespaces: &[],
+        records: &[],
+    };
+
+    #[test]
+    fn packed_source_row_overflow_returns_error_not_panic() {
+        let src: PackedSource<LiteralBrushRow> = PackedSource::new(&EMPTY_PACKED);
+        // `usize::MAX / WIDTH` produces `start` near `usize::MAX` where `start + WIDTH` overflows.
+        let near_max = usize::MAX / <LiteralBrushRow as Packed>::WIDTH;
+        assert!(src.row(near_max).is_err());
+        assert!(src.row(usize::MAX).is_err());
     }
 }

@@ -730,7 +730,7 @@ impl ValueRef<'_> {
             ValueRef::Text(bytes) => std::str::from_utf8(bytes).ok().map(std::borrow::Cow::Borrowed),
             ValueRef::Text16(bytes) => {
                 let units: Vec<u16> =
-                    bytes.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect();
+                    bytes.as_chunks::<2>().0.iter().map(|&pair| u16::from_le_bytes(pair)).collect();
                 String::from_utf16(&units).ok().map(std::borrow::Cow::Owned)
             }
             _ => None,
@@ -1154,15 +1154,16 @@ fn matches(frame: &Frame<'_>, node: &Node, entry: &Entry) -> bool {
 }
 
 /// Reconciles the children `old` of `parent` into the siblings of the frame from `first`.
+/// Returns `true` when `parent`'s child list changed.
 fn reconcile_children(
     commit: &mut Commit<'_>,
     parent: FerroHandle,
     old: &mut Vec<Node>,
     frame: &Frame<'_>,
     first: u32,
-) {
+) -> bool {
     if first == NONE && old.is_empty() {
-        return;
+        return false;
     }
     // The same keys and classes in the same order: matched by position, in place.
     let mut count = 0;
@@ -1180,7 +1181,7 @@ fn reconcile_children(
         for (node, index) in old.iter_mut().zip(siblings(frame, first)) {
             reconcile(commit, node, frame, index);
         }
-        return;
+        return false;
     }
     let previous = std::mem::take(old);
     let before: Vec<FerroHandle> = previous.iter().map(|node| node.handle).collect();
@@ -1220,6 +1221,7 @@ fn reconcile_children(
     removed.extend(keyed.into_values());
     // The children of the parent: what stays in order stays; the rest is taken out and put in.
     let after: Vec<FerroHandle> = nodes.iter().map(|node| node.handle).collect();
+    let changed = before != after;
     if parent == 0 {
         // The top of the frames of no root: windows, shown when they come and closed when they go.
         for &handle in after.iter().filter(|handle| !before.contains(handle)) {
@@ -1228,7 +1230,7 @@ fn reconcile_children(
         for &handle in before.iter().filter(|handle| !after.contains(handle)) {
             let _ = crate::ferro_close(handle);
         }
-    } else if before != after {
+    } else if changed {
         let common = before.iter().zip(&after).take_while(|(a, b)| a == b).count();
         for &handle in &before[common..] {
             let code = ferro_remove_child(parent, handle);
@@ -1244,6 +1246,7 @@ fn reconcile_children(
         retire(commit, node);
     }
     *old = nodes;
+    changed
 }
 
 /// Reconciles `node` into the entry `index`, which [`matches`] it.
@@ -1258,8 +1261,10 @@ fn reconcile(commit: &mut Commit<'_>, node: &mut Node, frame: &Frame<'_>, index:
             return;
         }
     }
-    update(commit, node, frame.attrs(entry));
-    reconcile_children(commit, node.handle, &mut node.children, frame, entry.first_child);
+    let attrs = frame.attrs(entry);
+    update_before_children(commit, node, attrs);
+    let children_changed = reconcile_children(commit, node.handle, &mut node.children, frame, entry.first_child);
+    update_after_children(commit, node, attrs, children_changed);
     let counted = node.memo.is_some();
     if counted && entry.memo.is_none() {
         if let Key::Int(key) = node.key {
@@ -1383,6 +1388,7 @@ fn replay(commit: &mut Commit<'_>, candidate: Option<Node>, entry: &Entry, remov
     }
 }
 
+#[inline(never)]
 fn write_value(handle: FerroHandle, property: i64, value: ValueRef<'_>) -> FerroStatus {
     match value {
         ValueRef::Text(_) | ValueRef::Text16(_) => {
@@ -1403,6 +1409,116 @@ fn write_value(handle: FerroHandle, property: i64, value: ValueRef<'_>) -> Ferro
     }
 }
 
+/// Properties whose values depend on child items already being attached to the parent
+/// (for example `SelectedIndex` on `ComboBox`, `TabControl`, and `ListBox`, #2362).
+/// Applied after [`reconcile_children`] on creation and re-applied when the parent's
+/// child list changes during reconciliation.
+#[inline(never)]
+fn is_post_children_property(property: i64) -> bool {
+    let Ok(name) = crate::ids::property_name(property) else {
+        return false;
+    };
+    let short = name.rsplit_once('.').map_or(name, |(_, short)| short);
+    matches!(short, "SelectedIndex" | "SelectedItem" | "SelectedValue" | "SelectedPageIndex")
+}
+
+/// Writes (and when `prev` is `Some`, clears removed) properties matching `post_children`.
+#[inline(never)]
+fn apply_props(
+    commit: &mut Commit<'_>,
+    handle: FerroHandle,
+    prev: Option<&[u8]>,
+    attrs: &[u8],
+    post_children: bool,
+    force_write: bool,
+) {
+    for attr in effective(attrs) {
+        if let Attr::Prop(property, value) = attr {
+            if is_post_children_property(property) == post_children
+                && (force_write || prev.is_none_or(|old| last_value(old, property) != Some(value)))
+            {
+                commit.failures.check(write_value(handle, property, value));
+            }
+        }
+    }
+    if let Some(old) = prev {
+        for attr in effective(old) {
+            if let Attr::Prop(property, _) = attr {
+                if is_post_children_property(property) == post_children && last_value(attrs, property).is_none() {
+                    commit.failures.check(ferro_clear(handle, property));
+                }
+            }
+        }
+    }
+}
+
+/// Reconciles event and signal bindings for `handle` against `attrs`.
+#[inline(never)]
+fn sync_bindings(
+    commit: &mut Commit<'_>,
+    handle: FerroHandle,
+    bindings: &mut Vec<Binding>,
+    signals: &mut Vec<(i64, i64, i64)>,
+    attrs: &[u8],
+    attrs_changed: bool,
+    children_changed: bool,
+) {
+    if attrs_changed {
+        if !bindings.is_empty() {
+            let bound = |event: i64| {
+                effective(attrs).find_map(|attr| match attr {
+                    Attr::On(id, tag, value_property) if id == event => Some((tag, value_property)),
+                    _ => None,
+                })
+            };
+            bindings.retain(|binding| match bound(binding.event) {
+                Some((tag, value_property)) => {
+                    binding.target.tag.set(tag);
+                    binding.target.value_property.set(value_property);
+                    true
+                }
+                None => {
+                    let _ = ferro_unsubscribe(binding.subscription);
+                    false
+                }
+            });
+        }
+        for attr in effective(attrs) {
+            if let Attr::On(event, tag, value_property) = attr {
+                if !bindings.iter().any(|binding| binding.event == event) {
+                    bindings.extend(bind(handle, event, tag, value_property, &mut commit.failures));
+                }
+            }
+        }
+        for binding in bindings.iter() {
+            binding.target.set_frame_value(attrs);
+        }
+    }
+    if !signals.is_empty() {
+        let bound_to = |property: i64| {
+            effective(attrs).find_map(|attr| match attr {
+                Attr::Bind(id, slot) if id == property => Some(slot),
+                _ => None,
+            })
+        };
+        signals.retain(|&(property, slot, id)| {
+            let keep = (!attrs_changed || bound_to(property) == Some(slot))
+                && !(children_changed && is_post_children_property(property));
+            if !keep {
+                let _ = crate::signals::unbind(id);
+            }
+            keep
+        });
+    }
+    for attr in effective(attrs) {
+        if let Attr::Bind(property, slot) = attr {
+            if !signals.iter().any(|&(bound, _, _)| bound == property) {
+                signals.extend(bind_signal(handle, property, slot, &mut commit.failures));
+            }
+        }
+    }
+}
+
 fn create(commit: &mut Commit<'_>, frame: &Frame<'_>, index: u32) -> Option<Node> {
     let entry = frame.entry(index);
     if entry.reuse {
@@ -1414,28 +1530,13 @@ fn create(commit: &mut Commit<'_>, frame: &Frame<'_>, index: u32) -> Option<Node
         return None;
     }
     let attrs = frame.attrs(entry);
-    for attr in effective(attrs) {
-        if let Attr::Prop(property, value) = attr {
-            commit.failures.check(write_value(handle, property, value));
-        }
-    }
+    apply_props(commit, handle, None, attrs, false, true);
     let mut children = Vec::new();
-    reconcile_children(commit, handle, &mut children, frame, entry.first_child);
+    let _ = reconcile_children(commit, handle, &mut children, frame, entry.first_child);
+    apply_props(commit, handle, None, attrs, true, true);
     let mut bindings = Vec::new();
-    for attr in effective(attrs) {
-        if let Attr::On(event, tag, value_property) = attr {
-            bindings.extend(bind(handle, event, tag, value_property, &mut commit.failures));
-        }
-    }
-    for binding in &bindings {
-        binding.target.set_frame_value(attrs);
-    }
     let mut signals = Vec::new();
-    for attr in effective(attrs) {
-        if let Attr::Bind(property, slot) = attr {
-            signals.extend(bind_signal(handle, property, slot, &mut commit.failures));
-        }
-    }
+    sync_bindings(commit, handle, &mut bindings, &mut signals, attrs, true, false);
     let node = Node {
         type_id: entry.type_id,
         key: frame.owned_key(entry),
@@ -1450,77 +1551,28 @@ fn create(commit: &mut Commit<'_>, frame: &Frame<'_>, index: u32) -> Option<Node
     Some(node)
 }
 
-/// Writes what changed in the attribute records of `node`.
-fn update(commit: &mut Commit<'_>, node: &mut Node, attrs: &[u8]) {
+/// Writes non-child-dependent attribute changes before [`reconcile_children`] runs.
+fn update_before_children(commit: &mut Commit<'_>, node: &Node, attrs: &[u8]) {
     if node.attrs == attrs {
         return;
     }
+    apply_props(commit, node.handle, Some(&node.attrs), attrs, false, false);
+}
+
+/// Applies child-dependent properties (re-applying them when `children_changed` is true even if
+/// `node.attrs == attrs`) and reconciles event and signal bindings after [`reconcile_children`].
+fn update_after_children(commit: &mut Commit<'_>, node: &mut Node, attrs: &[u8], children_changed: bool) {
+    let attrs_changed = node.attrs != attrs;
+    if !attrs_changed && !children_changed {
+        return;
+    }
     let handle = node.handle;
-    for attr in effective(attrs) {
-        if let Attr::Prop(property, value) = attr {
-            if last_value(&node.attrs, property) != Some(value) {
-                commit.failures.check(write_value(handle, property, value));
-            }
-        }
+    apply_props(commit, handle, if attrs_changed { Some(&node.attrs) } else { None }, attrs, true, children_changed);
+    sync_bindings(commit, handle, &mut node.bindings, &mut node.signals, attrs, attrs_changed, children_changed);
+    if attrs_changed {
+        node.attrs.clear();
+        node.attrs.extend_from_slice(attrs);
     }
-    for attr in effective(&node.attrs) {
-        if let Attr::Prop(property, _) = attr {
-            if last_value(attrs, property).is_none() {
-                commit.failures.check(ferro_clear(handle, property));
-            }
-        }
-    }
-    // Events: the bindings of the same events take the new tags; the others come and go.
-    let bound = |event: i64| {
-        effective(attrs).find_map(|attr| match attr {
-            Attr::On(id, tag, value_property) if id == event => Some((tag, value_property)),
-            _ => None,
-        })
-    };
-    node.bindings.retain(|binding| match bound(binding.event) {
-        Some((tag, value_property)) => {
-            binding.target.tag.set(tag);
-            binding.target.value_property.set(value_property);
-            true
-        }
-        None => {
-            let _ = ferro_unsubscribe(binding.subscription);
-            false
-        }
-    });
-    for attr in effective(attrs) {
-        if let Attr::On(event, tag, value_property) = attr {
-            if !node.bindings.iter().any(|binding| binding.event == event) {
-                node.bindings.extend(bind(handle, event, tag, value_property, &mut commit.failures));
-            }
-        }
-    }
-    for binding in &node.bindings {
-        binding.target.set_frame_value(attrs);
-    }
-    // Signal bindings: the same property and slot stays bound; the others come and go.
-    let bound_to = |property: i64| {
-        effective(attrs).find_map(|attr| match attr {
-            Attr::Bind(id, slot) if id == property => Some(slot),
-            _ => None,
-        })
-    };
-    node.signals.retain(|&(property, slot, id)| {
-        let keep = bound_to(property) == Some(slot);
-        if !keep {
-            let _ = crate::signals::unbind(id);
-        }
-        keep
-    });
-    for attr in effective(attrs) {
-        if let Attr::Bind(property, slot) = attr {
-            if !node.signals.iter().any(|&(bound, _, _)| bound == property) {
-                node.signals.extend(bind_signal(handle, property, slot, &mut commit.failures));
-            }
-        }
-    }
-    node.attrs.clear();
-    node.attrs.extend_from_slice(attrs);
 }
 
 /// Binds a property of an element to a signal slot: (property, slot, binding ID).
@@ -1715,7 +1767,7 @@ pub extern "C" fn ferro_frame_dispatch(tag: i64, sender: FerroHandle, arg: i64) 
 
 /// The text of the value property of the event being dispatched, NUL-terminated and owned by the
 /// library until the next event; empty for a binding without a value property or outside a
-/// dispatch. UI thread only.
+/// dispatch. Never fails. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_frame_event_text() -> *const c_char {
     static EMPTY: &[u8] = b"\0";
@@ -1725,8 +1777,8 @@ pub extern "C" fn ferro_frame_event_text() -> *const c_char {
         .cast()
 }
 
-/// The value property of the event being dispatched as a number (`0` when it is not one). UI
-/// thread only.
+/// The value property of the event being dispatched as a number (`0` when it is not one). Never
+/// fails. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_frame_event_f64() -> f64 {
     STATE.with(|state| state.event_number).unwrap_or(0.0)

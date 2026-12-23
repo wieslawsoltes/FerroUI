@@ -3,7 +3,8 @@ require("esbuild").build({
         "./modules/ferroui.ts",
         "./modules/storage.ts",
         "./modules/ferroui-sw.ts",
-        "./modules/qr-worker.ts"
+        "./modules/qr-worker.ts",
+        "./modules/image-decode-worker.ts"
     ],
     outdir: "../dist",
     bundle: true,

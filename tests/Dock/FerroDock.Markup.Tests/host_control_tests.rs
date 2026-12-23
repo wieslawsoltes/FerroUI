@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Actual host, tab and pinned control metadata across the library build boundary.
-use ferrodock_ferro::controls::{
+use ferrodock::controls::{
     DockControl, DocumentTabStrip, DocumentTabStripItem, HostWindow, ToolChromeControl,
     ToolPinItemControl, ToolPinnedControl, ToolTabStrip, ToolTabStripItem,
 };
@@ -24,7 +24,7 @@ fn downstream_compiler_constructs_actual_host_tab_and_pinned_controls_and_source
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(

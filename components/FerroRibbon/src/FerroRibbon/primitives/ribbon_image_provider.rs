@@ -120,7 +120,7 @@ pub fn observe_image_loads(
                 follow(source, true);
             }
         }
-    });
+    }).detach();
     watch(image.source(), false);
     Subscription::new(Disposable::create(move || {
         changes.dispose();

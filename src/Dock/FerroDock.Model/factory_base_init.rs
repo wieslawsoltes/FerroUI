@@ -59,7 +59,7 @@ impl FactoryBase {
             let visible = self.ensure_observable_dockables(dock.visible_dockables());
             dock.set_visible_dockables(Some(visible.clone()));
             self.init_dockables(dockable.clone(), visible);
-            self.update_is_empty(dock);
+            Self::update_is_empty(dock);
         }
         if let Some(split) = dockable.clone().as_split_view_dock() {
             self.init_split_view_dockables(split);

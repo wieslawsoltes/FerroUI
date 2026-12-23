@@ -9,6 +9,7 @@
 use crate::screens::wayland_output_snapshot::WaylandOutputId;
 use crate::server::persistent::i_w_surface::IWSurface;
 use crate::server::persistent::i_w_xdg_top_level::WXdgShellSurfaceProxy;
+use crate::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics;
 use crate::server::wayland_worker_client::WaylandWorkerClient;
 use crate::wayland_cursor_factory::WaylandCursorImpl;
 use crate::window_impl_base_drag_drop::DragDropState;
@@ -21,6 +22,7 @@ use ferroui_controls::{WindowResizeReason, WindowTransparencyLevel};
 use ferroui_x11::raw_event_grouping::RawEventGrouper;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 pub(crate) type Callback<F> = RefCell<Option<Rc<F>>>;
 
@@ -49,6 +51,7 @@ pub struct WindowBaseImpl {
     is_disposed: Cell<bool>,
     current_output_ids: RefCell<Vec<WaylandOutputId>>,
     client_size: Cell<Size>,
+    surface_metrics: Arc<WaylandVulkanSurfaceMetrics>,
     position: Cell<PixelPoint>,
     child_positions_invalidated: RefCell<Vec<Rc<dyn Fn()>>>,
 
@@ -78,6 +81,7 @@ impl WindowBaseImpl {
             is_disposed: Cell::new(false),
             current_output_ids: RefCell::new(Vec::new()),
             client_size: Cell::new(Size::default()),
+            surface_metrics: Arc::new(WaylandVulkanSurfaceMetrics::new()),
             position: Cell::new(PixelPoint::default()),
             child_positions_invalidated: RefCell::new(Vec::new()),
             closed: RefCell::new(None),
@@ -125,6 +129,12 @@ impl WindowBaseImpl {
     /// popup uses to start with the scaling of its parent).
     pub(crate) fn set_render_scaling(&self, value: f64) {
         self.render_scaling.set(value);
+        self.surface_metrics.set_scaling(value);
+    }
+
+    /// Thread-safe surface geometry shared with the Vulkan render surface on the worker thread.
+    pub(crate) fn surface_metrics(&self) -> Arc<WaylandVulkanSurfaceMetrics> {
+        self.surface_metrics.clone()
     }
 
     /// The keyboard device as its type: a popup is made with the device of its parent.
@@ -160,6 +170,7 @@ impl WindowBaseImpl {
 
     pub(crate) fn set_client_size(&self, value: Size) {
         self.client_size.set(value);
+        self.surface_metrics.set_logical_size(value);
         self.client.any_thread_wakeup_render_loop();
     }
 
@@ -218,6 +229,19 @@ impl WindowBaseImpl {
     pub(crate) fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>, proxy: Option<&WXdgShellSurfaceProxy>) {
         // `cursor as WaylandCursorImpl`: a cursor of another backend is no cursor.
         let cursor = cursor.filter(|cursor| cursor.as_any().is::<WaylandCursorImpl>());
+        let new_id = cursor
+            .as_ref()
+            .and_then(|cursor| cursor.as_any().downcast_ref::<WaylandCursorImpl>())
+            .map(|cursor| cursor.cursor().id());
+        let prev_id = self
+            .current_cursor
+            .borrow()
+            .as_ref()
+            .and_then(|cursor| cursor.as_any().downcast_ref::<WaylandCursorImpl>())
+            .map(|cursor| cursor.cursor().id());
+        if new_id == prev_id {
+            return;
+        }
         *self.current_cursor.borrow_mut() = cursor;
         self.apply_current_cursor(proxy);
     }
@@ -236,6 +260,7 @@ impl WindowBaseImpl {
             return;
         }
         self.render_scaling.set(scale);
+        self.surface_metrics.set_scaling(scale);
         if let Some(scaling_changed) = get(&self.scaling_changed) {
             scaling_changed(scale);
         }

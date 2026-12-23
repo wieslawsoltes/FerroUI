@@ -301,7 +301,7 @@ fn name_property_reads_and_writes_the_name() {
         if e.property().id() == id {
             c.set(c.get() + 1);
         }
-    });
+    }).detach();
     application.set_name(Some("Test".to_string()));
 
     assert_eq!(application.name().as_deref(), Some("Test"));

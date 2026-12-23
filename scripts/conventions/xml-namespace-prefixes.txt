@@ -1,0 +1,30 @@
+# Prefixes for mapped built-in namespaces still in markup and docs (#1282, #1283, #1284).
+# Generated: cargo run -p ferroui-build-scan --example xml_namespaces -- --write-prefixes
+CHANGELOG.md	https://ferroui.dev/livecharts	1
+samples/ChartsDemo/MainView.xaml	https://github.com/ferroui/charts	1
+samples/ControlCatalog/Pages/CartesianChartPage.xaml	https://ferroui.dev/livecharts	1
+samples/ControlCatalog/Pages/GeoMapPage.xaml	https://ferroui.dev/livecharts	1
+samples/ControlCatalog/Pages/PieChartPage.xaml	https://ferroui.dev/livecharts	1
+samples/ControlCatalog/Pages/PolarChartPage.xaml	https://ferroui.dev/livecharts	1
+samples/ControlCatalog/Pages/SankeyChartPage.xaml	https://ferroui.dev/livecharts	1
+samples/ControlCatalog/Pages/TreemapChartPage.xaml	https://ferroui.dev/livecharts	1
+samples/LiveChartsDemo/MainView.xaml	https://ferroui.dev/livecharts	1
+samples/ProTranslateDemo/MainWindow.xaml	https://github.com/protranslate/xaml	1
+samples/ReactiveDemo/CrateDetailsView.xaml	http://reactiveui.net	1
+samples/ReactiveDemo/MainWindow.xaml	http://reactiveui.net	1
+samples/WinUIGallery/Pages/CaptureElementPreview.xaml	FerroUI.Media.Camera.Controls	1
+samples/WinUIGallery/Pages/MediaPlayerElement.xaml	FerroUI.Media.Video.Controls	1
+samples/WinUIGallery/Pages/Sound.xaml	FerroUI.Media.Video.Controls	1
+src/Dock/FerroDock/themes/browser/Styles/BrowserTabAccents.xaml	FerroDock.Model.Core	1
+src/Dock/FerroDock/themes/fluent/Accents/Fluent.xaml	FerroDock.Model.Core	1
+src/Dock/FerroDock/themes/fluent/Controls/PinnedDockControl.xaml	FerroDock.Model.Core	1
+src/Dock/FerroDock/themes/fluent/Controls/RootDockControl.xaml	FerroDock.Model.Core	1
+src/Dock/FerroDock/themes/simple/Accents/Simple.xaml	FerroDock.Model.Core	1
+src/Dock/FerroDock/themes/simple/Controls/PinnedDockControl.xaml	FerroDock.Model.Core	1
+src/Dock/FerroDock/themes/simple/Controls/RootDockControl.xaml	FerroDock.Model.Core	1
+src/FerroUI.Themes.MacOS/Controls/CameraCaptureUI.xaml	FerroUI.Media.Camera.Controls	1
+src/FerroUI.Themes.MacOS/Controls/MediaTransportControls.xaml	FerroUI.Media.Video.Controls	1
+src/FerroUI.Themes.Material/Controls/CameraCaptureUI.xaml	FerroUI.Media.Camera.Controls	1
+src/FerroUI.Themes.Material/Controls/MediaTransportControls.xaml	FerroUI.Media.Video.Controls	1
+src/FerroUI.Themes.WinUI/Controls/CameraCaptureUI.xaml	FerroUI.Media.Camera.Controls	1
+src/FerroUI.Themes.WinUI/Controls/MediaTransportControls.xaml	FerroUI.Media.Video.Controls	1

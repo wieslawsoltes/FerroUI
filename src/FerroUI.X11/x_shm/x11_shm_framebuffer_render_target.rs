@@ -115,6 +115,7 @@ pub struct X11ShmFramebufferRenderTarget {
     depth: i32,
     dispatcher: Rc<X11DeferredDisplayDispatcher>,
     pool: Rc<RefCell<ImagePool<Rc<X11ShmImage>>>>,
+    cached_gc: Cell<xlib::GC>,
 }
 
 fn log_debug(message: &str) {
@@ -131,7 +132,32 @@ impl X11ShmFramebufferRenderTarget {
         depth: i32,
         dispatcher: Rc<X11DeferredDisplayDispatcher>,
     ) -> Self {
-        Self { deferred_display, window_x_id, visual, depth, dispatcher, pool: Rc::new(RefCell::new(ImagePool::new())) }
+        Self {
+            deferred_display,
+            window_x_id,
+            visual,
+            depth,
+            dispatcher,
+            pool: Rc::new(RefCell::new(ImagePool::new())),
+            cached_gc: Cell::new(std::ptr::null_mut()),
+        }
+    }
+
+    fn ensure_gc(&self) -> xlib::GC {
+        let gc = self.cached_gc.get();
+        if !gc.is_null() {
+            return gc;
+        }
+        let created = xlib::x_create_gc(self.deferred_display, self.window_x_id);
+        self.cached_gc.set(created);
+        created
+    }
+
+    fn free_cached_gc(&self) {
+        let gc = self.cached_gc.replace(std::ptr::null_mut());
+        if !gc.is_null() {
+            xlib::x_free_gc(self.deferred_display, gc);
+        }
     }
 
     fn get_or_create_image(&self, size: PixelSize) -> Rc<X11ShmImage> {
@@ -148,10 +174,16 @@ impl X11ShmFramebufferRenderTarget {
     }
 }
 
+impl Drop for X11ShmFramebufferRenderTarget {
+    fn drop(&mut self) {
+        self.free_cached_gc();
+    }
+}
+
 impl IPlatformRenderSurfaceRenderTarget for X11ShmFramebufferRenderTarget {}
 
 impl IFramebufferRenderTarget for X11ShmFramebufferRenderTarget {
-    fn lock(&self, _scene_info: &RenderTargetSceneInfo) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
+    fn lock(&self, scene_info: &RenderTargetSceneInfo) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
         log_debug("[X11ShmFramebufferRenderTarget] Lock");
 
         // Attempt to handle any pending shm completion events
@@ -162,15 +194,27 @@ impl IFramebufferRenderTarget for X11ShmFramebufferRenderTarget {
             self.dispatcher.drain_events_blocking_at_most_once();
         }
 
-        // The reference reads the geometry unchecked; a window that is gone has no size.
-        let geometry = xlib::x_get_geometry(self.deferred_display, self.window_x_id).unwrap_or_default();
-        let size = PixelSize::new(geometry.width, geometry.height);
+        // Prefer the compositor-supplied scene size to avoid a synchronous XGetGeometry round-trip
+        // on every steady-state frame; fall back to XGetGeometry when unsized.
+        let size = if scene_info.size.width > 0 && scene_info.size.height > 0 {
+            scene_info.size
+        } else {
+            xlib::x_lock_display(self.deferred_display);
+            let geometry = xlib::x_get_geometry(self.deferred_display, self.window_x_id).unwrap_or_default();
+            xlib::x_unlock_display(self.deferred_display);
+            PixelSize::new(geometry.width, geometry.height)
+        };
+        let scaling = if scene_info.scaling > 0.0 { scene_info.scaling } else { 1.0 };
+        let dpi = Vector::new(96.0 * scaling, 96.0 * scaling);
+        let gc = self.ensure_gc();
 
         let image = self.get_or_create_image(size);
         let locked = X11ShmLockedFramebuffer {
             pool: self.pool.clone(),
             dispatcher: self.dispatcher.clone(),
             window_x_id: self.window_x_id,
+            gc,
+            dpi,
             image,
             sent: Cell::new(false),
         };
@@ -183,6 +227,7 @@ impl IFramebufferRenderTarget for X11ShmFramebufferRenderTarget {
         for image in images {
             image.dispose();
         }
+        self.free_cached_gc();
     }
 }
 
@@ -190,6 +235,8 @@ struct X11ShmLockedFramebuffer {
     pool: Rc<RefCell<ImagePool<Rc<X11ShmImage>>>>,
     dispatcher: Rc<X11DeferredDisplayDispatcher>,
     window_x_id: XID,
+    gc: xlib::GC,
+    dpi: Vector,
     image: Rc<X11ShmImage>,
     sent: Cell<bool>,
 }
@@ -197,7 +244,12 @@ struct X11ShmLockedFramebuffer {
 impl X11ShmLockedFramebuffer {
     fn send_render(&self) {
         let image = self.image.clone();
-        if image.put(self.window_x_id) {
+        let submitted = if !self.gc.is_null() {
+            image.put_with_gc(self.window_x_id, self.gc)
+        } else {
+            image.put(self.window_x_id)
+        };
+        if submitted {
             // The request was accepted, so the server will emit a matching XShmCompletionEvent. Register a
             // completion callback and count the frame as in flight only now, so a failed put can never leave
             // the backpressure counter stuck (a frame that never completes would otherwise block Lock forever).
@@ -266,7 +318,7 @@ impl ILockedFramebuffer for X11ShmLockedFramebuffer {
     }
 
     fn dpi(&self) -> Vector {
-        Vector::new(96.0, 96.0)
+        self.dpi
     }
 
     fn format(&self) -> PixelFormat {

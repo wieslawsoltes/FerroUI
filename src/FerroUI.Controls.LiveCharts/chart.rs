@@ -4,7 +4,7 @@ use crate::renderer::NativeScene;
 use crate::scene_transition::SceneTransition;
 use crate::tooltip_motion::{TooltipKey, TooltipMotion, TooltipPose, TOOLTIP_ANIMATION_MS};
 use crate::{
-    Axes, Axis, ChartKind, ChartLegend, ChartSeries, ChartSeriesCollection, ChartVisualElement,
+    Axes, LiveAxis, ChartKind, ChartLegend, ChartSeries, LiveChartSeriesCollection, ChartVisualElement,
     ChartVisualElements, GeoMarkers, HeatSeries, LegendPosition, MapInteractionMode,
     PolarLineSeries, TooltipPosition, ZoomAndPanMode,
 };
@@ -53,9 +53,9 @@ fn series_geometry_svg(model: &Ref<ChartSeries>) -> Option<String> {
         };
     }
     svg!(
-        LineSeries,
+        LiveLineSeries,
         PolarLineSeries,
-        AreaSeries,
+        LiveAreaSeries,
         StackedAreaSeries,
         ScatterSeries,
         ColumnSeries,
@@ -113,7 +113,7 @@ const MAP_CLICK_DISTANCE_SQUARED: f64 = 25.0;
 
 /// Shared host for all chart families. All application state stays on the UI thread.
 #[repr(C)]
-pub struct Chart {
+pub struct LiveChart {
     base: Control,
     revision: Cell<u64>,
     measurement: RefCell<Option<Measurement>>,
@@ -182,14 +182,14 @@ impl NeedleMotion {
     }
 }
 
-ferro_class!(Chart:Control);
-ferro_class_info!(Chart {new:Chart::new,markup:{content:Series}});
-ferro_impl_classes!(Chart:StyledElementImpl,InteractiveImpl);
+ferro_class!(LiveChart:Control);
+ferro_class_info!(LiveChart {new:LiveChart::new,markup:{content:Series}});
+ferro_impl_classes!(LiveChart:StyledElementImpl,InteractiveImpl);
 
-impl FerroObjectImpl for Chart {
+impl FerroObjectImpl for LiveChart {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
-        this.set_series(ChartSeriesCollection::new());
+        this.set_series(LiveChartSeriesCollection::new());
         this.set_x_axes(Axes::new());
         this.set_y_axes(Axes::new());
         this.set_markers(GeoMarkers::new());
@@ -226,7 +226,7 @@ impl FerroObjectImpl for Chart {
     }
 }
 
-impl ControlImpl for Chart {
+impl ControlImpl for LiveChart {
     fn on_create_automation_peer(
         this: &Self,
     ) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
@@ -234,7 +234,7 @@ impl ControlImpl for Chart {
     }
 }
 
-impl LayoutableImpl for Chart {
+impl LayoutableImpl for LiveChart {
     fn measure_override(_this: &Self, available: Size) -> Size {
         Size::new(
             if available.width.is_finite() {
@@ -255,7 +255,7 @@ impl LayoutableImpl for Chart {
     }
 }
 
-impl VisualImpl for Chart {
+impl VisualImpl for LiveChart {
     fn render(this: &Self, context: &mut DrawingContext<'_>) {
         let size = this.bounds().size();
         if size.width <= 0.0 || size.height <= 0.0 {
@@ -330,7 +330,7 @@ impl VisualImpl for Chart {
     }
 }
 
-impl InputElementImpl for Chart {
+impl InputElementImpl for LiveChart {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
         let position = e.get_position(Some(this));
@@ -513,7 +513,7 @@ impl InputElementImpl for Chart {
     }
 }
 
-impl Chart {
+impl LiveChart {
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -573,7 +573,7 @@ impl Chart {
         let declared = self.x_axes();
         if declared.is_empty() {
             self.fallback_x_axes
-                .get_or_init(|| Axes::from_items([Axis::new()]))
+                .get_or_init(|| Axes::from_items([LiveAxis::new()]))
                 .clone()
         } else {
             declared
@@ -584,7 +584,7 @@ impl Chart {
         let declared = self.y_axes();
         if declared.is_empty() {
             self.fallback_y_axes
-                .get_or_init(|| Axes::from_items([Axis::new()]))
+                .get_or_init(|| Axes::from_items([LiveAxis::new()]))
                 .clone()
         } else {
             declared
@@ -613,11 +613,11 @@ impl Chart {
         for axes in [self.effective_x_axes(), self.effective_y_axes()] {
             for axis in axes.to_vec() {
                 let weak = self.to_ref().downgrade();
-                subscriptions.push(Subscription::new(axis.property_changed(move |_| {
+                subscriptions.push(axis.property_changed(move |_| {
                     if let Some(this) = weak.upgrade() {
                         this.invalidate_chart();
                     }
-                })));
+                }));
             }
         }
         for series in self.series().to_vec() {
@@ -689,20 +689,20 @@ impl Chart {
         })));
         for visual in visuals.to_vec() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(visual.property_changed(move |_| {
+            subscriptions.push(visual.property_changed(move |_| {
                 if let Some(this) = weak.upgrade() {
                     this.invalidate_chart();
                 }
-            })));
+            }));
         }
         // The legend object (its padding, width and formatter).
         if let Some(legend) = self.legend() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(legend.property_changed(move |_| {
+            subscriptions.push(legend.property_changed(move |_| {
                 if let Some(this) = weak.upgrade() {
                     this.invalidate_chart();
                 }
-            })));
+            }));
         }
         *self.source_subscriptions.borrow_mut() = subscriptions;
     }
@@ -1066,18 +1066,16 @@ impl Chart {
                 *current = current.retarget(scene.clone());
             }
         } else {
-            // The first draw of a Cartesian chart takes the heat cells in from transparent and
-            // grows its financial and OHLC bars from their open.
-            let financial = series.iter().any(|s| {
-                use ferroui_livecharts::SeriesKind::{Financial, Ohlc};
-                matches!(s.kind, Financial | Ohlc)
+            // The first draw of a Cartesian chart enters its visuals as the source's do
+            // (`CartesianChartEngine::first_draw`: the bars from the pivot, the lines and
+            // markers from the pivot, the financial bars from their open, ...) and takes the
+            // heat cells in from transparent.
+            let previous = previous.or_else(|| {
+                (self.chart_kind() == ChartKind::Cartesian).then(|| {
+                    let seed = CartesianChartEngine::first_draw(&scene, &series, &x_scales, &y_scales);
+                    self.heat_first_draw(&models, &seed).unwrap_or_else(|| Rc::new(seed))
+                })
             });
-            let previous = previous
-                .or_else(|| self.heat_first_draw(&models, &scene))
-                .or_else(|| {
-                    (self.chart_kind() == ChartKind::Cartesian && financial)
-                        .then(|| Rc::new(CartesianChartEngine::first_draw_seed(&scene, &series, &y_scales)))
-                });
             if previous.as_deref() != Some(&*scene) {
                 self.start_transition(previous, scene.clone());
             }
@@ -1153,7 +1151,9 @@ impl Chart {
             hover: self.hover_revision.get(),
             measurement: self.measurement.borrow().as_ref().map(|m| m.revision),
             control: size,
-            text: self.text_color(),
+            text: self.tooltip_text_paint().unwrap_or_else(|| self.text_color()),
+            text_size: self.tooltip_text_size(),
+            background: self.tooltip_background_paint(),
             position,
         };
         if self
@@ -1190,17 +1190,18 @@ impl Chart {
             self.start_tooltip_timer(duration);
             return;
         };
-        let layout = crate::decorations::tooltip_layout(&hovered, legend, self.chart_kind());
+        let layout =
+            crate::decorations::tooltip_layout(&hovered, legend, self.chart_kind(), key.text_size);
         let (origin, placement) = self.default_tooltip_location(&hovered, &layout, size);
         let tooltip = layout.size(placement, size);
-        let scene = crate::decorations::tooltip_scene(
+        let frame = Rc::new(crate::decorations::tooltip_native(
             size,
             &layout,
             Point::new(0.0, 0.0),
             placement,
-            self.text_color(),
-        );
-        let frame = Rc::new(NativeScene::compile(&scene));
+            key.text,
+            key.background,
+        ));
         {
             let mut motion = self.tooltip_motion.borrow_mut();
             match motion.as_mut() {
@@ -1863,7 +1864,11 @@ impl Chart {
             .or(previous)
             .or_else(|| node_motion.then(|| Rc::new(Scene::new(next.size, next.plot_bounds))));
         if let Some(from) = from {
-            let transition = SceneTransition::new(from, next, now, duration);
+            // The `EasingFunction` of the chart, else the native cubic out.
+            let mut transition = SceneTransition::new(from, next, now, duration);
+            if let Some(easing) = self.easing_function() {
+                transition = transition.with_easing(easing.function());
+            }
             *self.transition.borrow_mut() = Some(if node_motion {
                 transition.with_node_motion()
             } else {
@@ -1914,7 +1919,7 @@ impl Chart {
 }
 
 /// The geographic map (`GeoMapChart`): its viewport, rotation, projection and lands.
-impl Chart {
+impl LiveChart {
     fn geo_options(&self, margin: Option<Rect>) -> GeoMapOptions {
         GeoMapOptions {
             draw_margin: margin,
@@ -2173,7 +2178,7 @@ impl Chart {
     }
 }
 
-impl Drop for Chart {
+impl Drop for LiveChart {
     fn drop(&mut self) {
         drop(std::mem::take(self.source_subscriptions.get_mut()));
         if let Some(timer) = self.animation_timer.get_mut().take() {
@@ -2248,7 +2253,7 @@ fn observe_list<T: Clone + 'static>(
         list.remove_collection_changed(token);
     })
 }
-fn set_limits(axis: &Axis, min: f64, max: f64) -> bool {
+fn set_limits(axis: &LiveAxis, min: f64, max: f64) -> bool {
     if !min.is_finite()
         || !max.is_finite()
         || min >= max

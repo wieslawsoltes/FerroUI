@@ -61,6 +61,7 @@ mod text_area;
 mod text_editor;
 mod text_editor_component;
 mod text_input_method_client;
+mod text_menu_target;
 mod bracket_balance;
 mod language_input;
 mod language_folding;

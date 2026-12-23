@@ -35,7 +35,7 @@ impl FinderNode {
             if e.property() == property {
                 this.on_value_changed(e.get_new_value::<Option<Ref<StyledElement>>>());
             }
-        });
+        }).detach();
         *self.disposable.borrow_mut() = Some(Subscription::new(subscription));
         self.on_value_changed(control.parent());
     }

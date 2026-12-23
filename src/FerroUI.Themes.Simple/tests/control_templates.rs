@@ -193,6 +193,7 @@ control_tests! {
     combo_box_item => "ComboBoxItem";
     command_bar => "CommandBar";
     command_bar_button => "CommandBarButton";
+    command_bar_flyout_command_bar => "CommandBarFlyoutCommandBar";
     command_bar_separator => "CommandBarSeparator";
     command_bar_toggle_button => "CommandBarToggleButton";
     content_page => "ContentPage";
@@ -244,6 +245,7 @@ control_tests! {
     table_view => "TableView";
     table_view_cell => "TableViewCell";
     table_view_column_header => "TableViewColumnHeader";
+    table_view_group_header => "TableViewGroupHeader";
     table_view_row => "TableViewRow";
     text_box => "TextBox";
     text_selection_handle => "TextSelectionHandle";

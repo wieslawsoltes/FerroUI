@@ -25,7 +25,10 @@ use std::cell::Cell;
 /// are drawn into memory with.
 static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// A Metal device and its queue, as the platform's graphics context.
+/// A Metal device and its queue, as the platform's graphics context. The
+/// queue is made without a number, so it holds 64 command buffers that are
+/// not complete: the contract allows any queue, and a host may hand out
+/// such a one.
 struct TestMetalDevice {
     weak_self: std::rc::Weak<TestMetalDevice>,
     device: Retained<ProtocolObject<dyn MTLDevice>>,
@@ -276,6 +279,14 @@ fn the_device_of_the_platform_becomes_the_device_of_the_modes() {
     assert_eq!(wgpu::Backend::Metal, info.backend);
     assert!(!gpu.device().is_lost());
 
+    // It draws with a command queue of its own, not with the queue of the
+    // platform, whose capacity the contract does not give: this one holds
+    // the 64 command buffers of a queue made without a number, fewer than a
+    // frame of many layers needs (`a_frame_of_many_render_passes_is_drawn`).
+    let platform_queue = Retained::as_ptr(&device.queue);
+    assert!(gpu.platform_queue.as_ref().is_some_and(|queue| std::ptr::eq(Retained::as_ptr(queue), platform_queue)));
+    assert!(!std::ptr::eq(Retained::as_ptr(&gpu.queue), platform_queue));
+
     // The device draws: the scenes that are drawn into memory by a GPU mode
     // are drawn on the device of the platform from now on.
     assert!(Arc::ptr_eq(gpu.device(), &VelloWgpuDevice::shared().unwrap()));
@@ -454,7 +465,7 @@ fn draw_many_passes(context: &mut dyn IDrawingContextImpl, kind: ManyPasses, cou
 #[test]
 fn a_frame_of_many_render_passes_is_drawn() {
     use std::sync::mpsc;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     let test = "a_frame_of_many_render_passes_is_drawn";
     if MTLCreateSystemDefaultDevice().is_none() {
@@ -479,7 +490,7 @@ fn a_frame_of_many_render_passes_is_drawn() {
             // The device of the frames, for the case that they hang: it is
             // then marked lost, so that no later test draws with it.
             let shared_device: Arc<std::sync::Mutex<Option<Arc<VelloWgpuDevice>>>> = Arc::default();
-            let (sender, receiver) = mpsc::channel::<(usize, [u8; 4])>();
+            let (sender, receiver) = mpsc::channel::<(usize, Duration, [u8; 4])>();
 
             let published = shared_device.clone();
             std::thread::spawn(move || {
@@ -492,13 +503,14 @@ fn a_frame_of_many_render_passes_is_drawn() {
                 }
 
                 for count in [4usize, 24, 70, 150] {
+                    let started = Instant::now();
                     let scene_info = RenderTargetSceneInfo::new(size, 1.0, CompositionTransparencyLevel::None);
                     let (mut context, _) = window.render_target.create_drawing_context(&scene_info);
                     draw_many_passes(&mut *context, kind, count);
                     context.dispose();
 
                     let (size, pixels) = window.read_back();
-                    if sender.send((count, pixel(size, &pixels, 250, 250))).is_err() {
+                    if sender.send((count, started.elapsed(), pixel(size, &pixels, 250, 250))).is_err() {
                         return;
                     }
                 }
@@ -506,8 +518,9 @@ fn a_frame_of_many_render_passes_is_drawn() {
 
             loop {
                 match receiver.recv_timeout(Duration::from_secs(20)) {
-                    Ok((count, corner)) => {
-                        println!("{test}: {mode:?}, {kind:?}, {count}: drawn, the corner is {corner:?}");
+                    Ok((count, time, corner)) => {
+                        let ms = time.as_secs_f64() * 1000.0;
+                        println!("{test}: {mode:?}, {kind:?}, {count}: drawn in {ms:.1} ms, the corner is {corner:?}");
                         // Nothing of the frame reaches the corner: the white
                         // it was cleared to. The renderer of the GPU mode is
                         // only asked to be there in time: it has a fixed
@@ -1227,4 +1240,62 @@ fn a_new_frame_in_the_slot_draws_the_same_snapshot_again() {
         std::thread::yield_now();
     }
     assert_eq!(0, budget.usage().frames, "both frames are given back");
+}
+
+#[test]
+fn metal_render_target_returns_not_ready_when_surface_not_ready_or_drawable_missing() {
+    struct GatedTarget {
+        state: Cell<PlatformRenderTargetState>,
+        begun: Cell<u32>,
+    }
+    struct NullSession;
+    impl IMetalPlatformSurfaceRenderingSession for NullSession {
+        fn texture(&self) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+        fn size(&self) -> PixelSize {
+            PixelSize::new(0, 0)
+        }
+        fn scaling(&self) -> f64 {
+            2.0
+        }
+        fn is_y_flipped(&self) -> bool {
+            false
+        }
+        fn dispose(&self) {}
+    }
+    impl IPlatformRenderSurfaceRenderTarget for GatedTarget {
+        fn state(&self) -> PlatformRenderTargetState {
+            self.state.get()
+        }
+    }
+    impl IMetalPlatformSurfaceRenderTarget for GatedTarget {
+        fn begin_rendering(&self) -> Rc<dyn IMetalPlatformSurfaceRenderingSession> {
+            self.begun.set(self.begun.get() + 1);
+            Rc::new(NullSession)
+        }
+        fn dispose(&self) {}
+    }
+
+    let Some(device) = TestMetalDevice::new("metal_render_target_returns_not_ready_when_surface_not_ready_or_drawable_missing") else {
+        return;
+    };
+    let gpu = VelloMetalGpu::new(device).unwrap();
+    let gated = Rc::new(GatedTarget {
+        state: Cell::new(PlatformRenderTargetState::NOT_READY_TRY_LATER),
+        begun: Cell::new(0),
+    });
+    let target = VelloMetalRenderTarget::new(gpu, gated.clone(), vec![VelloRenderingMode::Gpu]);
+    let scene_info = RenderTargetSceneInfo::new(PixelSize::new(200, 120), 2.0, CompositionTransparencyLevel::None);
+
+    // When the platform surface reports NOT_READY_TRY_LATER (e.g. off-thread during macOS live
+    // resize), `try_create_drawing_context` must return NotReady without calling `begin_rendering`.
+    assert!(matches!(target.try_create_drawing_context(&scene_info), Err(RenderTargetError::NotReady(_))));
+    assert_eq!(0, gated.begun.get());
+
+    // When the surface is ready but `nextDrawable` transiently yields null, it must return
+    // NotReady cleanly rather than panicking.
+    gated.state.set(PlatformRenderTargetState::READY);
+    assert!(matches!(target.try_create_drawing_context(&scene_info), Err(RenderTargetError::NotReady(_))));
+    assert_eq!(1, gated.begun.get());
 }

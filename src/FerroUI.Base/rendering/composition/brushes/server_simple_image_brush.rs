@@ -5,7 +5,6 @@ use crate::rendering::composition::server::{
     SimpleServerRenderResource,
 };
 use crate::media::{AlignmentX, AlignmentY, IBrush, IImageBrush, IImageBrushSource, ITileBrush, ITransform, Stretch, TileMode};
-use crate::platform::IBitmapImpl;
 use crate::rendering::composition::generated::{
     ServerCompositionSimpleBrushHooks, ServerCompositionSimpleBrushProps, ServerCompositionSimpleTileBrushHooks,
     ServerCompositionSimpleTileBrushProps,

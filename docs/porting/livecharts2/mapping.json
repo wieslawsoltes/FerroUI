@@ -3216,6 +3216,76 @@
       ],
       "status": "ported"
     },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void ColumnSeries_DataChange_BarsAnimateFromPreviousToNewHeight()#L84": {
+      "reason": "A change starts at the previous heights. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_column_data_change_moves_from_the_previous_heights"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void ColumnSeries_FirstDraw_BarsGrowFromPivotToFinalHeight()#L40": {
+      "reason": "A column enters at the pivot with no height (CartesianChartEngine::first_draw). The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_column_first_draw_grows_from_the_pivot"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void RowSeries_DataChange_BarsAnimateFromPreviousToNewWidth()#L187": {
+      "reason": "A change starts at the previous widths. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_row_first_draw_and_data_change"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void RowSeries_FirstDraw_BarsGrowFromPivotToFinalWidth()#L143": {
+      "reason": "A row enters at the pivot of the X axis with no width. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_row_first_draw_and_data_change"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void StackedColumnSeries_FirstDraw_StackedBarsGrowFromPivot()#L241": {
+      "reason": "Both layers enter at the pivot, as both baselines start at the same pixel. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_stacked_bars_first_draw_grow_every_layer_from_the_pivot"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BarSeriesAnimationTests.cs::CoreTests.SeriesTests.BarSeriesAnimationTests::void StackedRowSeries_FirstDraw_StackedBarsGrowFromPivot()#L294": {
+      "reason": "Both layers enter at the pivot (the source stores the width of a stacked row as negative; the drawn bar is the same). The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_stacked_bars_first_draw_grow_every_layer_from_the_pivot"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/BoxSeriesAnimationTests.cs::CoreTests.SeriesTests.BoxSeriesAnimationTests::void BoxSeries_FirstDraw_BoxesAppearWithQuartiles()#L43": {
+      "reason": "The box, its whiskers and its median enter at the median. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_box_first_draw_opens_from_the_median"
+      ],
+      "status": "ported"
+    },
     "tests/CoreTests/SeriesTests/BoxSeriesTests.cs::CoreTests.SeriesTests.BoxSeriesTest::void ShouldPlaceToolTips()#L87": {
       "reason": "The source boxes, with the assertions of the financial series (ConfigureHoverAnchor).",
       "remaining": [],
@@ -3340,6 +3410,26 @@
       ],
       "status": "partial"
     },
+    "tests/CoreTests/SeriesTests/LineSeriesAnimationTests.cs::CoreTests.SeriesTests.LineSeriesAnimationTests::void LineSeries_DataChange_MarkersAnimateFromPreviousToNew()#L85": {
+      "reason": "A change starts at the previous markers. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_line_markers_rise_from_the_pivot"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/LineSeriesAnimationTests.cs::CoreTests.SeriesTests.LineSeriesAnimationTests::void LineSeries_FirstDraw_MarkersRiseFromPivotToValues()#L36": {
+      "reason": "A marker enters at the pivot from a zero size, and the line rises with it. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_line_markers_rise_from_the_pivot"
+      ],
+      "status": "ported"
+    },
     "tests/CoreTests/SeriesTests/LineSeriesTest.cs::CoreTests.SeriesTests.LineSeriesTest::void MarkerColorMatchesUserStroke()#L538": {
       "reason": "Pinned source fixture values and numerical assertions are adapted to owned Rust scenes; native rendering resources are asserted through scene geometry.",
       "remaining": [],
@@ -3369,7 +3459,7 @@
     "tests/CoreTests/SeriesTests/OhlcSeriesAnimationTests.cs::CoreTests.SeriesTests.OhlcSeriesAnimationTests::void OhlcSeries_FirstDraw_BarsAppearWithOHLC()#L43": {
       "reason": "The source's three I-bars with a Y axis from 0 to 40: the first draw starts with the high, the close and the low of each bar at its open and ends with the low below the high (CartesianChartEngine::first_draw_seed, the start of the scene transition of the first draw).",
       "remaining": [
-        "The frame-by-frame baseline of the source (OhlcSeries_FirstDraw.json, with the Lineal easing of the chart) is not compared: the native transition eases with cubic out and the chart has no EasingFunction."
+        "The frame-by-frame baseline of the source (OhlcSeries_FirstDraw.json) is not compared frame by frame; the chart has the EasingFunction now (#1491), and the linear contract is asserted for the other first draws in animation_tests.rs."
       ],
       "rust": [
         "src/FerroUI.LiveCharts/cartesian_series_tests.rs::source_ohlc_first_draw_bars_grow_from_their_open"
@@ -3414,6 +3504,46 @@
       "remaining": [],
       "rust": [
         "src/FerroUI.LiveCharts/polar_chart_engine.rs::tests::source_should_scale_properly"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/RangeBarSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeBarSeriesAnimationTests::void RangeColumnSeries_DataChange_BarsAnimateBetweenRanges()#L129": {
+      "reason": "A change moves between the ranges. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_bars_open_from_their_middle"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/RangeBarSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeBarSeriesAnimationTests::void RangeColumnSeries_FirstDraw_BarsGrowFromMidpointToFullHeight()#L37": {
+      "reason": "A range column opens from the middle of its range. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_bars_open_from_their_middle"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/RangeBarSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeBarSeriesAnimationTests::void RangeRowSeries_DataChange_BarsAnimateBetweenRanges()#L190": {
+      "reason": "A change moves between the ranges. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_bars_open_from_their_middle"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/RangeBarSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeBarSeriesAnimationTests::void RangeRowSeries_FirstDraw_BarsGrowFromMidpointToFullWidth()#L85": {
+      "reason": "A range row opens from the middle of its range. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_bars_open_from_their_middle"
       ],
       "status": "ported"
     },
@@ -3481,6 +3611,16 @@
       ],
       "status": "ported"
     },
+    "tests/CoreTests/SeriesTests/RangeLineSeriesAnimationTests.cs::CoreTests.SeriesTests.RangeLineSeriesAnimationTests::void RangeLineSeries_FirstDraw_MarkersGrowFromMidpointToEndpoints()#L66": {
+      "reason": "The high and the low of a point enter at their middle. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_range_line_markers_open_from_their_middle"
+      ],
+      "status": "ported"
+    },
     "tests/CoreTests/SeriesTests/RangeRowDateTimeAxisTests.cs::CoreTests.SeriesTests.RangeRowDateTimeAxisTests::void RangeRow_WithDateTimeXAxis_HoverAreaStaysInPixelRange()#L28": {
       "reason": "The source values (days from 2026-06-01), the DateTimeAxis of two days, the named Y axis and the 400 by 400 chart: every hover area and anchor stays in the pixels of the chart.",
       "remaining": [],
@@ -3510,6 +3650,26 @@
       "remaining": [],
       "rust": [
         "src/FerroUI.LiveCharts/upstream_regression_tests.rs::range_row_series_auto_bounds_include_lowest_low_endpoint"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/ScatterSeriesAnimationTests.cs::CoreTests.SeriesTests.ScatterSeriesAnimationTests::void ScatterSeries_DataChange_PointsMigrateToNewCoordinates()#L87": {
+      "reason": "A point migrates to its new coordinates. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_scatter_points_grow_about_their_centre_and_migrate"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/ScatterSeriesAnimationTests.cs::CoreTests.SeriesTests.ScatterSeriesAnimationTests::void ScatterSeries_FirstDraw_PointsAppearAtMappedCoordinates()#L33": {
+      "reason": "A point grows from a zero size about its centre. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_scatter_points_grow_about_their_centre_and_migrate"
       ],
       "status": "ported"
     },
@@ -3633,6 +3793,16 @@
       ],
       "status": "ported"
     },
+    "tests/CoreTests/SeriesTests/StackedAreaSeriesAnimationTests.cs::CoreTests.SeriesTests.StackedAreaSeriesAnimationTests::void StackedAreaSeries_FirstDraw_MarkersStackFromPivot()#L32": {
+      "reason": "The areas of both layers enter on the pivot. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_stacked_areas_rise_from_the_pivot"
+      ],
+      "status": "ported"
+    },
     "tests/CoreTests/SeriesTests/StackedColumnSeriesTest.cs::CoreTests.SeriesTests.StackedColumnSeriesTest::void ShouldScale()#L18": {
       "reason": "The series, values, chart size and axis limits of the source test, with its assertions on the measured visuals read from the retained scene by point identity.",
       "remaining": [],
@@ -3646,6 +3816,36 @@
       "remaining": [],
       "rust": [
         "src/FerroUI.LiveCharts/cartesian_series_tests.rs::source_stacked_row_should_scale_properly"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/StackedStepAreaSeriesAnimationTests.cs::CoreTests.SeriesTests.StackedStepAreaSeriesAnimationTests::void StackedStepAreaSeries_FirstDraw_MarkersStackFromPivot()#L29": {
+      "reason": "The areas of both layers enter on the pivot. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_stacked_areas_rise_from_the_pivot"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/StepLineSeriesAnimationTests.cs::CoreTests.SeriesTests.StepLineSeriesAnimationTests::void StepLineSeries_DataChange_MarkersAnimateFromPreviousToNew()#L73": {
+      "reason": "A change starts at the previous markers. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_line_markers_rise_from_the_pivot"
+      ],
+      "status": "ported"
+    },
+    "tests/CoreTests/SeriesTests/StepLineSeriesAnimationTests.cs::CoreTests.SeriesTests.StepLineSeriesAnimationTests::void StepLineSeries_FirstDraw_MarkersRiseFromPivotToValues()#L32": {
+      "reason": "A marker enters at the pivot from a zero size. The source fixture (the series and values, a 400 by 400 chart, the fixed axis limits and the data change) on the native scene transition with the Lineal EasingFunction of the chart over 1000 ms, sampled at the eleven frames of the source. The baselines of the source (AnimationBaselines) move every value linearly from its first frame to its last; the test asserts that contract: where the visual enters, linear motion in every frame, the last frame equal to the measured scene and the proportions of the final visuals.",
+      "remaining": [
+        "The positions in pixels of the baselines are not compared: the native layout measures the axis labels with its own text stack."
+      ],
+      "rust": [
+        "src/FerroUI.Controls.LiveCharts/animation_tests.rs::source_line_markers_rise_from_the_pivot"
       ],
       "status": "ported"
     },

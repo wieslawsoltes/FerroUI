@@ -1,0 +1,45 @@
+[package]
+name = "ferroui-resources-web"
+description = "Cross-platform asynchronous web resource transports (HTTP/HTTPS, browser fetch, disk cache) and AppBuilder integration for FerroUI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+# Resources over `https:` (and opt-in `http:`) on desktop and mobile via pooled `ureq`.
+# Off by default so applications that load only embedded assets, files, or custom providers pay zero TLS cost.
+http = ["dep:ureq"]
+# Resources over the network in the browser via `fetch()` with AbortController, timeout, and streaming size caps.
+browser = ["dep:wasm-bindgen", "dep:js-sys"]
+# Persistent SHA-256 on-disk resource cache on native platforms (pure Rust, zero extra dependencies).
+disk-cache = []
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-system.workspace = true
+url.workspace = true
+wasm-bindgen = { workspace = true, optional = true }
+js-sys = { workspace = true, optional = true }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+ureq = { version = "2.12.1", default-features = false, features = ["tls"], optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+
+[package.metadata.release]
+group = "controls"

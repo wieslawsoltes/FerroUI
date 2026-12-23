@@ -337,6 +337,7 @@ impl VisualImpl for ItemsRepeater {
     fn on_detached_from_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         this.stack_measure_count.set(0);
         this.viewport_manager.detach(this);
+        super::recycle_pool::RecyclePool::prune_template_pools();
         Self::parent_on_detached_from_visual_tree(this, args);
     }
 }

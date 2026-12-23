@@ -1,6 +1,6 @@
+use rustc_hash::FxHashMap;
 use std::any::{type_name, Any, TypeId};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
@@ -38,7 +38,7 @@ pub trait IFerroDependencyResolver {
 /// them.
 pub struct FerroLocator {
     parent_scope: Option<Rc<dyn IFerroDependencyResolver>>,
-    registry: RefCell<HashMap<TypeId, Factory>>,
+    registry: RefCell<FxHashMap<TypeId, Factory>>,
 }
 
 crate::ferro_thread_local! {
@@ -85,13 +85,13 @@ impl FerroLocator {
     }
 
     pub fn new() -> Self {
-        Self { parent_scope: None, registry: RefCell::new(HashMap::new()) }
+        Self { parent_scope: None, registry: RefCell::new(FxHashMap::default()) }
     }
 
     /// Creates a locator that falls back to `parent_scope` for services it
     /// has no registration for.
     pub fn with_parent_scope(parent_scope: Rc<dyn IFerroDependencyResolver>) -> Self {
-        Self { parent_scope: Some(parent_scope), registry: RefCell::new(HashMap::new()) }
+        Self { parent_scope: Some(parent_scope), registry: RefCell::new(FxHashMap::default()) }
     }
 
     fn register(&self, service_type: TypeId, factory: Factory) {

@@ -246,6 +246,20 @@ fn setting_title_should_set_impl_title() {
 }
 
 #[test]
+fn setting_title_with_an_embedded_null_should_strip_it() {
+    let window_impl = MockWindowImpl::bare(MockImplKind::Window);
+    window_impl.render_scaling.set(1.0);
+    let windowing_platform = windowing_platform(&window_impl);
+
+    let _app = UnitTestApplication::start(TestServices::new().with_windowing_platform(windowing_platform));
+    let target = Window::new();
+
+    target.set_title(Some("Hello\0World".to_string()));
+
+    assert_eq!(1, window_impl.count_of(&MockCall::SetTitle(Some("HelloWorld".to_string()))));
+}
+
+#[test]
 fn is_visible_should_initially_be_false() {
     let _app = UnitTestApplication::start(TestServices::mock_windowing_platform());
     let window = Window::new();
@@ -1379,7 +1393,7 @@ fn window_state_usable_getter_setter_raises_synthetic_notification_when_platform
                 raised.borrow_mut().push(e.get_new_value::<WindowState>());
             }
         }
-    });
+    }).detach();
 
     // Now try to go to FullScreen - platform refuses, stays Maximized
     target.set_window_state(WindowState::FullScreen);
@@ -1543,32 +1557,4 @@ fn an_aborted_dialog_handle_ends_canceled_and_leaves_the_dialog_open() {
     dialog.close();
     Dispatcher::ui_thread().run_jobs(None);
     assert!(!dialog.is_dialog());
-}
-
-#[test]
-#[allow(deprecated)]
-fn the_deprecated_dialog_tasks_keep_the_contract_of_the_dispatcher_task() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let parent = Window::new();
-    parent.show();
-
-    let untyped = Window::new();
-    let untyped_task = untyped.show_dialog_task(&parent);
-    let typed = Window::new();
-    let typed_task = typed.show_dialog_typed_task::<i32>(&parent);
-    Dispatcher::ui_thread().run_jobs(None);
-    assert!(!untyped_task.is_completed());
-
-    let result: BoxedValue = Rc::new(7);
-    untyped.close_with_result(Some(result));
-    let result: BoxedValue = Rc::new("seven".to_string());
-    typed.close_with_result(Some(result));
-    Dispatcher::ui_thread().run_jobs(None);
-
-    assert!(untyped_task.is_completed_successfully());
-    let untyped_result = untyped_task.result().unwrap().expect("the dialog was closed with a result");
-    assert_eq!(Some(&7), untyped_result.downcast_ref::<i32>());
-    // The failed cast is raised again when the task is observed.
-    assert!(typed_task.is_faulted());
-    assert!(catch_unwind(AssertUnwindSafe(|| typed_task.result())).is_err());
 }

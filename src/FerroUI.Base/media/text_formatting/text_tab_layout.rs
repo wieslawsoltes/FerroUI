@@ -117,7 +117,6 @@ pub(super) fn resolve_tabs(
         let space = source.glyph_typeface().character_to_glyph_map().get_glyph(' ' as i32);
         buffer.set(0, GlyphInfo::new(space, 0, advance));
         let replacement = ShapedTextRun::with_tab_layout(buffer, shaped.run_properties().clone(), leader, alignment);
-        shaped.dispose();
         runs[index] = Rc::new(replacement);
         cursor += advance;
     }
@@ -220,7 +219,6 @@ fn split_tabs(runs: &mut Vec<Rc<dyn TextRun>>) {
                 break;
             }
             let split = remaining.split(length as i32);
-            remaining.dispose();
             if let Some(first) = split.first {
                 first.set_tab_presence(starts_with_tab);
                 runs.push(first);

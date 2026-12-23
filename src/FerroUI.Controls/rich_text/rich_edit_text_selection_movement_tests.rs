@@ -827,7 +827,7 @@ fn rich_selection_vertical_recaptures_selection_after_layout_callbacks() {
         if change.property().name() == "BaselineOffset" && !changed.replace(true) {
             editor.set_selection(EditorSelection::new(1, 5)).unwrap();
         }
-    });
+    }).detach();
     assert_eq!(
         document
             .selection()
@@ -863,7 +863,7 @@ fn rich_selection_vertical_preserves_external_layout_edits_and_invalidates_group
                     .replace_text(0..model.text_length(), "external")
                     .unwrap();
             }
-        });
+        }).detach();
         let result = if grouped {
             document.edit_group(|document| {
                 assert!(matches!(

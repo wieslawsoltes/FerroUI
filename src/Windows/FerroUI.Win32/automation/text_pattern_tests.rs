@@ -446,7 +446,17 @@ fn native_text_ranges_follow_edits_and_reject_replacement_disconnection_and_fore
         .get_document_range()
         .unwrap()
         .unwrap();
-    assert_eq!(original.compare(Some(&foreign)), Err(HResult::INVALIDARG));
+    // Per UIA `ITextRangeProvider::Compare`, comparing ranges from different text providers
+    // returns `FALSE` (0), while `CompareEndpoints` and `MoveEndpointByRange` return `E_INVALIDARG`.
+    assert_eq!(original.compare(Some(&foreign)), Ok(0));
+    assert_eq!(
+        original.compare_endpoints(
+            TextPatternRangeEndpoint::Start,
+            Some(&foreign),
+            TextPatternRangeEndpoint::Start
+        ),
+        Err(HResult::INVALIDARG)
+    );
     assert_eq!(
         original.move_endpoint_by_range(
             TextPatternRangeEndpoint::Start,

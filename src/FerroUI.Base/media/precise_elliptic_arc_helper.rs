@@ -1270,7 +1270,7 @@ mod tests {
     #[test]
     fn unit_circle_arc() {
         let arc = EllipticalArc::new();
-        assert_close_all(&[0.0, 6.283185307179586, 1.0, 0.0, 1.0, -2.4492935982947064e-16], &[arc.eta1, arc.eta2, arc.x1, arc.y1, arc.x2, arc.y2]);
+        assert_close_all(&[0.0, std::f64::consts::TAU, 1.0, 0.0, 1.0, -2.4492935982947064e-16], &[arc.eta1, arc.eta2, arc.x1, arc.y1, arc.x2, arc.y2]);
         assert_close_all(
             &[0.0, 0.0, 0.0, 0.0],
             &[arc.first_focus_x, arc.first_focus_y, arc.second_focus_x, arc.second_focus_y],
@@ -1296,7 +1296,7 @@ mod tests {
     #[test]
     fn full_ellipse_arc() {
         let arc = full_ellipse();
-        assert_close_all(&[0.0, 6.283185307179586, 14.387912809451864, 22.397127693021016, 14.387912809451864, 22.397127693021016], &[arc.eta1, arc.eta2, arc.x1, arc.y1, arc.x2, arc.y2]);
+        assert_close_all(&[0.0, std::f64::consts::TAU, 14.387912809451864, 22.397127693021016, 14.387912809451864, 22.397127693021016], &[arc.eta1, arc.eta2, arc.x1, arc.y1, arc.x2, arc.y2]);
         assert_close_all(
             &[6.489669752438509, 18.082297845583188, 13.510330247561491, 21.917702154416812],
             &[arc.first_focus_x, arc.first_focus_y, arc.second_focus_x, arc.second_focus_y],
@@ -1348,7 +1348,7 @@ mod tests {
     #[test]
     fn chord_arc() {
         let arc = chord();
-        assert_close_all(&[0.0, 1.5707963267948966, 10.0, 0.0, 6.123233995736766e-16, 5.0], &[arc.eta1, arc.eta2, arc.x1, arc.y1, arc.x2, arc.y2]);
+        assert_close_all(&[0.0, std::f64::consts::FRAC_PI_2, 10.0, 0.0, 6.123233995736766e-16, 5.0], &[arc.eta1, arc.eta2, arc.x1, arc.y1, arc.x2, arc.y2]);
         assert_close_all(
             &[-8.660254037844387, 0.0, 8.660254037844387, 0.0],
             &[arc.first_focus_x, arc.first_focus_y, arc.second_focus_x, arc.second_focus_y],

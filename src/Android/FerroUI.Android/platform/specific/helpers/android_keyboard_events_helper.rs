@@ -91,14 +91,6 @@ impl AndroidKeyboardEventsHelper {
         Self { view, api_level, device, handle_events: Cell::new(true) }
     }
 
-    pub fn handle_events(&self) -> bool {
-        self.handle_events.get()
-    }
-
-    pub fn set_handle_events(&self, value: bool) {
-        self.handle_events.set(value);
-    }
-
     /// Translates a key event. The result is `None` when the event was not
     /// looked at; `call_base` says whether the base class dispatches the
     /// event too.
@@ -380,7 +372,6 @@ mod tests {
         assert!(call_base);
 
         helper.dispose();
-        assert!(!helper.handle_events());
         let mut call_base = false;
         assert_eq!(helper.dispatch_key_event(Some(&down), &mut call_base), None);
         assert!(call_base);

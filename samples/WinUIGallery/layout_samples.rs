@@ -1,6 +1,7 @@
-//! The code behind of the pinned Border, Canvas, StackPanel, Viewbox and WrapPanel pages in Rust:
-//! the handlers of `BorderPage.xaml.cs`, `CanvasPage.xaml.cs`, `StackPanelPage.xaml.cs`,
-//! `ViewboxPage.xaml.cs` and `WrapPanelPage.xaml.cs`. The Grid and RelativePanel pages have no code-behind upstream; their
+//! The code behind of the pinned Border, Canvas, StackPanel, VariableSizedWrapGrid, Viewbox and
+//! WrapPanel pages in Rust: the handlers of `BorderPage.xaml.cs`, `CanvasPage.xaml.cs`,
+//! `StackPanelPage.xaml.cs`, `VariableSizedWrapGridPage.xaml.cs`, `ViewboxPage.xaml.cs` and
+//! `WrapPanelPage.xaml.cs`. The Grid and RelativePanel pages have no code-behind upstream; their
 //! options are x:Bind of the markup. The panels own layout; the sample owns only its options.
 
 use ferroui_base::layout::Orientation;
@@ -10,8 +11,8 @@ use ferroui_base::{Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::primitives::{RangeBase, SelectingItemsControl, ToggleButton};
 use ferroui_controls::{
-    Border, Control, Image, RadioButton, RadioButtons, Slider, StackPanel, Viewbox, WrapPanel,
-    WrapPanelItemsStretch,
+    Border, Control, Image, RadioButton, RadioButtons, Slider, StackPanel, VariableSizedWrapGrid, Viewbox,
+    WrapPanel, WrapPanelItemsStretch,
 };
 use std::rc::Rc;
 
@@ -20,6 +21,7 @@ pub(crate) fn wire(page_id: &str, root: &Ref<Control>) {
         "Border" => wire_border(root),
         "Canvas" => wire_canvas(root),
         "StackPanel" => wire_stack_panel(root),
+        "VariableSizedWrapGrid" => wire_variable_sized_wrap_grid(root),
         "Viewbox" => wire_viewbox(root),
         "WrapPanel" => wire_wrap_panel(root),
         _ => {}
@@ -50,7 +52,7 @@ fn wire_border(root: &Ref<Control>) {
             let value = slider.value();
             border.set_border_thickness(Thickness::new(value, value, value, value));
         }
-    });
+    }).detach();
     for (group, background) in [("Background", true), ("BorderBrush", false)] {
         for name in BORDER_COLORS {
             let radio = root.get_control::<RadioButton>(&format!("{group}{name}"));
@@ -81,7 +83,7 @@ fn wire_border(root: &Ref<Control>) {
                 } else {
                     border.set_border_brush(Some(solid(color)));
                 }
-            });
+            }).detach();
         }
     }
 }
@@ -113,7 +115,7 @@ fn wire_canvas(root: &Ref<Control>) {
                 Some(z_slider_automation_name(&slider).as_str()),
             );
         }
-    });
+    }).detach();
 }
 
 /// `OrientationGroup_SelectionChanged` of `StackPanelPage.xaml.cs`: the Tag of the checked option
@@ -144,7 +146,7 @@ fn wire_stack_panel(root: &Ref<Control>) {
                 Some("Vertical") => panel.set_orientation(Orientation::Vertical),
                 _ => {}
             }
-        });
+        }).detach();
     }
 }
 
@@ -158,6 +160,30 @@ fn selected_tag(group: &RadioButtons) -> Option<String> {
         .and_then(|item| Control::from_boxed(&item))
         .and_then(|item| item.tag())
         .and_then(|tag| tag.downcast_ref::<String>().cloned())
+}
+
+/// `OrientationGroup_SelectionChanged` of `VariableSizedWrapGridPage.xaml.cs`: the Tag of the
+/// selected option, parsed as an `Orientation`, sets the panel's Orientation (an unknown Tag
+/// changes nothing, as the source's `Enum.TryParse`).
+fn wire_variable_sized_wrap_grid(root: &Ref<Control>) {
+    let panel = root.get_control::<VariableSizedWrapGrid>("Control1");
+    let group = root.get_control::<RadioButtons>("OrientationGroup");
+    let weak_group = group.downgrade();
+    let weak_panel = panel.downgrade();
+    group.property_changed(move |change| {
+        if change.property() != SelectingItemsControl::selected_index_property().as_property() {
+            return;
+        }
+        let (Some(group), Some(panel)) = (weak_group.upgrade(), weak_panel.upgrade()) else {
+            return;
+        };
+        match selected_tag(&group).as_deref() {
+            Some("Horizontal") => panel.set_orientation(Orientation::Horizontal),
+            Some("Vertical") => panel.set_orientation(Orientation::Vertical),
+            _ => {}
+        }
+    })
+    .detach();
 }
 
 /// `Stretch_SelectionChanged` and `StretchDirection_SelectionChanged` of `ViewboxPage.xaml.cs`:
@@ -189,7 +215,7 @@ fn wire_viewbox(root: &Ref<Control>) {
             _ => return,
         };
         viewbox.set_stretch(value);
-    });
+    }).detach();
     let direction = root.get_control::<RadioButtons>("StretchDirectionRadioButtons");
     let weak_direction = direction.downgrade();
     let weak_viewbox = viewbox.downgrade();
@@ -208,7 +234,7 @@ fn wire_viewbox(root: &Ref<Control>) {
             _ => return,
         };
         viewbox.set_stretch_direction(value);
-    });
+    }).detach();
 }
 
 /// Calls `handler` with the value of `slider` whenever it changes (the source's `ValueChanged`
@@ -227,7 +253,7 @@ fn on_value<T: ferroui_base::ObjectType>(
         if let (Some(slider), Some(target)) = (weak_slider.upgrade(), weak_target.upgrade()) {
             handler(&target, slider.value());
         }
-    });
+    }).detach();
 }
 
 /// The handlers of `WrapPanelPage.xaml.cs`: `OrientationGroup_SelectionChanged` sets the panel's
@@ -265,7 +291,7 @@ fn wire_wrap_panel(root: &Ref<Control>) {
         } else {
             200.0
         });
-    });
+    }).detach();
     on_value(
         &root.get_control::<Slider>("ItemSpacingSlider"),
         &panel,
@@ -296,5 +322,5 @@ fn wire_wrap_panel(root: &Ref<Control>) {
                 WrapPanelItemsStretch::None
             });
         }
-    });
+    }).detach();
 }

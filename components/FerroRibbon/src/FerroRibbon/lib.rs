@@ -1,5 +1,9 @@
 //! Native FerroUI controls. The complete ribbon remains under implementation.
 extern crate self as ferroribbon;
+// The macOS backend is a dependency only for its feature `platform-wheel-delta` (Cargo.toml): the
+// scroll panel reads the AppKit wheel axes the backend then sends. No item of it is named here.
+#[cfg(target_os = "macos")]
+use ferroui_native as _;
 pub mod commands;
 
 pub mod compat;

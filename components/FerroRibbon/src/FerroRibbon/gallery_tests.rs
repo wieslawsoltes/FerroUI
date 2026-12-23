@@ -5,6 +5,7 @@ use ferroui_base::{
     Rect, Size,
     media::{Color, SolidColorBrush},
 };
+use ferroui_base::reactive::Subscription;
 use ferroui_controls::Window;
 fn run(test: impl FnOnce() + Send + 'static) {
     use ferroui_headless::FerroHeadlessPlatformExtensions;
@@ -802,8 +803,8 @@ impl ICommand for Command {
             .borrow_mut()
             .push(format!("{}:execute:{}", self.name, display(p)));
     }
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 fn display(p: Option<&BoxedValue>) -> String {
@@ -850,7 +851,7 @@ fn source_preview_pick_notification_command_order_and_null_preview_suppression()
             if e.property() == RibbonGallery::selected_item_property().as_property() {
                 log.borrow_mut().push("selected".into());
             }
-        });
+        }).detach();
         let x = item("Heading", "chosen");
         trace.borrow_mut().clear();
         g.preview(None);
@@ -1303,8 +1304,8 @@ impl ICommand for LoadedCommand {
         true
     }
     fn execute(&self, _: Option<&BoxedValue>) {}
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 #[test]
@@ -1500,12 +1501,12 @@ impl ferroui_base::utilities::ICompareRules for FixtureRules {
 }
 struct FixtureProvider(bool);
 impl ferroui_base::utilities::ICultureDataProvider for FixtureProvider {
-    fn get_compare_rules(
+    fn get_compare_rules_by_locale(
         &self,
-        culture: &str,
+        locale: &ferroui_base::utilities::Locale,
     ) -> Option<Rc<dyn ferroui_base::utilities::ICompareRules>> {
         self.0.then(|| {
-            Rc::new(FixtureRules(culture.to_owned()))
+            Rc::new(FixtureRules(locale.to_string()))
                 as Rc<dyn ferroui_base::utilities::ICompareRules>
         })
     }
@@ -1582,7 +1583,10 @@ fn filtering_dispatches_application_rules_before_native_matching() {
             }
             struct ApplicationProvider;
             impl ICultureDataProvider for ApplicationProvider {
-                fn get_compare_rules(&self, _: &str) -> Option<Rc<dyn ICompareRules>> {
+                fn get_compare_rules_by_locale(
+                    &self,
+                    _: &ferroui_base::utilities::Locale,
+                ) -> Option<Rc<dyn ICompareRules>> {
                     Some(Rc::new(ApplicationRules))
                 }
             }

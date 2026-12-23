@@ -1,11 +1,23 @@
 import { CaretHelper } from "./caretHelper";
+import { keyboardRectOf } from "./inputPaneGeometry";
 import { FerroExports } from "./ferroExports";
+import { subscribeGamepadEvents } from "./gamepad";
 import { StorageItem } from "../storage/storageItem";
 import {
-    applyMaskedInput, applyTextInputOptions, isUnforwardedMaskedInsertion, rememberMaskedText, restoreMaskedText
+    applyInputElementOptions, applyMaskedInput, applyTextInputOptions, isUnforwardedMaskedInsertion, rememberMaskedText,
+    restoreMaskedText
 } from "./inputOptions";
 import { ViewBox, viewBoxOf, viewPoint } from "./pointerPosition";
+import { isEditContextComposing, isEditContextTarget, isPasteOfKeyDown } from "./editContext";
 import { readTextSelection, setTextInputState as writeTextInputState, subscribeTextInput, TextInputElement, writeTextSelection } from "./textInput";
+import {
+    errorNameOf,
+    isElementLike,
+    isNodeLike,
+    isShadowRootLike,
+    ownerDocumentOf,
+    ownerWindowOf
+} from "./realm";
 
 enum RawInputModifiers {
     None = 0,
@@ -75,7 +87,13 @@ type ReadableDataValue = {
 // Not in the original, which stamps a pointer event with the time the framework handles it: the
 // milliseconds since the browser raised the event. The page handles input between the frames it
 // draws, and a frame that takes long made a moving finger look as if it had stopped.
-const eventAge = (args: Event): number => performance.now() - args.timeStamp;
+// Uses the event's owning window's clock so events from child popup windows (which have a later
+// performance.timeOrigin) still compute accurate ages.
+const eventAge = (args: Event): number => {
+    const viewPerf = (args as UIEvent).view?.performance;
+    const now = typeof viewPerf?.now === "function" ? viewPerf.now() : performance.now();
+    return now - args.timeStamp;
+};
 
 // The box a pointer move was measured on, for its coalesced points (getCoalescedEvents).
 const moveBoxes = new WeakMap<PointerEvent, ViewBox>();
@@ -91,34 +109,95 @@ const isTextInputElement = (target: EventTarget | null): boolean =>
 
 export class InputHelper {
     private static clipboardHandlerInstalled = false;
+    private static readonly pasteDocuments = new WeakSet<Document>();
+    private static activeWindow?: Window & typeof globalThis;
     private static pasteKeyDown?: KeyboardEvent;
     private static clipboardPaste?: ClipboardPaste;
     private static readonly textInputResets = new WeakMap<EventTarget, () => void>();
     private static readonly surroundingProjections = new WeakMap<HTMLInputElement, SurroundingProjection>();
+
+    public static setActiveWindow(win?: (Window & typeof globalThis) | null): void {
+        if (win != null && !win.closed) {
+            this.activeWindow = win;
+        } else {
+            this.activeWindow = undefined;
+        }
+    }
+
+    public static clearActiveWindowIf(win?: (Window & typeof globalThis) | null): void {
+        if (win != null && this.activeWindow === win) {
+            this.activeWindow = undefined;
+        }
+    }
+
+    private static resolveClipboardWindow(fallback: Window): Window & typeof globalThis {
+        const active = this.activeWindow;
+        if (active != null && !active.closed) {
+            try {
+                if (active.document?.hasFocus?.()) {
+                    return active;
+                }
+            } catch {
+                // Ignore cross-origin or detached window errors.
+            }
+        }
+        return fallback as Window & typeof globalThis;
+    }
+
+    public static registerDocumentPasteHandler(doc: Document | null | undefined): void {
+        if (!doc || this.pasteDocuments.has(doc) || typeof doc.addEventListener !== "function") {
+            return;
+        }
+        this.pasteDocuments.add(doc);
+        doc.addEventListener("paste", args => {
+            const paste = this.clipboardPaste;
+            // Not in the original (#1871): the paste of a view element with an EditContext goes
+            // to the selection of the document, not to the element (isPasteOfKeyDown).
+            if (!paste || !isPasteOfKeyDown(args.target, paste.keyDown.target, doc.activeElement)) {
+                return;
+            }
+
+            // Differs from the original, which resolves with the items of the event: they are read
+            // after the event, when the browser no longer gives their values (getAsString never
+            // calls back), so the read never completed. The string values are read now, and the
+            // file items move to a copy that stays readable after the event.
+            const clipboardData = args.clipboardData;
+            const files = clipboardData == null ? null : this.copyFileItems(clipboardData);
+            const strings: ReadableDataItem[] = clipboardData == null
+                ? []
+                : this.getDataTransferItems(clipboardData)
+                    .filter((item) => item.kind === "string")
+                    .map((item) => ({ type: "string", value: clipboardData.getData(item.type), format: item.type }));
+            const fileItems: ReadableDataItem[] = this.getDataTransferItems(files)
+                .map((item) => ({ type: "dataTransferItem", value: item }));
+            const items: ReadableDataItem[] = [...strings, ...fileItems];
+            args.preventDefault();
+            this.completeClipboardPaste(paste, { result: items });
+        });
+    }
 
     public static initializeBackgroundHandlers() {
         if (this.clipboardHandlerInstalled) {
             return;
         }
 
-        globalThis.document.addEventListener("paste", args => {
-            const paste = this.clipboardPaste;
-            if (!paste || args.target !== paste.keyDown.target) {
-                return;
-            }
-
-            // Differs from the original, which resolves with the items of the event: they are read
-            // after the event, when the browser no longer gives their values (getAsString never
-            // calls back), so the read never completed. The string values are read now; a file
-            // stays an item of the event.
-            const clipboardData = args.clipboardData;
-            const items: ReadableDataItem[] = this.getDataTransferItems(clipboardData).map((item) => item.kind === "string" && clipboardData != null
-                ? { type: "string", value: clipboardData.getData(item.type), format: item.type }
-                : { type: "dataTransferItem", value: item });
-            args.preventDefault();
-            this.completeClipboardPaste(paste, { result: items });
-        });
+        this.registerDocumentPasteHandler(globalThis.document);
         this.clipboardHandlerInstalled = true;
+    }
+
+    private static copyFileItems(dataTransfer: DataTransfer): DataTransfer | null {
+        const fileItems = this.getDataTransferItems(dataTransfer).filter((item) => item.kind === "file");
+        if (fileItems.length === 0 || typeof DataTransfer === "undefined") {
+            return null;
+        }
+        const copy = new DataTransfer();
+        for (const item of fileItems) {
+            const file = item.getAsFile();
+            if (file != null) {
+                copy.items.add(file);
+            }
+        }
+        return copy;
     }
 
     private static getDataTransferItems(dataTransfer?: DataTransfer | null): DataTransferItem[] {
@@ -136,6 +215,29 @@ export class InputHelper {
         }
 
         return format === "text/plain" || format === "text/html" || format === "image/png";
+    }
+
+    private static clipboardChangeListener?: () => void;
+
+    // The clipboardchange event of the Clipboard API: in Chromium-based browsers, not yet in
+    // Firefox or Safari. Nothing is read: the application asks for the data when it wants it.
+    public static isClipboardChangeSupported(globalThis: any): boolean {
+        const clipboard = globalThis?.navigator?.clipboard;
+        return clipboard != null && "onclipboardchange" in clipboard;
+    }
+
+    public static listenToClipboardChanges(globalThis: any, listen: boolean): void {
+        const clipboard = globalThis?.navigator?.clipboard;
+        if (clipboard == null) {
+            return;
+        }
+        if (listen && InputHelper.clipboardChangeListener === undefined) {
+            InputHelper.clipboardChangeListener = () => FerroExports.InputHelper?.OnClipboardChange();
+            clipboard.addEventListener("clipboardchange", InputHelper.clipboardChangeListener);
+        } else if (!listen && InputHelper.clipboardChangeListener !== undefined) {
+            clipboard.removeEventListener("clipboardchange", InputHelper.clipboardChangeListener);
+            InputHelper.clipboardChangeListener = undefined;
+        }
     }
 
     public static createWriteableClipboardSource(): WriteableClipboardSource {
@@ -161,9 +263,11 @@ export class InputHelper {
     }
 
     public static async readClipboard(window: Window): Promise<ClipboardResult> {
-        const clipboard = window.navigator.clipboard;
+        const targetWin = this.resolveClipboardWindow(window);
+        const clipboard = targetWin.navigator?.clipboard ?? window.navigator?.clipboard;
 
         try {
+            // navigator.clipboard only exists in secure contexts.
             if (clipboard?.read) {
                 const clipboardItems = await clipboard.read();
                 const result: ClipboardResult = { result: clipboardItems.map((item) => ({ type: "clipboardItem", value: item })) };
@@ -176,9 +280,9 @@ export class InputHelper {
                 const result: ClipboardResult = { result: [item] };
                 return result;
             }
-            return await this.readClipboardFromPaste(window);
+            return await this.readClipboardFromPaste(targetWin);
         } catch (ex: unknown) {
-            if (ex instanceof Error && ex.name === "NotAllowedError") {
+            if (errorNameOf(ex) === "NotAllowedError") {
                 const result: ClipboardResult = { error: "denied" };
                 return result;
             }
@@ -215,22 +319,29 @@ export class InputHelper {
     }
 
     public static async writeClipboard(window: Window, source?: WriteableClipboardSource | null): Promise<string> {
+        const targetWin = this.resolveClipboardWindow(window);
+        const clipboard = targetWin.navigator?.clipboard ?? window.navigator?.clipboard;
+        // navigator.clipboard only exists in secure contexts.
+        if (!clipboard) {
+            return "denied";
+        }
         try {
             const items = source?.items ?? [];
             if (items.length === 0) {
-                await window.navigator.clipboard.writeText("");
+                await clipboard.writeText("");
                 return "";
             }
 
-            if (window.navigator.clipboard.write) {
-                await window.navigator.clipboard.write(items.map(item => new ClipboardItem(item.data)));
+            if (clipboard.write) {
+                const ClipboardItemCtor = targetWin.ClipboardItem ?? ClipboardItem;
+                await clipboard.write(items.map(item => new ClipboardItemCtor(item.data)));
             } else {
-                await this.writeFirstText(window, items);
+                await this.writeFirstText(targetWin, items);
             }
 
             return "";
         } catch (error: unknown) {
-            if (error instanceof Error && error.name === "NotAllowedError") {
+            if (errorNameOf(error) === "NotAllowedError") {
                 return "denied";
             }
             throw error;
@@ -392,6 +503,14 @@ export class InputHelper {
     }
 
     public static subscribeInputEvents(element: HTMLInputElement, topLevelId: number) {
+        this.registerDocumentPasteHandler(ownerDocumentOf(element));
+        const markWindowActive = () => {
+            this.setActiveWindow(ownerWindowOf(element));
+        };
+        element.addEventListener("pointerdown", markWindowActive, { capture: true, passive: true });
+        element.addEventListener("focusin", markWindowActive, { capture: true, passive: true });
+        element.addEventListener("keydown", markWindowActive, { capture: true, passive: true });
+
         const keySub = this.subscribeKeyEvents(element, topLevelId);
         const pointerSub = this.subscribePointerEvents(element, topLevelId);
         const textSub = this.subscribeTextEvents(element, topLevelId);
@@ -399,21 +518,33 @@ export class InputHelper {
         const paneSub = this.subscribeKeyboardGeometryChange(element, topLevelId);
         // Not in the original, which never tells the framework that the view lost the focus.
         const focusSub = this.subscribeFocusEvents(element, topLevelId);
+        // Not in the original: poll the browser Gamepad API when a controller is connected.
+        const gamepadSub = subscribeGamepadEvents(element, (isDown, code, key) => {
+            FerroExports.InputHelper?.OnGamepadKey?.(topLevelId, isDown, code, key);
+        });
 
         return () => {
+            element.removeEventListener("pointerdown", markWindowActive, { capture: true });
+            element.removeEventListener("focusin", markWindowActive, { capture: true });
+            element.removeEventListener("keydown", markWindowActive, { capture: true });
             keySub();
             pointerSub();
             textSub();
             dndSub();
             paneSub();
             focusSub();
+            gamepadSub();
         };
     }
 
     // Not in the original, which never ends a subscription: the framework holds the function that
     // subscribeInputEvents returns and passes it back when the top-level is disposed.
     public static unsubscribeInputEvents(subscription: () => void) {
-        subscription();
+        try {
+            subscription();
+        } catch {
+            // Ignore Firefox dead-object errors when tearing down a closed popup window.
+        }
     }
 
     // Which default actions of the browser a key keeps while a view has the focus.
@@ -443,12 +574,16 @@ export class InputHelper {
     // One exception to 2: a key down whose handling started a read of the clipboard through the
     // paste event (browsers without the asynchronous Clipboard API) keeps its
     // default action, which is the paste.
+    private static isComposingKey(args: KeyboardEvent): boolean {
+        return args.isComposing || isEditContextComposing(args.target);
+    }
+
     private static shouldPreventDefault(args: KeyboardEvent, handled: boolean): boolean {
         if (this.clipboardPaste?.keyDown === args) {
             return false;
         }
 
-        if (args.isComposing || args.key === "Process" || args.key === "Dead" || args.keyCode === 229) {
+        if (this.isComposingKey(args) || args.key === "Process" || args.key === "Dead" || args.keyCode === 229) {
             return false;
         }
 
@@ -473,6 +608,17 @@ export class InputHelper {
 
     private static readonly handledDeleteKeys = new WeakSet<EventTarget>();
 
+    // Not in the original, which passes the key of the event as it is. A key pressed while the
+    // input method composes belongs to the input method: the Enter or Space that picks a
+    // candidate, the arrows that move through them. Chrome and Firefox report "Process" for it on
+    // some systems and the literal key on others (macOS), with `isComposing` set (and in Chromium
+    // with EditContext, `isEditContextComposing(args.target)` while `args.isComposing` is false).
+    // The framework gets "Process" (`Key::ImeProcessed`, with the physical key in `code`) in both
+    // cases, so a shortcut of the application on Enter does not run while a candidate is picked.
+    private static keyOf(args: KeyboardEvent): string {
+        return this.isComposingKey(args) ? "Process" : args.key;
+    }
+
     public static subscribeKeyEvents(element: HTMLInputElement, topLevelId: number) {
         // Differs from the original, which awaits the answer of the framework and prevents the
         // default action afterwards: the answer is synchronous, so that the decision is made while
@@ -480,16 +626,17 @@ export class InputHelper {
         const keyDownHandler = (args: KeyboardEvent) => {
             const previous = this.pasteKeyDown;
             const command = args.ctrlKey || args.metaKey;
-            const pasteShortcut = !args.isComposing && !args.altKey &&
+            const composing = this.isComposingKey(args);
+            const pasteShortcut = !composing && !args.altKey &&
                 ((command && args.key.toLowerCase() === "v") || (!command && args.shiftKey && args.key === "Insert"));
             this.pasteKeyDown = pasteShortcut ? args : undefined;
             try {
                 const handled: boolean =
-                    FerroExports.InputHelper?.OnKeyDown(topLevelId, args.code, args.key, this.getModifiers(args)) ?? false;
+                    FerroExports.InputHelper?.OnKeyDown(topLevelId, args.code, this.keyOf(args), this.getModifiers(args)) ?? false;
                 // A browser that reports a delete key with the input method code keeps its
                 // default action, which arrives as a delete input event after this key has
                 // already deleted.
-                if (handled && !args.isComposing && args.keyCode === 229 &&
+                if (handled && !composing && args.keyCode === 229 &&
                     (args.key === "Backspace" || args.key === "Delete")) {
                     this.handledDeleteKeys.add(element);
                 } else {
@@ -507,7 +654,7 @@ export class InputHelper {
         const keyUpHandler = (args: KeyboardEvent) => {
             this.handledDeleteKeys.delete(element);
             const handled: boolean =
-                FerroExports.InputHelper?.OnKeyUp(topLevelId, args.code, args.key, this.getModifiers(args)) ?? false;
+                FerroExports.InputHelper?.OnKeyUp(topLevelId, args.code, this.keyOf(args), this.getModifiers(args)) ?? false;
             if (this.shouldPreventDefault(args, handled)) {
                 args.preventDefault();
             }
@@ -521,8 +668,12 @@ export class InputHelper {
         element.addEventListener("keyup", keyUpHandler);
 
         return () => {
-            element.removeEventListener("keydown", keyDownHandler);
-            element.removeEventListener("keyup", keyUpHandler);
+            try {
+                element.removeEventListener("keydown", keyDownHandler);
+                element.removeEventListener("keyup", keyUpHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -562,8 +713,10 @@ export class InputHelper {
 
         // Not in the original: the events of the textarea of a connection client bubble here too.
         // They belong to its own protocol (subscribeConnectionTextEvents), never to this path.
+        // Not in the original (#1871): the view element with an EditContext reports its text through
+        // the context (editContext.ts); its own input and composition events are not this path's.
         const compositionStartHandler = (args: CompositionEvent) => {
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             clearCompositionCommit();
             invalidateReplacement();
             composing = true;
@@ -572,7 +725,7 @@ export class InputHelper {
         element.addEventListener("compositionstart", compositionStartHandler);
 
         const beforeInputHandler = (args: InputEvent) => {
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             if (isUnforwardedMaskedInsertion(element.type, args.inputType)) {
                 args.preventDefault();
                 return;
@@ -655,7 +808,7 @@ export class InputHelper {
         };
         const inputHandler = (event: Event) => {
             const args = event as InputEvent;
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             forwardInput(args);
             // Outside a composition a masked element holds only the mask the framework wrote.
             if (!composing && !args.isComposing) restoreMaskedText(element);
@@ -672,14 +825,14 @@ export class InputHelper {
         element.addEventListener("blur", clearCompositionCommit);
 
         const compositionUpdateHandler = (args: CompositionEvent) => {
-            if (composing && !isTextInputElement(args.target)) {
+            if (composing && !isTextInputElement(args.target) && !isEditContextTarget(args.target)) {
                 FerroExports.InputHelper?.OnCompositionUpdate(topLevelId, args.data);
             }
         };
         element.addEventListener("compositionupdate", compositionUpdateHandler);
 
         const compositionEndHandler = (args: CompositionEvent) => {
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             const wasComposing = composing;
             composing = false;
             clearCompositionCommit();
@@ -715,15 +868,19 @@ export class InputHelper {
             if (this.textInputResets.get(element) === resetComposition) {
                 this.textInputResets.delete(element);
             }
-            element.removeEventListener("compositionstart", compositionStartHandler);
-            // Differs from the original, which leaves the "beforeinput" listener in place.
-            element.removeEventListener("beforeinput", beforeInputHandler);
-            element.removeEventListener("input", inputHandler);
-            element.removeEventListener("keydown", textKeyDownHandler);
-            element.removeEventListener("blur", clearCompositionCommit);
-            legacyInput?.removeEventListener("blur", invalidateReplacement);
-            element.removeEventListener("compositionupdate", compositionUpdateHandler);
-            element.removeEventListener("compositionend", compositionEndHandler);
+            try {
+                element.removeEventListener("compositionstart", compositionStartHandler);
+                // Differs from the original, which leaves the "beforeinput" listener in place.
+                element.removeEventListener("beforeinput", beforeInputHandler);
+                element.removeEventListener("input", inputHandler);
+                element.removeEventListener("keydown", textKeyDownHandler);
+                element.removeEventListener("blur", clearCompositionCommit);
+                legacyInput?.removeEventListener("blur", invalidateReplacement);
+                element.removeEventListener("compositionupdate", compositionUpdateHandler);
+                element.removeEventListener("compositionend", compositionEndHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -755,13 +912,17 @@ export class InputHelper {
         // to the native control, and with the implicit capture of a press, which moves the release
         // to the element of the view so that the native control never gets its click. Events whose
         // target is inside a native control are left to it; while the view captures the pointer the
-        // target is the element of the view.
+        // target is the element of the view. The same holds for the elements of the element bridge
+        // (elementBridge.ts), which take pointer events only while a request is armed.
         const isForNativeControl = (args: Event) => {
             const target = args.target;
-            if (!(target instanceof Element) || target === element) {
+            if (!isElementLike(target) || target === element) {
                 return false;
             }
-            const nativeHost = target.closest(".ferroui-native-host");
+            if (target.parentElement === element && target.tagName === "CANVAS") {
+                return false;
+            }
+            const nativeHost = target.closest(".ferroui-native-host, .ferroui-element-bridge");
             return nativeHost !== null && nativeHost !== target && element.contains(nativeHost);
         };
 
@@ -775,25 +936,48 @@ export class InputHelper {
                 return;
             }
             const box = viewBoxOf(element);
-            moveBoxes.set(args, box);
+            const hasCoalesced = args.buttons !== 0 || args.pointerType !== "mouse";
+            if (hasCoalesced) {
+                moveBoxes.set(args, box);
+            }
             const [x, y] = viewPoint(box, args.clientX, args.clientY);
             FerroExports.InputHelper?.OnPointerMove(
                 topLevelId, args.pointerType, args.pointerId, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args), args);
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args), hasCoalesced ? args : null);
             args.preventDefault();
         };
 
+        // Not in the original: the touches that are down, for the pinch of Safari's gesture events
+        // below, and the time of the last wheel event with Control.
+        const touches = new Set<number>();
+        let lastControlWheel = -Infinity;
+        const trackTouch = (args: PointerEvent, down: boolean) => {
+            if (args.pointerType !== "touch") { return; }
+            if (down) { touches.add(args.pointerId); } else { touches.delete(args.pointerId); }
+        };
+
         const pointerDownHandler = (args: PointerEvent) => {
+            trackTouch(args, true);
             if (isForNativeControl(args)) {
                 return;
             }
             const root = element.getRootNode();
-            const focusScope = root instanceof ShadowRoot ? root : element.ownerDocument;
+            const focusScope = isShadowRootLike(root) ? root : element.ownerDocument;
             const focused = focusScope.activeElement;
             const [x, y] = positionOf(args);
+            // Not in the original. A primary touch starts a new touch sequence: no other touch
+            // is down then. Touches whose end the page never received (it was hidden, or the
+            // browser dropped the events) are cancelled before this one goes down.
+            if (args.pointerType === "touch" && args.isPrimary && args.isTrusted) {
+                FerroExports.InputHelper?.OnTouchSequenceStart(topLevelId, args.pointerId);
+            }
             FerroExports.InputHelper?.OnPointerDown(
                 topLevelId, args.pointerType, args.pointerId, args.button, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args));
             // Canceling the pointer event also cancels the browser's focus assignment.
             // A press on non-focusable canvas content still enters the view.
             if (args.isPrimary && args.button === 0 &&
@@ -804,24 +988,40 @@ export class InputHelper {
         };
 
         const pointerUpHandler = (args: PointerEvent) => {
+            trackTouch(args, false);
             if (isForNativeControl(args)) {
                 return;
             }
             const [x, y] = positionOf(args);
             FerroExports.InputHelper?.OnPointerUp(
                 topLevelId, args.pointerType, args.pointerId, args.button, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args));
             args.preventDefault();
         };
 
         const pointerCancelHandler = (args: PointerEvent) => {
+            trackTouch(args, false);
             if (isForNativeControl(args)) {
                 return;
             }
             const [x, y] = positionOf(args);
             FerroExports.InputHelper?.OnPointerCancel(
                 topLevelId, args.pointerType, args.pointerId, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args));
+        };
+
+        const pointerLeaveHandler = (args: PointerEvent) => {
+            if (isForNativeControl(args)) {
+                return;
+            }
+            const [x, y] = positionOf(args);
+            FerroExports.InputHelper?.OnPointerLeave?.(
+                topLevelId, args.pointerType, args.pointerId, x, y,
+                this.getModifiers(args), eventAge(args));
         };
 
         // Differs from the original, which does not pass the unit of the deltas: a browser reports
@@ -830,10 +1030,47 @@ export class InputHelper {
             if (isForNativeControl(args)) {
                 return;
             }
+            if (args.ctrlKey) { lastControlWheel = args.timeStamp; }
             const [x, y] = positionOf(args);
             FerroExports.InputHelper?.OnWheel(
                 topLevelId, x, y, args.deltaX, args.deltaY, args.deltaMode, this.getModifiers(args));
             args.preventDefault();
+        };
+
+        // Not in the original. Safari on macOS reports the pinch of a trackpad as gesture events
+        // (`gesturestart`, `gesturechange`, `gestureend`, with the scale since the start) instead
+        // of the wheel events with Control that other browsers send for it, and zooms the whole
+        // page when they are not prevented. The pinch reaches the framework as those wheel
+        // events, with Chromium's step: deltaY = -100 * ln(scale / previous scale) pixels. A pinch
+        // of touches (Safari on iOS) arrives as touch pointers and is left to them; a browser
+        // that also sends the wheel events is not counted twice.
+        // WebKit's GestureEvent, which the DOM types of TypeScript do not have.
+        type GestureEvent = MouseEvent & { readonly scale?: number };
+        let gestureScale = 1;
+        const validScale = (scale: unknown): scale is number => typeof scale === "number" && Number.isFinite(scale) && scale > 0;
+        const gestureStartHandler = (args: Event) => {
+            args.preventDefault();
+            const scale = (args as GestureEvent).scale;
+            gestureScale = validScale(scale) ? scale : 1;
+        };
+        const gestureChangeHandler = (args: Event) => {
+            args.preventDefault();
+            const gesture = args as GestureEvent;
+            const scale = gesture.scale;
+            if (!validScale(scale)) { return; }
+            const previous = gestureScale;
+            gestureScale = scale;
+            if (touches.size > 0 || args.timeStamp - lastControlWheel < 100 || isForNativeControl(args)) { return; }
+            const [x, y] = positionOf(gesture);
+            let modifiers = RawInputModifiers.Control;
+            if (gesture.altKey) { modifiers |= RawInputModifiers.Alt; }
+            if (gesture.shiftKey) { modifiers |= RawInputModifiers.Shift; }
+            if (gesture.metaKey) { modifiers |= RawInputModifiers.Meta; }
+            FerroExports.InputHelper?.OnWheel(topLevelId, x, y, 0, -100 * Math.log(scale / previous), 0, modifiers);
+        };
+        const gestureEndHandler = (args: Event) => {
+            args.preventDefault();
+            gestureScale = 1;
         };
 
         element.addEventListener("pointermove", pointerMoveHandler);
@@ -841,15 +1078,27 @@ export class InputHelper {
         element.addEventListener("pointerup", pointerUpHandler);
         element.addEventListener("wheel", wheelHandler);
         element.addEventListener("pointercancel", pointerCancelHandler);
+        element.addEventListener("gesturestart", gestureStartHandler);
+        element.addEventListener("gesturechange", gestureChangeHandler);
+        element.addEventListener("gestureend", gestureEndHandler);
+        element.addEventListener("pointerleave", pointerLeaveHandler);
 
         return () => {
             // Differs from the original, which removes a "pointerover" listener that was never
             // added and so leaves the "pointermove" listener in place.
-            element.removeEventListener("pointermove", pointerMoveHandler);
-            element.removeEventListener("pointerdown", pointerDownHandler);
-            element.removeEventListener("pointerup", pointerUpHandler);
-            element.removeEventListener("pointercancel", pointerCancelHandler);
-            element.removeEventListener("wheel", wheelHandler);
+            try {
+                element.removeEventListener("pointermove", pointerMoveHandler);
+                element.removeEventListener("pointerdown", pointerDownHandler);
+                element.removeEventListener("pointerup", pointerUpHandler);
+                element.removeEventListener("pointercancel", pointerCancelHandler);
+                element.removeEventListener("pointerleave", pointerLeaveHandler);
+                element.removeEventListener("wheel", wheelHandler);
+                element.removeEventListener("gesturestart", gestureStartHandler);
+                element.removeEventListener("gesturechange", gestureChangeHandler);
+                element.removeEventListener("gestureend", gestureEndHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -863,7 +1112,7 @@ export class InputHelper {
     ) {
         const focusOutHandler = (args: FocusEvent) => {
             const next = args.relatedTarget;
-            if (next instanceof Node) {
+            if (isNodeLike(next)) {
                 if (element.contains(next)) {
                     return;
                 }
@@ -879,7 +1128,11 @@ export class InputHelper {
         element.addEventListener("focusout", focusOutHandler);
 
         return () => {
-            element.removeEventListener("focusout", focusOutHandler);
+            try {
+                element.removeEventListener("focusout", focusOutHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -910,10 +1163,14 @@ export class InputHelper {
         element.addEventListener("drop", overAndDropHandler);
 
         return () => {
-            element.removeEventListener("dragover", overAndDropHandler);
-            element.removeEventListener("dragenter", handler);
-            element.removeEventListener("dragleave", handler);
-            element.removeEventListener("drop", overAndDropHandler);
+            try {
+                element.removeEventListener("dragover", overAndDropHandler);
+                element.removeEventListener("dragenter", handler);
+                element.removeEventListener("dragleave", handler);
+                element.removeEventListener("drop", overAndDropHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -931,8 +1188,10 @@ export class InputHelper {
     public static subscribeKeyboardGeometryChange(
         element: HTMLInputElement,
         topLevelId: number) {
-        if ("virtualKeyboard" in navigator) {
-            // (navigator as any).virtualKeyboard.overlaysContent = true;
+        const win = ownerWindowOf(element);
+        const nav = win.navigator ?? globalThis.navigator;
+        if (nav != null && "virtualKeyboard" in nav) {
+            // (nav as any).virtualKeyboard.overlaysContent = true;
             const listener = (event: any) => {
                 const elementRect = element.getBoundingClientRect();
                 const keyboardRect = event.target.boundingRect as DOMRect;
@@ -944,9 +1203,37 @@ export class InputHelper {
                     keyboardRect.width,
                     keyboardRect.height);
             };
-            (navigator as any).virtualKeyboard.addEventListener("geometrychange", listener);
+            (nav as any).virtualKeyboard.addEventListener("geometrychange", listener);
             return () => {
-                (navigator as any).virtualKeyboard.removeEventListener("geometrychange", listener);
+                try {
+                    (nav as any).virtualKeyboard.removeEventListener("geometrychange", listener);
+                } catch {
+                    // Ignore Firefox dead-object errors when tearing down a closed popup window.
+                }
+            };
+        }
+
+        // Not in the original, which reports no keyboard without the VirtualKeyboard API. There
+        // (Safari on iOS, Firefox on Android) the keyboard shows as a visual viewport that ends
+        // above it (`keyboardRectOf`). Only changes are reported.
+        const viewport = win.visualViewport ?? globalThis.visualViewport;
+        if (viewport != null) {
+            let last = "0,0,0,0";
+            const update = () => {
+                const rect = keyboardRectOf(element.getBoundingClientRect(), viewport);
+                if (rect == null || rect.join() === last) { return; }
+                last = rect.join();
+                FerroExports.InputHelper?.OnKeyboardGeometryChange(topLevelId, rect[0], rect[1], rect[2], rect[3]);
+            };
+            viewport.addEventListener("resize", update);
+            viewport.addEventListener("scroll", update);
+            return () => {
+                try {
+                    viewport.removeEventListener("resize", update);
+                    viewport.removeEventListener("scroll", update);
+                } catch {
+                    // Ignore Firefox dead-object errors when tearing down a closed popup window.
+                }
             };
         }
 
@@ -982,9 +1269,12 @@ export class InputHelper {
             return;
         }
 
+        const prevValue = input.value;
         writeTextInputState(input, text, anchor, active, revision);
-        input.style.width = "20px";
-        input.style.width = `${input.scrollWidth}px`;
+        if (input.value !== prevValue) {
+            input.style.width = "20px";
+            input.style.width = `${input.scrollWidth}px`;
+        }
     }
 
     public static setInputOptions(input: TextInputElement, inputMode: string, enterKeyHint: string,
@@ -992,8 +1282,14 @@ export class InputHelper {
         applyTextInputOptions(input, inputMode, enterKeyHint, capitalization, suggestions, sensitive, language);
     }
 
+    // Not in the original: the keyboard hints of a client of the input element (TextBox).
+    public static setInputElementOptions(input: HTMLInputElement, inputMode: string, enterKeyHint: string,
+        capitalization: string, language: string): void {
+        applyInputElementOptions(input, inputMode, enterKeyHint, capitalization, language);
+    }
+
     public static focusElement(inputElement: HTMLElement) {
-        inputElement.focus();
+        inputElement.focus({ preventScroll: true });
     }
 
     public static setCursor(inputElement: HTMLInputElement, kind: string) {
@@ -1030,12 +1326,32 @@ export class InputHelper {
         // A single-line input strips line breaks from its value. Preserve
         // one proxy character for every UTF-16 unit in a line delimiter.
         const projected = text.replace(/[\r\n]/g, " ");
-        if (inputElement.value !== projected) inputElement.value = projected;
+        const valueChanged = inputElement.value !== projected;
+        if (valueChanged) inputElement.value = projected;
         writeTextSelection(inputElement, start, end);
         this.surroundingProjections.set(inputElement, { value: projected, selection: readTextSelection(inputElement) });
         rememberMaskedText(inputElement, projected, start, end);
-        inputElement.style.width = "20px";
-        inputElement.style.width = `${inputElement.scrollWidth}px`;
+        if (valueChanged) {
+            inputElement.style.width = "20px";
+            inputElement.style.width = `${inputElement.scrollWidth}px`;
+        }
+    }
+
+    // Not in the original: a change of the selection alone. The value is not written, the
+    // element is not resized or focused, and an element whose value is not the last projection
+    // (the browser is editing it) is left alone.
+    public static setSelection(inputElement: HTMLInputElement, start: number, end: number) {
+        if (!inputElement) {
+            return;
+        }
+
+        const projection = this.surroundingProjections.get(inputElement);
+        if (!projection || projection.value !== inputElement.value) {
+            return;
+        }
+        writeTextSelection(inputElement, start, end);
+        this.surroundingProjections.set(inputElement, { value: projection.value, selection: readTextSelection(inputElement) });
+        rememberMaskedText(inputElement, projection.value, start, end);
     }
 
     public static setInputMasked(inputElement: HTMLInputElement, masked: boolean) {
@@ -1063,7 +1379,10 @@ export class InputHelper {
             if (buttons & 4) { modifiers |= RawInputModifiers.MiddleMouseButton; }
             if (buttons & 8) { modifiers |= RawInputModifiers.XButton1MouseButton; }
             if (buttons & 16) { modifiers |= RawInputModifiers.XButton2MouseButton; }
-            if (buttons & 32) { modifiers |= RawInputModifiers.PenEraser; }
+            if (buttons & 32) { modifiers |= RawInputModifiers.PenEraser | RawInputModifiers.PenInverted; }
+        }
+        if ((args as PointerEvent).pointerType === "pen" && (args as PointerEvent).button === 5) {
+            modifiers |= RawInputModifiers.PenEraser | RawInputModifiers.PenInverted;
         }
 
         return modifiers;
