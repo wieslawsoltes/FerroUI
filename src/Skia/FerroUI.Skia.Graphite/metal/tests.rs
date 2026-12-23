@@ -2510,6 +2510,7 @@ mod custom_effect_validation {
     }
 }
 
+mod device_work;
 mod pipelined_frames;
 // What `held_scenes` draws text with (`super::GlyphRunImpl`).
 use ferroui_skia_core::GlyphRunImpl;
